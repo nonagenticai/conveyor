@@ -376,6 +376,50 @@ pub async fn raci_list_tx(
         .await?)
 }
 
+/// RACI assignments in a dashboard scope: one project with its work packages, a programme with
+/// its projects and their work packages, or the whole tenant when both ids are absent. Subjects
+/// with no project or programme column (capability, department) are omitted from a scoped view.
+pub async fn raci_list_for_scope_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+    programme_id: Option<Uuid>,
+) -> Result<Vec<RaciRow>, RaciStoreError> {
+    let sql = format!(
+        "SELECT {RACI_COLUMNS} FROM raci_assignment r
+          WHERE r.tenant_id = $1
+            AND (
+                ($2::uuid IS NULL AND $3::uuid IS NULL)
+                OR ($2::uuid IS NOT NULL AND (
+                    (r.subject_kind = 'project' AND r.subject_id = $2)
+                    OR (r.subject_kind = 'work_package' AND r.subject_id IN (
+                        SELECT w.id FROM wbs_node w
+                         WHERE w.tenant_id = $1 AND w.project_id = $2
+                           AND w.kind = 'work_package'))
+                ))
+                OR ($2::uuid IS NULL AND $3::uuid IS NOT NULL AND (
+                    (r.subject_kind = 'programme' AND r.subject_id = $3)
+                    OR (r.subject_kind = 'project' AND r.subject_id IN (
+                        SELECT p.id FROM project p
+                         WHERE p.tenant_id = $1 AND p.programme_id = $3))
+                    OR (r.subject_kind = 'work_package' AND r.subject_id IN (
+                        SELECT w.id FROM wbs_node w
+                          JOIN project p
+                            ON p.tenant_id = w.tenant_id AND p.id = w.project_id
+                         WHERE w.tenant_id = $1 AND p.programme_id = $3
+                           AND w.kind = 'work_package'))
+                ))
+            )
+          ORDER BY r.created_at, r.id"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(programme_id)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
 /// The accountable row of one subject, if it has one. The benefit accountable-seat read
 /// (`benefits.accountable_seat`, T20 U7) resolves the `A` through this.
 pub async fn raci_accountable_tx(

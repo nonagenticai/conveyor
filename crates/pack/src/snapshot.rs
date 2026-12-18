@@ -21,6 +21,8 @@
 //!                                     and the programme-health section (#782 P1)
 //! docs/design/data/proofs.json        the recorded proof certificates, their grade and link
 //!                                     (#2423; digests only, never the Lean source body)
+//! docs/design/data/compliance.json    obligations, controls, their mapping, assessments, control
+//!                                     tests, findings, CAPA actions and exceptions (#2983)
 //! docs/design/data/secrets.json       secret METADATA only — never a value
 //! docs/design/data/evidence.json      the evidence/plan documents and their hashes
 //! docs/design/data/feedback.json      the external feedback issues
@@ -318,6 +320,14 @@ pub async fn run_with_pool(
         &args.out,
         "architecture.json",
         with_header(data.architecture, SCHEMA, &generated_at),
+        &mut files,
+    )?;
+    // #2983: the compliance domain's rows, published as their own section so `msp.json` and
+    // `architecture.json` keep their existing shapes.
+    write_file(
+        &args.out,
+        "compliance.json",
+        with_header(data.compliance, SCHEMA, &generated_at),
         &mut files,
     )?;
     write_file(
@@ -718,6 +728,7 @@ pub(crate) fn snapshot_js(
         "msp": data.msp,
         "artefacts": data.artefacts,
         "architecture": data.architecture,
+        "compliance": data.compliance,
         "ops": data.ops,
         "measure": data.measure,
         "delivery": data.delivery,
@@ -1140,6 +1151,7 @@ mod tests {
             msp: empty.clone(),
             artefacts: empty.clone(),
             architecture: empty.clone(),
+            compliance: empty.clone(),
             ops: empty.clone(),
             measure: empty.clone(),
             delivery: empty.clone(),
@@ -1179,5 +1191,36 @@ mod tests {
         )
         .expect("the snapshot");
         assert!(unknown.contains("\"deployed_at\":\"unknown\""), "{unknown}");
+    }
+
+    /// #2983: the compliance section travels in the wrapper beside its own `compliance.json`.
+    #[test]
+    fn the_wrapper_carries_the_compliance_section() {
+        let mut data = empty_data();
+        data.compliance = json!({
+            "obligations": [],
+            "controls": [],
+            "control_obligations": [],
+            "assessments": [],
+            "control_tests": [],
+            "findings": [],
+            "capa_actions": [],
+            "exceptions": []
+        });
+        let js = snapshot_js(
+            &data,
+            None,
+            None,
+            SnapshotHeader {
+                tenant: "tenant",
+                feedback_url: "https://example.test/feedback",
+                generated_at: "2026-12-17T00:00:00Z",
+                git_sha: "abc123",
+                deployed_at: "2026-12-17T06:00:00Z",
+            },
+        )
+        .expect("the snapshot");
+        assert!(js.contains("\"compliance\":{"), "{js}");
+        assert!(js.contains("\"control_obligations\":[]"), "{js}");
     }
 }

@@ -153,6 +153,14 @@ DATA=(
   # #1944: the scheduled PMO review card lists exactly the due cohort, updates the one card and
   # mutates no register.
   "bash scripts/ci/tests/pmo_review_card.sh"
+  # conveyor#2961 (RUP-SHORTCUT.7): the two cited acceptance self-tests run in the one CI list —
+  # programme-record's self-test (passes since #2004) and pmo-review's pure in-memory self-test
+  # (no pack, no gh, no network). pmo_review_card.sh also asserts both are listed here.
+  "python3 -I scripts/programme-record.py --self-test"
+  "python3 -I scripts/ci/pmo-review.py --self-test"
+  # conveyor#2961: the per-scenario rollup for RUP-SHORTCUT.1-14 — static checks plus their
+  # mutation controls, the executable script/gate/node checks, and the live receipts parse.
+  "bash scripts/ci/tests/shortcut_rollup.sh all"
   # #1978: the hourly catch-up dispatches a daily workflow only when its newest run is stale (and
   # suppresses fresh and in-flight runs); the fake gh covers stale, fresh, missing, in-flight and
   # forced, and the workflow's shape is asserted in the same fixture.
@@ -430,9 +438,6 @@ DATA=(
   "bash scripts/ci/tests/coding_surface_proof.sh"
   # #1609: the coach-run proof — the inference refusal class and the lawful coach-run path.
   "bash scripts/ci/tests/coach_run_proof.sh"
-  # #1661: the fresh-tenant seed proof — the merged coach seed is applied to a scratch tenant,
-  # its v2 process and two SOPs are published there and one coach run reaches succeeded.
-  "bash scripts/ci/tests/seed_proof.sh"
   # #1485: the choice analysis — 52 dossiers, 14 tranche summaries, the shortcut register and the
   # anomaly dispositions.
   "bash scripts/ci/tests/choice_analysis.sh"

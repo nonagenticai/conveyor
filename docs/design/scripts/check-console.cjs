@@ -328,6 +328,34 @@ const LIVE_ADM = (() => {
         version: 1,
       },
     ],
+    reviews: [
+      {
+        id: "cr-live-1",
+        project_id: "p-s02",
+        contract_id: "con-live-1",
+        level: "compliant",
+        findings: { summary: "no gap" },
+        evidence: { ref: "ev-live-1" },
+        outcome: null,
+        reviewed_by: "u-1",
+        reviewed_at: stamp,
+        version: 1,
+      },
+    ],
+    waivers: [
+      {
+        id: "w-live-1",
+        review_id: "cr-live-1",
+        project_id: "p-s02",
+        owner_user_id: "u-1",
+        reason: "Live deviation accepted",
+        cost_impact: "low",
+        risk_impact: "medium",
+        reassessment_at: "2999-01-01T00:00:00Z",
+        status: "active",
+        version: 1,
+      },
+    ],
     maturity: [
       {
         assessment_id: "mat-live-1",
@@ -2347,6 +2375,8 @@ function startServer({ config, state, snapshot, outputs, standards, rework, publ
           "architecture.artifacts_links",
           "architecture.contracts_list",
           "architecture.board_list",
+          "architecture.reviews_list",
+          "architecture.waivers_list",
           "architecture.maturity_list",
           "architecture.skills_list",
           "cards.create",
@@ -2567,6 +2597,20 @@ function startServer({ config, state, snapshot, outputs, standards, rework, publ
           );
           json(res, 200, {
             items: LIVE_ADM.boards.filter((row) => row.kind === body.input.kind),
+            next_cursor: null,
+          });
+        });
+      }
+      if (pathname === "/api/actions/architecture.reviews_list/invocations") {
+        return readBody(req, () =>
+          json(res, 200, { items: LIVE_ADM.reviews, next_cursor: null }),
+        );
+      }
+      if (pathname === "/api/actions/architecture.waivers_list/invocations") {
+        return readBody(req, (body) => {
+          const status = body.input && body.input.status;
+          json(res, 200, {
+            items: LIVE_ADM.waivers.filter((row) => !status || row.status === status),
             next_cursor: null,
           });
         });
@@ -5224,6 +5268,21 @@ function readBody(req, done) {
         0,
         "the published capability carries no write control",
       );
+      await page.click('[data-v2="tab"][data-value="Board & compliance"]');
+      await page.waitForFunction(() =>
+        document.querySelector("#main").innerText.includes("Compliance reviews"),
+      );
+      const snapshotBoardTab = await page.locator("#main").innerText();
+      assert.match(
+        snapshotBoardTab,
+        /compliant/,
+        "the published compliance review renders on the board and compliance tab",
+      );
+      assert.match(
+        snapshotBoardTab,
+        /No waiver is recorded yet/,
+        "the published waiver register states its empty state",
+      );
       await page.click('[data-v2="tab"][data-value="Artefact repository"]');
       await page.waitForFunction(() =>
         document.querySelector("#main").innerText.includes("Published principles catalog"),
@@ -6651,6 +6710,8 @@ function readBody(req, done) {
         "architecture.artifacts_list",
         "architecture.contracts_list",
         "architecture.board_list",
+        "architecture.reviews_list",
+        "architecture.waivers_list",
         "architecture.maturity_list",
         "architecture.skills_list",
       ]) {
@@ -6730,6 +6791,21 @@ function readBody(req, done) {
           .count(),
         0,
         "the live capability carries no write control this unit",
+      );
+      await page.click('[data-v2="tab"][data-value="Board & compliance"]');
+      await page.waitForFunction(() =>
+        document.querySelector("#main").innerText.includes("Compliance reviews"),
+      );
+      const liveBoardTab = await page.locator("#main").innerText();
+      assert.match(
+        liveBoardTab,
+        /Live deviation accepted/,
+        "the live waiver renders on the board and compliance tab",
+      );
+      assert.match(
+        liveBoardTab,
+        /compliant/,
+        "the live compliance review renders on the board and compliance tab",
       );
       assert.deepEqual(errors, [], "no page error on the live capability: " + errors.join("; "));
       await page.close();
@@ -7257,6 +7333,8 @@ function readBody(req, done) {
       const LIVE_WIRED = [
         "portfolio",
         "delivery",
+        "risk",
+        "governance",
         "programme",
         "adm",
         "plan",

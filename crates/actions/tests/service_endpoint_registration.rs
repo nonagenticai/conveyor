@@ -535,3 +535,113 @@ async fn a_video_dialect_and_model_round_trip() {
         "the refused write left the stored dialect unchanged"
     );
 }
+
+/// @verify=IMGBYO.P3.1 — image_gen is BYO only: no platform hint and no env fallback.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn image_gen_is_byo_tenant_row_only() {
+    let pg = support::Pg::fresh().await;
+    let _alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::set_env(
+        "CONVEYOR_EXTERNAL_IMAGE_GEN_URL",
+        "https://env-image.invalid/",
+    );
+    let running = support::Running::start(&pg).await;
+
+    for action in ["service_endpoint.get", "service_endpoint.list"] {
+        let input = if action == "service_endpoint.get" {
+            json!({"service": "image_gen"})
+        } else {
+            json!({})
+        };
+        let (status, body) = running
+            .invoke(action, "dev:alice", input, None, None, None)
+            .await;
+        assert_eq!(status, 200, "{action}: {body}");
+        let row = if action == "service_endpoint.get" {
+            body["output"].clone()
+        } else {
+            body["output"]["services"]
+                .as_array()
+                .expect("the services array")
+                .iter()
+                .find(|row| row["service"] == "image_gen")
+                .expect("image_gen is listed")
+                .clone()
+        };
+        assert_eq!(row["source"], "unconfigured", "{action}: {body}");
+        assert_eq!(row["resolved_url"], json!(null), "{action}: {body}");
+        assert_eq!(
+            row["platform_default_url"],
+            json!(null),
+            "image_gen advertises no platform hint: {action}: {body}"
+        );
+    }
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.test",
+            "dev:alice",
+            json!({"service": "image_gen"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        body["output"]["source"], "unconfigured",
+        "the deployment env must not resolve image_gen: {body}"
+    );
+    assert_eq!(body["output"]["state"], "unconfigured", "{body}");
+
+    let destination = "https://image.byo.example/";
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.set",
+            "dev:alice",
+            json!({
+                "service": "image_gen",
+                "destination_url": destination,
+                "credential": "tok-image-secret",
+                "settings": {"model": "moss-image", "size": "1024x1024"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["service"], "image_gen");
+    assert_eq!(body["output"]["source"], "tenant");
+    assert_eq!(body["output"]["credential_present"], true);
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.get",
+            "dev:alice",
+            json!({"service": "image_gen"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["source"], "tenant");
+    assert_eq!(body["output"]["resolved_url"], destination);
+    assert_eq!(body["output"]["credential_present"], true);
+    assert_eq!(
+        body["output"]["settings"],
+        json!({"model": "moss-image", "size": "1024x1024"})
+    );
+    assert_eq!(
+        body["output"]["platform_default_url"],
+        json!(null),
+        "image_gen still advertises no platform hint"
+    );
+    assert!(
+        !body.to_string().contains("tok-image-secret"),
+        "the response never leaks the credential: {body}"
+    );
+
+    support::unset_env("CONVEYOR_EXTERNAL_IMAGE_GEN_URL");
+}

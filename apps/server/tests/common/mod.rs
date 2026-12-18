@@ -442,6 +442,61 @@ where
     }
 }
 
+/// Install a `BEFORE <event>` trigger on `table` through the schema-owner pool that raises
+/// `message` for every row matching `when` (a SQL predicate over `NEW`).
+///
+/// The identifiers are test constants, never dynamic input; the message's single quotes are
+/// escaped. Returns the trigger function's name for [`drop_raising_trigger`].
+pub async fn install_raising_trigger(
+    owner: &PgPool,
+    name: &str,
+    table: &str,
+    event: &str,
+    when: Option<&str>,
+    message: &str,
+) -> String {
+    let function = format!("{name}_fn");
+    let escaped = message.replace('\'', "''");
+    let create_function = format!(
+        "CREATE OR REPLACE FUNCTION {function}() RETURNS trigger LANGUAGE plpgsql AS $$
+         BEGIN
+             RAISE EXCEPTION '{escaped}';
+         END $$"
+    );
+    sqlx::query(AssertSqlSafe(create_function))
+        .execute(owner)
+        .await
+        .expect("create the fault-injection trigger function");
+    let when_clause = when
+        .map(|condition| format!("WHEN ({condition})"))
+        .unwrap_or_default();
+    let create_trigger = format!(
+        "CREATE TRIGGER {name} BEFORE {event} ON {table} FOR EACH ROW {when_clause} \
+         EXECUTE FUNCTION {function}()"
+    );
+    sqlx::query(AssertSqlSafe(create_trigger))
+        .execute(owner)
+        .await
+        .expect("create the fault-injection trigger");
+    function
+}
+
+/// Remove a trigger installed by [`install_raising_trigger`].
+pub async fn drop_raising_trigger(owner: &PgPool, name: &str, table: &str, function: &str) {
+    sqlx::query(AssertSqlSafe(format!(
+        "DROP TRIGGER IF EXISTS {name} ON {table}"
+    )))
+    .execute(owner)
+    .await
+    .expect("drop the fault-injection trigger");
+    sqlx::query(AssertSqlSafe(format!(
+        "DROP FUNCTION IF EXISTS {function}()"
+    )))
+    .execute(owner)
+    .await
+    .expect("drop the fault-injection function");
+}
+
 /// A small pool that never connects: for routes that must not touch a database.
 pub fn lazy_pool() -> PgPool {
     PgPoolOptions::new()

@@ -131,6 +131,16 @@ impl ApiError {
     pub fn code(&self) -> &'static str {
         self.code
     }
+
+    /// The HTTP status this refusal renders with.
+    pub fn status(&self) -> StatusCode {
+        self.status
+    }
+
+    /// The caller-facing detail.
+    pub fn detail(&self) -> &str {
+        &self.detail
+    }
 }
 
 impl From<sqlx::Error> for ApiError {

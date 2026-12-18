@@ -1091,6 +1091,10 @@ pub struct LiveOptions {
     pub out_dir: PathBuf,
     pub frames_dir: PathBuf,
     pub scroll: Option<AutoScroll>,
+    /// Capture wall-clock frames until `max_duration` after the steps finish. Used when a
+    /// requested duration is the clip's own length (a remote-URL recording routed through the
+    /// live path) rather than only the ceiling of a scripted flow.
+    pub fill_duration: bool,
 }
 
 /// One chapter mark emitted by a `mark` step.
@@ -1359,7 +1363,22 @@ pub async fn execute_scripted(
         }
         executed.push(step.kind().to_string());
     }
-    capture.tick(session, deadline).await?;
+    if options.fill_duration {
+        // Stop a little before the ceiling so the last tick never crosses the deadline check.
+        let end = deadline
+            .checked_sub(Duration::from_millis(50))
+            .unwrap_or(deadline);
+        while Instant::now() < end {
+            capture.tick(session, deadline).await?;
+            let remaining = end.saturating_duration_since(Instant::now());
+            if remaining.is_zero() {
+                break;
+            }
+            tokio::time::sleep(remaining.min(Duration::from_millis(40))).await;
+        }
+    } else {
+        capture.tick(session, deadline).await?;
+    }
     if capture.next_index == 0 {
         capture.capture_one(session, deadline).await?;
     }

@@ -459,6 +459,18 @@
       "owner": "U2"
     },
     {
+      "path": "/risks",
+      "view": "RisksScreen",
+      "room": "portfolio",
+      "owner": "T9"
+    },
+    {
+      "path": "/governance",
+      "view": "GovernanceScreen",
+      "room": "governance",
+      "owner": "T9"
+    },
+    {
       "path": "/data",
       "view": "DataGovernanceScreen",
       "room": "governance",

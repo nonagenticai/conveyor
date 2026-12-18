@@ -887,6 +887,22 @@ mod tests {
                 // (0213_music_library_lifecycle.sql; renumbered from 0187 at the 2026-12-17
                 // batch merge, after the 0210-0212 data-governance migrations).
                 (213, "music library lifecycle".to_owned()),
+                // conveyor#2441 (P3): the early-access signup queue — intake, Telegram and
+                // super-admin decisions, provisioning steps and the additive P5 removal/retention
+                // columns (0214_signup_approvals.sql; renumbered from 0202 over main's
+                // 0202_storyboard_authoring .. 0213_music_library_lifecycle at the 2026-12-17
+                // merge).
+                (214, "signup approvals".to_owned()),
+                // #2983: the governance & compliance domain — obligations, controls, assessments,
+                // control tests, findings, CAPA actions, exceptions — plus waiver closure
+                // evidence/actor and policy review metadata on the existing policy tables
+                // (0215_governance_compliance.sql; renumbered from 0203 over main's 0202..0213 at
+                // the 2026-12-17 merge).
+                (215, "governance compliance".to_owned()),
+                // conveyor#2984: the durable wait step kind that polls a named idempotent read
+                // action until its output status is terminal (0216_process_step_wait_kind.sql;
+                // renumbered after main's 0202-0215 set at the 2026-12-17 merge).
+                (216, "process step wait kind".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

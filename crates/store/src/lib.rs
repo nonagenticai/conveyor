@@ -102,6 +102,9 @@ pub mod context_manifest;
 pub mod copilot;
 // T13 (#2359 P8): refusal counting and quarantine for a sealed credential alias.
 pub mod credential_health;
+// #2983: the governance & compliance domain store — obligations, controls, assessments,
+// findings/CAPA, exceptions and the policy-review metadata read model.
+pub mod compliance;
 pub mod custom_field;
 pub mod data_governance;
 // conveyor#2782 (C2 H1-D2): data quality rules, versioned thresholds, read-time measures and
@@ -248,7 +251,10 @@ pub mod seed;
 pub mod seed_benchmark;
 pub mod seed_organisation;
 pub mod seed_programme;
+// conveyor#2441 P3: the early-access signup queue (0214_signup_approvals.sql).
+pub mod signup;
 pub mod snapshot;
+pub mod test_tenant;
 // #1804: the tenant-scoped, versioned storyboard panel board, its per-panel compare-and-swap
 // and its byte-exact voice-over lines.
 pub mod storyboard;

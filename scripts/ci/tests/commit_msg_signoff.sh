@@ -8,15 +8,20 @@
 # temporary repository and exercised there.
 set -euo pipefail
 
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-# A git hook runs with the outer repository's GIT_DIR/GIT_INDEX_FILE exported (a linked
-# worktree exports an absolute GIT_DIR). `git -C "$tmp"` alone still reads those variables and
-# would commit to the real checkout's branch. Scrub the outer repository's git environment for
-# every command that targets the throwaway repo.
-tgit() {
+# Git exports GIT_DIR and friends to hooks; nested fixture git must not inherit them or
+# `git -C "$tmp" init`/`config` targets the real checkout (measured 2026-12-17: a commit
+# through a worktree rewrote the shared .git/config). Sanitize every nested invocation.
+sanitize_git_env() {
   env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR \
-      -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES git -C "$tmp" "$@"
+      -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES "$@"
 }
+tgit() { sanitize_git_env git -C "$tmp" "$@"; }
+
+REPO="$(git rev-parse --show-toplevel)"
+# git exports GIT_DIR/GIT_INDEX_FILE/GIT_WORK_TREE to hook processes. When this fixture runs
+# from pre-commit, those would redirect every `git -C "$tmp"` below at the real checkout —
+# committing its index and writing its config. Shed them before touching the throwaway repo.
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_PREFIX
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/commit-msg-signoff.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
@@ -44,7 +49,7 @@ cp "$REPO/scripts/install-hooks.sh" "$tmp/scripts/install-hooks.sh"
 chmod +x "$tmp/.githooks/commit-msg" "$tmp/.githooks/pre-commit" "$tmp/.githooks/pre-push" "$tmp/scripts/install-hooks.sh"
 
 # ---- CIGUARD.4: the installer sets and reads back core.hooksPath ---------------------------
-if ( cd "$tmp" && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR bash scripts/install-hooks.sh >"$tmp/install.out" 2>&1 ); then
+if ( cd "$tmp" && sanitize_git_env bash scripts/install-hooks.sh >"$tmp/install.out" 2>&1 ); then
   check "CIGUARD.4 installer exits 0" "yes" "yes"
 else
   check "CIGUARD.4 installer exits 0" "yes" "no"
@@ -58,7 +63,7 @@ else
 fi
 
 # A signed commit is the baseline the refusal case must leave untouched.
-if ( tgit commit --allow-empty -q -s -m "signed base" ); then
+if ( cd "$tmp" && sanitize_git_env git commit --allow-empty -q -s -m "signed base" ); then
   check "CIGUARD.4 signed commit lands" "yes" "yes"
 else
   check "CIGUARD.4 signed commit lands" "yes" "no"
@@ -66,7 +71,7 @@ fi
 base="$(tgit rev-parse HEAD)"
 
 # ---- CIGUARD.3: an unsigned message is refused and the tree does not move ------------------
-if ( tgit commit --allow-empty -q -m "no sign-off" 2>"$tmp/err" ); then
+if ( cd "$tmp" && sanitize_git_env git commit --allow-empty -q -m "no sign-off" 2>"$tmp/err" ); then
   check "CIGUARD.3 unsigned commit refused" "yes" "no"
 else
   check "CIGUARD.3 unsigned commit refused" "yes" "yes"
@@ -80,7 +85,7 @@ else
 fi
 
 # A trailer written by hand in the message body is as valid as `-s`.
-if ( tgit commit --allow-empty -q -m "signed by hand" -m "Signed-off-by: test <test@example.invalid>" ); then
+if ( cd "$tmp" && sanitize_git_env git commit --allow-empty -q -m "signed by hand" -m "Signed-off-by: test <test@example.invalid>" ); then
   check "CIGUARD.3 a hand-written trailer lands" "yes" "yes"
 else
   check "CIGUARD.3 a hand-written trailer lands" "yes" "no"

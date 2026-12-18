@@ -168,11 +168,11 @@ async fn claimed_signal_blocks() {
         check.body
     );
 
-    // pull requests, in any state
+    // open pull requests
     fixture
         .stub
         .clear_artefacts()
-        .pull(7, format!("Draft: {SLUG}"), "publish/article", None);
+        .open_pull(7, format!("Draft: {SLUG}"), "publish/article", None);
     let check = call(
         &fixture,
         "blog.commission_check",
@@ -208,11 +208,11 @@ async fn claimed_signal_blocks() {
         check.body
     );
 
-    // article/research paths
+    // article paths
     fixture
         .stub
         .clear_artefacts()
-        .path(format!("docs/blog/research/{SLUG}.toml"));
+        .path(format!("blog/{SLUG}.html"));
     let check = call(
         &fixture,
         "blog.commission_check",

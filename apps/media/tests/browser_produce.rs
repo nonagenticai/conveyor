@@ -13,7 +13,8 @@
 //! @verify=M5A-BC-4.2 — an unknown shot field is refused naming the shot index and the member.
 //!
 //! These cases drive the executor capability directly (the same `produce` the runner dispatches).
-//! They need real ffmpeg/ffprobe and skip — recorded, never reported as a pass — without them.
+//! They need real ffmpeg/ffprobe and fail with a named precondition when a tool is absent
+//! (owner decision 2026-12-17, D8); they never return success without running.
 //! No browser is needed: every fixture is a generated colour/tone clip or a still.
 
 use std::path::{Path, PathBuf};
@@ -28,8 +29,29 @@ fn args(values: &[&str]) -> Vec<String> {
     values.iter().map(|value| (*value).to_string()).collect()
 }
 
-fn ready() -> bool {
-    process::available("ffmpeg") && process::available("ffprobe")
+/// Hard-fail when a required media tool is missing (owner decision 2026-12-17, D8): a silent
+/// `return` made a missing prerequisite look like a passing test.
+fn require_ffmpeg() {
+    let mut missing = Vec::new();
+    for tool in ["ffmpeg", "ffprobe"] {
+        if !process::available(tool) {
+            missing.push(tool);
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "precondition failed: missing required tool(s): {}",
+        missing.join(", ")
+    );
+}
+
+/// Hard-fail when Chromium or the media tools a browser-backed render needs are missing.
+fn require_chrome() {
+    require_ffmpeg();
+    assert!(
+        ensure_chrome().is_some(),
+        "precondition failed: missing required tool(s): Chrome/Chromium (set CHROME_BIN or install chromium)"
+    );
 }
 
 fn scratch(tag: &str) -> Config {
@@ -230,7 +252,7 @@ fn shot_part(id: &str, seconds: f64) -> Value {
     json!({"id": id, "estimated_duration_seconds": seconds})
 }
 
-/// Resolve a browser once and point `CHROME_BIN` at it so mode tests skip only without Chromium.
+/// Resolve a browser once and point `CHROME_BIN` at it; a missing Chrome fails the precondition.
 fn ensure_chrome() -> Option<String> {
     static RESOLVED: OnceLock<Option<String>> = OnceLock::new();
     RESOLVED
@@ -458,10 +480,7 @@ fn webhook_body(raw: &[u8]) -> Value {
 /// @verify=M5A-BC-1.1 — the recording order drives the assembly order.
 #[tokio::test]
 async fn recording_order_orders_the_recordings() {
-    if !ready() {
-        eprintln!("ffmpeg/ffprobe not installed; skipping the shot-list case");
-        return;
-    }
+    require_ffmpeg();
     let config = scratch("order");
     let red = colour_clip(&config, "red.mp4", "red", 1.0, false).await;
     let blue = colour_clip(&config, "blue.mp4", "blue", 1.0, false).await;
@@ -507,10 +526,7 @@ async fn recording_order_orders_the_recordings() {
 /// @verify=M5A-BC-1.2 — an unknown recording-order id is refused; no output is written.
 #[tokio::test]
 async fn an_unknown_recording_order_id_is_refused() {
-    if !ready() {
-        eprintln!("ffmpeg/ffprobe not installed; skipping the shot-list case");
-        return;
-    }
+    require_ffmpeg();
     let config = scratch("order-bad");
     let red = colour_clip(&config, "red.mp4", "red", 1.0, false).await;
     let params = json!({
@@ -538,10 +554,7 @@ async fn an_unknown_recording_order_id_is_refused() {
 /// @verify=M5A-BC-2.1 — trim-end, speed and dead time shorten the shot to the computed duration.
 #[tokio::test]
 async fn trim_end_speed_and_dead_time_are_applied() {
-    if !ready() {
-        eprintln!("ffmpeg/ffprobe not installed; skipping the shot-list case");
-        return;
-    }
+    require_ffmpeg();
     let config = scratch("edits");
     let clip = colour_clip(&config, "tone.mp4", "red", 2.0, true).await;
     let params = json!({
@@ -584,10 +597,7 @@ async fn trim_end_speed_and_dead_time_are_applied() {
 /// @verify=M5A-BC-2.2 — an edit that consumes the recording is refused by name; no output.
 #[tokio::test]
 async fn an_over_trimmed_shot_is_refused() {
-    if !ready() {
-        eprintln!("ffmpeg/ffprobe not installed; skipping the shot-list case");
-        return;
-    }
+    require_ffmpeg();
     let config = scratch("over-trim");
     let clip = colour_clip(&config, "short.mp4", "red", 2.0, false).await;
     let params = json!({
@@ -613,10 +623,7 @@ async fn an_over_trimmed_shot_is_refused() {
 /// @verify=M5A-BC-3.1 — a crossfade join, a burned caption and a watermark are rendered.
 #[tokio::test]
 async fn a_crossfade_and_burned_caption_are_rendered() {
-    if !ready() {
-        eprintln!("ffmpeg/ffprobe not installed; skipping the shot-list case");
-        return;
-    }
+    require_ffmpeg();
     let config = scratch("look");
     let red = colour_clip(&config, "red.mp4", "red", 2.0, false).await;
     let blue = colour_clip(&config, "blue.mp4", "blue", 2.0, false).await;
@@ -697,10 +704,7 @@ async fn a_crossfade_and_burned_caption_are_rendered() {
 /// names the missing catalogue/entry.
 #[tokio::test]
 async fn a_catalogue_reference_resolves_or_is_refused() {
-    if !ready() {
-        eprintln!("ffmpeg/ffprobe not installed; skipping the shot-list case");
-        return;
-    }
+    require_ffmpeg();
     let config = scratch("catalogue");
     let red = colour_clip(&config, "red.mp4", "red", 1.0, false).await;
     let part = json!({"id": "a", "estimated_duration_seconds": 1.0});
@@ -763,8 +767,10 @@ async fn a_catalogue_reference_resolves_or_is_refused() {
     assert!(message.contains("catalogue_required"), "{message}");
 
     // MB.P2.2 — a theme_name and animation resolve from the catalogue on a title card and an
-    // animation part; a missing theme entry is refused by name.
-    if ensure_chrome().is_some() {
+    // animation part; a missing theme entry is refused by name. The render sub-case requires
+    // Chrome and fails when it is absent (owner decision 2026-12-17, D8).
+    require_chrome();
+    {
         let theme_catalogue = json!({
             "themes": {"brand": {"background_color": "#00ff00"}},
         });
@@ -787,15 +793,13 @@ async fn a_catalogue_reference_resolves_or_is_refused() {
         assert_eq!(card["theme_name"], json!("brand"), "{card}");
         assert_eq!(card["animation"], json!("fade"), "{card}");
         let image = config.out_dir.join("branded.mp4");
-        if process::available("ffprobe") {
-            let (_, width, height) = probe(&image).await;
-            let rendered = frame(&image, 0.1, width, height).await;
-            let (r, g, b) = pixel(&rendered, width, 5, 5);
-            assert!(
-                g > 180 && r < 70 && b < 70,
-                "the catalogue theme background did not render green: {r},{g},{b}"
-            );
-        }
+        let (_, width, height) = probe(&image).await;
+        let rendered = frame(&image, 0.1, width, height).await;
+        let (r, g, b) = pixel(&rendered, width, 5, 5);
+        assert!(
+            g > 180 && r < 70 && b < 70,
+            "the catalogue theme background did not render green: {r},{g},{b}"
+        );
 
         let missing = produce(
             &json!({
@@ -837,10 +841,7 @@ async fn a_catalogue_reference_resolves_or_is_refused() {
 /// generation flags record and strip the audio bed.
 #[tokio::test]
 async fn every_shot_field_renders_or_is_refused_by_name() {
-    if !ready() {
-        eprintln!("ffmpeg/ffprobe not installed; skipping the shot-list case");
-        return;
-    }
+    require_ffmpeg();
     let config = scratch("shot-fields");
     let tone = colour_clip(&config, "tone.mp4", "red", 1.0, true).await;
     let params = json!({
@@ -876,10 +877,7 @@ async fn every_shot_field_renders_or_is_refused_by_name() {
 /// @verify=MB.P1.2 — legacy asset/background/logo/motion/metadata fields render and echo.
 #[tokio::test]
 async fn every_legacy_shot_field_renders() {
-    if !ready() {
-        eprintln!("ffmpeg/ffprobe not installed; skipping the legacy-fields case");
-        return;
-    }
+    require_ffmpeg();
     let config = scratch("legacy-fields");
     let clip = colour_clip_sized(&config, "portrait.mp4", "red", 0.8, 160, 180).await;
     still(&config, "bg.png", "green").await;
@@ -947,10 +945,7 @@ async fn every_legacy_shot_field_renders() {
 /// @verify=MB.P1.3 — a per-shot animation renders and is recorded in the result.
 #[tokio::test]
 async fn per_shot_animation_renders() {
-    if !ready() {
-        eprintln!("ffmpeg/ffprobe not installed; skipping the animation case");
-        return;
-    }
+    require_ffmpeg();
     let config = scratch("per-shot-animation");
     let clip = colour_clip(&config, "red.mp4", "red", 2.0, false).await;
     let params = json!({
@@ -987,13 +982,7 @@ async fn per_shot_animation_renders() {
 /// @verify=MB.P2.1 — title-card theme keys paint the custom font, logo and background image.
 #[tokio::test]
 async fn title_card_theme_keys_render() {
-    if ensure_chrome().is_none() {
-        return;
-    }
-    if !ready() {
-        eprintln!("ffmpeg/ffprobe not installed; skipping the title-card case");
-        return;
-    }
+    require_chrome();
     let config = scratch("title-theme-keys");
     let font = make_font(&config);
     still(&config, "bg.png", "green").await;
@@ -1035,13 +1024,7 @@ async fn title_card_theme_keys_render() {
 /// @verify=MB.P2.3 — a template_id resolves from the catalogue and names the template in the result.
 #[tokio::test]
 async fn title_card_template_resolves() {
-    if ensure_chrome().is_none() {
-        return;
-    }
-    if !ready() {
-        eprintln!("ffmpeg/ffprobe not installed; skipping the template case");
-        return;
-    }
+    require_chrome();
     let config = scratch("title-template");
     let catalogue = json!({
         "themes": {"brand": {"background_color": "#00ffff"}},
@@ -1074,13 +1057,7 @@ async fn title_card_template_resolves() {
 /// @verify=MB.P2.4 — an animation quality_preset applies a different encode quality.
 #[tokio::test]
 async fn animation_quality_preset_applies() {
-    if ensure_chrome().is_none() {
-        return;
-    }
-    if !ready() {
-        eprintln!("ffmpeg/ffprobe not installed; skipping the quality case");
-        return;
-    }
+    require_chrome();
     let config = scratch("animation-quality");
     let mut blocks = String::new();
     for index in 0..80 {
@@ -1123,13 +1100,7 @@ async fn animation_quality_preset_applies() {
 /// @verify=MB.P2.5 — webm, gif and transparent VP9 alpha outputs encode.
 #[tokio::test]
 async fn non_mp4_and_transparent_outputs_encode() {
-    if ensure_chrome().is_none() {
-        return;
-    }
-    if !ready() {
-        eprintln!("ffmpeg/ffprobe not installed; skipping the output-format case");
-        return;
-    }
+    require_chrome();
     let config = scratch("animation-formats");
     let html = "<!doctype html><html><body style=\"margin:0;background:transparent\"><div style=\"width:64px;height:64px;background:#ff0000\"></div></body></html>";
     let webm = produce(
@@ -1195,13 +1166,7 @@ async fn non_mp4_and_transparent_outputs_encode() {
 /// @verify=MB.P2.6 — the webhook receives the completed result document and signature.
 #[tokio::test]
 async fn the_webhook_fires_on_completion() {
-    if ensure_chrome().is_none() {
-        return;
-    }
-    if !ready() {
-        eprintln!("ffmpeg/ffprobe not installed; skipping the webhook case");
-        return;
-    }
+    require_chrome();
     let config = scratch("webhook");
     let (port, captured) = spawn_webhook();
     let params = json!({
@@ -1247,4 +1212,204 @@ async fn an_unknown_shot_field_is_refused() {
     assert!(message.contains("parts[0]"), "{message}");
     assert!(message.contains("unknown field"), "{message}");
     assert!(message.contains("surprise"), "{message}");
+}
+
+// ── RUP-SHORTCUT.14 animation theme applies ─────────────────────────────────────────────
+
+/// covers RUP-SHORTCUT.14 — two distinct catalogue themes yield different rendered pixels; a
+/// template entry's `theme_name` resolves the same way; and the unthemed control keeps the page's
+/// own colour (mutation control: reverting to `let _ = Theme::parse_with(...)` leaves both themed
+/// renders at the control colour and fails these assertions).
+#[tokio::test]
+async fn animation_theme_changes_rendered_pixels() {
+    require_chrome();
+    let config = scratch("animation-theme-pixels");
+    let html = "<!doctype html><html><body style=\"margin:0;background:#00ff00\"></body></html>";
+    let catalogue = json!({
+        "themes": {
+            "red": {"background_color": "#ff0000"},
+            "blue": {"background_color": "#0000ff"},
+        },
+        "templates": {"red-template": {"html": html, "theme_name": "red"}},
+    });
+    let red = produce(
+        &json!({
+            "part_id": "p1", "html": html, "width": 64, "height": 64, "fps": 2,
+            "duration_ms": 200, "name": "anim-red", "theme_name": "red",
+            "catalogue": catalogue.clone(),
+        }),
+        &config,
+    )
+    .await
+    .expect("the red theme renders");
+    let blue = produce(
+        &json!({
+            "part_id": "p1", "html": html, "width": 64, "height": 64, "fps": 2,
+            "duration_ms": 200, "name": "anim-blue", "theme_name": "blue",
+            "catalogue": catalogue.clone(),
+        }),
+        &config,
+    )
+    .await
+    .expect("the blue theme renders");
+    assert_eq!(red["theme_name"], json!("red"), "{red}");
+    assert_eq!(blue["theme_name"], json!("blue"), "{blue}");
+    assert_ne!(
+        red["sha256"], blue["sha256"],
+        "the two themes rendered identically"
+    );
+
+    let red_output = config.out_dir.join("anim-red.mp4");
+    let (_, width, height) = probe(&red_output).await;
+    let rendered = frame(&red_output, 0.0, width, height).await;
+    let (r, g, b) = pixel(&rendered, width, 5, 5);
+    assert!(
+        r > 180 && g < 70 && b < 70,
+        "red theme background is {r},{g},{b}"
+    );
+    let blue_output = config.out_dir.join("anim-blue.mp4");
+    let rendered = frame(&blue_output, 0.0, width, height).await;
+    let (r, g, b) = pixel(&rendered, width, 5, 5);
+    assert!(
+        b > 180 && r < 70 && g < 70,
+        "blue theme background is {r},{g},{b}"
+    );
+
+    // A template catalogue entry's theme_name resolves the same way.
+    let templated = produce(
+        &json!({
+            "part_id": "p1", "template_id": "red-template", "width": 64, "height": 64,
+            "fps": 2, "duration_ms": 200, "name": "anim-template",
+            "catalogue": catalogue,
+        }),
+        &config,
+    )
+    .await
+    .expect("the template theme renders");
+    assert_eq!(templated["theme_name"], json!("red"), "{templated}");
+    let rendered = frame(
+        &config.out_dir.join("anim-template.mp4"),
+        0.0,
+        width,
+        height,
+    )
+    .await;
+    let (r, g, b) = pixel(&rendered, width, 5, 5);
+    assert!(
+        r > 180 && g < 70 && b < 70,
+        "template theme background is {r},{g},{b}"
+    );
+
+    // Control: no theme requested -> the page keeps its own green background.
+    let control = produce(
+        &json!({
+            "part_id": "p1", "html": html, "width": 64, "height": 64, "fps": 2,
+            "duration_ms": 200, "name": "anim-control",
+        }),
+        &config,
+    )
+    .await
+    .expect("the unthemed animation renders");
+    assert!(control.get("theme_name").is_none(), "{control}");
+    let rendered = frame(&config.out_dir.join("anim-control.mp4"), 0.0, width, height).await;
+    let (r, g, b) = pixel(&rendered, width, 5, 5);
+    assert!(
+        g > 180 && r < 70 && b < 70,
+        "control animation stays green: {r},{g},{b}"
+    );
+}
+
+/// covers RUP-SHORTCUT.14 — an animation theme paints its background image and logo through the
+/// shared title-card asset code.
+#[tokio::test]
+async fn animation_theme_assets_render() {
+    require_chrome();
+    let config = scratch("animation-theme-assets");
+    let font = make_font(&config);
+    still(&config, "bg.png", "green").await;
+    still(&config, "logo.png", "blue").await;
+    let html = "<!doctype html><html><body style=\"margin:0;width:100%;height:100%\"><div>Brand</div></body></html>";
+    let catalogue = json!({
+        "themes": {"brand": {
+            "font_path": font,
+            "font_bold_path": font,
+            "logo_path": "logo.png",
+            "logo_position": "bottom-right",
+            "logo_scale": 0.25,
+            "background_image": "bg.png",
+            "text_color": "#000000",
+            "subtitle_color": "#111111",
+            "primary_color": "#222222",
+            "accent_color": "#333333",
+        }},
+    });
+    let result = produce(
+        &json!({
+            "part_id": "p1", "html": html, "width": 320, "height": 180, "fps": 2,
+            "duration_ms": 200, "name": "anim-assets", "theme_name": "brand",
+            "catalogue": catalogue,
+        }),
+        &config,
+    )
+    .await
+    .expect("the themed animation with assets renders");
+    assert_eq!(result["theme_name"], json!("brand"), "{result}");
+    let output = config.out_dir.join("anim-assets.mp4");
+    let (_, width, height) = probe(&output).await;
+    let rendered = frame(&output, 0.0, width, height).await;
+    let (r, g, b) = pixel(&rendered, width, 5, 5);
+    assert!(
+        g > 100 && r < 70 && b < 70,
+        "the background image is not painted green: {r},{g},{b}"
+    );
+    let (r, g, b) = pixel(&rendered, width, 300, 150);
+    assert!(
+        b > 100 && r < 70 && g < 70,
+        "the theme logo is not painted blue bottom-right: {r},{g},{b}"
+    );
+}
+
+/// covers RUP-SHORTCUT.14 — the title-card theme path is unaffected by the animation theme work.
+#[tokio::test]
+async fn title_card_theme_rendering_is_unchanged() {
+    require_chrome();
+    let config = scratch("title-card-unchanged");
+    let catalogue = json!({
+        "themes": {"brand": {"background_color": "#00ff00"}},
+        "templates": {"corp": {"theme_name": "brand"}},
+    });
+    let result = produce(
+        &json!({
+            "title": "Branded", "width": 320, "height": 180, "duration": 0.4, "fps": 5,
+            "name": "card-unchanged.mp4", "theme_name": "brand", "catalogue": catalogue,
+        }),
+        &config,
+    )
+    .await
+    .expect("the title card still renders its theme");
+    assert_eq!(result["theme_name"], json!("brand"), "{result}");
+    let output = config.out_dir.join("card-unchanged.mp4");
+    let (_, width, height) = probe(&output).await;
+    let rendered = frame(&output, 0.1, width, height).await;
+    let (r, g, b) = pixel(&rendered, width, 5, 5);
+    assert!(
+        g > 180 && r < 70 && b < 70,
+        "title card theme background is {r},{g},{b}"
+    );
+}
+
+/// covers RUP-SHORTCUT.14 — the captured animation request contract exposes the executor's
+/// `theme_name` and `animation` fields (tool-free contract test).
+#[test]
+fn animation_request_contract_exposes_theme_name_and_animation() {
+    let lock: Value = serde_json::from_str(include_str!(
+        "../contract/video_production_service/openapi.lock.json"
+    ))
+    .expect("the lock is JSON");
+    let properties = lock
+        .pointer("/components/schemas/RecordAnimationRequest/properties")
+        .and_then(Value::as_object)
+        .expect("RecordAnimationRequest carries properties");
+    assert!(properties.contains_key("theme_name"), "{properties:?}");
+    assert!(properties.contains_key("animation"), "{properties:?}");
 }

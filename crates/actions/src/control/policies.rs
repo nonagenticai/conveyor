@@ -55,6 +55,9 @@ pub(crate) const GATE_POLICY_NAMES: &[&str] = &[
     // The work package's close gate (SPEC_V2 §5.8): its policy names the human quorum. The
     // laya gate and reviewer-agent recommendations are enforced by the close chain itself.
     "card_done",
+    // The compliance exception gate opened by `compliance.exceptions_request`: a gate name,
+    // not a registry action, whose policy sets the quorum and deciding kind.
+    "compliance_exception",
 ];
 
 /// The development review gate has no registry action of its own (`development_projects.review_gate`

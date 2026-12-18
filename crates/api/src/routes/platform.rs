@@ -32,7 +32,6 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use chrono::{DateTime, Utc};
-use conveyor_auth::ServiceError;
 use conveyor_domain::TenantId;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -40,6 +39,7 @@ use uuid::Uuid;
 
 use crate::error::ApiError;
 use crate::extract::CallerIdentity;
+use crate::provisioning::{ProvisionInput, platform_error, provision_tenant, service_error};
 use crate::request_id::RequestId;
 use crate::state::AppState;
 
@@ -222,87 +222,29 @@ pub async fn create(
         )));
     }
 
-    let provisioning = state
-        .services
-        .provisioning
-        .as_ref()
-        .ok_or_else(|| ApiError::service_unavailable("provisioning is not configured"))?;
-    let keycloak = state
-        .services
-        .keycloak
-        .as_ref()
-        .ok_or_else(|| ApiError::service_unavailable("keycloak admin is not configured"))?;
-
-    let user = keycloak
-        .ensure_user(email, admin_name)
-        .await
-        .map_err(service_error)?;
-
-    let request = conveyor_auth::ProvisionRequest::new(email, admin_name, slug, user.id)
-        .map_err(service_error)?;
-    let result = provisioning
-        .provision(&request)
-        .await
-        .map_err(service_error)?;
-    let tenant = result.tenant().map_err(|error| {
-        ApiError::internal(format!(
-            "provisioning returned an unusable tenant id: {error}"
-        ))
-    })?;
-
-    conveyor_store::platform::create(
-        &state.pool,
-        conveyor_store::platform::NewTenant {
-            tenant,
-            slug,
+    let provisioned = provision_tenant(
+        &state,
+        ProvisionInput {
             name,
+            slug,
             email,
-            display_name: admin_name,
-            actor: identity.principal.user_id.as_uuid(),
+            admin_name,
+            actor: Some(identity.principal.user_id.as_uuid()),
             request_id: Some(request_id.0.0.as_str()),
+            adopt_tenant: None,
+            send_email: true,
+            sync_licence: true,
         },
     )
-    .await
-    .map_err(platform_error)?;
+    .await?;
 
-    let email_sent = match keycloak.send_update_password_email(user.id).await {
-        Ok(()) => true,
-        Err(error) => {
-            tracing::warn!(%error, "the set-password email failed; the tenant is still usable");
-            false
-        }
-    };
-
-    // The licence row is the synced, authoritative value — never hand-written here. A
-    // failure is not fatal: the tenant exists and the periodic `licence.sync` retries.
-    if let Some(sync) = &state.services.licence_sync {
-        match sync.fetch(tenant, &state.config.app_key).await {
-            Ok(outcome) => {
-                let update = conveyor_store::licence::LicenceUpsert {
-                    status: outcome.status,
-                    expires_at: outcome.expires_at,
-                    raw: outcome.raw,
-                };
-                if let Err(error) = conveyor_store::licence::upsert(
-                    &state.pool,
-                    tenant,
-                    &state.config.app_key,
-                    &update,
-                )
-                .await
-                {
-                    tracing::warn!(%error, "licence upsert after provisioning failed; the job will retry");
-                }
-            }
-            Err(error) => {
-                tracing::warn!(%error, "licence sync after provisioning failed; the job will retry");
-            }
-        }
-    }
-
-    install_tenant_catalogue(&state, tenant).await?;
-
-    let view = created_view(&state, tenant, &result, email_sent).await?;
+    let view = created_view(
+        &state,
+        provisioned.tenant,
+        &provisioned.result,
+        provisioned.email_sent,
+    )
+    .await?;
     Ok((StatusCode::CREATED, Json(view)))
 }
 
@@ -408,77 +350,30 @@ pub async fn retry(
         ));
     };
 
-    let provisioning = state
-        .services
-        .provisioning
-        .as_ref()
-        .ok_or_else(|| ApiError::service_unavailable("provisioning is not configured"))?;
-    let keycloak = state
-        .services
-        .keycloak
-        .as_ref()
-        .ok_or_else(|| ApiError::service_unavailable("keycloak admin is not configured"))?;
-
-    let user = keycloak
-        .ensure_user(&email, &display_name)
-        .await
-        .map_err(service_error)?;
-    let request =
-        conveyor_auth::ProvisionRequest::new(&email, &display_name, &found.summary.slug, user.id)
-            .map_err(service_error)?;
-    let result = provisioning
-        .provision(&request)
-        .await
-        .map_err(service_error)?;
-
-    conveyor_store::platform::create(
-        &state.pool,
-        conveyor_store::platform::NewTenant {
-            tenant,
-            slug: &found.summary.slug,
+    let provisioned = provision_tenant(
+        &state,
+        ProvisionInput {
             name: &found.summary.name,
+            slug: &found.summary.slug,
             email: &email,
-            display_name: &display_name,
-            actor: identity.principal.user_id.as_uuid(),
+            admin_name: &display_name,
+            actor: Some(identity.principal.user_id.as_uuid()),
             request_id: Some(request_id.0.0.as_str()),
+            adopt_tenant: Some(tenant),
+            send_email: false,
+            sync_licence: false,
         },
     )
-    .await
-    .map_err(platform_error)?;
+    .await?;
 
-    install_tenant_catalogue(&state, tenant).await?;
-
-    let view = created_view(&state, tenant, &result, false).await?;
+    let view = created_view(
+        &state,
+        provisioned.tenant,
+        &provisioned.result,
+        provisioned.email_sent,
+    )
+    .await?;
     Ok(Json(view))
-}
-
-/// Install the tenant's built-in catalogue (vocabulary, prompts, default process catalogue)
-/// through the one store helper the admin installer calls too (#2692), then verify the tenant
-/// readiness read reports it schedulable: no missing default schedule, published process
-/// catalogue or active prompt catalogue.
-///
-/// A freshly provisioned tenant owns default schedules but zero processes and zero prompts
-/// without this, so its first job cannot run. The helper is idempotent; a failure names the gap
-/// and `POST /api/platform/tenants/{id}/retry` converges it.
-async fn install_tenant_catalogue(state: &AppState, tenant: TenantId) -> Result<(), ApiError> {
-    conveyor_store::seed::install_tenant_catalogue(&state.pool, tenant)
-        .await
-        .map_err(|error| {
-            ApiError::internal(format!(
-                "the tenant's catalogue did not install; retry converges the gap: {error}"
-            ))
-        })?;
-    let readiness = conveyor_store::tenant_readiness::read(&state.pool, tenant)
-        .await
-        .map_err(|error| ApiError::internal(error.to_string()))?
-        .ok_or_else(|| ApiError::internal("the tenant row vanished after provisioning"))?;
-    if !readiness.schedulable {
-        return Err(ApiError::internal(format!(
-            "the tenant is not schedulable after provisioning; missing gaps: {:?}; retry converges the gap",
-            readiness.gaps
-        )));
-    }
-    Ok(())
 }
 
 /// The tenant's schedulability read: provisioned rows and any gap, separate from process health.
@@ -583,7 +478,9 @@ fn admin_view(row: conveyor_store::platform::AdminRow) -> AdminView {
     }
 }
 
-fn require_super_admin(identity: &conveyor_auth::IdentitySession) -> Result<(), ApiError> {
+pub(crate) fn require_super_admin(
+    identity: &conveyor_auth::IdentitySession,
+) -> Result<(), ApiError> {
     if identity.is_super_admin {
         Ok(())
     } else {
@@ -638,31 +535,4 @@ pub fn validate_email(raw: &str) -> Result<&str, ApiError> {
         ));
     }
     Ok(email)
-}
-
-fn platform_error(error: conveyor_store::platform::PlatformError) -> ApiError {
-    use conveyor_store::platform::PlatformError as E;
-    match error {
-        E::SlugTaken(slug) => {
-            ApiError::conflict(format!("a tenant with slug {slug:?} already exists"))
-        }
-        E::EmailNotHuman => {
-            ApiError::unprocessable("that email belongs to an agent or service principal")
-        }
-        E::NotFound => ApiError::not_found("tenant"),
-        E::Database(error) => ApiError::internal(error.to_string()),
-    }
-}
-
-fn service_error(error: ServiceError) -> ApiError {
-    let detail = error.to_string();
-    match error {
-        ServiceError::Unconfigured(_) => ApiError::service_unavailable(detail),
-        ServiceError::Token(conveyor_auth::TokenError::Unconfigured(_)) => {
-            ApiError::service_unavailable(detail)
-        }
-        ServiceError::Refused { status: 404, .. } => ApiError::not_found(detail),
-        ServiceError::Refused { status: 409, .. } => ApiError::conflict(detail),
-        _ => ApiError::new(StatusCode::BAD_GATEWAY, "upstream_failed", detail),
-    }
 }

@@ -760,6 +760,7 @@ default_chain: [pgx-local]
             target: Target {
                 kind: "owner".to_owned(),
                 provider: provider.to_owned(),
+                credential_id: None,
             },
             model: model.to_owned(),
             failover_on_error: true,

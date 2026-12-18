@@ -333,6 +333,11 @@ impl Worker {
             {
                 tracing::warn!(%error, %tenant, "cadence tick failed");
             }
+            // Orphaned audit rows: a `running` eval or prompt audit whose owning job died is
+            // failed after the stale window so it cannot stay running forever.
+            if let Err(error) = crate::audit_reconciler::reconcile(&self.pool, tenant).await {
+                tracing::warn!(%error, %tenant, "audit reconciler failed");
+            }
             // Read the cord before claiming, every tick: the state is a row, so a release
             // takes effect on the next pass without restarting any process.
             let engaged = andon_engaged(&self.pool, tenant).await;

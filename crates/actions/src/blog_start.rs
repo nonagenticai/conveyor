@@ -322,17 +322,18 @@ fn refuse_claimed(out: &blog_commission::CommissionCheckOut) -> ActionError {
                 out.assignment_count
             ),
         ),
-        VERDICT_CLAIMED => {
-            let (signal, evidence) = out
-                .signals
-                .first_match()
-                .unwrap_or(("artefact", "a matching artefact"));
-            ActionError::new(
+        VERDICT_CLAIMED => match out.signals.first_match() {
+            Some((signal, evidence)) => ActionError::new(
                 422,
                 "blog.claimed",
                 format!("the slug is already claimed by {signal}: {evidence}"),
-            )
-        }
+            ),
+            None => ActionError::new(
+                422,
+                "blog.claimed",
+                "the backlog row is not open for commissioning (only an open row is claimable)",
+            ),
+        },
         _ => ActionError::new(
             422,
             "blog.unknown",

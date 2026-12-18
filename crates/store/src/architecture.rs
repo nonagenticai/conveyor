@@ -179,6 +179,32 @@ pub enum ArchitectureRule {
         /// The artefact type's stable key.
         artifact_type: String,
     },
+    /// A closed waiver cannot be renewed or closed again.
+    #[error("the waiver is already closed")]
+    WaiverClosed,
+    /// A waiver reassessment date must be in the future.
+    #[error("a waiver reassessment date must be in the future")]
+    WaiverReassessmentNotFuture,
+    /// A waiver close needs closure evidence.
+    #[error("a closed waiver needs closure evidence")]
+    WaiverClosureEvidenceRequired,
+    /// Only the waiver's accepting owner may close or renew it.
+    #[error("only the waiver's accepting owner may close or renew it")]
+    WaiverOwnerRequired,
+    /// The closer must be distinct from the review's reviewer who granted the waiver.
+    #[error("the waiver close must be by an actor distinct from the review's reviewer")]
+    WaiverCloserNotDistinct,
+    /// A draft governance body is activated only by its own approved board decision.
+    #[error(
+        "a draft governance body is convened only by its own approved board decision; use architecture.board_decide"
+    )]
+    BodyActivationRequiresBoardDecision,
+    /// A commissioned body's charter, members and decision limits are changed through the
+    /// board's commissioning path, not a direct patch.
+    #[error(
+        "an active governance body's charter, members or decision limits are not editable through governance.bodies_update"
+    )]
+    ActiveBodyEditRefused,
 }
 
 /// An artefact row.
@@ -430,6 +456,12 @@ pub struct WaiverRecord {
     pub reassessment_at: DateTime<Utc>,
     /// active | expired | closed.
     pub status: String,
+    /// The evidence recorded when the waiver was closed.
+    pub closure_evidence: Option<Value>,
+    /// Who closed the waiver.
+    pub closed_by: Option<Uuid>,
+    /// When the waiver was closed.
+    pub closed_at: Option<DateTime<Utc>>,
     /// The If-Match version.
     pub version: i64,
 }
@@ -506,7 +538,7 @@ const CONTRACT_COLUMNS: &str = "id, project_id, kind, phase_code, title, body, p
 const REVIEW_COLUMNS: &str = "id, project_id, contract_id, level, findings, evidence, outcome, \
     reviewed_by, reviewed_at, version";
 const WAIVER_COLUMNS: &str = "id, review_id, owner_user_id, reason, cost_impact, risk_impact, \
-    reassessment_at, status, version";
+    reassessment_at, status, closure_evidence, closed_by, closed_at, version";
 const MATURITY_COLUMNS: &str = "id, assessment_id, stage, dimension, score, assessed_at, evidence";
 const SKILL_COLUMNS: &str = "id, assessment_id, role, job_key, category, proficiency, \
     assessed_at, evidence";
@@ -2138,6 +2170,98 @@ pub struct NewBody {
     pub meeting_type_key: Option<String>,
 }
 
+/// The fields a governance body update may change.
+#[derive(Clone, Debug, Default)]
+pub struct BodyPatch {
+    /// Display name.
+    pub name: Option<String>,
+    /// The charter.
+    pub charter: Option<String>,
+    /// The commissioning authority.
+    pub commissioning_authority: Option<String>,
+    /// Decision limits.
+    pub decision_limits: Option<Value>,
+    /// Members.
+    pub members: Option<Value>,
+    /// The forum type the body's sittings use.
+    pub meeting_type_key: Option<String>,
+    /// draft | active | retired.
+    pub status: Option<String>,
+}
+
+/// Update a governance body under `If-Match`.
+pub async fn update_body_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected: i64,
+    patch: &BodyPatch,
+) -> Result<GovernanceBodyRecord, ArchitectureStoreError> {
+    let name = patch.name.as_deref().map(str::trim);
+    if name.is_some_and(str::is_empty) {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "governance body",
+            why: "the name cannot be blank",
+        });
+    }
+    let current = get_body_tx(&mut *conn, tenant, id)
+        .await?
+        .ok_or(ArchitectureStoreError::NotFound("governance body"))?;
+    if current.version != expected {
+        return Err(ArchitectureStoreError::Stale("governance body"));
+    }
+    // Board commissioning is a recorded decision, not a field patch: a draft body becomes
+    // active only through `decide_board_tx` (its own approved board decision, subject_kind
+    // `board`), which is the one writer of `governance_body.status = 'active'`.
+    if patch.status.as_deref() == Some("active") && current.status != "active" {
+        return Err(ArchitectureRule::BodyActivationRequiresBoardDecision.into());
+    }
+    // Once commissioned, the membership, charter and decision limits are the authority the
+    // board was convened under; changing them behind the board's back is refused.
+    if current.status == "active"
+        && (patch.charter.is_some() || patch.members.is_some() || patch.decision_limits.is_some())
+    {
+        return Err(ArchitectureRule::ActiveBodyEditRefused.into());
+    }
+    let sql = format!(
+        "UPDATE governance_body SET
+            name = COALESCE($4, name),
+            charter = COALESCE($5, charter),
+            commissioning_authority = COALESCE($6, commissioning_authority),
+            decision_limits = COALESCE($7, decision_limits),
+            members = COALESCE($8, members),
+            meeting_type_key = COALESCE($9, meeting_type_key),
+            status = COALESCE($10, status),
+            version = version + 1,
+            updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = $3
+          RETURNING {BODY_COLUMNS}"
+    );
+    let row: Option<GovernanceBodyRecord> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(expected)
+        .bind(name)
+        .bind(patch.charter.as_deref())
+        .bind(patch.commissioning_authority.as_deref())
+        .bind(&patch.decision_limits)
+        .bind(&patch.members)
+        .bind(patch.meeting_type_key.as_deref())
+        .bind(patch.status.as_deref())
+        .fetch_optional(&mut *conn)
+        .await?;
+    match row {
+        Some(record) => Ok(record),
+        None => {
+            if get_body_tx(&mut *conn, tenant, id).await?.is_some() {
+                Err(ArchitectureStoreError::Stale("governance body"))
+            } else {
+                Err(ArchitectureStoreError::NotFound("governance body"))
+            }
+        }
+    }
+}
+
 /// Create a governance body.
 pub async fn create_body_tx(
     conn: &mut PgConnection,
@@ -3689,6 +3813,12 @@ pub struct WaiverListRecord {
     pub reassessment_at: DateTime<Utc>,
     /// active | expiring | expired | closed, computed at read.
     pub status: String,
+    /// The evidence recorded when the waiver was closed.
+    pub closure_evidence: Option<Value>,
+    /// Who closed the waiver.
+    pub closed_by: Option<Uuid>,
+    /// When the waiver was closed.
+    pub closed_at: Option<DateTime<Utc>>,
     /// The If-Match version.
     pub version: i64,
 }
@@ -3710,7 +3840,7 @@ pub async fn list_waivers_tx(
                         WHEN w.reassessment_at <= now() + interval '30 days' THEN 'expiring' \
                         ELSE 'active' \
                       END AS status, \
-                      w.version \
+                      w.closure_evidence, w.closed_by, w.closed_at, w.version \
                  FROM architecture_waiver w \
                  JOIN architecture_compliance_review r \
                    ON r.tenant_id = w.tenant_id AND r.id = w.review_id \
@@ -3724,6 +3854,120 @@ pub async fn list_waivers_tx(
         .bind(review_id)
         .fetch_all(&mut *conn)
         .await?)
+}
+
+/// Read one waiver by id.
+pub async fn get_waiver_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<WaiverRecord>, ArchitectureStoreError> {
+    let sql = format!(
+        "SELECT {WAIVER_COLUMNS} FROM architecture_waiver WHERE tenant_id = $1 AND id = $2"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?)
+}
+
+/// Renew a waiver with a new future reassessment date under `If-Match`.
+pub async fn renew_waiver_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected: i64,
+    reassessment_at: DateTime<Utc>,
+    actor_id: Uuid,
+) -> Result<WaiverRecord, ArchitectureStoreError> {
+    let current = get_waiver_tx(&mut *conn, tenant, id)
+        .await?
+        .ok_or(ArchitectureStoreError::NotFound("architecture waiver"))?;
+    if current.status == "closed" {
+        return Err(ArchitectureRule::WaiverClosed.into());
+    }
+    if current.version != expected {
+        return Err(ArchitectureStoreError::Stale("architecture waiver"));
+    }
+    if actor_id != current.owner_user_id {
+        return Err(ArchitectureRule::WaiverOwnerRequired.into());
+    }
+    if reassessment_at <= Utc::now() {
+        return Err(ArchitectureRule::WaiverReassessmentNotFuture.into());
+    }
+    let sql = format!(
+        "UPDATE architecture_waiver
+            SET reassessment_at = $4, status = 'active', version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = $3
+          RETURNING {WAIVER_COLUMNS}"
+    );
+    let row: Option<WaiverRecord> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(expected)
+        .bind(reassessment_at)
+        .fetch_optional(&mut *conn)
+        .await?;
+    row.ok_or(ArchitectureStoreError::Stale("architecture waiver"))
+}
+
+/// Close a waiver with evidence under `If-Match`.
+pub async fn close_waiver_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected: i64,
+    evidence: &Value,
+    closed_by: Uuid,
+) -> Result<WaiverRecord, ArchitectureStoreError> {
+    let current = get_waiver_tx(&mut *conn, tenant, id)
+        .await?
+        .ok_or(ArchitectureStoreError::NotFound("architecture waiver"))?;
+    if current.status == "closed" {
+        return Err(ArchitectureRule::WaiverClosed.into());
+    }
+    if current.version != expected {
+        return Err(ArchitectureStoreError::Stale("architecture waiver"));
+    }
+    if closed_by != current.owner_user_id {
+        return Err(ArchitectureRule::WaiverOwnerRequired.into());
+    }
+    // The accepted waiver owner may also be the contract's requester; the distinctness rule is
+    // against the reviewer who granted the waiver, not the contract requester.
+    if let Some(review) = get_review_tx(&mut *conn, tenant, current.review_id).await?
+        && review.reviewed_by == closed_by
+    {
+        return Err(ArchitectureRule::WaiverCloserNotDistinct.into());
+    }
+    let present = match evidence {
+        Value::Null => false,
+        Value::Bool(flag) => *flag,
+        Value::String(text) => !text.trim().is_empty(),
+        Value::Array(items) => !items.is_empty(),
+        Value::Object(map) => !map.is_empty(),
+        Value::Number(_) => true,
+    };
+    if !present {
+        return Err(ArchitectureRule::WaiverClosureEvidenceRequired.into());
+    }
+    let sql = format!(
+        "UPDATE architecture_waiver
+            SET status = 'closed', closure_evidence = $4, closed_by = $5, closed_at = now(),
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = $3
+          RETURNING {WAIVER_COLUMNS}"
+    );
+    let row: Option<WaiverRecord> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(expected)
+        .bind(evidence)
+        .bind(closed_by)
+        .fetch_optional(&mut *conn)
+        .await?;
+    row.ok_or(ArchitectureStoreError::Stale("architecture waiver"))
 }
 
 /// The project's live delivery contract, if it has one.

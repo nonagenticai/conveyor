@@ -300,8 +300,10 @@ pub struct NewTenant<'a> {
     pub email: &'a str,
     /// The first admin's display name.
     pub display_name: &'a str,
-    /// The super-admin's `app_user.id`.
-    pub actor: Uuid,
+    /// The acting `app_user.id`, or `None` when the platform itself created the tenant (the
+    /// signup approval path): the audit row then records the service actor instead of a
+    /// synthetic person.
+    pub actor: Option<Uuid>,
     /// The request id, for the audit row.
     pub request_id: Option<&'a str>,
 }
@@ -371,12 +373,16 @@ pub async fn create(pool: &PgPool, new: NewTenant<'_>) -> Result<CreatedTenant, 
     // duplicating, and a tenant never exists without its `DEFAULT_SCHEDULES` rows.
     crate::schedule::seed_defaults_for_tenant_tx(&mut tx, tenant).await?;
 
+    let (actor_id, actor_kind) = match actor {
+        Some(id) => (Some(id), "user"),
+        None => (None, "service"),
+    };
     audit::record(
         &mut tx,
         tenant,
         &AuditEntry {
-            actor_id: Some(actor),
-            actor_kind: "user".into(),
+            actor_id,
+            actor_kind: actor_kind.into(),
             action: "platform.tenant_created".into(),
             status: "ok".into(),
             resource_type: Some("tenant".into()),

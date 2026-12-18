@@ -320,31 +320,78 @@ export async function pendingGateFor(
   return found!;
 }
 
-/** The operator's answer to the console's §5.4 waiver prompt: a reason, or `null` to cancel. */
+/** The operator's answer to the legacy §5.4 waiver prompt: a reason, or `null` to cancel. */
 export type WaiverAnswer = string | null;
 
 /**
- * Answer the console's §5.4 evidence-waiver prompt as an operator would.
+ * Negative control for the removed `window.prompt` waiver bridge.
  *
- * The app asks `window.prompt` only after `approvals.request` refuses `422
- * gate_evidence_missing`: Cancel (`null`) keeps the refusal and retries nothing, a non-empty
- * reason retries the same request once with `evidence_waiver_reason`, and a blank answer is
- * asked again. The last answer repeats if the app asks more times, so a bug cannot hang the
- * spec; `dialogs` is the number of prompts the app actually showed.
+ * The console's destructive flow has no browser prompt: the typed-evidence picker
+ * (`EvidenceDialog` / `EvidencePanel`) attaches evidence or an explicit audited waiver, and a
+ * refusal is surfaced verbatim with no automatic retry. A spec calls this recorder and asserts
+ * `dialogs === 0`; if a browser dialog ever appears it is dismissed so the spec cannot hang.
+ * `answers`, when supplied, is legacy behaviour kept for the recorder's own tests.
  */
 export function answerWaiverPrompt(
   page: Page,
-  answers: WaiverAnswer[],
+  answers: WaiverAnswer[] = [],
 ): { dialogs: number } {
   const seen = { dialogs: 0 };
   let index = 0;
   page.on("dialog", (dialog) => {
+    seen.dialogs += 1;
+    if (answers.length === 0) {
+      void dialog.dismiss();
+      return;
+    }
     const answer = answers[Math.min(index, answers.length - 1)];
     index += 1;
-    seen.dialogs += 1;
     void (answer === null ? dialog.dismiss() : dialog.accept(answer));
   });
   return seen;
+}
+
+/** Confirm the reusable evidence dialog with the explicit audited waiver reason. */
+export async function confirmWithWaiver(
+  page: Page,
+  reason: string = FIXTURE_EVIDENCE_WAIVER,
+): Promise<void> {
+  const dialog = page.getByTestId("evidence-dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByTestId("evidence-waiver").check();
+  await dialog.getByTestId("evidence-waiver-reason").fill(reason);
+  await dialog.getByTestId("evidence-confirm").click();
+  await expect(dialog).toHaveCount(0);
+}
+
+/** Create one approved governed asset for a gate-evidence test. */
+export async function createApprovedGovernedAsset(
+  request: APIRequestContext,
+  title: string,
+): Promise<{ id: string; title: string }> {
+  const asset = await invoke<{ id: string }>(request, "requirements.create", { title });
+  await invoke(request, "requirements.transition", { id: asset.id, to: "in_review" });
+  await invoke(request, "requirements.transition", { id: asset.id, to: "approved" });
+  return { id: asset.id, title };
+}
+
+/**
+ * Attach one approved governed asset through the visible typed-evidence picker (the inline
+ * Operations picker or an `EvidenceDialog`), and assert the attached list carries its row id.
+ */
+export async function attachGovernedAsset(
+  page: Page,
+  asset: { id: string; title: string },
+): Promise<void> {
+  const dialog = page.getByTestId("evidence-dialog");
+  const scope = (await dialog.count()) > 0 ? dialog : page;
+  await scope.getByLabel("Evidence kind").selectOption("governed_asset");
+  await scope.getByLabel("Evidence search").fill(asset.title);
+  await scope.getByRole("button", { name: "Find approved assets" }).click();
+  const hit = scope.getByTestId("evidence-hits").locator("li", { hasText: asset.title });
+  await expect(hit).toBeVisible();
+  await hit.getByRole("button", { name: "Attach" }).click();
+  await expect(scope.getByTestId("evidence-attached")).toContainText(asset.id);
 }
 
 /** One `approvals.request` input the page sent, in order. */

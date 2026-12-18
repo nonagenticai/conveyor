@@ -44,6 +44,7 @@
     "host_registry": "estate host registry; operator documentation, never tenant data",
     "master_entity": "global master entity register; platform master-data metadata, never tenant data",
     "platform_admin": "platform operator grant; deliberately not tenant-scoped",
+    "signup_approvals": "platform-scoped signup intake/approval queue outside tenant RLS; tenant_id is only set after approval",
     "source_of_truth_matrix": "global source-of-truth matrix; platform ownership metadata, never tenant data",
     "tenant": "the tenant root itself: its id is the scoping key, not a scoped row",
     "worker_heartbeat": "global worker liveness heartbeat; a process fact, never tenant data"
@@ -8550,6 +8551,300 @@
       "definition": "Identifier of the Workflow step associated with a row.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "approving_claim",
+      "definition": "The approving_claim attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "approving_until",
+      "definition": "The approving_until attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "company",
+      "definition": "The company attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "decided_via",
+      "definition": "The decided_via attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "decider_actor",
+      "definition": "The decider_actor attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "identity_minted",
+      "definition": "The identity_minted attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "intake_client",
+      "definition": "The intake_client attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "kc_user_id",
+      "definition": "The kc_user_id attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "locale",
+      "definition": "The locale attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "reject_repair",
+      "definition": "The reject_repair attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "removal",
+      "definition": "The removal attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "retention_until",
+      "definition": "The retention_until attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "signup_approvals",
+      "definition": "Early-access signup requests and their approval/provisioning decision record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "steps",
+      "definition": "The steps attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "steps_attempts",
+      "definition": "The steps_attempts attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "steps_lease_token",
+      "definition": "The steps_lease_token attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "steps_lease_until",
+      "definition": "The steps_lease_until attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "steps_next_attempt_at",
+      "definition": "The steps_next_attempt_at attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "tenant_name",
+      "definition": "The tenant_name attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "tenant_slug",
+      "definition": "The tenant_slug attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "framework",
+      "definition": "Name of the compliance framework the obligation is cited from (for example SOC 2 or ISO 27001).",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "clause",
+      "definition": "Identifier of the framework clause or section the obligation cites.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "compliance_obligation",
+      "definition": "A cited external or internal compliance requirement (framework and clause) with its accountable owner, programme/project scope, review date and status.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "test_frequency",
+      "definition": "Cadence at which the compliance control is expected to be tested.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "implementation_notes",
+      "definition": "Implementation notes describing how the compliance control is operated.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "compliance_control",
+      "definition": "A control in the tenant compliance control library that implements one or more obligations, with its owner, test frequency and status.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "control_id",
+      "definition": "Identifier of the referenced `compliance_control` row in the mapping.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "obligation_id",
+      "definition": "Identifier of the referenced `compliance_obligation` row in the mapping.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "compliance_control_obligation",
+      "definition": "Mapping row linking a compliance control to the compliance obligation it satisfies.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "assessor_user_id",
+      "definition": "Identifier of the user performing the compliance assessment.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "compliance_assessment",
+      "definition": "A scoped compliance assessment over a programme or project for a date period, recording its criteria, assessor and lifecycle status.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "evidence_ref",
+      "definition": "Reference to the evidence recorded for the control test.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "evidence_notes",
+      "definition": "Free-text notes describing the evidence observed during the control test.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "tested_by",
+      "definition": "Identifier of the user who performed the control test.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "tested_at",
+      "definition": "Timestamp when the control test was performed.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "compliance_control_test",
+      "definition": "One control test result recorded within a compliance assessment, with its evidence and tester.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "due_on",
+      "definition": "Date by which the compliance finding is due to be remediated.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "root_cause",
+      "definition": "Root cause analysis recorded for the compliance finding.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "closure_evidence",
+      "definition": "Structured evidence recorded when the compliance finding was closed.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "compliance_finding",
+      "definition": "A compliance finding raised by an assessment, with severity, accountable owner, remediation due date and independent closure evidence.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "finding_id",
+      "definition": "Identifier of the referenced `compliance_finding` row the CAPA action remediates.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "verified_by",
+      "definition": "Identifier of the user who verified the CAPA action as effective.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "verified_at",
+      "definition": "Timestamp when the CAPA action was verified.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "compliance_capa_action",
+      "definition": "A corrective or preventive (CAPA) action remediating a compliance finding, optionally delivered by a WBS work package or card and closed by independent verification.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "accepting_owner_user_id",
+      "definition": "Identifier of the user who accepts the residual risk of the exception.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "compensating_control",
+      "definition": "Description of the compensating control applied while the exception is in force.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "risk_level",
+      "definition": "Residual risk level of the exception: low, medium, high or critical.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "expires_on",
+      "definition": "Date on which the compliance exception expires.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "compliance_exception",
+      "definition": "A time-boxed approved deviation from a compliance control or obligation, with residual risk, compensating control, approval link and closure record.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
     }
   ],
   "external_stores": [
@@ -10516,6 +10811,30 @@
           ],
           "definition": "Numeric value Required decisions recorded on the Approval policy row.",
           "glossary_term": "required_decisions",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "meta",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [],
+          "definition": "Free-form JSON review metadata (`review_at`, `owner`, `note`) attached to the Approval policy row.",
+          "glossary_term": "meta",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the Approval policy row.",
+          "glossary_term": "version",
           "owner": "conveyor-platform-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -12558,6 +12877,44 @@
           "constraints": [],
           "definition": "Timestamp of the last update to the Architecture waiver row.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "closure_evidence",
+          "type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Structured evidence recorded when the Architecture waiver row was closed.",
+          "glossary_term": "closure_evidence",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "closed_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the user who closed the Architecture waiver row.",
+          "glossary_term": "closed_by",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "closed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp when the Architecture waiver row was closed.",
+          "glossary_term": "closed_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -21803,6 +22160,1875 @@
           "glossary_term": "unit_usd",
           "owner": "conveyor-licensing-data-owner",
           "classification": "public",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "compliance_assessment",
+      "context": "architecture",
+      "created_in": "0215_governance_compliance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "A scoped compliance assessment over a programme or project for a date period, recording its criteria, assessor and lifecycle status.",
+      "glossary_term": "compliance_assessment",
+      "owner": "conveyor-architecture-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": {
+            "definition": "Primary identifier of the Compliance assessment row.",
+            "glossary_term": "id"
+          },
+          "glossary_term": "id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": {
+            "definition": "Tenant that owns the Compliance assessment row; defaults to the caller's tenant scope.",
+            "glossary_term": "tenant_id"
+          },
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "programme_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (programme_id IS NOT NULL OR project_id IS NOT NULL)",
+            "references programme(id)"
+          ],
+          "definition": "Identifier of the referenced `programme` row the assessment is scoped to.",
+          "glossary_term": "programme_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (programme_id IS NOT NULL OR project_id IS NOT NULL)",
+            "references project(id)"
+          ],
+          "definition": "Identifier of the referenced `project` row the assessment is scoped to.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "period_start",
+          "type": "date",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (period_end >= period_start)"
+          ],
+          "definition": "Start date of the assessment period.",
+          "glossary_term": "period_start",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "period_end",
+          "type": "date",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (period_end >= period_start)"
+          ],
+          "definition": "End date of the assessment period.",
+          "glossary_term": "period_end",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "criteria",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(criteria) <> '')"
+          ],
+          "definition": "Criteria or scope statement against which the assessment is performed.",
+          "glossary_term": "criteria",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'in_progress'",
+          "constraints": [
+            "check: (status IN ('in_progress', 'complete', 'closed'))"
+          ],
+          "definition": "Lifecycle status of the compliance assessment: in_progress, complete or closed.",
+          "glossary_term": "status",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "assessor_user_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the user performing the compliance assessment.",
+          "glossary_term": "assessor_user_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "started_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the compliance assessment started.",
+          "glossary_term": "started_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp when the compliance assessment was completed, if any.",
+          "glossary_term": "completed_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": {
+            "definition": "Optimistic-concurrency version of the Compliance assessment row.",
+            "glossary_term": "version"
+          },
+          "glossary_term": "version",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": {
+            "definition": "Timestamp when the Compliance assessment row was created.",
+            "glossary_term": "created_at"
+          },
+          "glossary_term": "created_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": {
+            "definition": "Timestamp of the last update to the Compliance assessment row.",
+            "glossary_term": "updated_at"
+          },
+          "glossary_term": "updated_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "compliance_capa_action",
+      "context": "architecture",
+      "created_in": "0215_governance_compliance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "A corrective or preventive (CAPA) action remediating a compliance finding, optionally delivered by a WBS work package or card and closed by independent verification.",
+      "glossary_term": "compliance_capa_action",
+      "owner": "conveyor-architecture-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "compliance_finding",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "wbs_node",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": {
+            "definition": "Primary identifier of the Compliance CAPA action row.",
+            "glossary_term": "id"
+          },
+          "glossary_term": "id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": {
+            "definition": "Tenant that owns the Compliance CAPA action row; defaults to the caller's tenant scope.",
+            "glossary_term": "tenant_id"
+          },
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "finding_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references compliance_finding(id)"
+          ],
+          "definition": "Identifier of the referenced `compliance_finding` row the CAPA action remediates.",
+          "glossary_term": "finding_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(description) <> '')"
+          ],
+          "definition": "Description of the corrective or preventive action.",
+          "glossary_term": "description",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the user accountable for completing the CAPA action.",
+          "glossary_term": "owner_user_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "due_on",
+          "type": "date",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "Date by which the CAPA action is due.",
+          "glossary_term": "due_on",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'open'",
+          "constraints": [
+            "check: (status IN ('open', 'in_progress', 'done', 'verified'))"
+          ],
+          "definition": "Lifecycle status of the CAPA action: open, in_progress, done or verified.",
+          "glossary_term": "status",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "work_package_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references wbs_node(id)"
+          ],
+          "definition": "Identifier of the referenced `wbs_node` work package delivering the CAPA action, if any.",
+          "glossary_term": "work_package_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "card_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references card(id)"
+          ],
+          "definition": "Identifier of the referenced `card` delivering the CAPA action, if any.",
+          "glossary_term": "card_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "evidence",
+          "type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Structured evidence recorded for the CAPA action.",
+          "glossary_term": "evidence",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "verified_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the user who verified the CAPA action as effective.",
+          "glossary_term": "verified_by",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "verified_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp when the CAPA action was verified.",
+          "glossary_term": "verified_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": {
+            "definition": "Optimistic-concurrency version of the Compliance CAPA action row.",
+            "glossary_term": "version"
+          },
+          "glossary_term": "version",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": {
+            "definition": "Timestamp when the Compliance CAPA action row was created.",
+            "glossary_term": "created_at"
+          },
+          "glossary_term": "created_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": {
+            "definition": "Timestamp of the last update to the Compliance CAPA action row.",
+            "glossary_term": "updated_at"
+          },
+          "glossary_term": "updated_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "compliance_control",
+      "context": "architecture",
+      "created_in": "0215_governance_compliance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "A control in the tenant compliance control library that implements one or more obligations, with its owner, test frequency and status.",
+      "glossary_term": "compliance_control",
+      "owner": "conveyor-architecture-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": {
+            "definition": "Primary identifier of the Compliance control row.",
+            "glossary_term": "id"
+          },
+          "glossary_term": "id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": {
+            "definition": "Tenant that owns the Compliance control row; defaults to the caller's tenant scope.",
+            "glossary_term": "tenant_id"
+          },
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "Human-readable title of the compliance control.",
+          "glossary_term": "title",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Description of how the compliance control is designed and operated.",
+          "glossary_term": "description",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the user accountable for the compliance control.",
+          "glossary_term": "owner_user_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "test_frequency",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(test_frequency) <> '')"
+          ],
+          "definition": "Cadence at which the compliance control is expected to be tested.",
+          "glossary_term": "test_frequency",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "implementation_notes",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Implementation notes describing how the compliance control is operated.",
+          "glossary_term": "implementation_notes",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "evidence",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [],
+          "definition": "Structured evidence references supporting the compliance control.",
+          "glossary_term": "evidence",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'active'",
+          "constraints": [
+            "check: (status IN ('draft', 'active', 'retired'))"
+          ],
+          "definition": "Lifecycle status of the compliance control: draft, active or retired.",
+          "glossary_term": "status",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": {
+            "definition": "Optimistic-concurrency version of the Compliance control row.",
+            "glossary_term": "version"
+          },
+          "glossary_term": "version",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": {
+            "definition": "Timestamp when the Compliance control row was created.",
+            "glossary_term": "created_at"
+          },
+          "glossary_term": "created_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": {
+            "definition": "Timestamp of the last update to the Compliance control row.",
+            "glossary_term": "updated_at"
+          },
+          "glossary_term": "updated_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "compliance_control_obligation",
+      "context": "architecture",
+      "created_in": "0215_governance_compliance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "Mapping row linking a compliance control to the compliance obligation it satisfies.",
+      "glossary_term": "compliance_control_obligation",
+      "owner": "conveyor-architecture-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "compliance_control",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "compliance_obligation",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": {
+            "definition": "Primary identifier of the Compliance control obligation row.",
+            "glossary_term": "id"
+          },
+          "glossary_term": "id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, control_id, obligation_id)"
+          ],
+          "definition": {
+            "definition": "Tenant that owns the Compliance control obligation row; defaults to the caller's tenant scope.",
+            "glossary_term": "tenant_id"
+          },
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "control_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references compliance_control(id)",
+            "unique (tenant_id, control_id, obligation_id)"
+          ],
+          "definition": "Identifier of the referenced `compliance_control` row in the mapping.",
+          "glossary_term": "control_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "obligation_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references compliance_obligation(id)",
+            "unique (tenant_id, control_id, obligation_id)"
+          ],
+          "definition": "Identifier of the referenced `compliance_obligation` row in the mapping.",
+          "glossary_term": "obligation_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": {
+            "definition": "Optimistic-concurrency version of the Compliance control obligation row.",
+            "glossary_term": "version"
+          },
+          "glossary_term": "version",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": {
+            "definition": "Timestamp when the Compliance control obligation row was created.",
+            "glossary_term": "created_at"
+          },
+          "glossary_term": "created_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": {
+            "definition": "Timestamp of the last update to the Compliance control obligation row.",
+            "glossary_term": "updated_at"
+          },
+          "glossary_term": "updated_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "compliance_control_test",
+      "context": "architecture",
+      "created_in": "0215_governance_compliance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "One control test result recorded within a compliance assessment, with its evidence and tester.",
+      "glossary_term": "compliance_control_test",
+      "owner": "conveyor-architecture-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "compliance_assessment",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "compliance_control",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": {
+            "definition": "Primary identifier of the Compliance control test row.",
+            "glossary_term": "id"
+          },
+          "glossary_term": "id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, assessment_id, control_id)"
+          ],
+          "definition": {
+            "definition": "Tenant that owns the Compliance control test row; defaults to the caller's tenant scope.",
+            "glossary_term": "tenant_id"
+          },
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "assessment_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references compliance_assessment(id)",
+            "unique (tenant_id, assessment_id, control_id)"
+          ],
+          "definition": "Identifier of the referenced `compliance_assessment` row the test belongs to.",
+          "glossary_term": "assessment_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "control_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references compliance_control(id)",
+            "unique (tenant_id, assessment_id, control_id)"
+          ],
+          "definition": "Identifier of the referenced `compliance_control` row being tested.",
+          "glossary_term": "control_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "result",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (result IN ('pass', 'fail', 'partial', 'not_tested', 'not_applicable', 'unmeasured'))"
+          ],
+          "definition": "Outcome of the control test: pass, fail, partial, not_tested, not_applicable or unmeasured.",
+          "glossary_term": "result",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "evidence_ref",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Reference to the evidence recorded for the control test.",
+          "glossary_term": "evidence_ref",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "evidence_notes",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Free-text notes describing the evidence observed during the control test.",
+          "glossary_term": "evidence_notes",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tested_by",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the user who performed the control test.",
+          "glossary_term": "tested_by",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tested_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the control test was performed.",
+          "glossary_term": "tested_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": {
+            "definition": "Optimistic-concurrency version of the Compliance control test row.",
+            "glossary_term": "version"
+          },
+          "glossary_term": "version",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": {
+            "definition": "Timestamp when the Compliance control test row was created.",
+            "glossary_term": "created_at"
+          },
+          "glossary_term": "created_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": {
+            "definition": "Timestamp of the last update to the Compliance control test row.",
+            "glossary_term": "updated_at"
+          },
+          "glossary_term": "updated_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "compliance_exception",
+      "context": "architecture",
+      "created_in": "0215_governance_compliance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "A time-boxed approved deviation from a compliance control or obligation, with residual risk, compensating control, approval link and closure record.",
+      "glossary_term": "compliance_exception",
+      "owner": "conveyor-architecture-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "compliance_control",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "compliance_obligation",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": {
+            "definition": "Primary identifier of the Compliance exception row.",
+            "glossary_term": "id"
+          },
+          "glossary_term": "id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": {
+            "definition": "Tenant that owns the Compliance exception row; defaults to the caller's tenant scope.",
+            "glossary_term": "tenant_id"
+          },
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references project(id)"
+          ],
+          "definition": "Identifier of the referenced `project` row the exception is scoped to, if any.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "control_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references compliance_control(id)"
+          ],
+          "definition": "Identifier of the referenced `compliance_control` row the exception deviates from, if any.",
+          "glossary_term": "control_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "obligation_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references compliance_obligation(id)"
+          ],
+          "definition": "Identifier of the referenced `compliance_obligation` row the exception deviates from, if any.",
+          "glossary_term": "obligation_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "accepting_owner_user_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the user who accepts the residual risk of the exception.",
+          "glossary_term": "accepting_owner_user_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "requested_by",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the user who requested the compliance exception.",
+          "glossary_term": "requested_by",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(reason) <> '')"
+          ],
+          "definition": "Reason justifying the compliance exception.",
+          "glossary_term": "reason",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "compensating_control",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(compensating_control) <> '')"
+          ],
+          "definition": "Description of the compensating control applied while the exception is in force.",
+          "glossary_term": "compensating_control",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "risk_level",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (risk_level IN ('low', 'medium', 'high', 'critical'))"
+          ],
+          "definition": "Residual risk level of the exception: low, medium, high or critical.",
+          "glossary_term": "risk_level",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "expires_on",
+          "type": "date",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "Date on which the compliance exception expires.",
+          "glossary_term": "expires_on",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'open'",
+          "constraints": [
+            "check: (status IN ('open', 'active', 'closed'))"
+          ],
+          "definition": "Lifecycle status of the exception: open, active or closed.",
+          "glossary_term": "status",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references approval(id)"
+          ],
+          "definition": "Identifier of the referenced `approval` row authorising the exception, if any.",
+          "glossary_term": "approval_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "closure_evidence",
+          "type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Structured evidence recorded when the compliance exception was closed.",
+          "glossary_term": "closure_evidence",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "closed_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the user who closed the compliance exception.",
+          "glossary_term": "closed_by",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "closed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp when the compliance exception was closed.",
+          "glossary_term": "closed_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": {
+            "definition": "Optimistic-concurrency version of the Compliance exception row.",
+            "glossary_term": "version"
+          },
+          "glossary_term": "version",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": {
+            "definition": "Timestamp when the Compliance exception row was created.",
+            "glossary_term": "created_at"
+          },
+          "glossary_term": "created_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": {
+            "definition": "Timestamp of the last update to the Compliance exception row.",
+            "glossary_term": "updated_at"
+          },
+          "glossary_term": "updated_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "compliance_finding",
+      "context": "architecture",
+      "created_in": "0215_governance_compliance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "A compliance finding raised by an assessment, with severity, accountable owner, remediation due date and independent closure evidence.",
+      "glossary_term": "compliance_finding",
+      "owner": "conveyor-architecture-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "compliance_assessment",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "compliance_control",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": {
+            "definition": "Primary identifier of the Compliance finding row.",
+            "glossary_term": "id"
+          },
+          "glossary_term": "id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": {
+            "definition": "Tenant that owns the Compliance finding row; defaults to the caller's tenant scope.",
+            "glossary_term": "tenant_id"
+          },
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "assessment_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references compliance_assessment(id)"
+          ],
+          "definition": "Identifier of the referenced `compliance_assessment` row that raised the finding, if any.",
+          "glossary_term": "assessment_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "control_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references compliance_control(id)"
+          ],
+          "definition": "Identifier of the referenced `compliance_control` row the finding concerns, if any.",
+          "glossary_term": "control_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "Human-readable title of the compliance finding.",
+          "glossary_term": "title",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Description of the compliance finding and the gap observed.",
+          "glossary_term": "description",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "severity",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (severity IN ('low', 'medium', 'high', 'critical'))"
+          ],
+          "definition": "Severity of the finding: low, medium, high or critical.",
+          "glossary_term": "severity",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'open'",
+          "constraints": [
+            "check: ( status <> 'closed' OR (closed_by IS NOT NULL AND closed_at IS NOT NULL) )",
+            "check: (status IN ('open', 'in_remediation', 'closed'))"
+          ],
+          "definition": "Lifecycle status of the finding: open, in_remediation or closed.",
+          "glossary_term": "status",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the user accountable for remediating the compliance finding.",
+          "glossary_term": "owner_user_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "due_on",
+          "type": "date",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "Date by which the compliance finding is due to be remediated.",
+          "glossary_term": "due_on",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "root_cause",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Root cause analysis recorded for the compliance finding.",
+          "glossary_term": "root_cause",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "closure_evidence",
+          "type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Structured evidence recorded when the compliance finding was closed.",
+          "glossary_term": "closure_evidence",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "closed_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'closed' OR (closed_by IS NOT NULL AND closed_at IS NOT NULL) )",
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the user who independently closed the compliance finding.",
+          "glossary_term": "closed_by",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "closed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( status <> 'closed' OR (closed_by IS NOT NULL AND closed_at IS NOT NULL) )"
+          ],
+          "definition": "Timestamp when the compliance finding was closed.",
+          "glossary_term": "closed_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": {
+            "definition": "Optimistic-concurrency version of the Compliance finding row.",
+            "glossary_term": "version"
+          },
+          "glossary_term": "version",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": {
+            "definition": "Timestamp when the Compliance finding row was created.",
+            "glossary_term": "created_at"
+          },
+          "glossary_term": "created_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": {
+            "definition": "Timestamp of the last update to the Compliance finding row.",
+            "glossary_term": "updated_at"
+          },
+          "glossary_term": "updated_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "compliance_obligation",
+      "context": "architecture",
+      "created_in": "0215_governance_compliance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "A cited external or internal compliance requirement (framework and clause) with its accountable owner, programme/project scope, review date and status.",
+      "glossary_term": "compliance_obligation",
+      "owner": "conveyor-architecture-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": {
+            "definition": "Primary identifier of the Compliance obligation row.",
+            "glossary_term": "id"
+          },
+          "glossary_term": "id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, framework, clause)"
+          ],
+          "definition": {
+            "definition": "Tenant that owns the Compliance obligation row; defaults to the caller's tenant scope.",
+            "glossary_term": "tenant_id"
+          },
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "framework",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(framework) <> '')",
+            "unique (tenant_id, framework, clause)"
+          ],
+          "definition": "Name of the compliance framework the obligation is cited from (for example SOC 2 or ISO 27001).",
+          "glossary_term": "framework",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "clause",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(clause) <> '')",
+            "unique (tenant_id, framework, clause)"
+          ],
+          "definition": "Identifier of the framework clause or section the obligation cites.",
+          "glossary_term": "clause",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source_ref",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Reference to the source document or location the obligation is copied from.",
+          "glossary_term": "source_ref",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(title) <> '')"
+          ],
+          "definition": "Human-readable title of the compliance obligation.",
+          "glossary_term": "title",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "statement",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Normative statement of what the compliance obligation requires.",
+          "glossary_term": "statement",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the user accountable for the compliance obligation.",
+          "glossary_term": "owner_user_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "programme_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references programme(id)"
+          ],
+          "definition": "Identifier of the referenced `programme` row the obligation is scoped to, if any.",
+          "glossary_term": "programme_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references project(id)"
+          ],
+          "definition": "Identifier of the referenced `project` row the obligation is scoped to, if any.",
+          "glossary_term": "project_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "review_at",
+          "type": "date",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "Date on which the compliance obligation is next due for review.",
+          "glossary_term": "review_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'active'",
+          "constraints": [
+            "check: (status IN ('active', 'review_due', 'retired'))"
+          ],
+          "definition": "Lifecycle status of the compliance obligation: active, review_due or retired.",
+          "glossary_term": "status",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": {
+            "definition": "Optimistic-concurrency version of the Compliance obligation row.",
+            "glossary_term": "version"
+          },
+          "glossary_term": "version",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": {
+            "definition": "Timestamp when the Compliance obligation row was created.",
+            "glossary_term": "created_at"
+          },
+          "glossary_term": "created_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": {
+            "definition": "Timestamp of the last update to the Compliance obligation row.",
+            "glossary_term": "updated_at"
+          },
+          "glossary_term": "updated_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
           "retention_class": "tenant-lifetime"
         }
       ]
@@ -38538,6 +40764,18 @@
           "owner": "conveyor-organisation-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "meta",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [],
+          "definition": "Free-form JSON review metadata (`review_at`, `owner`, `note`) attached to the Meeting type row.",
+          "glossary_term": "meta",
+          "owner": "conveyor-organisation-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
         }
       ]
     },
@@ -44765,7 +47003,8 @@
           "nullable": false,
           "default": "'computed'",
           "constraints": [
-            "check: (kind IN ('agent', 'computed', 'gate', 'call'))"
+            "check: (kind IN ('agent', 'computed', 'gate', 'call'))",
+            "check: (kind IN ('agent', 'computed', 'gate', 'call', 'wait'))"
           ],
           "definition": "Kind that selects the variant of the Process step row.",
           "glossary_term": "kind",
@@ -53292,6 +55531,387 @@
           "owner": "conveyor-platform-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "signup_approvals",
+      "context": "spine",
+      "created_in": "0214_signup_approvals.sql",
+      "tenancy": "none",
+      "lifecycle_class": "append-only",
+      "definition": "Early-access signup requests, their Telegram approval decision and provisioning steps (platform-scoped).",
+      "glossary_term": "signup_approvals",
+      "owner": "conveyor-platform-data-owner",
+      "classification": "confidential",
+      "retention_class": "operational",
+      "core": false,
+      "notes": "Platform-scoped intake/approval queue; PII fields are confidential. Removed-tenant records retain 90 days then purge (P5).",
+      "relationships": [],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "id column of the signup_approvals row.",
+          "glossary_term": "id",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "email column of the signup_approvals row.",
+          "glossary_term": "email",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "name column of the signup_approvals row.",
+          "glossary_term": "name",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "company",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "company column of the signup_approvals row.",
+          "glossary_term": "company",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (message IS NULL OR char_length(message) <= 2000)"
+          ],
+          "definition": "message column of the signup_approvals row.",
+          "glossary_term": "message",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "locale",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (locale IS NULL OR locale IN ('ar', 'de', 'en', 'es', 'fr', 'he', 'nl', 'pl'))"
+          ],
+          "definition": "locale column of the signup_approvals row.",
+          "glossary_term": "locale",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (source IN ('web', 'chat', 'invite'))"
+          ],
+          "definition": "source column of the signup_approvals row.",
+          "glossary_term": "source",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "intake_client",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "intake_client column of the signup_approvals row.",
+          "glossary_term": "intake_client",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'pending'",
+          "constraints": [
+            "check: (status IN ('pending', 'approved', 'rejected', 'removed'))"
+          ],
+          "definition": "status column of the signup_approvals row.",
+          "glossary_term": "status",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "created_at column of the signup_approvals row.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "decided_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "decided_at column of the signup_approvals row.",
+          "glossary_term": "decided_at",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "decided_by",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "decided_by column of the signup_approvals row.",
+          "glossary_term": "decided_by",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "decided_via",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (decided_via IS NULL OR decided_via IN ('onboarding', 'telegram'))"
+          ],
+          "definition": "decided_via column of the signup_approvals row.",
+          "glossary_term": "decided_via",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "decider_actor",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "decider_actor column of the signup_approvals row.",
+          "glossary_term": "decider_actor",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "approving_until",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "approving_until column of the signup_approvals row.",
+          "glossary_term": "approving_until",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "approving_claim",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "approving_claim column of the signup_approvals row.",
+          "glossary_term": "approving_claim",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "tenant_name",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "tenant_name column of the signup_approvals row.",
+          "glossary_term": "tenant_name",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "tenant_slug",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (tenant_slug IS NULL OR tenant_slug ~ '^[a-z0-9-]{2,40}$')"
+          ],
+          "definition": "tenant_slug column of the signup_approvals row.",
+          "glossary_term": "tenant_slug",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "tenant_id column of the signup_approvals row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "kc_user_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "kc_user_id column of the signup_approvals row.",
+          "glossary_term": "kc_user_id",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "identity_minted",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "constraints": [],
+          "definition": "identity_minted column of the signup_approvals row.",
+          "glossary_term": "identity_minted",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "steps",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [],
+          "definition": "steps column of the signup_approvals row.",
+          "glossary_term": "steps",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "steps_lease_until",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "steps_lease_until column of the signup_approvals row.",
+          "glossary_term": "steps_lease_until",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "steps_lease_token",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "steps_lease_token column of the signup_approvals row.",
+          "glossary_term": "steps_lease_token",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "steps_next_attempt_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "steps_next_attempt_at column of the signup_approvals row.",
+          "glossary_term": "steps_next_attempt_at",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "steps_attempts",
+          "type": "integer",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (steps_attempts >= 0)"
+          ],
+          "definition": "steps_attempts column of the signup_approvals row.",
+          "glossary_term": "steps_attempts",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "reject_repair",
+          "type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "reject_repair column of the signup_approvals row.",
+          "glossary_term": "reject_repair",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "removal",
+          "type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "removal column of the signup_approvals row.",
+          "glossary_term": "removal",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "retention_until",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "retention_until column of the signup_approvals row.",
+          "glossary_term": "retention_until",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
         }
       ]
     },
