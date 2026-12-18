@@ -114,7 +114,7 @@ async function selectConversation(page: Page) {
   return rail;
 }
 
-test("an empty surface leaves the destination canvas in place", async ({ page }) => {
+test("[four-state][empty] an empty surface leaves the destination canvas in place", async ({ page }) => {
   await stubConversation(page, { surface: null });
   await page.goto("/copilot");
   await selectConversation(page);
@@ -122,7 +122,7 @@ test("an empty surface leaves the destination canvas in place", async ({ page })
   await expect(page.getByTestId("canvas-surface")).toHaveCount(0);
 });
 
-test("a surface error is shown in the canvas with the server's detail", async ({ page }) => {
+test("[four-state][error] a surface error is shown in the canvas with the server's detail", async ({ page }) => {
   await stubConversation(page, "error");
   await page.goto("/copilot");
   await selectConversation(page);
@@ -131,7 +131,7 @@ test("a surface error is shown in the canvas with the server's detail", async ({
   await expect(page.getByTestId("canvas-surface")).toHaveCount(0);
 });
 
-test("the active conversation renders its hydrated surface and back returns to the destination", async ({
+test("[four-state][happy] the active conversation renders its hydrated surface and back returns to the destination", async ({
   page,
 }) => {
   await stubConversation(page, { surface: surfaceDocument() });
@@ -170,7 +170,7 @@ test("a validated open action routes client-side through the server's route", as
   await expect(page.getByTestId("canvas-surface")).toHaveCount(0);
 });
 
-test("a refused surface action is shown with its code and the server's sentence", async ({
+test("[four-state][refusal] a refused surface action is shown with its code and the server's sentence", async ({
   page,
 }) => {
   await stubConversation(page, { surface: surfaceDocument() });

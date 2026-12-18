@@ -1904,7 +1904,7 @@ destinations below and rehomes the operator navigation around them.
 | **Operations** | `/operations` | incidents, on-call, runbooks, dry-run and gated writes, postmortems, andon | T7 | `operations.spec.ts` |
 | **Tools** | `/tools` | toolkit versions, bindings and grants, effect ceilings, the call ledger, probes, BYO, authoring, the MinIO adapter, credential profiles | T13–T15 | `tools.spec.ts` |
 | **Content studio** | `/studio` | the content tool bench: speech, transcription, unauthenticated browser recording, site redesign (when the M5T estate lands), deck rendering and the media executor monitor, each with its real artefact | T15 | `studio.spec.ts` |
-| **Canvas and chat rail** | `/copilot` | the shell: the middle canvas renders the current destination, or the active conversation's hydrating A2UI surface with a "back to destination" control (`/copilot` is the canvas home); the persistent right chat rail carries the subject-bound conversation (list, recipient, turns, composer, proposals), a drawer at ≤1100px | T18 | pending (S3): surface.spec.ts and the four-state copilot.spec.ts extension |
+| **Canvas and chat rail** | `/copilot` | the shell: the middle canvas renders the current destination, or the active conversation's hydrating A2UI surface with a "back to destination" control (`/copilot` is the canvas home); the persistent right chat rail carries the subject-bound conversation (list, recipient, turns, composer, proposals), a drawer at ≤1100px | T18 | `surface.spec.ts` |
 
 The route cell is the measurement contract: the first path is the V2 route, a `V1:` path is the
 ancestor it extends. `scripts/build-v2-coverage.py` reads this table, `apps/web/src/app.rs` and

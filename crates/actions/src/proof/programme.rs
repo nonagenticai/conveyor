@@ -76,7 +76,7 @@ use super::render;
 /// conversation-surface lane: §6.9 the conversation surface and the canvas, the §10.5 canvas
 /// and chat rail row and shell rules, and §15.1 D88–D94; the model is unchanged, so this is a
 /// spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "7f04d6c545a56646b1c60ba2dc9354147a050ebb46e5240fd80530456f7d022d";
+pub const SPEC_V2_SHA256: &str = "750bd848494cabaefd7b575373a283dda8fa2e75e8b7aa5c0e20dfe447a7a470";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

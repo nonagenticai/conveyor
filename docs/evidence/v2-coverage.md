@@ -5,8 +5,8 @@ code. The JSON beside this file is the record; this page is its rendered form.
 
 | Verdict | Meaning | Count |
 |---|---|---|
-| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 74 |
-| `extend` | tables: only an ALTER is present, so the V2 columns are missing; actions: some of the actions the spec names exist; destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 6 |
+| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 75 |
+| `extend` | tables: only an ALTER is present, so the V2 columns are missing; actions: some of the actions the spec names exist; destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 5 |
 | `new` | tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists | 0 |
 
 ## Rows
@@ -92,4 +92,4 @@ code. The JSON beside this file is the record; this page is its rendered form.
 | `destination:Operations` | §10.5 | destination | Operations | `exists` | apps/web/src/app.rs: route '/operations' found<br>apps/web/e2e/operations.spec.ts: present<br>apps/web/e2e/operations.spec.ts: route '/operations' referenced by a test<br>docs/design/v2.js: page 'operations' — design reference, not implementation<br>*The /operations route renders the incident register and operates the ops.* family: open, triage, mitigate, resolve and postmortem, beside the flag changes, the andon cord, the cluster reads and the host unit status.* |
 | `destination:Tools` | §10.5 | destination | Tools | `exists` | apps/web/src/app.rs: route '/tools' found<br>apps/web/e2e/tools.spec.ts: present<br>apps/web/e2e/tools.spec.ts: route '/tools' referenced by a test<br>docs/design/v2.js: page 'toolkits' — design reference, not implementation<br>*V1 /tools is a legacy coding-action catalogue; the tool/toolkit/binding/call rows are T13–T15.* |
 | `destination:Content studio` | §10.5 | destination | Content studio | `exists` | apps/web/src/app.rs: route '/studio' found<br>apps/web/e2e/studio.spec.ts: present<br>apps/web/e2e/studio.spec.ts: route '/studio' referenced by a test |
-| `destination:Canvas and chat rail` | §10.5 | destination | Canvas and chat rail | `extend` | apps/web/src/app.rs: route '/copilot' found |
+| `destination:Canvas and chat rail` | §10.5 | destination | Canvas and chat rail | `exists` | apps/web/src/app.rs: route '/copilot' found<br>apps/web/e2e/surface.spec.ts: present<br>apps/web/e2e/surface.spec.ts: route '/copilot' referenced by a test |

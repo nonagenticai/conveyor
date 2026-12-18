@@ -14,8 +14,8 @@
     "new": "tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 74,
-    "extend": 6
+    "exists": 75,
+    "extend": 5
   },
   "rows": [
     {
@@ -938,9 +938,11 @@
       "spec_ref": "§10.5",
       "kind": "destination",
       "concept": "Canvas and chat rail",
-      "verdict": "extend",
+      "verdict": "exists",
       "evidence": [
-        "apps/web/src/app.rs: route '/copilot' found"
+        "apps/web/src/app.rs: route '/copilot' found",
+        "apps/web/e2e/surface.spec.ts: present",
+        "apps/web/e2e/surface.spec.ts: route '/copilot' referenced by a test"
       ]
     }
   ]
