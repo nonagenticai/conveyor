@@ -692,6 +692,203 @@ async fn an_inactive_capability_agent_seat_is_refused_not_bound() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_closed_position_seat_is_refused_not_bound() {
+    let fx = fixture().await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&fx.pg, &model).await;
+
+    // Close the position that holds the active conversational binding.
+    sqlx::query("UPDATE position SET status = 'closed' WHERE tenant_id = $1 AND id = $2")
+        .bind(fx.tenant_id)
+        .bind(fx.conversational)
+        .execute(&fx.pg.super_pool)
+        .await
+        .expect("close the seat position");
+
+    // Direct resolution refuses with `seat_not_bound`, naming the position and its closed status.
+    let mut tx = conveyor_store::begin_scoped(&fx.pg.runtime, fx.tenant)
+        .await
+        .expect("scope the seat read");
+    let error = resolve_conversation_seat_tx(&mut tx, fx.tenant, fx.conversational)
+        .await
+        .expect_err("a closed position is not a conversational seat");
+    tx.rollback().await.expect("rollback the seat read");
+    match error {
+        SeatError::NotBound {
+            position_id,
+            detail,
+        } => {
+            assert_eq!(position_id, fx.conversational);
+            assert!(
+                detail.contains(&fx.conversational.to_string())
+                    && detail.contains("closed")
+                    && detail.contains("not open or active"),
+                "the refusal names the closed position and its status: {detail}"
+            );
+        }
+        other => panic!("expected seat_not_bound for a closed position, got {other:?}"),
+    }
+
+    // Creating a conversation bound to the closed seat is refused at create time (422).
+    let (status, body) = running
+        .http(
+            reqwest::Method::POST,
+            "/api/copilot/conversations",
+            Some(TOKEN),
+            &[],
+            Some(json!({
+                "position_id": fx.conversational,
+                "title": "Refused closed seat",
+            })),
+        )
+        .await;
+    assert_eq!(status, 422, "seat_not_bound: {body}");
+    assert_eq!(body["type"], "seat_not_bound", "{body}");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains(&fx.conversational.to_string()) && detail.contains("closed"),
+        "the create refusal names the closed position: {detail}"
+    );
+
+    // The store path also classifies the closed seat as `seat_not_bound`.
+    let mut tx = conveyor_store::begin_scoped(&fx.pg.runtime, fx.tenant)
+        .await
+        .expect("scope the refused create");
+    let created = insert_conversation_tx(
+        &mut tx,
+        fx.tenant,
+        &NewConversation {
+            user_id: Some(fx.user_id),
+            project_id: None,
+            subject_kind: None,
+            subject_id: None,
+            position_id: Some(fx.conversational),
+            title: "Refused closed seat".to_owned(),
+        },
+    )
+    .await;
+    tx.rollback().await.expect("rollback the refused create");
+    assert!(
+        matches!(
+            created,
+            Err(CopilotStoreError::SeatNotReceivable(
+                SeatError::NotBound { .. }
+            ))
+        ),
+        "a closed seat refuses creation: {created:?}"
+    );
+
+    // The askable roster never lists a closed seat.
+    let mut tx = conveyor_store::begin_scoped(&fx.pg.runtime, fx.tenant)
+        .await
+        .expect("scope the roster read");
+    let roster = conversational_positions_tx(&mut tx, fx.tenant)
+        .await
+        .expect("the roster");
+    tx.commit().await.expect("commit the roster read");
+    assert!(
+        roster
+            .iter()
+            .all(|agent| agent.position_id != fx.conversational),
+        "a closed seat is not on the roster: {roster:?}"
+    );
+
+    // A seat turn on a conversation naming the closed seat keeps the stable `seat_not_bound` code
+    // (409) and is never answered by the generic copilot.
+    let conversation = raw_conversation(&fx, Some(fx.conversational)).await;
+    let (code, body) = copilot::turn(&running, TOKEN, conversation, "hi").await;
+    assert_eq!(code, 409, "seat_not_bound: {body}");
+    assert_eq!(body["type"], "seat_not_bound", "{body}");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains(&fx.conversational.to_string()) && detail.contains("closed"),
+        "the turn refusal names the closed position: {detail}"
+    );
+    assert_eq!(
+        model.hits(),
+        0,
+        "a refused seat is never answered by the generic copilot"
+    );
+
+    // Reopening the seat restores resolution (the closed state was the only refusal).
+    sqlx::query("UPDATE position SET status = 'open' WHERE tenant_id = $1 AND id = $2")
+        .bind(fx.tenant_id)
+        .bind(fx.conversational)
+        .execute(&fx.pg.super_pool)
+        .await
+        .expect("reopen the seat position");
+    let mut tx = conveyor_store::begin_scoped(&fx.pg.runtime, fx.tenant)
+        .await
+        .expect("scope the restored seat read");
+    let restored = resolve_conversation_seat_tx(&mut tx, fx.tenant, fx.conversational)
+        .await
+        .expect("the reopened seat resolves");
+    tx.commit().await.expect("commit the restored seat read");
+    assert_eq!(restored.position_id, fx.conversational);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_seat_turn_attributes_the_terminal_meta_to_the_conversation_position() {
+    let fx = fixture().await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&fx.pg, &model).await;
+
+    let seated = conversation(
+        &fx,
+        Some("project"),
+        Some(fx.project),
+        Some(fx.conversational),
+    )
+    .await;
+    let conversation_position: Option<Uuid> =
+        sqlx::query_scalar("SELECT position_id FROM conversation WHERE tenant_id = $1 AND id = $2")
+            .bind(fx.tenant_id)
+            .bind(seated)
+            .fetch_one(&fx.pg.super_pool)
+            .await
+            .expect("the seated conversation's position");
+    assert_eq!(conversation_position, Some(fx.conversational));
+
+    model.text("hello from the seat");
+    let (status, body) = copilot::turn(&running, TOKEN, seated, "hi").await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(body["turn"]["meta"]["status"], "completed", "{body}");
+    assert_eq!(
+        body["turn"]["meta"]["position_id"],
+        json!(conversation_position),
+        "the terminal turn is attributed to the conversation's seat: {body}"
+    );
+    let turn_id: Uuid = body["turn"]["id"]
+        .as_str()
+        .expect("turn id")
+        .parse()
+        .expect("uuid");
+    let stored = copilot::turn_meta(&fx.pg, turn_id).await;
+    assert_eq!(stored["position_id"], json!(fx.conversational), "{stored}");
+
+    // A seat-less conversation's terminal turn carries no position attribution.
+    let plain = conversation(&fx, None, None, None).await;
+    model.text("plain answer");
+    let (status, body) = copilot::turn(&running, TOKEN, plain, "hi").await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(body["turn"]["meta"]["status"], "completed", "{body}");
+    assert!(
+        body["turn"]["meta"].get("position_id").is_none(),
+        "a seat-less conversation leaves position_id absent: {body}"
+    );
+    let turn_id: Uuid = body["turn"]["id"]
+        .as_str()
+        .expect("turn id")
+        .parse()
+        .expect("uuid");
+    let stored = copilot::turn_meta(&fx.pg, turn_id).await;
+    assert!(
+        stored.get("position_id").is_none(),
+        "a seat-less conversation stores no position_id: {stored}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_tool_outside_the_seat_grants_is_refused_and_never_invoked() {
     let fx = fixture().await;
     let model = copilot::Model::start().await;
@@ -789,6 +986,11 @@ async fn a_queued_seat_turn_resolves_its_seat_on_drain() {
 
     let meta = copilot::turn_meta(&fx.pg, turn_id).await;
     assert_eq!(meta["status"], "completed", "{meta}");
+    assert_eq!(
+        meta["position_id"],
+        json!(fx.conversational),
+        "the drained terminal turn is attributed to the conversation's seat: {meta}"
+    );
     let calls = inference_calls(&fx).await;
     assert_eq!(calls.len(), 1, "{calls:?}");
     assert_eq!(calls[0].0.as_deref(), Some("agent"));

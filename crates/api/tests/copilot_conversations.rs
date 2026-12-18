@@ -695,3 +695,196 @@ async fn the_agent_roster_lists_only_conversational_seats() {
     assert_eq!(agent["scope"]["kind"], "tenant");
     assert!(agent["scope"]["id"].is_null(), "{body}");
 }
+
+/// S2 unit 2.3 — the seeded `programme_manager` role resolves as a conversational seat through its
+/// job key: a position that names only the job (no `binding_id`) finds the job's single active
+/// `internal_agent` binding, appears on `GET /api/copilot/agents`, and accepts a conversation.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_programme_manager_job_key_seat_resolves_as_conversational() {
+    let pg = copilot::support::Pg::fresh().await;
+    let seeded = copilot::support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let tenant = seeded.tenant;
+
+    let organisation: Value = serde_json::from_str(include_str!("../../../seed/organisation.json"))
+        .expect("seed/organisation.json parses");
+    let seed_job = organisation["jobs"]
+        .as_array()
+        .expect("jobs")
+        .iter()
+        .find(|job| job["key"] == "programme_manager")
+        .expect("seed/organisation.json declares programme_manager");
+    let role_agents: Value = serde_json::from_str(include_str!("../../../seed/role-agents.json"))
+        .expect("seed/role-agents.json parses");
+    let role_agent = role_agents["agents"]
+        .as_array()
+        .expect("agents")
+        .iter()
+        .find(|agent| agent["key"] == "programme_manager")
+        .expect("seed/role-agents.json declares programme_manager");
+    let role_text = role_agents["role_text"]["programme_manager"]
+        .as_str()
+        .expect("programme_manager role text");
+    let allowed_actions: Vec<String> =
+        serde_json::from_value(role_agent["allowed_actions"].clone())
+            .expect("programme_manager allowed_actions");
+
+    let capability: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label)
+         VALUES ($1, 'program_management', 'Programme management')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("capability");
+    let agent: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability_agent
+             (tenant_id, capability_id, key, role, status, model_ref, prompt_ref, params,
+              allowed_actions, max_iterations, timeout_secs)
+         VALUES ($1, $2, 'programme_manager', 'tool_agent', 'active', $3, $4, $5, $6, 12, 300)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(capability)
+    .bind(role_agent["model_ref"].as_str().expect("model_ref"))
+    .bind(role_agent["prompt_ref"].as_str().expect("prompt_ref"))
+    .bind(json!({"role": role_text}))
+    .bind(allowed_actions)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("programme_manager agent");
+
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scoped tx");
+    let industry = industry_create_tx(
+        &mut tx,
+        tenant,
+        &NewIndustry {
+            key: "software".to_owned(),
+            name: "Software".to_owned(),
+            meta: json!({}),
+        },
+    )
+    .await
+    .expect("industry");
+    let department = department_create(
+        &mut tx,
+        tenant,
+        &NewDepartment {
+            name: "project office".to_owned(),
+            parent_id: None,
+            industry_id: Some(industry.id),
+            ordinal: Some(1),
+            is_primary: true,
+        },
+    )
+    .await
+    .expect("department");
+    let job = job_create_tx(
+        &mut tx,
+        tenant,
+        &NewJob {
+            job_key: "programme_manager".to_owned(),
+            industry_id: industry.id,
+            family: seed_job["family"].as_str().expect("family").to_owned(),
+            title: seed_job["title"].as_str().expect("title").to_owned(),
+            status: "active".to_owned(),
+            definition: seed_job["definition"].clone(),
+            meta: json!({}),
+            departments: vec![PlacementIn {
+                department_id: department.id,
+                ordinal: 1,
+                is_primary: true,
+            }],
+        },
+    )
+    .await
+    .expect("programme_manager job");
+    let release = job_release_publish_tx(&mut tx, tenant, job.id)
+        .await
+        .expect("programme_manager release");
+    let registry = Registry::builtin();
+    let binding = job_binding_create_tx(
+        &mut tx,
+        tenant,
+        &NewBinding {
+            job_id: job.id,
+            release_id: release.id,
+            executor_kind: ExecutorKind::internal_agent(),
+            process_id: None,
+            capability_agent_id: Some(agent),
+            capability_id: None,
+            meta: json!({}),
+            status: BindingStatus::Active,
+        },
+        &registry,
+    )
+    .await
+    .expect("programme_manager binding");
+    let seat_position = position_create_tx(
+        &mut tx,
+        tenant,
+        &NewPosition {
+            chain: "change".to_owned(),
+            scope_kind: "tenant".to_owned(),
+            department_id: None,
+            portfolio_id: None,
+            value_stream_id: None,
+            programme_id: None,
+            tranche_id: None,
+            project_id: None,
+            team_id: None,
+            work_package_id: None,
+            capability_id: None,
+            job_id: Some(job.id),
+            parent_position_id: None,
+            holder_user_id: None,
+            binding_id: None,
+            title: "Programme manager".to_owned(),
+            meta: json!({}),
+        },
+    )
+    .await
+    .expect("programme_manager seat position")
+    .id;
+    tx.commit().await.expect("commit programme_manager seat");
+
+    // Resolution goes through the job's single active binding (the position names no binding).
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the seat read");
+    let seat =
+        conveyor_store::copilot::resolve_conversation_seat_tx(&mut tx, tenant, seat_position)
+            .await
+            .expect("the programme_manager job-key seat resolves");
+    tx.commit().await.expect("commit the seat read");
+    assert_eq!(seat.position_id, seat_position);
+    assert_eq!(seat.job_key, "programme_manager");
+    assert_eq!(seat.binding_id, binding.id);
+    assert_eq!(seat.effective_prompt_ref(), Some("agent@1"));
+    assert_eq!(seat.agent_role.as_deref(), Some(role_text));
+
+    let running = copilot::support::Running::start(&pg).await;
+    let (status, body) = running
+        .http(
+            reqwest::Method::GET,
+            "/api/copilot/agents",
+            Some(TOKEN),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let agents = body["agents"].as_array().expect("agents");
+    let listed = agents
+        .iter()
+        .find(|agent| agent["position_id"] == json!(seat_position))
+        .unwrap_or_else(|| panic!("the programme_manager seat is on the roster: {body}"));
+    assert_eq!(listed["job_key"], "programme_manager", "{body}");
+    assert_eq!(listed["title"], "Programme manager", "{body}");
+
+    let (status, body) = create(&running, json!({"position_id": seat_position})).await;
+    assert_eq!(status, 201, "create on the programme_manager seat: {body}");
+    assert_eq!(body["position_id"], json!(seat_position), "{body}");
+}
