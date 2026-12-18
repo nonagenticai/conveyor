@@ -127,7 +127,7 @@ async fn stub_handler(State(stub): State<Stub>, request: Request) -> Response {
             )
                 .into_response();
         }
-        if requested.contains("null-error-200") {
+        if requested.contains("null-error-200") && !requested.contains("non-null-error-200") {
             return (
                 axum::http::StatusCode::OK,
                 axum::Json(json!({
