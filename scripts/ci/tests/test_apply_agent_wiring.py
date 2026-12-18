@@ -780,6 +780,14 @@ class ConvenerMetaTests(unittest.TestCase):
         )
         self.assertFalse(WIRING.meta_convenes(merged_empty, ["unrelated_meeting"]))
 
+    def test_merged_convener_meta_does_not_widen_a_malformed_canonical_value(self) -> None:
+        """@verify: a present-but-malformed canonical value is never widened to a declared list."""
+        for malformed in (7, {"x": 1}, None, True):
+            meta = {"convener_meeting_types": malformed, "authority": "*"}
+            merged = WIRING.merged_convener_meta(meta, ["project_definition"])
+            self.assertEqual(merged, meta)
+            self.assertFalse(WIRING.meta_convenes(merged, ["project_definition"]))
+
     def test_script_produced_meta_and_hand_written_padded_meta_convene(self) -> None:
         """@verify: script-produced (merged) and hand-written padded meta convene (CD-5.7)."""
         produced = WIRING.merged_convener_meta(

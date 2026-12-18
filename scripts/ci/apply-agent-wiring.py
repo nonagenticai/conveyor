@@ -479,6 +479,11 @@ def merged_convener_meta(meta, types: list[str]) -> dict:
             unioned.append(name)
 
     raw = merged.get("convener_meeting_types")
+    if "convener_meeting_types" in merged and not isinstance(raw, (str, list)):
+        # Present but malformed (neither string nor list): the store's `binding_convenes`
+        # treats that as non-convening. Preserve it untouched and do NOT widen it with the
+        # declared types — a canonical key that exists is authoritative even when malformed.
+        return merged
     if isinstance(raw, str):
         add(raw)
     elif isinstance(raw, list):

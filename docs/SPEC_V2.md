@@ -1318,8 +1318,8 @@ idempotent helper writes an assistant turn (meta `{card_id, run_id}`) and a `con
 the run-finish transaction; every terminal failure path writes `The agent could not answer: <class>:
 <detail>` through the same run-id-keyed helper (CD-5.3) — the executor's pre-dispatch `finish_failed` sites
 and the internal agent's own terminals, `runs.finish` (failed), the `run.reap` job, `runs.cancel`
-(including `tasks/cancel`), `workflow_runs.cancel`, and approval rejection, void and the `approval.expire`
-job; when the bound run parks `waiting_approval` for an approval, one escalation notice turn (meta
+(including `tasks/cancel`), `workflow_runs.cancel`, approval rejection, and the `approval.expire` job (gates are voided inside
+the cancel paths); when the bound run parks `waiting_approval` for an approval, one escalation notice turn (meta
 `{card_id, run_id}`, with `approval_id` included only when an approval id is available and omitted when
 none) and a `conversation:{id}` event say the agent needs a decision and name the approval, the final
 answer is not written yet, and it lands through the same helper when the run later reaches a terminal

@@ -276,9 +276,10 @@ async fn ask_link_tx(
 
 /// Append one assistant turn for an ask-bound run, at most once per run and kind.
 ///
-/// `notice` selects the escalation-notice kind: the notice turn carries `meta.approval_id`, the
-/// final answer does not. Keeping the two kinds apart lets the notice be written while the run
-/// parks `waiting_approval` and the terminal success/failure answer still land when it settles.
+/// `notice` selects the escalation-notice kind: the notice turn carries `meta.approval_id` when
+/// an approval id is available (and `meta.notice: true` when none is), while the final answer
+/// does not. Keeping the two kinds apart lets the notice be written while the run parks
+/// `waiting_approval` and the terminal success/failure answer still land when it settles.
 async fn append_ask_turn_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
