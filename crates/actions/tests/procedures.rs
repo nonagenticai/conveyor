@@ -442,7 +442,7 @@ async fn procedures_list_pages_past_the_200_row_store_clamp() {
         .expect("scope the seed");
     for n in 0..205 {
         conveyor_store::procedure::create_draft_tx(
-            &mut *tx,
+            &mut tx,
             seeded.tenant,
             &conveyor_store::procedure::NewSop {
                 key: format!("sop.page.{n:03}"),
