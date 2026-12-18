@@ -328,7 +328,7 @@ async fn approvals_decide(
                             ActionError::internal()
                         })?;
                     }
-                    cancel_run_for_rejection(&mut *tx, &ctx, run_id).await?;
+                    cancel_run_for_rejection(&mut *tx, &ctx, run_id, approval.id).await?;
                 }
                 _ => {}
             }
@@ -436,7 +436,7 @@ async fn approvals_decide(
                     }
                 }
                 ApprovalStatus::Rejected => {
-                    cancel_run_for_rejection(&mut *tx, &ctx, run_id).await?;
+                    cancel_run_for_rejection(&mut *tx, &ctx, run_id, approval.id).await?;
                 }
                 _ => {}
             }
@@ -446,7 +446,7 @@ async fn approvals_decide(
                     settle_run(&mut *tx, ctx.tenant, run_id, RunStatus::Running).await?;
                 }
                 ApprovalStatus::Rejected => {
-                    cancel_run_for_rejection(&mut *tx, &ctx, run_id).await?;
+                    cancel_run_for_rejection(&mut *tx, &ctx, run_id, approval.id).await?;
                 }
                 _ => {}
             }
@@ -2292,10 +2292,16 @@ async fn settle_run(
 
 /// A rejection withdraws the run: the gate was its only blocker and the domain has no
 /// `waiting_approval → failed` edge, so the run is cancelled and announced on its own topic.
+///
+/// An ask-linked run also gets its terminal failure answer (`approval.rejected`) in this same
+/// transaction; the write-back is keyed on the run id, so a notice written while parked remains
+/// and a duplicate decision can never add a second answer. A write-back failure rolls the
+/// rejection back rather than leaving a cancelled run with no answer.
 async fn cancel_run_for_rejection(
     conn: &mut PgConnection,
     ctx: &HandlerCtx,
     run_id: Uuid,
+    approval_id: Uuid,
 ) -> Result<(), ActionError> {
     if settle_run(conn, ctx.tenant, run_id, RunStatus::Cancelled).await? {
         emit_run_event(
@@ -2306,6 +2312,24 @@ async fn cancel_run_for_rejection(
             serde_json::json!({ "run_id": run_id, "reason": "approval rejected" }),
         )
         .await?;
+        crate::executor::write_back_ask_failure_tx(
+            conn,
+            ctx.tenant,
+            run_id,
+            "approval.rejected",
+            &format!("approval {approval_id} was rejected"),
+        )
+        .await
+        .map_err(|failure| {
+            tracing::error!(
+                run = %run_id,
+                approval = %approval_id,
+                error = %failure.detail,
+                retryable = failure.retryable,
+                "write back the rejected-approval failure answer"
+            );
+            ActionError::internal()
+        })?;
     }
     Ok(())
 }

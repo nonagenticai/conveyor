@@ -549,6 +549,13 @@ async fn runs_cancel(
 
     let record = read_record(tx, &ctx, cancelled.id, action).await?;
     let out = run_out(&record);
+    let cancel_detail = input
+        .reason
+        .as_deref()
+        .map(str::trim)
+        .filter(|reason| !reason.is_empty())
+        .unwrap_or("the run was cancelled")
+        .to_owned();
     emit_run_event(
         &mut *tx,
         &ctx,
@@ -558,6 +565,25 @@ async fn runs_cancel(
         serde_json::to_value(&out).unwrap_or(serde_json::Value::Null),
     )
     .await?;
+    // S7.2: an ask-linked run cancelled by the caller (or by `tasks/cancel`, which composes this
+    // action) gets its terminal failure answer in the same transaction as the cancel and event.
+    crate::executor::write_back_ask_failure_tx(
+        &mut *tx,
+        ctx.tenant,
+        cancelled.id,
+        "run.cancelled",
+        &cancel_detail,
+    )
+    .await
+    .map_err(|failure| {
+        tracing::error!(
+            run = %cancelled.id,
+            error = %failure.detail,
+            retryable = failure.retryable,
+            "write back the cancelled-run failure answer"
+        );
+        ActionError::internal()
+    })?;
 
     Ok(HandlerOutput::ok(out).with_etag(cancelled.version.etag()))
 }

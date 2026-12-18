@@ -1914,6 +1914,31 @@ async fn approval_expire(pool: &PgPool, tenant: TenantId, app_key: &str) -> Resu
                     serde_json::json!({ "run_id": run_id, "reason": "approval_expired" }),
                 )
                 .await?;
+                // S7.2: an ask-bound run cancelled by its gate's expiry gets its terminal failure
+                // answer in the same transaction, so the asking conversation is not left with a
+                // notice and no answer.
+                conveyor_actions::executor::write_back_ask_failure_tx(
+                    &mut tx,
+                    tenant,
+                    run_id,
+                    "approval.expired",
+                    &format!("approval {approval_id} expired"),
+                )
+                .await
+                .map_err(|failure| {
+                    tracing::error!(
+                        run = %run_id,
+                        %approval_id,
+                        error = %failure.detail,
+                        retryable = failure.retryable,
+                        "approval.expire: write back the failure answer"
+                    );
+                    if failure.retryable {
+                        JobFailure::retryable(failure.detail)
+                    } else {
+                        JobFailure::permanent(failure.detail)
+                    }
+                })?;
             }
             Ok(None) => {}
             Err(error) => return Err(run_failure(error)),
