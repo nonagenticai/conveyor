@@ -79,9 +79,11 @@ use super::render;
 /// the conversation surface and the canvas, the §10.5 canvas and chat rail row and shell
 /// rules, and §15.1 D88–D99 (session 6: chain/step failure and bodyless-success ask answers,
 /// programme progress surface; session 8: §6.9 seat resolution requires an active capability
-/// agent and the roster excludes an inactive-agent seat); the model is unchanged, so this is a
-/// spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "09cf58e4e6a266408957bde18d6a8f4978412aecb325c243279e087726688b40";
+/// agent and the roster excludes an inactive-agent seat; session 9: §6.9 closed-position seat
+/// refused `seat_not_bound`, the facts blocks stated precisely, and the terminal assistant turn
+/// records `meta.position_id`); the model is unchanged, so this is a spec re-pin, not a model
+/// edit.
+pub const SPEC_V2_SHA256: &str = "67e2e2838854b5d522ba3e45d8fd2305b1ad55daf868e356a703c15062ae7439";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

@@ -404,6 +404,16 @@ async fn finish_turn(
         meta.approval_id = Some(approval.id);
         proposal_id = Some(approval.id);
     }
+    // §6.9: the assistant turn is attributed to the conversation's position seat, when it has one.
+    let position_id: Option<Option<Uuid>> =
+        sqlx::query_scalar("SELECT position_id FROM conversation WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(conversation_id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    if let Some(Some(position_id)) = position_id {
+        meta.position_id = Some(position_id);
+    }
     let meta_value = meta.to_value();
     let Some(turn) = copilot::finish_turn_tx(&mut tx, tenant, turn_id, &body, &meta_value).await?
     else {
@@ -639,6 +649,7 @@ impl End {
                     error: None,
                     approval_id: None,
                     surface,
+                    position_id: None,
                     queue: None,
                 },
                 body,
@@ -658,6 +669,7 @@ impl End {
                     error: None,
                     approval_id: None,
                     surface,
+                    position_id: None,
                     queue: None,
                 },
                 body,
@@ -680,6 +692,7 @@ impl End {
                     }),
                     approval_id: None,
                     surface,
+                    position_id: None,
                     queue: None,
                 },
                 detail,
@@ -704,6 +717,7 @@ impl End {
                     }),
                     approval_id: None,
                     surface,
+                    position_id: None,
                     queue: None,
                 },
                 detail,

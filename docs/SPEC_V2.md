@@ -1127,15 +1127,24 @@ and an optional `position_id` seat. With no seat the conversation is the generic
 today. A seat turn compiles from that seat's binding release — the prompt recipe from the release anatomy
 (or `capability_agent.prompt_ref`), the model from the anatomy and the knowledge pins from
 `capability_knowledge` — over facts built from the conversation's subject rows and the position, with no
-`run` row; the `inference_call` records `prompt_ref`, `version` and `sha256` as any run does. Tool calls in
-a seat turn run as the seat's agent principal over the intersected surface — `agent_surface` ∩ release
-grants ∩ `job_authority` ∩ `position_authority` — and the assistant turn is attributed to the position. An
+`run` row; the `inference_call` records `prompt_ref`, `version` and `sha256` as any run does. The facts
+model has typed blocks for the seat's released `process` (the position's Release Request source),
+`capability` (the seat's effective capability and agent configuration, carrying the position's agent role)
+and `knowledge` (its pinned packs), plus `project` (the conversation's `project` subject row — a
+`project_request` subject renders its live intake row through the same project block) and `card` (the
+conversation's `card` subject row with its prompt memory); subject kinds `programme`, `portfolio`,
+`approval` and `meeting` keep the subject reference on the conversation and contribute no typed block.
+Tool calls in a seat turn run as the seat's agent principal over the intersected surface —
+`agent_surface` ∩ release grants ∩ `job_authority` ∩ `position_authority` — and the assistant turn is
+attributed to the position: its terminal `meta` records `position_id` when the conversation has a seat
+(left absent on a seat-less conversation). An
 unauthenticated or unauthorised caller, or an absent, unbound, ambiguous or non-conversational seat, is
 refused with its distinct refusal (`seat_not_found`, `seat_not_bound`, `seat_not_conversational`,
 `seat_ambiguous`) and is never answered by the generic copilot. A seat is unbound when its position has
 no active binding, its release anatomy is unusable, or its `capability_agent` is missing or not
 `active`: a `draft` or `retired` capability agent is refused `seat_not_bound` (the detail names the
-agent and its status). `GET /api/copilot/agents` lists the tenant's active positions holding a
+agent and its status), and a position whose status is not `open`/`active` (closed) is refused
+`seat_not_bound` (the detail names the position and its status). `GET /api/copilot/agents` lists the tenant's active positions holding a
 conversational binding and an active capability agent (the recipient roster, resolved through the seat
 resolver so an inactive-agent seat is excluded); conversations can be listed and created by subject
 and position. Creating a conversation whose named seat does not resolve as a

@@ -260,8 +260,9 @@ pub enum SeatError {
         /// The requested position.
         position_id: Uuid,
     },
-    /// The position exists but has no active binding, its release anatomy is unusable, or its
-    /// capability agent is missing or not active (`seat_not_bound`).
+    /// The position exists but is not `open` or `active` (closed), has no active binding, its
+    /// release anatomy is unusable, or its capability agent is missing or not active
+    /// (`seat_not_bound`).
     #[error(
         "seat_not_bound: position {position_id} has no active conversational job binding: {detail}"
     )]
@@ -833,12 +834,13 @@ struct SeatAgentRow {
 /// capability agent.
 ///
 /// Refusals are distinct: [`SeatError::NotFound`] when the position is absent from the tenant,
-/// [`SeatError::NotBound`] when it has no active binding, its release anatomy is unusable, its
-/// capability agent is missing or its `capability_agent.status` is not `active` (draft or retired
-/// — the detail names the agent id and status), [`SeatError::NotConversational`] when the
-/// binding's executor is not an `internal_agent`, and [`SeatError::Ambiguous`] when the seat
-/// names only a job and more than one active binding exists for it. `None` is never used to mean
-/// both "no seat" and "ambiguous".
+/// [`SeatError::NotBound`] when its status is not `open` or `active` (a closed position is
+/// refused — the detail names the position id and its status), it has no active binding, its
+/// release anatomy is unusable, its capability agent is missing or its `capability_agent.status`
+/// is not `active` (draft or retired — the detail names the agent id and status),
+/// [`SeatError::NotConversational`] when the binding's executor is not an `internal_agent`, and
+/// [`SeatError::Ambiguous`] when the seat names only a job and more than one active binding
+/// exists for it. `None` is never used to mean both "no seat" and "ambiguous".
 pub async fn resolve_conversation_seat_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -859,6 +861,15 @@ pub async fn resolve_conversation_seat_tx(
             });
         }
     };
+    if position.status != "open" && position.status != "active" {
+        return Err(SeatError::NotBound {
+            position_id,
+            detail: format!(
+                "position {position_id} is {}, not open or active",
+                position.status
+            ),
+        });
+    }
 
     let binding =
         active_binding_for_position_tx(&mut *conn, tenant, &position, position_id).await?;

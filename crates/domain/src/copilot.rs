@@ -220,6 +220,10 @@ pub struct TurnMeta {
     /// never stored on the turn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub surface: Option<SurfaceRef>,
+    /// The position seat the conversation is bound to, when it has one — the terminal turn is
+    /// attributed to that position (SPEC_V2 §6.9). Absent on a seat-less conversation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position_id: Option<Uuid>,
     /// The actor a queued turn will run as, while it is queued. `Some` only for a turn accepted
     /// with `?mode=async`; it is dropped when the turn goes terminal, because the terminal row
     /// records the outcome, not the queue entry.

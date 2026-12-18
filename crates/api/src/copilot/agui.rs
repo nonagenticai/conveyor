@@ -170,6 +170,7 @@ mod tests {
             error: None,
             approval_id: None,
             surface: None,
+            position_id: None,
             queue: None,
         }
     }
