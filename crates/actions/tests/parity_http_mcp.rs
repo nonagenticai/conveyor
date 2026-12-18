@@ -5190,9 +5190,6 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("produce.walkthrough", json!({}), None),
         plain("programme_config.get", json!({}), None),
         plain("programme_config.set", json!({}), None),
-        plain("project_requests.clarify", json!({}), None),
-        plain("project_requests.definition_start", json!({}), None),
-        plain("project_requests.definition_synthesize", json!({}), None),
         plain("projects.children", json!({}), None),
         plain("projects.clone", json!({}), None),
         plain("projects.deliverable_create", json!({}), None),
@@ -5277,7 +5274,6 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("studio.timeline_restore", json!({}), None),
         plain("studio.timeline_revert", json!({}), None),
         plain("studio.timeline_revisions", json!({}), None),
-        plain("surfaces.show", json!({}), None),
         plain("teams.create", json!({}), None),
         plain("teams.get", json!({}), None),
         plain("teams.list", json!({}), None),
@@ -5298,6 +5294,19 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("youtube.consent_url", json!({}), None),
         plain("youtube.token_import", json!({}), None),
         // END registry-gen
+        // Session 9: the four conversation-surface actions assert their refusal status on
+        // empty input (the schema requires `id`/`kind`/`subject_kind`/`subject_id`), so two
+        // identical 422s cannot pass as parity without the declared status.
+        expecting(plain("project_requests.clarify", json!({}), None), 422),
+        expecting(
+            plain("project_requests.definition_start", json!({}), None),
+            422,
+        ),
+        expecting(
+            plain("project_requests.definition_synthesize", json!({}), None),
+            422,
+        ),
+        expecting(plain("surfaces.show", json!({}), None), 422),
         // #1725 P7 (S8): the compose family. The stub reads the JSON user turn and answers a
         // complete brief / one frame per shot id, so both transports exercise the local floor
         // (the brief's required fields, the storyboard's binding) rather than the 502 path.

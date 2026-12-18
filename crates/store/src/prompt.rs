@@ -385,9 +385,11 @@ pub async fn facts_for_conversation_tx(
 /// - `card` — the conversation's `card` subject row, plus that card's prompt memory;
 /// - `knowledge` — the capability's pinned packs (`capability_knowledge`).
 ///
-/// The facts model has typed fields only for project and card. Subject kinds `programme`,
-/// `portfolio`, `approval` and `meeting` contribute no typed block here; the conversation keeps
-/// the subject reference and the seat's charter still renders through `process`.
+/// The facts model's typed subject blocks are project (also used for a `project_request`
+/// subject) and card, beside process, capability, knowledge and the seat's position. Subject
+/// kinds `programme`, `portfolio`, `approval` and `meeting` contribute no typed block here; the
+/// conversation keeps the subject reference and the seat's charter still renders through
+/// `process`.
 pub async fn facts_for_conversation_seat_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

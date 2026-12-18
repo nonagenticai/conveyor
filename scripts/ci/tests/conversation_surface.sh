@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # conveyor#3045 — conversation surface acceptance harness (offline only).
 #
-# Every scenario is @verify=CS.1 through @verify=CS.6 and runs the same command:
+# The six scenarios CS.1 through CS.6 each run the same command:
 #   bash scripts/ci/tests/conversation_surface.sh
 #
 #   @verify=CS.1  migrations: the migration ledger check passes and the three SQL migrations
