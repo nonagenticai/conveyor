@@ -1099,6 +1099,30 @@ async fn run(
         Some(seat_turn) => seat_turn.surface.clone(),
         None => agent_surface::surface(registry(), ctx.actor_kind, ctx.role, ctx.channel.as_ref()),
     };
+    // D91 / S4.2: the conversation scope's effective autonomy ceiling. Under `assist` or
+    // `approval` a write tool call becomes a proposal through the existing proposal path; under
+    // `automatic` (or when no ceiling is set anywhere) the loop runs as before; under `off` the
+    // invoke gate refuses the write (reads stay open). A read failure fails the turn closed.
+    let autonomy_ceiling = match conveyor_actions::invoke::effective_ceiling_for_conversation(
+        &ctx.pool,
+        tenant,
+        conversation_id,
+    )
+    .await
+    {
+        Ok(ceiling) => ceiling,
+        Err(error) => {
+            tracing::error!(%error, "copilot: read the conversation's autonomy ceiling");
+            return End::Failed {
+                code: error.code,
+                status: error.status,
+                detail: error.detail,
+                model: None,
+                tool_calls: Vec::new(),
+                surface: None,
+            };
+        }
+    };
     let history = {
         let mut tx = match begin_with(&ctx.pool, tenant).await {
             Ok(tx) => tx,
@@ -1294,7 +1318,15 @@ async fn run(
                     surface: last_surface.clone(),
                 };
             }
-            if proposal::required(spec) {
+            let ceiling_requires_proposal = matches!(
+                autonomy_ceiling,
+                Some(
+                    conveyor_store::autonomy::AutonomyCeiling::Assist
+                        | conveyor_store::autonomy::AutonomyCeiling::Approval
+                )
+            ) && spec.effect.rank() > Effect::Read.rank()
+                && !matches!(spec.name.as_ref(), "completions.create" | "inference.chat");
+            if proposal::required(spec) || ceiling_requires_proposal {
                 let summary = if answer.content.trim().is_empty() {
                     format!("Run {}", spec.name)
                 } else {

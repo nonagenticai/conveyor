@@ -372,10 +372,12 @@ async fn authority_resolve(
 
 /// `authority.autonomy` — what the autonomy ladder resolves to for one capability scope.
 ///
-/// The order is the ladder (SPEC_V2 §4.7): an explicit meta-role deny wins (`prohibited`); then
-/// the stored ceiling for the programme, else the tenant, wins (`off` when unset); then, absent a
-/// grant above `write`, the ladder stops at `assist`; only a meta-role grant above `write` lets
-/// the ceiling's own `assist | approval | automatic` stand.
+/// The order is the ladder (SPEC_V2 §4.7, D91): an explicit meta-role deny wins (`prohibited`);
+/// then the effective ceiling — the strictest of the `capability_autonomy` ceiling (programme
+/// row else tenant default, when a row exists), `programme.autonomy_ceiling` and
+/// `project.autonomy_ceiling` (`off` when nothing is set anywhere) — wins; then, absent a grant
+/// above `write`, the ladder stops at `assist`; only a meta-role grant above `write` lets the
+/// ceiling's own `assist | approval | automatic` stand.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct AuthorityAutonomyIn {
     /// The capability whose scope is asked about.
@@ -383,6 +385,9 @@ pub struct AuthorityAutonomyIn {
     /// The programme whose ceiling overrides the tenant default, when named.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub programme_id: Option<Uuid>,
+    /// The project whose `autonomy_ceiling` (and programme's) narrows the result, when named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<Uuid>,
 }
 
 /// The resolved autonomy mode and why it resolved that way.
@@ -393,11 +398,14 @@ pub struct AuthorityAutonomyOut {
     /// The programme scope, when one was named.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub programme_id: Option<Uuid>,
+    /// The project scope, when one was named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<Uuid>,
     /// `prohibited | off | assist | approval | automatic`.
     pub mode: String,
     /// `deny | ceiling | grant`.
     pub decided_by: String,
-    /// The ceiling in force (`off` unless a stored ceiling stands).
+    /// The effective ceiling (`off` unless a stored or scope ceiling stands).
     pub ceiling: String,
 }
 
@@ -527,34 +535,34 @@ async fn authority_autonomy(
         return Ok(AuthorityAutonomyOut {
             capability_id: input.capability_id,
             programme_id: input.programme_id,
+            project_id: input.project_id,
             mode: "prohibited".to_owned(),
             decided_by: "deny".to_owned(),
             ceiling: "off".to_owned(),
         });
     }
 
-    // (c) the programme's ceiling first, else the tenant default; absent or `off` is `off`.
-    let mut stored = store::autonomy::get_ceiling_tx(
+    // (c) the effective ceiling: the strictest of the capability ceiling (programme row else
+    // tenant default, when a row exists), `programme.autonomy_ceiling` and
+    // `project.autonomy_ceiling`. A scope ceiling only narrows. Unset everywhere keeps today's
+    // `off` default.
+    let effective = store::autonomy::effective_ceiling_tx(
         &mut *tx,
         ctx.tenant,
-        input.capability_id,
+        Some(input.capability_id),
         input.programme_id,
+        input.project_id,
     )
     .await
     .map_err(|error| capability_error(error, action))?;
-    if stored.is_none() && input.programme_id.is_some() {
-        stored = store::autonomy::get_ceiling_tx(&mut *tx, ctx.tenant, input.capability_id, None)
-            .await
-            .map_err(|error| capability_error(error, action))?;
-    }
-    let ceiling = stored
-        .as_ref()
-        .map(|record| record.ceiling.clone())
+    let ceiling = effective
+        .map(|level| level.as_str().to_owned())
         .unwrap_or_else(|| "off".to_owned());
     if ceiling == "off" {
         return Ok(AuthorityAutonomyOut {
             capability_id: input.capability_id,
             programme_id: input.programme_id,
+            project_id: input.project_id,
             mode: "off".to_owned(),
             decided_by: "ceiling".to_owned(),
             ceiling,
@@ -575,6 +583,7 @@ async fn authority_autonomy(
         return Ok(AuthorityAutonomyOut {
             capability_id: input.capability_id,
             programme_id: input.programme_id,
+            project_id: input.project_id,
             mode: "assist".to_owned(),
             decided_by: "grant".to_owned(),
             ceiling,
@@ -599,6 +608,7 @@ async fn authority_autonomy(
         return Ok(AuthorityAutonomyOut {
             capability_id: input.capability_id,
             programme_id: input.programme_id,
+            project_id: input.project_id,
             mode: "approval".to_owned(),
             decided_by: "halt".to_owned(),
             ceiling,
@@ -607,6 +617,7 @@ async fn authority_autonomy(
     Ok(AuthorityAutonomyOut {
         capability_id: input.capability_id,
         programme_id: input.programme_id,
+        project_id: input.project_id,
         mode: mode.to_owned(),
         decided_by: "ceiling".to_owned(),
         ceiling,

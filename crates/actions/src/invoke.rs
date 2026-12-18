@@ -1737,6 +1737,14 @@ pub async fn precheck(
         }
     }
 
+    // D91 / S4.2 (conversation surface): the scope autonomy ceiling gate. The strictest of the
+    // `capability_autonomy` ceiling and the programme/project `autonomy_ceiling` dials governs
+    // side-effecting calls on a run or conversation turn: `off` refuses, `assist | approval`
+    // require an approved proposal/approval, `automatic` proceeds. No ceiling set anywhere is the
+    // unchanged prior behaviour. It runs before the input is parsed and before any handler
+    // transaction opens, so a refusal writes nothing.
+    enforce_autonomy_ceiling(pool, tenant, request, &spec).await?;
+
     // #526: the run-level inference pre-call gate. A capturing action buys a billable model call,
     // so the run it belongs to must admit it before the input is parsed (the broker's order:
     // budget, then validate) and before any handler or destination is reached.
@@ -1994,6 +2002,423 @@ async fn enforce_seat_authority(
             }
         }
     }
+    Ok(())
+}
+
+// ── D91 / S4.2: the scope autonomy ceiling gate ─────────────────────────────────────────────
+
+/// The model calls that drive a turn or an agent run. They declare `effect = write` only because
+/// they are outbound billable POSTs — they are the loop's own mechanism, not a domain write, so
+/// an autonomy ceiling never blocks them (otherwise `off` would silence reads and `assist` would
+/// turn the model call itself into a proposal).
+const AUTONOMY_EXEMPT_ACTIONS: [&str; 2] = ["completions.create", "inference.chat"];
+
+/// The scope an invocation belongs to, for the autonomy-ceiling gate.
+struct AutonomyScope {
+    capability_id: Option<Uuid>,
+    programme_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+}
+
+/// Fill `scope` from one conversation's subject, project and (when bound) seat.
+async fn scope_from_conversation(
+    conn: &mut sqlx::PgConnection,
+    tenant: TenantId,
+    conversation: &store::copilot::Conversation,
+    scope: &mut AutonomyScope,
+) -> Result<(), sqlx::Error> {
+    scope.project_id = conversation.project_id;
+    match conversation.subject_kind.as_deref() {
+        Some("programme") => {
+            scope.programme_id = conversation.subject_id;
+        }
+        Some("project") => {
+            if conversation.subject_id.is_some() {
+                scope.project_id = conversation.subject_id;
+            }
+        }
+        Some("card") => {
+            if let Some(card_id) = conversation.subject_id {
+                let project: Option<Uuid> = sqlx::query_scalar(
+                    "SELECT b.project_id FROM card c \
+                       JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id \
+                      WHERE c.tenant_id = $1 AND c.id = $2",
+                )
+                .bind(tenant.as_uuid())
+                .bind(card_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+                if project.is_some() {
+                    scope.project_id = project;
+                }
+            }
+        }
+        Some("project_request") => {
+            if let Some(request_id) = conversation.subject_id {
+                let row: Option<(Option<String>, Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+                    "SELECT scope_kind, scope_id, project_id FROM project_request \
+                      WHERE tenant_id = $1 AND id = $2",
+                )
+                .bind(tenant.as_uuid())
+                .bind(request_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+                if let Some((kind, scope_id, project_id)) = row {
+                    if project_id.is_some() {
+                        scope.project_id = project_id;
+                    }
+                    match (kind.as_deref(), scope_id) {
+                        (Some("programme"), Some(id)) => scope.programme_id = Some(id),
+                        (Some("project"), Some(id)) => scope.project_id = Some(id),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+    // A seat conversation carries the seat's capability and scope; only fill what the
+    // conversation itself did not already name.
+    if let Some(position_id) = conversation.position_id
+        && let Ok(seat) =
+            store::copilot::resolve_conversation_seat_tx(&mut *conn, tenant, position_id).await
+    {
+        scope.capability_id = seat.capability_id.or(Some(seat.agent_capability_id));
+        match seat.scope.kind.as_str() {
+            "programme" if scope.programme_id.is_none() => scope.programme_id = seat.scope.id,
+            "project" if scope.project_id.is_none() => scope.project_id = seat.scope.id,
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// Derive the capability/programme/project an attributed invocation belongs to.
+///
+/// A run-attributed call (`usage.run_id`) carries the run's `capability_id` and `project_id`.
+/// A conversation-turn call (`usage.conversation_turn_id`: a copilot seat turn, or a proposal's
+/// execution) resolves through the turn's conversation. Anything unresolvable — a dangling
+/// run/turn, a direct HTTP/MCP call with no usage — returns an empty scope, which the gate treats
+/// as "unset" (today's behaviour unchanged).
+async fn resolve_autonomy_scope(
+    pool: &PgPool,
+    tenant: TenantId,
+    usage: Option<&UsageContext>,
+) -> Result<AutonomyScope, ActionError> {
+    let mut scope = AutonomyScope {
+        capability_id: None,
+        programme_id: None,
+        project_id: None,
+    };
+    let Some(usage) = usage else {
+        return Ok(scope);
+    };
+    if usage.run_id.is_none() && usage.conversation_turn_id.is_none() {
+        return Ok(scope);
+    }
+    let mut tx = store::begin_scoped_read_only(pool, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "scope the autonomy invocation-scope read");
+            ActionError::internal()
+        })?;
+    if let Some(run_id) = usage.run_id {
+        match store::run::get_run_context_tx(&mut tx, tenant, run_id).await {
+            Ok(Some(run)) => {
+                scope.capability_id = run.capability_id;
+                scope.project_id = Some(run.project_id);
+            }
+            Ok(None) => {}
+            Err(error) => {
+                let _ = tx.rollback().await;
+                tracing::error!(%error, run = %run_id, "read the run's autonomy scope");
+                return Err(ActionError::internal());
+            }
+        }
+    } else if let Some(turn_id) = usage.conversation_turn_id {
+        let turn = match store::copilot::turn(&mut tx, tenant, turn_id).await {
+            Ok(turn) => turn,
+            Err(error) => {
+                let _ = tx.rollback().await;
+                tracing::error!(%error, turn = %turn_id, "read the conversation turn's autonomy scope");
+                return Err(ActionError::internal());
+            }
+        };
+        if let Some(turn) = turn {
+            let conversation = match store::copilot::conversation(
+                &mut tx,
+                tenant,
+                turn.conversation_id,
+            )
+            .await
+            {
+                Ok(conversation) => conversation,
+                Err(error) => {
+                    let _ = tx.rollback().await;
+                    tracing::error!(%error, turn = %turn_id, "read the turn's conversation for the autonomy scope");
+                    return Err(ActionError::internal());
+                }
+            };
+            if let Some(conversation) = conversation
+                && let Err(error) =
+                    scope_from_conversation(&mut tx, tenant, &conversation, &mut scope).await
+            {
+                let _ = tx.rollback().await;
+                tracing::error!(%error, turn = %turn_id, "read the conversation's autonomy scope");
+                return Err(ActionError::internal());
+            }
+        }
+    }
+    let _ = tx.rollback().await;
+    Ok(scope)
+}
+
+/// The effective autonomy ceiling for one invocation attribution (`UsageContext`), when a scope
+/// resolves and any ceiling is set. `None` means no ceiling is set anywhere for that scope.
+pub async fn effective_ceiling_for_usage(
+    pool: &PgPool,
+    tenant: TenantId,
+    usage: Option<&UsageContext>,
+) -> Result<Option<store::autonomy::AutonomyCeiling>, ActionError> {
+    let scope = resolve_autonomy_scope(pool, tenant, usage).await?;
+    if scope.capability_id.is_none() && scope.programme_id.is_none() && scope.project_id.is_none() {
+        return Ok(None);
+    }
+    let mut tx = store::begin_scoped_read_only(pool, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "scope the autonomy ceiling read");
+            ActionError::internal()
+        })?;
+    let ceiling = store::autonomy::effective_ceiling_tx(
+        &mut tx,
+        tenant,
+        scope.capability_id,
+        scope.programme_id,
+        scope.project_id,
+    )
+    .await;
+    let _ = tx.rollback().await;
+    ceiling.map_err(|error| {
+        tracing::error!(%error, "read the effective autonomy ceiling");
+        ActionError::internal()
+    })
+}
+
+/// The effective autonomy ceiling for a conversation's scope (its subject, project and seat),
+/// when any ceiling is set. The copilot proposal gate asks the same question as the invoke gate
+/// so a write under `assist | approval` becomes a proposal through the existing proposal path.
+pub async fn effective_ceiling_for_conversation(
+    pool: &PgPool,
+    tenant: TenantId,
+    conversation_id: Uuid,
+) -> Result<Option<store::autonomy::AutonomyCeiling>, ActionError> {
+    let mut tx = store::begin_scoped_read_only(pool, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "scope the conversation autonomy read");
+            ActionError::internal()
+        })?;
+    let conversation = match store::copilot::conversation(&mut tx, tenant, conversation_id).await {
+        Ok(conversation) => conversation,
+        Err(error) => {
+            let _ = tx.rollback().await;
+            tracing::error!(%error, "read the conversation for its autonomy ceiling");
+            return Err(ActionError::internal());
+        }
+    };
+    let Some(conversation) = conversation else {
+        let _ = tx.rollback().await;
+        return Ok(None);
+    };
+    let mut scope = AutonomyScope {
+        capability_id: None,
+        programme_id: None,
+        project_id: None,
+    };
+    if let Err(error) = scope_from_conversation(&mut tx, tenant, &conversation, &mut scope).await {
+        let _ = tx.rollback().await;
+        tracing::error!(%error, "read the conversation's autonomy scope");
+        return Err(ActionError::internal());
+    }
+    let ceiling = store::autonomy::effective_ceiling_tx(
+        &mut tx,
+        tenant,
+        scope.capability_id,
+        scope.programme_id,
+        scope.project_id,
+    )
+    .await;
+    let _ = tx.rollback().await;
+    ceiling.map_err(|error| {
+        tracing::error!(%error, "read the effective autonomy ceiling");
+        ActionError::internal()
+    })
+}
+
+/// The autonomy-ceiling gate for run- and conversation-attributed invocations (D91, S4.2).
+///
+/// The effective level is the strictest set ceiling across `capability_autonomy`, the programme
+/// and the project (`store::autonomy::effective_ceiling_tx`). `None` — nothing set anywhere — is
+/// today's behaviour: no refusal and no new approval requirement. Only side-effecting calls
+/// (`effect` above `read`) are gated; the model calls driving a turn/run are exempt. Reads stay
+/// open at every level.
+async fn enforce_autonomy_ceiling(
+    pool: &PgPool,
+    tenant: TenantId,
+    request: &InvokeRequest,
+    spec: &crate::resolve::ResolvedAction,
+) -> Result<(), ActionError> {
+    if spec.effect.rank() <= Effect::Read.rank()
+        || AUTONOMY_EXEMPT_ACTIONS.contains(&spec.name.as_str())
+    {
+        return Ok(());
+    }
+    let Some(level) = effective_ceiling_for_usage(pool, tenant, request.usage.as_ref()).await?
+    else {
+        // No ceiling set anywhere: unchanged behaviour.
+        return Ok(());
+    };
+    match level {
+        store::autonomy::AutonomyCeiling::Automatic => Ok(()),
+        store::autonomy::AutonomyCeiling::Off => Err(ActionError::new(
+            403,
+            "autonomy_ceiling",
+            format!(
+                "{} is a {} effect; the scope's effective autonomy ceiling is off, so no write \
+                 effect is permitted (reads stay open)",
+                spec.name,
+                spec.effect.as_str()
+            ),
+        )),
+        store::autonomy::AutonomyCeiling::Assist | store::autonomy::AutonomyCeiling::Approval => {
+            require_approval_under_ceiling(pool, tenant, request, spec, level).await
+        }
+    }
+}
+
+/// Apply the `assist` and `approval` ceilings: the call must name an approved approval for this
+/// action — the existing approval/proposal row (a copilot proposal is `kind = 'copilot.action'`,
+/// `gate = <action>`). `assist` accepts any approved approval naming the action; `approval`
+/// additionally requires it to meet the tenant policy's quorum floor (dual control), exactly as
+/// `require_approval_tx` does, and an action declaring a canonical target binds the approval to
+/// that target.
+async fn require_approval_under_ceiling(
+    pool: &PgPool,
+    tenant: TenantId,
+    request: &InvokeRequest,
+    spec: &crate::resolve::ResolvedAction,
+    level: store::autonomy::AutonomyCeiling,
+) -> Result<(), ActionError> {
+    let Some(approval_id) = request.approval_id else {
+        return Err(ActionError::new(
+            403,
+            "approval_required",
+            format!(
+                "{} is a {} effect; the scope's autonomy ceiling is {} — an approved approval \
+                 (the proposal path's decided gate) must be named in approval_id",
+                spec.name,
+                spec.effect.as_str(),
+                level.as_str()
+            ),
+        ));
+    };
+    let mut tx = store::begin_scoped_read_only(pool, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action = %spec.name, "scope the autonomy approval read");
+            ActionError::internal()
+        })?;
+    let record = match store::approval::get_approval_tx(&mut tx, tenant, approval_id).await {
+        Ok(Some(record)) => record,
+        Ok(None) => {
+            let _ = tx.rollback().await;
+            return Err(ActionError::new(
+                403,
+                "approval_not_found",
+                format!("no approval {approval_id} in this tenant"),
+            ));
+        }
+        Err(error) => {
+            let _ = tx.rollback().await;
+            tracing::error!(%error, action = %spec.name, "read the autonomy approval");
+            return Err(ActionError::internal());
+        }
+    };
+    if record.approval.status != conveyor_domain::ApprovalStatus::Approved {
+        let _ = tx.rollback().await;
+        return Err(ActionError::new(
+            403,
+            "approval_not_approved",
+            format!(
+                "approval {approval_id} is {}; only an approved gate authorises {} under the \
+                 autonomy ceiling",
+                record.approval.status.as_str(),
+                spec.name
+            ),
+        ));
+    }
+    if record.approval.gate != spec.name {
+        let _ = tx.rollback().await;
+        return Err(ActionError::new(
+            403,
+            "approval_wrong_action",
+            format!(
+                "approval {approval_id} was opened for {:?}, not {}",
+                record.approval.gate, spec.name
+            ),
+        ));
+    }
+    // An action that declares a canonical approval target binds the approval to that target, as
+    // the destructive boundary does: an approval for another object authorises nothing.
+    if let Some(compiled) = crate::registry().get(&spec.name)
+        && let Some(target) = compiled.approval_target
+    {
+        let computed = (target.compute)(&request.input).map_err(|detail| {
+            ActionError::invalid_input(vec![FieldError {
+                field: "input".to_owned(),
+                code: "invalid_value".to_owned(),
+                detail: format!("this action declares no approval target for this input: {detail}"),
+            }])
+        })?;
+        let stored = record
+            .meta
+            .get("target")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if stored != computed {
+            let _ = tx.rollback().await;
+            return Err(ActionError::new(
+                403,
+                "approval_wrong_target",
+                format!("approval {approval_id} authorises {stored:?}, not {computed:?}"),
+            ));
+        }
+    }
+    if level == store::autonomy::AutonomyCeiling::Approval {
+        let floor = match store::approval_policy::get(&mut tx, tenant, spec.name.as_str()).await {
+            Ok(Some(policy)) => policy.required_decisions,
+            Ok(None) => 1,
+            Err(error) => {
+                let _ = tx.rollback().await;
+                tracing::error!(%error, action = %spec.name, "read the approval policy floor");
+                return Err(ActionError::internal());
+            }
+        };
+        if record.approval.required_decisions < floor {
+            let _ = tx.rollback().await;
+            return Err(ActionError::new(
+                403,
+                "approval_below_policy",
+                format!(
+                    "{} needs an approval with at least {floor} decisions under the tenant \
+                     policy; approval {approval_id} has {}",
+                    spec.name, record.approval.required_decisions
+                ),
+            ));
+        }
+    }
+    let _ = tx.rollback().await;
     Ok(())
 }
 
@@ -2269,6 +2694,9 @@ async fn invoke_imported(
             }
         }
     }
+    // D91 / S4.2: the imported (external) path bypasses `precheck` and carries the same autonomy
+    // ceiling gate (the halt gate above is its twin).
+    enforce_autonomy_ceiling(pool, tenant, &request, &action).await?;
     let (input, _precondition) = crate::resolve::precheck(&action, &request)?;
     let crate::resolve::ResolvedHandler::External(external) = &action.handler else {
         return Err(ActionError::workflow(&action.name));
