@@ -280,7 +280,8 @@ async fn the_judge_probe_is_an_eval_call_on_the_named_run() {
     let row = read_audit(&db, fixture.tenant, audit).await;
     assert_eq!(row.status, "succeeded", "error: {:?}", row.error);
 
-    let rows: Vec<(String, Option<Uuid>, Option<String>, Option<String>)> = sqlx::query_as(
+    type JudgeCallRow = (String, Option<Uuid>, Option<String>, Option<String>);
+    let rows: Vec<JudgeCallRow> = sqlx::query_as(
         // The audit's writes name their role explicitly (`judge` for the probe, `audit` for the
         // tier-3 reviewer) and carry no synthetic prompt ref.
         "SELECT caller_kind, eval_run_id, prompt_ref, call_role
