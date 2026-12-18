@@ -2334,6 +2334,7 @@ default_chain: [pgx-local, deepseek]
             temperature: 0.1,
             tool_choice: serde_json::Value::Null,
             tools: None,
+            reasoning_effort: None,
         }
     }
 
