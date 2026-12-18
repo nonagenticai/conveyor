@@ -908,6 +908,7 @@ async fn book_asset_import(
                 content_type,
                 kind: "document",
                 project_id: None,
+                card_id: None,
                 parent_document_id: None,
                 category: None,
                 unit: None,

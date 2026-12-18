@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "247f5ed85fef0bf412e6fb8c9ed66caec8e7d954221b18bc83817a8d6dab3ff1",
+    "GET /api/actions": "54855459686ccd92f0cae6a50b3ae6097f49bb33ada68498228649f774c19d97",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -303,9 +303,9 @@
     "POST /api/actions/coach.triage/invocations": "03b460efcbecb7e532ce4888e4e4e575c8ea8ba0da6769acd7cef15cccd15841",
     "POST /api/actions/coding_capabilities.get/invocations": "c9b4e4c4257509207f635ef9f68690cd21e1ab8a7a90e95f89435b087e1b3a2b",
     "POST /api/actions/coding_github.call/invocations": "de4b0551187dcfa987f6c0540477502286e0f734e722a4d1d75047144f70aa0a",
-    "POST /api/actions/coding_jobs.artifacts/invocations": "5f868423d98bce43385222fb1361c59ceb2059af00ea192e28834cf4de3a0c5e",
+    "POST /api/actions/coding_jobs.artifacts/invocations": "acbfaaac4f72d6aa14aae4f9caf1d3654d8b176ea2cc53ec65114c94782bf518",
     "POST /api/actions/coding_jobs.cancel/invocations": "5c01ba1d217c6caecc1858602085ef2112a886f6512a7172828e2bf722163895",
-    "POST /api/actions/coding_jobs.create/invocations": "a4b6cf6dc722fa992c232e1882a7c4d4de237312930d92215ef1b91f904cf0fc",
+    "POST /api/actions/coding_jobs.create/invocations": "c6648eb07f5e86a317cafa7022117a55baaff31271a9ff18a797cb6a600d6acc",
     "POST /api/actions/coding_jobs.events/invocations": "66c379aee48dc5dee2ff40abf27bb46569d533c30b2e4c0aae4638362205327d",
     "POST /api/actions/coding_jobs.files/invocations": "bd770409293c59a8c43e6852d56e1a92c6fe95e05f7d54346703e59c3fbc92de",
     "POST /api/actions/coding_jobs.get/invocations": "9717271fc39999e45c683bc188c1f8ed9acec7044f8ac5c485df2d9f03990bdc",
@@ -450,6 +450,7 @@
     "POST /api/actions/documents.revision_get/invocations": "25a4940c60bd9692b94c8e0d43f8ba84176f68f7043c6dcc9946cc6c33e69bef",
     "POST /api/actions/documents.revision_list/invocations": "a048572f7eab697f594a037e9e7c457a35d7722a545884ca76cc1e3bcd15fc0a",
     "POST /api/actions/documents.revision_restore/invocations": "7c02d025541eeaba4ee5928536a391c4b708bd2200741e102c58ad29e0230759",
+    "POST /api/actions/documents.store_artifact/invocations": "92bc1c9bfba67fae50aaef903d995edf1bc72453ce3a81f66861ee636ff0f182",
     "POST /api/actions/documents.update/invocations": "92d9a219f197f156954a3c4311241730f967995066007f565e8c6b4d5ad06eda",
     "POST /api/actions/email.send/invocations": "a4a4e256c88c8bf30d72fbf106d5b0117b87e40ba46c0dcdab969281da32fb8f",
     "POST /api/actions/epics.create/invocations": "0f105e1cd4a544049e775b6b539580f61b870674261f151f0ed8f67e45155a46",

@@ -86,6 +86,7 @@ pub mod definition;
 // video, one media.produce_video job per slide.
 pub mod deck_animate;
 // #366: the spreadsheet toolkit — produce a .xlsx from a workbook, read one back.
+pub mod artifact_store;
 pub mod documents;
 // #2377 U3: governed outbound email over the Microsoft 365 sender.
 pub mod email;

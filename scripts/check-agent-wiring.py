@@ -27,7 +27,10 @@ are the issue's four plus the wiring invariants the P1 and #2591 decisions recor
      code-reading analysis types) each declare `tools.call` and carry a `coding` grant at
      ceiling `write`
      whose `expected_tools` equal the published coding toolkit manifest's tool keys
-     (`seed/toolkits/coding.json`, status `published`) (CG-1.1, conveyor#2591).
+     (`seed/toolkits/coding.json`, status `published`) (CG-1.1, conveyor#2591). The
+     `code_duplication_analysis` writer is the least-privilege exception (#3061): it is a
+     report-only agent that declares no `tools.call` and its coding grant omits `jobs_get` and
+     `jobs_artifacts` so the full report artifact cannot enter its context.
   R7 conversational grants — every active `internal_agent` job in `seed/organisation.json`
      whose role agent in `seed/role-agents.json` declares `allowed_actions` declares
      `surfaces.show` in that allowlist, carries a seeded release grant for `surfaces.show` at
@@ -66,7 +69,6 @@ CODING_AGENTS = (
     "bdd_test_improvement",
     "bug_analysis",
     "change_impact_analysis",
-    "code_duplication_analysis",
     "code_quality_analysis",
     "code_smell_refactoring",
     "consistency_analysis",
@@ -499,6 +501,26 @@ def check(root: Path) -> list[str]:
                     f"R8 convener: {role} names {kind!r}, not a definition meeting type "
                     f"({sorted(meeting_types)})"
                 )
+
+    # #3061: the duplication report writer is report-only: it never calls coding tools, and its
+    # grant must not reach the full terminal result (jobs_get) or report artifact (jobs_artifacts).
+    writer = declared.get("code_duplication_analysis")
+    if writer is not None and writer.get("tools_call"):
+        errors.append(
+            "R6 coding grant: code_duplication_analysis is a report-only writer and must not "
+            "declare tools.call"
+        )
+    writer_grant = grants.get("code_duplication_analysis")
+    if writer_grant is not None:
+        forbidden = sorted(
+            {"jobs_get", "jobs_artifacts"}
+            & set(writer_grant.get("expected_tools") or [])
+        )
+        if forbidden:
+            errors.append(
+                "R6 coding grant: code_duplication_analysis grant must not reach "
+                f"{forbidden}"
+            )
 
     return errors
 
