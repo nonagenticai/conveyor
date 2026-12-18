@@ -15,9 +15,12 @@
 //!
 //! **Intake lifecycle (D91).** `approve` requires a non-blank objective, non-empty outputs,
 //! size/complexity/autonomy and `stage = 'proposed'`, and sets `status = 'approved'` /
-//! `stage = 'accepted'`; `reject` sets `status = 'rejected'` / `stage = 'declined'`. A
-//! clarification question is a `kind = 'project_request.clarify'` approval (see
-//! `conveyor_store::project_request::open_project_request_clarification_tx`).
+//! `stage = 'accepted'`; `reject` sets `status = 'rejected'` / `stage = 'declined'`. Only
+//! `draft`/`rejected` requests are editable: `update` refuses every other stored status with
+//! `409 request_not_editable` before the version comparison. A clarification question is a
+//! `kind = 'project_request.clarify'` approval (see
+//! `conveyor_store::project_request::ensure_project_request_clarification_tx`); at most one is
+//! pending per request.
 //!
 //! Every mutation writes exactly one `project_request.<verb>` event on
 //! `project_request:<id>` in that same transaction (CONTRACT §7), so a committed change is
@@ -28,8 +31,8 @@ use conveyor_store as store;
 use conveyor_store::portfolio::NewProgrammeRow;
 use conveyor_store::project::NewProject;
 use conveyor_store::project_request::{
-    DEFAULT_SCOPE_KIND, NewProjectRequest, ProjectRequestRecord, ProjectRequestStoreError,
-    ProjectRequestUpdate, SCOPE_KINDS,
+    ClarificationOpenError, DEFAULT_SCOPE_KIND, NewProjectRequest, ProjectRequestRecord,
+    ProjectRequestStoreError, ProjectRequestUpdate, SCOPE_KINDS,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -288,6 +291,19 @@ async fn stale_request(
     }
 }
 
+/// The `409 request_not_editable` refusal for a request that has left the editable statuses
+/// (`draft` and `rejected`), the same RFC 9457 semantics the intake surface dispatch uses.
+fn request_not_editable(status: &str) -> ActionError {
+    ActionError::new(
+        409,
+        "request_not_editable",
+        format!(
+            "the project request is {status} and can no longer be edited; only draft or \
+             rejected requests accept edits"
+        ),
+    )
+}
+
 /// A trimmed, non-empty string member of the request's forwarded body.
 fn payload_str<'a>(payload: &'a Value, key: &str) -> Option<&'a str> {
     payload
@@ -483,11 +499,13 @@ async fn project_requests_get(
     Ok(HandlerOutput::ok(out).with_etag(etag))
 }
 
-/// Edit an intake, guarded by `If-Match`.
+/// Edit an intake, guarded by its status and `If-Match`.
 ///
 /// The row is read first so a missing `If-Match` is a `412` carrying the current
-/// representation rather than a blind write (CONTRACT §3). `external_ref` is the identity
-/// key and is never editable.
+/// representation rather than a blind write (CONTRACT §3). Only `draft` and `rejected`
+/// requests are editable: any other stored status is a `409 request_not_editable` checked
+/// before the version comparison, so no version on a locked request yields a `412`.
+/// `external_ref` is the identity key and is never editable.
 #[crate::action(
     name = "project_requests.update",
     version = 1,
@@ -506,6 +524,9 @@ async fn project_requests_update(
 ) -> Result<HandlerOutput<ProjectRequestOut>, ActionError> {
     let action = "project_requests.update";
     let current = read_request(tx, ctx.tenant, input.id, action).await?;
+    if !matches!(current.status.as_str(), "draft" | "rejected") {
+        return Err(request_not_editable(&current.status));
+    }
     let expected = require_precondition_with(&ctx, action, request_json(&current))?;
 
     // An explicit-but-blank origin is refused rather than ignored: the column is NOT NULL,
@@ -586,8 +607,12 @@ async fn project_requests_update(
         &mut *tx, ctx.tenant, input.id, &patch, expected,
     )
     .await
-    .map_err(|error| request_error(error, action))?
-    {
+    .map_err(|error| match error {
+        // A concurrent transition locked the row between the read above and the store's
+        // `FOR UPDATE`: the status refusal wins over the version comparison.
+        ProjectRequestStoreError::Locked { status } => request_not_editable(&status),
+        other => request_error(other, action),
+    })? {
         Some(record) => {
             let out = project_request_out(&record);
             let data = serde_json::to_value(&out).unwrap_or(Value::Null);
@@ -676,13 +701,23 @@ pub struct ProjectRequestClarifyIn {
     pub question: Option<String>,
 }
 
-/// Raise a `project_request.clarify` question approval on a draft or rejected request.
+/// Raise — or reuse — a `project_request.clarify` question approval on a draft or rejected
+/// request.
 ///
 /// Clarification is a question and therefore an approval (§6.6 rule 3): the approval carries
 /// `meta.requires_answer = true`, `meta.project_request_id`, `meta.missing_fields`,
 /// `meta.description` and `meta.target = "project_request:<id>"`, and its answer is applied to
-/// the request by `approvals.decide` in the same transaction. A request that already left the
-/// editable statuses (`approved`, `promoted`, `expired`) is refused with a `409`.
+/// the request by `approvals.decide` in the same transaction. Its `requested_by` is the
+/// principal who raises the question (the caller), never the request's owner — the owner is
+/// the intended answerer and the separation rule refuses the approval requester from deciding
+/// it. A request that already left the editable statuses (`approved`, `promoted`, `expired`)
+/// is refused with a `409`.
+///
+/// At most one question is pending per request: an identical repeat returns the existing
+/// pending approval with no new approval row and no new event; differing `missing_fields` or
+/// `question` while one is pending is a `409 conflict` naming the pending approval; once the
+/// pending approval is terminal (`approved`, `rejected`, `voided`, `expired`) a fresh question
+/// may open.
 #[crate::action(
     name = "project_requests.clarify",
     version = 1,
@@ -700,7 +735,12 @@ async fn project_requests_clarify(
     input: ProjectRequestClarifyIn,
 ) -> Result<HandlerOutput<ApprovalOut>, ActionError> {
     let action = "project_requests.clarify";
-    let record = read_request(tx, ctx.tenant, input.id, action).await?;
+    // Lock the request row so the status check, the pending-question lookup and the insert
+    // serialise against a concurrent approve/promote or a second clarify call.
+    let record = store::project_request::lock_project_request_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| request_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("project request"))?;
     if !matches!(record.status.as_str(), "draft" | "rejected") {
         return Err(ActionError::new(
             409,
@@ -712,10 +752,12 @@ async fn project_requests_clarify(
             ),
         ));
     }
-    // The requester is the request's owner when one was recorded; otherwise the caller who
-    // raises the question is the requesting principal.
-    let requested_by = record.requested_by.or(Some(ctx.actor_id));
-    let approval = store::project_request::open_project_request_clarification_tx(
+    // The approval's `requested_by` is the principal who raises the question (the caller —
+    // manager/agent/human), never the request's owner: the owner is the intended answerer and
+    // `decide_separation` refuses the approval's requester from deciding it. The request owner
+    // stays on `project_request.requested_by`.
+    let requested_by = Some(ctx.actor_id);
+    let opened = store::project_request::ensure_project_request_clarification_tx(
         &mut *tx,
         ctx.tenant,
         input.id,
@@ -724,31 +766,44 @@ async fn project_requests_clarify(
         input.question.as_deref(),
     )
     .await
-    .map_err(|error| request_error(error, action))?;
-    let stored = store::approval::get_approval_tx(&mut *tx, ctx.tenant, approval.id)
+    .map_err(|error| match error {
+        ClarificationOpenError::Store(error) => request_error(error, action),
+        ClarificationOpenError::Conflict { approval_id } => ActionError::new(
+            409,
+            "conflict",
+            format!(
+                "the project request already has a pending clarification approval {approval_id} \
+                 with different content; decide or void it before opening another question"
+            ),
+        ),
+    })?;
+    let stored = store::approval::get_approval_tx(&mut *tx, ctx.tenant, opened.approval.id)
         .await
         .map_err(|error| approval_error(error, action))?
         .ok_or_else(ActionError::internal)?;
     let out = approval_out(&stored);
-    let missing_fields = stored
-        .meta
-        .get("missing_fields")
-        .cloned()
-        .unwrap_or_else(|| serde_json::json!(input.missing_fields));
-    let data = serde_json::to_value(&out).unwrap_or(Value::Null);
-    emit_request_event(
-        &mut *tx,
-        &ctx,
-        record.id,
-        "project_request.clarify_requested",
-        serde_json::json!({
-            "id": record.id,
-            "approval_id": approval.id,
-            "missing_fields": missing_fields,
-        }),
-        data,
-    )
-    .await?;
+    // An identical repeat returns the existing pending approval: no new row and no new event.
+    if opened.created {
+        let missing_fields = stored
+            .meta
+            .get("missing_fields")
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!(input.missing_fields));
+        let data = serde_json::to_value(&out).unwrap_or(Value::Null);
+        emit_request_event(
+            &mut *tx,
+            &ctx,
+            record.id,
+            "project_request.clarify_requested",
+            serde_json::json!({
+                "id": record.id,
+                "approval_id": opened.approval.id,
+                "missing_fields": missing_fields,
+            }),
+            data,
+        )
+        .await?;
+    }
     Ok(HandlerOutput::ok(out))
 }
 

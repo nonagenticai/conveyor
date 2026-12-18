@@ -1002,7 +1002,7 @@ async fn clarify_action_opens_the_question_approval_and_its_answer_updates_the_r
     assert_eq!(
         approval["requested_by"],
         seeded.user_id.to_string(),
-        "the caller is the requesting principal when the request names none"
+        "the caller raising the question is the approval requester"
     );
 
     let approval_uuid = Uuid::parse_str(&approval_id).expect("approval uuid");
@@ -1088,8 +1088,10 @@ async fn clarify_action_opens_the_question_approval_and_its_answer_updates_the_r
     assert_eq!(updated.stage, "proposed");
     assert_eq!(updated.version.get(), 2, "the answer bumped the request");
 
-    // A request that names a requester keeps that principal as the approval's requester even
-    // when another caller raises the question.
+    // The approval's requester is the principal who raised the question, never the request's
+    // owner: the owner is the intended answerer and the separation rule refuses the approval
+    // requester from deciding it.
+    let reviewer_id = support::reviewer_id(&pg).await;
     let owned = create_ok(
         &running,
         json!({
@@ -1114,8 +1116,8 @@ async fn clarify_action_opens_the_question_approval_and_its_answer_updates_the_r
     assert_eq!(status, 200, "{body}");
     assert_eq!(
         output(&body)["requested_by"],
-        seeded.user_id.to_string(),
-        "the request's requested_by wins over the caller"
+        reviewer_id.to_string(),
+        "the caller who raised the question is the approval's requester, not the request owner"
     );
     assert_eq!(
         output(&body)["description"],
@@ -1326,4 +1328,739 @@ async fn open_clarification(pg: &support::Pg, seeded: &support::Seeded, request_
     .expect("open the clarification approval");
     tx.commit().await.expect("commit");
     approval.id
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn update_refuses_non_editable_statuses_before_the_version_check() {
+    let (pg, running, seeded) = fixture().await;
+
+    // A draft edits with its current version and refuses a stale one with 412 (unchanged).
+    let draft = create_ok(&running, base_create("update-guard-draft")).await;
+    let draft_id = draft["id"].as_str().expect("request id").to_owned();
+    let (status, body) = running
+        .invoke(
+            "project_requests.update",
+            "dev:alice",
+            json!({"id": draft_id, "objective": "Edited draft"}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["version"], 2);
+    assert_eq!(output(&body)["objective"], "Edited draft");
+    let (status, body) = running
+        .invoke(
+            "project_requests.update",
+            "dev:alice",
+            json!({"id": draft_id, "objective": "Stale draft edit"}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 412, "{body}");
+    assert_eq!(body["type"], "precondition-failed", "{body}");
+    assert_eq!(body["current"]["version"], 2, "{body}");
+
+    // A rejected request stays editable.
+    let rejected = create_ok(&running, base_create("update-guard-rejected")).await;
+    let rejected_id = rejected["id"].as_str().expect("request id").to_owned();
+    let (status, body) = running
+        .invoke(
+            "project_requests.reject",
+            "dev:alice",
+            json!({"id": rejected_id, "reason": "needs work"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let rejected_version = output(&body)["version"].as_i64().expect("rejected version");
+    let rejected_etag = format!("\"{rejected_version}\"");
+    let (status, body) = running
+        .invoke(
+            "project_requests.update",
+            "dev:alice",
+            json!({"id": rejected_id, "objective": "Edited rejection"}),
+            Some(rejected_etag.as_str()),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["objective"], "Edited rejection");
+
+    // An approved request refuses edits at the current version, a stale version and with no
+    // If-Match at all: the status refusal wins over the version comparison.
+    let approved = create_and_approve(&running, base_create("update-guard-approved")).await;
+    let approved_id = approved["id"].as_str().expect("request id").to_owned();
+    let approved_version = approved["version"].as_i64().expect("approved version");
+    let approved_uuid = Uuid::parse_str(&approved_id).expect("approved uuid");
+    for if_match in [
+        Some(format!("\"{approved_version}\"")),
+        Some("\"1\"".to_owned()),
+        None,
+    ] {
+        let (status, body) = running
+            .invoke(
+                "project_requests.update",
+                "dev:alice",
+                json!({"id": approved_id, "objective": "Should not stick"}),
+                if_match.as_deref(),
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 409, "{if_match:?}: {body}");
+        assert_eq!(body["type"], "request_not_editable", "{if_match:?}: {body}");
+        assert!(
+            body["detail"]
+                .as_str()
+                .unwrap_or_default()
+                .contains("approved"),
+            "the refusal names the stored status: {body}"
+        );
+    }
+
+    // A promoted request refuses edits at the current and a stale version.
+    let mut promoted_input = base_create("update-guard-promoted");
+    promoted_input["scope_kind"] = json!("project");
+    let approved_for_promote = create_and_approve(&running, promoted_input).await;
+    let promote_id = approved_for_promote["id"]
+        .as_str()
+        .expect("request id")
+        .to_owned();
+    let (status, body) = running
+        .invoke(
+            "project_requests.promote",
+            "dev:alice",
+            json!({
+                "id": promote_id,
+                "title": "Update guard project",
+                "key": "UPDATE-GUARD",
+                "project_type_code": "delivery",
+                "board_template_code": "standard",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let promoted_version = output(&body)["request"]["version"]
+        .as_i64()
+        .expect("promoted version");
+    for if_match in [
+        Some(format!("\"{promoted_version}\"")),
+        Some("\"1\"".to_owned()),
+    ] {
+        let (status, body) = running
+            .invoke(
+                "project_requests.update",
+                "dev:alice",
+                json!({"id": promote_id, "objective": "Should not stick"}),
+                if_match.as_deref(),
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 409, "{if_match:?}: {body}");
+        assert_eq!(body["type"], "request_not_editable", "{if_match:?}: {body}");
+        assert!(
+            body["detail"]
+                .as_str()
+                .unwrap_or_default()
+                .contains("promoted"),
+            "the refusal names the stored status: {body}"
+        );
+    }
+
+    // An expired request refuses edits at the current and a stale version.
+    let expired = create_ok(&running, base_create("update-guard-expired")).await;
+    let expired_id = expired["id"].as_str().expect("request id").to_owned();
+    let expired_uuid = Uuid::parse_str(&expired_id).expect("expired uuid");
+    sqlx::query(
+        "UPDATE project_request SET status = 'expired', version = version + 1
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(expired_uuid)
+    .execute(&pg.super_pool)
+    .await
+    .expect("expire the request");
+    for if_match in [Some("\"2\"".to_owned()), Some("\"1\"".to_owned())] {
+        let (status, body) = running
+            .invoke(
+                "project_requests.update",
+                "dev:alice",
+                json!({"id": expired_id, "objective": "Should not stick"}),
+                if_match.as_deref(),
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 409, "{if_match:?}: {body}");
+        assert_eq!(body["type"], "request_not_editable", "{if_match:?}: {body}");
+        assert!(
+            body["detail"]
+                .as_str()
+                .unwrap_or_default()
+                .contains("expired"),
+            "the refusal names the stored status: {body}"
+        );
+    }
+
+    // Every refused edit left the approved row untouched and announced nothing.
+    let (objective, version): (Option<String>, i64) = sqlx::query_as(
+        "SELECT objective, version FROM project_request WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approved_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the approved request");
+    assert_eq!(objective.as_deref(), Some("Deliver the customer portal"));
+    assert_eq!(version, approved_version);
+    let updated_events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE tenant_id = $1 AND aggregate_id = $2 AND type = 'project_request.updated'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approved_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count update events for the locked request");
+    assert_eq!(updated_events, 0, "a refused edit emits no event");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn clarify_action_dedupes_a_pending_question_and_reopens_after_a_decision() {
+    let (pg, running, seeded) = fixture().await;
+    let created = create_ok(
+        &running,
+        json!({
+            "external_ref": "clarify-idempotent",
+            "external_origin": "control-plane",
+            "payload": {"title": "Idempotent clarify"},
+            "stage": "clarifying",
+        }),
+    )
+    .await;
+    let id = created["id"].as_str().expect("request id").to_owned();
+    let request_id = Uuid::parse_str(&id).expect("request uuid");
+    let question = "What should this request achieve and by when?";
+
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({
+                "id": id,
+                "missing_fields": ["objective", "outputs"],
+                "question": question,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let first_id = output(&body)["id"]
+        .as_str()
+        .expect("approval id")
+        .to_owned();
+    assert_eq!(output(&body)["status"], "pending", "{body}");
+
+    let count_approvals = |request_id: Uuid| {
+        let pool = pg.super_pool.clone();
+        let tenant = seeded.tenant_id;
+        async move {
+            sqlx::query_scalar::<_, i64>(
+                "SELECT count(*) FROM approval
+                  WHERE tenant_id = $1 AND kind = 'project_request.clarify'
+                    AND meta->>'project_request_id' = $2",
+            )
+            .bind(tenant)
+            .bind(request_id.to_string())
+            .fetch_one(&pool)
+            .await
+            .expect("count clarification approvals")
+        }
+    };
+    let count_events = |request_id: Uuid| {
+        let pool = pg.super_pool.clone();
+        let tenant = seeded.tenant_id;
+        async move {
+            sqlx::query_scalar::<_, i64>(
+                "SELECT count(*) FROM event
+                  WHERE tenant_id = $1 AND aggregate_type = 'project_request'
+                    AND aggregate_id = $2 AND type = 'project_request.clarify_requested'",
+            )
+            .bind(tenant)
+            .bind(request_id)
+            .fetch_one(&pool)
+            .await
+            .expect("count clarify_requested events")
+        }
+    };
+
+    // Identical repeat: the same pending approval, with no new row and no new event.
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({
+                "id": id,
+                "missing_fields": ["objective", "outputs"],
+                "question": question,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["id"], first_id, "{body}");
+    assert_eq!(output(&body)["status"], "pending", "{body}");
+    assert_eq!(
+        count_approvals(request_id).await,
+        1,
+        "an identical repeat inserts no second approval"
+    );
+    assert_eq!(
+        count_events(request_id).await,
+        1,
+        "an identical repeat emits no second event"
+    );
+
+    // A differing question while the first is pending is a 409 naming the pending approval.
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({
+                "id": id,
+                "missing_fields": ["objective", "outputs"],
+                "question": "A different question entirely?",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "conflict", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&first_id),
+        "the conflict names the pending approval: {body}"
+    );
+    assert_eq!(count_approvals(request_id).await, 1);
+    assert_eq!(count_events(request_id).await, 1);
+
+    // Differing missing_fields with the same question is refused the same way.
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({
+                "id": id,
+                "missing_fields": ["objective", "size_estimate"],
+                "question": question,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "conflict", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&first_id),
+        "the conflict names the pending approval: {body}"
+    );
+    assert_eq!(count_approvals(request_id).await, 1);
+
+    // Once the pending approval is decided (a terminal status), a fresh question may open.
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer",
+            json!({
+                "approval_id": first_id,
+                "decision": "reject",
+                "note": "Not enough information yet",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["status"], "rejected", "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({
+                "id": id,
+                "missing_fields": ["objective", "outputs"],
+                "question": question,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let second_id = output(&body)["id"]
+        .as_str()
+        .expect("approval id")
+        .to_owned();
+    assert_ne!(
+        second_id, first_id,
+        "a terminal approval does not block a fresh question"
+    );
+    assert_eq!(output(&body)["status"], "pending", "{body}");
+    assert_eq!(count_approvals(request_id).await, 2);
+    assert_eq!(count_events(request_id).await, 2);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn store_clarification_open_reuses_an_identical_pending_approval() {
+    let (pg, running, seeded) = fixture().await;
+    let created = create_ok(
+        &running,
+        json!({
+            "external_ref": "clarify-store-dedupe",
+            "external_origin": "control-plane",
+            "payload": {"title": "Store clarify dedupe"},
+            "stage": "clarifying",
+        }),
+    )
+    .await;
+    let request_id = Uuid::parse_str(created["id"].as_str().expect("request id")).expect("uuid");
+    let missing = vec!["objective".to_owned(), "outputs".to_owned()];
+
+    let first = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scoped transaction");
+        let opened = conveyor_store::project_request::ensure_project_request_clarification_tx(
+            &mut tx,
+            seeded.tenant,
+            request_id,
+            Some(seeded.user_id),
+            &missing,
+            Some("What is the objective?"),
+        )
+        .await
+        .expect("open the clarification approval");
+        tx.commit().await.expect("commit");
+        assert!(opened.created, "the first call inserts the approval");
+        opened.approval.id
+    };
+    {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scoped transaction");
+        let opened = conveyor_store::project_request::ensure_project_request_clarification_tx(
+            &mut tx,
+            seeded.tenant,
+            request_id,
+            Some(seeded.user_id),
+            &missing,
+            Some("What is the objective?"),
+        )
+        .await
+        .expect("reuse the clarification approval");
+        tx.commit().await.expect("commit");
+        assert!(!opened.created, "the identical repeat reuses the row");
+        assert_eq!(opened.approval.id, first);
+    }
+    {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scoped transaction");
+        let refused = conveyor_store::project_request::open_project_request_clarification_tx(
+            &mut tx,
+            seeded.tenant,
+            request_id,
+            Some(seeded.user_id),
+            &missing,
+            Some("A different question?"),
+        )
+        .await;
+        assert!(
+            matches!(
+                refused,
+                Err(conveyor_store::project_request::ClarificationOpenError::Conflict {
+                    approval_id,
+                }) if approval_id == first
+            ),
+            "differing content is a conflict naming the pending approval"
+        );
+        tx.rollback().await.expect("rollback");
+    }
+    let approvals: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval
+          WHERE tenant_id = $1 AND kind = 'project_request.clarify'
+            AND meta->>'project_request_id' = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(request_id.to_string())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count clarification approvals");
+    assert_eq!(approvals, 1, "the store helper opened exactly one approval");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn clarify_requester_is_the_raiser_and_the_request_owner_answers_it() {
+    let (pg, running, seeded) = fixture().await;
+    let reviewer_id = support::reviewer_id(&pg).await;
+    let created = create_ok(
+        &running,
+        json!({
+            "external_ref": "clarify-owner-answers",
+            "external_origin": "control-plane",
+            "payload": {"title": "Owner answers"},
+            "requested_by": seeded.user_id,
+            "stage": "clarifying",
+        }),
+    )
+    .await;
+    let id = created["id"].as_str().expect("request id").to_owned();
+    let request_id = Uuid::parse_str(&id).expect("request uuid");
+
+    // The approval's requested_by is the principal who raised the question, never the request
+    // owner: the owner is the intended answerer.
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:reviewer",
+            json!({
+                "id": id,
+                "missing_fields": [
+                    "objective",
+                    "outputs",
+                    "size_estimate",
+                    "complexity",
+                    "autonomy",
+                    "stage",
+                ],
+                "question": "What should this request achieve?",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let approval = output(&body);
+    let approval_id = approval["id"].as_str().expect("approval id").to_owned();
+    assert_eq!(
+        approval["requested_by"],
+        reviewer_id.to_string(),
+        "the raiser is the approval requester, not the request owner: {approval}"
+    );
+    let approval_uuid = Uuid::parse_str(&approval_id).expect("approval uuid");
+    let stored_requested_by: Option<Uuid> =
+        sqlx::query_scalar("SELECT requested_by FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(approval_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the approval requester");
+    assert_eq!(stored_requested_by, Some(reviewer_id));
+    let request_owner: Option<Uuid> = sqlx::query_scalar(
+        "SELECT requested_by FROM project_request WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(request_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the request owner");
+    assert_eq!(
+        request_owner,
+        Some(seeded.user_id),
+        "the request owner stays on the request row"
+    );
+
+    // The request owner (a different principal from the raiser) decides the question: the
+    // separation rule does not block the intended answerer and the answer updates the request.
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            "dev:alice",
+            json!({
+                "approval_id": approval_id,
+                "decision": "approve",
+                "note": "Deliver the customer portal",
+                "item_decisions": {
+                    "size_estimate": "m",
+                    "complexity": "moderate",
+                    "autonomy": "approval",
+                    "outputs": ["Business case"],
+                    "stage": "proposed",
+                },
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["status"], "approved", "{body}");
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scoped transaction");
+    let updated =
+        conveyor_store::project_request::get_project_request_tx(&mut tx, seeded.tenant, request_id)
+            .await
+            .expect("read the request")
+            .expect("the request exists");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        updated.objective.as_deref(),
+        Some("Deliver the customer portal"),
+        "the decision note answers the missing objective"
+    );
+    assert_eq!(updated.size_estimate.as_deref(), Some("m"));
+    assert_eq!(updated.complexity.as_deref(), Some("moderate"));
+    assert_eq!(updated.autonomy.as_deref(), Some("approval"));
+    assert_eq!(
+        updated.outputs,
+        json!([{"title": "Business case", "note": ""}])
+    );
+    assert_eq!(updated.stage, "proposed");
+    assert_eq!(updated.version.get(), 2, "the answer bumped the request");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn clarify_raised_by_the_request_owner_is_refused_as_a_self_decision() {
+    let (pg, running, seeded) = fixture().await;
+    let created = create_ok(
+        &running,
+        json!({
+            "external_ref": "clarify-self-raised",
+            "external_origin": "control-plane",
+            "payload": {"title": "Self raised question"},
+            "requested_by": seeded.user_id,
+            "stage": "clarifying",
+        }),
+    )
+    .await;
+    let id = created["id"].as_str().expect("request id").to_owned();
+    let request_id = Uuid::parse_str(&id).expect("request uuid");
+
+    // The request owner raises the question herself, so she is the approval's requester.
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({
+                "id": id,
+                "missing_fields": ["objective"],
+                "question": "What should this request achieve?",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let approval_id = output(&body)["id"]
+        .as_str()
+        .expect("approval id")
+        .to_owned();
+    assert_eq!(
+        output(&body)["requested_by"],
+        seeded.user_id.to_string(),
+        "the owner raised the question, so the owner is its requester"
+    );
+    let approval_uuid = Uuid::parse_str(&approval_id).expect("approval uuid");
+
+    // Separation refuses the requester deciding her own question; nothing is written.
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            "dev:alice",
+            json!({
+                "approval_id": approval_id,
+                "decision": "approve",
+                "note": "Answering my own question",
+                "item_decisions": {"stage": "proposed"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "conflict", "{body}");
+    assert_eq!(
+        body["detail"], "the requester cannot decide their own gate",
+        "the refusal must be the store's RequesterCannotDecide mapping: {body}"
+    );
+    let decisions: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval_decision
+          WHERE tenant_id = $1 AND approval_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approval_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count decision rows");
+    assert_eq!(
+        decisions, 0,
+        "a refused self-decision writes no decision row"
+    );
+    let approval_status: String =
+        sqlx::query_scalar("SELECT status FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(approval_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the approval status");
+    assert_eq!(approval_status, "pending", "the gate stays pending");
+    let (objective, version): (Option<String>, i64) = sqlx::query_as(
+        "SELECT objective, version FROM project_request WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(request_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the unchanged request");
+    assert!(objective.is_none(), "the refused decision applies nothing");
+    assert_eq!(version, 1, "the refused decision does not bump the request");
+
+    // A distinct principal can still decide the pending question.
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer",
+            json!({
+                "approval_id": approval_id,
+                "decision": "approve",
+                "note": "Answered by the reviewer",
+                "item_decisions": {"stage": "proposed"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["status"], "approved", "{body}");
 }

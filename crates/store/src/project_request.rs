@@ -295,7 +295,8 @@ pub enum ProjectRequestStoreError {
         /// The promoted target, e.g. `project <id>` or `programme <id>`.
         scope: String,
     },
-    /// The request is `approved` or `expired` and cannot be re-opened by a re-post.
+    /// The request is `approved`, `promoted` or `expired` and cannot be edited or re-opened by
+    /// a re-post.
     #[error("the project request is {status} and cannot be updated by a re-post")]
     Locked {
         /// The status that blocked the write.
@@ -1109,11 +1110,15 @@ pub async fn list_project_requests_tx(
     Ok(rows.into_iter().map(Into::into).collect())
 }
 
-/// Replace the editable fields of an intake, guarded by its version.
+/// Replace the editable fields of an intake, guarded by its status and version.
 ///
-/// `Ok(None)` means the row is absent **or** the version is stale; the caller re-reads once
-/// to tell `404` from `412` (the contract [`crate::list::update_list_tx`] uses). The
-/// `external_ref` is the idempotency key and is never edited.
+/// Only `draft` and `rejected` requests are editable: every other stored status is refused
+/// with [`ProjectRequestStoreError::Locked`] (the caller answers `409 request_not_editable`),
+/// checked after the row is locked and **before** the version comparison so any version on a
+/// locked request is the status refusal, not a `412`. `Ok(None)` means the row is absent
+/// **or** the version is stale; the caller re-reads once to tell `404` from `412` (the
+/// contract [`crate::list::update_list_tx`] uses). The `external_ref` is the idempotency key
+/// and is never edited.
 pub async fn update_project_request_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1133,6 +1138,11 @@ pub async fn update_project_request_tx(
     let Some(current) = current else {
         return Ok(None);
     };
+    if current.status != "draft" && current.status != "rejected" {
+        return Err(ProjectRequestStoreError::Locked {
+            status: current.status.clone(),
+        });
+    }
     if current.version != expected {
         return Ok(None);
     }
@@ -1551,37 +1561,110 @@ pub async fn promote_project_request_to_programme_tx(
         .ok_or(ProjectRequestStoreError::NotFound)
 }
 
-/// Open a `kind = 'project_request.clarify'` approval naming the request's missing fields.
+/// Why opening a `project_request.clarify` approval failed.
+#[derive(Debug, thiserror::Error)]
+pub enum ClarificationOpenError {
+    /// The request-level refusal (unknown request, invalid `missing_fields`, database, …).
+    #[error(transparent)]
+    Store(#[from] ProjectRequestStoreError),
+    /// A pending `project_request.clarify` approval with different content already exists for
+    /// this request; the caller answers `409 conflict` naming the existing approval.
+    #[error(
+        "a pending clarification approval {approval_id} already exists for this project \
+         request with different content"
+    )]
+    Conflict {
+        /// The pending approval that already holds the question.
+        approval_id: Uuid,
+    },
+}
+
+/// The clarification approval an [`ensure_project_request_clarification_tx`] call resolved to.
+#[derive(Clone, Debug)]
+pub struct OpenedClarification {
+    /// The pending `project_request.clarify` approval: newly inserted or the existing one.
+    pub approval: Approval,
+    /// True when this call inserted the approval row; false when an identical pending
+    /// approval was returned as-is (so the caller emits no second event).
+    pub created: bool,
+}
+
+/// Whether a stored pending clarification carries the requested fields and question.
+///
+/// `missing_fields` is compared as a set (the input is trimmed, deduplicated and order is not
+/// significant); the question is compared as the effective `description` the approval stores.
+fn clarification_matches(meta: &Value, named: &[String], description: &str) -> bool {
+    let Some(stored_fields) = meta.get("missing_fields").and_then(Value::as_array) else {
+        return false;
+    };
+    if stored_fields.len() != named.len() {
+        return false;
+    }
+    let mut stored: Vec<&str> = Vec::with_capacity(stored_fields.len());
+    for field in stored_fields {
+        let Some(field) = field.as_str() else {
+            return false;
+        };
+        stored.push(field.trim());
+    }
+    let mut requested: Vec<&str> = named.iter().map(String::as_str).collect();
+    stored.sort_unstable();
+    requested.sort_unstable();
+    if stored != requested {
+        return false;
+    }
+    let stored_description = meta
+        .get("description")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
+    stored_description == description.trim()
+}
+
+/// Open — or reuse — a `kind = 'project_request.clarify'` approval naming the request's missing
+/// fields.
 ///
 /// Clarification is a question and therefore an approval (§6.6 rule 3): `approval.kind` is
 /// free text (0002), so no migration is needed. The approval carries
 /// `meta.requires_answer = true` (the one decision writer refuses an empty note),
 /// `meta.project_request_id`, `meta.missing_fields`, a `meta.description` and
-/// `meta.target = "project_request:<id>"`. `requested_by` is the requesting principal; any
-/// `app_user` is resolved by [`insert_approval_tx`].
-pub async fn open_project_request_clarification_tx(
+/// `meta.target = "project_request:<id>"`. `requested_by` is the principal who raised the
+/// question — the approval's requester (the caller), **not** the project request's owner: the
+/// owner is the intended answerer and the separation rule refuses the approval's requester
+/// from deciding it. Any `app_user` is resolved by [`insert_approval_tx`]; the request owner
+/// stays on `project_request.requested_by`.
+///
+/// At most one `project_request.clarify` approval is pending per request. The request row is
+/// locked so concurrent calls serialise; when a pending approval already exists, an identical
+/// request (`missing_fields` as a set and the effective question) returns it with
+/// `created = false` (no second row), and a differing request is
+/// [`ClarificationOpenError::Conflict`] naming the pending approval. A terminal approval
+/// (`approved`, `rejected`, `voided`, `expired`) is not pending, so a fresh question may open.
+pub async fn ensure_project_request_clarification_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     request_id: Uuid,
     requested_by: Option<Uuid>,
     missing_fields: &[String],
     question: Option<&str>,
-) -> Result<Approval, ProjectRequestStoreError> {
-    let exists: Option<Uuid> =
-        sqlx::query_scalar("SELECT id FROM project_request WHERE tenant_id = $1 AND id = $2")
-            .bind(tenant.as_uuid())
-            .bind(request_id)
-            .fetch_optional(&mut *conn)
-            .await?;
+) -> Result<OpenedClarification, ClarificationOpenError> {
+    let exists: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM project_request WHERE tenant_id = $1 AND id = $2 FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(request_id)
+    .fetch_optional(&mut *conn)
+    .await?;
     if exists.is_none() {
-        return Err(ProjectRequestStoreError::NotFound);
+        return Err(ProjectRequestStoreError::NotFound.into());
     }
     if missing_fields.is_empty() {
         return Err(invalid(FieldIssue::new(
             "missing_fields",
             "required",
             "name at least one missing field",
-        )));
+        ))
+        .into());
     }
     let mut issues = Vec::new();
     let mut named: Vec<String> = Vec::with_capacity(missing_fields.len());
@@ -1601,7 +1684,7 @@ pub async fn open_project_request_clarification_tx(
         }
     }
     if !issues.is_empty() {
-        return Err(ProjectRequestStoreError::Invalid(issues));
+        return Err(ProjectRequestStoreError::Invalid(issues).into());
     }
     let description = question
         .map(str::trim)
@@ -1613,6 +1696,43 @@ pub async fn open_project_request_clarification_tx(
                 named.join(", ")
             )
         });
+
+    #[derive(Debug, sqlx::FromRow)]
+    struct PendingClarificationRow {
+        id: Uuid,
+        meta: Value,
+    }
+    let pending: Option<PendingClarificationRow> = sqlx::query_as(
+        "SELECT id, meta
+           FROM approval
+          WHERE tenant_id = $1 AND kind = $2 AND status = 'pending'
+            AND meta->>'project_request_id' = $3
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(CLARIFY_KIND)
+    .bind(request_id.to_string())
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some(pending) = pending {
+        if !clarification_matches(&pending.meta, &named, &description) {
+            return Err(ClarificationOpenError::Conflict {
+                approval_id: pending.id,
+            });
+        }
+        let existing = get_approval_tx(&mut *conn, tenant, pending.id)
+            .await
+            .map_err(ProjectRequestStoreError::from)?
+            .ok_or(ProjectRequestStoreError::Approval(
+                ApprovalStoreError::NotFound,
+            ))?;
+        return Ok(OpenedClarification {
+            approval: existing.approval,
+            created: false,
+        });
+    }
+
     let meta = serde_json::json!({
         "requires_answer": true,
         "project_request_id": request_id.to_string(),
@@ -1623,8 +1743,41 @@ pub async fn open_project_request_clarification_tx(
     let mut new = NewApproval::new(CLARIFY_GATE, CLARIFY_KIND);
     new.requested_by = requested_by;
     new.meta = meta;
-    let approval = insert_approval_tx(&mut *conn, tenant, &new).await?;
-    Ok(approval)
+    let approval = insert_approval_tx(&mut *conn, tenant, &new)
+        .await
+        .map_err(ProjectRequestStoreError::from)?;
+    Ok(OpenedClarification {
+        approval,
+        created: true,
+    })
+}
+
+/// Open a `kind = 'project_request.clarify'` approval, reusing an identical pending one.
+///
+/// `requested_by` is the principal who raised the question (the approval's requester), never
+/// the request's owner — see [`ensure_project_request_clarification_tx`]. The
+/// [`ensure_project_request_clarification_tx`] rule also applies: an identical pending
+/// approval is returned without a second row; differing content is
+/// [`ClarificationOpenError::Conflict`] naming the pending approval. Callers that must know
+/// whether a row was inserted (to announce it once) call the `ensure_` variant instead.
+pub async fn open_project_request_clarification_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    request_id: Uuid,
+    requested_by: Option<Uuid>,
+    missing_fields: &[String],
+    question: Option<&str>,
+) -> Result<Approval, ClarificationOpenError> {
+    Ok(ensure_project_request_clarification_tx(
+        conn,
+        tenant,
+        request_id,
+        requested_by,
+        missing_fields,
+        question,
+    )
+    .await?
+    .approval)
 }
 
 /// Apply the answer recorded on a `project_request.clarify` approval to its request.
