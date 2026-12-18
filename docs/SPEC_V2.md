@@ -24,7 +24,7 @@ is re-opened by this document.
 
 **Adoption record (2026-11-26).** This document is the adopted V2 operating model. It was reviewed in three
 sessions (the v1 review record lives in the archived v1 PRs: a deep adversarial audit returned NO with four
-findings, all fixed, and a fresh validator returned PASS); the decisions run to D94 as §15.1 records, and §15.2's
+findings, all fixed, and a fresh validator returned PASS); the decisions run to D97 as §15.1 records, and §15.2's
 open questions were resolved or renumbered by those decisions, so the current text is authoritative. The model is
 live: `apps/web` carries the §10.5 destinations as real routes with Playwright specs, the programme's
 TOGAF/SAFe/PMP/MSP artefacts are rows with gates and evidence, and the programme record is published at
@@ -1119,7 +1119,7 @@ any agent; the agent that talks to the user should be able to show the work it i
 already forbids a new decision path and §5.7 forbids chat granting authority; this section gives the
 conversation a record, a seat and a surface without adding either. It is one conversation bound to a subject
 and an optional position seat, one A2UI surface language the agent selects by kind and subject, and one
-shell whose canvas renders that surface beside a persistent chat rail (D88–D94).
+shell whose canvas renders that surface beside a persistent chat rail (D88–D97).
 
 **Conversation bound to a subject and a seat.** A `conversation` carries `subject_kind` and `subject_id`
 (the subject kinds: `project`, `programme`, `portfolio`, `card`, `approval`, `meeting`, `project_request`)
@@ -1134,7 +1134,14 @@ unauthenticated or unauthorised caller, or an absent, unbound, ambiguous or non-
 refused with its distinct refusal (`seat_not_found`, `seat_not_bound`, `seat_not_conversational`,
 `seat_ambiguous`) and is never answered by the generic copilot. `GET /api/copilot/agents` lists the
 tenant's active positions holding a conversational binding (the recipient roster); conversations can be
-listed and created by subject and position.
+listed and created by subject and position. Creating a conversation whose named seat does not resolve as a
+conversational seat is refused `422` with that seat code, and resolving a conversation's autonomy scope
+fails closed: an unresolvable seat is `403 seat_unresolved` (a database fault is `500`), never read as
+"no ceiling set". The rail preselects a default recipient manager from the subject: `project` →
+`project_manager`, `programme` → `programme_manager`, `project_request` → the manager of its `scope_kind`
+(`programme` → `programme_manager`, otherwise `project_manager`), and `meeting`, `card` and `approval` →
+`project_manager`; a roster agent serving the subject's scope is preferred over a tenant-wide seat, and
+the user's chosen recipient overrides the default.
 
 **The A2UI surface descriptor.** The canvas language is A2UI `version` 1.0 with the Basic Catalog
 `https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json`: the four envelopes `createSurface
@@ -1161,9 +1168,15 @@ a meeting or an approval always shows the server's current rows. Surface actions
 `POST /api/copilot/conversations/{id}/surface/actions` with `{surface_id, name, source_component_id,
 context}`: the server re-emits the conversation's current surface and refuses `422 unknown_surface_action`
 unless that event is declared on that component of that surface. The `(surface_kind, event)` handler map is
-static and server-side — `submit`/`feedback` appends a user turn with the typed context, `answer` and
-`approve`/`reject` go through `approvals.decide` as the signed-in principal under the normal dual control —
-so the surface can never widen authority, widen a ceiling or approve its own artefact (§5.7). Refusals are
+static and server-side: `intake.submit` invokes `project_requests.update` as the signed-in caller carrying
+the live row version as `If-Match` — submitted objective, `size_estimate`, `complexity`, `autonomy` and
+selected outputs (normalised by the store's `normalize_outputs`, a retained output keeping its stored
+note), with `stage` derived as `proposed` when objective, size, complexity, autonomy and at least one
+output are set and `clarifying` otherwise — and refuses `409 request_not_editable` when the request has
+left `draft|rejected`; `definition.feedback` appends a user turn with the typed context; `question.answer`
+and `approve`/`reject` go through `approvals.decide` as the signed-in principal under the normal dual
+control; `open` events return only the server-emitted route; every other pair is `422 unknown_surface_action`.
+The surface can never widen authority, widen a ceiling or approve its own artefact (§5.7). Refusals are
 RFC 9457 errors with their action codes (§10.5.3).
 
 **The shell.** The Leptos shell is three regions: the destination canvas in the middle and a persistent
@@ -1171,43 +1184,131 @@ right chat rail beside the left nav (§10.5.1). The rail is bound to the subject
 conversation list, recipient, turns, composer and proposals; it is a drawer at ≤1100px, the existing
 single-column rules hold at ≤900px, and at 390px the page never scrolls horizontally (§10.5.6). The canvas
 renders the current destination, or the active conversation's hydrating surface with a "back to destination"
-control; `/copilot` is the canvas home.
+control; `/copilot` is the canvas home. The rail shows the default recipient and lets the user override it;
+the "Ask via board" control posts the question to `/ask` and shows the queued state (`card_id`, `run_id`),
+refreshing the turns from the `conversation:{id}` stream when the answer lands; a refused question (for
+example `403 action-forbidden` when the caller lacks `cards:write`) is shown with its action code and the
+live conversation remains usable.
 
-**Intake — the request conversation.** Intake runs on `project_request`: `stage` is
-`opened|clarifying|scoping|proposed|accepted|declined`, with `size_estimate` `xs|s|m|l|xl`, `complexity`
-`low|moderate|high|unknown`, `autonomy` `off|assist|approval|automatic`, `outputs`, `scope_kind`
-`programme|project` and `scope_id`. Clarification is a question and therefore an approval (§6.6 rule 3):
-`kind='project_request.clarify'`, naming the missing fields, with the answer as its decision. `approve`
-requires a non-blank objective, non-empty outputs and size, complexity and autonomy set at stage `proposed`,
-and sets the request accepted; `reject` sets it declined. `promote` requires an accepted request, creates
-the programme or project named by `scope_kind`, stamps `scope_id` and writes the target's
-`autonomy_ceiling`; a project's outputs become `project_deliverable` rows, and a programme's outputs stay on
-the request and the definition asset until its first project exists. The effective autonomy is the
-strictest of the `capability_autonomy` ceiling (when set), the programme ceiling and the project ceiling —
-narrow only — and is enforced at the invocation/agent-run gate: `off` leaves drafts and proposals only,
-`assist` turns write effects into proposals, `approval` requires an approval and `automatic` proceeds within
-the seat's grants; an unset scope ceiling leaves existing behaviour unchanged.
+**Intake — the request conversation.** Intake runs on `project_request`: `status` is
+`draft|approved|rejected|promoted|expired` and `stage` is `opened|clarifying|scoping|proposed|accepted|declined`,
+with `size_estimate` `xs|s|m|l|xl`, `complexity` `low|moderate|high|unknown`, `autonomy`
+`off|assist|approval|automatic`, `outputs` (normalised `[{title, note}]`; blank or duplicate titles
+refused), `scope_kind` `programme|project` and the output-only `scope_id` stamped by `promote` (a
+caller-supplied `scope_id` is a 422). `project_requests.update` edits only a `draft` or `rejected` request:
+a stored status of `approved`, `promoted` or `expired` is refused `409 request_not_editable` after the row
+is read and **before** the `If-Match` version comparison (any version on a locked request is 409, not
+412), while a stale version on an editable row stays 412; `external_ref` is never editable. Clarification
+is a question and therefore an approval (§6.6 rule 3): `project_requests.clarify` (`{id, missing_fields,
+question?}`, `requests:write`) opens a `kind='project_request.clarify'` approval (with
+`meta.requires_answer`, `project_request_id`, `missing_fields`, `description` and `target`) for a
+`draft|rejected` request, emits `project_request.clarify_requested` and returns `ApprovalOut`. It is
+idempotent while a pending clarify approval exists for the request: an identical `missing_fields` and
+`question` returns the existing approval with no new approval row and no new event, a differing ask is
+refused `409 conflict` naming the existing approval id, and a fresh question may be opened only once the
+pending approval reaches a terminal status (`approved|rejected|voided|expired`). The answer is applied in
+the `approvals.decide` transaction: `item_decisions` maps request fields (`objective`, `size_estimate`,
+`complexity`, `autonomy`, `outputs`, `stage`) to values, and when no `objective` is supplied and the
+clarification named it, the non-empty decision note becomes the objective; a refused or empty answer rolls
+the decision back. `approve` requires a `draft|rejected` request with a non-blank objective, non-empty
+outputs and size, complexity and autonomy set at stage `proposed` (422 naming every unmet field), and —
+when a definition has been started — a latest `project_request.definition` approval that is `approved`
+(`409` while pending or not approved); it sets the request `approved`/`accepted`, and `reject` sets it
+`rejected`/`declined`. `promote` requires an approved, `accepted` request (and the approved definition when
+one was started), creates the programme or project named by `scope_kind` (a stored `scope_kind` and a
+requested one must agree, else 422), stamps `scope_id` (and `project_id` for a project) and writes the
+target's `autonomy_ceiling`; a project is born with its board and start card and its outputs become
+`project_deliverable` rows, and a programme's outputs stay on the request and the definition asset until
+its first project exists. `authority.autonomy_set` is admin-only and sets a ceiling
+(`off|assist|approval|automatic`) on exactly one path: `capability_id` (with an optional `programme_id`
+override) writes `capability_autonomy`, while `scope_kind` (`programme|project`) with `scope_id` writes
+the programme's or project's own `autonomy_ceiling` under the optimistic `version` read. The effective
+autonomy is the strictest of the `capability_autonomy` ceiling (when a row is set: programme row else
+tenant default), the programme ceiling and the project ceiling — narrow only — and is enforced at the
+invocation/agent-run gate: `off` refuses write effects (`403 autonomy_ceiling`, reads stay open), `assist`
+and `approval` require an approved approval naming the action (a proposal under `assist`, the tenant
+quorum floor under `approval`), and `automatic` proceeds within the seat's grants; an unset scope ceiling
+leaves existing behaviour unchanged.
 
-**The definition meeting — board async, meeting decision.** The manager selects the expert panel from the
-request's size, complexity and outputs and schedules a `programme_definition` or `project_definition`
-meeting (convener = the manager's job binding; attendees = the expert roles' job bindings and the requesting
-user; the meeting is a card, §6.8). Expert contributions are assigned with `cards.create` + `cards.assign`,
-which starts the bound run and lands the result as an artefact on the card — the board is the asynchronous
-channel, and memory is written at handoff (§6.6 rule 4). The manager reads the contributions and drafts the
-definition as governed assets (`programme_brief`, `charter`, `blueprint`, `benefits_strategy`,
-`risk_strategy`, `quality_strategy`), a WBS draft and the output list, raises approval
-`kind='project_request.definition'` with the definition as evidence, and opens the meeting (`meetings.open`)
-with an agenda item resolving that approval — no meeting schema change. The user gives feedback in the
-meeting-card thread and the chat rail, records a position or decides the approval; the manager revises and
-re-raises; `meetings.close_item` writes the decision arithmetic into `approval_decision` rows
-(`via='meeting'`), and the request is approved and promoted. The meeting remains the decision forum over
-approvals, never a chat or a second decision store (§6.8).
+**The definition meeting — board async, meeting decision.** Two `project_requests.*` actions orchestrate it.
+`project_requests.definition_start` (`{id, list_id, board_id?, manager_binding_id?}`, `requests:write`)
+requires the request in `draft` whose approve precondition holds — non-blank objective, non-empty outputs,
+size, complexity, autonomy and stage `proposed` — and refuses 422 naming every missing field; for `stage` the
+refusal is `invalid_value` naming the stage the definition requires (`proposed`) and the stored stage, so a
+complete draft at `clarifying` is refused accurately rather than with a bare "requires stage". It is
+single-panel per request (`409 definition_already_started` once a definition approval or `definition_brief`
+artefact exists). It selects the expert panel deterministically from `seed/definition-panel.json` by the
+request's size, complexity and scope, resolves the manager binding (`programme_manager` for a programme
+request, `project_manager` otherwise; active, and naming the meeting type in `meta.convener_meeting_types`
+else 422 `not_manager_convener`; a missing active manager or expert binding is 422
+`manager_binding_missing` / `expert_binding_missing`), schedules the `programme_definition` or
+`project_definition` meeting (convener = the manager's job binding; attendees = the expert roles' job
+bindings and the requesting user; the meeting is a card, §6.8), writes the request brief as a governed asset
+and a `definition_brief` architecture artefact, and gives each expert a contribution card through
+`cards.create` + `cards.assign`, which starts the bound run and lands the result as an artefact on the card
+— the board is the asynchronous channel, and memory is written at handoff (§6.6 rule 4).
+`project_requests.definition_synthesize` (`{id, feedback?, assets?, wbs_draft?}`, `requests:write`) requires
+a started definition (`409 definition_not_started`), reads the expert cards' latest runs and draft
+documents, drafts or revises the definition as governed assets (`programme_brief`, `charter`, `blueprint`,
+`benefits_strategy`, `risk_strategy`, `quality_strategy`) — supplied, or the deterministic default set for
+the scope; a kind dropped on revision is archived — writes the WBS draft document (`project-wbs`), collects
+the output list, raises approval `kind='project_request.definition'` linked to the request with the assets,
+WBS and brief as evidence, opens the meeting when it is still scheduled and adds an agenda item
+resolving that approval — no meeting schema change — returning the `definition` and `meeting` surface
+pointers. A pending definition approval is not re-synthesized without `feedback` (`409
+definition_approval_pending`), a decided one without feedback is `409 definition_already_decided`, and an
+approved definition is final (`409 definition_already_approved`); with `feedback`, the pending approval is
+voided (`approval.voided` on `approval:{id}`), its agenda item deferred, the feedback recorded on the
+meeting card, and the synthesis re-raised as a revision. Meeting-type names in `binding_convenes` are
+compared trimmed on both sides (CD-5.7), and the wiring path writes the canonical
+`meta.convener_meeting_types`, unioning any meeting types a legacy binding encoded in `meta.authority`
+(deduplicated, deterministic order; CD-5.8). The definition lookup is deterministic across every request
+linked to a project or programme subject (a request with a pending definition approval first, then the
+newest linked request) and request-scoped for a `project_request` subject, so an older pending approval is
+never hidden by a newer originating request. The user gives feedback in the meeting-card thread and the
+chat rail, records a position or decides the approval; the manager revises and re-raises;
+`meetings.close_item` writes the decision arithmetic into `approval_decision` rows (`via='meeting'`), and
+the request is approved and promoted. The meeting remains the decision forum over approvals, never a chat
+or a second decision store (§6.8).
 
 **Agent-to-agent stays minimal.** An expert's contribution to the manager travels as the card handoff and
 its result artefact; meeting positions are the deliberation; an asynchronous question from the rail creates a
 card assigned to the addressed agent's binding (or an approval when a decision is needed) and the answer
 returns to the conversation. No new cross-seat message path is added; a test asserts the intake and
 definition flow creates zero `message` or `message_thread` rows between positions.
+
+**The asynchronous board question (`/ask`).** `POST /api/copilot/conversations/{id}/ask` takes
+`{body, list_id?, board_id?, position_id?}` and returns `202 {conversation_id, card_id, run_id,
+status:"queued"}`. Every refusal that can be decided without a write is decided first, in one read-only
+transaction: a blank, whitespace-only or over-long body is `422 invalid_body`; another user's conversation is
+the same `404` as an absent one; an archived conversation is `409`; the seat is `position_id` or the
+conversation's own seat (`403 seat_unresolved` when none resolves or the seat does not resolve; a database
+fault is `500`); a lane that cannot resolve is `422 lane_unresolved`; and the tenant-wide `turn` quota is
+`429 usage_quota_exceeded` before any card, run, link or turn is written. The lane is derived without ever
+creating a board or lane: an explicit `list_id` (validated against an optional `board_id`, never an archive
+lane), else `board_id` (its intake lane, else its first live lane), else the conversation subject's project
+board (project, programme or portfolio), else the tenant's first existing live lane (earliest board, intake
+lane first). The question then becomes a card of the catalogue's `meeting_action` type, a `board_question`
+architecture artefact carrying the question, and a bound run started by `cards.assign` (note = question,
+acceptance = answer in the conversation, binding = the seat's active job binding, the artefact attached,
+ask metadata on the card) — created through `cards.create` and `cards.assign` under the **signed-in
+caller's own authority**, never a seat, service or internal principal (D95): `cards:write` is held by admin
+and kata_executor and not by `member`, so a member caller receives the action's RFC 9457 `403
+action-forbidden` with no card, run, link or user turn written (CD-5.1). The user turn is written only in
+the final transaction after `cards.assign` succeeds, together with the ask link
+(`conversation.meta.asks[run_id] = {card_id, position_id}` and the card's `meta.ask`) and the
+`conversation_turn.created` event on `conversation:{id}` (CD-5.2): an assign refusal leaves no user turn,
+a retry after a refusal appends exactly one user turn, and a failure after the card or run exists is cleaned
+up best-effort (residual logged, refusal returned unchanged; the link transaction is retried once and the
+answer write-back stays idempotent on the run id). When the bound run succeeds, one shared, run-id
+idempotent helper writes an assistant turn (meta `{card_id, run_id}`) and a `conversation:{id}` event in
+the run-finish transaction; every terminal failure path — the executor's pre-dispatch `finish_failed` sites
+as well as the internal agent's own terminals — writes `The agent could not answer: <class>: <detail>`
+through the same helper (CD-5.3); when the bound run parks `waiting_approval` for an approval, one
+escalation notice turn (meta `{card_id, run_id, approval_id}` when an approval id is available) and a
+`conversation:{id}` event say the agent needs a decision and name the approval, the final answer is not
+written yet, and it lands through the same helper when the run later reaches a terminal success or failure
+(CD-5.4). A run with no ask link, or an archived conversation, is a no-op.
 
 **Live updates and stream scopes.** A `conversations:read` scope is added. SSE topic scopes map
 `conversation` → `conversations:read`, `meeting` → `projects:read`, `project_request` → `requests:read` and
@@ -1939,7 +2040,9 @@ the middle and the persistent **chat rail** on the right. The canvas renders the
 when the active conversation's latest turn carries a surface — the hydrated A2UI surface with a "back to
 destination" control; `/copilot` is the canvas home for starting or selecting a conversation. The chat rail
 is bound to the subject on the route (project, programme, meeting, card or approval) and carries the
-conversation list, recipient, turns, composer and proposals. The rail is persistent at desktop width, a
+conversation list, recipient, turns, composer and proposals. The rail preselects the default recipient
+manager by subject (the user may override it) and offers an "Ask via board" control whose queued question
+answers through the `conversation:{id}` stream (§6.9). The rail is persistent at desktop width, a
 toggleable drawer at ≤1100px, and at ≤900px the single-column rules hold; the 390px and 200% zoom rules are
 unchanged (§10.5.6).
 
@@ -2454,9 +2557,9 @@ which confidence, which policy, which person, which evidence.
 
 ## 15. Decisions and open questions
 
-### 15.1 V2 decisions (D28–D94; D1–D27 of V1 stand, except D14 and D22 as amended below)
+### 15.1 V2 decisions (D28–D97; D1–D27 of V1 stand, except D14 and D22 as amended below)
 
-**D28–D94 are this spec's decisions.** They are written as answers because a spec that only lists questions is not
+**D28–D97 are this spec's decisions.** They are written as answers because a spec that only lists questions is not
 reviewable; each can be accepted, amended or rejected as a unit, and the entries carrying an owner ruling are marked
 with its date. D33, D41, D43 and D45 carry the first review's owner rulings of 2026-11-11; D46–D48 record the procedure/SOP model, the SOP feature and
 the scope that review produced; **D49–D55 carry the second review's owner rulings of 2026-11-11** (portfolio and
@@ -2539,6 +2642,9 @@ decision forum.
 | **D92** | **The definition meeting is board-async contribution over approval rows** | The manager selects the expert panel from the request's size, complexity and outputs, schedules a `programme_definition` or `project_definition` meeting (convener = the manager's job binding; attendees = the expert role bindings and the requesting user; the meeting is a card) and assigns each expert a contribution card through `cards.create` + `cards.assign` (board async — the bound run starts and the result lands as an artefact on the card). The manager drafts the definition as governed assets, a WBS draft and the output list, raises approval `kind='project_request.definition'` and opens the meeting with an agenda item resolving that approval; the user's feedback and position are recorded, the manager revises, `close_item` writes the decision arithmetic (`via='meeting'`) and approve + promote closes the intake. No second decision store and no in-meeting agent runtime (owner, 2026-12-18) |
 | **D93** | **Agent-to-agent communication stays on the board** | Expert-to-manager contribution travels as a card handoff and its result artefact; a meeting's positions are the deliberation; an asynchronous question from the chat surface creates a card assigned to the addressed agent's binding (or an approval when a decision is needed) and the answer returns to the conversation. No new cross-seat message path is added; a test asserts the intake and definition flow creates zero `message` or `message_thread` rows between positions (owner, 2026-12-18) |
 | **D94** | **Conversation and meeting stream scopes, with a closed unmapped-topic fallback** | A new `conversations:read` scope is added. SSE topic scopes map `conversation` → `conversations:read`, `meeting` → `projects:read`, `project_request` → `requests:read` and `project` → `projects:read`; a topic with no mapping requires `events:read` instead of being admitted to every authenticated caller. The chat rail subscribes to `conversation:{id}` and the subject topic, the meeting room to `meeting:{id}`, and a `403` stops the client retry and is shown as a refusal (owner, 2026-12-18) |
+| **D95** | **Ask-via-board runs under the caller's authority and requires `cards:write`** | The asynchronous question route (`POST /api/copilot/conversations/{id}/ask`) creates its question card, `board_question` artefact and bound run through `cards.create` and `cards.assign` under the signed-in caller's own authority — never a seat, service or internal principal, so the chat surface never widens authority (§5.7) — and writes no card, run, link or user turn before those actions succeed. `cards:write` is held by admin and kata_executor, not by `member`, so a caller without it receives the action's RFC 9457 `403 action-forbidden` and the rail shows that refusal (CD-5.1) |
+| **D96** | **Request edits are status-guarded and clarification is idempotent** | `project_requests.update` edits only a `draft` or `rejected` request: `approved`, `promoted` or `expired` is refused `409 request_not_editable` after the row is read and before the `If-Match` version comparison (any version on a locked request is 409, not 412), while a stale version on an editable row stays 412. `project_requests.clarify` reuses an existing pending `project_request.clarify` approval when `missing_fields` and `question` match (same approval returned, no new row or event), refuses a differing pending ask `409 conflict` naming the existing approval id, and opens a fresh question only after the pending approval reaches a terminal status (CD-5.5, CD-5.6) |
+| **D97** | **Definition meeting normalisation and deterministic lookup** | Meeting-type names in `binding_convenes` are compared trimmed on both sides, and a legacy binding's `meta.authority` meeting types are unioned into the canonical `meta.convener_meeting_types` (deduplicated, deterministic order). The definition lookup for a project or programme subject is deterministic across all linked requests (a request with a pending definition approval first, then the newest), request-scoped for a `project_request` subject, and `definition_start`/`definition_synthesize` refuse a complete draft at another stage by naming the stage they need (`proposed`) and the stored stage (CD-5.7–CD-5.10) |
 
 **D70–D76 are adopted (owner, 2026-11-30).** They record the recommendation prepared for issue #1070. The owner's
 instruction in the 2026-11-30 session approved this lane on the owner's behalf, and the table rows carry the owner
@@ -2547,7 +2653,10 @@ date; no separate `approved_by` or approval row is written. **D77 is adopted by 
 §5.4/P4 for the one-human tenant only and is built by #1197. **D78 is adopted by the owner's 2026-12-02 direction**
 (the five core mechanics); it supersedes D49 in part and records the requirements the units design. **D88–D94
 carry the owner's 2026-12-18 direction** on the conversation surface, the A2UI canvas, seat-bound conversations,
-project-request intake and the definition meeting (ADR 0040).
+project-request intake and the definition meeting (ADR 0040). **D95–D97 carry the session-5 coordinator
+decisions of 2026-12-18** (CD-5.1, CD-5.5–CD-5.10) on the conversation-surface lane — ask-via-board caller
+authority, request edit and clarification guards, and definition-meeting normalisation and lookup — refining
+D91–D93 without changing D88–D94's scope.
 
 
 
@@ -2682,7 +2791,7 @@ closed — one runtime, two live executor kinds behind an internal seam.
 | D24–D27 (benchmark, eval, hillclimb, compiled prompts) | **Retained**; they are the instruments D32/D37/P5 rely on. D27 governs every prompt the conveyor runs, including the internal agent's (§7.7) |
 | D19's statement that `nonagenticai_mcp_server` remains the agent platform's gateway for every other backend | **Retained for the agent platform; amended for the conveyor** by D44: the conveyor implements its own broker and never routes through it |
 | D14 (adjacent services — `artifacts` not absorbed) | **Amended by D57**: `artifact_service`/`storage-api` stay outside, but the conveyor does not call them for its own bytes — it uses MinIO directly under tenant prefixes |
-| No V1 decision is superseded **by V2** | D18 was superseded by V1's own D19; D6 is clarified (V1's in-app engine is the executor; the n8n product is reference only); D14 is amended by D57; V2 adds D28–D94 and does not re-open the V1 build |
+| No V1 decision is superseded **by V2** | D18 was superseded by V1's own D19; D6 is clarified (V1's in-app engine is the executor; the n8n product is reference only); D14 is amended by D57; V2 adds D28–D97 and does not re-open the V1 build |
 
 ## Appendix C — What we carry from the old design, and what we delete
 

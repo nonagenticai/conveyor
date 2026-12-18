@@ -74,9 +74,10 @@ use super::render;
 /// `granularity`, block thresholds, `coding.duplication/4`) and the analyze worker flags; the
 /// model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned for the
 /// conversation-surface lane: §6.9 the conversation surface and the canvas, the §10.5 canvas
-/// and chat rail row and shell rules, and §15.1 D88–D94; the model is unchanged, so this is a
-/// spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "750bd848494cabaefd7b575373a283dda8fa2e75e8b7aa5c0e20dfe447a7a470";
+/// and chat rail row and shell rules, and §15.1 D88–D97 (session 5: the /ask route, request
+/// edit and clarification guards, definition actions and convener normalisation); the model is
+/// unchanged, so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "4d6122483cc88dd7ae733347514bc48d45139056c324610f5c0a4c63f311455e";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

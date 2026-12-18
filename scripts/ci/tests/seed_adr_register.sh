@@ -9,16 +9,16 @@
 #   @verify=DR.7               the published snapshot is the live store: every seed row is present
 #   @verify=DR.8               the checker reports no missing row and no content mismatch
 #   @verify=PACK.1             conveyor#1641: adr-0028's source resolves in this file's checks and
-#                              the register is the 40-source / 103-row pack (ADR 0029–0033 landed
+#                              the register is the 40-source / 106-row pack (ADR 0029–0033 landed
 #                              with #2178's accepted set, #2190; D80–D86 added the 7 spec rows,
 #                              conveyor#2450; ADR 0034–0039 added the six project decision
 #                              records, conveyor#2487; D87 (C2, #2787) adds the 63rd spec row;
-#                              ADR 0040 records D88–D94, keeping 63 spec rows — 40 sources,
-#                              103 rows (40 adr + 63 spec));
+#                              ADR 0040 records D88–D94, keeping 63 spec rows; D95–D97 (session 5
+#                              coordinator decisions) add 3 spec rows — 40 sources, 106 rows (40 adr + 66 spec));
 #                              the ledger's due filter is proved by its own --self-test under
 #                              gate-affected
 #   @verify=AGPRM.5.1          the per-role prompt decision (ADR 0028) is in the seed, the check
-#                              passes at 40 sources / 103 rows, and the published pack carries it
+#                              passes at 40 sources / 106 rows, and the published pack carries it
 #
 # #2190 — the estate repair's scenarios; the design-pack data list (which runs this file) witnesses
 # all six, and this file runs the register/ADR checks they name:
@@ -46,7 +46,7 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 # P3.1 — the offline check is clean at the measured register.
 check="$("$py" -I scripts/seed-adr-register.py --check)"
 printf '%s\n' "$check" | grep -q "ADR sources: 40 "
-printf '%s\n' "$check" | grep -q "rows: 103 (40 adr + 63 spec)"
+printf '%s\n' "$check" | grep -q "rows: 106 (40 adr + 66 spec)"
 printf '%s\n' "$check" | grep -q "check: OK"
 
 pack="${1:-docs/design/data}"
