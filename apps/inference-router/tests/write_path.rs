@@ -301,6 +301,8 @@ async fn a_served_request_writes_its_row_and_one_cost_event() {
     assert_eq!(row["status"], "ok");
     assert_eq!(row["traffic_source"], "live");
     assert_eq!(row["streamed"], false);
+    assert_eq!(row["prompt_tokens"], 7);
+    assert_eq!(row["tool_count"], 0);
     assert_eq!(row["response_json_valid"], false);
     // No policy routed this request.
     assert!(row["policy_version"].is_null());
@@ -360,6 +362,60 @@ async fn a_served_request_writes_its_row_and_one_cost_event() {
             "cost_source"
         ]
     );
+}
+
+/// @verify=RIR.7
+#[tokio::test]
+async fn a_served_row_records_tool_count_max_tokens_and_prompt_tokens() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    let address = stub_provider().await;
+    let catalog = Catalog::from_yaml(&format!(
+        "providers:\n  - name: stub-openai\n    enabled: true\n    customer_eligible: true\n    protocol: openai\n    endpoint: http://{address}/v1\n    model: stub-model\n    model_aliases:\n      stub-model: stub-model\ndefault_chain: [stub-openai]\n"
+    ))
+    .expect("catalog");
+    let router = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
+    let state = AppState::with_deps(
+        Config::from_lookup(|_| None).expect("defaults"),
+        router,
+        AppDeps {
+            ledger: Some(db.pool.clone()),
+            budget: Arc::new(AllowAllGate),
+            cost: Arc::new(Recorder::default()),
+            ..AppDeps::default()
+        },
+    );
+
+    let response = conveyor_inference_router::router::router(state)
+        .oneshot(
+            Request::post("/api/chat/completions")
+                .header("content-type", "application/json")
+                .header("x-tenant-id", "00000000-0000-4000-8000-0000000000a1")
+                .body(Body::from(
+                    json!({
+                        "model": "stub-model",
+                        "messages": [{"role": "user", "content": "two tools"}],
+                        "max_tokens": 64,
+                        "tools": [
+                            {"type": "function", "function": {"name": "one", "parameters": {}}},
+                            {"type": "function", "function": {"name": "two", "parameters": {}}}
+                        ]
+                    })
+                    .to_string(),
+                ))
+                .expect("request"),
+        )
+        .await
+        .expect("router answers");
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+
+    let row = one_row(&db.pool).await;
+    assert_eq!(row["prompt_tokens"], 7);
+    assert_eq!(row["tool_count"], 2);
+    assert_eq!(row["max_tokens"], 64);
+    assert_eq!(row["streamed"], false);
 }
 
 #[tokio::test]
@@ -1352,6 +1408,7 @@ async fn wait_for_events(recorder: &Recorder, want: usize) {
     panic!("the streamed cost event was not emitted");
 }
 
+/// @verify=RIR.8
 #[tokio::test]
 async fn a_stream_writes_one_completed_row_and_one_cost_event() {
     let db = common::fresh().await;
@@ -1389,6 +1446,9 @@ async fn a_stream_writes_one_completed_row_and_one_cost_event() {
     assert_eq!(row["served_provider"], "stub-openai");
     assert_eq!(row["served_model"], "stub-model");
     assert_eq!(row["finish_reason"], "stop");
+    assert_eq!(row["prompt_tokens"], 7);
+    assert_eq!(row["tool_count"], 0);
+    assert_eq!(row["max_tokens"], 8);
     // A streamed row never stores text.
     assert_eq!(row["request_text_sha256"], Value::Null);
     // The same generation hashes identically streamed and non-streamed.
