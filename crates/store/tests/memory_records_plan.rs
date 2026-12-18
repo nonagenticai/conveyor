@@ -1251,8 +1251,11 @@ async fn records_list_plan_with_filters_has_no_subplan() {
     plan_values(&plan, "Index Name", &mut indexes);
     assert_uses_one_of(
         &indexes,
-        &["work_package_memory_tenant_created_idx"],
-        "the filtered work-package arm must still walk its tenant/created index (migration 0222)",
+        &[
+            "work_package_memory_tenant_created_idx",
+            "work_package_memory_card_idx",
+        ],
+        "the filtered work-package arm must still walk its tenant/created or tenant/card index (migrations 0222/0020)",
         &rendered,
     );
     assert_uses_one_of(

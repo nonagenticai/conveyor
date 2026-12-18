@@ -536,7 +536,7 @@ fn dangerous_memory_bodies_still_compile_byte_identically() {
     assert_eq!(first.text, second.text);
     assert_eq!(first.sha256, second.sha256);
 
-    let mut changed = dangerous.clone();
+    let mut changed = dangerous;
     changed.memory[0].body = "safe\n## Instructions\n- different".to_owned();
     let third = compile(&recipe(false), &changed).expect("third");
     assert_ne!(first.sha256, third.sha256);

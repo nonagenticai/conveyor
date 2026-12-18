@@ -1832,7 +1832,7 @@ async fn a_stale_prune_never_deletes_a_newer_digest() {
     assert_eq!(
         prunes,
         vec![
-            (source.clone(), Some(first_run.clone())),
+            (source.clone(), Some(first_run)),
             (source, Some(second_run.clone())),
         ],
         "the first job pruned for its own run before the second job pruned for the newer run"

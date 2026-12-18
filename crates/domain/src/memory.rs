@@ -314,17 +314,14 @@ pub fn digest(card_id: Uuid, rows: &[MemoryLine]) -> Result<Digest, MemoryError>
     let mut truncated = !dropped_row_ids.is_empty();
     let mut lines = Vec::with_capacity(kept.len() + 1);
     lines.push(header);
-    for index in 0..kept.len() {
-        let content = if escaped[index].len() > caps[index] {
+    for ((body, cap), prefix) in escaped.iter().zip(&caps).zip(kept_prefixes) {
+        let content = if body.len() > *cap {
             truncated = true;
-            format!(
-                "{}{TRUNCATION_MARKER}",
-                truncate_utf8(&escaped[index], caps[index])
-            )
+            format!("{}{TRUNCATION_MARKER}", truncate_utf8(body, *cap))
         } else {
-            escaped[index].clone()
+            body.clone()
         };
-        lines.push(format!("{}{content}", kept_prefixes[index]));
+        lines.push(format!("{prefix}{content}"));
     }
     let body = lines.join("\n");
     let last_row_id = kept.last().expect("kept is non-empty").id;
@@ -694,7 +691,7 @@ mod tests {
         let mut created_at = rows.clone();
         created_at[0].created_at = at(101);
         assert_ne!(first.content_hash, rows_content_hash(&created_at));
-        let mut id = rows.clone();
+        let mut id = rows;
         id[0].id = Uuid::from_u128(99);
         assert_ne!(first.content_hash, rows_content_hash(&id));
     }
