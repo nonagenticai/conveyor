@@ -1153,13 +1153,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                         _ => current_view,
                                     };
 
-                                    let exclude_form = if record_kind == "work_package_memory" && memory_kind == "digest" {
-                                        view! {
-                                            <p class="muted" data-testid="memory-record-exclude-digest-gate">
-                                                "A derived digest cannot be excluded: memory.digest_rebuild rebuilds it from the hot rows, and exclusion applies to a hot row so the digest is derived again."
-                                            </p>
-                                        }.into_any()
-                                    } else if ctx.has_action("memory.record_exclude") {
+                                    let exclude_form = if ctx.has_action("memory.record_exclude") {
                                         view! {
                                             <h4>"Exclude from recall"</h4>
                                             <form class="toolbar" on:submit=move |event| {

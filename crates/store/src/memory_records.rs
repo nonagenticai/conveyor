@@ -108,8 +108,8 @@ pub enum MemoryRecordError {
     /// The action targeted a lesson with a work-package-memory operation.
     #[error("record {0} is a lesson; lessons use the lesson lifecycle")]
     NotAWorkPackageRecord(Uuid),
-    /// The action targeted a derived digest row with a direct edit (expiry or exclusion).
-    #[error("record {0} is a derived digest; digest rows are rebuilt, not edited directly")]
+    /// The action targeted a derived digest row with a validity mutation.
+    #[error("record {0} is a derived digest; digest rows are rebuilt, not expired")]
     DerivedDigest(Uuid),
     /// The resulting validity window would be empty or inverted (`valid_from >= valid_until`).
     #[error("record {0}: valid_from must be before valid_until")]
@@ -526,16 +526,13 @@ pub async fn exclude_record_tx(
     reason: &str,
     excluded_by: Option<Uuid>,
 ) -> Result<ExclusionRow, MemoryRecordError> {
-    let memory: Option<(Uuid, String)> =
-        sqlx::query_as("SELECT id, kind FROM work_package_memory WHERE tenant_id = $1 AND id = $2")
+    let memory: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM work_package_memory WHERE tenant_id = $1 AND id = $2")
             .bind(tenant.as_uuid())
             .bind(record_id)
             .fetch_optional(&mut *conn)
             .await?;
-    let record_kind = if let Some((_, kind)) = memory {
-        if kind == "digest" {
-            return Err(MemoryRecordError::DerivedDigest(record_id));
-        }
+    let record_kind = if memory.is_some() {
         "work_package_memory"
     } else {
         let lesson: Option<Uuid> =

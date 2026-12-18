@@ -218,8 +218,7 @@ fn record_error(error: MemoryRecordError, action: &str) -> ActionError {
             422,
             "invalid_input",
             format!(
-                "{action}: record {id} is a derived digest; digest rows are rebuilt, not edited \
-                 directly"
+                "{action}: record {id} is a derived digest; digest rows are rebuilt, not expired"
             ),
         ),
         MemoryRecordError::InvalidValidityWindow(_) => invalid(
