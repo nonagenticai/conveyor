@@ -181,6 +181,7 @@ async fn the_recipe_budget_round_trips_and_a_zero_budget_is_refused() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=PROMPT-U4
 async fn two_concurrent_creates_for_one_key_yield_one_draft_and_one_typed_conflict() {
     let db = support::TestDb::fresh().await;
     let seeded = support::seed_tenant(&db.super_pool, "prompt-concurrent").await;

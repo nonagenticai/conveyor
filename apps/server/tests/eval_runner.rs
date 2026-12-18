@@ -556,6 +556,7 @@ async fn the_tick_does_not_finalise_a_regrade_run_while_its_job_is_pending() {
 // ── Unit 5: a pinned prompt recipe is an eval subject ─────────────────────────────────────
 
 #[tokio::test]
+// @verify=PROMPT-U5
 async fn a_literal_prompt_subject_compiles_the_environment_prompt_and_calls() {
     let db = common::TestDb::fresh().await;
     let _ = fx::stub_base();

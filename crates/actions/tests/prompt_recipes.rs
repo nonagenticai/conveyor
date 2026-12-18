@@ -551,6 +551,7 @@ async fn a_zero_budget_is_refused() {
 // ── Unit 1: activation gate, diff, discard, draft conflict ────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=PROMPT-U1
 async fn activating_a_draft_with_a_high_finding_refuses_until_acknowledged() {
     let (pg, running, seeded) = fixture().await;
     let template = "Think step by step and answer.";

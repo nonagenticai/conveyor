@@ -196,6 +196,7 @@ async fn call_identity(
 /// A workflow node that dispatches `completions.create` compiles no recipe: the ledger records
 /// `call_role = 'attempt'` and no synthetic `workflow:<key>` label in the prompt identity columns.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=PROMPT-U3
 async fn a_workflow_node_records_attempt_role_without_a_synthetic_prompt_ref() {
     let _guard = STUBS.lock().await;
     let pg = support::Pg::fresh().await;

@@ -422,6 +422,7 @@ fn error_code_is(body: &Value, code: &str) -> bool {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=PROMPT-U2
 async fn apply_moves_accepted_to_applied_and_creates_a_draft_version() {
     let (pg, running, seeded) = fixture().await;
     let key = "apply_rewrite";

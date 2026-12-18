@@ -120,6 +120,7 @@ fn block(source: PromptSource, chars: u32, volatile: bool) -> Block {
 }
 
 #[test]
+// @verify=PROMPT-U7
 fn rendered_blocks_carry_their_authored_recipe_positions() {
     // Deliberately not in recipe order: the renderer reorders sections by trust rank, while each
     // block keeps the position its recipe section was authored at.

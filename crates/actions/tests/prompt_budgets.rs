@@ -168,6 +168,7 @@ async fn report_groups_by_identity_joins_the_first_call_and_flags_section_miscal
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=PROMPT-U6
 async fn retried_manifest_calls_do_not_multiply_step_turn_or_token_metrics() {
     let (pg, seeded, running) = fixture().await;
     let (status, created) = running
