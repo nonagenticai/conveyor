@@ -2729,7 +2729,7 @@ async fn record_expire_refuses_an_inverted_or_empty_validity_window() {
             )
             .await;
         assert_eq!(status, 422, "{body}");
-        assert_eq!(body["type"], "invalid_input", "{body}");
+        assert_eq!(body["type"], "action-invalid-input", "{body}");
         assert_eq!(body["errors"][0]["field"], "valid_from", "{body}");
         assert_eq!(body["errors"][0]["code"], "invalid_value", "{body}");
     }
@@ -2783,7 +2783,7 @@ async fn records_list_refuses_an_unknown_status_filter() {
         )
         .await;
     assert_eq!(status, 422, "{body}");
-    assert_eq!(body["type"], "invalid_input", "{body}");
+    assert_eq!(body["type"], "action-invalid-input", "{body}");
     assert_eq!(body["errors"][0]["field"], "status", "{body}");
     assert_eq!(body["errors"][0]["code"], "invalid_value", "{body}");
     assert!(
@@ -2881,7 +2881,7 @@ async fn record_supersede_refuses_a_lesson_and_a_blank_reason() {
         )
         .await;
     assert_eq!(status, 422, "{body}");
-    assert_eq!(body["type"], "invalid_input", "{body}");
+    assert_eq!(body["type"], "action-invalid-input", "{body}");
     assert_eq!(body["errors"][0]["field"], "reason", "{body}");
     assert_eq!(body["errors"][0]["code"], "invalid_value", "{body}");
 

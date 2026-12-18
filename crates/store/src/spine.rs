@@ -5509,18 +5509,19 @@ pub async fn propose_lesson_tx(
     // cadence can carry one lesson per statement without colliding on the empty string, and the
     // partial unique index keeps that one-per-key rule for every non-blank key.
     let trimmed_key = finding_key.trim();
+    let fingerprint = crate::lesson::statement_fingerprint(statement);
     let effective_key = if trimmed_key.is_empty() {
-        crate::lesson::statement_fingerprint(statement)
+        fingerprint.clone()
     } else {
         trimmed_key.to_owned()
     };
+    // A retro lesson carries the same statement fingerprint as a `lessons.propose` row, so the
+    // unique index `uq_lesson_fingerprint` and `lessons.propose`'s cross-source lookup see it.
     let inserted: Option<Uuid> = sqlx::query_scalar(
         "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement,
-                             evidence, independent_count, meta)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         ON CONFLICT (tenant_id, cadence_id, finding_key)
-         WHERE cadence_id IS NOT NULL AND btrim(finding_key) <> ''
-         DO NOTHING
+                             evidence, independent_count, meta, fingerprint)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         ON CONFLICT DO NOTHING
          RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -5531,6 +5532,7 @@ pub async fn propose_lesson_tx(
     .bind(evidence)
     .bind(independent_count)
     .bind(meta)
+    .bind(&fingerprint)
     .fetch_optional(&mut *conn)
     .await
     .map_err(PlanStoreError::Database)?;
@@ -5776,11 +5778,13 @@ pub async fn close_retro_tx(
         let present: bool = sqlx::query_scalar(
             "SELECT EXISTS (
                 SELECT 1 FROM lesson
-                 WHERE tenant_id = $1 AND cadence_id = $2
+                 WHERE tenant_id = $1
                    AND (
-                       finding_key = $3
-                       OR (btrim(finding_key) = ''
-                           AND (fingerprint = $4 OR btrim(statement) = $5))
+                       fingerprint = $4
+                       OR (cadence_id = $2
+                           AND (finding_key = $3
+                                OR (btrim(finding_key) = ''
+                                    AND btrim(statement) = $5)))
                    )
             )",
         )
@@ -5904,11 +5908,9 @@ pub async fn close_retro_tx(
         };
         sqlx::query(
             "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement,
-                                 evidence, independent_count, state, source, meta)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, 'proposed', 'retro', $8)
-             ON CONFLICT (tenant_id, cadence_id, finding_key)
-             WHERE cadence_id IS NOT NULL AND btrim(finding_key) <> ''
-             DO NOTHING",
+                                 evidence, independent_count, state, source, meta, fingerprint)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, 'proposed', 'retro', $8, $9)
+             ON CONFLICT DO NOTHING",
         )
         .bind(tenant.as_uuid())
         .bind(cadence.programme_id)
@@ -5918,6 +5920,7 @@ pub async fn close_retro_tx(
         .bind(&evidence)
         .bind(independent_count)
         .bind(&lesson_meta)
+        .bind(&fingerprint)
         .execute(&mut *conn)
         .await?;
     }

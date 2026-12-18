@@ -1532,10 +1532,33 @@ async fn a_no_op_consolidation_without_store_or_token_still_succeeds() {
     let _guard = ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
-    let (tenant, _seed_card) = seed(&db).await;
-    let card = add_bare_card(&db, tenant).await;
-    let (base, stub) = stub_with(true).await;
+    let (tenant, card) = seed(&db).await;
+
+    // First consolidate normally so the card has an active digest with a recorded ingested run.
+    let (base, first) = stub().await;
     set_env(&base);
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("initial consolidation");
+    assert_eq!(
+        first.ingested.lock().expect("lock").len(),
+        1,
+        "the first consolidation ingests the digest"
+    );
+    let digest_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the initial digest row");
+
+    // Now remove the token and point at a stub with no memory store. The unchanged-memory no-op
+    // path still succeeds: it cannot resolve prune prerequisites, so it warns and does nothing.
+    let (base2, second) = stub_with(true).await;
+    set_env(&base2);
     sqlx::query("DELETE FROM secret WHERE tenant_id = $1 AND name = 'strata_rag.token'")
         .bind(tenant.as_uuid())
         .execute(&db.super_pool)
@@ -1548,19 +1571,19 @@ async fn a_no_op_consolidation_without_store_or_token_still_succeeds() {
             .expect("no-op consolidation without token or store");
     }
     assert!(
-        stub.attempts.lock().expect("lock").is_empty(),
+        second.attempts.lock().expect("lock").is_empty(),
         "no ingest was attempted"
     );
     assert!(
-        stub.ingested.lock().expect("lock").is_empty(),
+        second.ingested.lock().expect("lock").is_empty(),
         "nothing was ingested"
     );
     assert!(
-        stub.pruned.lock().expect("lock").is_empty(),
+        second.pruned.lock().expect("lock").is_empty(),
         "nothing was pruned"
     );
     assert_eq!(
-        stub.create_calls.load(Ordering::SeqCst),
+        second.create_calls.load(Ordering::SeqCst),
         0,
         "no memory store was created"
     );
@@ -1573,5 +1596,33 @@ async fn a_no_op_consolidation_without_store_or_token_still_succeeds() {
     .fetch_one(&db.super_pool)
     .await
     .expect("digest rows");
-    assert_eq!(digest_rows, 0, "no digest row was written");
+    assert_eq!(digest_rows, 1, "the unchanged digest was not rewritten");
+    let current: Uuid = sqlx::query_scalar(
+        "SELECT id FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the digest row");
+    assert_eq!(current, digest_id, "the same digest row stayed active");
+
+    // Empty-active-set path: a bare card also succeeds without touching token or store.
+    let bare = add_bare_card(&db, tenant).await;
+    for _ in 0..2 {
+        memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": bare}))
+            .await
+            .expect("empty-active-set consolidation without token or store");
+    }
+    let bare_digest_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(bare)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("bare-card digest rows");
+    assert_eq!(bare_digest_rows, 0, "no digest row was written");
 }

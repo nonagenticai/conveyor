@@ -1717,6 +1717,94 @@ async fn an_excluded_execution_lesson_cannot_be_adopted_or_reproposed() {
     running.shutdown().await;
 }
 
+/// A retro lesson carries the statement fingerprint too, so `lessons.propose` sees it across
+/// sources: an excluded retro row refuses re-proposal (`409 lesson_excluded`) and a rejected
+/// retro row reopens with new independent evidence while keeping `source = "retro"`.
+#[tokio::test]
+async fn retro_lessons_are_matched_by_fingerprint_for_exclusion_and_reopen() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+
+    let excluded_statement = "The retro taught that the deploy window is too short";
+    let rejected_statement = "The retro taught that the review step was skipped";
+    let (excluded_id, rejected_id): (Uuid, Uuid) = {
+        let mut tx = begin_scoped(&pg.owner, tenant).await.expect("scope");
+        let excluded: Uuid = sqlx::query_scalar(
+            "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, state, source, fingerprint)
+             VALUES ($1, $2, '[]'::jsonb, 0, 'proposed', 'retro', $3) RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(excluded_statement)
+        .bind(lesson::statement_fingerprint(excluded_statement))
+        .fetch_one(&mut *tx)
+        .await
+        .expect("seed an excluded-to-be retro lesson");
+        let rejected: Uuid = sqlx::query_scalar(
+            "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, state, source, fingerprint)
+             VALUES ($1, $2, '[]'::jsonb, 0, 'rejected', 'retro', $3) RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(rejected_statement)
+        .bind(lesson::statement_fingerprint(rejected_statement))
+        .fetch_one(&mut *tx)
+        .await
+        .expect("seed a rejected retro lesson");
+        tx.commit().await.expect("commit");
+        (excluded, rejected)
+    };
+
+    let (status, body) = running
+        .invoke(
+            "memory.record_exclude",
+            "dev:alice",
+            json!({"record_id": excluded_id, "reason": "withdrawn retro lesson"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    let evidence = json!([
+        support::lesson::reference("card", anchor.card_a),
+        support::lesson::reference("run", anchor.run_b),
+    ]);
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({"statement": excluded_statement, "evidence": evidence.clone()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "lesson_excluded", "{body}");
+    assert_eq!(lesson_count(&pg, tenant).await, 2, "no row was inserted");
+
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({"statement": rejected_statement, "evidence": evidence}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["id"], rejected_id.to_string(), "{body}");
+    assert_eq!(body["output"]["state"], "proposed", "{body}");
+    assert_eq!(body["output"]["source"], "retro", "{body}");
+    assert_eq!(body["output"]["independent_count"], 2, "{body}");
+    assert_eq!(lesson_count(&pg, tenant).await, 2, "reopened in place");
+
+    running.shutdown().await;
+}
+
 /// Keyless proposals without a cadence are distinct rows; repeating one statement conflicts.
 #[tokio::test]
 async fn keyless_proposals_without_a_cadence_are_distinct_and_duplicates_conflict() {

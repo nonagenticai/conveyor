@@ -358,6 +358,26 @@ async fn lessons_propose(
         ));
     }
 
+    let fingerprint = statement_fingerprint(statement);
+    let meta = meta_object(input.meta);
+    let finding_key = input.finding_key.as_deref().unwrap_or("").trim().to_owned();
+
+    // The same statement is one lesson row across every source. An excluded row refuses the
+    // re-proposal before evidence resolution, adopt, reopen or insert can change it.
+    let existing = store::lesson::find_any_by_fingerprint_tx(&mut *tx, ctx.tenant, &fingerprint)
+        .await
+        .map_err(|error| lesson_error(error, "lessons.propose"))?;
+    if let Some(existing) = &existing
+        && store::lesson::is_excluded_tx(&mut *tx, ctx.tenant, existing.id)
+            .await
+            .map_err(|error| lesson_error(error, "lessons.propose"))?
+    {
+        return Err(lesson_error(
+            LessonStoreError::Excluded(existing.id),
+            "lessons.propose",
+        ));
+    }
+
     let refs: Vec<EvidenceRef> = input
         .evidence
         .iter()
@@ -373,26 +393,6 @@ async fn lessons_propose(
     if count < 2 {
         return Err(lesson_error(
             LessonStoreError::EvidenceInsufficient(count),
-            "lessons.propose",
-        ));
-    }
-
-    let fingerprint = statement_fingerprint(statement);
-    let meta = meta_object(input.meta);
-    let finding_key = input.finding_key.as_deref().unwrap_or("").trim().to_owned();
-
-    // The same statement is one lesson row across every source. An excluded row refuses the
-    // re-proposal before any adopt, reopen or insert can change it.
-    let existing = store::lesson::find_any_by_fingerprint_tx(&mut *tx, ctx.tenant, &fingerprint)
-        .await
-        .map_err(|error| lesson_error(error, "lessons.propose"))?;
-    if let Some(existing) = &existing
-        && store::lesson::is_excluded_tx(&mut *tx, ctx.tenant, existing.id)
-            .await
-            .map_err(|error| lesson_error(error, "lessons.propose"))?
-    {
-        return Err(lesson_error(
-            LessonStoreError::Excluded(existing.id),
             "lessons.propose",
         ));
     }

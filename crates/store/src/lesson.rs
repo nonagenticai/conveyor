@@ -200,7 +200,7 @@ pub enum LessonStoreError {
         /// The non-blank key that collided.
         finding_key: String,
     },
-    /// The lesson is excluded from recall; it cannot be reviewed or promoted.
+    /// The lesson is excluded from recall; it cannot be reviewed, promoted or re-proposed.
     #[error("lesson {0} is excluded from recall")]
     Excluded(Uuid),
     /// An execution lesson can only be recorded for a terminal-failed run.

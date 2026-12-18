@@ -498,3 +498,67 @@ async fn retro_proposals_use_the_statement_fingerprint_for_a_blank_finding_key()
         "a duplicate non-blank finding key is a conflict: {duplicate:?}"
     );
 }
+
+/// MEM-8 follow-up: retro lessons store the statement fingerprint both when proposed directly
+/// (`propose_lesson_tx`) and when written by `close_retro_tx`, so `lessons.propose` finds them
+/// across sources for exclusion and rejection handling.
+#[tokio::test]
+async fn retro_lesson_inserts_store_the_statement_fingerprint() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    let _card = open(&db, &f).await;
+    let evidence = json!(["retro:note-1", "retro:note-2"]);
+
+    let proposed_statement = "the proposed retro lesson carries its fingerprint";
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let proposed = spine::propose_lesson_tx(
+        &mut tx,
+        f.tenant,
+        f.programme,
+        Some(f.cadence),
+        "F-FP",
+        proposed_statement,
+        &evidence,
+        &json!({}),
+    )
+    .await
+    .expect("propose a retro lesson");
+    tx.commit().await.expect("commit");
+    let stored: Option<String> =
+        sqlx::query_scalar("SELECT fingerprint FROM lesson WHERE tenant_id = $1 AND id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(proposed)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("the proposed retro lesson's fingerprint");
+    assert_eq!(
+        stored.as_deref(),
+        Some(statement_fingerprint(proposed_statement).as_str())
+    );
+
+    let closed_statement = "the closed retro lesson carries its fingerprint";
+    findings(
+        &db,
+        &f,
+        json!([{
+            "key": "F-CLOSED",
+            "statement": closed_statement,
+            "evidence": ["retro:c", "retro:d"],
+        }]),
+    )
+    .await;
+    close(&db, &f).await.expect("close the retro");
+    let closed: Option<String> = sqlx::query_scalar(
+        "SELECT fingerprint FROM lesson
+          WHERE tenant_id = $1 AND cadence_id = $2 AND finding_key = 'F-CLOSED'",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.cadence)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the closed retro lesson's fingerprint");
+    assert_eq!(
+        closed.as_deref(),
+        Some(statement_fingerprint(closed_statement).as_str())
+    );
+}

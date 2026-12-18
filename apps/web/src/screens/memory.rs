@@ -299,6 +299,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
         };
         let reason = exclude_reason.get_untracked();
         let client = ctx.client();
+        let record_at_call = selected_record.get_untracked();
         record_busy.set(true);
         leptos::task::spawn_local(async move {
             match client
@@ -309,7 +310,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                 )
                 .await
             {
-                Ok(_) => {
+                Ok(_) if selected_record.get_untracked() == record_at_call => {
                     record_notice.set(Some(
                         "Excluded from recall: the exclusion is recorded with its reason and the original row is retained."
                             .to_owned(),
@@ -317,7 +318,11 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                     exclude_reason.set(String::new());
                     record_refresh.update(|n| *n += 1);
                 }
-                Err(error) => record_notice.set(Some(format!("Refused · {error}"))),
+                Ok(_) => {}
+                Err(error) if selected_record.get_untracked() == record_at_call => {
+                    record_notice.set(Some(format!("Refused · {error}")));
+                }
+                Err(_) => {}
             }
             record_busy.set(false);
         });
@@ -331,6 +336,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
         let body = successor_body.get_untracked();
         let reason = successor_reason.get_untracked();
         let client = ctx.client();
+        let record_at_call = selected_record.get_untracked();
         record_busy.set(true);
         leptos::task::spawn_local(async move {
             match client
@@ -341,7 +347,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                 )
                 .await
             {
-                Ok(_) => {
+                Ok(_) if selected_record.get_untracked() == record_at_call => {
                     record_notice.set(Some(
                         "Successor recorded: the original row is retained and the correction is history."
                             .to_owned(),
@@ -350,7 +356,11 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                     successor_reason.set(String::new());
                     record_refresh.update(|n| *n += 1);
                 }
-                Err(error) => record_notice.set(Some(format!("Refused · {error}"))),
+                Ok(_) => {}
+                Err(error) if selected_record.get_untracked() == record_at_call => {
+                    record_notice.set(Some(format!("Refused · {error}")));
+                }
+                Err(_) => {}
             }
             record_busy.set(false);
         });
@@ -429,13 +439,14 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
             input["valid_from"] = Value::String(valid_from);
         }
         let client = ctx.client();
+        let record_at_call = selected_record.get_untracked();
         record_busy.set(true);
         leptos::task::spawn_local(async move {
             match client
                 .invoke("memory.record_expire", input, InvokeOptions::default())
                 .await
             {
-                Ok(_) => {
+                Ok(_) if selected_record.get_untracked() == record_at_call => {
                     record_notice.set(Some(
                         "Validity window updated: the record and its history stay and recall honours the new window."
                             .to_owned(),
@@ -445,7 +456,11 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                     expire_reason.set(String::new());
                     record_refresh.update(|n| *n += 1);
                 }
-                Err(error) => record_notice.set(Some(format!("Refused · {error}"))),
+                Ok(_) => {}
+                Err(error) if selected_record.get_untracked() == record_at_call => {
+                    record_notice.set(Some(format!("Refused · {error}")));
+                }
+                Err(_) => {}
             }
             record_busy.set(false);
         });
