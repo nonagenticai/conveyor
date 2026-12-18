@@ -133,6 +133,7 @@ impl Session {
         // Serialised across processes: see [`LaunchLock`]. Acquired before the spawn so two
         // launches never race for the machine's process table, released when the session ends.
         let lock = LaunchLock::acquire().await?;
+        crate::browser::append_chrome_keychain_args(&mut args);
         // `--remote-debugging-port` alone starts no page; the positional URL is the page the
         // session attaches to before the scenario navigates it.
         args.push("about:blank".to_string());

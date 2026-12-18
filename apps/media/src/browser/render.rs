@@ -139,6 +139,7 @@ pub async fn render(params: &Value, config: &Config) -> Result<Value, Capability
         args.push(format!("--window-size={width},{height}"));
         args.push(format!("--screenshot={}", output.display()));
     }
+    crate::browser::append_chrome_keychain_args(&mut args);
     args.push(format!("file://{}", document.display()));
 
     let finished = process::run(&chrome, &args).await?;
