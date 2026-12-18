@@ -1457,8 +1457,8 @@ pub async fn position_tx(
 ///
 /// - its own `app_user` (`participant_kind = "app_user"`, `participant_id = actor_id`); and
 /// - a `job_binding` that is the agent's own executor binding: either the active binding pinned
-///   on an open or active `position` held by `actor_id`, or an active job binding whose
-///   `capability_agent_id` resolves to that agent principal (the same subject rule as
+///   on an open or active `position` held by `actor_id`, or an active job binding whose active
+///   `capability_agent` resolves to that agent principal (the same subject rule as
 ///   `crate::identity::agent_actor`).
 ///
 /// The action layer calls this only for an agent actor; a human caller keeps the existing
@@ -1500,6 +1500,7 @@ pub async fn agent_owns_participant_tx(
                             AND u.kind = 'agent'
                           WHERE a.tenant_id = $1
                             AND a.id = b.capability_agent_id
+                            AND a.status = 'active'
                             AND u.id = $3
                             AND u.status = 'active'
                      )
