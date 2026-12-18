@@ -1319,6 +1319,7 @@ async fn audiobook_reroll(
             content_type: "audio/wav",
             kind: "document",
             project_id: None,
+            card_id: None,
             parent_document_id: Some(input.document),
             category: None,
             unit: None,

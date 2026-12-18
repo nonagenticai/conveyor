@@ -76,8 +76,11 @@ use super::render;
 /// §11.3 now names the `coding.duplication/5` report and artifact semantics (gate verdict and
 /// metrics, coverage partition, sampling, cluster flags, artifact manifest) and the
 /// `coding_jobs.artifacts` read action; the model is unchanged, so this is a spec re-pin, not a
-/// model edit.
-pub const SPEC_V2_SHA256: &str = "fb600bd9ef94c04681fbc090ada22717c04b624c99e1c5d628c1406c5229030b";
+/// model edit. Re-pinned again for #3061: §11.3 now names the `coding.duplication/6` exhaustive
+/// profile (mode/budget/cursor, discovery/delivery), `documents.store_artifact` verified
+/// evidence storage and the `coding_jobs.artifacts` tool summary; the model is unchanged, so
+/// this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "80a9db60a916b63e1fdb8b68bbe30b4d6782520929d36e3bcdcc20e61c5c9d39";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

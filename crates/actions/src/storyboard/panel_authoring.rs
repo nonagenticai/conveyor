@@ -240,6 +240,7 @@ async fn storyboards_panel_image(
             content_type: generated.content_type,
             kind: "document",
             project_id: view.storyboard.project_id,
+            card_id: None,
             parent_document_id: None,
             category: Some("storyboard".to_owned()),
             unit: None,
