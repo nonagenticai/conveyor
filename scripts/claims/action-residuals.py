@@ -19,7 +19,8 @@ A residual is a named gap, never a proof. `--check` refuses:
   * the two typed-503 rows that are honestly empty, if any of them is treated as a residual.
 
 The two typed `503 action-service-unconfigured` rows stay `HONEST-EMPTY`: a credential the estate
-has not supplied is an honest absence, not a residual gap, and it carries no remediation.
+has not supplied is an honest absence, not a residual gap. They are not in the residual set; under
+#3043 their ledger remediation link names the open owning unit (#2997) like every non-PROVEN row.
 
     python3 -I scripts/claims/action-residuals.py --generate         # write the residual set
     python3 -I scripts/claims/action-residuals.py --check            # exact and complete (ACT.P4.1)
