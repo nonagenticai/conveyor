@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
 
-import { createBoardCard, invoke } from "./helpers";
+import { confirmWithWaiver, createBoardCard, invoke, recordGateRequests } from "./helpers";
 
 const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
 
@@ -18,6 +18,7 @@ type ArchitectureFixture = {
   requirementId: string;
   requirementTitle: string;
   cardId: string;
+  linkId: string;
 };
 
 /**
@@ -72,7 +73,7 @@ async function seedArchitecture(request: APIRequestContext): Promise<Architectur
   await invoke(request, "models.validate", { id: model.id });
 
   const board = await createBoardCard(request, `Playwright architecture card ${stamp}`);
-  await invoke(request, "trace_links.create", {
+  const link = await invoke<{ id: string }>(request, "trace_links.create", {
     from_type: "governed_asset",
     from_id: requirement.id,
     to_type: "card",
@@ -86,6 +87,7 @@ async function seedArchitecture(request: APIRequestContext): Promise<Architectur
     requirementId: requirement.id,
     requirementTitle: requirement.title,
     cardId: board.card.id,
+    linkId: link.id,
   };
 }
 
@@ -183,4 +185,56 @@ test("the architecture list has no horizontal page scroll at 1280 and 390", asyn
     );
     expect(overflow, `width ${width}`).toBeLessThanOrEqual(0);
   }
+});
+
+test("removing a model trace link opens the typed-evidence dialog and carries the waiver", async ({
+  page,
+  request,
+}) => {
+  const fixture = await seedArchitecture(request);
+  const reason = "e2e: the model trace link is the gate subject";
+  const gates = recordGateRequests(page);
+
+  await page.goto(`/design/models/${fixture.modelId}`);
+  await expect(page.getByRole("heading", { name: fixture.modelTitle })).toBeVisible();
+  const links = page.getByRole("region", { name: "Trace links" });
+  await expect(links.locator("tbody tr")).toHaveCount(1);
+  await links.getByRole("button", { name: "Remove" }).click();
+  const dialog = page.getByTestId("evidence-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId("evidence-picker")).toBeVisible();
+  await confirmWithWaiver(page, reason);
+
+  await expect.poll(() => gates.length).toBeGreaterThan(0);
+  const requestBody = gates[gates.length - 1].input;
+  expect(requestBody.gate).toBe("trace_links.delete");
+  expect(requestBody.input).toMatchObject({ id: fixture.linkId });
+  expect(requestBody.evidence_waiver_reason).toBe(reason);
+});
+
+test("removing a requirement trace link opens the typed-evidence dialog and carries the waiver", async ({
+  page,
+  request,
+}) => {
+  const fixture = await seedArchitecture(request);
+  const reason = "e2e: the requirement trace link is the gate subject";
+  const gates = recordGateRequests(page);
+
+  await page.goto(`/design/requirements/${fixture.requirementId}`);
+  await expect(page.getByRole("heading", { name: fixture.requirementTitle })).toBeVisible();
+  const links = page
+    .locator("section.panel", { hasText: "Trace links" })
+    .filter({ has: page.getByRole("button", { name: "Remove" }) });
+  await expect(links).toBeVisible();
+  await links.getByRole("button", { name: "Remove" }).click();
+  const dialog = page.getByTestId("evidence-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId("evidence-picker")).toBeVisible();
+  await confirmWithWaiver(page, reason);
+
+  await expect.poll(() => gates.length).toBeGreaterThan(0);
+  const requestBody = gates[gates.length - 1].input;
+  expect(requestBody.gate).toBe("trace_links.delete");
+  expect(requestBody.input).toMatchObject({ id: fixture.linkId });
+  expect(requestBody.evidence_waiver_reason).toBe(reason);
 });

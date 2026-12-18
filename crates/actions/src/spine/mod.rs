@@ -16,6 +16,8 @@
 //! payload `{entity, id, op}` and the topic `<entity>:<id>` — the same shape the portfolio
 //! surface uses, so a subscriber watches one row or a family.
 
+use std::collections::BTreeMap;
+
 use chrono::{DateTime, NaiveDate, Utc};
 use conveyor_domain::spine::{
     ISSUE_CATEGORIES, ISSUE_SEVERITIES, PlanError, RESPONSE_CATEGORIES, WbsKind, WsjfInputs,
@@ -2930,6 +2932,489 @@ async fn registers_list(
     Ok(Page {
         items: records.iter().map(register_out).collect(),
         next_cursor: None,
+    })
+}
+
+// ── risk dashboard (#2965) ───────────────────────────────────────────────────────────────
+
+/// `risks.dashboard`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[schemars(extend("oneOf" = [
+    {
+        "required": ["project_id"],
+        "properties": {"programme_id": {"type": "null"}}
+    },
+    {
+        "required": ["programme_id"],
+        "properties": {"project_id": {"type": "null"}}
+    }
+]))]
+pub struct RiskDashboardIn {
+    /// The project whose risks are read; exactly one of this and `programme_id` is set.
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+    /// The programme whose risks (and its projects' risks) are read.
+    #[serde(default)]
+    pub programme_id: Option<Uuid>,
+}
+
+/// Dashboard totals across the risks in scope.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, utoipa::ToSchema)]
+pub struct RiskTotalsOut {
+    /// Every risk row in scope.
+    pub total: i64,
+    /// Risks in the `open` status.
+    pub open: i64,
+    /// Risks with a live status whose review date has passed.
+    pub overdue_reviews: i64,
+    /// Risks in the `accepted` status.
+    pub accepted: i64,
+    /// Risks in the `mitigated` status.
+    pub mitigated: i64,
+}
+
+/// The count of risks per exposure band.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, utoipa::ToSchema)]
+pub struct RiskBandCountsOut {
+    pub low: i64,
+    pub medium: i64,
+    pub high: i64,
+    pub critical: i64,
+    pub unscored: i64,
+}
+
+/// One cell of the 5×5 probability × impact heatmap.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, utoipa::ToSchema)]
+pub struct RiskHeatmapCellOut {
+    /// 1..5.
+    pub probability: i32,
+    /// 1..5.
+    pub impact: i32,
+    /// Risks in this cell.
+    pub count: i64,
+}
+
+/// The rollup of the mitigation work packages linked to a risk.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema, utoipa::ToSchema)]
+pub struct MitigationWorkPackagesOut {
+    pub total: i64,
+    pub done: i64,
+    pub active: i64,
+    pub card_ids: Vec<String>,
+}
+
+/// One risk row with its inherent/residual exposure and mitigation rollup.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, utoipa::ToSchema)]
+pub struct RiskDashboardRiskOut {
+    pub id: String,
+    pub code: String,
+    pub title: String,
+    pub status: String,
+    /// The stored probability mapped onto 1..5; null when unscored.
+    pub probability: Option<i32>,
+    /// The stored impact when it is on the 1..5 scale; null otherwise.
+    pub impact: Option<i32>,
+    pub score: Option<i32>,
+    /// `low | medium | high | critical | unscored`.
+    pub band: String,
+    /// The residual probability mapped onto 1..5; null when unscored.
+    pub residual_probability: Option<i32>,
+    /// The residual impact when it is on the 1..5 scale; null otherwise.
+    pub residual_impact: Option<i32>,
+    pub residual_score: Option<i32>,
+    /// `low | medium | high | critical | unscored`.
+    pub residual_band: String,
+    pub owner_job_id: Option<String>,
+    /// The owning job id, falling back to `meta.owner`.
+    pub owner: Option<String>,
+    pub review_at: Option<NaiveDate>,
+    pub overdue: bool,
+    pub response: Option<String>,
+    pub response_category: Option<String>,
+    pub action_owner_job_id: Option<String>,
+    pub residual_note: Option<String>,
+    pub links: Value,
+    pub mitigation_work_packages: MitigationWorkPackagesOut,
+    pub version: i64,
+}
+
+/// Risk count per owner.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, utoipa::ToSchema)]
+pub struct OwnerLoadOut {
+    pub owner: String,
+    pub count: i64,
+    pub high_critical: i64,
+}
+
+/// `risks.dashboard`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema, utoipa::ToSchema)]
+pub struct RiskDashboardOut {
+    /// `project | programme`.
+    pub scope_kind: String,
+    /// The project or programme id.
+    pub scope_id: String,
+    /// The UTC date the dashboard was generated.
+    pub generated_on: NaiveDate,
+    pub totals: RiskTotalsOut,
+    pub by_band: RiskBandCountsOut,
+    /// 25 cells: probability 1..5 by impact 1..5.
+    pub inherent_heatmap: Vec<RiskHeatmapCellOut>,
+    /// 25 cells: residual probability 1..5 by residual impact 1..5.
+    pub residual_heatmap: Vec<RiskHeatmapCellOut>,
+    /// The top 10 risks by score desc, then review date ascending.
+    pub top_risks: Vec<RiskDashboardRiskOut>,
+    /// Every risk row in scope.
+    pub risks: Vec<RiskDashboardRiskOut>,
+    pub owner_load: Vec<OwnerLoadOut>,
+}
+
+/// Map a stored probability onto the 1..5 scale; free text is unscored, never an error.
+fn probability_rank(raw: Option<&str>) -> Option<i32> {
+    let value = raw?.trim().to_ascii_lowercase();
+    if value.is_empty() {
+        return None;
+    }
+    if let Ok(rank) = value.parse::<i32>() {
+        return (1..=5).contains(&rank).then_some(rank);
+    }
+    let normalised = value.replace(['_', '-'], " ");
+    let word = normalised.split_whitespace().collect::<Vec<_>>().join(" ");
+    match word.as_str() {
+        "rare" | "improbable" | "remote" | "very low" => Some(1),
+        "unlikely" | "low" => Some(2),
+        "possible" | "medium" | "moderate" | "occasional" => Some(3),
+        "likely" | "high" | "probable" => Some(4),
+        "almost certain" | "very high" | "frequent" => Some(5),
+        _ => None,
+    }
+}
+
+/// The impact rank when the stored impact is on the 1..5 scale.
+fn impact_rank(raw: Option<i32>) -> Option<i32> {
+    raw.filter(|impact| (1..=5).contains(impact))
+}
+
+/// Probability × impact; either side unscored makes the score null.
+fn risk_score(probability: Option<i32>, impact: Option<i32>) -> Option<i32> {
+    Some(probability? * impact?)
+}
+
+/// `critical` ≥ 20, `high` 12..19, `medium` 6..11, `low` ≤ 5, else `unscored`.
+fn risk_band(score: Option<i32>) -> &'static str {
+    match score {
+        None => "unscored",
+        Some(score) if score >= 20 => "critical",
+        Some(score) if score >= 12 => "high",
+        Some(score) if score >= 6 => "medium",
+        Some(_) => "low",
+    }
+}
+
+/// The 25-cell 5×5 heatmap over the scored `(probability, impact)` pairs.
+fn risk_heatmap(pairs: &[(Option<i32>, Option<i32>)]) -> Vec<RiskHeatmapCellOut> {
+    let mut counts = [[0i64; 5]; 5];
+    for &(probability, impact) in pairs {
+        if let (Some(probability), Some(impact)) = (probability, impact)
+            && (1..=5).contains(&probability)
+            && (1..=5).contains(&impact)
+        {
+            counts[(probability - 1) as usize][(impact - 1) as usize] += 1;
+        }
+    }
+    let mut cells = Vec::with_capacity(25);
+    for probability in 1..=5 {
+        for impact in 1..=5 {
+            cells.push(RiskHeatmapCellOut {
+                probability,
+                impact,
+                count: counts[(probability - 1) as usize][(impact - 1) as usize],
+            });
+        }
+    }
+    cells
+}
+
+/// The card ids a risk links in `links.cards`, each a string or an object with an `id`.
+fn linked_card_ids(links: &Value) -> Vec<Uuid> {
+    let Some(cards) = links.get("cards").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    let mut ids = Vec::new();
+    for entry in cards {
+        let raw = entry
+            .as_str()
+            .or_else(|| entry.get("id").and_then(Value::as_str));
+        let Some(raw) = raw else {
+            continue;
+        };
+        if let Ok(id) = Uuid::parse_str(raw.trim())
+            && !ids.contains(&id)
+        {
+            ids.push(id);
+        }
+    }
+    ids
+}
+
+/// Map a WBS work-package status onto the dashboard's `done | active | open` classes.
+fn work_package_status_class(status: &str) -> &'static str {
+    match status.trim().to_ascii_lowercase().as_str() {
+        "done" | "complete" | "completed" | "accepted" | "closed" => "done",
+        "in_progress" | "active" | "started" | "in-progress" => "active",
+        _ => "open",
+    }
+}
+
+/// Whether a risk status is live (a closed or archived row is history, never overdue).
+fn risk_status_is_live(status: &str) -> bool {
+    matches!(
+        status.trim().to_ascii_lowercase().as_str(),
+        "open" | "assessed" | "mitigating" | "accepted"
+    )
+}
+
+/// Review dates ascending with absent dates last.
+fn review_order(left: Option<NaiveDate>, right: Option<NaiveDate>) -> std::cmp::Ordering {
+    match (left, right) {
+        (Some(left), Some(right)) => left.cmp(&right),
+        (Some(_), None) => std::cmp::Ordering::Less,
+        (None, Some(_)) => std::cmp::Ordering::Greater,
+        (None, None) => std::cmp::Ordering::Equal,
+    }
+}
+
+/// The risk dashboard over a project or a programme (#2965).
+#[crate::action(
+    name = "risks.dashboard",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn risks_dashboard(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: RiskDashboardIn,
+) -> Result<RiskDashboardOut, ActionError> {
+    let (scope_kind, scope_id, project_scope, programme_scope) =
+        match (input.project_id, input.programme_id) {
+            (Some(_), Some(_)) => {
+                return Err(invalid(
+                    "programme_id",
+                    "register_scope_invalid",
+                    "read a project's risk dashboard or a programme's, not both",
+                ));
+            }
+            (None, None) => {
+                return Err(invalid(
+                    "project_id",
+                    "register_scope_required",
+                    "name a project_id or a programme_id",
+                ));
+            }
+            (Some(project_id), None) => ("project", project_id.to_string(), Some(project_id), None),
+            (None, Some(programme_id)) => (
+                "programme",
+                programme_id.to_string(),
+                None,
+                Some(programme_id),
+            ),
+        };
+    let records = store::spine::list_risk_dashboard_risks_tx(
+        &mut *tx,
+        ctx.tenant,
+        project_scope,
+        programme_scope,
+    )
+    .await
+    .map_err(|error| spine_error(error, ctx.action))?;
+
+    let mut risk_cards: Vec<Vec<Uuid>> = Vec::with_capacity(records.len());
+    let mut all_cards: Vec<Uuid> = Vec::new();
+    for record in &records {
+        let ids = if record.project_id.is_some() {
+            linked_card_ids(&record.links)
+        } else {
+            Vec::new()
+        };
+        for id in &ids {
+            if !all_cards.contains(id) {
+                all_cards.push(*id);
+            }
+        }
+        risk_cards.push(ids);
+    }
+    let work_packages =
+        store::spine::list_work_packages_by_cards_tx(&mut *tx, ctx.tenant, &all_cards)
+            .await
+            .map_err(|error| spine_error(error, ctx.action))?;
+
+    let today = Utc::now().date_naive();
+    let mut rows = Vec::with_capacity(records.len());
+    let mut inherent_pairs = Vec::with_capacity(records.len());
+    let mut residual_pairs = Vec::with_capacity(records.len());
+    let mut by_band = [0i64; 5]; // low, medium, high, critical, unscored
+    let mut owner_load: BTreeMap<String, (i64, i64)> = BTreeMap::new();
+    let mut overdue_reviews = 0i64;
+
+    for (index, record) in records.iter().enumerate() {
+        let probability = probability_rank(record.probability.as_deref());
+        let impact = impact_rank(record.impact);
+        let score = risk_score(probability, impact);
+        let band = risk_band(score);
+        let residual_probability_rank = probability_rank(record.probability_after.as_deref());
+        let residual_impact_rank = impact_rank(record.impact_after);
+        let residual_score = risk_score(residual_probability_rank, residual_impact_rank);
+        let residual_band = risk_band(residual_score);
+        inherent_pairs.push((probability, impact));
+        residual_pairs.push((residual_probability_rank, residual_impact_rank));
+
+        match band {
+            "low" => by_band[0] += 1,
+            "medium" => by_band[1] += 1,
+            "high" => by_band[2] += 1,
+            "critical" => by_band[3] += 1,
+            _ => by_band[4] += 1,
+        }
+        let live = risk_status_is_live(&record.status);
+        let overdue = live && record.review_at.is_some_and(|review_at| review_at < today);
+        if overdue {
+            overdue_reviews += 1;
+        }
+        let owner = record.owner_job_id.map(|id| id.to_string()).or_else(|| {
+            record
+                .meta
+                .get("owner")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|owner| !owner.is_empty())
+                .map(str::to_owned)
+        });
+        if let Some(owner) = owner.as_deref() {
+            let entry = owner_load.entry(owner.to_owned()).or_insert((0, 0));
+            entry.0 += 1;
+            if matches!(band, "high" | "critical") {
+                entry.1 += 1;
+            }
+        }
+
+        let mut mitigation_work_packages = MitigationWorkPackagesOut::default();
+        if let Some(project_id) = record.project_id {
+            let card_ids = &risk_cards[index];
+            let mut card_strings: Vec<String> = Vec::new();
+            for node in work_packages.iter().filter(|node| {
+                node.project_id == project_id
+                    && node
+                        .card_id
+                        .is_some_and(|card_id| card_ids.contains(&card_id))
+            }) {
+                mitigation_work_packages.total += 1;
+                match work_package_status_class(&node.status) {
+                    "done" => mitigation_work_packages.done += 1,
+                    "active" => mitigation_work_packages.active += 1,
+                    _ => {}
+                }
+                if let Some(card_id) = node.card_id {
+                    let card = card_id.to_string();
+                    if !card_strings.contains(&card) {
+                        card_strings.push(card);
+                    }
+                }
+            }
+            card_strings.sort();
+            mitigation_work_packages.card_ids = card_strings;
+        }
+
+        rows.push(RiskDashboardRiskOut {
+            id: record.id.to_string(),
+            code: record.code.clone(),
+            title: record.title.clone(),
+            status: record.status.clone(),
+            probability,
+            impact,
+            score,
+            band: band.to_owned(),
+            residual_probability: residual_probability_rank,
+            residual_impact: residual_impact_rank,
+            residual_score,
+            residual_band: residual_band.to_owned(),
+            owner_job_id: record.owner_job_id.map(|id| id.to_string()),
+            owner,
+            review_at: record.review_at,
+            overdue,
+            response: record.response.clone(),
+            response_category: record.response_category.clone(),
+            action_owner_job_id: record.action_owner_job_id.map(|id| id.to_string()),
+            residual_note: record.residual_note.clone(),
+            links: record.links.clone(),
+            mitigation_work_packages,
+            version: record.version,
+        });
+    }
+
+    rows.sort_by(|left, right| {
+        right
+            .score
+            .cmp(&left.score)
+            .then_with(|| review_order(left.review_at, right.review_at))
+            .then_with(|| left.id.cmp(&right.id))
+    });
+    let top_risks = rows.iter().take(10).cloned().collect();
+    let total = records.len() as i64;
+    let open = records
+        .iter()
+        .filter(|record| record.status.trim().eq_ignore_ascii_case("open"))
+        .count() as i64;
+    let accepted = records
+        .iter()
+        .filter(|record| record.status.trim().eq_ignore_ascii_case("accepted"))
+        .count() as i64;
+    let mitigated = records
+        .iter()
+        .filter(|record| record.status.trim().eq_ignore_ascii_case("mitigated"))
+        .count() as i64;
+    let mut owner_load = owner_load
+        .into_iter()
+        .map(|(owner, (count, high_critical))| OwnerLoadOut {
+            owner,
+            count,
+            high_critical,
+        })
+        .collect::<Vec<_>>();
+    owner_load.sort_by(|left, right| {
+        right
+            .count
+            .cmp(&left.count)
+            .then_with(|| left.owner.cmp(&right.owner))
+    });
+
+    Ok(RiskDashboardOut {
+        scope_kind: scope_kind.to_owned(),
+        scope_id,
+        generated_on: today,
+        totals: RiskTotalsOut {
+            total,
+            open,
+            overdue_reviews,
+            accepted,
+            mitigated,
+        },
+        by_band: RiskBandCountsOut {
+            low: by_band[0],
+            medium: by_band[1],
+            high: by_band[2],
+            critical: by_band[3],
+            unscored: by_band[4],
+        },
+        inherent_heatmap: risk_heatmap(&inherent_pairs),
+        residual_heatmap: risk_heatmap(&residual_pairs),
+        top_risks,
+        risks: rows,
+        owner_load,
     })
 }
 

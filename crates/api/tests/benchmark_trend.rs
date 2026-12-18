@@ -93,7 +93,7 @@ async fn subject(tx: &mut PgConnection, tenant: TenantId) -> Uuid {
     sqlx::query_scalar(
         "INSERT INTO capability_agent
              (tenant_id, capability_id, key, role, status, model_ref, max_iterations, timeout_secs)
-         VALUES ($1, $2, 'trend-agent', 'tool_agent', 'active', 'claude-sonnet-5-5', 8, 300)
+         VALUES ($1, $2, 'trend-agent', 'tool_agent', 'active', 'local-llm', 8, 300)
          RETURNING id",
     )
     .bind(tenant.as_uuid())

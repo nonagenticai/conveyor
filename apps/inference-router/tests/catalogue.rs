@@ -4,6 +4,8 @@
 //! sees only `customer_eligible` providers; a proven platform tenant sees the whole catalogue.
 //! An asserted `X-Tenant-Id` is never proof.
 
+mod common;
+
 use std::time::Duration;
 
 use axum::Router;
@@ -13,7 +15,7 @@ use axum::routing::post;
 use conveyor_inference_router::catalog::{Catalog, CatalogError};
 use conveyor_inference_router::config::Config;
 use conveyor_inference_router::routing::RouterService;
-use conveyor_inference_router::state::AppState;
+use conveyor_inference_router::state::{AppDeps, AppState};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -238,4 +240,43 @@ async fn the_v1_models_alias_answers_the_same_catalogue() {
         model_ids(&models),
         ["default", "local-model", "local-alias"]
     );
+}
+
+/// @verify=CATBYO.1
+#[tokio::test]
+async fn a_database_registered_byo_provider_stays_out_of_the_public_catalogue() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrate");
+    sqlx::query(
+        "INSERT INTO tenant_provider
+            (id, tenant_id, service_kind, name, provider, protocol, base_url, default_model, models)
+         VALUES ($1, $2, 'llm', 'mine', 'openai', 'openai',
+                 'https://api.example.com/v1', 'gpt-4.1', '[\"gpt-4.1\"]'::jsonb)",
+    )
+    .bind(uuid::Uuid::now_v7())
+    .bind(uuid::Uuid::parse_str(TENANT).expect("tenant"))
+    .execute(&db.pool)
+    .await
+    .expect("seed tenant provider");
+    let router = RouterService::new(catalog(), Duration::from_secs(1)).expect("router");
+    let state = AppState::with_deps(
+        customer_config(),
+        router,
+        AppDeps {
+            ledger: Some(db.pool),
+            ..AppDeps::default()
+        },
+    );
+    let (status, body) = get_json(state, "/api/providers", &[]).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let names: Vec<&str> = body["data"]
+        .as_array()
+        .expect("data")
+        .iter()
+        .filter_map(|item| item["name"].as_str())
+        .collect();
+    assert_eq!(names, vec!["local"]);
+    assert!(!body.to_string().contains("mine"));
 }

@@ -101,26 +101,17 @@ impl Drop for ImageHost {
     }
 }
 
-/// The tenant's registered destination is the only host the transport dials.
-async fn register_image_destination(pg: &support::Pg, tenant: Uuid, base: &str) {
-    sqlx::query(
-        "ALTER TABLE tenant_service_endpoint
-         DROP CONSTRAINT IF EXISTS tenant_service_endpoint_url_shape",
+/// The tenant's registered destination is the only host the transport dials, and its sealed
+/// `image_gen.token` is the required bearer (#2972).
+async fn register_image_destination(pg: &support::Pg, seeded: &support::Seeded, base: &str) {
+    support::register_service_endpoint(pg, seeded.tenant, "image_gen", base, None).await;
+    support::seal_tenant_secret(
+        pg,
+        seeded.tenant,
+        "image_gen.token",
+        "image-token-storyboard-panel",
     )
-    .execute(&pg.super_pool)
-    .await
-    .expect("drop the https-only shape for the loopback stub");
-    sqlx::query(
-        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
-         VALUES ($1, 'image_gen', $2)
-         ON CONFLICT (tenant_id, service) DO UPDATE
-            SET destination_url = excluded.destination_url",
-    )
-    .bind(tenant)
-    .bind(base)
-    .execute(&pg.super_pool)
-    .await
-    .expect("register the tenant image destination");
+    .await;
 }
 
 async fn create_board(running: &support::Running, board_key: &str) -> Value {
@@ -261,7 +252,7 @@ async fn panel_image_is_generated_and_attached() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let host = ImageHost::start().await;
-    register_image_destination(&pg, seeded.tenant_id, &host.base).await;
+    register_image_destination(&pg, &seeded, &host.base).await;
     let running = support::Running::start(&pg).await;
 
     let board = create_board(&running, &key("image")).await;

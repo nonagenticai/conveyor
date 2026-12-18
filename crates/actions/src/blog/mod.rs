@@ -79,6 +79,9 @@ pub(crate) fn github_failure(
             "github_not_found",
             format!("{action}: GitHub has no such {what}"),
         ),
+        GitHubError::Credential(detail) => {
+            ActionError::new(422, "publish_not_configured", format!("{action}: {detail}"))
+        }
         error @ GitHubError::Forbidden { .. }
         | error @ GitHubError::Validation { .. }
         | error @ GitHubError::Transport(_)
@@ -91,6 +94,59 @@ pub(crate) fn github_failure(
             )
         }
     }
+}
+
+/// Build the GitHub client for a repository read.
+///
+/// A repository with a sealed credential uses it (a raw PAT or the JSON App credential) and
+/// validates `repository.installation_ref` against it. A repository without one keeps the
+/// deployment's `GITHUB_READ_TOKEN`. The token never appears in the error detail.
+pub(crate) async fn repository_read_client(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    repository: &conveyor_store::repository::RepositoryRecord,
+    action: &'static str,
+) -> Result<crate::integrations::github::GitHub, ActionError> {
+    use crate::integrations::github::GitHub;
+    if let Some(secret_id) = repository.credential_secret_id {
+        let bytes = conveyor_store::secret::open_tx(&mut *tx, ctx.tenant, secret_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "open the repository credential");
+                ActionError::new(
+                    503,
+                    "publish_credential_unavailable",
+                    "the repository credential cannot be opened",
+                )
+            })?;
+        let credential = String::from_utf8(bytes).map_err(|_| {
+            ActionError::new(
+                422,
+                "publish_not_configured",
+                "the repository credential is not UTF-8",
+            )
+        })?;
+        return GitHub::with_credential(
+            credential.trim(),
+            &ctx.sources.github_api_base,
+            repository.installation_ref.as_deref(),
+        )
+        .map_err(|error| github_failure(action, error));
+    }
+    let token = ctx
+        .sources
+        .github_read_token
+        .as_deref()
+        .filter(|token| !token.trim().is_empty())
+        .ok_or_else(|| {
+            ActionError::new(
+                503,
+                "github_unconfigured",
+                "GITHUB_READ_TOKEN is not configured for this deployment",
+            )
+        })?;
+    GitHub::with_api(token, &ctx.sources.github_api_base)
+        .map_err(|error| github_failure(action, error))
 }
 
 /// `blog.manifest_parse`: one article's `<!--build … -->` manifest.
@@ -911,11 +967,24 @@ async fn blog_dossier_merge(
                             ),
                         ));
                     };
+                    let document_url = capture_document_url(&captured);
+                    if let (Some(supplied), Some(stored)) =
+                        (url.as_deref(), document_url.as_deref())
+                        && supplied != stored
+                    {
+                        return Err(bad(
+                            "capture_url_mismatch",
+                            format!(
+                                "research source '{}' names url {supplied:?}, but capture document {document_id} records {stored:?}",
+                                reference.source_id
+                            ),
+                        ));
+                    }
                     // A document-only capture stores its URL on the fetched document
                     // (`external_ref` / `meta.url`); derive it so the merged secondary claim
                     // carries the captured url the ledger requires.
                     if url.is_none() {
-                        url = capture_document_url(&captured);
+                        url = document_url;
                     }
                     Some(document_id.to_string())
                 } else {
@@ -1421,8 +1490,24 @@ struct OutlineResult {
     manifest: Option<ManifestSeed>,
 }
 
+/// One captured evidence document the merged dossier rests on, exposed in the research child's
+/// hand-off so `blog.publish` can carry its Markdown, sidecar and index row in the publish PR.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct CaptureOut {
+    /// The stored capture document id.
+    pub document_id: String,
+    /// The captured page URL.
+    pub url: String,
+    /// When the page was fetched (RFC 3339 UTC).
+    pub fetched_at: String,
+    /// The capture document title.
+    pub title: String,
+    /// The sha256 of the captured Markdown bytes, lowercase hex.
+    pub text_sha256: String,
+}
+
 /// `blog.beat_slices` output: one stored slice per beat, the map `blog.framings_plan` takes, the
-/// merged dossier and the outline as the research child's final hand-off.
+/// merged dossier, its captures and the outline as the research child's final hand-off.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct BeatSlicesOut {
     /// One stored slice document id per beat, in deterministic (BTree) order.
@@ -1431,6 +1516,9 @@ pub struct BeatSlicesOut {
     pub claim_ids: BTreeMap<String, Vec<String>>,
     /// The merged dossier the slices were drawn from.
     pub dossier: DossierOut,
+    /// The captured evidence documents the dossier names, in source order.
+    #[serde(default)]
+    pub captures: Vec<CaptureOut>,
     /// The approved outline, passed through untouched.
     pub outline: String,
     /// The manifest keys the outline planner proposed, when it returned them.
@@ -1496,6 +1584,7 @@ async fn blog_beat_slices(
     let merged_toml = read_dossier_text(&mut *tx, &ctx, &input.dossier).await?;
     let (dossier_id, dossier_sha256) = dossier_identity(ctx.tenant, &merged_toml);
     let dossier = read_merged_dossier(&mut *tx, &ctx, &input.dossier).await?;
+    let captures = capture_summaries(&mut *tx, &ctx, &dossier).await?;
 
     let mut beat_slices = BTreeMap::new();
     let mut claim_ids = BTreeMap::new();
@@ -1524,9 +1613,111 @@ async fn blog_beat_slices(
             sha256: dossier_sha256,
             toml: merged_toml,
         },
+        captures,
         outline: outline.outline,
         manifest: outline.manifest,
     }))
+}
+
+/// The capture metadata for every source in `dossier` that names a stored capture document.
+async fn capture_summaries(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    dossier: &Dossier,
+) -> Result<Vec<CaptureOut>, ActionError> {
+    let mut captures: Vec<CaptureOut> = Vec::new();
+    for source in &dossier.source {
+        let Some(document_id) = source.document_id.as_deref() else {
+            continue;
+        };
+        if captures.iter().any(|item| item.document_id == document_id) {
+            continue;
+        }
+        let id = Uuid::parse_str(document_id).map_err(|error| {
+            bad(
+                "capture_document_invalid",
+                format!(
+                    "source '{}' names capture document {document_id:?}, which is not a UUID: {error}",
+                    source.id
+                ),
+            )
+        })?;
+        let document = get_document_tx(&mut *tx, ctx.tenant, id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "read the capture document");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| {
+                bad(
+                    "source_uncaptured",
+                    format!(
+                        "source '{}' names capture document {document_id}, which does not exist in the tenant",
+                        source.id
+                    ),
+                )
+            })?;
+        let Some(url) = source
+            .url
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+            .or_else(|| {
+                document
+                    .external_ref
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty())
+                    .map(str::to_owned)
+            })
+            .or_else(|| {
+                document
+                    .meta
+                    .get("url")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty())
+                    .map(str::to_owned)
+            })
+        else {
+            // A capture document stored with no URL (e.g. a plain `documents.create` fixture)
+            // cannot become an index row; it stays out of the publish capture list rather than
+            // refusing the research hand-off.
+            continue;
+        };
+        let body = document.body.clone().unwrap_or_default();
+        let text_sha256 = document
+            .meta
+            .get("text_sha256")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+            .or_else(|| document.content_hash.clone())
+            .unwrap_or_else(|| conveyor_blog::sha256_hex(body.as_bytes()));
+        let fetched_at = document
+            .meta
+            .get("fetched_at")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+            .unwrap_or_else(|| document.created_at.format("%Y-%m-%dT%H:%M:%SZ").to_string());
+        let title = if document.title.trim().is_empty() {
+            url.clone()
+        } else {
+            document.title.clone()
+        };
+        captures.push(CaptureOut {
+            document_id: document_id.to_owned(),
+            url,
+            fetched_at,
+            title,
+            text_sha256,
+        });
+    }
+    Ok(captures)
 }
 
 /// `blog.claims_query` input. Every filter is optional and they compose.

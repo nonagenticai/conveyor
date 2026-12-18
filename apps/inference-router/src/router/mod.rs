@@ -56,6 +56,14 @@ pub const ROUTES: &[(&str, &str)] = &[
         "POST",
         "/api/admin/tenants/{tenant_id}/inference-policy/activate",
     ),
+    ("GET", "/api/admin/tenants/{tenant_id}/providers"),
+    ("GET", "/api/admin/tenants/{tenant_id}/providers/{name}"),
+    ("PUT", "/api/admin/tenants/{tenant_id}/providers/{name}"),
+    ("DELETE", "/api/admin/tenants/{tenant_id}/providers/{name}"),
+    (
+        "POST",
+        "/api/admin/tenants/{tenant_id}/providers/{name}/test",
+    ),
 ];
 
 #[derive(utoipa::OpenApi)]
@@ -93,7 +101,12 @@ pub const ROUTES: &[(&str, &str)] = &[
         admin::list_tenant_calls,
         admin::get_inference_policy,
         admin::put_inference_policy,
-        admin::activate_inference_policy
+        admin::activate_inference_policy,
+        admin::list_tenant_providers,
+        admin::get_tenant_provider,
+        admin::put_tenant_provider,
+        admin::delete_tenant_provider,
+        admin::test_tenant_provider
     ),
     components(schemas(
         crate::contract::schemas::Body_activate_inference_policy_api_admin_tenants__tenant_id__inference_policy_activate_post,
@@ -244,6 +257,20 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/api/admin/tenants/{tenant_id}/inference-policy/activate",
             post(admin::activate_inference_policy),
+        )
+        .route(
+            "/api/admin/tenants/{tenant_id}/providers",
+            get(admin::list_tenant_providers),
+        )
+        .route(
+            "/api/admin/tenants/{tenant_id}/providers/{name}",
+            get(admin::get_tenant_provider)
+                .put(admin::put_tenant_provider)
+                .delete(admin::delete_tenant_provider),
+        )
+        .route(
+            "/api/admin/tenants/{tenant_id}/providers/{name}/test",
+            post(admin::test_tenant_provider),
         )
         .with_state(state)
 }

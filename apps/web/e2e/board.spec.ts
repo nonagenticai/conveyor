@@ -1,14 +1,14 @@
 import { expect, test } from "./fixture";
 
 import {
-  answerWaiverPrompt,
   archiveTarget,
+  confirmWithWaiver,
   createBoardCard,
   decideAsReviewer,
-  FIXTURE_EVIDENCE_WAIVER,
   invoke,
   isDevAuth,
   pendingGateFor,
+  recordGateRequests,
   setApprovalPolicy,
   submitUntil,
 } from "./helpers";
@@ -173,10 +173,9 @@ test("a project, its card, an edit and an archive round-trip through the UI", as
   const cardName = `Playwright card ${stamp}`;
 
   // #285: archiving is destructive and runs only behind a gate. §5.4 makes the requester's
-  // exclusion an invariant, so the gate is decided by the seed's second principal, and the
-  // console's §5.4 bridge records the fixture waiver reason for the evidence-less gate.
+  // exclusion an invariant, so the gate is decided by the seed's second principal, and each
+  // archive confirms the explicit audited waiver in the evidence dialog.
   await setApprovalPolicy(request, "cards.archive", "required");
-  answerWaiverPrompt(page, [FIXTURE_EVIDENCE_WAIVER]);
 
   await page.goto("/boards");
   await expect(page.getByRole("heading", { name: "Board", exact: true })).toBeVisible();
@@ -268,11 +267,13 @@ test("a project, its card, an edit and an archive round-trip through the UI", as
   // The first click asks for the gate; the requester cannot decide it, so a distinct approver
   // does, and the requester's retry spends that approval.
   await edited.getByRole("button", { name: "Archive" }).click();
+  await confirmWithWaiver(page);
   await expect(page.locator(".toast")).toContainText("Waiting for approval");
   test.skip(!isDevAuth(), "the deployed suite has one principal, so nobody else can decide");
   const gate = await pendingGateFor(request, archiveTarget(editedRow!.id));
   await decideAsReviewer(request, "approvals.decide", gate.id);
   await edited.getByRole("button", { name: "Archive" }).click();
+  await confirmWithWaiver(page);
   // Prove the archive on the board's own read before the screen: the destructive path's
   // refetch can be delayed past the default auto-wait under the full suite.
   await expect
@@ -394,10 +395,9 @@ test("a label, a lane and an unarchive round-trip through the UI", async ({ page
   const stamp = Date.now();
   const title = `e2e authoring ${stamp}`;
   const fixture = await createBoardCard(request, title);
-  // The archive below is a real gate: the requester cannot decide it, and the fixture gate
-  // records the §5.4 waiver reason because the row, not a document, is its subject.
+  // The archive below is a real gate: the requester cannot decide it, and the evidence dialog
+  // records the explicit audited waiver reason because the row, not a document, is its subject.
   await setApprovalPolicy(request, "cards.archive", "required");
-  answerWaiverPrompt(page, [FIXTURE_EVIDENCE_WAIVER]);
 
   await page.goto(`/board/${fixture.boardId}`);
   // The screen's heading is the board's name, not the project's; the fixture's card is the mark.
@@ -473,11 +473,13 @@ test("a label, a lane and an unarchive round-trip through the UI", async ({ page
   const card = page.locator(".card", { hasText: featureName });
   // The first click asks for the gate; a distinct approver decides it, then the retry archives.
   await card.getByRole("button", { name: "Archive" }).click();
+  await confirmWithWaiver(page);
   await expect(page.locator(".toast")).toContainText("Waiting for approval");
   test.skip(!isDevAuth(), "the deployed suite has one principal, so nobody else can decide");
   const gate = await pendingGateFor(request, archiveTarget(feature.id));
   await decideAsReviewer(request, "approvals.decide", gate.id);
   await card.getByRole("button", { name: "Archive" }).click();
+  await confirmWithWaiver(page);
   // Prove the write on the card's own row before reading the screen (#733, the #512 family):
   // under the full suite the panel's refetch can outlast a DOM wait.
   await expect
@@ -586,4 +588,47 @@ test("a cancelled drag posts nothing and clears the signal", async ({ page, requ
     (entry: { id: string }) => entry.id === fixture.card.id,
   ) as { list_id?: string } | undefined;
   expect(row?.list_id).toBe(fixture.intake.id);
+});
+
+test("clearing a custom field opens the typed-evidence dialog and carries the waiver", async ({
+  page,
+  request,
+}) => {
+  const stamp = Date.now();
+  const title = `e2e custom field ${stamp}`;
+  const fixture = await createBoardCard(request, title);
+  const fieldName = `field_${stamp}`;
+  const field = await invoke<{ id: string }>(request, "custom_fields.create", {
+    board_id: fixture.boardId,
+    name: fieldName,
+    kind: "text",
+  });
+  await invoke(request, "custom_fields.set_value", {
+    card_id: fixture.card.id,
+    custom_field_id: field.id,
+    content: "old value",
+  });
+  const reason = "e2e: clearing the field value is the gate subject";
+  const gates = recordGateRequests(page);
+
+  await page.goto(`/board/${fixture.boardId}`);
+  const row = page
+    .locator("div.formrow", { hasText: title })
+    .filter({ has: page.getByRole("button", { name: "Clear" }) });
+  await expect(row).toBeVisible();
+  await row.locator("select").selectOption(field.id);
+  await row.getByRole("button", { name: "Clear" }).click();
+  const dialog = page.getByTestId("evidence-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId("evidence-picker")).toBeVisible();
+  await confirmWithWaiver(page, reason);
+
+  await expect.poll(() => gates.length).toBeGreaterThan(0);
+  const gateInput = gates[gates.length - 1].input;
+  expect(gateInput.gate).toBe("custom_fields.clear_value");
+  expect(gateInput.input).toMatchObject({
+    card_id: fixture.card.id,
+    custom_field_id: field.id,
+  });
+  expect(gateInput.evidence_waiver_reason).toBe(reason);
 });

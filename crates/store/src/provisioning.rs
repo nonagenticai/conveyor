@@ -325,7 +325,7 @@ pub async fn provision(
                 name,
                 email: admin_email,
                 display_name: admin_name,
-                actor: admin_user_id,
+                actor: Some(admin_user_id),
                 request_id: spec.request_id.or(Some("tenant.provision")),
             },
         )

@@ -16,6 +16,15 @@ const PNG_1X1: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
 const SLUG: &str = "lineage-article";
 
 async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
+    repository_with_credential(pg, seeded, b"test-github-write-token", None).await
+}
+
+async fn repository_with_credential(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    credential: &[u8],
+    installation_ref: Option<&str>,
+) -> Uuid {
     let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scoped tx");
@@ -23,7 +32,7 @@ async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
         &mut tx,
         seeded.tenant,
         "github.write",
-        b"test-github-write-token",
+        credential,
         "tenant",
     )
     .await
@@ -35,7 +44,7 @@ async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
             provider: "github".to_owned(),
             url: "https://github.com/o/r".to_owned(),
             default_branch: "main".to_owned(),
-            installation_ref: None,
+            installation_ref: installation_ref.map(str::to_owned),
             credential_secret_id: Some(secret.id),
         },
     )
@@ -109,9 +118,13 @@ date = "2026-12-01"
 const ARTICLE_HTML: &str = "<!doctype html><main><section class=\"block\" id=\"evidence\"><p>A \
      bounded queue sets the pace of the line.</p></section></main>";
 
-/// Merge the plan's dossier and certify a pass over its exact bytes, so `blog.publish` has the
+/// Merge the given dossier TOML and certify a pass over its exact bytes, so `blog.publish` has the
 /// passing review R09.8 requires. Returns the canonical dossier TOML the plan must carry.
-async fn certified_dossier(pg: &support::Pg, seeded: &support::Seeded) -> String {
+async fn certified_dossier_toml(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    source_toml: &str,
+) -> String {
     let merged = invoke(
         &pg.runtime,
         registry(),
@@ -119,7 +132,7 @@ async fn certified_dossier(pg: &support::Pg, seeded: &support::Seeded) -> String
         blog_support::request(
             "blog.dossier_merge",
             seeded.user_id,
-            json!({"documents": [{"toml": DOSSIER_TOML}]}),
+            json!({"documents": [{"toml": source_toml}]}),
         ),
     )
     .await
@@ -167,6 +180,11 @@ async fn certified_dossier(pg: &support::Pg, seeded: &support::Seeded) -> String
     toml
 }
 
+/// Merge and certify the default dossier fixture.
+async fn certified_dossier(pg: &support::Pg, seeded: &support::Seeded) -> String {
+    certified_dossier_toml(pg, seeded, DOSSIER_TOML).await
+}
+
 /// The reviewed file plan: the four artefacts the plan always carries.
 async fn plan(pg: &support::Pg, seeded: &support::Seeded, repository_id: Uuid) -> Value {
     let html = document(
@@ -203,6 +221,7 @@ async fn plan(pg: &support::Pg, seeded: &support::Seeded, repository_id: Uuid) -
     })
 }
 
+/// @verify=GA.8 — a PAT credential keeps the existing `/user` DCO identity and one-PR path.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn one_pr_no_merge() {
     let pg = support::Pg::fresh().await;
@@ -254,6 +273,23 @@ async fn one_pr_no_merge() {
     assert_eq!(github.count("POST", "/git/commits"), 1, "one commit");
     assert_eq!(github.count("POST", "/pulls"), 1, "one pull request");
     assert!(github.merge_calls().is_empty(), "conveyor never merges");
+    assert_eq!(
+        github.count("POST", "/access_tokens"),
+        0,
+        "a PAT mints no token"
+    );
+    assert!(
+        !github
+            .calls()
+            .iter()
+            .any(|call| call.method == "GET" && call.path == "/app"),
+        "a PAT never calls GET /app"
+    );
+    assert_eq!(
+        github.count("GET", "/user"),
+        1,
+        "a PAT resolves identity via /user"
+    );
 
     // The commit is DCO-signed by the transport identity.
     let commit = github
@@ -292,6 +328,88 @@ async fn one_pr_no_merge() {
     assert_eq!(status.status, 200, "{}", status.body);
     assert_eq!(status.body["output"]["state"], json!("open"));
     assert_eq!(status.body["output"]["merged"], json!(false));
+}
+
+/// @verify=GA.7 — an App credential secret mints one installation token, signs the commit with
+/// the App bot identity and never calls `GET /user`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn app_credential_publish_uses_bot_identity() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let credential = blog_support::app_credential_json();
+    let repository_id =
+        repository_with_credential(&pg, &seeded, credential.as_bytes(), Some("131797507")).await;
+    let github = blog_support::GitHubStub::start().await;
+
+    let outcome = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.publish",
+            seeded.user_id,
+            plan(&pg, &seeded, repository_id).await,
+        ),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("blog.publish refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+
+    let calls = github.calls();
+    assert!(
+        !calls
+            .iter()
+            .any(|call| call.method == "GET" && call.path == "/user"),
+        "an App credential must never call GET /user: {:?}",
+        calls.iter().map(|call| &call.path).collect::<Vec<_>>()
+    );
+
+    let mints: Vec<_> = calls
+        .iter()
+        .filter(|call| {
+            call.method == "POST" && call.path == "/app/installations/131797507/access_tokens"
+        })
+        .collect();
+    assert_eq!(mints.len(), 1, "the installation token is minted once");
+    let mint_auth = mints[0]
+        .header("authorization")
+        .expect("mint carries the App JWT");
+    let mint_jwt = mint_auth.trim_start_matches("Bearer ");
+    let payload = mint_jwt.split('.').nth(1).expect("JWT payload");
+    let claims: Value = serde_json::from_slice(
+        &base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .decode(payload)
+            .expect("payload base64"),
+    )
+    .expect("payload JSON");
+    assert_eq!(claims["iss"], json!("2333879"));
+
+    let commit = calls
+        .iter()
+        .find(|call| call.method == "POST" && call.path.ends_with("/git/commits"))
+        .expect("the commit call");
+    let message = commit.body["message"].as_str().expect("the commit message");
+    assert!(
+        message.contains(
+            "Signed-off-by: code-graph-helper-app[bot] <245520411+code-graph-helper-app[bot]@users.noreply.github.com>"
+        ),
+        "{message}"
+    );
+    assert_eq!(
+        commit.header("authorization"),
+        Some("Bearer ghs_installation_token"),
+        "Git Data calls use the minted installation token"
+    );
+    assert_eq!(
+        github.count("POST", "/git/refs"),
+        1,
+        "one branch, one commit, one PR"
+    );
+    assert_eq!(github.count("POST", "/git/commits"), 1);
+    assert_eq!(github.count("POST", "/pulls"), 1);
+    assert!(github.merge_calls().is_empty(), "conveyor never merges");
 }
 
 /// A four-artefact plan plus one path outside the allowed set (R10.2).
@@ -688,9 +806,10 @@ async fn second_publish_adopts_pr() {
     assert_eq!(github.count("POST", "/pulls"), 1, "no second PR");
 }
 
-/// @verify=P4.7 — the verify entry reads the publish PR: an open PR with unfinished checks is
-/// `pending` (never success) and starts no verify; a PR with no merged SHA is refused; once
-/// merged with finished checks it starts `blog.verify_retrieval` pinned to the merge SHA.
+/// @verify=P4.7 / @verify=VR.4 — the verify entry refuses a non-UUID source id before any remote
+/// call, reads the publish PR: an open PR with unfinished checks is `pending` (never success) and
+/// starts no verify; a PR with no merged SHA is refused; once merged with finished checks it
+/// starts `blog.verify_retrieval` pinned to the merge SHA.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn verify_requires_a_merge_sha() {
     let pg = support::Pg::fresh().await;
@@ -719,13 +838,12 @@ async fn verify_requires_a_merge_sha() {
             "pr_number": pr_number,
             "slug": SLUG,
             "page_url": page_url,
-            "knowledge_source_id": "site-blog",
+            "knowledge_source_id": "11111111-1111-4111-8111-111111111111",
             "site_base": site.base,
             "bearer_secret": "site.token",
         })
     };
-    let verify_start = |pr_number: u64| {
-        let input = input(pr_number);
+    let invoke_verify = |input: Value| {
         let runtime = pg.runtime.clone();
         let tenant = seeded.tenant;
         let user_id = seeded.user_id;
@@ -742,6 +860,29 @@ async fn verify_requires_a_merge_sha() {
             .await
         }
     };
+    let verify_start = |pr_number: u64| invoke_verify(input(pr_number));
+
+    // (a0) A slug-shaped knowledge source id is refused before any GitHub or site call.
+    let mut slug_source = input(7);
+    slug_source["knowledge_source_id"] = json!("site-blog");
+    let refused = invoke_verify(slug_source)
+        .await
+        .expect_err("a non-UUID source id is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "action-invalid-input", "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.field == "knowledge_source_id" && error.code == "invalid_source_id"),
+        "{:?}",
+        refused.errors
+    );
+    assert!(
+        github.calls().is_empty(),
+        "no GitHub call for a bad source id"
+    );
+    assert!(site.calls().is_empty(), "no site call for a bad source id");
 
     // (a) An open publish PR whose checks are unfinished: the verdict is pending, not success,
     // and no verify starts.
@@ -1232,4 +1373,250 @@ async fn contract_check_refuses_missing_or_conflicting_og_card_document() {
     .expect_err("two OG card sources are refused");
     assert_eq!(conflict.status, 422, "{conflict:?}");
     assert_eq!(conflict.code, "og_card_source_conflict", "{conflict:?}");
+}
+
+async fn publish_with(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    github: &blog_support::GitHubStub,
+    input: Value,
+) -> Result<conveyor_actions::InvokeOutcome, conveyor_actions::ActionError> {
+    conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, input),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+}
+
+/// The reviewed plan carrying a custom dossier TOML (certified over its exact bytes).
+async fn plan_with_dossier(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    repository_id: Uuid,
+    dossier_source: &str,
+) -> Value {
+    let html = document(
+        pg,
+        seeded,
+        "article",
+        "text/html",
+        &b64(ARTICLE_HTML.as_bytes()),
+    )
+    .await;
+    let dossier_toml = certified_dossier_toml(pg, seeded, dossier_source).await;
+    let toml = document(
+        pg,
+        seeded,
+        "research",
+        "text/plain",
+        &b64(dossier_toml.as_bytes()),
+    )
+    .await;
+    let png = document(pg, seeded, "og", "image/png", PNG_1X1).await;
+    json!({
+        "repository_id": repository_id,
+        "base": "main",
+        "slug": SLUG,
+        "files": [
+            {"repo_path": format!("blog/{SLUG}.html"), "document_id": html},
+            {"repo_path": format!("docs/blog/research/{SLUG}.toml"), "document_id": toml},
+            {"repo_path": format!("assets/og/blog-{SLUG}.png"), "document_id": png},
+            {"repo_path": "docs/blog/BACKLOG.md", "backlog_edit": {
+                "anchor": "## Published",
+                "row": format!("| {SLUG} |"),
+            }},
+        ],
+    })
+}
+
+/// @verify=VCP.9 — typed captures publish `<stem>.md` (document bytes), `<stem>.json` and
+/// `web/index.json` in the snapshot and tree; each index row's hash and text_path match.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn capture_files_published_with_matching_hashes() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    let url = "https://www.lean.org/lexicon-terms/visual-management/";
+    let markdown = "# Visual Management\n\nThe status is visible at a glance.\n";
+    let capture_doc = document(
+        &pg,
+        &seeded,
+        "Visual Management - Lean Enterprise Institute",
+        "text/markdown",
+        &b64(markdown.as_bytes()),
+    )
+    .await;
+    let mut input = plan(&pg, &seeded, repository_id).await;
+    input["captures"] = json!([{
+        "document_id": capture_doc,
+        "url": url,
+        "fetched_at": "2026-12-17T08:58:40Z",
+        "title": "Visual Management - Lean Enterprise Institute",
+    }]);
+
+    let outcome = publish_with(&pg, &seeded, &github, input)
+        .await
+        .unwrap_or_else(|error| panic!("blog.publish refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+
+    let stem = "tps-www-lean-org-lexicon-terms-visual-management-3f94779e";
+    let md_path = format!("docs/blog/research/{SLUG}/web/{stem}.md");
+    let json_path = format!("docs/blog/research/{SLUG}/web/{stem}.json");
+    let index_path = format!("docs/blog/research/{SLUG}/web/index.json");
+    let tree_paths = github.created_tree_paths();
+    for path in [&md_path, &json_path, &index_path] {
+        assert!(tree_paths.contains(path), "{path} in {tree_paths:?}");
+    }
+    let published_md = github
+        .created_file_bytes(&md_path)
+        .expect("the capture markdown reaches the tree");
+    assert_eq!(
+        published_md,
+        markdown.as_bytes(),
+        "the document bytes are the .md bytes"
+    );
+    let index_bytes = github
+        .created_file_bytes(&index_path)
+        .expect("web/index.json reaches the tree");
+    let index: Value = serde_json::from_slice(&index_bytes).expect("index.json parses");
+    let rows = index.as_array().expect("index is a JSON array");
+    assert_eq!(rows.len(), 1, "{index}");
+    let row = &rows[0];
+    assert_eq!(row["url"], json!(url));
+    assert_eq!(row["fetched_at"], json!("2026-12-17T08:58:40Z"));
+    assert_eq!(row["text_path"], json!(md_path));
+    assert_eq!(
+        row["title"],
+        json!("Visual Management - Lean Enterprise Institute")
+    );
+    let want_hash = conveyor_blog::sha256_hex(&published_md);
+    assert_eq!(row["text_sha256"], json!(want_hash));
+
+    let sidecar: Value = serde_json::from_slice(
+        &github
+            .created_file_bytes(&json_path)
+            .expect("the capture sidecar reaches the tree"),
+    )
+    .expect("sidecar parses");
+    assert_eq!(sidecar["url"], json!(url));
+    assert_eq!(sidecar["fetched_at"], json!("2026-12-17T08:58:40Z"));
+    assert_eq!(
+        sidecar["title"],
+        json!("Visual Management - Lean Enterprise Institute")
+    );
+    assert_eq!(sidecar["text_path"], json!(md_path));
+    assert_eq!(sidecar["text_sha256"], json!(want_hash));
+    assert_eq!(sidecar["links"], json!([]));
+    assert_eq!(
+        github.count("POST", "/pulls"),
+        1,
+        "one PR carries the captures"
+    );
+}
+
+/// @verify=VCP.10 — a direct capture path under another slug's web directory is refused
+/// `invalid_path` before any transport call.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn capture_path_wrong_slug_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    let capture = document(&pg, &seeded, "capture", "text/markdown", &b64(b"# page")).await;
+    let mut input = plan(&pg, &seeded, repository_id).await;
+    input["files"].as_array_mut().expect("files").push(json!({
+        "repo_path": "docs/blog/research/other-slug/web/page-12345678.md",
+        "document_id": capture,
+    }));
+
+    let refused = publish_with(&pg, &seeded, &github, input)
+        .await
+        .expect_err("a capture path for another slug is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "invalid_path", "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.detail.contains("other-slug")),
+        "{refused:?}"
+    );
+    assert!(github.calls().is_empty(), "{:?}", github.calls());
+}
+
+/// @verify=VCP.11 — a direct `web/index.json` row without `text_path` is refused
+/// `capture_index_invalid` before any transport call.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn capture_index_missing_text_path_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    let index = json!([{
+        "url": "https://example.test/page",
+        "fetched_at": "2026-12-17T08:58:40Z",
+        "title": "Page",
+        "text_sha256": "a".repeat(64),
+    }]);
+    let index_doc = document(
+        &pg,
+        &seeded,
+        "index",
+        "application/json",
+        &b64(index.to_string().as_bytes()),
+    )
+    .await;
+    let mut input = plan(&pg, &seeded, repository_id).await;
+    input["files"].as_array_mut().expect("files").push(json!({
+        "repo_path": format!("docs/blog/research/{SLUG}/web/index.json"),
+        "document_id": index_doc,
+    }));
+
+    let refused = publish_with(&pg, &seeded, &github, input)
+        .await
+        .expect_err("an index row without text_path is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "capture_index_invalid", "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.detail.contains("text_path")),
+        "{refused:?}"
+    );
+    assert!(github.calls().is_empty(), "{:?}", github.calls());
+}
+
+/// @verify=VCP.12 — a dossier citing a source URL with no capture index row is refused
+/// `capture_missing` before any transport call.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dossier_cited_url_missing_capture_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    let dossier = DOSSIER_TOML.replace(
+        "kind = \"primary\"",
+        "kind = \"primary\"\nurl = \"https://missing.example/page\"",
+    );
+    let input = plan_with_dossier(&pg, &seeded, repository_id, &dossier).await;
+
+    let refused = publish_with(&pg, &seeded, &github, input)
+        .await
+        .expect_err("a cited url without a capture index row is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "capture_missing", "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.detail.contains("https://missing.example/page")),
+        "{refused:?}"
+    );
+    assert!(github.calls().is_empty(), "{:?}", github.calls());
 }

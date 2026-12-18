@@ -163,27 +163,117 @@ pub async fn run(
                 .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
             Ok(())
         }
-        Err(failure) => {
-            let mut tx = store::begin_scoped(pool, tenant)
-                .await
-                .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
-            let _ = store::eval::transition_audit_tx(
-                &mut tx,
-                tenant,
-                audit.id,
-                "failed",
-                None,
-                None,
-                None,
-                None,
-                None,
-                Some(failure.message.as_str()),
-            )
-            .await;
-            let _ = tx.commit().await;
-            Err(failure)
+        Err(failure) => match record_failed(pool, tenant, &audit, &failure.message).await {
+            Ok(()) => Err(failure),
+            Err(recording) => {
+                let original = failure.message.clone();
+                tracing::error!(
+                    audit = %audit.id,
+                    %recording,
+                    original = %original,
+                    "recording the failed eval audit did not land; folding it into the job failure"
+                );
+                Err(fold_recording(failure, recording))
+            }
+        },
+    }
+}
+
+/// How many times the failure-recording transaction is attempted.
+const RECORD_ATTEMPTS: u32 = 3;
+
+/// The base delay between failure-recording attempts (`attempt ×` this).
+const RECORD_RETRY_DELAY: std::time::Duration = std::time::Duration::from_millis(50);
+
+/// Fold a recording error into the original job failure while keeping its permanence and retry
+/// policy: a failed record must neither turn a permanent refusal into a retry loop nor a
+/// retryable outage into a dead-lettered job.
+fn fold_recording(failure: JobFailure, recording: String) -> JobFailure {
+    JobFailure {
+        message: format!("{}; recording failed: {recording}", failure.message),
+        permanent: failure.permanent,
+        deferred: failure.deferred,
+        retry_after: failure.retry_after,
+    }
+}
+
+/// Record a failed audit on its row and announce `eval_audit.completed` (`status: failed`),
+/// bounded: each stage failure is logged and the transaction is retried up to
+/// [`RECORD_ATTEMPTS`] times. Returns the last stage error when every attempt failed.
+async fn record_failed(
+    pool: &PgPool,
+    tenant: TenantId,
+    audit: &AuditRow,
+    reason: &str,
+) -> Result<(), String> {
+    let mut last = String::new();
+    for attempt in 1..=RECORD_ATTEMPTS {
+        match record_failed_once(pool, tenant, audit, reason).await {
+            Ok(()) => return Ok(()),
+            Err(error) => {
+                tracing::error!(
+                    audit = %audit.id,
+                    attempt,
+                    %error,
+                    "recording the failed eval audit did not land"
+                );
+                last = error;
+            }
+        }
+        if attempt < RECORD_ATTEMPTS {
+            tokio::time::sleep(RECORD_RETRY_DELAY * attempt).await;
         }
     }
+    Err(last)
+}
+
+async fn record_failed_once(
+    pool: &PgPool,
+    tenant: TenantId,
+    audit: &AuditRow,
+    reason: &str,
+) -> Result<(), String> {
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
+        tracing::error!(audit = %audit.id, %error, "beginning the eval-audit failure transaction failed");
+        format!("database: {error}")
+    })?;
+    if let Err(error) = store::eval::transition_audit_tx(
+        &mut tx,
+        tenant,
+        audit.id,
+        "failed",
+        None,
+        None,
+        None,
+        None,
+        None,
+        Some(reason),
+    )
+    .await
+    {
+        tracing::error!(audit = %audit.id, %error, "transitioning the eval audit to failed failed");
+        let _ = tx.rollback().await;
+        return Err(format!("transition: {error}"));
+    }
+    let event = store::NewEvent {
+        topic: format!("eval:{}", audit.eval_id),
+        event_type: "eval_audit.completed".to_owned(),
+        aggregate_type: "eval".to_owned(),
+        aggregate_id: audit.eval_id,
+        payload: json!({"id": audit.id, "status": "failed"}),
+        correlation_id: None,
+        causation_id: None,
+    };
+    if let Err(error) = store::outbox::append(&mut tx, tenant, &event).await {
+        tracing::error!(audit = %audit.id, %error, "appending eval_audit.completed failed");
+        let _ = tx.rollback().await;
+        return Err(format!("outbox: {error}"));
+    }
+    if let Err(error) = tx.commit().await {
+        tracing::error!(audit = %audit.id, %error, "committing the eval-audit failure transaction failed");
+        return Err(format!("commit: {error}"));
+    }
+    Ok(())
 }
 
 /// The numbers an audit writes on its row.

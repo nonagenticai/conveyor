@@ -5,13 +5,19 @@ docs/SPEC_V2.md §12 says T4 is done when "an injected failure yields exactly on
 coach card and one remedy; a repeat signature escalates; no coach card about a
 coach card; a systemic class opens a kata".  The proof lives in
 ``crates/actions/tests/coach.rs``; this script binds every clause to the tests
-that prove it, can run exactly those tests, and can prove that a recorded run
-belongs to the current HEAD.
+that prove it, can run exactly those tests, and validates the recorded
+content-bound evidence.
+
+Evidence is content-bound (owner decision D3): it records the named test filters,
+the exit, the tests that passed, sha256 digests of the named test file and the
+tested source files, and an output digest. ``commit`` is audit metadata only and
+is never compared to HEAD, so the evidence survives unrelated commits and squash
+merges and goes stale the moment a tested test or source file changes.
 
 Modes:
   --self-test  assert every named test exists and every clause is mapped (no cargo)
-  --run        run the named tests and write the sha-bound evidence file
-  --check      validate the evidence against HEAD and the current test file
+  --run        run the named tests and write the content-bound evidence file
+  --check      validate the evidence against the current test and source digests
 
 Dependency-free (standard library only).
 """
@@ -20,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import re
 import subprocess
@@ -29,9 +36,25 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TEST_FILE = ROOT / "crates" / "actions" / "tests" / "coach.rs"
+TEST_REL = "crates/actions/tests/coach.rs"
+SUPPORT_FILE = "crates/actions/tests/support/mod.rs"
+TEST_FILES: tuple[str, ...] = (TEST_REL, SUPPORT_FILE)
 EVIDENCE = ROOT / "docs" / "evidence" / "rework" / "T4-coach-gate.json"
 PACKAGE = "conveyor-actions"
 TARGET = "coach"
+
+
+def _load_evidence_lib():
+    spec = importlib.util.spec_from_file_location(
+        "gate_evidence", ROOT / "scripts" / "ci" / "gate_evidence.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    spec.loader.exec_module(module)
+    return module
+
+
+evidence_lib = _load_evidence_lib()
 
 #: SPEC_V2 §12's T4 gate, clause by clause, and the tests that prove each one.
 CLAUSES: dict[str, tuple[str, ...]] = {
@@ -58,6 +81,18 @@ CLAUSES: dict[str, tuple[str, ...]] = {
 }
 
 TESTS: tuple[str, ...] = tuple(name for names in CLAUSES.values() for name in names)
+
+#: the tested source files (coach, kata, board pull, process step and handlers).
+SOURCE_FILES: tuple[str, ...] = (
+    "crates/actions/src/coach.rs",
+    "crates/actions/src/kata.rs",
+    "crates/actions/src/board/pull.rs",
+    "crates/actions/src/process/step.rs",
+    "crates/actions/src/invoke.rs",
+    "crates/actions/src/registry.rs",
+    "crates/store/src/coach.rs",
+    "crates/store/src/kata.rs",
+)
 
 FUNCTION = re.compile(r"(?m)^(?:async\s+)?fn\s+(\w+)\s*\(")
 #: A mapped function is a test only when it carries a test attribute, is not ignored, and
@@ -173,17 +208,12 @@ def digest(blob: bytes) -> str:
     return hashlib.sha256(blob).hexdigest()
 
 
-def current_head() -> str:
-    completed = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if completed.returncode != 0:
-        raise SystemExit(f"t4-coach-gate: git rev-parse HEAD failed: {completed.stderr.strip()}")
-    return completed.stdout.strip()
+def test_file_digests(root: Path = ROOT) -> dict[str, str]:
+    return evidence_lib.file_digests(root, TEST_FILES)
+
+
+def source_file_digests(root: Path = ROOT) -> dict[str, str]:
+    return evidence_lib.file_digests(root, SOURCE_FILES)
 
 
 def self_test() -> int:
@@ -222,8 +252,8 @@ def self_test() -> int:
     return 0
 
 
-def run() -> int:
-    """Run exactly the named tests and write the sha-bound evidence."""
+def run(evidence_path: Path = EVIDENCE) -> int:
+    """Run exactly the named tests and write the content-bound evidence."""
     if self_test() != 0:
         return 1
     command = [
@@ -254,20 +284,24 @@ def run() -> int:
         if re.search(rf"(?m)^test {re.escape(name)} \.\.\. ok$", completed.stdout)
     ]
     evidence = {
+        "schema": evidence_lib.SCHEMA,
         "slice": "T4",
         "gate": "coach",
-        "commit": current_head(),
-        "command": command,
+        "commit": evidence_lib.current_head(ROOT),
+        "commands": [command],
         "filters": list(TESTS),
         "exit": completed.returncode,
         "tests_passed": passed,
-        "test_file_digest": f"sha256:{digest(TEST_FILE.read_bytes())}",
-        "output_digest": f"sha256:{digest(output.encode('utf-8', 'replace'))}",
+        "test_files": test_file_digests(),
+        "source_files": source_file_digests(),
+        "output_digest": evidence_lib.output_digest(output),
         "ran_at": datetime.now(timezone.utc).isoformat(),
     }
-    EVIDENCE.parent.mkdir(parents=True, exist_ok=True)
-    EVIDENCE.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
-    print(f"t4-coach-gate: wrote {EVIDENCE.relative_to(ROOT)} (exit {completed.returncode})")
+    evidence_lib.write_evidence(evidence_path, evidence)
+    print(
+        f"t4-coach-gate: wrote {evidence_lib.display_path(evidence_path, ROOT)} "
+        f"(exit {completed.returncode})"
+    )
     if completed.returncode != 0:
         print("\n".join(output.strip().splitlines()[-20:]), file=sys.stderr)
         return completed.returncode
@@ -281,31 +315,32 @@ def run() -> int:
     return 0
 
 
-def check() -> int:
-    """The evidence must belong to HEAD, the current test file and the named tests."""
-    if not EVIDENCE.is_file():
-        print(f"t4-coach-gate: no evidence at {EVIDENCE.relative_to(ROOT)}; run --run", file=sys.stderr)
+def check(evidence_path: Path = EVIDENCE) -> int:
+    """The evidence must match the current test file, tested sources and named tests."""
+    if not evidence_path.is_file():
+        print(
+            f"t4-coach-gate: no evidence at "
+            f"{evidence_lib.display_path(evidence_path, ROOT)}; record a run with --run",
+            file=sys.stderr,
+        )
         return 1
     try:
-        evidence = json.loads(read_text(EVIDENCE))
+        evidence = json.loads(read_text(evidence_path))
     except json.JSONDecodeError as error:
         print(f"t4-coach-gate: the evidence is not JSON: {error}", file=sys.stderr)
         return 1
-    problems: list[str] = []
-    head = current_head()
-    if evidence.get("commit") != head:
-        problems.append(f"the evidence is bound to {evidence.get('commit')!r}, not HEAD {head}")
-    if evidence.get("filters") != list(TESTS):
-        problems.append("the evidence's filters are not the gate's named tests")
-    if evidence.get("exit") != 0:
-        problems.append(f"the recorded run exited {evidence.get('exit')!r}, not 0")
-    if evidence.get("tests_passed") != list(TESTS):
-        problems.append("the recorded run did not pass every named test")
-    expected_test_file = f"sha256:{digest(TEST_FILE.read_bytes())}"
-    if evidence.get("test_file_digest") != expected_test_file:
-        problems.append("the test file has changed since the recorded run")
-    if not re.fullmatch(r"sha256:[0-9a-f]{64}", str(evidence.get("output_digest") or "")):
-        problems.append("the evidence carries no sha256 output digest")
+    if not isinstance(evidence, dict):
+        print("t4-coach-gate: the evidence is not a JSON object", file=sys.stderr)
+        return 1
+    try:
+        problems = evidence_lib.validation_problems(
+            evidence,
+            filters=TESTS,
+            test_files=test_file_digests(),
+            source_files=source_file_digests(),
+        )
+    except FileNotFoundError as error:
+        problems = [str(error)]
     missing = [name for name in TESTS if name not in defined_tests(read_text(TEST_FILE))]
     if missing:
         problems.append("the gate names undefined tests: " + ", ".join(missing))
@@ -313,7 +348,9 @@ def check() -> int:
         for problem in problems:
             print(f"t4-coach-gate: {problem}", file=sys.stderr)
         return 1
-    print(f"t4-coach-gate: evidence at {evidence['commit']} covers all {len(TESTS)} named tests")
+    print(
+        f"t4-coach-gate: evidence at {evidence.get('commit')} covers all {len(TESTS)} named tests"
+    )
     return 0
 
 
@@ -323,12 +360,18 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--self-test", action="store_true", help="check the mapping without cargo")
     mode.add_argument("--run", action="store_true", help="run the named tests and record evidence")
     mode.add_argument("--check", action="store_true", help="validate the recorded evidence")
+    parser.add_argument(
+        "--evidence",
+        type=Path,
+        default=EVIDENCE,
+        help="recorded run JSON for --check/--run (default docs/evidence/rework/T4-coach-gate.json)",
+    )
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
     if args.run:
-        return run()
-    return check()
+        return run(args.evidence)
+    return check(args.evidence)
 
 
 if __name__ == "__main__":

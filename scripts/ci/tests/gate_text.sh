@@ -22,7 +22,9 @@ err() { printf 'gate_text: %s\n' "$*" >&2; fail=1; }
 
 S06_PLAN="docs/plans/slices/S06-control-plane.md"
 RECEIPT="docs/evidence/platform-perf/no-timers-receipt.txt"
-SCOPE="rg -n 'setInterval' crates/*/src apps/server/src"
+# The scan and its scope command live in one place (RESA.1): no_timers_gate.sh.
+NO_TIMERS_GATE_LIB_ONLY=1 source scripts/ci/tests/no_timers_gate.sh
+SCOPE="$NO_TIMERS_SCOPE_COMMAND"
 
 # ── 1. the no-timers gate: scope, receipt, and a live scoped run ──────────────────────────────
 [ -f "$S06_PLAN" ] || err "missing $S06_PLAN"
@@ -50,12 +52,11 @@ if [ -f "$RECEIPT" ]; then
     || err "the receipt does not name the excluded apps/walk timer calls"
 fi
 
-# The live scoped run: no product-source timer. rg exits 1 on no match; that is the pass.
-if rg -n 'setInterval' crates/*/src apps/server/src >/tmp/no-timers-gate.$$ 2>/dev/null; then
-  err "a product-source setInterval was found:"
-  cat /tmp/no-timers-gate.$$ >&2 || true
+# The live scoped run: no product-source timer. The one implementation is no_timers_gate.sh
+# (RESA.1); it prints the scanned set and exits 1 on a hit.
+if ! no_timers_scan; then
+  err "the scoped no-timers gate failed (see above)"
 fi
-rm -f /tmp/no-timers-gate.$$
 
 # ── 2. retired rbuild gate text (S19 gate commands, S20 plan §7) ──────────────────────────────
 check_route() { # <file> <label>

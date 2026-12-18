@@ -2053,6 +2053,18 @@
       "RecordAnimationRequest": {
         "description": "Render a branded motion-graphics template to MP4 / WebM / GIF.\n\nSupply EITHER ``template_id`` (a registered template in the motion-template\nlibrary) OR raw ``html`` (a self-contained page exposing\n``window.RENDER_DURATION_MS`` and optionally ``window.render(t)``).\n``params`` is injected as ``window.PARAMS`` so one template serves every\nbrand. Capture is deterministic (frame-stepped), so the same request always\nyields the same bytes.",
         "properties": {
+          "animation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Motion preset applied to the rendered page (executor extension, owner decision 2026-12-17; absent from the reference capture).",
+            "title": "Animation"
+          },
           "duration_ms": {
             "anyOf": [
               {
@@ -2159,6 +2171,18 @@
             ],
             "description": "Registered motion template id (e.g. 'social_card')",
             "title": "Template Id"
+          },
+          "theme_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Named theme resolved from the request's catalogue and applied to every frame (executor extension, owner decision 2026-12-17; absent from the reference capture).",
+            "title": "Theme Name"
           },
           "transparent": {
             "default": false,

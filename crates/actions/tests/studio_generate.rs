@@ -20,6 +20,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use axum::extract::State;
 use axum::http::HeaderMap;
+use axum::response::IntoResponse;
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;
 use conveyor_store::{begin_scoped, secret};
@@ -76,6 +77,8 @@ struct Recorder {
     speech_hits: AtomicUsize,
     video_hits: AtomicUsize,
     image_auth: Mutex<Option<String>>,
+    image_tenant: Mutex<Option<String>>,
+    image_refusal: Mutex<Option<(u16, Value)>>,
     speech_auth: Mutex<Option<String>>,
     speech_tenant: Mutex<Option<String>>,
     video_auth: Mutex<Option<String>>,
@@ -135,6 +138,18 @@ impl Providers {
         Self::lock(&self.recorder.image_auth)
     }
 
+    fn image_tenant(&self) -> Option<String> {
+        Self::lock(&self.recorder.image_tenant)
+    }
+
+    fn refuse_image(&self, status: u16, body: Value) {
+        *self
+            .recorder
+            .image_refusal
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner()) = Some((status, body));
+    }
+
     fn speech_auth(&self) -> Option<String> {
         Self::lock(&self.recorder.speech_auth)
     }
@@ -178,21 +193,44 @@ async fn image(
     State(recorder): State<Arc<Recorder>>,
     headers: HeaderMap,
     axum::Json(body): axum::Json<Value>,
-) -> axum::Json<Value> {
+) -> axum::response::Response {
     recorder.image_hits.fetch_add(1, Ordering::SeqCst);
     *recorder
         .image_auth
         .lock()
         .unwrap_or_else(|poison| poison.into_inner()) = bearer(&headers);
     *recorder
+        .image_tenant
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner()) = tenant_header(&headers);
+    *recorder
         .image_body
         .lock()
         .unwrap_or_else(|poison| poison.into_inner()) = Some(body);
+    let refusal = Recorder::image_refusal(&recorder);
+    if let Some((status, refusal)) = refusal {
+        return (
+            axum::http::StatusCode::from_u16(status).expect("a status"),
+            axum::Json(refusal),
+        )
+            .into_response();
+    }
     axum::Json(json!({
         "data": [{"b64_json": base64(&tiny_png())}],
         "created": 1,
         "size": "512x512",
     }))
+    .into_response()
+}
+
+impl Recorder {
+    fn image_refusal(recorder: &Arc<Recorder>) -> Option<(u16, Value)> {
+        recorder
+            .image_refusal
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .clone()
+    }
 }
 
 /// `POST /api/tts/synthesize` — the narration envelope.
@@ -306,15 +344,19 @@ impl Fixture {
         .await
         .expect("drop the https-only shape for the loopback stub rows");
         for service in ["image_gen", "tts", "video_gen"] {
+            let settings = (service == "image_gen")
+                .then(|| json!({"model": "moss-image-studio", "size": "768x768"}));
             sqlx::query(
-                "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
-                 VALUES ($1, $2, $3)
+                "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url, settings)
+                 VALUES ($1, $2, $3, $4)
                  ON CONFLICT (tenant_id, service) DO UPDATE
-                    SET destination_url = excluded.destination_url",
+                    SET destination_url = excluded.destination_url,
+                        settings = COALESCE(excluded.settings, tenant_service_endpoint.settings)",
             )
             .bind(self.alice.tenant_id)
             .bind(service)
             .bind(&self.providers.base)
+            .bind(settings)
             .execute(&self.pg.super_pool)
             .await
             .expect("register the tenant destination");
@@ -529,10 +571,19 @@ async fn narration_a_still_and_a_clip_use_the_tenants_destination_and_sealed_tok
         "the still call carries the tenant's sealed image_gen.token"
     );
     assert_eq!(
+        fx.providers.image_tenant(),
+        Some(format!("Bearer {IMAGE_TOKEN}")),
+        "the image licence gate reads X-Tenant-Id: Bearer <token>"
+    );
+    assert_eq!(
         fx.providers.image_body()["prompt"],
         json!("a lighthouse at dusk")
     );
     assert_eq!(fx.providers.image_body()["size"], json!("512x512"));
+    assert_eq!(
+        fx.providers.image_body()["model"],
+        json!("moss-image-studio")
+    );
     let (meta, content_type, card) = stored_media(&fx.pg, fx.alice.tenant, still_id).await;
     assert_eq!(content_type, "image/png");
     assert_eq!(card, Some(card_id));
@@ -619,6 +670,106 @@ async fn narration_a_still_and_a_clip_use_the_tenants_destination_and_sealed_tok
             "a credential reached an event or a recorded response"
         );
     }
+}
+
+/// @verify=IMGBYO.P2.1 — the studio still carries the sealed bearer, registered settings and the
+/// image-host licence refusal mapping (app `conveyor`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_still_uses_the_tenant_row_token_settings_and_licence_refusal_mapping() {
+    for key in [
+        "CONVEYOR_EXTERNAL_IMAGE_GEN_URL",
+        "CONVEYOR_EXTERNAL_TTS_URL",
+        "CONVEYOR_EXTERNAL_VIDEO_GEN_URL",
+    ] {
+        support::unset_env(key);
+    }
+    let fx = fixture().await;
+    fx.register_destinations().await;
+    fx.seal_tokens().await;
+    let card_id = fx.project().await;
+
+    let still = fx
+        .invoke(
+            &fx.alice,
+            "studio.media_generate",
+            json!({
+                "card_id": card_id,
+                "kind": "image",
+                "prompt": "a lighthouse at dawn",
+            }),
+            Some("generate-still-settings"),
+        )
+        .await
+        .expect("studio.media_generate renders a still");
+    assert_eq!(still.status, 201, "{:?}", still.body);
+    assert_eq!(fx.providers.image_hits(), 1);
+    assert_eq!(
+        fx.providers.image_auth(),
+        Some(format!("Bearer {IMAGE_TOKEN}")),
+        "the still carries the tenant's sealed image_gen.token"
+    );
+    assert_eq!(
+        fx.providers.image_tenant(),
+        Some(format!("Bearer {IMAGE_TOKEN}")),
+        "the licence gate reads X-Tenant-Id as the bearer"
+    );
+    assert_eq!(
+        fx.providers.image_body()["model"],
+        json!("moss-image-studio"),
+        "the registered model reaches the image request"
+    );
+    assert_eq!(
+        fx.providers.image_body()["size"],
+        json!("768x768"),
+        "the registered size is the default canvas"
+    );
+    let still_id = still.body["output"]["document_id"]
+        .as_str()
+        .expect("the still document")
+        .parse::<Uuid>()
+        .expect("a uuid");
+    let (meta, _, _) = stored_media(&fx.pg, fx.alice.tenant, still_id).await;
+    assert_eq!(meta["studio"]["width"], json!(768));
+    assert_eq!(meta["studio"]["height"], json!(768));
+
+    fx.providers.refuse_image(
+        402,
+        json!({
+            "detail": "license_none: the token is not licensed for app conveyor",
+            "error": {"code": "license_none"}
+        }),
+    );
+    let refused = fx
+        .invoke(
+            &fx.alice,
+            "studio.media_generate",
+            json!({
+                "card_id": card_id,
+                "kind": "image",
+                "prompt": "a lighthouse at dawn",
+            }),
+            Some("generate-still-refused"),
+        )
+        .await
+        .expect_err("an image licence refusal must not be an ok call");
+    assert_eq!(fx.providers.image_hits(), 2);
+    assert_eq!(refused.status, 403, "{}", refused.detail);
+    assert_eq!(refused.code, "action-licence-refused");
+    assert!(
+        refused.detail.contains("image_gen.token"),
+        "the refusal names the credential: {}",
+        refused.detail
+    );
+    assert!(
+        refused.detail.contains("needs licence app `conveyor`"),
+        "the refusal names the app: {}",
+        refused.detail
+    );
+    assert!(
+        refused.detail.contains("license_none"),
+        "the marker is preserved: {}",
+        refused.detail
+    );
 }
 
 /// A tenant with no registered destination is the typed refusal, and nothing is sent.

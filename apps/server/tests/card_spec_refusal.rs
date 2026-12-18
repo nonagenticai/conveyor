@@ -26,6 +26,7 @@ async fn dev_state(db: &common::TestDb) -> AppState {
     })
     .expect("dev configuration");
     let (services, _warnings) = conveyor_api::services::Services::from_config(&config);
+    let signup = conveyor_api::routes::signup::SignupRuntime::from_config(&config);
     AppState {
         pool: db.runtime.clone(),
         listen: conveyor_store::EventListen::connect(&db.runtime_url)
@@ -34,6 +35,7 @@ async fn dev_state(db: &common::TestDb) -> AppState {
         config: Arc::new(config),
         auth: Arc::new(Authenticator::new(AuthConfig::development()).expect("dev authenticator")),
         services,
+        signup,
         design: Default::default(),
         issues: Default::default(),
         record: Default::default(),

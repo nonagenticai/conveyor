@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-287 tables in 13 bounded contexts; 3506 columns; 28 core entities.
+296 tables in 13 bounded contexts; 3652 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -287,8 +287,16 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `architecture_iteration_focus` | architecture | force | mutable | 8 | `0141_project_stage_iterations.sql` |
 | `architecture_maturity` | architecture | force | mutable | 11 | `0054_architecture.sql` |
 | `architecture_skill_assessment` | architecture | force | mutable | 12 | `0054_architecture.sql` |
-| `architecture_waiver` | architecture | force | mutable | 12 | `0054_architecture.sql` |
+| `architecture_waiver` | architecture | force | mutable | 15 | `0054_architecture.sql` |
 | `artifact_type` | architecture | force | configuration | 12 | `0054_architecture.sql` |
+| `compliance_assessment` | architecture | force | mutable | 14 | `0215_governance_compliance.sql` |
+| `compliance_capa_action` | architecture | force | mutable | 15 | `0215_governance_compliance.sql` |
+| `compliance_control` | architecture | force | mutable | 12 | `0215_governance_compliance.sql` |
+| `compliance_control_obligation` | architecture | force | mutable | 7 | `0215_governance_compliance.sql` |
+| `compliance_control_test` | architecture | force | mutable | 12 | `0215_governance_compliance.sql` |
+| `compliance_exception` | architecture | force | mutable | 19 | `0215_governance_compliance.sql` |
+| `compliance_finding` | architecture | force | mutable | 17 | `0215_governance_compliance.sql` |
+| `compliance_obligation` | architecture | force | mutable | 15 | `0215_governance_compliance.sql` |
 | `data_asset_ownership` | architecture | force | mutable | 11 | `0210_data_governance.sql` |
 | `data_classification` | architecture | force | mutable | 11 | `0210_data_governance.sql` |
 | `data_classification_class` | architecture | none | append-only | 6 | `0210_data_governance.sql` |
@@ -469,7 +477,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `meeting_agenda_item` | organisation | force | mutable | 15 | `0065_meetings.sql` |
 | `meeting_attendance` | organisation | force | mutable | 13 | `0065_meetings.sql` |
 | `meeting_position` | organisation | force | mutable | 16 | `0065_meetings.sql` |
-| `meeting_type` | organisation | force | mutable | 18 | `0065_meetings.sql` |
+| `meeting_type` | organisation | force | mutable | 19 | `0065_meetings.sql` |
 | `message_thread` | organisation | force | mutable | 14 | `0122_collaboration.sql` |
 | `organisation_layer` | organisation | force | mutable | 12 | `0074_organisation_layers.sql` |
 | `organisation_layer_setting` | organisation | force | mutable | 14 | `0109_release_layers.sql` |
@@ -482,7 +490,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `app_user` | spine | none | mutable | 9 | `0001_platform.sql` |
 | `approval` | spine | force | mutable | 18 | `0002_domain.sql` |
 | `approval_decision` | spine | force | append-only | 12 | `0002_domain.sql` |
-| `approval_policy` | spine | force | mutable | 10 | `0050_approval_policies.sql` |
+| `approval_policy` | spine | force | mutable | 12 | `0050_approval_policies.sql` |
 | `async_invocation` | spine | force | mutable | 13 | `0063_async_invocation.sql` |
 | `audit_event` | spine | force | append-only | 12 | `0001_platform.sql` |
 | `catalogue_entry` | spine | force | configuration | 11 | `0002_domain.sql` |
@@ -515,6 +523,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `platform_admin` | spine | none | append-only | 3 | `0028_rbac_provisioning.sql` |
 | `schedule` | spine | force | mutable | 14 | `0001_platform.sql` |
 | `secret` | spine | force | mutable | 9 | `0013_documents.sql` |
+| `signup_approvals` | spine | none | append-only | 29 | `0214_signup_approvals.sql` |
 | `source_of_truth_matrix` | spine | none | mutable | 7 | `0206_master_data.sql` |
 | `tenant` | spine | none | mutable | 8 | `0001_platform.sql` |
 | `tenant_halt` | spine | force | mutable | 6 | `0190_tenant_halt.sql` |

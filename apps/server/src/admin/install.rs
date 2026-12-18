@@ -233,7 +233,7 @@ pub async fn run(
             name: args.name,
             email: args.admin_email,
             display_name: args.admin_name,
-            actor: admin_user_id,
+            actor: Some(admin_user_id),
             request_id: Some("admin.install"),
         },
     )

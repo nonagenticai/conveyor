@@ -1,0 +1,172 @@
+{
+ "unit": "conveyor#2961 RUP-SHORTCUT.9 / #1976 decks.animate PowerPoint compatibility",
+ "scenario": "DECKS.READER.1",
+ "claim": "at least one real presentation reader opens the animated package and its transitions/entrances play",
+ "observed_at": "2026-12-17T09:21:48Z",
+ "operator": "claude-code (conveyor issue #2961 RUP-SHORTCUT.9)",
+ "reader": {
+  "name": "LibreOffice Impress",
+  "version": "26.8.3.1",
+  "build": "861effc5289d539f15c4c18d1ba8579ffd78728b",
+  "app": "/Applications/LibreOffice.app",
+  "implementation": "com.sun.star.comp.presentation.PresentationDocument (SdXImpressDocument)",
+  "mode": "GUI (fullscreen slideshow; not headless)",
+  "launch": "SAL_DISABLEGL=1 /Applications/LibreOffice.app/Contents/MacOS/soffice -env:UserInstallation=file:///tmp/ir2961-lo-uno5 --norestore --nologo --accept='socket,host=127.0.0.1,port=2002;urp;StarOffice.ComponentContext' <sample.pptx>",
+  "environment_note": "SAL_DISABLEGL=1 is required on this host: the default OpenGL transitioner crashed LibreOffice 26.8.3.1 in OGLTransitionerImpl::initWindowFromSlideShowView via libepoxy (crash report ~/Library/Logs/DiagnosticReports/soffice-2026-12-17-092012.ips, SIGABRT in glViewport). With OpenGL disabled the same deck played in the real GUI slideshow."
+ },
+ "fixture": {
+  "path": "docs/evidence/live/decks-animate-2026-12-17/sample.pptx",
+  "producer": "crates/deck/examples/dump_animated_pptx.rs (conveyor-deck to_pptx; 5 slides)",
+  "sha256": "0d51a14cd66fa167a320718d5cdb528371123fa9ceb8bd8861fccbbb8c517df8",
+  "size_bytes": 26604,
+  "produced_by": "target/claude/debug/examples/dump_animated_pptx docs/evidence/live/decks-animate-2026-12-17/sample.pptx",
+  "written_deck": {
+   "transitions": [
+    {"slide": 1, "type": "fade", "duration_ms": 500},
+    {"slide": 2, "type": "wipe", "duration_ms": 750, "direction": "left"},
+    {"slide": 3, "type": "push", "duration_ms": 750, "direction": "left"},
+    {"slide": 4, "type": "dissolve", "duration_ms": 750},
+    {"slide": 5, "type": "uncover", "duration_ms": 750, "direction": "right"}
+   ],
+   "entrances": [
+    {"slide": 2, "shape": "title", "effect": "fade", "trigger": "on_click", "duration_ms": 500},
+    {"slide": 2, "shape": "body", "effect": "rise", "trigger": "after_previous", "duration_ms": 600, "delay_ms": 100},
+    {"slide": 3, "shape": "title", "effect": "appear", "trigger": "on_click", "duration_ms": 300},
+    {"slide": 3, "shape": "body", "effect": "wipe", "trigger": "with_previous", "duration_ms": 500, "direction": "down"}
+   ]
+  }
+ },
+ "loaded_model": {
+  "pages": 5,
+  "page_names": ["page1", "page2", "page3", "page4", "page5"],
+  "shapes_per_page": [["Title 2", "Subtitle 3"], ["Title 2", "Body 3"], ["Title 2", "Body 3"], ["Title 2"], ["Title 2", "Subtitle 3"]],
+  "transitions": [
+   {"slide": 1, "effect": "DISSOLVE", "effect_value": 31, "transition_type": 37, "transition_subtype": 101, "duration_s": 0.5, "direction": true},
+   {"slide": 2, "effect": "FADE_FROM_RIGHT", "effect_value": 3, "transition_type": 1, "transition_subtype": 1, "duration_s": 0.75, "direction": false},
+   {"slide": 3, "effect": "ROLL_FROM_LEFT", "effect_value": 11, "transition_type": 35, "transition_subtype": 97, "duration_s": 0.75, "direction": true},
+   {"slide": 4, "effect": "DISSOLVE", "effect_value": 31, "transition_type": 40, "transition_subtype": 0, "duration_s": 0.75, "direction": true},
+   {"slide": 5, "effect": "NONE", "effect_value": 0, "transition_type": 0, "transition_subtype": 0, "duration_s": 0.75, "direction": true, "note": "Impress loaded the writer's uncover transition as NONE; no transition effect was played on the last slide."}
+  ],
+  "animations": {
+   "slide_2": [
+    {"node": "ParallelTimeContainer", "begin": "on_click_event", "children": [
+     {"node": "ParallelTimeContainer", "begin": "0.0", "children": [
+      {"node": "AnimateSet", "attribute": "Visibility", "target": "Title 2", "duration": 0.001},
+      {"node": "TransitionFilter", "target": "Title 2", "duration": 0.5}
+     ]},
+     {"node": "ParallelTimeContainer", "begin": "0.6", "children": [
+      {"node": "AnimateSet", "attribute": "Visibility", "target": "Body 3", "duration": 0.001},
+      {"node": "TransitionFilter", "target": "Body 3", "duration": 0.6},
+      {"node": "Animate", "attribute": "Y", "target": "Body 3", "values": ["y+0.08", "y"], "duration": 0.6}
+     ]}
+    ]}
+   ],
+   "slide_3": [
+    {"node": "ParallelTimeContainer", "begin": "on_click_event", "children": [
+     {"node": "ParallelTimeContainer", "begin": "0.0", "children": [
+      {"node": "AnimateSet", "attribute": "Visibility", "target": "Title 2", "duration": 0.001}
+     ]},
+     {"node": "ParallelTimeContainer", "begin": "0.0", "children": [
+      {"node": "AnimateSet", "attribute": "Visibility", "target": "Body 3", "duration": 0.001},
+      {"node": "TransitionFilter", "target": "Body 3", "duration": 0.5}
+     ]}
+    ]}
+   ]
+  }
+ },
+ "playback": {
+  "how_observed": "XPresentation2.start() on the live LibreOffice Impress GUI document; XSlideShowController state polled and XSlideShowListener attached to the controller's XSlideShow. No pixel screenshots (see visual_capture).",
+  "started": {
+   "running": true,
+   "active": true,
+   "fullscreen": true,
+   "paused": false,
+   "slide_count": 5,
+   "current_slide_index": 0,
+   "current_slide": "page1"
+  },
+  "slide_sequence": [
+   {"at": "start", "current_slide_index": 0, "current_slide": "page1", "transition_out_observed": "slideTransitionStarted"},
+   {"at": "gotoNextEffect step 0", "current_slide_index": 1, "current_slide": "page2", "transition_observed": "slideTransitionStarted at 5132 ms", "entrances_observed": "Title fade (TransitionFilter dur=0.5) and Body rise (TransitionFilter dur=0.6 + Animate Y y+0.08->y at +0.6s) began at 6693-7326 ms and ended at 7235-7619 ms"},
+   {"at": "gotoNextEffect step 1", "current_slide_index": 2, "current_slide": "page3", "transition_observed": "slideTransitionStarted at 8093 ms", "entrances_observed": "Title appear (AnimateSet Visibility) and Body wipe (TransitionFilter dur=0.5) began at 8883-8963 ms and ended at 8965-8997 ms"},
+   {"at": "gotoNextEffect step 2", "current_slide_index": 3, "current_slide": "page4", "transition_observed": "slideTransitionStarted at 9117 ms", "entrances_observed": "none (no entrance animations on this slide)"},
+   {"at": "gotoNextEffect step 3", "current_slide_index": 4, "current_slide": "page5", "transition_observed": "slideTransitionStarted at 10128 ms; slideAnimationsEnded at 10143 ms (loaded transition effect NONE)"},
+   {"at": "gotoNextEffect step 4", "current_slide_index": 4, "current_slide": "page5", "state": "paused=true", "events": "slideEnded reverse=false at 11733 ms"},
+   {"at": "gotoNextEffect step 5", "state": "running=false after presentation end; disposing at 13340 ms"}
+  ],
+  "listener_events": [
+   {"t_ms": 4378, "event": "slideAnimationsEnded"},
+   {"t_ms": 5121, "event": "endEvent SequenceTimeContainer"},
+   {"t_ms": 5124, "event": "endEvent ParallelTimeContainer"},
+   {"t_ms": 5128, "event": "slideEnded reverse=false"},
+   {"t_ms": 5132, "event": "slideTransitionStarted"},
+   {"t_ms": 5872, "event": "beginEvent ParallelTimeContainer"},
+   {"t_ms": 5875, "event": "beginEvent SequenceTimeContainer"},
+   {"t_ms": 6693, "event": "beginEvent ParallelTimeContainer begin=Event"},
+   {"t_ms": 6695, "event": "beginEvent ParallelTimeContainer begin=0.0"},
+   {"t_ms": 6728, "event": "beginEvent AnimateSet attr=Visibility target=Title 2"},
+   {"t_ms": 6734, "event": "beginEvent TransitionFilter target=Title 2 dur=0.5"},
+   {"t_ms": 6787, "event": "endEvent AnimateSet target=Title 2"},
+   {"t_ms": 7235, "event": "endEvent ParallelTimeContainer begin=0.0"},
+   {"t_ms": 7242, "event": "endEvent TransitionFilter target=Title 2 dur=0.5"},
+   {"t_ms": 7309, "event": "beginEvent ParallelTimeContainer begin=0.6"},
+   {"t_ms": 7316, "event": "beginEvent AnimateSet attr=Visibility target=Body 3"},
+   {"t_ms": 7320, "event": "beginEvent TransitionFilter target=Body 3 dur=0.6"},
+   {"t_ms": 7326, "event": "beginEvent Animate attr=Y target=Body 3 values=[y+0.08, y]"},
+   {"t_ms": 7383, "event": "endEvent AnimateSet target=Body 3"},
+   {"t_ms": 7584, "event": "endEvent TransitionFilter target=Body 3"},
+   {"t_ms": 7588, "event": "endEvent Animate attr=Y target=Body 3"},
+   {"t_ms": 7593, "event": "endEvent ParallelTimeContainer begin=0.6"},
+   {"t_ms": 7598, "event": "endEvent ParallelTimeContainer begin=Event"},
+   {"t_ms": 7602, "event": "endEvent SequenceTimeContainer"},
+   {"t_ms": 7619, "event": "slideAnimationsEnded"},
+   {"t_ms": 8087, "event": "slideEnded reverse=false"},
+   {"t_ms": 8093, "event": "slideTransitionStarted"},
+   {"t_ms": 8883, "event": "beginEvent ParallelTimeContainer"},
+   {"t_ms": 8890, "event": "beginEvent SequenceTimeContainer"},
+   {"t_ms": 8951, "event": "beginEvent ParallelTimeContainer begin=Event"},
+   {"t_ms": 8958, "event": "beginEvent AnimateSet attr=Visibility target=Title 2"},
+   {"t_ms": 8960, "event": "beginEvent AnimateSet attr=Visibility target=Body 3"},
+   {"t_ms": 8963, "event": "beginEvent TransitionFilter target=Body 3 dur=0.5"},
+   {"t_ms": 8965, "event": "endEvent AnimateSet target=Title 2"},
+   {"t_ms": 8969, "event": "endEvent AnimateSet target=Body 3"},
+   {"t_ms": 8973, "event": "endEvent TransitionFilter target=Body 3 dur=0.5"},
+   {"t_ms": 8997, "event": "slideAnimationsEnded"},
+   {"t_ms": 9113, "event": "slideEnded reverse=false"},
+   {"t_ms": 9117, "event": "slideTransitionStarted"},
+   {"t_ms": 9916, "event": "slideAnimationsEnded"},
+   {"t_ms": 10125, "event": "endEvent ParallelTimeContainer"},
+   {"t_ms": 10128, "event": "slideTransitionStarted"},
+   {"t_ms": 10143, "event": "slideAnimationsEnded"},
+   {"t_ms": 11733, "event": "slideEnded reverse=false"},
+   {"t_ms": 13340, "event": "disposing"}
+  ],
+  "summary": {
+   "slides_visited": [0, 1, 2, 3, 4],
+   "slideshow_started_fullscreen": true,
+   "slide_transition_started_events": 4,
+   "slide_transitions_played_from_loaded_effects": "slides 2, 3, 4 (slide 5 loaded effect NONE; slide 1 transition at presentation start was not emitted as an event)",
+   "entrance_effects_played": [
+    "slide 2 Title: Visibility + TransitionFilter fade 0.5 s",
+    "slide 2 Body: Visibility + TransitionFilter rise 0.6 s + Animate Y from y+0.08 to y (after 0.6 s)",
+    "slide 3 Title: Visibility appear",
+    "slide 3 Body: Visibility + TransitionFilter wipe 0.5 s"
+   ],
+   "playback_observed": true,
+   "observed_via": "real GUI slideshow process (XPresentation2 isRunning=true, isFullScreen=true) + XSlideShowListener events"
+  }
+ },
+ "visual_capture": {
+  "screenshots": [],
+  "screenshot_attempt": "screencapture -x /tmp/ir2961-screen-test.png -> exit 1, 'could not create image from display'",
+  "assistive_access_attempt": "osascript System Events -> execution error -25211 (not allowed assistive access)",
+  "status": "unavailable in this host session (macOS TCC); no fabricated pixels",
+  "claim_status": "reader open and animation/transition playback VERIFIED through LibreOffice Impress GUI slideshow controller and listener events; pixel screenshots NOT captured"
+ },
+ "reproduce": {
+  "build_fixture": "~/.claude/scripts/cargo-guard.py build -p conveyor-deck --example dump_animated_pptx --locked && /Users/georgedekker/Movies/nonagenticai/conveyor/target/claude/debug/examples/dump_animated_pptx docs/evidence/live/decks-animate-2026-12-17/sample.pptx",
+  "launch_reader": "SAL_DISABLEGL=1 /Applications/LibreOffice.app/Contents/MacOS/soffice -env:UserInstallation=file:///tmp/ir2961-lo-uno5 --norestore --nologo --accept='socket,host=127.0.0.1,port=2002;urp;StarOffice.ComponentContext' docs/evidence/live/decks-animate-2026-12-17/sample.pptx",
+  "drive_reader": "Java UNO client (LibreOffice.app/Contents/Resources/java jars) resolves socket 127.0.0.1:2002, inspects DrawPages, sets page 0, calls XPresentation2.start(), attaches XSlideShowListener and calls XSlideShowController.gotoNextEffect() through the deck until the show ends; observations recorded above.",
+  "note": "The Java probe sources lived in /tmp/ir2961-java (not committed) and used LibreOffice's bundled UNO Java jars; /tmp/ir2961-java/playprobe4.out and modelprobe.out are the raw transcript files."
+ }
+}

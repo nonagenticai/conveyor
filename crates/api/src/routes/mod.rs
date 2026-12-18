@@ -6,4 +6,5 @@ pub mod events;
 pub mod health;
 pub mod me;
 pub mod platform;
+pub mod signup;
 pub mod version;

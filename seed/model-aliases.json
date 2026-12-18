@@ -1,0 +1,10 @@
+{
+  "note": "Offline mirror of the estate inference-router's served model aliases. The router's providers.yaml is the runtime source; this document is the repository-side allowlist used by scripts/check-agent-wiring.py R5 and the conveyor-test fixture loader. Update both together when the estate registry changes.",
+  "served": [
+    "local-llm",
+    "tier-low",
+    "tier-flash",
+    "tier-medium",
+    "tier-high"
+  ]
+}

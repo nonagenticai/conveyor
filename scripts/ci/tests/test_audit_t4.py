@@ -50,7 +50,7 @@ TEST_IDENTITIES = ("fr test", "conveyor-e2e")
 
 
 def plain_text(page: str) -> str:
-    stripped = re.sub(r"<script\b[^>]*>.*?</script[^>]*>|<style\b[^>]*>.*?</style[^>]*>", "", page, flags=re.S)
+    stripped = re.sub(r"<script\b[^>]*>.*?</script[^>]*>|<style\b[^>]*>.*?</style[^>]*>", "", page, flags=re.S | re.I)
     return html.unescape(re.sub(r"<[^>]+>", " ", stripped))
 
 
@@ -189,7 +189,7 @@ class T4_1ExecutableCapabilityAcceptance(unittest.TestCase):
         # positive fixture: an executable capability check discharges the gate.
         positive = {
             "project": {"gate": "G", "gate_checks": ["F-cap"]},
-            "check": [{"id": "F-cap", "kind": "command", "command": "python3 -I scripts/check-t4-coach-gate.py --self-test"}],
+            "check": [{"id": "F-cap", "kind": "command", "command": "python3 -I scripts/check-t4-coach-gate.py --check"}],
         }
         self.assertEqual(executable_capability_problems(positive), [])
         # negative fixtures: a governance-only check, and a missing gate check.
@@ -209,12 +209,59 @@ class T4_1ExecutableCapabilityAcceptance(unittest.TestCase):
             declared_gate_problems("an injected failure yields exactly one coach card; an unmapped clause", gate_module.CLAUSES)
         )
 
-        # the manifest's capability command exits 0 on the real test file.
+        # the manifest's capability command binds --check (evidence validation), not --self-test.
+        self.assertIn("--check", capability["command"])
+        self.assertNotIn("--self-test", capability["command"])
         completed = subprocess.run(
-            shlex.split(capability["command"]), cwd=ROOT, capture_output=True, text=True
+            [sys.executable, "-I", str(GATE_SCRIPT), "--self-test"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn("mapped", completed.stdout)
+
+        # content-bound --check: matching digests pass regardless of commit; stale digests and
+        # wrong run fields are refused; missing evidence is refused with a clear message.
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence_path = pathlib.Path(tmp) / "T4-coach-gate.json"
+            good = {
+                "schema": "gate-evidence/v1",
+                "slice": "T4",
+                "commit": "0" * 40,
+                "filters": list(gate_module.TESTS),
+                "exit": 0,
+                "tests_passed": list(gate_module.TESTS),
+                "test_files": gate_module.test_file_digests(),
+                "source_files": gate_module.source_file_digests(),
+                "output_digest": "sha256:" + "a" * 64,
+            }
+            evidence_path.write_text(json.dumps(good), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(gate_module.check(evidence_path), 0)
+            test_key = next(iter(good["test_files"]))
+            source_key = next(iter(good["source_files"]))
+            for label, broken in {
+                "stale test digest": dict(
+                    good,
+                    test_files={**good["test_files"], test_key: "sha256:" + "0" * 64},
+                ),
+                "stale source digest": dict(
+                    good,
+                    source_files={**good["source_files"], source_key: "sha256:" + "1" * 64},
+                ),
+                "short tests_passed": dict(good, tests_passed=list(gate_module.TESTS[:-1])),
+                "wrong exit": dict(good, exit=1),
+            }.items():
+                evidence_path.write_text(json.dumps(broken), encoding="utf-8")
+                with contextlib.redirect_stderr(io.StringIO()):
+                    self.assertNotEqual(gate_module.check(evidence_path), 0, label)
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                self.assertNotEqual(
+                    gate_module.check(pathlib.Path(tmp) / "absent.json"), 0
+                )
+            self.assertIn("no evidence", stderr.getvalue())
 
         # positive fixture: the real instrument self-test passes.
         self.assertEqual(gate_module.self_test(), 0)
