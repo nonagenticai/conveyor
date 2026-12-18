@@ -77,7 +77,7 @@ use super::render;
 /// and chat rail row and shell rules, and §15.1 D88–D99 (session 6: chain/step failure and
 /// bodyless-success ask answers, programme progress surface); the model is unchanged, so this
 /// is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "f254bb2d472b621637f8c9b6bbbd98e9061799d43b2759f57e35d4fa9fd56d10";
+pub const SPEC_V2_SHA256: &str = "1a170a2377748a2e0f517e9b98f099ebe902a778d7c0c3442f3ee8e82168b8a2";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

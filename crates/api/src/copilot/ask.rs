@@ -129,6 +129,7 @@ fn caller_request(
 
 /// Create the `board_question` artefact `cards.assign` requires; returns `(id, version)` so a
 /// later failure can delete it best-effort.
+#[allow(clippy::too_many_arguments)]
 async fn create_question_artifact(
     state: &AppState,
     tenant: conveyor_store::TenantId,

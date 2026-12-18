@@ -226,19 +226,21 @@ pub(crate) async fn finish_succeeded(
             )
             .await
             .map_err(|error| ExecutorFailure::retryable(error.detail))?;
-            // S7.2 (CD-5.4): a resumed ask-bound run succeeds through this same finish path, so
-            // the terminal success answer is written here through the shared write-back helper.
-            // The step output carries the generated `body`; a run with none (or no ask link)
-            // writes nothing. The run-id key keeps a second caller from writing a duplicate.
-            if let Some(answer) = store::run::last_step_output_tx(&mut *conn, tenant, run_id)
+            // S7.2 (CD-5.4, CD-6.2): a resumed ask-bound run succeeds through this same finish
+            // path, so the terminal success answer is written here through the shared write-back
+            // helper. The step output carries the generated `body`; a run with none still answers
+            // with the fixed fallback text (CD-6.2), and a run with no ask link writes nothing
+            // inside the helper. The run-id key keeps a second caller from writing a duplicate.
+            let last_output = store::run::last_step_output_tx(&mut *conn, tenant, run_id)
                 .await
-                .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?
-                .as_ref()
-                .and_then(|output| output.get("body"))
-                .and_then(Value::as_str)
-            {
-                write_back_ask_answer_tx(&mut *conn, tenant, run_id, answer).await?;
-            }
+                .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+            write_back_ask_answer_tx(
+                &mut *conn,
+                tenant,
+                run_id,
+                succeeded_answer(last_output.as_ref()),
+            )
+            .await?;
         }
         Err(store::run::RunStoreError::Illegal(_) | store::run::RunStoreError::NotFound) => {
             tracing::info!(run = %run_id, "run.execute: the run moved before it could succeed");
