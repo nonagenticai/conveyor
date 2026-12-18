@@ -3598,6 +3598,7 @@ impl Chrome {
             format!("--user-data-dir={}", profile.display()),
             format!("--virtual-time-budget={SETTLE_MS}"),
         ];
+        crate::browser::append_chrome_keychain_args(&mut args);
         args.extend(extra);
         let finished = process::run(&self.binary, &args).await;
         // Best effort: a profile that cannot be removed is scratch bytes in the job's emptyDir,
