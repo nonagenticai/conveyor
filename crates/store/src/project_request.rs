@@ -12,7 +12,7 @@
 //! project id, because S07 §5.4's contract makes that a `409` with the created project.
 //! `approved` cannot be re-opened either, and is [`ProjectRequestStoreError::Locked`].
 //!
-//! **Intake lifecycle (migration 0218, D91).** `status` keeps its idempotent lifecycle
+//! **Intake lifecycle (migration 0224, D91).** `status` keeps its idempotent lifecycle
 //! (`draft|approved|rejected|promoted|expired`); `stage` is the separate intake phase
 //! (`opened → clarifying → scoping → proposed → accepted|declined`). `approve` requires
 //! `status` in `draft|rejected` **and** a non-blank objective, non-empty outputs, size,
@@ -65,7 +65,7 @@ use crate::version_of;
 /// order. `expired` is terminal: only the timeout sweep produces it.
 pub const STATUSES: [&str; 5] = ["draft", "approved", "rejected", "promoted", "expired"];
 
-/// The six `project_request.stage` intake phases (0218's CHECK).
+/// The six `project_request.stage` intake phases (0224's CHECK).
 pub const STAGES: [&str; 6] = [
     "opened",
     "clarifying",
@@ -75,19 +75,19 @@ pub const STAGES: [&str; 6] = [
     "declined",
 ];
 
-/// The `size_estimate` vocabulary (0218's CHECK).
+/// The `size_estimate` vocabulary (0224's CHECK).
 pub const SIZE_ESTIMATES: [&str; 5] = ["xs", "s", "m", "l", "xl"];
 
-/// The `complexity` vocabulary (0218's CHECK).
+/// The `complexity` vocabulary (0224's CHECK).
 pub const COMPLEXITIES: [&str; 4] = ["low", "moderate", "high", "unknown"];
 
-/// The `autonomy` vocabulary (0218's CHECK; the same four as `capability_autonomy.ceiling`).
+/// The `autonomy` vocabulary (0224's CHECK; the same four as `capability_autonomy.ceiling`).
 pub const AUTONOMIES: [&str; 4] = ["off", "assist", "approval", "automatic"];
 
-/// The `scope_kind` vocabulary (0218's CHECK).
+/// The `scope_kind` vocabulary (0224's CHECK).
 pub const SCOPE_KINDS: [&str; 2] = ["programme", "project"];
 
-/// The target `promote` uses when `scope_kind` is NULL (the pre-0218 behaviour was project
+/// The target `promote` uses when `scope_kind` is NULL (the pre-0224 behaviour was project
 /// only, so a legacy request promotes to a project).
 pub const DEFAULT_SCOPE_KIND: &str = "project";
 
@@ -152,9 +152,9 @@ pub struct NewProjectRequest {
     /// The repository the request nominates; copied to the project on promote when the
     /// caller's [`NewProject`] does not name one.
     pub repository_url: Option<String>,
-    /// The conversation that produced this intake (0218; `ON DELETE SET NULL`).
+    /// The conversation that produced this intake (0224; `ON DELETE SET NULL`).
     pub conversation_id: Option<Uuid>,
-    /// The requesting user (0218; `app_user.id`).
+    /// The requesting user (0224; `app_user.id`).
     pub requested_by: Option<Uuid>,
     /// What the request should achieve (non-blank before approve).
     pub objective: Option<String>,
@@ -1431,7 +1431,7 @@ async fn lock_promotable(
 /// falls back to `actor`, and `repo_url` falls back to the request's `repository_url`. An
 /// explicit value in `input` always wins.
 ///
-/// The new project's `autonomy_ceiling` is set to the request's `autonomy` (migration 0219),
+/// The new project's `autonomy_ceiling` is set to the request's `autonomy` (migration 0225),
 /// and the request's normalised `outputs` become `project_deliverable` rows in this same
 /// transaction (kind [`OUTPUT_DELIVERABLE_KIND`], description = the output's note). A request
 /// whose stored `scope_kind` is `programme` is refused; `None` defaults to `project`.

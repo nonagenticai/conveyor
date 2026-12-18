@@ -1,4 +1,4 @@
--- 0217_conversation_surface.sql — S1: a conversation bound to a subject and a seat.
+-- 0223_conversation_surface.sql — S1: a conversation bound to a subject and a seat.
 --
 -- Forward only: expand/contract (migrations/README.md). Three nullable columns on the existing
 -- `conversation` table (0018 + 0186):

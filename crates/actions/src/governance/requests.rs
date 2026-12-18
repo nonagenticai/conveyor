@@ -901,7 +901,7 @@ async fn project_requests_reject(
 ///
 /// `scope_kind` selects the target: the input's `scope_kind` wins when supplied (and must
 /// agree with a stored one), otherwise the request's stored `scope_kind` is used, and a NULL
-/// `scope_kind` defaults to `project` (the pre-0218 behaviour). A request whose stored
+/// `scope_kind` defaults to `project` (the pre-0224 behaviour). A request whose stored
 /// `scope_kind` disagrees with the requested target is a `422`.
 ///
 /// **Project** promotion creates the project (and its board, lanes and start card, exactly as

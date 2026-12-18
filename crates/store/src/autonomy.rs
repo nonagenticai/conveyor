@@ -13,7 +13,7 @@
 //! table's FORCE RLS is the backstop, not the only filter.
 //!
 //! S4.2 / D91 adds one scope-level dial per programme and project (`programme.autonomy_ceiling`,
-//! `project.autonomy_ceiling`, migration `0219_autonomy_ceiling.sql`). [`effective_ceiling_tx`]
+//! `project.autonomy_ceiling`, migration `0225_autonomy_ceiling.sql`). [`effective_ceiling_tx`]
 //! combines them with the capability ceiling above: the effective level is the STRICTEST of the
 //! set ceilings (narrow only — a scope ceiling can lower, never raise), and `None` when nothing
 //! is set anywhere, so an unset dial leaves every existing caller on its prior behaviour.

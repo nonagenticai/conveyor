@@ -1,4 +1,4 @@
-//! S4 unit 4.1 — the backend intake lifecycle on `project_request` (D91, migration 0218/0219).
+//! S4 unit 4.1 — the backend intake lifecycle on `project_request` (D91, migration 0224/0225).
 //!
 //! Covers create/update/get round-trip of the intake fields, the approve preconditions and
 //! typed 422 refusals, reject's `declined` stage, promotion to a project (autonomy ceiling +

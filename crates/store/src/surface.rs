@@ -66,7 +66,7 @@ pub enum SurfaceStoreError {
     Roster(String),
 }
 
-/// The static table for one of the seven subject kinds (the same closed set migration 0217
+/// The static table for one of the seven subject kinds (the same closed set migration 0223
 /// checks on `conversation.subject_kind`). No caller-supplied string reaches the SQL.
 fn subject_table(kind: &str) -> Option<&'static str> {
     match kind {
@@ -253,7 +253,7 @@ struct IntakeRecord {
 }
 
 /// Read the `project_request` row behind an `intake` surface. The columns were added by
-/// migration 0218 and are read directly here so this reader does not depend on another
+/// migration 0224 and are read directly here so this reader does not depend on another
 /// module's evolving struct.
 pub async fn read_intake_tx(
     conn: &mut PgConnection,

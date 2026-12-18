@@ -1,4 +1,4 @@
--- 0219_autonomy_ceiling.sql — S1 (D-C): one autonomy ceiling dial per programme and project.
+-- 0225_autonomy_ceiling.sql — S1 (D-C): one autonomy ceiling dial per programme and project.
 --
 -- Forward only: expand/contract (migrations/README.md). Both columns are nullable: an unset
 -- ceiling leaves today's behaviour unchanged, and the effective level narrows (never widens) the

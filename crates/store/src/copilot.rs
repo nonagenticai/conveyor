@@ -191,7 +191,7 @@ pub struct NewTurn {
     pub trace_id: Option<String>,
 }
 
-/// The closed vocabulary of conversation subject kinds (migration 0217).
+/// The closed vocabulary of conversation subject kinds (migration 0223).
 pub const SUBJECT_KINDS: [&str; 7] = [
     "project",
     "programme",
@@ -2048,7 +2048,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_subject_vocabulary_is_the_migration_0217_set() {
+    fn the_subject_vocabulary_is_the_migration_0223_set() {
         assert_eq!(
             SUBJECT_KINDS,
             [

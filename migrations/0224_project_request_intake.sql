@@ -1,4 +1,4 @@
--- 0218_project_request_intake.sql — S1 (intake): the request conversation's intake fields on
+-- 0224_project_request_intake.sql — S1 (intake): the request conversation's intake fields on
 -- the existing `project_request` table (0007).
 --
 -- Forward only: expand/contract (migrations/README.md). The request keeps its idempotent
