@@ -47,15 +47,31 @@ pub enum StreamState {
     Stale,
 }
 
-/// Start a subscription. The callback runs on every frame, and once per failed reconnect
-/// attempt (`on(Err(..))`); a `resync` event is delivered as `Frame { event: "resync" }`.
+/// Start a subscription. The callback runs on every frame, and once when the subscription is
+/// refused (`ApiError::Forbidden`, which stops the retry loop); a `resync` event is delivered as
+/// `Frame { event: "resync" }`.
+///
+/// A transient reconnect failure (network drop, 5xx) is not delivered here: the loop backs off
+/// and reconnects on its own, and a caller with no stream-state callback cannot clear a notice
+/// for a drop that recovers. Use [`subscribe_reported`] to observe the stream state and each
+/// failed attempt.
 pub fn subscribe(
     client: Client,
     topics: String,
     last: Option<i64>,
-    on: impl FnMut(Result<Frame, ApiError>) + 'static,
+    mut on: impl FnMut(Result<Frame, ApiError>) + 'static,
 ) -> Result<Subscription, ApiError> {
-    subscribe_reported(client, topics, last, on, |_| {})
+    subscribe_reported(
+        client,
+        topics,
+        last,
+        move |event| match event {
+            Ok(frame) => on(Ok(frame)),
+            Err(error) if matches!(&error, ApiError::Forbidden(_)) => on(Err(error)),
+            Err(_) => {}
+        },
+        |_| {},
+    )
 }
 
 /// [`subscribe`] with the stream's own state published to `on_state`.
@@ -63,6 +79,10 @@ pub fn subscribe(
 /// `Live` is set once the response and its reader exist — a connected stream is live even while
 /// no frame has arrived. `Stale` is set on every failed attempt and on a clean end of body (a
 /// stream that closed is not live); the backoff loop then reconnects.
+///
+/// Every failed attempt is also delivered to `on(Err(..))`. A screen that renders a transient
+/// failure notice must clear it when `on_state` returns `Live` (or a frame arrives); a 403
+/// refusal stops the retry loop and remains reported.
 pub fn subscribe_reported(
     client: Client,
     topics: String,

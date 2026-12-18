@@ -200,7 +200,7 @@ test("@verify=D4.1 the meeting's card thread and its note render in the room", a
 
 // S6.1 — the destination schedules a meeting through the form: the real action creates the
 // meeting's card in the named list and, for a new type key, its forum policy at version 1.
-test("the destination schedules a meeting from the form", async ({ page, request }) => {
+test("@verify=S6.1 the destination schedules a meeting from the form", async ({ page, request }) => {
   const tag = Date.now();
   const title = `Scheduled from the form ${tag}`;
   const board = await createBoardCard(request, `Schedule form ${tag}`);
@@ -224,7 +224,7 @@ test("the destination schedules a meeting from the form", async ({ page, request
 // S6.2 — a live `meeting:{id}` frame makes the room read `meetings.get` again and render the
 // server's new rows, not a cached snapshot. The event stream and the second read are doubled;
 // the room, the read route and the renderer are real.
-test("a live meeting frame refetches the room", async ({ page, request }) => {
+test("@verify=S6.2 a live meeting frame refetches the room", async ({ page, request }) => {
   const tag = Date.now();
   const meeting = await seedMeeting(request, `Playwright live frame ${tag}`);
   let frameDelivered = false;
@@ -294,7 +294,7 @@ test("a live meeting frame refetches the room", async ({ page, request }) => {
 });
 
 // S6.3 — an action refusal is rendered in the room, not dropped on the floor.
-test("[four-state][refusal] a refused room action is shown in the room", async ({
+test("@verify=S6.3 [four-state][refusal] a refused room action is shown in the room", async ({
   page,
   request,
 }) => {
@@ -320,7 +320,7 @@ test("[four-state][refusal] a refused room action is shown in the room", async (
 });
 
 // S6.4 — a refused meeting stream (403) is a refusal: it is shown and the retry loop stops.
-test("[four-state][refusal] a refused meeting stream stops retrying and says so", async ({
+test("@verify=S6.4 [four-state][refusal] a refused meeting stream stops retrying and says so", async ({
   page,
   request,
 }) => {
@@ -355,7 +355,7 @@ test("[four-state][refusal] a refused meeting stream stops retrying and says so"
 
 // S6.5 — the room's new controls post the exact action inputs: invite, RSVP, agenda add,
 // a per-item position (stance, rationale, conditions, commitment) and minutes publish.
-test("the room's invite, RSVP, agenda, position and minutes controls post their actions", async ({
+test("@verify=S6.5 the room's invite, RSVP, agenda, position and minutes controls post their actions", async ({
   page,
   request,
 }) => {
@@ -461,4 +461,52 @@ test("the room's invite, RSVP, agenda, position and minutes controls post their 
     title: `Minutes ${tag}`,
     lines: [{ agenda_item_id: agendaItemId, text: "approved with conditions" }],
   });
+});
+
+// S6.6 — a transient stream failure (a 503, not a refusal) may show its notice while the
+// stream is stale; once the backoff loop reconnects and the stream is live (or a frame lands)
+// that transient refusal text is cleared, and the stream reads live again.
+test("@verify=S6.6 [four-state][happy] a transient meeting stream failure recovers live and clears the refusal text", async ({
+  page,
+  request,
+}) => {
+  const meeting = await seedMeeting(request, `Playwright transient stream ${Date.now()}`);
+  let attempts = 0;
+  let releaseRecovery!: () => void;
+  const recoveryGate = new Promise<void>((resolve) => {
+    releaseRecovery = resolve;
+  });
+  await page.route("**/api/events*", async (route) => {
+    const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
+    if (!topics.includes(`meeting:${meeting.id}`)) return route.fallback();
+    attempts += 1;
+    if (attempts === 1) {
+      return route.fulfill({
+        status: 503,
+        contentType: "application/problem+json",
+        body: JSON.stringify({
+          type: "overloaded",
+          title: "Service Unavailable",
+          status: 503,
+          detail: "temporarily unavailable",
+        }),
+      });
+    }
+    await recoveryGate;
+    return route.fallback();
+  });
+  await page.goto(`/meetings/${meeting.id}`);
+  await expect(page.getByRole("heading", { name: meeting.title })).toBeVisible();
+  const refusal = page.getByTestId("meeting-stream-refusal");
+  await expect(refusal).toContainText("temporarily unavailable");
+  await expect(page.getByTestId("meeting-stream-state")).toHaveAttribute("data-stream", "stale");
+
+  // The second attempt is held at the gate so the transient notice is observed before the
+  // reconnect goes live; releasing it falls back to the real event stream.
+  releaseRecovery();
+  await expect(page.getByTestId("meeting-stream-state")).toHaveAttribute("data-stream", "live", {
+    timeout: 20_000,
+  });
+  await expect(refusal).toHaveCount(0);
+  expect(attempts).toBeGreaterThanOrEqual(2);
 });

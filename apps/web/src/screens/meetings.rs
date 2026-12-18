@@ -611,7 +611,9 @@ pub fn MeetingRoomScreen() -> impl IntoView {
     let retry = Callback::new(move |_| detail.refetch());
 
     // One subscription for the room's own `meeting:{id}` topic; a frame refetches the row.
-    // `sse.rs` reports a 403 once and stops retrying, and the refusal is rendered below.
+    // `sse.rs` reports a 403 once and stops retrying; a transient failure backs off and
+    // reconnects, and its refusal text is cleared when the stream is live again or a frame
+    // arrives (a successful reconnect is not a refusal).
     Effect::new(move |_| {
         let tenant = ctx.tenant.get();
         let topic = params.get().get("id").map(|id| format!("meeting:{id}"));
@@ -639,6 +641,7 @@ pub fn MeetingRoomScreen() -> impl IntoView {
             None,
             move |frame: Result<Frame, ApiError>| match frame {
                 Ok(frame) => {
+                    stream_refusal.set(None);
                     if frame.event != "stream.live" {
                         refresh.update(|value| *value += 1);
                     }
@@ -647,7 +650,12 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                     stream_refusal.set(Some(format!("Live updates refused: {error}")));
                 }
             },
-            move |state| stream_state.set(state),
+            move |state| {
+                if state == StreamState::Live {
+                    stream_refusal.set(None);
+                }
+                stream_state.set(state);
+            },
         ) {
             Ok(sub) => subscription.set(Some(sub)),
             Err(error) => stream_refusal.set(Some(format!("Live updates refused: {error}"))),

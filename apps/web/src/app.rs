@@ -11,7 +11,7 @@ use leptos_router::path;
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
-use crate::api::{ApiError, InvokeOptions, Manifest};
+use crate::api::{ApiError, InvokeOptions, Manifest, Problem};
 use crate::auth;
 use crate::components::{ErrorPanel, short_id};
 use crate::palette::Palette;
@@ -276,6 +276,22 @@ fn Shell() -> impl IntoView {
     }
 }
 
+/// A refusal shown on the canvas: the RFC 9457 problem's sentence plus its machine `type` code
+/// (`surface_mismatch`, `unknown_surface_action`, `invalid_context`, the action's own code).
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct SurfaceNotice {
+    message: String,
+    code: Option<String>,
+}
+
+/// A recorded surface outcome shown on the canvas, with the machine state named on
+/// `data-state` (a recorded decision, a pending quorum, a saved request, a turn).
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct SurfaceStatus {
+    message: String,
+    state: &'static str,
+}
+
 /// The middle region of the shell (SPEC_V2 §6.9): the active conversation's hydrated A2UI
 /// surface with a "back to destination" control when it has one, otherwise the route's
 /// destination. `/copilot` is the canvas home when no surface is shown.
@@ -298,8 +314,8 @@ fn Canvas() -> impl IntoView {
     });
     let surface_retry = Callback::new(move |_| surface.refetch());
     let dismissed = RwSignal::new(Option::<String>::None);
-    let surface_notice = RwSignal::new(Option::<String>::None);
-    let surface_status = RwSignal::new(Option::<String>::None);
+    let surface_notice = RwSignal::new(Option::<SurfaceNotice>::None);
+    let surface_status = RwSignal::new(Option::<SurfaceStatus>::None);
     let last_conversation = RwSignal::new(ctx.conversation.get_untracked());
     Effect::new(move |_| {
         let current = ctx.conversation.get();
@@ -344,9 +360,11 @@ fn Canvas() -> impl IntoView {
                             let Some(conversation_id) =
                                 ctx_for_action.conversation.get_untracked()
                             else {
-                                surface_notice.set(Some(
-                                    "No conversation is open for this surface.".to_owned(),
-                                ));
+                                surface_notice.set(Some(SurfaceNotice {
+                                    message: "No conversation is open for this surface."
+                                        .to_owned(),
+                                    code: None,
+                                }));
                                 return;
                             };
                             let payload = action.payload();
@@ -376,43 +394,35 @@ fn Canvas() -> impl IntoView {
                                                 }
                                             }
                                         } else {
-                                            if result == Some("turn") {
+                                            let (message, state) = if result == Some("turn") {
                                                 ctx_for_action.chat_proposal.set(
                                                     value
                                                         .get("proposal_id")
                                                         .and_then(Value::as_str)
                                                         .map(str::to_owned),
                                                 );
-                                                surface_status
-                                                    .set(Some("Turn recorded.".to_owned()));
+                                                ("Turn recorded.".to_owned(), "turn")
                                             } else if result == Some("decision") {
                                                 ctx_for_action.chat_proposal.set(None);
-                                                surface_status
-                                                    .set(Some(decision_summary(&value)));
+                                                decision_summary(&value)
                                             } else {
-                                                surface_status
-                                                    .set(Some("Action recorded.".to_owned()));
-                                            }
+                                                ("Action recorded.".to_owned(), "action-recorded")
+                                            };
+                                            surface_status.set(Some(SurfaceStatus {
+                                                message,
+                                                state,
+                                            }));
                                             ctx_for_action
                                                 .conversation_events
                                                 .update(|count| *count += 1);
                                         }
                                     }
                                     Err((error, problem)) => {
-                                        let text = match problem
-                                            .kind
-                                            .as_deref()
-                                            .filter(|kind| !kind.is_empty())
-                                        {
-                                            Some(kind)
-                                                if !error.to_string().contains(kind) =>
-                                            {
-                                                format!("{error} [{kind}]")
-                                            }
-                                            _ => error.to_string(),
-                                        };
+                                        let (message, code) =
+                                            refusal_message(&error, &problem);
                                         surface_status.set(None);
-                                        surface_notice.set(Some(text));
+                                        surface_notice
+                                            .set(Some(SurfaceNotice { message, code }));
                                     }
                                 }
                             });
@@ -449,8 +459,8 @@ fn SurfaceCanvas(
     subject_id: Option<String>,
     document: Value,
     back_label: String,
-    notice: RwSignal<Option<String>>,
-    status: RwSignal<Option<String>>,
+    notice: RwSignal<Option<SurfaceNotice>>,
+    status: RwSignal<Option<SurfaceStatus>>,
     on_back: Callback<()>,
     on_action: Callback<SurfaceAction>,
 ) -> impl IntoView {
@@ -479,14 +489,25 @@ fn SurfaceCanvas(
                     {format!("Back to {back_label}")}
                 </button>
             </header>
-            {move || notice.get().map(|message| view! {
-                <div class="callout warn" role="status" data-testid="surface-notice">
-                    <p>{message}</p>
+            {move || notice.get().map(|notice| view! {
+                <div
+                    class="callout warn"
+                    role="alert"
+                    data-testid="surface-notice"
+                    data-state="refused"
+                    data-code=notice.code.clone().unwrap_or_default()
+                >
+                    <p>{notice.message}</p>
                 </div>
             })}
-            {move || status.get().map(|message| view! {
-                <div class="callout" role="status" data-testid="surface-status">
-                    <p>{message}</p>
+            {move || status.get().map(|status| view! {
+                <div
+                    class="callout"
+                    role="status"
+                    data-testid="surface-status"
+                    data-state=status.state
+                >
+                    <p>{status.message}</p>
                 </div>
             })}
             <SurfaceView document=document on_action=on_action/>
@@ -497,10 +518,16 @@ fn SurfaceCanvas(
     }
 }
 
-/// The status sentence after a surface action answered `result: "decision"`: the W1
-/// `intake.submit` returns the updated `project_request`, the approval decisions return the
-/// decided `approval`.
-fn decision_summary(value: &Value) -> String {
+/// The status sentence and canvas `data-state` after a surface action answered
+/// `result: "decision"`.
+///
+/// * `intake.submit` returns the updated `project_request` (`Request saved · stage … · status …`,
+///   state `request-saved`).
+/// * `approve`/`reject`/`answer` return the decided `approval` (`ApprovalOut`): its `status`
+///   distinguishes a recorded terminal decision (`approved` / `rejected`, state
+///   `decision-recorded`) from a dual-control quorum still pending (`pending` with `approvals`
+///   of `required_decisions`, state `quorum-pending`).
+fn decision_summary(value: &Value) -> (String, &'static str) {
     if let Some(request) = value
         .get("project_request")
         .filter(|request| !request.is_null())
@@ -522,15 +549,59 @@ fn decision_summary(value: &Value) -> String {
         {
             message.push_str(&format!(" · status {status}"));
         }
-        return message;
+        return (message, "request-saved");
     }
-    if value
-        .get("approval")
-        .is_some_and(|approval| !approval.is_null())
-    {
-        return "Decision recorded.".to_owned();
+    if let Some(approval) = value.get("approval").filter(|approval| !approval.is_null()) {
+        let status = approval
+            .get("status")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or_default();
+        let approvals = approval.get("approvals").and_then(Value::as_u64);
+        let required = approval.get("required_decisions").and_then(Value::as_u64);
+        return match status {
+            "pending" => {
+                let mut message = String::from("Decision recorded · quorum still pending");
+                if let (Some(done), Some(need)) = (approvals, required) {
+                    message.push_str(&format!(" ({done} of {need})"));
+                }
+                (message, "quorum-pending")
+            }
+            "approved" => (
+                "Decision recorded · approved".to_owned(),
+                "decision-recorded",
+            ),
+            "rejected" => (
+                "Decision recorded · rejected".to_owned(),
+                "decision-recorded",
+            ),
+            "" => ("Decision recorded.".to_owned(), "decision-recorded"),
+            other => (
+                format!("Decision recorded · status {other}"),
+                "decision-recorded",
+            ),
+        };
     }
-    "Action recorded.".to_owned()
+    ("Action recorded.".to_owned(), "action-recorded")
+}
+
+/// Render one RFC 9457 problem as the canvas refusal text: the classified error sentence (the
+/// server's `detail`) plus its machine `type` code in brackets when the sentence does not already
+/// carry it.
+fn refusal_message(error: &ApiError, problem: &Problem) -> (String, Option<String>) {
+    let code = problem
+        .kind
+        .as_deref()
+        .map(str::trim)
+        .filter(|kind| !kind.is_empty())
+        .map(str::to_owned);
+    let message = match &code {
+        Some(kind) if !error.to_string().contains(kind.as_str()) => {
+            format!("{error} [{kind}]")
+        }
+        _ => error.to_string(),
+    };
+    (message, code)
 }
 
 /// Accept/decline controls for a `project_request` shown beneath its intake surface.
@@ -542,8 +613,8 @@ fn decision_summary(value: &Value) -> String {
 #[component]
 fn IntakeDecisionPanel(
     request_id: String,
-    notice: RwSignal<Option<String>>,
-    status: RwSignal<Option<String>>,
+    notice: RwSignal<Option<SurfaceNotice>>,
+    status: RwSignal<Option<SurfaceStatus>>,
 ) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let busy = RwSignal::new(false);
@@ -602,10 +673,16 @@ fn IntakeDecisionPanel(
                     if !stage.is_empty() {
                         message.push_str(&format!(" · stage {stage}"));
                     }
-                    status.set(Some(message));
+                    status.set(Some(SurfaceStatus {
+                        message,
+                        state: "decision-recorded",
+                    }));
                     ctx.conversation_events.update(|count| *count += 1);
                 }
-                Err(error) => notice.set(Some(error.to_string())),
+                Err(error) => notice.set(Some(SurfaceNotice {
+                    message: error.to_string(),
+                    code: None,
+                })),
             }
             busy.set(false);
         });
