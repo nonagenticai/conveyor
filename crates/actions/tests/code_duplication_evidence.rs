@@ -424,7 +424,6 @@ async fn serve(app: axum::Router) -> Stub {
 #[derive(Clone)]
 enum ArtifactReply {
     Json(Value),
-    StatusJson(u16, Value),
     Bytes(u16, Vec<u8>),
 }
 
@@ -440,6 +439,7 @@ fn json_bytes_response(status: u16, bytes: Vec<u8>) -> Response {
 struct CodingStub {
     stub: Stub,
     creates: Arc<Mutex<Vec<Value>>>,
+    #[allow(dead_code)]
     polls: Arc<Mutex<Vec<Value>>>,
     artifacts: Arc<Mutex<Vec<Value>>>,
 }
@@ -507,11 +507,6 @@ impl CodingStub {
                                         .expect("serialize artifact reply");
                                     json_bytes_response(200, bytes)
                                 }
-                                ArtifactReply::StatusJson(status, value) => {
-                                    let bytes = serde_json::to_vec(&value)
-                                        .expect("serialize artifact refusal");
-                                    json_bytes_response(status, bytes)
-                                }
                                 ArtifactReply::Bytes(status, bytes) => {
                                     json_bytes_response(status, bytes)
                                 }
@@ -542,6 +537,7 @@ impl CodingStub {
         self.creates.lock().expect("creates").clone()
     }
 
+    #[allow(dead_code)]
     fn polls(&self) -> Vec<Value> {
         self.polls.lock().expect("polls").clone()
     }
@@ -772,8 +768,11 @@ struct Harness {
     seeded: support::Seeded,
     coding: CodingStub,
     inference_seen: Arc<Mutex<Vec<Value>>>,
+    #[allow(dead_code)]
     laya_seen: Arc<Mutex<Vec<Value>>>,
+    #[allow(dead_code)]
     artifact_bytes: Vec<u8>,
+    #[allow(dead_code)]
     artifact_sha256: String,
     _inference: Stub,
     _laya: Stub,
