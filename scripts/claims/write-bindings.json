@@ -2169,6 +2169,10 @@
       "class": "write",
       "target": "crates/actions/tests/workflows.rs::update_requires_if_match_then_moves_the_version"
     },
+    "youtube.caption": {
+      "class": "write",
+      "target": "crates/actions/tests/youtube_media.rs::youtube_media_actions_and_error_reason"
+    },
     "youtube.client_set": {
       "class": "write",
       "target": "crates/actions/tests/youtube.rs::a_connect_stores_the_refresh_token_for_one_tenant_only"
@@ -2181,6 +2185,10 @@
       "class": "write",
       "target": "crates/actions/tests/youtube.rs::disconnect_is_idempotent"
     },
+    "youtube.playlist_add": {
+      "class": "write",
+      "target": "crates/actions/tests/youtube_media.rs::youtube_media_actions_and_error_reason"
+    },
     "youtube.privacy": {
       "class": "write",
       "target": "crates/actions/tests/youtube.rs::privacy_and_retract_are_idempotent_through_the_stored_connection"
@@ -2189,6 +2197,10 @@
       "class": "write",
       "target": "crates/actions/tests/youtube.rs::privacy_and_retract_are_idempotent_through_the_stored_connection"
     },
+    "youtube.thumbnail": {
+      "class": "write",
+      "target": "crates/actions/tests/youtube_media.rs::youtube_media_actions_and_error_reason"
+    },
     "youtube.token_import": {
       "class": "write",
       "target": "crates/actions/tests/youtube.rs::an_imported_grant_is_proven_sealed_and_never_echoed"
@@ -2196,6 +2208,10 @@
     "youtube.upload": {
       "class": "write",
       "target": "crates/actions/tests/youtube.rs::upload_enqueues_one_job_carrying_the_validated_parameters"
+    },
+    "youtube.video_update": {
+      "class": "write",
+      "target": "crates/actions/tests/youtube_media.rs::youtube_media_actions_and_error_reason"
     }
   },
   "residuals": {

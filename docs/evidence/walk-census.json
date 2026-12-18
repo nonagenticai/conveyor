@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-18",
-    "git_sha": "451fb468ef7113abc6328817a1918b85e773c17c",
+    "git_sha": "deb05f790a6910df9aa98292c406a975f7416003",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -17,7 +17,7 @@
   },
   "provenance": {
     "app_sha256": "ecb6b90cd8989a94d0fc5db7dfc32614f6bda3d68aa349a093035b4c9e1f21c9",
-    "actions_sha256": "63048aea160616f8e36951974e7bd01929a4e1f2848b462175008d05b30895b6",
+    "actions_sha256": "d2dd72bdfb8096cf9d9bb3e27f313888c1f350e3b40fa1038fa9e12395972ff8",
     "actions_json_sha256": "d5cc23ac867ad8bf449d62f405f4e630a71c0e183eae65885893d18cecf27851",
     "scope_map_entries": 83
   },
@@ -6376,13 +6376,13 @@
       "name": "decks.slide_preview",
       "source": "attr",
       "kind": "internal",
-      "effect": "read",
+      "effect": "write",
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 30000,
       "scopes": [
-        "capabilities:read"
+        "capabilities:write"
       ],
       "metadata_complete": true,
       "status": "absent"
