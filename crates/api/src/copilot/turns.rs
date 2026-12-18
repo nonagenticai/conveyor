@@ -1325,7 +1325,7 @@ async fn run(
                         | conveyor_store::autonomy::AutonomyCeiling::Approval
                 )
             ) && spec.effect.rank() > Effect::Read.rank()
-                && !matches!(spec.name.as_ref(), "completions.create" | "inference.chat");
+                && !conveyor_actions::invoke::autonomy_exempt_action(spec.name.as_ref());
             if proposal::required(spec) || ceiling_requires_proposal {
                 let summary = if answer.content.trim().is_empty() {
                     format!("Run {}", spec.name)

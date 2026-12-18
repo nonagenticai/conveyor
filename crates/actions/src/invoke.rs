@@ -2013,6 +2013,15 @@ async fn enforce_seat_authority(
 /// turn the model call itself into a proposal).
 const AUTONOMY_EXEMPT_ACTIONS: [&str; 2] = ["completions.create", "inference.chat"];
 
+/// Whether `name` is exempt from the autonomy ceiling at the invocation gate: the model-call
+/// loop actions and `authority.halt_set` (halting the tenant must never be blocked by a ceiling).
+///
+/// The copilot turn loop uses the same predicate so a proposal is never manufactured for an
+/// exempt action and the two exemption lists cannot drift.
+pub fn autonomy_exempt_action(name: &str) -> bool {
+    AUTONOMY_EXEMPT_ACTIONS.contains(&name) || name == "authority.halt_set"
+}
+
 /// The scope an invocation belongs to, for the autonomy-ceiling gate.
 struct AutonomyScope {
     capability_id: Option<Uuid>,
@@ -2091,8 +2100,9 @@ async fn scope_from_conversation(
         _ => {}
     }
     // A seat conversation carries the seat's capability and scope; only fill what the
-    // conversation itself did not already name. A database failure fails closed; a seat that
-    // does not resolve (unbound, non-conversational, ambiguous) contributes no seat scope.
+    // conversation itself did not already name. Every seat-resolution failure fails closed: a
+    // database error is an internal error and an unresolvable seat (unbound, non-conversational,
+    // ambiguous) is refused, never read as "no ceiling set".
     if let Some(position_id) = conversation.position_id {
         match store::copilot::resolve_conversation_seat_tx(&mut *conn, tenant, position_id).await {
             Ok(seat) => {
@@ -2109,7 +2119,14 @@ async fn scope_from_conversation(
                 tracing::error!(%error, position = %position_id, "read the conversation seat for the autonomy scope");
                 return Err(ActionError::internal());
             }
-            Err(_) => {}
+            Err(other) => {
+                tracing::warn!(error = %other, position = %position_id, "conversation seat did not resolve for the autonomy scope");
+                return Err(ActionError::new(
+                    403,
+                    "seat_unresolved",
+                    format!("the conversation seat could not be resolved: {other}"),
+                ));
+            }
         }
     }
     Ok(())
@@ -2292,10 +2309,7 @@ async fn enforce_autonomy_ceiling(
 ) -> Result<(), ActionError> {
     // `authority.halt_set` is the tenant's safety stop: like the halt gate, the autonomy
     // ceiling never blocks halting.
-    if spec.effect.rank() <= Effect::Read.rank()
-        || AUTONOMY_EXEMPT_ACTIONS.contains(&spec.name.as_str())
-        || spec.name == "authority.halt_set"
-    {
+    if spec.effect.rank() <= Effect::Read.rank() || autonomy_exempt_action(spec.name.as_str()) {
         return Ok(());
     }
     let Some(level) = effective_ceiling_for_usage(pool, tenant, request.usage.as_ref()).await?
