@@ -1742,12 +1742,13 @@ async fn retro_lessons_are_matched_by_fingerprint_for_exclusion_and_reopen() {
         .await
         .expect("seed an excluded-to-be retro lesson");
         let rejected: Uuid = sqlx::query_scalar(
-            "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, state, source, fingerprint)
-             VALUES ($1, $2, '[]'::jsonb, 0, 'rejected', 'retro', $3) RETURNING id",
+            "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, state, source, fingerprint, reviewed_by, reviewed_at)
+             VALUES ($1, $2, '[]'::jsonb, 0, 'rejected', 'retro', $3, $4, now()) RETURNING id",
         )
         .bind(tenant.as_uuid())
         .bind(rejected_statement)
         .bind(lesson::statement_fingerprint(rejected_statement))
+        .bind(anchor.seeded.user_id)
         .fetch_one(&mut *tx)
         .await
         .expect("seed a rejected retro lesson");
