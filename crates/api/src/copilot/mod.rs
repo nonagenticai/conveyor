@@ -10,6 +10,7 @@
 //! `POST …/{id}/turns`, `GET …/{id}/turns` and `GET /api/copilot/actions`.
 
 pub mod agui;
+pub mod ask;
 pub mod conversations;
 pub mod proposal;
 pub mod surface;

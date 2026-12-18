@@ -474,6 +474,7 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
     let mut tx = store::begin_scoped(pool, tenant)
         .await
         .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+    let answer_text = out.output.clone();
     let output = json!({
         "body": out.output,
         "draft_document_id": document_id,
@@ -625,12 +626,56 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
             .map_err(|error| ExecutorFailure::retryable(error.detail))?;
             // The run stays `waiting_approval`; the step is already `succeeded` with the draft.
         }
-        (None, None) => finish_succeeded(&mut tx, tenant, app_key, run_id).await?,
+        (None, None) => {
+            finish_succeeded(&mut tx, tenant, app_key, run_id).await?;
+            write_back_ask_answer_tx(&mut tx, tenant, run_id, run.card_id, &answer_text).await?;
+        }
     }
     tx.commit()
         .await
         .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
     Ok(())
+}
+
+/// S7.2: return the bound run's answer to the asking conversation, in the run-finish transaction.
+///
+/// A board question's card is linked to its conversation and run (card meta / conversation meta);
+/// an ordinary run has no link and writes nothing. The assistant turn is keyed on the run id, so
+/// a retried or duplicated completion writes at most one answer turn and one `conversation:{id}`
+/// event; both commit with the run's terminal transition or neither does.
+async fn write_back_ask_answer_tx(
+    conn: &mut sqlx::PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    card_id: Option<Uuid>,
+    answer: &str,
+) -> Result<(), ExecutorFailure> {
+    let Some(card_id) = card_id else {
+        return Ok(());
+    };
+    let link = store::copilot::ask_link_for_run_tx(&mut *conn, tenant, run_id)
+        .await
+        .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+    let Some(link) = link else {
+        return Ok(());
+    };
+    let turn = store::copilot::append_answer_turn_tx(
+        &mut *conn,
+        tenant,
+        link.conversation_id,
+        card_id,
+        run_id,
+        answer.trim(),
+    )
+    .await
+    .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+    let Some(turn) = turn else {
+        return Ok(());
+    };
+    let event = store::copilot::conversation_turn_event(&turn, Some(card_id), Some(run_id));
+    store::outbox::append(&mut *conn, tenant, &event)
+        .await
+        .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))
 }
 
 /// The class a typed refusal from the loop records.

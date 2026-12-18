@@ -1421,6 +1421,630 @@ pub async fn reap_streaming_tx(
     Ok(rows)
 }
 
+// ── S7.2: the asynchronous board question ───────────────────────────────────────────────
+
+/// The standard card type a board question card is born as: the catalogue's `meeting_action`
+/// type, the same card type the definition meeting uses for board-async agent work.
+pub const ASK_CARD_TYPE_CODE: &str = "meeting_action";
+
+/// The maximum characters a board question body may carry.
+///
+/// The handoff note (`cards.assign`) is a `work_package_memory` body, whose store rule caps it at
+/// [`conveyor_domain::memory::MAX_BODY_CHARS`]. The route refuses an over-long body before any
+/// write rather than failing mid-transaction.
+pub const ASK_BODY_MAX_CHARS: usize = conveyor_domain::memory::MAX_BODY_CHARS;
+
+/// Where a board question card is born: the resolved board, lane and owning project.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AskLane {
+    /// The board the card is created on.
+    pub board_id: Uuid,
+    /// The live lane (never the archive lane) the card is born in.
+    pub list_id: Uuid,
+    /// The project that owns the board (validated by `cards.create` and `cards.assign`).
+    pub project_id: Uuid,
+}
+
+/// Why a board question could not resolve a lane or its standard card type.
+#[derive(Debug, thiserror::Error)]
+pub enum AskLaneError {
+    /// The given `list_id` is not a row in this tenant.
+    #[error("lane {0} does not exist in this tenant")]
+    LaneNotFound(Uuid),
+    /// The given `list_id` is an archive lane; a card is never born in the archive.
+    #[error("lane {0} is the archive lane; a question card is born in a live lane")]
+    LaneArchived(Uuid),
+    /// The given `list_id` is not on the given `board_id`.
+    #[error("lane {list_id} is not on board {board_id}")]
+    LaneBoardMismatch {
+        /// The lane that was named.
+        list_id: Uuid,
+        /// The board that was named.
+        board_id: Uuid,
+    },
+    /// The given `board_id` is not a board in this tenant.
+    #[error("board {0} does not exist in this tenant")]
+    BoardNotFound(Uuid),
+    /// The board has no lane a card can be born in.
+    #[error("board {0} has no live lane to hold the question card")]
+    BoardEmpty(Uuid),
+    /// The tenant has no existing live lane at all; the caller must name one.
+    #[error(
+        "no existing board lane in this tenant can hold the question card; pass list_id or \
+         board_id"
+    )]
+    NoTenantLane,
+    /// The standard question card type is not installed and the catalogue cannot supply it.
+    #[error("the board question card type is unavailable: {0}")]
+    CardTypeUnavailable(String),
+    /// The database refused a lookup.
+    #[error(transparent)]
+    Database(#[from] sqlx::Error),
+}
+
+/// The conversation↔card/run link a board question recorded.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AskLink {
+    /// The asking conversation.
+    pub conversation_id: Uuid,
+    /// The question card created for it.
+    pub card_id: Uuid,
+    /// The seat the question was addressed to, when recorded.
+    pub position_id: Option<Uuid>,
+}
+
+/// Ensure the standard board-question card type (`meeting_action`) is installed in this tenant.
+///
+/// A tenant seeded by the full catalogue already holds it; a tenant seeded only with the dev
+/// catalogue gets the exact row from the embedded `seed/catalogue.json`, exactly as
+/// `ensure_video_project_card_type_tx` installs `video_project`.
+pub async fn ensure_ask_card_type_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<(), AskLaneError> {
+    let exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM card_type WHERE tenant_id = $1 AND code = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(ASK_CARD_TYPE_CODE)
+    .fetch_one(&mut *conn)
+    .await?;
+    if exists {
+        return Ok(());
+    }
+    let export = crate::seed::catalogue_export()
+        .map_err(|error| AskLaneError::CardTypeUnavailable(error.to_string()))?;
+    let card_type = export
+        .card_types
+        .into_iter()
+        .find(|card_type| card_type.code == ASK_CARD_TYPE_CODE)
+        .ok_or_else(|| {
+            AskLaneError::CardTypeUnavailable(format!(
+                "`{ASK_CARD_TYPE_CODE}` is not in seed/catalogue.json"
+            ))
+        })?;
+    let code = conveyor_domain::Code::parse(&card_type.code)
+        .map_err(|error| AskLaneError::CardTypeUnavailable(error.to_string()))?;
+    crate::board::ensure_card_type_tx(
+        &mut *conn,
+        tenant,
+        &crate::board::NewCardType {
+            code,
+            label: card_type.label,
+            definition: card_type.definition,
+            is_active: card_type.is_active,
+        },
+    )
+    .await
+    .map_err(|error| match error {
+        crate::board::BoardStoreError::Database(error) => AskLaneError::Database(error),
+        other => AskLaneError::CardTypeUnavailable(other.to_string()),
+    })?;
+    Ok(())
+}
+
+/// The board that holds a project's boards — the named default when present, else the first.
+async fn project_board_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    let boards = crate::board::list_boards_tx(&mut *conn, tenant, project_id).await?;
+    if let Some(board) = boards
+        .iter()
+        .find(|board| board.name == crate::board::DEFAULT_BOARD_NAME)
+    {
+        return Ok(Some(board.id));
+    }
+    Ok(boards.first().map(|board| board.id))
+}
+
+/// The live lane on one board: its intake lane when it has one, else its first live lane.
+async fn live_lane_on_board_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    board_id: Uuid,
+) -> Result<Option<AskLane>, sqlx::Error> {
+    let row: Option<(Uuid, Uuid, Uuid)> = sqlx::query_as(
+        "SELECT l.id, l.board_id, b.project_id
+           FROM list l
+           JOIN board b ON b.id = l.board_id AND b.tenant_id = l.tenant_id
+          WHERE l.tenant_id = $1 AND l.board_id = $2 AND l.kind <> 'archive'
+          ORDER BY (l.kind = 'intake') DESC, l.position, l.id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(board_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row.map(|(list_id, board_id, project_id)| AskLane {
+        board_id,
+        list_id,
+        project_id,
+    }))
+}
+
+/// The first board of a programme's projects (deterministic: project key, board position).
+async fn programme_board_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT b.id
+           FROM board b
+           JOIN project p ON p.id = b.project_id AND p.tenant_id = b.tenant_id
+          WHERE b.tenant_id = $1 AND p.programme_id = $2
+          ORDER BY p.created_at, p.id, b.position, b.id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme_id)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
+/// The board a card sits on.
+async fn card_board_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar("SELECT board_id FROM card WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(card_id)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// The board the conversation's subject (or its project) points at, when it names one.
+async fn conversation_subject_board_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation: &Conversation,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    if let Some(project_id) = conversation.project_id {
+        if let Some(board_id) = project_board_tx(&mut *conn, tenant, project_id).await? {
+            return Ok(Some(board_id));
+        }
+    }
+    let (Some(kind), Some(subject_id)) = (
+        conversation.subject_kind.as_deref(),
+        conversation.subject_id,
+    ) else {
+        return Ok(None);
+    };
+    match kind {
+        "project" => project_board_tx(&mut *conn, tenant, subject_id).await,
+        "card" => card_board_tx(&mut *conn, tenant, subject_id).await,
+        "meeting" => {
+            let card_id: Option<Uuid> =
+                sqlx::query_scalar("SELECT card_id FROM meeting WHERE tenant_id = $1 AND id = $2")
+                    .bind(tenant.as_uuid())
+                    .bind(subject_id)
+                    .fetch_optional(&mut *conn)
+                    .await?;
+            match card_id {
+                Some(card_id) => card_board_tx(&mut *conn, tenant, card_id).await,
+                None => Ok(None),
+            }
+        }
+        "approval" => {
+            let row: Option<(Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+                "SELECT project_id, card_id FROM approval WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(subject_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            let Some((project_id, card_id)) = row else {
+                return Ok(None);
+            };
+            if let Some(project_id) = project_id {
+                if let Some(board_id) = project_board_tx(&mut *conn, tenant, project_id).await? {
+                    return Ok(Some(board_id));
+                }
+            }
+            match card_id {
+                Some(card_id) => card_board_tx(&mut *conn, tenant, card_id).await,
+                None => Ok(None),
+            }
+        }
+        "project_request" => {
+            let row: Option<(Option<Uuid>, Option<String>, Option<Uuid>)> = sqlx::query_as(
+                "SELECT project_id, scope_kind, scope_id
+                   FROM project_request WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(subject_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            let Some((project_id, scope_kind, scope_id)) = row else {
+                return Ok(None);
+            };
+            if let Some(project_id) = project_id {
+                if let Some(board_id) = project_board_tx(&mut *conn, tenant, project_id).await? {
+                    return Ok(Some(board_id));
+                }
+            }
+            match (scope_kind.as_deref(), scope_id) {
+                (Some("project"), Some(project_id)) => {
+                    project_board_tx(&mut *conn, tenant, project_id).await
+                }
+                (Some("programme"), Some(programme_id)) => {
+                    programme_board_tx(&mut *conn, tenant, programme_id).await
+                }
+                _ => Ok(None),
+            }
+        }
+        "programme" => programme_board_tx(&mut *conn, tenant, subject_id).await,
+        "portfolio" => {
+            sqlx::query_scalar(
+                "SELECT b.id
+                   FROM board b
+                   JOIN project p ON p.id = b.project_id AND p.tenant_id = b.tenant_id
+                  WHERE b.tenant_id = $1 AND p.portfolio_id = $2
+                  ORDER BY p.created_at, p.id, b.position, b.id
+                  LIMIT 1",
+            )
+            .bind(tenant.as_uuid())
+            .bind(subject_id)
+            .fetch_optional(&mut *conn)
+            .await
+        }
+        _ => Ok(None),
+    }
+}
+
+/// Resolve the board lane a board question card is born in.
+///
+/// The caller's explicit `list_id` wins (validated on the given `board_id` and never the archive
+/// lane); then `board_id` (its intake lane, else its first live lane); then the conversation's
+/// subject project's board; then the tenant's first existing live lane (deterministic: earliest
+/// board, its intake lane, else its first lane). This never creates a board or a lane.
+pub async fn resolve_ask_lane_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation: &Conversation,
+    list_id: Option<Uuid>,
+    board_id: Option<Uuid>,
+) -> Result<AskLane, AskLaneError> {
+    if let Some(list_id) = list_id {
+        let row: Option<(Uuid, String)> =
+            sqlx::query_as("SELECT board_id, kind FROM list WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(list_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        let Some((lane_board, kind)) = row else {
+            return Err(AskLaneError::LaneNotFound(list_id));
+        };
+        if let Some(given) = board_id
+            && given != lane_board
+        {
+            return Err(AskLaneError::LaneBoardMismatch {
+                list_id,
+                board_id: given,
+            });
+        }
+        if kind == "archive" {
+            return Err(AskLaneError::LaneArchived(list_id));
+        }
+        let project_id: Option<Uuid> =
+            sqlx::query_scalar("SELECT project_id FROM board WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(lane_board)
+                .fetch_optional(&mut *conn)
+                .await?;
+        let Some(project_id) = project_id else {
+            return Err(AskLaneError::BoardNotFound(lane_board));
+        };
+        return Ok(AskLane {
+            board_id: lane_board,
+            list_id,
+            project_id,
+        });
+    }
+    if let Some(board_id) = board_id {
+        let project_id: Option<Uuid> =
+            sqlx::query_scalar("SELECT project_id FROM board WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(board_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        if project_id.is_none() {
+            return Err(AskLaneError::BoardNotFound(board_id));
+        }
+        return live_lane_on_board_tx(&mut *conn, tenant, board_id)
+            .await?
+            .ok_or(AskLaneError::BoardEmpty(board_id));
+    }
+    if let Some(subject_board) =
+        conversation_subject_board_tx(&mut *conn, tenant, conversation).await?
+    {
+        if let Some(lane) = live_lane_on_board_tx(&mut *conn, tenant, subject_board).await? {
+            return Ok(lane);
+        }
+    }
+    let fallback: Option<(Uuid, Uuid, Uuid)> = sqlx::query_as(
+        "SELECT l.id, l.board_id, b.project_id
+           FROM list l
+           JOIN board b ON b.id = l.board_id AND b.tenant_id = l.tenant_id
+          WHERE l.tenant_id = $1 AND l.kind <> 'archive'
+          ORDER BY b.created_at, b.id, (l.kind = 'intake') DESC, l.position, l.id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_optional(&mut *conn)
+    .await?;
+    fallback
+        .map(|(list_id, board_id, project_id)| AskLane {
+            board_id,
+            list_id,
+            project_id,
+        })
+        .ok_or(AskLaneError::NoTenantLane)
+}
+
+/// Record the conversation↔card/run link for one board question.
+///
+/// The conversation's `meta.asks` object is keyed by the run id (`{run_id: {card_id,
+/// position_id}}`), so a completion can find the asking conversation from the run alone; the card
+/// meta also carries the same link under `meta.ask` so the board shows who asked.
+pub async fn record_ask_link_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation_id: Uuid,
+    card_id: Uuid,
+    run_id: Uuid,
+    position_id: Uuid,
+) -> Result<(), CopilotStoreError> {
+    let run_key = run_id.to_string();
+    sqlx::query(
+        "UPDATE conversation
+            SET meta = jsonb_set(
+                    coalesce(meta, '{}'::jsonb),
+                    '{asks}',
+                    coalesce(meta->'asks', '{}'::jsonb)
+                      || jsonb_build_object(
+                             $3::text,
+                             jsonb_build_object(
+                                 'card_id', $4::text,
+                                 'position_id', $5::text)),
+                    true)
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(conversation_id)
+    .bind(&run_key)
+    .bind(card_id.to_string())
+    .bind(position_id.to_string())
+    .execute(&mut *conn)
+    .await?;
+    if let Some(record) = crate::card::get_card_record_tx(&mut *conn, tenant, card_id).await? {
+        let mut meta = match record.meta.clone() {
+            Value::Object(map) => Value::Object(map),
+            _ => Value::Object(serde_json::Map::new()),
+        };
+        if let Value::Object(map) = &mut meta {
+            map.insert(
+                "ask".to_owned(),
+                serde_json::json!({
+                    "conversation_id": conversation_id.to_string(),
+                    "run_id": run_key,
+                    "position_id": position_id.to_string(),
+                }),
+            );
+        }
+        // A concurrent card edit loses the optimistic guard; the conversation link above is the
+        // authority for the answer write-back, so a stale card meta is not fatal.
+        let _ =
+            crate::card::set_card_meta_tx(&mut *conn, tenant, card_id, &meta, record.card.version)
+                .await?;
+    }
+    Ok(())
+}
+
+/// The asking conversation recorded for a run, if the run answers a board question.
+///
+/// The conversation's `meta.asks` map is the authority; the run's card `meta.ask` (or
+/// `meta.conversation_id`) is the fallback, so a completion racing the route's link write still
+/// finds the conversation.
+pub async fn ask_link_for_run_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Option<AskLink>, CopilotStoreError> {
+    let run_key = run_id.to_string();
+    let row: Option<(Uuid, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT id,
+                meta->'asks'->$2->>'card_id',
+                meta->'asks'->$2->>'position_id'
+           FROM conversation
+          WHERE tenant_id = $1
+            AND jsonb_exists(coalesce(meta->'asks', '{}'::jsonb), $2)
+          ORDER BY updated_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(&run_key)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some((conversation_id, card_id, position_id)) = row {
+        let card_id = card_id
+            .as_deref()
+            .and_then(|raw| Uuid::parse_str(raw).ok())
+            .ok_or_else(|| CopilotStoreError::Vocabulary {
+                what: "conversation.meta.asks.card_id",
+                value: card_id.clone().unwrap_or_default(),
+            })?;
+        let position_id = position_id
+            .as_deref()
+            .and_then(|raw| Uuid::parse_str(raw).ok());
+        return Ok(Some(AskLink {
+            conversation_id,
+            card_id,
+            position_id,
+        }));
+    }
+    // Fallback: the run's card carries the conversation link written at card creation.
+    let card_row: Option<(Option<Uuid>,)> =
+        sqlx::query_as("SELECT card_id FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(run_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let Some((Some(card_id),)) = card_row else {
+        return Ok(None);
+    };
+    let Some(record) = crate::card::get_card_record_tx(&mut *conn, tenant, card_id).await? else {
+        return Ok(None);
+    };
+    let ask = record.meta.get("ask");
+    let conversation_id = ask
+        .and_then(|value| value.get("conversation_id"))
+        .and_then(Value::as_str)
+        .or_else(|| record.meta.get("conversation_id").and_then(Value::as_str))
+        .and_then(|raw| Uuid::parse_str(raw).ok());
+    let position_id = ask
+        .and_then(|value| value.get("position_id"))
+        .and_then(Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok());
+    // A later run on the same card is not the addressed ask's run.
+    let linked_run = ask
+        .and_then(|value| value.get("run_id"))
+        .and_then(Value::as_str);
+    let Some(conversation_id) = conversation_id else {
+        return Ok(None);
+    };
+    if linked_run.is_some_and(|linked| linked != run_key) {
+        return Ok(None);
+    }
+    Ok(Some(AskLink {
+        conversation_id,
+        card_id,
+        position_id,
+    }))
+}
+
+/// Append the answer turn for a completed board-question run, at most once per run id.
+///
+/// The conversation row is locked so two concurrent completions serialise; an existing assistant
+/// turn whose meta names this `run_id` makes the call a no-op (`Ok(None)`), so a retried or
+/// duplicated completion writes one answer and at most one event. An archived conversation is
+/// left alone (`Ok(None)`).
+pub async fn append_answer_turn_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation_id: Uuid,
+    card_id: Uuid,
+    run_id: Uuid,
+    body: &str,
+) -> Result<Option<Turn>, CopilotStoreError> {
+    let status: Option<String> = sqlx::query_scalar(
+        "SELECT status FROM conversation
+          WHERE tenant_id = $1 AND id = $2
+          FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(conversation_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(status) = status else {
+        return Ok(None);
+    };
+    if status == "archived" {
+        return Ok(None);
+    }
+    let run_key = run_id.to_string();
+    let exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM conversation_turn
+              WHERE tenant_id = $1 AND conversation_id = $2
+                AND role = 'assistant' AND meta->>'run_id' = $3
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(conversation_id)
+    .bind(&run_key)
+    .fetch_one(&mut *conn)
+    .await?;
+    if exists {
+        return Ok(None);
+    }
+    let turn = append_turn_tx(
+        &mut *conn,
+        tenant,
+        &NewTurn {
+            conversation_id,
+            role: "assistant".to_owned(),
+            body: body.to_owned(),
+            meta: serde_json::json!({
+                "card_id": card_id.to_string(),
+                "run_id": run_key,
+            }),
+            trace_id: None,
+        },
+    )
+    .await?;
+    Ok(Some(turn))
+}
+
+/// The `conversation_turn.created` outbox event for one turn on `conversation:{id}`.
+///
+/// The topic and payload shape match the turn runner's event (`turns.rs`), so the rail refetches
+/// its turns on the same frame; the board question adds the `card_id` and `run_id` it links.
+pub fn conversation_turn_event(
+    turn: &Turn,
+    card_id: Option<Uuid>,
+    run_id: Option<Uuid>,
+) -> crate::outbox::NewEvent {
+    crate::outbox::NewEvent {
+        topic: format!("conversation:{}", turn.conversation_id),
+        event_type: "conversation_turn.created".to_owned(),
+        aggregate_type: "conversation_turn".to_owned(),
+        aggregate_id: turn.id,
+        payload: serde_json::json!({
+            "conversation_id": turn.conversation_id,
+            "turn": {
+                "id": turn.id,
+                "conversation_id": turn.conversation_id,
+                "seq": turn.seq,
+                "role": turn.role,
+                "body": turn.body,
+                "meta": turn.meta,
+                "trace_id": turn.trace_id,
+                "created_at": turn.created_at,
+            },
+            "card_id": card_id,
+            "run_id": run_id,
+            "proposal_id": Value::Null,
+        }),
+        correlation_id: None,
+        causation_id: None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

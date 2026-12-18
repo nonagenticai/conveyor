@@ -136,6 +136,8 @@ fn api_router() -> OpenApiRouter<AppState> {
         // S2 2.2: the conversation surface — live hydration and declared surface actions.
         .routes(routes!(copilot::surface::get_surface))
         .routes(routes!(copilot::surface::surface_action))
+        // S7.2: the asynchronous board question — a question card + bound run, answered back.
+        .routes(routes!(copilot::ask::ask))
         // The Platform surface and the billing read. Routes, not actions: provisioning needs
         // a service credential the external-action engine cannot send, and the billing read
         // is a tenant-admin-or-super-admin projection with no invocation semantics.
