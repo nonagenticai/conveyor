@@ -422,6 +422,138 @@ async fn message_rows(fx: &Fixture) -> (i64, i64) {
     (messages, threads)
 }
 
+/// An asking conversation with one user turn, without an event (the write-back tests count the
+/// assistant events the finish transaction emits).
+async fn asking_conversation(fx: &Fixture) -> Uuid {
+    let mut tx = begin_scoped(&fx.pg.runtime, fx.tenant)
+        .await
+        .expect("scope conversation insert");
+    let row = insert_conversation_tx(
+        &mut tx,
+        fx.tenant,
+        &NewConversation {
+            user_id: Some(fx.user_id),
+            project_id: Some(fx.project_id),
+            subject_kind: None,
+            subject_id: None,
+            position_id: None,
+            title: "Ask board".to_owned(),
+        },
+    )
+    .await
+    .expect("insert conversation");
+    append_turn_tx(
+        &mut tx,
+        fx.tenant,
+        &NewTurn {
+            conversation_id: row.id,
+            role: "user".to_owned(),
+            body: "What is the answer?".to_owned(),
+            meta: json!({}),
+            trace_id: None,
+        },
+    )
+    .await
+    .expect("append the user turn");
+    tx.commit().await.expect("commit conversation");
+    row.id
+}
+
+/// Record the conversation↔card/run link for an ask.
+async fn link_ask(fx: &Fixture, conversation_id: Uuid, card_id: Uuid, run_id: Uuid) {
+    let mut tx = begin_scoped(&fx.pg.runtime, fx.tenant)
+        .await
+        .expect("scope the link write");
+    record_ask_link_tx(
+        &mut tx,
+        fx.tenant,
+        conversation_id,
+        card_id,
+        run_id,
+        Uuid::now_v7(),
+    )
+    .await
+    .expect("record the ask link");
+    tx.commit().await.expect("commit the link");
+}
+
+/// A laya stub answering a fixed confidence score for the `decision` question.
+async fn stub_laya(score: f64) -> String {
+    let app = axum::Router::new().route(
+        "/v1/systemone",
+        axum::routing::post(move || async move {
+            axum::Json(json!({
+                "answers": {"decision": {"score": score, "reason": "the stub's verdict"}}
+            }))
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the laya stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    base
+}
+
+/// Seal the tenant's `laya.token` so the gate's classify call reaches the stub.
+async fn seal_laya_token(fx: &Fixture) {
+    let mut tx = begin_scoped(&fx.pg.runtime, fx.tenant)
+        .await
+        .expect("scope the laya token");
+    conveyor_store::secret::create_secret_tx(
+        &mut tx,
+        fx.tenant,
+        "laya.token",
+        b"test-laya-token",
+        "tenant",
+    )
+    .await
+    .expect("seal the laya token");
+    tx.commit().await.expect("commit the laya token");
+}
+
+/// Install a `gate.precheck` policy that hands every draft to a person.
+async fn seed_handover_policy(fx: &Fixture) {
+    sqlx::query("INSERT INTO laya_inference_config (tenant_id, model_ref) VALUES ($1, 'system-1')")
+        .bind(fx.tenant_id)
+        .execute(&fx.pg.super_pool)
+        .await
+        .expect("laya config");
+    sqlx::query(
+        "INSERT INTO decision_policy (tenant_id, kind, threshold, fail_policy, action, meta)
+         VALUES ($1, 'gate.precheck', 0.5, 'closed', 'handover', $2)",
+    )
+    .bind(fx.tenant_id)
+    .bind(json!({"criteria": ["the draft satisfies the request"]}))
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("handover policy");
+}
+
+/// A parked escalation ask: a linked ask-bound run that handed its draft to an executor gate.
+/// The caller must hold [`STUB_ENV`], set the inference/laya stubs and seed the handover policy.
+async fn park_ask_run(fx: &Fixture) -> (Uuid, Uuid, Uuid, Uuid) {
+    let artifact_id = insert_artifact(&fx.pg, fx.tenant).await;
+    let conversation_id = asking_conversation(fx).await;
+    let (card_id, card_version) = create_card(fx, json!({})).await;
+    let run_id = assign(fx, card_id, card_version, artifact_id).await;
+    link_ask(fx, conversation_id, card_id, run_id).await;
+    conveyor_actions::executor::execute_run(&fx.pg.runtime, fx.tenant, "conveyor", run_id)
+        .await
+        .expect("run.execute parks the handover");
+    let approval_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM approval WHERE tenant_id = $1 AND kind = 'executor' AND run_id = $2",
+    )
+    .bind(fx.tenant_id)
+    .bind(run_id)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("the executor approval");
+    (conversation_id, card_id, run_id, approval_id)
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_completed_bound_run_writes_its_answer_back_once() {
     let fx = fixture().await;
@@ -669,11 +801,14 @@ async fn a_failed_bound_run_writes_its_failure_back_to_the_asking_conversation()
     .fetch_one(&fx.pg.super_pool)
     .await
     .expect("read the failed run");
-    let expected = format!(
-        "The agent could not answer: {}: {}",
-        error_class.as_deref().unwrap_or(""),
-        error_message.as_deref().unwrap_or("")
+    assert_eq!(
+        error_class.as_deref(),
+        Some("internal_agent.failed"),
+        "a terminal model refusal records the internal_agent failure class"
     );
+    let detail = error_message.expect("the failed run records its detail");
+    assert!(!detail.is_empty(), "the failed run records a detail");
+    let expected = format!("The agent could not answer: internal_agent.failed: {detail}");
 
     // The failure lands in the conversation as one assistant turn plus its outbox event, in the
     // run-finish transaction, so the question never hangs silently.
@@ -709,4 +844,436 @@ async fn a_failed_bound_run_writes_its_failure_back_to_the_asking_conversation()
         (0, 0),
         "a failed board question writes no message or message_thread row"
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pre_dispatch_failure_writes_its_failure_back_to_the_asking_conversation() {
+    let fx = fixture().await;
+    let artifact_id = insert_artifact(&fx.pg, fx.tenant).await;
+    let conversation_id = asking_conversation(&fx).await;
+    let (card_id, card_version) = create_card(&fx, json!({})).await;
+    let run_id = assign(&fx, card_id, card_version, artifact_id).await;
+    link_ask(&fx, conversation_id, card_id, run_id).await;
+
+    // Retire the binding before dispatch: `run.execute` refuses with `job_binding_stale` before
+    // any model call, and the shared finish helper must still answer the asking conversation.
+    sqlx::query("UPDATE job_binding SET status = 'retired' WHERE tenant_id = $1 AND id = $2")
+        .bind(fx.tenant_id)
+        .bind(fx.binding_id)
+        .execute(&fx.pg.super_pool)
+        .await
+        .expect("retire the binding");
+
+    conveyor_actions::executor::execute_run(&fx.pg.runtime, fx.tenant, "conveyor", run_id)
+        .await
+        .expect("run.execute records the pre-dispatch refusal itself");
+    assert_eq!(run_status(&fx, run_id).await, "failed");
+    let (error_class, error_message): (Option<String>, Option<String>) = sqlx::query_as(
+        "SELECT error_class, error_message FROM run WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.tenant_id)
+    .bind(run_id)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("read the failed run");
+    assert_eq!(error_class.as_deref(), Some("job_binding_stale"));
+    let detail = error_message.unwrap_or_default();
+    assert!(!detail.is_empty(), "the failed run records its detail");
+
+    let recorded = turns(&fx, conversation_id).await;
+    assert_eq!(recorded.len(), 2, "user + failure answer: {recorded:?}");
+    assert_eq!(recorded[1].1, "assistant");
+    assert_eq!(
+        recorded[1].2,
+        format!("The agent could not answer: job_binding_stale: {detail}")
+    );
+    assert_eq!(
+        recorded[1].3,
+        json!({"card_id": card_id.to_string(), "run_id": run_id.to_string()}),
+        "the failure turn names its card and run"
+    );
+    let recorded_events = events(&fx, conversation_id).await;
+    assert_eq!(recorded_events.len(), 1, "{recorded_events:?}");
+    assert_eq!(recorded_events[0].0, "conversation_turn.created");
+    assert_eq!(
+        recorded_events[0].2["conversation_id"],
+        json!(conversation_id)
+    );
+    assert_eq!(recorded_events[0].2["card_id"], json!(card_id));
+    assert_eq!(recorded_events[0].2["run_id"], json!(run_id));
+
+    // Replaying the completion writes no second failure turn or event.
+    conveyor_actions::executor::execute_run(&fx.pg.runtime, fx.tenant, "conveyor", run_id)
+        .await
+        .expect("a second run.execute is a no-op");
+    assert_eq!(turns(&fx, conversation_id).await.len(), 2);
+    assert_eq!(events(&fx, conversation_id).await.len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_malformed_ask_link_is_a_no_op_on_finish() {
+    let fx = fixture().await;
+    let artifact_id = insert_artifact(&fx.pg, fx.tenant).await;
+    let conversation_id = asking_conversation(&fx).await;
+    let (card_id, card_version) = create_card(&fx, json!({})).await;
+    let run_id = assign(&fx, card_id, card_version, artifact_id).await;
+    // A stored link whose card id does not parse: the write-back must treat it as absent.
+    sqlx::query(
+        "UPDATE conversation
+            SET meta = jsonb_set(
+                coalesce(meta, '{}'::jsonb),
+                '{asks}',
+                jsonb_build_object(
+                    $3::text,
+                    jsonb_build_object('card_id', 'not-a-uuid', 'position_id', $4::text)),
+                true)
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.tenant_id)
+    .bind(conversation_id)
+    .bind(run_id.to_string())
+    .bind(Uuid::now_v7().to_string())
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("write a malformed ask link");
+    sqlx::query("UPDATE job_binding SET status = 'retired' WHERE tenant_id = $1 AND id = $2")
+        .bind(fx.tenant_id)
+        .bind(fx.binding_id)
+        .execute(&fx.pg.super_pool)
+        .await
+        .expect("retire the binding");
+
+    conveyor_actions::executor::execute_run(&fx.pg.runtime, fx.tenant, "conveyor", run_id)
+        .await
+        .expect("a malformed link must not fail the finish transaction");
+    assert_eq!(run_status(&fx, run_id).await, "failed");
+    assert_eq!(
+        turns(&fx, conversation_id).await.len(),
+        1,
+        "only the original user turn exists"
+    );
+    assert!(
+        events(&fx, conversation_id).await.is_empty(),
+        "a malformed link emits no conversation event"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_parked_run_writes_one_notice_and_the_resumed_answer_lands_after_approval() {
+    let fx = fixture().await;
+    let artifact_id = insert_artifact(&fx.pg, fx.tenant).await;
+    let conversation_id = asking_conversation(&fx).await;
+    let (card_id, card_version) = create_card(&fx, json!({})).await;
+    let run_id = assign(&fx, card_id, card_version, artifact_id).await;
+    link_ask(&fx, conversation_id, card_id, run_id).await;
+
+    let _guard = STUB_ENV.lock().await;
+    let router = stub_router().await;
+    let laya = stub_laya(0.1).await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    seal_laya_token(&fx).await;
+    seed_handover_policy(&fx).await;
+
+    // ── the gate hands the draft over: the run parks and one notice turn names the approval ──
+    conveyor_actions::executor::execute_run(&fx.pg.runtime, fx.tenant, "conveyor", run_id)
+        .await
+        .expect("run.execute parks the handover");
+    assert_eq!(run_status(&fx, run_id).await, "waiting_approval");
+    let approval_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM approval WHERE tenant_id = $1 AND kind = 'executor' AND run_id = $2",
+    )
+    .bind(fx.tenant_id)
+    .bind(run_id)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("the executor approval");
+    let parked = turns(&fx, conversation_id).await;
+    assert_eq!(parked.len(), 2, "user + notice: {parked:?}");
+    assert_eq!(parked[1].1, "assistant");
+    assert!(
+        parked[1].2.contains(&approval_id.to_string()),
+        "the notice names the approval: {}",
+        parked[1].2
+    );
+    assert_ne!(
+        parked[1].2, "The answer is 42.",
+        "the final answer is not written while the run waits for a decision"
+    );
+    assert_eq!(
+        parked[1].3,
+        json!({
+            "card_id": card_id.to_string(),
+            "run_id": run_id.to_string(),
+            "approval_id": approval_id.to_string(),
+        }),
+        "the notice meta names the card, run and approval"
+    );
+    let parked_events = events(&fx, conversation_id).await;
+    assert_eq!(parked_events.len(), 1, "{parked_events:?}");
+    assert_eq!(parked_events[0].0, "conversation_turn.created");
+    assert_eq!(
+        parked_events[0].2["conversation_id"],
+        json!(conversation_id)
+    );
+    assert_eq!(parked_events[0].2["card_id"], json!(card_id));
+    assert_eq!(parked_events[0].2["run_id"], json!(run_id));
+
+    // A parked run is not re-executed: no second notice turn.
+    conveyor_actions::executor::execute_run(&fx.pg.runtime, fx.tenant, "conveyor", run_id)
+        .await
+        .expect("a parked run is not re-executed");
+    assert_eq!(turns(&fx, conversation_id).await.len(), 2);
+    assert_eq!(events(&fx, conversation_id).await.len(), 1);
+
+    // ── approving the gate settles the run and enqueues run.resume ───────────────────────────
+    let (status, approved) = fx
+        .running
+        .invoke(
+            "approvals.decide",
+            support::REVIEWER,
+            json!({"approval_id": approval_id.to_string(), "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approve the executor gate: {approved}");
+    assert_eq!(run_status(&fx, run_id).await, "running");
+    let decision_id_raw: String = sqlx::query_scalar(
+        "SELECT payload->>'decision_id' FROM job
+          WHERE tenant_id = $1 AND kind = 'run.resume'
+            AND payload->>'run_id' = $2
+          ORDER BY created_at DESC LIMIT 1",
+    )
+    .bind(fx.tenant_id)
+    .bind(run_id.to_string())
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("the run.resume job");
+    let decision_id: Uuid = decision_id_raw.parse().expect("decision uuid");
+
+    // ── the resume applies the approved draft, finishes the run and writes the answer ────────
+    conveyor_actions::executor::resume_run(
+        &fx.pg.runtime,
+        fx.tenant,
+        "conveyor",
+        run_id,
+        approval_id,
+        decision_id,
+    )
+    .await
+    .expect("the resume applies the draft");
+    assert_eq!(run_status(&fx, run_id).await, "succeeded");
+    let settled = turns(&fx, conversation_id).await;
+    assert_eq!(settled.len(), 3, "user + notice + answer: {settled:?}");
+    assert_eq!(settled[2].1, "assistant");
+    assert_eq!(settled[2].2, "The answer is 42.");
+    assert_eq!(
+        settled[2].3,
+        json!({"card_id": card_id.to_string(), "run_id": run_id.to_string()}),
+        "the answer turn names its card and run"
+    );
+    let settled_events = events(&fx, conversation_id).await;
+    assert_eq!(settled_events.len(), 2, "{settled_events:?}");
+    assert_eq!(settled_events[1].0, "conversation_turn.created");
+    assert_eq!(
+        settled_events[1].2["conversation_id"],
+        json!(conversation_id)
+    );
+    assert_eq!(settled_events[1].2["card_id"], json!(card_id));
+    assert_eq!(settled_events[1].2["run_id"], json!(run_id));
+
+    // A reclaimed resume is a no-op: no second answer turn or event.
+    conveyor_actions::executor::resume_run(
+        &fx.pg.runtime,
+        fx.tenant,
+        "conveyor",
+        run_id,
+        approval_id,
+        decision_id,
+    )
+    .await
+    .expect("a reclaimed resume is a no-op");
+    assert_eq!(turns(&fx, conversation_id).await.len(), 3);
+    assert_eq!(events(&fx, conversation_id).await.len(), 2);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rejected_escalation_writes_one_failure_answer_to_the_asking_conversation() {
+    let fx = fixture().await;
+    let _guard = STUB_ENV.lock().await;
+    let router = stub_router().await;
+    let laya = stub_laya(0.1).await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    seal_laya_token(&fx).await;
+    seed_handover_policy(&fx).await;
+    let (conversation_id, card_id, run_id, approval_id) = park_ask_run(&fx).await;
+    assert_eq!(run_status(&fx, run_id).await, "waiting_approval");
+    assert_eq!(turns(&fx, conversation_id).await.len(), 2, "user + notice");
+    assert_eq!(events(&fx, conversation_id).await.len(), 1);
+
+    // Reject the escalation: the run is cancelled and the asking conversation gets exactly one
+    // terminal failure answer (the notice stays; the failure answer does not duplicate it).
+    let (status, rejected) = fx
+        .running
+        .invoke(
+            "approvals.decide",
+            support::REVIEWER,
+            json!({
+                "approval_id": approval_id.to_string(),
+                "decision": "reject",
+                "note": "not this draft",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "reject the executor gate: {rejected}");
+    assert_eq!(run_status(&fx, run_id).await, "cancelled");
+    let approval_status: String =
+        sqlx::query_scalar("SELECT status FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(fx.tenant_id)
+            .bind(approval_id)
+            .fetch_one(&fx.pg.super_pool)
+            .await
+            .expect("read the rejected approval");
+    assert_eq!(approval_status, "rejected");
+
+    let recorded = turns(&fx, conversation_id).await;
+    assert_eq!(
+        recorded.len(),
+        3,
+        "user + notice + failure answer: {recorded:?}"
+    );
+    assert_eq!(recorded[2].1, "assistant");
+    assert_eq!(
+        recorded[2].2,
+        format!(
+            "The agent could not answer: approval.rejected: approval {approval_id} was rejected"
+        )
+    );
+    assert_eq!(
+        recorded[2].3,
+        json!({"card_id": card_id.to_string(), "run_id": run_id.to_string()}),
+        "the failure answer names its card and run (not the approval)"
+    );
+    let recorded_events = events(&fx, conversation_id).await;
+    assert_eq!(recorded_events.len(), 2, "{recorded_events:?}");
+    assert_eq!(recorded_events[1].0, "conversation_turn.created");
+    assert_eq!(
+        recorded_events[1].2["conversation_id"],
+        json!(conversation_id)
+    );
+    assert_eq!(recorded_events[1].2["card_id"], json!(card_id));
+    assert_eq!(recorded_events[1].2["run_id"], json!(run_id));
+
+    // A repeated decision is refused and writes no second failure turn or event.
+    let (status, again) = fx
+        .running
+        .invoke(
+            "approvals.decide",
+            support::REVIEWER,
+            json!({"approval_id": approval_id.to_string(), "decision": "reject"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 409,
+        "a decided gate cannot be decided again: {again}"
+    );
+    assert_eq!(turns(&fx, conversation_id).await.len(), 3);
+    assert_eq!(events(&fx, conversation_id).await.len(), 2);
+    assert_eq!(
+        message_rows(&fx).await,
+        (0, 0),
+        "a rejected board question writes no message or message_thread row"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cancelled_escalation_voids_its_gate_and_writes_one_failure_answer() {
+    let fx = fixture().await;
+    let _guard = STUB_ENV.lock().await;
+    let router = stub_router().await;
+    let laya = stub_laya(0.1).await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    seal_laya_token(&fx).await;
+    seed_handover_policy(&fx).await;
+    let (conversation_id, card_id, run_id, approval_id) = park_ask_run(&fx).await;
+    assert_eq!(run_status(&fx, run_id).await, "waiting_approval");
+
+    // `runs.cancel` withdraws the pending gate and cancels the run; the void path must also
+    // answer the asking conversation once.
+    let (status, cancelled) = fx
+        .running
+        .invoke(
+            "runs.cancel",
+            TOKEN,
+            json!({"id": run_id, "reason": "the asker cancelled the question"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "cancel the parked run: {cancelled}");
+    assert_eq!(run_status(&fx, run_id).await, "cancelled");
+    let approval_status: String =
+        sqlx::query_scalar("SELECT status FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(fx.tenant_id)
+            .bind(approval_id)
+            .fetch_one(&fx.pg.super_pool)
+            .await
+            .expect("read the voided approval");
+    assert_eq!(approval_status, "voided");
+
+    let recorded = turns(&fx, conversation_id).await;
+    assert_eq!(
+        recorded.len(),
+        3,
+        "user + notice + failure answer: {recorded:?}"
+    );
+    assert_eq!(recorded[2].1, "assistant");
+    assert_eq!(
+        recorded[2].2,
+        "The agent could not answer: run.cancelled: the asker cancelled the question"
+    );
+    assert_eq!(
+        recorded[2].3,
+        json!({"card_id": card_id.to_string(), "run_id": run_id.to_string()}),
+        "the failure answer names its card and run"
+    );
+    let recorded_events = events(&fx, conversation_id).await;
+    assert_eq!(recorded_events.len(), 2, "{recorded_events:?}");
+    assert_eq!(recorded_events[1].0, "conversation_turn.created");
+    assert_eq!(
+        recorded_events[1].2["conversation_id"],
+        json!(conversation_id)
+    );
+    assert_eq!(recorded_events[1].2["card_id"], json!(card_id));
+    assert_eq!(recorded_events[1].2["run_id"], json!(run_id));
+
+    // A second cancel is refused and writes no duplicate answer turn or event.
+    let (status, again) = fx
+        .running
+        .invoke(
+            "runs.cancel",
+            TOKEN,
+            json!({"id": run_id, "reason": "again"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 409,
+        "a cancelled run cannot be cancelled again: {again}"
+    );
+    assert_eq!(turns(&fx, conversation_id).await.len(), 3);
+    assert_eq!(events(&fx, conversation_id).await.len(), 2);
 }

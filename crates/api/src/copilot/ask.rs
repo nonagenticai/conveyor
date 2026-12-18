@@ -5,27 +5,31 @@
 //! agent's binding and the answer returns to the conversation." The board is the async channel —
 //! no `message`/`message_thread` row is written (D92/D93).
 //!
-//! One request, one question:
+//! One request, one question, in order (CD-5.2):
 //!
-//! 1. the conversation must belong to the caller (another user's is the same `404` as an absent
-//!    one) and is not archived; the seat is the request's `position_id` override or the
-//!    conversation's own `position_id` (`403 seat_unresolved` when no seat resolves);
-//! 2. the lane is the caller's `list_id` (validated on the board), else `board_id` (its intake
-//!    lane, else its first live lane), else the conversation subject's project board, else the
-//!    tenant's first existing live lane — never a lane the repo invented;
-//! 3. the question card is created as the catalogue's `meeting_action` type (`cards.create`), a
-//!    `board_question` architecture artefact carries the question (`cards.assign` requires an
-//!    artefact id), and the handoff (`cards.assign`: note = question, acceptance = answer in the
-//!    conversation, binding = the seat's active binding) starts the bound run through the one
-//!    run-creation path;
-//! 4. the conversation↔card/run link is recorded on the conversation meta and the card meta, the
-//!    user turn is appended, and a `conversation:{id}` outbox event is emitted so the rail
-//!    refetches.
+//! 1. every refusal that needs no write is decided in one read-only transaction: ownership (a
+//!    foreign conversation is the same `404` as an absent one), archived `409`, the seat
+//!    (`position_id` override or the conversation's own position; `403 seat_unresolved`), the
+//!    lane and the standard card type (`422 lane_unresolved`); the tenant `turn` cap is checked
+//!    after the ownership/archived checks and before any write (`429`);
+//! 2. the question card is created as the catalogue's `meeting_action` type under the signed-in
+//!    caller's own authority (`cards.create`, CD-5.1 — never `Authority::Internal` or a seat);
+//! 3. a `board_question` architecture artefact carries the question (`cards.assign` requires an
+//!    artefact id);
+//! 4. the handoff (`cards.assign`: note = question, acceptance = answer in the conversation,
+//!    binding = the seat's active binding) starts the bound run through the one run-creation
+//!    path; a refusal in steps 2–4 cleans up the card/artefact best-effort and is returned
+//!    unchanged;
+//! 5. the final transaction appends the user turn, records the conversation↔card/run link
+//!    (`record_ask_link_tx`) and emits the `conversation:{id}` event. The user turn is never
+//!    written before `cards.assign` succeeds, so a retry after a refusal appends exactly one user
+//!    turn; if this transaction fails after the run was queued it is retried once and the
+//!    residual is logged.
 //!
-//! The answer write-back is the bound run's completion (`crates/actions/src/executor/
-//! internal_agent.rs`): when the run succeeds, an assistant `conversation_turn` carrying the
-//! answer text with meta `{card_id, run_id}` lands once per run id with a `conversation:{id}`
-//! event, in the run-finish transaction.
+//! The question card and its bound run are linked to the conversation on both rows. The answer
+//! write-back lives in the run-finish transaction (`crates/actions/src/executor/mod.rs`): success,
+//! terminal failure, and the escalation notice while the run parks `waiting_approval` all write
+//! exactly one assistant turn per run (and `conversation:{id}` event) through the shared helper.
 
 use axum::Json;
 use axum::extract::{Path, State};
@@ -37,6 +41,7 @@ use uuid::Uuid;
 use conveyor_actions::{
     Authority, InvokeRequest, Precondition, enforce_usage_quota_for, invoke, registry,
 };
+use conveyor_domain::ListKind;
 use conveyor_store::copilot::{self, AskLaneError, NewTurn};
 use conveyor_store::outbox;
 
@@ -81,12 +86,11 @@ fn summarize(question: &str, max_chars: usize) -> String {
 
 /// Map a lane/card-type resolution failure to its RFC 9457 refusal.
 fn ask_lane_error(error: AskLaneError) -> ApiError {
+    if let AskLaneError::CardTypeUnavailable(detail) = &error {
+        tracing::error!(%detail, "the board question card type is unavailable");
+    }
     match error {
         AskLaneError::Database(error) => ApiError::from(error),
-        AskLaneError::CardTypeUnavailable(detail) => {
-            tracing::error!(%detail, "the board question card type is unavailable");
-            ApiError::internal("the question card type is unavailable")
-        }
         other => ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
             "lane_unresolved",
@@ -123,8 +127,183 @@ fn caller_request(
     }
 }
 
+/// Create the `board_question` artefact `cards.assign` requires; returns `(id, version)` so a
+/// later failure can delete it best-effort.
+async fn create_question_artifact(
+    state: &AppState,
+    tenant: conveyor_store::TenantId,
+    caller_user: Uuid,
+    conversation_id: Uuid,
+    card_id: Uuid,
+    seat: &copilot::ConversationSeat,
+    body: &str,
+    project_id: Uuid,
+) -> Result<(Uuid, i64), ApiError> {
+    let mut tx = begin(state, tenant).await?;
+    let artifact = conveyor_store::architecture::create_artifact_tx(
+        &mut tx,
+        tenant,
+        &conveyor_store::architecture::NewArtifact {
+            project_id: Some(project_id),
+            artifact_type_id: None,
+            phase_code: "preliminary".to_owned(),
+            plateau: "psa".to_owned(),
+            artifact_kind: "catalog".to_owned(),
+            title: format!("Board question: {}", summarize(body, 120)),
+            change_initiative: None,
+            purpose: Some(body.to_owned()),
+            stakeholders: None,
+            scope: Some(format!("conversation:{conversation_id}")),
+            document_id: None,
+            contract_id: None,
+            meta: Some(json!({
+                "role": "board_question",
+                "conversation_id": conversation_id.to_string(),
+                "card_id": card_id.to_string(),
+                "position_id": seat.position_id.to_string(),
+                "job_binding_id": seat.binding_id.to_string(),
+                "question": summarize(body, 500),
+            })),
+            author_id: Some(caller_user),
+        },
+        &[],
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "creating the board question artefact");
+        ApiError::internal("the question artefact could not be created")
+    })?;
+    tx.commit().await?;
+    Ok((artifact.id, artifact.version))
+}
+
+/// Best-effort cleanup of the question card after a step 3–4 refusal: move it to the board's
+/// archive lane through the same store transition `cards.archive` uses (the action itself is
+/// destructive and gated, which a failed ask must not open). Any failure is logged, never
+/// returned, so the original refusal reaches the caller unchanged.
+async fn cleanup_question_card(state: &AppState, tenant: conveyor_store::TenantId, card_id: Uuid) {
+    let outcome: Result<(), ApiError> = async {
+        let mut tx = begin(state, tenant).await?;
+        let Some(record) =
+            conveyor_store::card::get_card_record_tx(&mut tx, tenant, card_id).await?
+        else {
+            return Ok(());
+        };
+        if record.card.archived_at.is_some() {
+            return Ok(());
+        }
+        let Some(archive) = conveyor_store::list::list_of_kind_tx(
+            &mut tx,
+            tenant,
+            record.card.board_id,
+            ListKind::Archive,
+        )
+        .await
+        .map_err(|error| ApiError::internal(format!("read the archive lane: {error}")))?
+        else {
+            return Err(ApiError::internal("the board has no archive lane"));
+        };
+        let expected = record.card.version;
+        let stamped = record
+            .card
+            .clone()
+            .archive(&archive.list, chrono::Utc::now())
+            .map_err(|error| ApiError::internal(format!("archive the card: {error}")))?;
+        let _ = conveyor_store::card::apply_card_transition_tx(&mut tx, tenant, &stamped, expected)
+            .await?;
+        tx.commit().await?;
+        Ok(())
+    }
+    .await;
+    if let Err(error) = outcome {
+        tracing::warn!(
+            %card_id,
+            detail = error.detail(),
+            "board question cleanup: could not archive the orphan card"
+        );
+    }
+}
+
+/// Best-effort deletion of the question artefact after a `cards.assign` refusal; failure is
+/// logged and never replaces the caller's refusal.
+async fn cleanup_question_artifact(
+    state: &AppState,
+    tenant: conveyor_store::TenantId,
+    artifact_id: Uuid,
+    version: i64,
+) {
+    let outcome: Result<(), ApiError> = async {
+        let mut tx = begin(state, tenant).await?;
+        conveyor_store::architecture::delete_artifact_tx(&mut tx, tenant, artifact_id, version)
+            .await
+            .map_err(|error| {
+                ApiError::internal(format!("delete the question artefact: {error}"))
+            })?;
+        tx.commit().await?;
+        Ok(())
+    }
+    .await;
+    if let Err(error) = outcome {
+        tracing::warn!(
+            %artifact_id,
+            detail = error.detail(),
+            "board question cleanup: could not delete the orphan artefact"
+        );
+    }
+}
+
+/// The final ask transaction: the user turn, the conversation↔card/run link, and the
+/// `conversation:{id}` event commit together — or none of them does.
+async fn finalize_ask_tx(
+    state: &AppState,
+    tenant: conveyor_store::TenantId,
+    conversation_id: Uuid,
+    card_id: Uuid,
+    run_id: Uuid,
+    position_id: Uuid,
+    body: &str,
+) -> Result<(), ApiError> {
+    let mut tx = begin(state, tenant).await?;
+    let turn = copilot::append_turn_tx(
+        &mut tx,
+        tenant,
+        &NewTurn {
+            conversation_id,
+            role: "user".to_owned(),
+            body: body.to_owned(),
+            meta: json!({}),
+            trace_id: None,
+        },
+    )
+    .await?;
+    copilot::record_ask_link_tx(
+        &mut tx,
+        tenant,
+        conversation_id,
+        card_id,
+        run_id,
+        position_id,
+    )
+    .await?;
+    outbox::append(
+        &mut tx,
+        tenant,
+        &copilot::conversation_turn_event(&turn, Some(card_id), None),
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "appending the board question event");
+        ApiError::internal("the question could not be published")
+    })?;
+    tx.commit().await?;
+    Ok(())
+}
+
 /// `POST /api/copilot/conversations/{id}/ask` — queue a question on the board for the seat's
 /// agent binding; the bound run's answer returns to the conversation.
+///
+/// The card and run are created under the signed-in caller's own authority: a member without
+/// `cards:write` gets the action's `403 action-forbidden` before any write.
 #[utoipa::path(
     post,
     path = "/api/copilot/conversations/{id}/ask",
@@ -134,10 +313,11 @@ fn caller_request(
     responses(
         (status = 202, description = "Accepted: the question card and bound run are queued"),
         (status = 401, description = "No credential, or one that is refused", body = crate::error::ProblemDetail),
-        (status = 403, description = "The licence does not permit this tenant, or no seat resolves for the question", body = crate::error::ProblemDetail),
+        (status = 403, description = "The licence does not permit this tenant, no seat resolves for the question, or the caller lacks cards:write", body = crate::error::ProblemDetail),
         (status = 404, description = "No such conversation for this caller in this tenant", body = crate::error::ProblemDetail),
         (status = 409, description = "The conversation is archived", body = crate::error::ProblemDetail),
-        (status = 422, description = "The body is invalid, the lane cannot be resolved, or an action refused the handoff", body = crate::error::ProblemDetail)
+        (status = 422, description = "The body is invalid, the lane/card type cannot be resolved, or an action refused the handoff", body = crate::error::ProblemDetail),
+        (status = 429, description = "The tenant has reached its licence cap for turns", body = crate::error::ProblemDetail)
     )
 )]
 pub async fn ask(
@@ -169,27 +349,9 @@ pub async fn ask(
     let tenant = caller.tenant;
     let caller_user = caller.principal.user_id.as_uuid();
 
-    // #2443 P2: the tenant-wide `turn` cap must hold BEFORE the user turn append (and before any
-    // card or run write), exactly as `append_user_turn` checks it on the turns route. Checking
-    // here refuses an ask at the cap with no turn, no card, no run and no charge.
-    if let Err(error) = enforce_usage_quota_for(
-        &state.pool,
-        tenant,
-        state.config.app_key.as_str(),
-        conveyor_store::usage::TURN,
-    )
-    .await
-    {
-        return Err(ApiError::new(
-            StatusCode::from_u16(error.status).unwrap_or(StatusCode::TOO_MANY_REQUESTS),
-            error.code,
-            error.detail,
-        ));
-    }
-
-    // ── ownership, seat, lane and the standard card type: no card or run yet ────────────────
-    let (seat, lane) = {
-        let mut tx = begin(&state, tenant).await?;
+    // ── (1) read-only validation: ownership 404, archived 409, seat 403, lane/card-type 422 ──
+    let (seat, lane, card_type_installed) = {
+        let mut tx = conveyor_store::begin_scoped_read_only(&state.pool, tenant).await?;
         let conversation = copilot::conversation(&mut tx, tenant, conversation_id)
             .await?
             .filter(|conversation| {
@@ -230,14 +392,76 @@ pub async fn ask(
         )
         .await
         .map_err(ask_lane_error)?;
+        // The standard `meeting_action` card type must already exist or be installable from the
+        // embedded catalogue. This read-only check refuses an unavailable type before any write;
+        // an installable-but-absent row is installed after the quota check, before the card.
+        let card_type_installed = match conveyor_store::board::get_card_type_by_code_tx(
+            &mut tx,
+            tenant,
+            copilot::ASK_CARD_TYPE_CODE,
+        )
+        .await
+        {
+            Ok(Some(_)) => true,
+            Ok(None) => {
+                let installable =
+                    conveyor_store::seed::catalogue_export()
+                        .ok()
+                        .is_some_and(|export| {
+                            export.card_types.iter().any(|card_type| {
+                                card_type.code.as_str() == copilot::ASK_CARD_TYPE_CODE
+                            })
+                        });
+                if !installable {
+                    return Err(ask_lane_error(AskLaneError::CardTypeUnavailable(format!(
+                        "`{}` is not in seed/catalogue.json",
+                        copilot::ASK_CARD_TYPE_CODE
+                    ))));
+                }
+                false
+            }
+            Err(conveyor_store::board::BoardStoreError::Database(error)) => {
+                return Err(ApiError::from(error));
+            }
+            Err(error) => {
+                tracing::error!(%error, "reading the board question card type");
+                return Err(ApiError::internal(
+                    "the question card type could not be read",
+                ));
+            }
+        };
+        tx.rollback().await?;
+        (seat, lane, card_type_installed)
+    };
+
+    // #2443 P2: the tenant-wide `turn` cap holds BEFORE the user turn append (and before any
+    // card or run write), exactly as `append_user_turn` checks it on the turns route. It sits
+    // after the ownership/archived/seat/lane refusals so an unknown or archived conversation is
+    // never answered `429`; a refused ask writes no turn, card, run or charge.
+    if let Err(error) = enforce_usage_quota_for(
+        &state.pool,
+        tenant,
+        state.config.app_key.as_str(),
+        conveyor_store::usage::TURN,
+    )
+    .await
+    {
+        return Err(ApiError::new(
+            StatusCode::from_u16(error.status).unwrap_or(StatusCode::TOO_MANY_REQUESTS),
+            error.code,
+            error.detail,
+        ));
+    }
+
+    if !card_type_installed {
+        let mut tx = begin(&state, tenant).await?;
         copilot::ensure_ask_card_type_tx(&mut tx, tenant)
             .await
             .map_err(ask_lane_error)?;
         tx.commit().await?;
-        (seat, lane)
-    };
+    }
 
-    // ── the question card, bound to the seat's active job binding ───────────────────────────
+    // ── (2) the question card, bound to the seat's active job binding ────────────────────────
     let created = invoke(
         &state.pool,
         registry(),
@@ -268,90 +492,45 @@ pub async fn ask(
     .await
     .map_err(ApiError::from_action)?;
     let created_output = created.body.get("output").unwrap_or(&created.body);
-    let card_id = created_output
+    let Some(card_id) = created_output
         .get("id")
         .and_then(Value::as_str)
         .and_then(|raw| Uuid::parse_str(raw).ok())
-        .ok_or_else(|| ApiError::internal("cards.create returned no card id"))?;
-    let card_version = created_output
-        .get("version")
-        .and_then(Value::as_i64)
-        .ok_or_else(|| ApiError::internal("cards.create returned no card version"))?;
-
-    // ── the question artefact `cards.assign` requires ───────────────────────────────────────
-    let artifact_id = {
-        let mut tx = begin(&state, tenant).await?;
-        let artifact = conveyor_store::architecture::create_artifact_tx(
-            &mut tx,
-            tenant,
-            &conveyor_store::architecture::NewArtifact {
-                project_id: Some(lane.project_id),
-                artifact_type_id: None,
-                phase_code: "preliminary".to_owned(),
-                plateau: "psa".to_owned(),
-                artifact_kind: "catalog".to_owned(),
-                title: format!("Board question: {}", summarize(&body, 120)),
-                change_initiative: None,
-                purpose: Some(body.clone()),
-                stakeholders: None,
-                scope: Some(format!("conversation:{conversation_id}")),
-                document_id: None,
-                contract_id: None,
-                meta: Some(json!({
-                    "role": "board_question",
-                    "conversation_id": conversation_id.to_string(),
-                    "card_id": card_id.to_string(),
-                    "position_id": seat.position_id.to_string(),
-                    "job_binding_id": seat.binding_id.to_string(),
-                    "question": summarize(&body, 500),
-                })),
-                author_id: Some(caller_user),
-            },
-            &[],
-        )
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "creating the board question artefact");
-            ApiError::internal("the question artefact could not be created")
-        })?;
-        tx.commit().await?;
-        artifact.id
+    else {
+        tracing::error!("cards.create returned no card id");
+        return Err(ApiError::internal("cards.create returned no card id"));
+    };
+    let Some(card_version) = created_output.get("version").and_then(Value::as_i64) else {
+        cleanup_question_card(&state, tenant, card_id).await;
+        return Err(ApiError::internal("cards.create returned no card version"));
     };
 
-    // ── the user turn lands before the run starts, so the answer can never precede it ───────
+    // ── (3) the question artefact `cards.assign` requires ────────────────────────────────────
+    let (artifact_id, artifact_version) = match create_question_artifact(
+        &state,
+        tenant,
+        caller_user,
+        conversation_id,
+        card_id,
+        &seat,
+        &body,
+        lane.project_id,
+    )
+    .await
     {
-        let mut tx = begin(&state, tenant).await?;
-        let turn = copilot::append_turn_tx(
-            &mut tx,
-            tenant,
-            &NewTurn {
-                conversation_id,
-                role: "user".to_owned(),
-                body: body.clone(),
-                meta: json!({}),
-                trace_id: None,
-            },
-        )
-        .await?;
-        outbox::append(
-            &mut tx,
-            tenant,
-            &copilot::conversation_turn_event(&turn, Some(card_id), None),
-        )
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "appending the board question event");
-            ApiError::internal("the question could not be published")
-        })?;
-        tx.commit().await?;
-    }
+        Ok(artifact) => artifact,
+        Err(error) => {
+            cleanup_question_card(&state, tenant, card_id).await;
+            return Err(error);
+        }
+    };
 
-    // ── the handoff starts the bound run (cards.assign semantics) ───────────────────────────
+    // ── (4) the handoff starts the bound run (cards.assign semantics) ────────────────────────
     let acceptance = vec![
         "Answer the question in the conversation".to_owned(),
         format!("The answer is written back to conversation {conversation_id}"),
     ];
-    let assigned = invoke(
+    let assigned = match invoke(
         &state.pool,
         registry(),
         tenant,
@@ -362,7 +541,7 @@ pub async fn ask(
             json!({
                 "card_id": card_id,
                 "job_binding_id": seat.binding_id,
-                "note": body,
+                "note": body.clone(),
                 "acceptance": acceptance,
                 "artifact_ids": [artifact_id],
                 "meta": {
@@ -376,28 +555,66 @@ pub async fn ask(
         ),
     )
     .await
-    .map_err(ApiError::from_action)?;
+    {
+        Ok(assigned) => assigned,
+        Err(error) => {
+            // The refusal is returned unchanged; the card and artefact are cleaned up best-effort
+            // so a refused ask leaves no orphan board question.
+            cleanup_question_artifact(&state, tenant, artifact_id, artifact_version).await;
+            cleanup_question_card(&state, tenant, card_id).await;
+            return Err(ApiError::from_action(error));
+        }
+    };
     let assigned_output = assigned.body.get("output").unwrap_or(&assigned.body);
-    let run_id = assigned_output
+    let Some(run_id) = assigned_output
         .get("run")
         .and_then(|run| run.get("id"))
         .and_then(Value::as_str)
         .and_then(|raw| Uuid::parse_str(raw).ok())
-        .ok_or_else(|| ApiError::internal("cards.assign returned no run id"))?;
+    else {
+        tracing::error!(%card_id, "cards.assign returned no run id");
+        return Err(ApiError::internal("cards.assign returned no run id"));
+    };
 
-    // ── the conversation↔card/run link ──────────────────────────────────────────────────────
+    // ── (5) the final tx: user turn, link and event together, retried once after queueing ────
+    if let Err(error) = finalize_ask_tx(
+        &state,
+        tenant,
+        conversation_id,
+        card_id,
+        run_id,
+        seat.position_id,
+        &body,
+    )
+    .await
     {
-        let mut tx = begin(&state, tenant).await?;
-        copilot::record_ask_link_tx(
-            &mut tx,
+        tracing::warn!(
+            conversation = %conversation_id,
+            %card_id,
+            %run_id,
+            detail = error.detail(),
+            "board question final transaction failed after the run was queued; retrying once"
+        );
+        if let Err(residual) = finalize_ask_tx(
+            &state,
             tenant,
             conversation_id,
             card_id,
             run_id,
             seat.position_id,
+            &body,
         )
-        .await?;
-        tx.commit().await?;
+        .await
+        {
+            tracing::error!(
+                conversation = %conversation_id,
+                %card_id,
+                %run_id,
+                detail = residual.detail(),
+                "board question final transaction failed after retry; the queued run is left without its user turn/link"
+            );
+            return Err(residual);
+        }
     }
 
     Ok((

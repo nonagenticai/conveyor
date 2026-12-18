@@ -385,6 +385,78 @@ async fn put_at_turn_cap(pg: &copilot::support::Pg, tenant: Uuid) {
     tx.commit().await.expect("commit the cap fixture");
 }
 
+/// Create a second delivery project and return its default board id (for lane-mismatch tests).
+async fn create_project_board(running: &copilot::support::Running, token: &str) -> (Uuid, Uuid) {
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            token,
+            json!({
+                "title": format!("Other board {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "create another project: {created}");
+    let project_id: Uuid = created["output"]["id"]
+        .as_str()
+        .expect("project id")
+        .parse()
+        .expect("project uuid");
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            token,
+            json!({"id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "read the other project: {view}");
+    let board_id: Uuid = view["output"]["boards"][0]["id"]
+        .as_str()
+        .expect("board id")
+        .parse()
+        .expect("board uuid");
+    (project_id, board_id)
+}
+
+async fn card_count(s: &Seeded, live: Option<bool>) -> i64 {
+    let sql = match live {
+        Some(true) => "SELECT count(*) FROM card WHERE tenant_id = $1 AND archived_at IS NULL",
+        Some(false) => "SELECT count(*) FROM card WHERE tenant_id = $1 AND archived_at IS NOT NULL",
+        None => "SELECT count(*) FROM card WHERE tenant_id = $1",
+    };
+    sqlx::query_scalar(sql)
+        .bind(s.tenant_id)
+        .fetch_one(&s.pg.super_pool)
+        .await
+        .expect("count cards")
+}
+
+async fn question_artifact_count(s: &Seeded) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM architecture_artifact
+          WHERE tenant_id = $1 AND meta->>'role' = 'board_question'",
+    )
+    .bind(s.tenant_id)
+    .fetch_one(&s.pg.super_pool)
+    .await
+    .expect("count board question artefacts")
+}
+
+async fn run_count(s: &Seeded) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1")
+        .bind(s.tenant_id)
+        .fetch_one(&s.pg.super_pool)
+        .await
+        .expect("count runs")
+}
+
 async fn message_rows(s: &Seeded) -> (i64, i64) {
     let messages: i64 = sqlx::query_scalar("SELECT count(*) FROM message WHERE tenant_id = $1")
         .bind(s.tenant_id)
@@ -983,4 +1055,383 @@ async fn an_ask_at_the_turn_cap_is_refused_429_before_any_write() {
         copilot::invocations(&s.pg, s.tenant_id, "cards.create").await,
         0
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_member_ask_is_refused_403_with_no_card_run_or_turn_written() {
+    let s = seeded().await;
+    let running = copilot::support::Running::start(&s.pg).await;
+    let fx = fixture(&s, &running).await;
+    copilot::member(&s.pg, s.tenant_id, "mallory", "member").await;
+
+    let (status, created) = create_conversation(
+        &running,
+        "dev:mallory",
+        json!({
+            "title": "Member conversation",
+            "subject_kind": "project",
+            "subject_id": fx.project_id,
+            "position_id": fx.seat,
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "create the member conversation: {created}");
+    let conversation: Uuid = created["id"].as_str().expect("id").parse().expect("uuid");
+
+    let cards_before = card_count(&s, None).await;
+    let artifacts_before = question_artifact_count(&s).await;
+    let (status, refused) = ask(
+        &running,
+        "dev:mallory",
+        conversation,
+        json!({"body": "Who owns the risk register?"}),
+    )
+    .await;
+    assert_eq!(status, 403, "a member ask: {refused}");
+    assert_eq!(refused["type"], "action-forbidden", "{refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("cards") || detail.contains("forbidden")),
+        "the refusal names the missing authority: {refused}"
+    );
+
+    // No orphan writes before the refusal: no card, artefact, run, turn, link or event.
+    assert_eq!(card_count(&s, None).await, cards_before, "no card written");
+    assert_eq!(
+        question_artifact_count(&s).await,
+        artifacts_before,
+        "no artefact written"
+    );
+    assert_eq!(run_count(&s).await, 0, "no run written");
+    assert!(
+        stored_turns(&s, conversation).await.is_empty(),
+        "no turn written"
+    );
+    assert!(
+        conversation_events(&s, conversation).await.is_empty(),
+        "no conversation event"
+    );
+    let meta: Value =
+        sqlx::query_scalar("SELECT meta FROM conversation WHERE tenant_id = $1 AND id = $2")
+            .bind(s.tenant_id)
+            .bind(conversation)
+            .fetch_one(&s.pg.super_pool)
+            .await
+            .expect("read the conversation meta");
+    assert!(
+        meta.get("asks").is_none(),
+        "no ask link was recorded: {meta}"
+    );
+    assert_eq!(
+        copilot::invocations(&s.pg, s.tenant_id, "cards.create").await,
+        0
+    );
+    assert_eq!(
+        copilot::invocations(&s.pg, s.tenant_id, "cards.assign").await,
+        0
+    );
+    assert_eq!(message_rows(&s).await, (0, 0));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_archived_conversation_is_409_before_the_turn_cap_and_writes_nothing() {
+    let s = seeded().await;
+    let running = copilot::support::Running::start(&s.pg).await;
+    let fx = fixture(&s, &running).await;
+
+    let (status, created) = create_conversation(
+        &running,
+        TOKEN,
+        json!({
+            "title": "Archived conversation",
+            "subject_kind": "project",
+            "subject_id": fx.project_id,
+            "position_id": fx.seat,
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "create the seat conversation: {created}");
+    let conversation: Uuid = created["id"].as_str().expect("id").parse().expect("uuid");
+    sqlx::query("UPDATE conversation SET status = 'archived' WHERE tenant_id = $1 AND id = $2")
+        .bind(s.tenant_id)
+        .bind(conversation)
+        .execute(&s.pg.super_pool)
+        .await
+        .expect("archive the conversation");
+
+    // Even at the turn cap the archived refusal wins over the quota 429, and an unknown
+    // conversation is 404, not 429: both refusals precede the cap check.
+    put_at_turn_cap(&s.pg, s.tenant_id).await;
+    let cards_before = card_count(&s, None).await;
+    let (status, refused) = ask(
+        &running,
+        TOKEN,
+        conversation,
+        json!({"body": "What is blocking the release?"}),
+    )
+    .await;
+    assert_eq!(status, 409, "archived conversation at the cap: {refused}");
+    assert_eq!(refused["type"], "conflict", "{refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("archived")),
+        "the refusal names the archive: {refused}"
+    );
+
+    let missing = Uuid::now_v7();
+    let (status, unknown) = ask(
+        &running,
+        TOKEN,
+        missing,
+        json!({"body": "What is blocking the release?"}),
+    )
+    .await;
+    assert_eq!(status, 404, "unknown conversation at the cap: {unknown}");
+
+    assert!(stored_turns(&s, conversation).await.is_empty());
+    assert!(conversation_events(&s, conversation).await.is_empty());
+    assert_eq!(card_count(&s, None).await, cards_before, "no card written");
+    assert_eq!(run_count(&s).await, 0, "no run started");
+    assert_eq!(
+        copilot::invocations(&s.pg, s.tenant_id, "cards.create").await,
+        0
+    );
+    assert_eq!(
+        copilot::invocations(&s.pg, s.tenant_id, "cards.assign").await,
+        0
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn lane_refusals_are_422_and_a_retry_after_them_appends_one_user_turn() {
+    let s = seeded().await;
+    let running = copilot::support::Running::start(&s.pg).await;
+    let fx = fixture(&s, &running).await;
+
+    let (status, created) = create_conversation(
+        &running,
+        TOKEN,
+        json!({
+            "title": "Lane refusal conversation",
+            "subject_kind": "project",
+            "subject_id": fx.project_id,
+            "position_id": fx.seat,
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "create the seat conversation: {created}");
+    let conversation: Uuid = created["id"].as_str().expect("id").parse().expect("uuid");
+    let archive_lane: Uuid = sqlx::query_scalar(
+        "SELECT id FROM list
+          WHERE tenant_id = $1 AND board_id = $2 AND kind = 'archive'
+          ORDER BY position, id LIMIT 1",
+    )
+    .bind(s.tenant_id)
+    .bind(fx.board_id)
+    .fetch_one(&s.pg.super_pool)
+    .await
+    .expect("the board's archive lane");
+    let (_other_project, other_board) = create_project_board(&running, TOKEN).await;
+
+    let cards_before = card_count(&s, None).await;
+    let refusals = [
+        (
+            "unknown lane",
+            json!({"body": "What is blocking the release?", "list_id": Uuid::now_v7()}),
+        ),
+        (
+            "archive lane",
+            json!({"body": "What is blocking the release?", "list_id": archive_lane}),
+        ),
+        (
+            "lane/board mismatch",
+            json!({
+                "body": "What is blocking the release?",
+                "list_id": fx.intake_list_id,
+                "board_id": other_board,
+            }),
+        ),
+        (
+            "unknown board",
+            json!({"body": "What is blocking the release?", "board_id": Uuid::now_v7()}),
+        ),
+    ];
+    for (label, body) in refusals {
+        let (status, refused) = ask(&running, TOKEN, conversation, body).await;
+        assert_eq!(status, 422, "{label}: {refused}");
+        assert_eq!(refused["type"], "lane_unresolved", "{label}: {refused}");
+    }
+
+    assert!(
+        stored_turns(&s, conversation).await.is_empty(),
+        "lane refusals append no user turn"
+    );
+    assert!(
+        conversation_events(&s, conversation).await.is_empty(),
+        "lane refusals emit no conversation event"
+    );
+    assert_eq!(card_count(&s, None).await, cards_before, "no card written");
+    assert_eq!(run_count(&s).await, 0, "no run started");
+    assert_eq!(
+        copilot::invocations(&s.pg, s.tenant_id, "cards.create").await,
+        0
+    );
+    assert_eq!(
+        copilot::invocations(&s.pg, s.tenant_id, "cards.assign").await,
+        0
+    );
+
+    // A valid retry after the refusals appends exactly one user turn and one event.
+    let (status, queued) = ask(
+        &running,
+        TOKEN,
+        conversation,
+        json!({"body": "What is blocking the release?"}),
+    )
+    .await;
+    assert_eq!(status, 202, "retry after lane refusals: {queued}");
+    let turns = stored_turns(&s, conversation).await;
+    assert_eq!(turns.len(), 1, "exactly one user turn: {turns:?}");
+    assert_eq!(turns[0].1, "user");
+    assert_eq!(turns[0].2, "What is blocking the release?");
+    let events = conversation_events(&s, conversation).await;
+    assert_eq!(events.len(), 1, "one conversation event: {events:?}");
+    assert_eq!(events[0].0, "conversation_turn.created");
+    assert_eq!(events[0].2["card_id"], queued["card_id"]);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_assign_refusal_cleans_up_and_a_retry_appends_exactly_one_user_turn() {
+    let s = seeded().await;
+    let running = copilot::support::Running::start(&s.pg).await;
+    let fx = fixture(&s, &running).await;
+
+    let (status, created) = create_conversation(
+        &running,
+        TOKEN,
+        json!({
+            "title": "Assign refusal conversation",
+            "subject_kind": "project",
+            "subject_id": fx.project_id,
+            "position_id": fx.seat,
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "create the seat conversation: {created}");
+    let conversation: Uuid = created["id"].as_str().expect("id").parse().expect("uuid");
+
+    // The tenant andon cord makes `cards.assign` refuse after the card and artefact exist.
+    let (status, engaged) = running
+        .invoke(
+            "andon.engage",
+            TOKEN,
+            json!({"reason": "ask assign refusal test"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "engage the andon cord: {engaged}");
+
+    let cards_before = card_count(&s, None).await;
+    let live_before = card_count(&s, Some(true)).await;
+    let archived_before = card_count(&s, Some(false)).await;
+    let artifacts_before = question_artifact_count(&s).await;
+    let runs_before = run_count(&s).await;
+
+    let (status, refused) = ask(
+        &running,
+        TOKEN,
+        conversation,
+        json!({"body": "What is blocking the release?"}),
+    )
+    .await;
+    assert_eq!(status, 409, "assign refusal: {refused}");
+    assert_eq!(refused["type"], "andon-engaged", "{refused}");
+
+    // No user turn, event or link was written, no run started; the orphan card is archived and
+    // the orphan artefact deleted (best-effort cleanup), so nothing live remains on the board.
+    assert!(
+        stored_turns(&s, conversation).await.is_empty(),
+        "an assign refusal leaves no user turn"
+    );
+    assert!(
+        conversation_events(&s, conversation).await.is_empty(),
+        "an assign refusal emits no conversation event"
+    );
+    let meta: Value =
+        sqlx::query_scalar("SELECT meta FROM conversation WHERE tenant_id = $1 AND id = $2")
+            .bind(s.tenant_id)
+            .bind(conversation)
+            .fetch_one(&s.pg.super_pool)
+            .await
+            .expect("read the conversation meta");
+    assert!(
+        meta.get("asks").is_none(),
+        "an assign refusal records no ask link: {meta}"
+    );
+    assert_eq!(run_count(&s).await, runs_before, "no run started");
+    assert_eq!(
+        card_count(&s, Some(true)).await,
+        live_before,
+        "the orphan card is not left live on the board"
+    );
+    assert_eq!(
+        card_count(&s, Some(false)).await,
+        archived_before + 1,
+        "the orphan card is archived"
+    );
+    assert_eq!(
+        card_count(&s, None).await,
+        cards_before + 1,
+        "the card row remains archived, not deleted"
+    );
+    assert_eq!(
+        question_artifact_count(&s).await,
+        artifacts_before,
+        "the orphan question artefact is deleted"
+    );
+
+    // Release the cord and retry: exactly one user turn and one event for the ask.
+    let (status, released) = running
+        .invoke("andon.release", TOKEN, json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "release the andon cord: {released}");
+    let (status, queued) = ask(
+        &running,
+        TOKEN,
+        conversation,
+        json!({"body": "What is blocking the release?"}),
+    )
+    .await;
+    assert_eq!(status, 202, "retry after assign refusal: {queued}");
+    let turns = stored_turns(&s, conversation).await;
+    assert_eq!(
+        turns.len(),
+        1,
+        "a retry after refusal appends exactly one user turn: {turns:?}"
+    );
+    assert_eq!(turns[0].1, "user");
+    assert_eq!(turns[0].2, "What is blocking the release?");
+    let events = conversation_events(&s, conversation).await;
+    assert_eq!(events.len(), 1, "one conversation event: {events:?}");
+    assert_eq!(events[0].0, "conversation_turn.created");
+    assert_eq!(events[0].2["card_id"], queued["card_id"]);
+    let card_id = queued["card_id"].as_str().expect("card id");
+    let run_id = queued["run_id"].as_str().expect("run id");
+    let meta: Value =
+        sqlx::query_scalar("SELECT meta FROM conversation WHERE tenant_id = $1 AND id = $2")
+            .bind(s.tenant_id)
+            .bind(conversation)
+            .fetch_one(&s.pg.super_pool)
+            .await
+            .expect("read the conversation meta");
+    assert_eq!(
+        meta.pointer(&format!("/asks/{run_id}/card_id")),
+        Some(&json!(card_id)),
+        "the successful retry records the ask link: {meta}"
+    );
+    assert_eq!(run_count(&s).await, runs_before + 1, "one run started");
 }
