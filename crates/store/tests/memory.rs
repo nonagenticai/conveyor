@@ -4185,6 +4185,14 @@ async fn digest_write_timestamps_share_the_written_at_instant() {
     );
 }
 
+/// The four timestamp columns read back for a retired digest marker.
+type MarkerTimestamps = (
+    chrono::DateTime<Utc>,
+    Option<chrono::DateTime<Utc>>,
+    Option<chrono::DateTime<Utc>>,
+    Option<chrono::DateTime<Utc>>,
+);
+
 /// The empty-state retirement marker's four timestamps (`created_at`, `consolidated_at`,
 /// `valid_from` and `valid_until`) share one write instant, not SQL transaction start (`now()`).
 #[tokio::test]
@@ -4222,12 +4230,7 @@ async fn retire_active_digest_timestamps_share_the_written_at_instant() {
         .expect("an active digest was retired");
     tx.commit().await.expect("commit");
 
-    let (created_at, consolidated_at, valid_from, valid_until): (
-        chrono::DateTime<Utc>,
-        Option<chrono::DateTime<Utc>>,
-        Option<chrono::DateTime<Utc>>,
-        Option<chrono::DateTime<Utc>>,
-    ) = sqlx::query_as(
+    let (created_at, consolidated_at, valid_from, valid_until): MarkerTimestamps = sqlx::query_as(
         "SELECT created_at, consolidated_at, valid_from, valid_until
            FROM work_package_memory
           WHERE tenant_id = $1 AND id = $2",
