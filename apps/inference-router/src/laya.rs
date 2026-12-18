@@ -2,11 +2,21 @@
 //! would route, recorded beside the deterministic route hint.
 //!
 //! SHADOW ONLY. The handler never awaits this module: [`record_shadow`] decides synchronously
-//! (mode, token, tools, sample, a free permit) and then spawns one task that calls Laya and
-//! INSERTs one `inference_laya_shadow` row. Nothing in `routing.rs` reads it, and there is no
-//! `enforce` path — a failure, a timeout or a saturated permit can only lose an observation, never
-//! change or delay a completion. Tool-bearing requests are never classified: the deterministic
-//! tools rule owns them, so a future enforcement pass can never misroute one on this signal.
+//! (mode, token, sample, a free permit or the deterministic overflow bucket) and then spawns one
+//! task that calls Laya and UPSERTs one latest-wins `inference_laya_shadow` row per
+//! `request_sha256`. Nothing in `routing.rs` reads it, and there is no `enforce` path — a failure,
+//! a timeout or a saturated permit can only lose an observation, never change or delay a
+//! completion.
+//!
+//! Tool-bearing requests are never sent to Laya: the `/v1/systemone` wire contract carries only
+//! `model`, `state` and `questions` (there is no tools field), so they record a structured abstain
+//! row instead (`laya_error = 'abstain_tools'`, `tool_count`, `tool_names`) and the deterministic
+//! tools rule keeps owning them. A future enforcement pass can never misroute one on this signal.
+//!
+//! When every classify permit is busy, admission is decided by a stable second hash bucket of
+//! `request_sha256`: the selected overflow subset waits for a permit (bounded by one classify
+//! timeout) and the rest are deterministically skipped, so coverage is a function of the request
+//! fingerprint instead of instantaneous load.
 //!
 //! The endpoint is the licence-gated gateway (`https://api.nonagentic.ai/laya`, app `laya`),
 //! the same path the agent API uses — no pod can dial the pgx bridge directly. The request is the
@@ -108,6 +118,9 @@ pub struct LayaClient {
     max_state_chars: usize,
     token: Option<LicenceToken>,
     permits: Arc<Semaphore>,
+    /// Upper bound on how long a deterministically selected overflow request waits for a permit
+    /// when the pool is full: one classify timeout.
+    wait_timeout: Duration,
     min_top_probability: f64,
     min_margin: f64,
 }
@@ -142,10 +155,11 @@ impl LayaClient {
         max_state_chars: usize,
         token: Option<LicenceToken>,
     ) -> Self {
+        let timeout = Duration::from_millis(timeout_ms);
         let http = reqwest::Client::builder()
             // The gateway route must not redirect; following one would leave the licensed path.
             .redirect(reqwest::redirect::Policy::none())
-            .timeout(Duration::from_millis(timeout_ms))
+            .timeout(timeout)
             .build()
             .expect("the Laya HTTP client builds");
         Self {
@@ -155,6 +169,7 @@ impl LayaClient {
             max_state_chars,
             token,
             permits: Arc::new(Semaphore::new(max_concurrency.max(1))),
+            wait_timeout: timeout,
             min_top_probability: 0.0,
             min_margin: 0.0,
         }
@@ -179,6 +194,11 @@ impl LayaClient {
 
     pub fn max_state_chars(&self) -> usize {
         self.max_state_chars
+    }
+
+    /// The configured Laya model name (the bounded fallback model label for a drop or an error).
+    pub fn model(&self) -> &str {
+        &self.model
     }
 
     /// One classify call. The caller holds a permit; every failure maps to [`LayaError`].
@@ -210,7 +230,15 @@ impl LayaClient {
         if !status.is_success() {
             return Err(LayaError::Http(status.as_u16()));
         }
-        let value: Value = response.json().await.map_err(|_| LayaError::InvalidBody)?;
+        // A timeout while reading the body is the same failure class as a connect/read timeout,
+        // not `invalid_body` (which is reserved for a completed 2xx body that does not parse).
+        let value: Value = response.json().await.map_err(|error| {
+            if error.is_timeout() {
+                LayaError::Timeout
+            } else {
+                LayaError::InvalidBody
+            }
+        })?;
         let mut answer = parse_answer(&value)?;
         if answer.model.is_empty() {
             answer.model = self.model.clone();
@@ -413,17 +441,51 @@ fn head_tail(text: &str, max_chars: usize) -> String {
 }
 
 /// The ledger's own canonical request fingerprint, so a shadow row joins its `inference_call`.
-fn request_sha(request: &ChatCompletionRequest) -> String {
+pub fn request_sha(request: &ChatCompletionRequest) -> String {
     ledger::sha256_hex(&ledger::canonical_json(&ledger::request_fingerprint(
         request,
     )))
 }
 
+/// Percentage of overflow observations (a request that found every classify permit busy) whose
+/// stable hash bucket lets them wait for a permit instead of being skipped. Bounds the waiting
+/// set to a deterministic, load-independent share of traffic while the semaphore keeps the Laya
+/// concurrency cap unchanged.
+pub const SATURATION_WAIT_PERCENT: u16 = 25;
+
+/// The primary sampling bucket (`0..100`): the first four hex characters of `request_sha256`.
+pub fn sampling_bucket(request_sha256: &str) -> u16 {
+    bucket(request_sha256, 0)
+}
+
+/// The independent overflow bucket (`0..100`): hex characters 4..8 of `request_sha256`, used only
+/// when every permit is busy so the waiting subset is stable per request fingerprint.
+pub fn saturation_bucket(request_sha256: &str) -> u16 {
+    bucket(request_sha256, 4)
+}
+
+fn bucket(sha: &str, offset: usize) -> u16 {
+    let slice = sha.get(offset..offset + 4).unwrap_or("0");
+    u16::from_str_radix(slice, 16).unwrap_or(0) % 100
+}
+
+/// The declared tool names for a tool-bearing request, in request order.
+fn declared_tool_names(request: &ChatCompletionRequest) -> Vec<String> {
+    request
+        .tools
+        .as_deref()
+        .unwrap_or(&[])
+        .iter()
+        .map(|tool| tool.function.name.clone())
+        .collect()
+}
+
 /// Observe `request` if the shadow is armed and this request is in the population.
 ///
-/// Synchronous and cheap: every skip (mode off, no token, tools, no user text, outside the
-/// sample, no free permit) returns before anything is spawned. The detached task owns its permit
-/// and can only write a row.
+/// Synchronous and cheap: every skip (mode off, no token, outside the sample, no user text, no
+/// ledger, no free permit and no overflow-bucket slot) returns before anything is spawned. The
+/// detached task owns its permit and can only write a latest-wins row. A tool-bearing request
+/// never calls Laya; it records a structured abstain row instead.
 pub fn record_shadow(
     state: &AppState,
     tenant_id: Option<&str>,
@@ -431,73 +493,130 @@ pub fn record_shadow(
     hint: Option<RouteHint>,
 ) {
     if !state.config().laya_mode.shadowing() {
-        crate::metrics::record_laya_shadow("mode_off");
+        crate::metrics::record_laya_shadow("mode_off", state.deps().laya.model());
         return;
     }
     let client = Arc::clone(&state.deps().laya);
+    let model = client.model().to_owned();
     if !client.enabled() {
-        crate::metrics::record_laya_shadow("disabled");
+        crate::metrics::record_laya_shadow("disabled", &model);
         return;
     }
-    // The deterministic tools rule owns every tool-bearing request; classifying one could only
-    // tempt a future enforcement pass. They are structurally out of the population.
+    let sha = request_sha(request);
+    let bucket = sampling_bucket(&sha);
+    if u32::from(bucket) >= u32::from(state.config().laya_sample_percent) {
+        crate::metrics::record_laya_shadow("sampled_out", &model);
+        return;
+    }
+    let tenant = tenant_id.and_then(|value| Uuid::parse_str(value.trim()).ok());
+    let route_hint = hint.map(|hint| hint.tier.to_owned());
+    let route_hint_reason = hint.map(|hint| hint.reason.to_owned());
+
+    // The deterministic tools rule owns every tool-bearing request, and `/v1/systemone` has no
+    // tools input to classify one. Record the tool path as a structured abstain instead of
+    // inventing a rubric: tool count and names, `abstain_tools`, the `tools` route hint.
     if request
         .tools
         .as_ref()
         .is_some_and(|tools| !tools.is_empty())
     {
-        crate::metrics::record_laya_shadow("tools");
+        let names = declared_tool_names(request);
+        crate::metrics::record_laya_shadow("tools", &model);
+        crate::metrics::record_laya_abstain("tools", &model);
+        crate::metrics::record_laya_tools(names.len(), &model);
+        let Some(pool) = state.deps().ledger.clone() else {
+            crate::metrics::record_laya_shadow("no_ledger", &model);
+            return;
+        };
+        let row = ShadowRow {
+            request_sha256: sha,
+            tenant_id: tenant,
+            route_hint,
+            route_hint_reason,
+            laya_level: None,
+            laya_probabilities: None,
+            laya_confidence: None,
+            laya_latency_ms: 0,
+            laya_error: Some("abstain_tools".to_owned()),
+            laya_model: model.clone(),
+            tool_count: Some(i32::try_from(names.len()).unwrap_or(i32::MAX)),
+            tool_names: Some(json!(names)),
+        };
+        tokio::spawn(async move {
+            if let Err(error) = ledger::insert_shadow(&pool, &row).await {
+                crate::metrics::record_laya_shadow("write_failed", &model);
+                tracing::warn!(%error, "laya shadow row write failed");
+            }
+        });
         return;
     }
+
     let Some(text) = state_text(request, client.max_state_chars()) else {
-        crate::metrics::record_laya_shadow("no_text");
+        crate::metrics::record_laya_shadow("no_text", &model);
         return;
     };
-    let sha = request_sha(request);
-    let bucket = u16::from_str_radix(sha.get(..4).unwrap_or("0"), 16).unwrap_or(0) % 100;
-    if u32::from(bucket) >= u32::from(state.config().laya_sample_percent) {
-        crate::metrics::record_laya_shadow("sampled_out");
-        return;
-    }
-    crate::metrics::record_laya_shadow("sampled");
-    let Ok(permit) = Arc::clone(&client.permits).try_acquire_owned() else {
-        // Saturated: losing the observation is the bound, and adding a row here would add load
-        // exactly when the pod is already busy.
-        crate::metrics::record_laya_shadow("saturated");
-        return;
-    };
+    crate::metrics::record_laya_shadow("sampled", &model);
     let Some(pool) = state.deps().ledger.clone() else {
-        crate::metrics::record_laya_shadow("no_ledger");
+        crate::metrics::record_laya_shadow("no_ledger", &model);
         return;
     };
-    let tenant = tenant_id.and_then(|value| Uuid::parse_str(value.trim()).ok());
-    let route_hint = hint.map(|hint| hint.tier.to_owned());
-    let route_hint_reason = hint.map(|hint| hint.reason.to_owned());
+    // A free permit admits immediately. When the pool is full, a stable second bucket of the
+    // request fingerprint selects the overflow subset that may wait (bounded) for a permit; the
+    // rest are skipped deterministically, so coverage never collapses to whatever arrived first.
+    let immediate_permit = match Arc::clone(&client.permits).try_acquire_owned() {
+        Ok(permit) => Some(permit),
+        Err(_) => {
+            if saturation_bucket(&sha) >= SATURATION_WAIT_PERCENT {
+                crate::metrics::record_laya_shadow("saturated", &model);
+                return;
+            }
+            crate::metrics::record_laya_shadow("saturated_wait", &model);
+            None
+        }
+    };
     tokio::spawn(async move {
-        let _permit = permit;
-        crate::metrics::record_laya_shadow("started");
+        let _permit = match immediate_permit {
+            Some(permit) => permit,
+            None => match tokio::time::timeout(
+                client.wait_timeout,
+                Arc::clone(&client.permits).acquire_owned(),
+            )
+            .await
+            {
+                Ok(Ok(permit)) => permit,
+                _ => {
+                    crate::metrics::record_laya_shadow("saturated", client.model());
+                    return;
+                }
+            },
+        };
+        crate::metrics::record_laya_shadow("started", client.model());
         let started = Instant::now();
         let result = client.classify(&text).await;
         let elapsed = started.elapsed();
         let latency_ms = i32::try_from(elapsed.as_millis()).unwrap_or(i32::MAX);
+        let answer_model = result
+            .as_ref()
+            .map(|answer| answer.model.clone())
+            .unwrap_or_else(|_| client.model.clone());
         let abstain = result
             .as_ref()
             .ok()
             .and_then(|answer| client.abstain_reason(answer));
         match (&result, abstain) {
             (Ok(_), Some(reason)) => {
-                crate::metrics::record_laya_shadow("abstain");
-                crate::metrics::record_laya_abstain(reason);
-                crate::metrics::record_laya_shadow_latency("ok", elapsed);
+                crate::metrics::record_laya_shadow("abstain", &answer_model);
+                crate::metrics::record_laya_abstain(reason, &answer_model);
+                crate::metrics::record_laya_shadow_latency("ok", elapsed, &answer_model);
             }
             (Ok(_), None) => {
-                crate::metrics::record_laya_shadow("ok");
-                crate::metrics::record_laya_shadow_latency("ok", elapsed);
+                crate::metrics::record_laya_shadow("ok", &answer_model);
+                crate::metrics::record_laya_shadow_latency("ok", elapsed, &answer_model);
             }
             (Err(error), _) => {
-                crate::metrics::record_laya_shadow("error");
-                crate::metrics::record_laya_shadow_error(error.coverage_class());
-                crate::metrics::record_laya_shadow_latency("error", elapsed);
+                crate::metrics::record_laya_shadow("error", &answer_model);
+                crate::metrics::record_laya_shadow_error(error.coverage_class(), &answer_model);
+                crate::metrics::record_laya_shadow_latency("error", elapsed, &answer_model);
             }
         }
         let row = match result {
@@ -512,6 +631,8 @@ pub fn record_shadow(
                 laya_latency_ms: latency_ms,
                 laya_error: None,
                 laya_model: answer.model,
+                tool_count: None,
+                tool_names: None,
             },
             Ok(answer) => ShadowRow {
                 request_sha256: sha,
@@ -524,6 +645,8 @@ pub fn record_shadow(
                 laya_latency_ms: latency_ms,
                 laya_error: Some(format!("abstain_{}", abstain.unwrap_or("top_probability"))),
                 laya_model: answer.model,
+                tool_count: None,
+                tool_names: None,
             },
             Err(error) => ShadowRow {
                 request_sha256: sha,
@@ -536,11 +659,13 @@ pub fn record_shadow(
                 laya_latency_ms: latency_ms,
                 laya_error: Some(error.describe()),
                 laya_model: client.model.clone(),
+                tool_count: None,
+                tool_names: None,
             },
         };
         if let Err(error) = ledger::insert_shadow(&pool, &row).await {
             // The observation is optional; the request it observed is already answered.
-            crate::metrics::record_laya_shadow("write_failed");
+            crate::metrics::record_laya_shadow("write_failed", &row.laya_model);
             tracing::warn!(%error, "laya shadow row write failed");
         }
     });

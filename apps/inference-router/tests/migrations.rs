@@ -204,6 +204,76 @@ async fn the_ledger_keeps_its_constraints() {
 }
 
 #[tokio::test]
+async fn the_shadow_table_is_unique_per_request_sha_and_carries_tool_columns() {
+    let database = common::fresh().await;
+    db::migrate(&database.pool).await.expect("migrate");
+
+    let sha = "1".repeat(64);
+    let tool_row = sqlx::query(
+        "INSERT INTO inference_laya_shadow
+            (request_sha256, laya_error, laya_latency_ms, laya_model, tool_count, tool_names)
+         VALUES ($1, 'abstain_tools', 0, 'jev-latest', 2, '[\"lookup\",\"fetch\"]'::jsonb)",
+    )
+    .bind(&sha)
+    .execute(&database.pool)
+    .await;
+    assert!(
+        tool_row.is_ok(),
+        "a structured tool abstain row must be accepted: {tool_row:?}"
+    );
+
+    // A second row with the same fingerprint is refused by the unique index (0021).
+    let duplicate = sqlx::query(
+        "INSERT INTO inference_laya_shadow (request_sha256, laya_error, laya_latency_ms, laya_model)
+         VALUES ($1, 'timeout', 10, 'jev-latest')",
+    )
+    .bind(&sha)
+    .execute(&database.pool)
+    .await;
+    assert!(
+        duplicate.is_err(),
+        "a duplicate request_sha256 must be refused by the unique index"
+    );
+
+    // The tool pair constraint: both columns are present together, and tool_names is an array.
+    let half_pair = sqlx::query(
+        "INSERT INTO inference_laya_shadow
+            (request_sha256, laya_error, laya_latency_ms, laya_model, tool_count)
+         VALUES (repeat('2', 64), 'abstain_tools', 0, 'jev-latest', 1)",
+    )
+    .execute(&database.pool)
+    .await;
+    assert!(
+        half_pair.is_err(),
+        "tool_count without tool_names must be refused"
+    );
+
+    let non_array = sqlx::query(
+        "INSERT INTO inference_laya_shadow
+            (request_sha256, laya_error, laya_latency_ms, laya_model, tool_count, tool_names)
+         VALUES (repeat('3', 64), 'abstain_tools', 0, 'jev-latest', 1, '{\"name\":\"lookup\"}'::jsonb)",
+    )
+    .execute(&database.pool)
+    .await;
+    assert!(
+        non_array.is_err(),
+        "tool_names must be a JSON array, not an object"
+    );
+
+    // The calibration view exposes the tool columns after the 0021 recreate.
+    let view_row: Option<(Option<i32>, Option<serde_json::Value>)> = sqlx::query_as(
+        "SELECT tool_count, tool_names FROM inference_laya_calibration WHERE request_sha256 = $1",
+    )
+    .bind(&sha)
+    .fetch_optional(&database.pool)
+    .await
+    .expect("the calibration view queries");
+    let (tool_count, tool_names) = view_row.expect("the tool row is in the view");
+    assert_eq!(tool_count, Some(2));
+    assert_eq!(tool_names, Some(serde_json::json!(["lookup", "fetch"])));
+}
+
+#[tokio::test]
 async fn baseline_refuses_a_database_without_alembic_version() {
     let database = common::fresh().await;
     db::migrate(&database.pool).await.expect("migrate");
