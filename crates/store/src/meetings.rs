@@ -3327,19 +3327,6 @@ pub async fn definition_asset_id_tx(
     .await
 }
 
-/// The current version of a definition asset (its optimistic-concurrency `version`).
-pub async fn definition_asset_version_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    asset_id: Uuid,
-) -> Result<Option<i64>, sqlx::Error> {
-    sqlx::query_scalar("SELECT version FROM governed_asset WHERE tenant_id = $1 AND id = $2")
-        .bind(tenant.as_uuid())
-        .bind(asset_id)
-        .fetch_optional(&mut *conn)
-        .await
-}
-
 /// The id and version of the WBS draft document linked to a request (meta role `wbs_draft`).
 pub async fn definition_wbs_document_tx(
     conn: &mut PgConnection,

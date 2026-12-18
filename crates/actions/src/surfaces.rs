@@ -123,12 +123,13 @@ async fn surfaces_show(
             ),
         ));
     }
-    let surface_id = store::surface::surface_id(kind, subject_kind, input.subject_id);
+    let pointer = store::surface::surface_ref(kind, subject_kind, input.subject_id)
+        .ok_or_else(|| ActionError::internal())?;
     Ok(SurfaceShowOut {
-        surface_id,
-        kind: kind.to_owned(),
-        subject_kind: subject_kind.to_owned(),
-        subject_id: input.subject_id,
+        surface_id: pointer.surface_id,
+        kind: pointer.kind,
+        subject_kind: pointer.subject_kind,
+        subject_id: pointer.subject_id,
     })
 }
 
