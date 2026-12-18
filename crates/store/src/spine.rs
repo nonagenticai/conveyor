@@ -64,12 +64,12 @@ pub enum PlanStoreError {
         /// The stored value.
         value: String,
     },
-    /// The row cannot be removed while a dependent row names it.
-    #[error("the {what} cannot be removed: {why}")]
+    /// The operation on the row was refused.
+    #[error("the {what} was refused: {why}")]
     Conflict {
         /// The row's noun.
         what: &'static str,
-        /// Why the removal is refused.
+        /// Why the operation is refused.
         why: &'static str,
     },
     /// A PI plan has no decision a person made, so nothing may materialise.
@@ -5801,23 +5801,75 @@ pub async fn close_retro_tx(
             .trim()
             .to_owned();
         let evidence = finding.get("evidence").cloned().unwrap_or(Value::Null);
+        let empty_evidence = !evidence.as_array().is_some_and(|refs| !refs.is_empty());
         // A blank finding key is stored blank (the same shape `lessons.propose` stores); the
         // statement hash lives in `fingerprint`, and the partial unique index exempts blank
         // keys, so no two blank-key rows collide on the empty string. The effective key is
         // kept only for presence matching.
         let trimmed_key = key.trim();
+        // Legacy key-only satisfaction: a finding recorded with only a non-blank key is
+        // satisfied by the lesson already keyed to it in this cadence. This check runs before
+        // completeness validation, and only for the key-only shape; a finding that carries a
+        // statement or evidence is validated below and is never skipped by a blank-key lesson
+        // sharing its statement.
+        if statement.is_empty() && empty_evidence && !trimmed_key.is_empty() {
+            let key_present: bool = sqlx::query_scalar(
+                "SELECT EXISTS (
+                    SELECT 1 FROM lesson
+                     WHERE tenant_id = $1 AND cadence_id = $2 AND finding_key = $3
+                )",
+            )
+            .bind(tenant.as_uuid())
+            .bind(cadence_id)
+            .bind(trimmed_key)
+            .fetch_one(&mut *conn)
+            .await?;
+            if key_present {
+                continue;
+            }
+        }
         let fingerprint = crate::lesson::statement_fingerprint(&statement);
         let effective_key = if trimmed_key.is_empty() {
             fingerprint.clone()
         } else {
             trimmed_key.to_owned()
         };
+        // Two different defects, two different answers: a finding with no lesson row and no
+        // inline proposal has NO lesson (named as such), while one that carries a partial
+        // proposal — a statement without evidence refs, or evidence without a statement —
+        // is an INCOMPLETE lesson. Collapsing them hid the missing-lesson case behind the
+        // wrong error (measured: retro_cannot_close_without_lessons expected
+        // RetroFindingWithoutLesson and got RetroFindingIncomplete). Validate completeness
+        // before the dedupe lookups so an incomplete finding is never silently skipped
+        // because a lesson in this cadence or the tenant shares its statement.
+        if statement.is_empty() && empty_evidence {
+            return Err(PlanStoreError::Illegal(
+                PlanError::RetroFindingWithoutLesson(key),
+            ));
+        }
+        if statement.is_empty() || empty_evidence {
+            return Err(PlanStoreError::Illegal(PlanError::RetroFindingIncomplete(
+                key,
+            )));
+        }
+        // T8's rule: the count is the distinct referenced objects, never the array length. A
+        // finding that cites one object twice has one independent reference and is refused
+        // before the duplicate lookups and any kata side effect. This runs before the dedupe
+        // lookups so a duplicated-evidence finding is never silently accepted because a lesson
+        // shares its statement.
+        let independent_count = crate::lesson::independent_count(&evidence);
+        if independent_count < 2 {
+            return Err(PlanStoreError::Conflict {
+                what: "lesson",
+                why: "a lesson needs at least two independent evidence references; one \
+                      reference is not evidence",
+            });
+        }
         // Rows written before the partial-index change kept a blank `finding_key` (retro
         // proposals and `lessons.propose` with no key); match those by statement fingerprint
         // (or, for pre-fingerprint retro rows, by statement) so re-closing a retro never
         // inserts a duplicate lesson. Non-blank keys still match on the key itself within the
-        // cadence: a finding recorded with only a key is satisfied by the lesson already keyed
-        // to it here.
+        // cadence.
         let cadence_present: bool = sqlx::query_scalar(
             "SELECT EXISTS (
                 SELECT 1 FROM lesson
@@ -5838,38 +5890,6 @@ pub async fn close_retro_tx(
         .await?;
         if cadence_present {
             continue;
-        }
-        // Two different defects, two different answers: a finding with no lesson row and no
-        // inline proposal has NO lesson (named as such), while one that carries a partial
-        // proposal — a statement without evidence refs, or evidence without a statement —
-        // is an INCOMPLETE lesson. Collapsing them hid the missing-lesson case behind the
-        // wrong error (measured: retro_cannot_close_without_lessons expected
-        // RetroFindingWithoutLesson and got RetroFindingIncomplete). Validate completeness
-        // before the tenant-wide fingerprint lookup so an incomplete finding is never silently
-        // skipped because some unrelated lesson in the tenant shares its statement.
-        let empty_evidence = !evidence.as_array().is_some_and(|refs| !refs.is_empty());
-        if statement.is_empty() && empty_evidence {
-            return Err(PlanStoreError::Illegal(
-                PlanError::RetroFindingWithoutLesson(key),
-            ));
-        }
-        if statement.is_empty() || empty_evidence {
-            return Err(PlanStoreError::Illegal(PlanError::RetroFindingIncomplete(
-                key,
-            )));
-        }
-        // T8's rule: the count is the distinct referenced objects, never the array length. A
-        // finding that cites one object twice has one independent reference and is refused
-        // before the duplicate lookup and any kata side effect. This runs before the
-        // tenant-wide presence skip so a duplicated-evidence finding is never silently accepted
-        // because an unrelated lesson shares its statement.
-        let independent_count = crate::lesson::independent_count(&evidence);
-        if independent_count < 2 {
-            return Err(PlanStoreError::Conflict {
-                what: "lesson",
-                why: "a lesson needs at least two independent evidence references; one \
-                      reference is not evidence",
-            });
         }
         // A complete finding whose statement another lesson in the tenant already carries (for
         // instance a `lessons.propose` row in another cadence, or a legacy pre-fingerprint row
@@ -6007,13 +6027,13 @@ pub async fn close_retro_tx(
                 kata.threshold,
             )
             .await
-            .map_err(|error| {
+            .map_err(move |error| {
                 tracing::error!(
                     ?error,
                     finding = %key,
                     "close the retro: open its kata candidate"
                 );
-                PlanStoreError::Illegal(PlanError::RetroFindingIncomplete(key.clone()))
+                PlanStoreError::Illegal(PlanError::RetroFindingIncomplete(key))
             })?;
         }
     }

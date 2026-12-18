@@ -753,6 +753,175 @@ async fn a_duplicate_anchor_finding_is_refused_even_when_its_statement_exists_el
     );
 }
 
+/// Round 7 — a blank-key lesson in the same cadence sharing a finding's statement does not
+/// satisfy a finding that carries a statement without evidence: completeness is validated
+/// before the cadence dedupe lookup, and only key-only findings take the legacy key path.
+#[tokio::test]
+async fn an_incomplete_finding_is_not_skipped_by_a_blank_key_lesson_in_the_cadence() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    open(&db, &f).await;
+
+    let statement = "a blank-key lesson already carries this statement in this cadence";
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    sqlx::query(
+        "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement, \
+                             evidence, independent_count, source, fingerprint) \
+         VALUES ($1, $2, $3, '', $4, $5, 2, 'propose', $6)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.programme)
+    .bind(f.cadence)
+    .bind(statement)
+    .bind(json!(["retro:a", "retro:b"]))
+    .bind(statement_fingerprint(statement))
+    .execute(&mut *tx)
+    .await
+    .expect("seed a blank-key lesson in the cadence");
+    tx.commit().await.expect("commit");
+
+    findings(&db, &f, json!([{"key": "F1", "statement": statement}])).await;
+    match close_committing_error(&db, &f).await {
+        Err(PlanStoreError::Illegal(PlanError::RetroFindingIncomplete(key))) => {
+            assert_eq!(key, "F1", "the refusal names the incomplete finding");
+        }
+        other => panic!("expected the incomplete-finding refusal, got {other:?}"),
+    }
+    let closed: bool = sqlx::query_scalar(
+        "SELECT coalesce((meta->>'retro_closed')::boolean, false) FROM card
+          WHERE tenant_id = $1 AND meta->>'cadence_id' = $2 LIMIT 1",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.cadence.to_string())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the card");
+    assert!(!closed, "the refused close wrote nothing");
+    let rows: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM lesson WHERE tenant_id = $1 AND cadence_id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(f.cadence)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count the cadence lessons");
+    assert_eq!(rows, 1, "the refused close inserted no new lesson");
+}
+
+/// Round 7 — a finding citing one card twice is refused as a conflict even when a blank-key
+/// lesson in the same cadence carries the same statement: the independent-evidence check runs
+/// before the cadence dedupe lookup.
+#[tokio::test]
+async fn a_duplicate_anchor_finding_is_not_skipped_by_a_blank_key_lesson_in_the_cadence() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    open(&db, &f).await;
+
+    let statement = "a blank-key lesson already carries this statement in this cadence";
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    sqlx::query(
+        "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement, \
+                             evidence, independent_count, source, fingerprint) \
+         VALUES ($1, $2, $3, '', $4, $5, 2, 'propose', $6)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.programme)
+    .bind(f.cadence)
+    .bind(statement)
+    .bind(json!(["retro:a", "retro:b"]))
+    .bind(statement_fingerprint(statement))
+    .execute(&mut *tx)
+    .await
+    .expect("seed a blank-key lesson in the cadence");
+    tx.commit().await.expect("commit");
+
+    let same = Uuid::now_v7();
+    findings(
+        &db,
+        &f,
+        json!([{
+            "key": "F1",
+            "statement": statement,
+            "evidence": [{"card_id": same}, {"card_id": same}],
+        }]),
+    )
+    .await;
+    let refused = close_committing_error(&db, &f).await;
+    assert!(
+        matches!(
+            refused,
+            Err(PlanStoreError::Conflict { what: "lesson", .. })
+        ),
+        "one cited card twice is one independent reference: {refused:?}"
+    );
+    let closed: bool = sqlx::query_scalar(
+        "SELECT coalesce((meta->>'retro_closed')::boolean, false) FROM card
+          WHERE tenant_id = $1 AND meta->>'cadence_id' = $2 LIMIT 1",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.cadence.to_string())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the card");
+    assert!(!closed, "the refused close wrote nothing");
+    let rows: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM lesson WHERE tenant_id = $1 AND cadence_id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(f.cadence)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count the cadence lessons");
+    assert_eq!(rows, 1, "the refused close inserted no new lesson");
+}
+
+/// Legacy key-only satisfaction: a finding carrying only a non-blank key closes when a lesson
+/// already keyed to it exists in the cadence; no new lesson is inserted.
+#[tokio::test]
+async fn a_key_only_finding_closes_on_the_existing_keyed_lesson() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    open(&db, &f).await;
+    let existing = lesson(&db, &f, "F-ONLY").await;
+    findings(&db, &f, json!([{"key": "F-ONLY"}])).await;
+    close(&db, &f)
+        .await
+        .expect("a key-only finding closes on its keyed lesson");
+    let rows: Vec<Uuid> =
+        sqlx::query_scalar("SELECT id FROM lesson WHERE tenant_id = $1 AND cadence_id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(f.cadence)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("read the cadence lessons");
+    assert_eq!(rows, vec![existing], "no new lesson was inserted");
+    let closed: bool = sqlx::query_scalar(
+        "SELECT coalesce((meta->>'retro_closed')::boolean, false) FROM card
+          WHERE tenant_id = $1 AND meta->>'cadence_id' = $2 LIMIT 1",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.cadence.to_string())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the card");
+    assert!(closed, "the key-only finding lets the retro close");
+
+    // The legacy key match uses the trimmed key consistently.
+    let padded = fixture(&db).await;
+    open(&db, &padded).await;
+    let padded_existing = lesson(&db, &padded, "F-ONLY").await;
+    findings(&db, &padded, json!([{"key": "  F-ONLY  "}])).await;
+    close(&db, &padded)
+        .await
+        .expect("a padded key-only finding matches the trimmed key");
+    let rows: Vec<Uuid> =
+        sqlx::query_scalar("SELECT id FROM lesson WHERE tenant_id = $1 AND cadence_id = $2")
+            .bind(padded.tenant.as_uuid())
+            .bind(padded.cadence)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("read the cadence lessons");
+    assert_eq!(rows, vec![padded_existing], "no new lesson was inserted");
+}
+
 /// Round 7 — a legacy pre-fingerprint retro lesson (`fingerprint IS NULL`) blocks a duplicate
 /// close for the same statement in another cadence: the tenant-wide presence lookup matches
 /// such rows by their trimmed statement, not only by fingerprint.
