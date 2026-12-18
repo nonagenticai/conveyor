@@ -72,7 +72,7 @@ schemas to the researcher and does not implement them.
 - **Determinism is contractual.** R11 replays a run byte-identically. Any `HashMap` iteration
   order, timestamp or random id in the partition or item ordering breaks that replay. The
   partition must be a stable sort over an ordered structure, and the test compares two calls.
-- **An agent's tool list is not a gate.** Declaring eight schemas on the agent describes intent;
+- **An agent's tool list is not a gate.** Declaring the seven active schemas on the agent describes intent;
   the refusing gate is the registry permission filter before dispatch. The test must assert which
   gate refused `action-not-found`, not merely that an unlisted call failed somewhere.
 - **"At most eight" includes one.** A one-item plan is legal and must run as a one-item loop, not

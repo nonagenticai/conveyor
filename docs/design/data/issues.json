@@ -136233,17 +136233,17 @@
           },
           {
             "key": "B03.3",
-            "name": "A book query returns page spans under the caller's tenancy",
+            "name": "The retired book query fails closed",
             "part": "P1",
             "given": [
-              "strata-rag is configured with a bearer, a tenant and the books leaf"
+              "the retired research.book_query action"
             ],
             "when": [
-              "research.book_query is invoked with a question and an edition id"
+              "it is invoked with a question"
             ],
             "then": [
-              "every hit carries title, source, page_start and page_end",
-              "the action is internal, so an external caller cannot supply the tenant header"
+              "the result is a typed unavailable naming book_query retired",
+              "no book shelf request is made"
             ]
           },
           {
@@ -136371,7 +136371,7 @@
             "scenario": "B03.3",
             "evidence": "\u2014",
             "evidenced": false,
-            "verify": "cargo nextest -p conveyor-actions --test research_evidence b03_3_book_query_page_spans"
+            "verify": "cargo nextest -p conveyor-actions --test research_evidence b03_3_book_query_returns_retired_unavailable"
           },
           {
             "scenario": "B03.4",
@@ -136418,7 +136418,7 @@
           {
             "id": "B03.3",
             "route": "refused",
-            "reason": "`cargo nextest -p conveyor-actions --test research_evidence b03_3_book_query_page_spans` is inline code or prose, not a repository artifact; move the acceptance into a `scripts/ci/tests/*.sh` harness that prints `ok: <id>` and cite that"
+            "reason": "`cargo nextest -p conveyor-actions --test research_evidence b03_3_book_query_returns_retired_unavailable` is inline code or prose, not a repository artifact; move the acceptance into a `scripts/ci/tests/*.sh` harness that prints `ok: <id>` and cite that"
           },
           {
             "id": "B03.4",
