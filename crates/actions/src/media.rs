@@ -314,6 +314,20 @@ fn invalid(field: &str, detail: impl Into<String>) -> ActionError {
     }])
 }
 
+/// The typed refusal code for a headed recording request, shared with the executor
+/// (`apps/media/src/browser/record.rs::code::HEADFUL`). Owner decision 2026-12-17 narrowed #2438
+/// to this typed refusal instead of implementing a window.
+const HEADFUL_REFUSAL: &str = "headful_not_supported";
+
+/// A field-scoped refusal carrying a stable typed code rather than the generic `invalid_value`.
+fn refused_field(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: field.to_owned(),
+        code: code.to_owned(),
+        detail: detail.into(),
+    }])
+}
+
 /// A bare file name: what the executor may place directly in its work or output directory.
 ///
 /// The executors resolve names inside the job's own directories; accepting a path separator here
@@ -1279,7 +1293,8 @@ pub struct MediaCapabilityView {
 }
 
 /// The `media.record_browser` input fields the probe advertises (the #2438 capture options plus
-/// the scripted `steps` flow).
+/// the scripted `steps` flow). `headful` is listed because the schema names it; its only accepted
+/// value is `false`/absent — `true` is refused with the typed code `headful_not_supported`.
 const RECORD_BROWSER_INPUTS: [&str; 32] = [
     "documents",
     "session",
@@ -1983,6 +1998,13 @@ pub struct ProduceVideoIn {
     /// Title-card mode: how long the still is held, in seconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration: Option<f64>,
+    /// Animation and title-card mode: a named theme resolved from the request's `catalogue`
+    /// (`catalogue.themes.<name>`). Applied to every rendered frame.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme_name: Option<String>,
+    /// Animation and title-card mode: the motion preset applied to the rendered page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub animation: Option<String>,
     /// The canvas width.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub width: Option<u32>,
@@ -2136,7 +2158,8 @@ pub struct RecordBrowserIn {
     /// The recording-config block (the captured shape): viewport, headless, color scheme,
     /// capture scale, quality preset, crf, slow-mo, timeout, wait-for-selector, interaction
     /// steps, retries, post-load delay, output format, webhook URL/secret, CSP bypass and
-    /// hide-CSS options.
+    /// hide-CSS options. `headless: false` is refused with the typed code
+    /// `headful_not_supported` (the image has no display; #2438 narrowed 2026-12-17).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recording_config: Option<Value>,
     /// The device scale factor (`1.0..=3.0`) used for the capture; output dimensions stay
@@ -2146,7 +2169,9 @@ pub struct RecordBrowserIn {
     /// `light` (default) or `dark`, emulated for a scripted `steps` recording.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color_scheme: Option<String>,
-    /// Run the browser with a window; refused because the image has no display.
+    /// Run the browser with a window; refused with the field-scoped typed code
+    /// `headful_not_supported` because the image has no display and no window is produced
+    /// (#2438 narrowed to a typed refusal by owner decision 2026-12-17).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub headful: Option<bool>,
     /// Extra pause after each scripted step, in milliseconds (`0..=10000`).
@@ -2327,9 +2352,24 @@ impl RecordBrowserIn {
             ));
         }
         if self.headful == Some(true) {
-            return Err(invalid(
+            return Err(refused_field(
                 "headful",
-                "headful is not implemented; the image has no display",
+                HEADFUL_REFUSAL,
+                "headful is not supported (headful_not_supported): the image has no display and \
+                 no window is produced (#2438 narrowed to a typed refusal, owner decision \
+                 2026-12-17)",
+            ));
+        }
+        if let Some(recording_config) = &self.recording_config
+            && let Some(headless) = recording_config.get("headless")
+            && headless == &Value::Bool(false)
+        {
+            return Err(refused_field(
+                "recording_config.headless",
+                HEADFUL_REFUSAL,
+                "a headed recording is not supported (headful_not_supported): \
+                 recording_config.headless is false and the image has no display (#2438 narrowed \
+                 to a typed refusal, owner decision 2026-12-17)",
             ));
         }
         if let Some(session) = &self.session
@@ -4812,5 +4852,72 @@ mod declared {
             params.get("documents").is_none(),
             "params must not carry the document map: {params}"
         );
+    }
+
+    #[test]
+    fn headful_and_headless_false_are_refused_with_the_typed_code() {
+        let base = json!({
+            "html": "<p>a page</p>",
+            "duration_ms": 1000,
+            "width": 320,
+            "height": 240,
+        });
+        // Mutation control: if the action layer accepted a headed request, `params()` would be
+        // Ok and each `expect_err` below would fail.
+        for (field, extra) in [
+            ("headful", json!({"headful": true})),
+            (
+                "recording_config.headless",
+                json!({"recording_config": {"headless": false}}),
+            ),
+        ] {
+            let mut value = base.clone();
+            for (key, item) in extra.as_object().expect("an object") {
+                value[key.as_str()] = item.clone();
+            }
+            let input: RecordBrowserIn =
+                serde_json::from_value(value).expect("the outer input shape deserializes");
+            let error = input.params().expect_err("a headed request is refused");
+            assert_eq!(error.status, 422, "{}", error.detail);
+            assert!(
+                error.errors.iter().any(|entry| {
+                    entry.field == field
+                        && entry.code == HEADFUL_REFUSAL
+                        && entry.detail.contains("headful_not_supported")
+                }),
+                "{field}: {:?}",
+                error.errors
+            );
+        }
+        // `headful: false` and `recording_config.headless: true` are the headless defaults.
+        let mut value = base;
+        value["headful"] = json!(false);
+        value["recording_config"] = json!({"headless": true});
+        let input: RecordBrowserIn =
+            serde_json::from_value(value).expect("the headless input deserializes");
+        let params = input.params().expect("a headless request is accepted");
+        assert_eq!(params["headful"], json!(false));
+    }
+
+    #[test]
+    fn produce_video_exposes_theme_name_and_animation() {
+        let schema =
+            serde_json::to_value(schemars::schema_for!(ProduceVideoIn)).expect("a schema document");
+        let properties = schema
+            .get("properties")
+            .and_then(Value::as_object)
+            .expect("the input schema carries properties");
+        assert!(properties.contains_key("theme_name"), "{schema}");
+        assert!(properties.contains_key("animation"), "{schema}");
+        let input: ProduceVideoIn = serde_json::from_value(json!({
+            "part_id": "p1",
+            "html": "<p>x</p>",
+            "theme_name": "brand",
+            "animation": "fade",
+        }))
+        .expect("a valid animation input");
+        let params = input.params().expect("the input serialises");
+        assert_eq!(params["theme_name"], json!("brand"));
+        assert_eq!(params["animation"], json!("fade"));
     }
 }

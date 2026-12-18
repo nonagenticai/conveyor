@@ -887,15 +887,32 @@ mod tests {
                 // (0213_music_library_lifecycle.sql; renumbered from 0187 at the 2026-12-17
                 // batch merge, after the 0210-0212 data-governance migrations).
                 (213, "music library lifecycle".to_owned()),
-                // Memory-system defect fixes: active-record supersession index (0214),
-                // prune FK safety (0215), tenant memory store (0216), memory provenance
-                // (0217), lesson integrity (0218), read-model indexes (0219).
-                (214, "active memory".to_owned()),
-                (215, "prune fk safety".to_owned()),
-                (216, "tenant memory store".to_owned()),
-                (217, "memory provenance".to_owned()),
-                (218, "lesson integrity".to_owned()),
-                (219, "read model indexes".to_owned()),
+                // conveyor#2441 (P3): the early-access signup queue — intake, Telegram and
+                // super-admin decisions, provisioning steps and the additive P5 removal/retention
+                // columns (0214_signup_approvals.sql; renumbered from 0202 over main's
+                // 0202_storyboard_authoring .. 0213_music_library_lifecycle at the 2026-12-17
+                // merge).
+                (214, "signup approvals".to_owned()),
+                // #2983: the governance & compliance domain — obligations, controls, assessments,
+                // control tests, findings, CAPA actions, exceptions — plus waiver closure
+                // evidence/actor and policy review metadata on the existing policy tables
+                // (0215_governance_compliance.sql; renumbered from 0203 over main's 0202..0213 at
+                // the 2026-12-17 merge).
+                (215, "governance compliance".to_owned()),
+                // conveyor#2984: the durable wait step kind that polls a named idempotent read
+                // action until its output status is terminal (0216_process_step_wait_kind.sql;
+                // renumbered after main's 0202-0215 set at the 2026-12-17 merge).
+                (216, "process step wait kind".to_owned()),
+                // Memory-system defect fixes, renumbered 0217-0222 over main's 0214-0216:
+                // active-record supersession index (0217), prune FK safety (0218), tenant memory
+                // store (0219), memory provenance (0220), lesson integrity (0221), read-model
+                // indexes (0222).
+                (217, "active memory".to_owned()),
+                (218, "prune fk safety".to_owned()),
+                (219, "tenant memory store".to_owned()),
+                (220, "memory provenance".to_owned()),
+                (221, "lesson integrity".to_owned()),
+                (222, "read model indexes".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

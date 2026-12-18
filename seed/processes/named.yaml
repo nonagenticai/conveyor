@@ -2082,6 +2082,10 @@ processes:
           repository_id: "{{run.inputs.repository_id}}"
           base: "{{run.inputs.base}}"
           slug: "{{run.inputs.slug}}"
+          # The research child's hand-off captures (document_id, url, fetched_at, title,
+          # text_sha256); blog.publish writes their .md, sidecar .json and web/index.json
+          # into the same publish PR.
+          captures: "{{steps.1.output.child_output.captures}}"
           files:
             - repo_path: "blog/{{run.inputs.slug}}.html"
               document_id: "{{steps.5.output.child_output.document_id}}"

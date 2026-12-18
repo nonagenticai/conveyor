@@ -49,7 +49,7 @@ def capability_check_discharges_gate(manifest: dict) -> bool:
             continue
         if check.get("severity") != "P0":
             continue
-        if "scripts/check-t2-decision-ladder-gate.py --self-test" in str(
+        if "scripts/check-t2-decision-ladder-gate.py --check" in str(
             check.get("command", "")
         ):
             return True
@@ -141,17 +141,20 @@ class T2Acceptance(unittest.TestCase):
             ]
             self.assertFalse(capability_check_discharges_gate(broken))
 
-        # --check validates a SHA-bound recorded run; a wrong SHA is refused.
+        # --check validates content-bound evidence: matching digests pass regardless of commit;
+        # a stale test or source digest is refused.
         with tempfile.TemporaryDirectory() as tmp:
             evidence = Path(tmp) / "run.json"
             good = {
+                "schema": "gate-evidence/v1",
                 "slice": "T2",
                 "gate": "decision-ladder",
-                "commit": module.current_head(ROOT),
+                "commit": "0" * 40,
                 "filters": list(module.REFS),
                 "exit": 0,
                 "tests_passed": list(module.REFS),
                 "test_files": module.test_file_digests(ROOT),
+                "source_files": module.source_file_digests(ROOT),
                 "output_digest": "sha256:" + "0" * 64,
             }
             evidence.write_text(json.dumps(good), encoding="utf-8")
@@ -159,12 +162,24 @@ class T2Acceptance(unittest.TestCase):
                 io.StringIO()
             ):
                 self.assertEqual(module.check(evidence, ROOT), 0)
-            bad = dict(good, commit="0" * 40)
-            evidence.write_text(json.dumps(bad), encoding="utf-8")
-            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(
-                io.StringIO()
+            test_key = next(iter(good["test_files"]))
+            source_key = next(iter(good["source_files"]))
+            for broken in (
+                dict(
+                    good,
+                    test_files={**good["test_files"], test_key: "sha256:" + "a" * 64},
+                ),
+                dict(
+                    good,
+                    source_files={**good["source_files"], source_key: "sha256:" + "b" * 64},
+                ),
+                dict(good, commit="f" * 40, exit=1),
             ):
-                self.assertEqual(module.check(evidence, ROOT), 1)
+                evidence.write_text(json.dumps(broken), encoding="utf-8")
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(
+                    io.StringIO()
+                ):
+                    self.assertEqual(module.check(evidence, ROOT), 1)
 
     def test_t2_2_outputs_carry_recorded_provenance(self):
         """@verify=T2.2 every closure output names its real gate and commit."""

@@ -1,6 +1,13 @@
 import { expect, test } from "./fixture";
 
-import { decideAsReviewer, invoke, isDevAuth, waitForReportRun } from "./helpers";
+import {
+  confirmWithWaiver,
+  decideAsReviewer,
+  invoke,
+  isDevAuth,
+  recordGateRequests,
+  waitForReportRun,
+} from "./helpers";
 
 // The seeded eval (dev-a, `seed.rs::measure_improve`) has one version, six cases (4 train /
 // 2 test), two metrics (`correct`, `grounded`), a completed baseline run with a result per
@@ -496,4 +503,116 @@ test("the_case_list_pages_past_two_hundred", async ({ page, request }) => {
   await expect(page.getByText(new RegExp(`201 on this version`))).toBeVisible();
   await expect(rows.last()).toContainText(`e2e case paging ${stamp} #200`);
   await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("eval destructive controls open the typed-evidence dialog and carry the waiver", async ({
+  page,
+  request,
+}) => {
+  const stamp = Date.now();
+  const created = await invoke<{ id: string }>(request, "evals.create", {
+    name: `e2e destructive eval ${stamp}`,
+    subject_kind: "completions",
+    entry_action: "inference.chat",
+  });
+  const version = await invoke<{ id: string }>(request, "eval_versions.create", {
+    eval_id: created.id,
+  });
+  const caseInput = `e2e destructive case ${stamp}`;
+  const createdCase = await invoke<{ id: string }>(request, "eval_cases.create", {
+    version_id: version.id,
+    input: caseInput,
+  });
+  const metricKey = `e2e_metric_${stamp}`;
+  const createdMetric = await invoke<{ id: string }>(request, "eval_metrics.create", {
+    version_id: version.id,
+    key: metricKey,
+    role: "quality",
+    kind: "binary",
+    better: "higher",
+    label: "e2e",
+    grader_kind: "programmatic",
+    grader: {},
+    ordinal: 0,
+  });
+  const gates = recordGateRequests(page);
+
+  await page.goto(`/evals/${created.id}/cases`);
+  await expect(page.getByRole("heading", { name: /e2e destructive eval/ })).toBeVisible();
+
+  const caseRow = page.locator("table.wtbl tbody tr", { hasText: caseInput });
+  await expect(caseRow).toBeVisible();
+  // A destructive confirm only requests its gate (self-approval is forbidden), then the screen
+  // refetches its whole record. Leptos re-runs `CasesTab` in place: the `nav.tabs` node stays
+  // connected, but the tab's local `pending_*` signals are re-created, unmounting any dialog
+  // opened before the refetch lands (CI 2026-12-17: evidence-confirm detached mid-click, then a
+  // wait for the tab node to detach timed out). Wait for the refetch's last read — this new eval
+  // has no runs, so `eval_climbs.list` is the final call in `load_eval` — to finish, and let the
+  // reactive render settle, before arming the next control.
+  const refetchDone = () =>
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        response.url().endsWith("/api/actions/eval_climbs.list/invocations"),
+    );
+  const renderSettled = () =>
+    page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    );
+
+  const caseRefresh = refetchDone();
+  await caseRow.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByTestId("evidence-dialog")).toBeVisible();
+  await confirmWithWaiver(page, "e2e: delete the eval case");
+  await expect
+    .poll(() => gates.filter((gate) => gate.input.action === "eval_cases.delete").length)
+    .toBe(1);
+  await (await caseRefresh).finished();
+  await renderSettled();
+
+  const metricRow = page.locator("tr", { hasText: metricKey });
+  await expect(metricRow).toBeVisible();
+  const metricRefresh = refetchDone();
+  await metricRow.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByTestId("evidence-dialog")).toBeVisible();
+  await confirmWithWaiver(page, "e2e: delete the eval metric");
+  await expect
+    .poll(() => gates.filter((gate) => gate.input.action === "eval_metrics.delete").length)
+    .toBe(1);
+  await (await metricRefresh).finished();
+  await renderSettled();
+
+  await expect(async () => {
+    if ((await page.getByRole("button", { name: "Confirm retire" }).count()) === 0) {
+      await page.getByRole("button", { name: "Retire", exact: true }).click();
+    }
+    await page.getByRole("button", { name: "Confirm retire" }).click();
+    await expect(page.getByTestId("evidence-dialog")).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
+  await confirmWithWaiver(page, "e2e: retire the eval");
+  await expect
+    .poll(() => gates.filter((gate) => gate.input.action === "evals.retire").length)
+    .toBe(1);
+
+  const caseGate = gates.find((gate) => gate.input.action === "eval_cases.delete")!.input;
+  expect(caseGate).toMatchObject({
+    gate: "eval_cases.delete",
+    input: { version_id: version.id, id: createdCase.id },
+    evidence_waiver_reason: "e2e: delete the eval case",
+  });
+  const metricGate = gates.find((gate) => gate.input.action === "eval_metrics.delete")!.input;
+  expect(metricGate).toMatchObject({
+    gate: "eval_metrics.delete",
+    input: { version_id: version.id, id: createdMetric.id },
+    evidence_waiver_reason: "e2e: delete the eval metric",
+  });
+  const retireGate = gates.find((gate) => gate.input.action === "evals.retire")!.input;
+  expect(retireGate).toMatchObject({
+    gate: "evals.retire",
+    input: { id: created.id },
+    evidence_waiver_reason: "e2e: retire the eval",
+  });
 });

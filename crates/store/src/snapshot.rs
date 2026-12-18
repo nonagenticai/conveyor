@@ -43,6 +43,9 @@ pub struct SnapshotData {
     /// with their entries and links, contracts, the board, the compliance reviews and waivers,
     /// and the two assessment baselines.
     pub architecture: Value,
+    /// `compliance.json` data: the compliance domain's rows — obligations, controls and their
+    /// mapping, assessments, control tests, findings, CAPA actions and exceptions (#2983).
+    pub compliance: Value,
     /// `ops.json` data: the incident cards the T7 lifecycle writes — service, severity, the four
     /// timestamps and the runbook/postmortem links. Never the triage narrative or the evidence:
     /// those are the operator's text, not the programme's public record.
@@ -957,6 +960,114 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
+    // #2983: board decisions are `approval` rows gated on a governance board, with the
+    // `approval_decision` rows that record them. Explicit columns only; the gate metadata and
+    // the decision note pass the snapshot's redaction pass like every other public string.
+    let board_decisions = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.created_at DESC, t.id DESC), '[]'::jsonb) FROM (
+             SELECT a.id, a.gate, a.kind, a.status, a.required_decisions, a.requested_by,
+                    a.expires_at, a.meta, a.version, a.created_at, a.updated_at,
+                    COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                         'id', d.id, 'approver_id', d.approver_id,
+                         'approver_name', u.display_name, 'decision', d.decision,
+                         'note', d.note, 'decided_by_kind', d.decided_by_kind,
+                         'created_at', d.created_at)
+                       ORDER BY d.created_at, d.id)
+                       FROM approval_decision d LEFT JOIN app_user u ON u.id = d.approver_id
+                      WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id),
+                    '[]'::jsonb) AS decisions
+               FROM approval a
+              WHERE a.tenant_id = $1
+                AND a.gate IN ('architecture_board', 'design_board', 'board')
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    // #2983: the compliance domain's public record. Every query selects an explicit column list
+    // like the rest of the snapshot; the programme boundary below filters the rows.
+    let mut compliance_obligations = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.framework, t.clause, t.id), '[]'::jsonb) FROM (
+             SELECT id, framework, clause, source_ref, title, statement, owner_user_id,
+                    programme_id, project_id, review_at, status, version, created_at, updated_at
+               FROM compliance_obligation WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let compliance_controls = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.title, t.id), '[]'::jsonb) FROM (
+             SELECT id, title, description, owner_user_id, test_frequency, implementation_notes,
+                    evidence, status, version, created_at, updated_at
+               FROM compliance_control WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let mut compliance_control_obligations = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.control_id, t.obligation_id, t.id), '[]'::jsonb) FROM (
+             SELECT id, control_id, obligation_id, version, created_at, updated_at
+               FROM compliance_control_obligation WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let mut compliance_assessments = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.period_start DESC, t.id), '[]'::jsonb) FROM (
+             SELECT id, programme_id, project_id, period_start, period_end, criteria, status,
+                    assessor_user_id, started_at, completed_at, version, created_at, updated_at
+               FROM compliance_assessment WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let mut compliance_control_tests = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.assessment_id, t.control_id, t.id), '[]'::jsonb) FROM (
+             SELECT id, assessment_id, control_id, result, evidence_ref, evidence_notes,
+                    tested_by, tested_at, version, created_at, updated_at
+               FROM compliance_control_test WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let mut compliance_findings = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.due_on ASC, t.id), '[]'::jsonb) FROM (
+             SELECT id, assessment_id, control_id, title, description, severity, status,
+                    owner_user_id, due_on, root_cause, closure_evidence, closed_by, closed_at,
+                    version, created_at, updated_at
+               FROM compliance_finding WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let mut compliance_capa_actions = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.due_on ASC, t.id), '[]'::jsonb) FROM (
+             SELECT id, finding_id, description, owner_user_id, due_on, status, work_package_id,
+                    card_id, evidence, verified_by, verified_at, version, created_at, updated_at
+               FROM compliance_capa_action WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let mut compliance_exceptions = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.expires_on ASC, t.id), '[]'::jsonb) FROM (
+             SELECT id, project_id, control_id, obligation_id, accepting_owner_user_id,
+                    requested_by, reason, compensating_control, risk_level, expires_on, status,
+                    approval_id, closure_evidence, closed_by, closed_at, version, created_at,
+                    updated_at
+               FROM compliance_exception WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
     // #1595 P9: the architectural runway's non-functional requirements, one typed row scoped to
     // exactly one programme, project or enabler feature.
     let nonfunctional_requirements = rows(
@@ -1123,6 +1234,63 @@ pub async fn snapshot_tx(
     }
     let bound_reviews = ids_where(&architecture_reviews, "id", |_| true);
     retain_ids(&mut architecture_waivers, "review_id", &bound_reviews);
+    // #2983: the compliance rows follow the same programme boundary. An obligation or assessment
+    // with no project is programme-level and stays; a control is tenant-level (it carries no
+    // project column) and stays; the mapping keeps only links whose two sides both stay; tests,
+    // findings and CAPA actions follow their assessment/finding; an exception follows its named
+    // project and its named obligation/control when it names one.
+    for row_set in [&mut compliance_obligations, &mut compliance_assessments] {
+        if let Some(rows) = row_set.as_array_mut() {
+            rows.retain(|row| {
+                row.get("project_id")
+                    .and_then(Value::as_str)
+                    .is_none_or(|id| bound_projects.contains(id))
+            });
+        }
+    }
+    let bound_obligations = ids_where(&compliance_obligations, "id", |_| true);
+    let bound_assessments = ids_where(&compliance_assessments, "id", |_| true);
+    let bound_controls = ids_where(&compliance_controls, "id", |_| true);
+    if let Some(rows) = compliance_control_obligations.as_array_mut() {
+        rows.retain(|row| {
+            row.get("obligation_id")
+                .and_then(Value::as_str)
+                .is_some_and(|id| bound_obligations.contains(id))
+                && row
+                    .get("control_id")
+                    .and_then(Value::as_str)
+                    .is_some_and(|id| bound_controls.contains(id))
+        });
+    }
+    retain_ids(
+        &mut compliance_control_tests,
+        "assessment_id",
+        &bound_assessments,
+    );
+    if let Some(rows) = compliance_findings.as_array_mut() {
+        rows.retain(|row| {
+            row.get("assessment_id")
+                .and_then(Value::as_str)
+                .is_none_or(|id| bound_assessments.contains(id))
+        });
+    }
+    let bound_findings = ids_where(&compliance_findings, "id", |_| true);
+    retain_ids(&mut compliance_capa_actions, "finding_id", &bound_findings);
+    if let Some(rows) = compliance_exceptions.as_array_mut() {
+        rows.retain(|row| {
+            row.get("project_id")
+                .and_then(Value::as_str)
+                .is_none_or(|id| bound_projects.contains(id))
+                && row
+                    .get("obligation_id")
+                    .and_then(Value::as_str)
+                    .is_none_or(|id| bound_obligations.contains(id))
+                && row
+                    .get("control_id")
+                    .and_then(Value::as_str)
+                    .is_none_or(|id| bound_controls.contains(id))
+        });
+    }
     // #1710: the iterations follow their project's boundary (the column is NOT NULL); a plan
     // binding follows its plan asset's project and stays when the asset is programme-level,
     // exactly as documents and architecture rows do. The asset's project id is a filter only,
@@ -1440,11 +1608,22 @@ pub async fn snapshot_tx(
             "compliance_reviews": architecture_reviews,
             "waivers": architecture_waivers,
             "board": architecture_board,
+            "board_decisions": board_decisions,
             "maturity": architecture_maturity,
             "skills": architecture_skills,
             "nonfunctional_requirements": nonfunctional_requirements,
             "phase_progress": phase_progress_section,
             "iterations": architecture_iterations
+        }),
+        compliance: json!({
+            "obligations": compliance_obligations,
+            "controls": compliance_controls,
+            "control_obligations": compliance_control_obligations,
+            "assessments": compliance_assessments,
+            "control_tests": compliance_control_tests,
+            "findings": compliance_findings,
+            "capa_actions": compliance_capa_actions,
+            "exceptions": compliance_exceptions
         }),
         ops: json!({
             "incidents": incidents

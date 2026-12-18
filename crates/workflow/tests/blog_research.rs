@@ -483,6 +483,49 @@ fn merge_receives_composed_research() {
     assert_eq!(research[1]["source_id"], "src-02");
 }
 
+/// @verify=VCP.7 — the researcher prompt requests a `capture: {document_id, url}` reference and
+/// the composed research output carries that capture through to the merge input unchanged.
+#[test]
+fn researcher_prompt_emits_capture() {
+    let definition = definition();
+    let researcher = definition.node("researcher").expect("the researcher node");
+    let input = researcher
+        .input_template
+        .as_ref()
+        .expect("researcher input");
+    let messages = input["messages"].as_array().expect("messages");
+    let system = messages
+        .iter()
+        .find(|message| message["role"] == json!("system"))
+        .and_then(|message| message["content"].as_str())
+        .expect("system prompt");
+    assert!(system.contains("research.web_capture"), "{system}");
+    assert!(system.contains("\"capture\""), "{system}");
+    assert!(system.contains("\"document_id\""), "{system}");
+    assert!(system.contains("\"url\""), "{system}");
+    let user = messages
+        .iter()
+        .find(|message| message["role"] == json!("user"))
+        .and_then(|message| message["content"].as_str())
+        .expect("user prompt");
+    assert!(user.contains("capture"), "{user}");
+    assert!(
+        user.contains("document_id") && user.contains("url"),
+        "{user}"
+    );
+
+    let output = json!({
+        "source_id": "src-01",
+        "kind": "secondary",
+        "capture": {"document_id": "d1", "url": "https://example.test/a"},
+        "claims": [{"text": "A bounded queue sets the pace.", "locator": "ch. 4"}]
+    });
+    let items = vec![json!({"output": output.to_string()})];
+    let research = compose_research(&items).expect("the research output composes");
+    assert_eq!(research[0]["capture"]["document_id"], "d1");
+    assert_eq!(research[0]["capture"]["url"], "https://example.test/a");
+}
+
 /// The seeded YAML is the real published workflow; this keeps it in step with the Rust builder.
 #[test]
 fn definition_in_seed_matches_the_rust_builder() {

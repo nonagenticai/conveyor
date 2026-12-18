@@ -614,10 +614,11 @@ async fn processes_publish(
     // where the runner is certified, so it is where the certification is checked; `invoke` performs
     // the identical check for an ordinary call.
     for (index, step) in step_inputs.iter().enumerate() {
-        // Only a `computed` step invokes a registered action. An `agent`, `gate` or `call` step
-        // has no action by design, and looking one up would refuse every one of them here —
-        // after `validate_publish` had already accepted it for its own kind.
-        if step.kind() != Some(StepKind::Computed) {
+        // A `computed` step invokes a registered action and a `wait` step polls one. An
+        // `agent`, `gate` or `call` step has no action by design, and looking one up would
+        // refuse every one of them here — after `validate_publish` had already accepted it for
+        // its own kind.
+        if !matches!(step.kind(), Some(StepKind::Computed | StepKind::Wait)) {
             continue;
         }
         let Some(spec) = registry().get(&step.action) else {

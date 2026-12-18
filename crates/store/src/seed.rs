@@ -142,6 +142,12 @@ pub enum SeedError {
     /// hand, and a typo must not be mistaken for "every tenant".
     #[error("no tenant with slug {0:?}")]
     UnknownTenant(String),
+    /// The DB-registered test-tenant fixture failed validation or a write.
+    #[error(transparent)]
+    TestTenant(#[from] crate::test_tenant::TestTenantError),
+    /// The explicit agent-model reconciliation failed.
+    #[error("agent model reconciliation: {0}")]
+    Reconcile(String),
 }
 
 /// Insert the development tenants, users, memberships and licence rows. Refused by the
@@ -382,8 +388,8 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
     const A: &str = "7c2a5f0d9b1e4a638c2f7d0b6e9a1c3f5d8b2e4a7c0f9d1b3e6a8c2f4d7b9e1a";
     const B: &str = "91be3a6c0d2f5b8e1a4c7d0b3e6f9a2c5d8b1e4a7c0f2d5b8e3a6c9f1d4b7e2a";
     const C: &str = "3fd04b7e1a5c8d2f6b9e3a0c7d4f1b8e5a2c9d6f3b0e7a4c1d8f5b2e9a6c3d0f";
-    const SONNET: &str = "claude-sonnet-5-5";
-    const HAIKU: &str = "claude-haiku-5-5";
+    const SONNET: &str = "local-llm";
+    const HAIKU: &str = "tier-medium";
     const ROWS: [Row; 12] = [
         Row {
             id: "0195f4a0-0000-7000-8000-000000000001",
@@ -704,7 +710,7 @@ async fn seed_prompt_audit(
         "INSERT INTO prompt_audit
              (id, tenant_id, scope, target_model, prompt_ref, status, finding_count,
               requested_by, created_at, updated_at)
-         VALUES ($1::uuid, $2, $3, 'claude-haiku-5-5', 'prompt_audit@1', 'succeeded', 4,
+         VALUES ($1::uuid, $2, $3, 'tier-medium', 'prompt_audit@1', 'succeeded', 4,
                  $4, now() - interval '2 hours', now() - interval '2 hours')
          ON CONFLICT (id) DO NOTHING",
     )
@@ -752,7 +758,7 @@ async fn seed_prompt_audit(
         "INSERT INTO prompt_audit
              (id, tenant_id, scope, target_model, prompt_ref, status, finding_count,
               requested_by, created_at, updated_at)
-         VALUES ('0195f4b0-0000-7000-8000-000000000002'::uuid, $1, $2, 'claude-haiku-5-5',
+         VALUES ('0195f4b0-0000-7000-8000-000000000002'::uuid, $1, $2, 'tier-medium',
                  'prompt_audit@1', 'queued', 0, $3, now() - interval '3 minutes',
                  now() - interval '3 minutes')
          ON CONFLICT (id) DO NOTHING",
@@ -855,7 +861,7 @@ async fn seed_benchmark_controls(
         "INSERT INTO capability_agent
              (tenant_id, capability_id, key, role, status, model_ref, prompt_ref, max_iterations,
               timeout_secs)
-         VALUES ($1, $2, 'improvement-agent', 'tool_agent', 'active', 'claude-sonnet-5-5',
+         VALUES ($1, $2, 'improvement-agent', 'tool_agent', 'active', 'local-llm',
                  'agent@1', 20, 300)
          ON CONFLICT (tenant_id, key) DO UPDATE SET updated_at = now()
          RETURNING id",
@@ -1021,7 +1027,7 @@ async fn seed_benchmark_controls(
                   status, n, n_graded, n_resolved, n_no_attempt, counts, control_ok,
                   improvement_verdict, improvement_of_run_id, improvement_note, last_polled_at,
                   started_at, finished_at, environment, options, created_at, updated_at)
-             VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid, $7, 'claude-sonnet-5-5', 'succeeded',
+             VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid, $7, 'local-llm', 'succeeded',
                      8, $8, $9, $10, $11, $12, $13, $14::uuid, $15,
                      now() - interval '2 hours', now() - interval '3 hours',
                      now() - interval '2 hours', '{}', $16,
@@ -1160,7 +1166,7 @@ async fn seed_eval(
               updated_at)
          VALUES ($1::uuid, $2, 'bug-fix judge',
                  'Does the flow choose a correct, grounded fix?',
-                 'completions', 'inference.chat', 'claude-sonnet-5-5', 'agent@1',
+                 'completions', 'inference.chat', 'local-llm', 'agent@1',
                  '{}', 'synthesized', 'draft', $3::uuid, $4,
                  now() - interval '1 day', now() - interval '1 day')
          ON CONFLICT (id) DO NOTHING",
@@ -1401,7 +1407,7 @@ async fn seed_eval(
                  (id, tenant_id, eval_run_id, case_id, rep, status, grade, explanation, model,
                   usage, latency_ms, tool_calls, created_at)
              VALUES ($1::uuid, $2, $3::uuid, $4::uuid, 0, 'ok', $5, '{}',
-                     'claude-sonnet-5-5', $6, $7, 0, now() - interval '45 minutes')
+                     'local-llm', $6, $7, 0, now() - interval '45 minutes')
              ON CONFLICT (id) DO NOTHING",
         )
         .bind(&result_id)

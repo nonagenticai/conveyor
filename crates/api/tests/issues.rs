@@ -616,6 +616,17 @@ async fn unit_rows_publish_the_readiness_detail_on_both_paths() {
     assert_eq!(readiness["scenarios"][0]["given"][0], "a synthetic body");
     assert_eq!(readiness["invest"].as_array().map(Vec::len), Some(6));
     assert_eq!(readiness["dod"].as_array().map(Vec::len), Some(3));
+    assert_eq!(readiness["dod"][0]["verify"], "true");
+    let routes = readiness["routes"].as_array().expect("routes");
+    assert_eq!(routes.len(), 3);
+    assert_eq!(routes[0]["id"], "P1.1");
+    assert_eq!(routes[0]["route"], "refused");
+    assert!(
+        routes[0]["reason"]
+            .as_str()
+            .is_some_and(|reason| !reason.is_empty()),
+        "a refused route carries its repair"
+    );
     for forbidden in ["body", "author"] {
         assert!(
             unit.get(forbidden).is_none(),

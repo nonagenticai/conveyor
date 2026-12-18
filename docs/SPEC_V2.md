@@ -2072,9 +2072,25 @@ constraints) beside `skip_doc_tests`, `test_filter`, `paths` and `result_files`;
 mapping/ignore and `input.parity.behaviour` cases/sides contracts; `parity_perf` remains refused); and the
 code-intelligence batch kinds `graph`, `diagram`, `architecture`, `traceability` and `impact` take closed
 `input.intelligence` options (scope globs/languages, analyses, diagrams, anchors, paths and the workspace diff).
-`coding_capabilities.get` reads the service's static capability document (`GET /api/capabilities`), and the workspace
-intelligence routes `coding_workspaces.graph|diagrams|architecture|traceability|impact` expose the same reports over
-a pinned workspace snapshot.
+The `analyze` kind takes closed `input.analyze` options: `families` from `structure`, `complexity`, `duplication`,
+`dependency`, `quality` and `hunts` (omitted/empty = all applicable); `scope` (`path_prefix`, `include`, `exclude`,
+`languages`, applying to `structure`, `complexity` and `duplication`); and `duplication` (`config` `off|repo`,
+`min_tokens` 1..=100000, `min_lines` 1..=10000, `min_similarity_bp`/`threshold_bp` 0..=10000, `kinds`
+`exact|normalized|near`, `report` `inline|artifact`, `granularity` `symbol|block|both` default `symbol`,
+`block_min_tokens` 1..=10000 default 30, `block_min_lines` 1..=1000 default 3, `use_default_excludes`). The
+duplication report is engine `coding-duplication` 4.0.0, contract `coding.duplication/4`; inline items are bounded
+and `report: "artifact"` fetches the complete retained cluster list by its `duplication_report` artifact manifest;
+clusters carry `granularity` (`symbol`/`file`/`block`), `similarity_metric`, `locations_total`/`locations_omitted`
+and full member locations, and the report carries `units` (`block_cap`, `block_collected`, `seeds_total`,
+`seeds_unattempted`), `truncation_reasons` including `block_cap`, `gate`, `coverage`, `scope`, `exclusions`,
+`config` and per-field `options.sources`. Non-symbol granularity and block thresholds are refused pre-Pod with
+`sandbox_not_configured` unless the worker enables `CODING_RUNNER_ANALYZE_BLOCKS=1`; the analyze options require
+`CODING_RUNNER_ANALYZE_OPTIONS=1`.
+`coding_capabilities.get` reads the service's static capability document (`GET /api/capabilities`), including
+`runner_capabilities.analyze_blocks` and the duplication family's fixed thresholds (block defaults) and schemas
+(`coding.duplication/4`), and the workspace intelligence routes
+`coding_workspaces.graph|diagrams|architecture|traceability|impact` expose the same reports over a pinned
+workspace snapshot.
 
 1. **Resolve** the binding and the pinned tool version; missing binding or version fails closed (`409 tool_not_ready`)
    before any network call.

@@ -333,6 +333,16 @@ const claimsFixture = {
       (await page.locator("#main .std-rail").count()) === 0,
       "no standards artefact rail renders without a snapshot",
     );
+    await nav("risk");
+    check(
+      (await content()).includes("No risk rows are published in this snapshot"),
+      "the public Risk page is honest without a snapshot",
+    );
+    await nav("governance");
+    check(
+      (await content()).includes("No governance or compliance rows are published in this snapshot"),
+      "the public Governance page is honest without a snapshot",
+    );
     await nav("projects");
     check(
       (await content()).includes("No published snapshot is loaded"),
@@ -475,6 +485,8 @@ const claimsFixture = {
     // 6. No fictional enterprise programme text renders on any public page.
     for (const id of [
       "portfolio",
+      "risk",
+      "governance",
       "projects",
       "outputs",
       "plan",
@@ -505,6 +517,17 @@ const claimsFixture = {
     check(
       (await page.locator('a[href="docs/SPEC_V2.html"]').count()) === 1,
       "documents index links SPEC_V2 as HTML",
+    );
+    // @verify=RISK.5 — the Claude session record is indexed under Evidence by build-docs.py.
+    const riskRecord = await page.evaluate(() => {
+      const docs = (window.CONVEYOR_DOCUMENTS || {}).documents;
+      return (Array.isArray(docs) ? docs : []).find(
+        (doc) => doc.source === "docs/evidence/sessions/2026-12-17-risk-management-redesign.md",
+      );
+    });
+    check(
+      !!riskRecord && riskRecord.section === "Evidence" && riskRecord.path.endsWith(".html"),
+      "the risk-management Claude session record is indexed as Evidence",
     );
     await page.evaluate(() => {
       window.CONVEYOR_OUTPUTS = {

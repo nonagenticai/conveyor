@@ -21,6 +21,7 @@ pub mod oauth;
 pub mod principal;
 pub mod provisioning;
 pub mod service;
+pub mod service_token;
 pub mod url;
 
 pub use authn::{IdentitySession, authenticate, bearer, identity_session};
@@ -37,5 +38,6 @@ pub use principal::{
 };
 pub use provisioning::{ProvisionRequest, ProvisionResult, ProvisioningClient};
 pub use service::{ServiceError, ServiceHttp};
+pub use service_token::{ServiceCaller, ServiceTokenError, verify_service_token};
 
 pub use conveyor_domain::TenantId;

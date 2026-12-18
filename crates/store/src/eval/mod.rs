@@ -50,7 +50,8 @@ pub mod traces;
 
 pub use audits::{
     AuditRow, FindingRow, NewAudit, NewFinding, decide_finding_tx, get_audit_tx, insert_audit_tx,
-    insert_finding_tx, list_audits_tx, list_findings_tx, transition_audit_tx,
+    insert_finding_tx, list_audits_tx, list_findings_tx, orphaned_running_audits_tx,
+    transition_audit_tx,
 };
 pub use cases::{
     EvalCase, NewEvalCase, UpdateEvalCase, delete_case_tx, get_case_expected_tx, get_case_tx,

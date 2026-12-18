@@ -331,6 +331,8 @@ async fn every_admin_route_is_guarded_before_its_body() {
         "/api/admin/catalog",
         "/api/admin/tenants/tenant-a/calls?correlation_id=x",
         "/api/admin/tenants/tenant-a/inference-policy",
+        "/api/admin/tenants/tenant-a/providers",
+        "/api/admin/tenants/tenant-a/providers/primary",
     ] {
         let (status, _) = request(state(configured()), path, &[]).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{path}");

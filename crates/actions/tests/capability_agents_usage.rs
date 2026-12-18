@@ -62,7 +62,7 @@ async fn create_agent(running: &support::Running, capability_id: &str, key: &str
             json!({
                 "capability_id": capability_id,
                 "key": key,
-                "model_ref": "claude-sonnet-5-5",
+                "model_ref": "local-llm",
             }),
             None,
             None,

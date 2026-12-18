@@ -459,3 +459,282 @@ async fn a_finished_audit_is_not_rerun() {
     let row = read_audit(&db, fixture.tenant, audit).await;
     assert_eq!(row.status, "succeeded");
 }
+
+/// Force an audit row into `running` with its `updated_at` `minutes_old` in the past — the
+/// state a worker leaves when it dies after the `running` transition.
+async fn mark_running(db: &common::TestDb, audit: Uuid, minutes_old: i32) {
+    sqlx::query(
+        "UPDATE eval_audit
+            SET status = 'running',
+                updated_at = now() - make_interval(mins => $2)
+          WHERE id = $1",
+    )
+    .bind(audit)
+    .bind(minutes_old)
+    .execute(&db.super_pool)
+    .await
+    .expect("mark the audit running");
+}
+
+/// Seed a second tenant with an eval and an aged running audit, for isolation tests.
+async fn seed_other_tenant_running_audit(db: &common::TestDb) -> (TenantId, Uuid) {
+    let tenant_id: Uuid =
+        sqlx::query_scalar("INSERT INTO tenant (slug, name) VALUES ($1, 'S19 B') RETURNING id")
+            .bind(format!("s19-b-{}", Uuid::now_v7()))
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("seed the other tenant");
+    let tenant = TenantId::from_uuid(tenant_id).expect("non-nil tenant");
+    let inputs_schema = json!({"type": "object"});
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let eval = store::eval::insert_eval_tx(
+        &mut tx,
+        tenant,
+        &store::eval::NewEval {
+            name: "tenant b eval",
+            purpose: "reconciler isolation",
+            subject_kind: "completions",
+            entry_action: "completions.create",
+            model_ref: Some("eval-model"),
+            prompt_ref: None,
+            inputs_schema: &inputs_schema,
+            trace_source: "synthesized",
+            created_by: None,
+        },
+    )
+    .await
+    .expect("insert the eval");
+    let audit = store::eval::insert_audit_tx(
+        &mut tx,
+        tenant,
+        &store::eval::NewAudit {
+            eval_id: eval.id,
+            version_id: Uuid::now_v7(),
+            target_run_id: None,
+            requested_by: None,
+        },
+    )
+    .await
+    .expect("insert the audit");
+    tx.commit().await.expect("commit");
+    mark_running(db, audit, 10).await;
+    (tenant, audit)
+}
+
+/// A failure-recording write that refuses is retried boundedly, logged, folded into the returned
+/// failure (which keeps the original permanence), and leaves the audit `running`; once the fault
+/// is removed the same audit records `failed` and announces it.
+#[tokio::test]
+async fn a_failure_recording_write_failure_is_surfaced_and_leaves_the_audit_running() {
+    let db = common::TestDb::fresh().await;
+    let _ = fx::stub_base();
+    let fixture = fx::fixture(&db, &["classify: one"]).await;
+    // A nonexistent target run is a deterministic PERMANENT audit failure ("no target run").
+    let audit = insert_audit(&db, &fixture, Some(Uuid::new_v4())).await;
+
+    let function = common::install_raising_trigger(
+        &db.owner,
+        "eval_audit_failed_transition_failure",
+        "eval_audit",
+        "UPDATE",
+        Some("NEW.status = 'failed'"),
+        "forced eval audit failure write",
+    )
+    .await;
+
+    let failure = worker::run_kind(
+        &db.runtime,
+        &config(),
+        None,
+        fixture.tenant,
+        "eval.audit.run",
+        &json!({"audit_id": audit}),
+    )
+    .await
+    .expect_err("the forced failure-recording refusal is surfaced");
+    assert!(
+        failure.permanent,
+        "the original permanent failure keeps its class: {failure:?}"
+    );
+    assert!(
+        failure.message.contains("no target run"),
+        "the original failure is preserved: {}",
+        failure.message
+    );
+    assert!(
+        failure.message.contains("recording failed")
+            && failure.message.contains("forced eval audit failure write"),
+        "the recording failure is folded into the returned message: {}",
+        failure.message
+    );
+
+    let row = read_audit(&db, fixture.tenant, audit).await;
+    assert_eq!(
+        row.status, "running",
+        "the blocked transition left the audit running"
+    );
+    assert!(row.error.is_none(), "no partial error write landed");
+    let events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE type = 'eval_audit.completed' AND aggregate_id = $1",
+    )
+    .bind(fixture.eval_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count events");
+    assert_eq!(
+        events, 0,
+        "the rolled-back failure transaction announced nothing"
+    );
+
+    common::drop_raising_trigger(
+        &db.owner,
+        "eval_audit_failed_transition_failure",
+        "eval_audit",
+        &function,
+    )
+    .await;
+
+    // Positive control: the same running audit re-enters and now records `failed`.
+    let failure = worker::run_kind(
+        &db.runtime,
+        &config(),
+        None,
+        fixture.tenant,
+        "eval.audit.run",
+        &json!({"audit_id": audit}),
+    )
+    .await
+    .expect_err("the audit still fails on its missing target run");
+    assert!(failure.permanent, "{failure:?}");
+    let row = read_audit(&db, fixture.tenant, audit).await;
+    assert_eq!(row.status, "failed");
+    assert!(
+        row.error
+            .as_deref()
+            .unwrap_or_default()
+            .contains("no target run"),
+        "the original error is recorded: {:?}",
+        row.error
+    );
+    let events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE type = 'eval_audit.completed' AND aggregate_id = $1",
+    )
+    .bind(fixture.eval_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count events");
+    assert_eq!(events, 1, "the failure is announced once the write lands");
+}
+
+/// An aged `running` audit with no live owning job is failed with `reconciled: job gone`; an
+/// audit with a live job and a fresh orphan are left alone.
+#[tokio::test]
+async fn orphaned_running_audits_are_reconciled_but_live_and_fresh_ones_are_untouched() {
+    let db = common::TestDb::fresh().await;
+    let fixture = fx::fixture(&db, &["classify: one"]).await;
+    let orphan = insert_audit(&db, &fixture, None).await;
+    let alive = insert_audit(&db, &fixture, None).await;
+    let fresh = insert_audit(&db, &fixture, None).await;
+    mark_running(&db, orphan, 10).await;
+    mark_running(&db, alive, 10).await;
+    mark_running(&db, fresh, 0).await;
+    {
+        let mut tx = begin_scoped(&db.owner, fixture.tenant)
+            .await
+            .expect("scope");
+        store::jobs::enqueue_tx(
+            &mut tx,
+            fixture.tenant,
+            "eval.audit.run",
+            &format!("eval_audit:{alive}"),
+            json!({"audit_id": alive}),
+            None,
+            3,
+        )
+        .await
+        .expect("enqueue the owning job");
+        tx.commit().await.expect("commit");
+    }
+
+    conveyor_server::audit_reconciler::reconcile(&db.runtime, fixture.tenant)
+        .await
+        .expect("reconcile");
+
+    let orphan_row = read_audit(&db, fixture.tenant, orphan).await;
+    assert_eq!(orphan_row.status, "failed");
+    assert_eq!(orphan_row.error.as_deref(), Some("reconciled: job gone"));
+    assert_eq!(
+        read_audit(&db, fixture.tenant, alive).await.status,
+        "running",
+        "a running audit with a live owning job is left alone"
+    );
+    assert_eq!(
+        read_audit(&db, fixture.tenant, fresh).await.status,
+        "running",
+        "a fresh running row is inside the stale window"
+    );
+    let events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE type = 'eval_audit.completed' AND aggregate_id = $1",
+    )
+    .bind(fixture.eval_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count events");
+    assert_eq!(events, 1, "only the reconciled audit is announced");
+    let payload: serde_json::Value = sqlx::query_scalar(
+        "SELECT payload FROM event
+          WHERE type = 'eval_audit.completed' AND aggregate_id = $1",
+    )
+    .bind(fixture.eval_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the event payload");
+    assert_eq!(payload["id"], json!(orphan));
+    assert_eq!(payload["status"], json!("failed"));
+
+    // A dead owning job no longer protects the audit: the next pass reconciles it.
+    sqlx::query(
+        "UPDATE job SET status = 'dead', lease_until = NULL, lease_token = NULL
+          WHERE kind = 'eval.audit.run' AND dedupe_key = $1",
+    )
+    .bind(format!("eval_audit:{alive}"))
+    .execute(&db.super_pool)
+    .await
+    .expect("kill the owning job");
+    conveyor_server::audit_reconciler::reconcile(&db.runtime, fixture.tenant)
+        .await
+        .expect("reconcile");
+    let alive_row = read_audit(&db, fixture.tenant, alive).await;
+    assert_eq!(alive_row.status, "failed");
+    assert_eq!(alive_row.error.as_deref(), Some("reconciled: job gone"));
+}
+
+/// The sweep is tenant-scoped: reconciling tenant A must not touch tenant B's orphan.
+#[tokio::test]
+async fn the_eval_audit_reconciler_never_crosses_tenants() {
+    let db = common::TestDb::fresh().await;
+    let fixture = fx::fixture(&db, &["classify: one"]).await;
+    let own = insert_audit(&db, &fixture, None).await;
+    mark_running(&db, own, 10).await;
+    let (other_tenant, other_audit) = seed_other_tenant_running_audit(&db).await;
+
+    conveyor_server::audit_reconciler::reconcile(&db.runtime, fixture.tenant)
+        .await
+        .expect("reconcile tenant A");
+    assert_eq!(read_audit(&db, fixture.tenant, own).await.status, "failed");
+    assert_eq!(
+        read_audit(&db, other_tenant, other_audit).await.status,
+        "running",
+        "tenant B's audit is outside tenant A's sweep"
+    );
+
+    conveyor_server::audit_reconciler::reconcile(&db.runtime, other_tenant)
+        .await
+        .expect("reconcile tenant B");
+    let other_row = read_audit(&db, other_tenant, other_audit).await;
+    assert_eq!(other_row.status, "failed");
+    assert_eq!(other_row.error.as_deref(), Some("reconciled: job gone"));
+}
