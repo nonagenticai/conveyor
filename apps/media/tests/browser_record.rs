@@ -993,7 +993,9 @@ async fn remote_scroll_config_is_applied_live() {
         r > 180 && g < 70 && b < 70,
         "the first frame is the unscrolled red top: {r},{g},{b}"
     );
-    let (r, g, b) = pixel_at(&output, 0.8).await;
+    // Sample an interior frame: live-time capture can end one cadence short under shard load,
+    // and seeking to the final frame's exact timestamp then yields no pixel.
+    let (r, g, b) = pixel_at(&output, 0.4).await;
     assert!(
         g > 180 && r < 70 && b < 70,
         "the scrolled frame reached the green section: {r},{g},{b}"
@@ -1015,7 +1017,7 @@ async fn remote_scroll_config_is_applied_live() {
         "no scroll config was requested: {control_result}"
     );
     let control_output = config.out_dir.join("remote-scroll-control.mp4");
-    let (r, g, b) = pixel_at(&control_output, 0.8).await;
+    let (r, g, b) = pixel_at(&control_output, 0.4).await;
     assert!(
         r > 180 && g < 70 && b < 70,
         "the control frame stays red: {r},{g},{b}"
@@ -1056,7 +1058,9 @@ async fn remote_interaction_steps_are_applied_live() {
         "{result}"
     );
     let output = config.out_dir.join("remote-steps.mp4");
-    let (r, g, b) = pixel_at(&output, 1.0).await;
+    // Sample an interior frame: a 1200 ms @ 5 fps live capture can finish at 5 frames (1.0 s)
+    // under shard load, so seeking to exactly 1.000 s can land past the last frame.
+    let (r, g, b) = pixel_at(&output, 0.5).await;
     assert!(
         g > 180 && r < 70 && b < 70,
         "the click turned the page green: {r},{g},{b}"
@@ -1077,7 +1081,7 @@ async fn remote_interaction_steps_are_applied_live() {
         control_result.get("interaction_steps").is_none(),
         "{control_result}"
     );
-    let (r, g, b) = pixel_at(&config.out_dir.join("remote-steps-control.mp4"), 1.0).await;
+    let (r, g, b) = pixel_at(&config.out_dir.join("remote-steps-control.mp4"), 0.5).await;
     assert!(
         r > 180 && g < 70 && b < 70,
         "the control frame stays red: {r},{g},{b}"
