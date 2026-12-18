@@ -305,10 +305,15 @@ test("@verify=S7.1.6 [four-state][happy] a conversation seat absent from the ros
   const rail = await selectConversation(page);
   const recipient = rail.getByTestId("chat-recipient");
   // The seat is not in the roster: the selection is cleared to the generic option instead of
-  // pointing at a value the picker cannot render.
+  // pointing at a value the picker cannot render. Assert the actually selected option — a
+  // select set to a missing value has `value === ""` with `selectedIndex === -1`, so the value
+  // alone would pass the broken old code too.
   await expect(recipient).toHaveValue("");
   await expect(recipient.locator("option")).toHaveCount(ROSTER.length + 1);
   await expect(recipient.locator(`option[value="${UNKNOWN_POSITION}"]`)).toHaveCount(0);
+  await expect(recipient.locator("option:checked")).toHaveCount(1);
+  await expect(recipient.locator("option:checked")).toHaveText("Generic copilot");
+  expect(await recipient.evaluate((select) => (select as HTMLSelectElement).selectedIndex)).toBe(0);
   // The conversation list still names the bound seat by its short id.
   await expect(rail.getByTestId("chat-list-recipient")).toHaveText(
     UNKNOWN_POSITION.slice(0, 8),
@@ -455,6 +460,53 @@ test("@verify=S7.1.8 [four-state][error] an absent project_requests.get shows a 
   await recipient.selectOption(PGM_POSITION);
   await expect(scopeNotice).toHaveCount(0);
   await expect(recipient).toHaveValue(PGM_POSITION);
+});
+
+test("@verify=S7.1.9 [four-state][happy] a conversation seated in the roster keeps its seat without a scope fallback notice", async ({
+  page,
+}) => {
+  await stubRail(page, {
+    agents: ROSTER,
+    conversations: [
+      conversationRow({
+        title: "Unseated intake",
+        subject_kind: "project_request",
+        subject_id: REQUEST_ID,
+        position_id: null,
+      }),
+      conversationRow({
+        id: OTHER_CONVERSATION_ID,
+        title: "Seated intake",
+        subject_kind: "project_request",
+        subject_id: REQUEST_ID,
+        position_id: PGM_POSITION,
+      }),
+    ],
+    onScopeGet: () => ({
+      status: 500,
+      body: {
+        type: "internal",
+        title: "Internal Server Error",
+        status: 500,
+        detail: "the project request could not be read",
+      },
+    }),
+  });
+  await page.goto("/copilot");
+  const rail = page.getByTestId("chat-rail");
+  await expect(rail).toBeVisible();
+  const items = rail.locator('[data-testid="chat-conversation"]');
+  await expect(items).toHaveCount(2);
+  // The unseated request really does consult the scope and show the failure notice.
+  await items.nth(0).click();
+  await expect(rail.getByTestId("chat-scope-notice")).toContainText(
+    "the project request could not be read",
+  );
+  // The seated conversation's own in-roster seat wins: its scope cannot change the recipient,
+  // so the fallback notice must not claim the recipient fell back to the project manager.
+  await items.nth(1).click();
+  await expect(rail.getByTestId("chat-recipient")).toHaveValue(PGM_POSITION);
+  await expect(rail.getByTestId("chat-scope-notice")).toHaveCount(0);
 });
 
 test("@verify=S7.2.2 [four-state][happy] ask via board queues the question and the answer arrives on a conversation SSE frame", async ({

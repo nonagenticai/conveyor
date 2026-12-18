@@ -723,11 +723,23 @@ pub fn ChatRail() -> impl IntoView {
         let _tenant = ctx.tenant.get();
         let touched = recipient_touched.get();
         let id = request_subject.get();
+        let selected = ctx.conversation.get();
+        let page = conversations.get();
+        // A conversation's own seat wins over the subject-scope default: when the conversation
+        // has a seat, the scope read never picks the recipient, so a failed read must not render
+        // the "falls back to the project manager" notice.
+        let has_own_seat = match page.as_ref() {
+            Some(Ok(page)) => selected_conversation(page, selected.as_deref())
+                .and_then(|row| row.position_id.as_deref())
+                .map(str::trim)
+                .is_some_and(|seat| !seat.is_empty()),
+            _ => false,
+        };
         let manifest_loaded = ctx.manifest.get().is_some();
         let can_read = ctx.has_action("project_requests.get");
         let client = ctx.client();
         async move {
-            if touched || !manifest_loaded {
+            if touched || !manifest_loaded || has_own_seat {
                 return Ok::<Option<String>, String>(None);
             }
             let Some(id) = id.filter(|id| !id.trim().is_empty()) else {
