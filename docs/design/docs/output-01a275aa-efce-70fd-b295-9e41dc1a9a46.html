@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>S04 — Candidate solutions · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="candidate-solutions" data-provenance-version="1" data-provenance-hash="2f349552cd7a427ca84856cf6f46615ff724aa811d6b30e1c6b1fcb0a32d4f11" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a275ab-14e6-7918-9faa-e684b95477c5" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>candidate-solutions</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>2f349552cd7a427ca84856cf6f46615ff724aa811d6b30e1c6b1fcb0a32d4f11</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a275ab-14e6-7918-9faa-e684b95477c5</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>S04 — Candidate solutions</h1>
+<h2>Candidates</h2>
+<ol>
+<li>Hand-written per-transport routes.</li>
+<li>One ActionSpec registry with a derive macro (chosen).</li>
+<li>Code generation at build time from a separate DSL.</li>
+</ol>
+<p>Three candidates were considered for S04's solution concept: candidate 1 is hand-written per-transport routes; candidate 2 is one ActionSpec registry with a derive macro, and it is the chosen path; candidate 3 is code generation at build time from a separate DSL. The list records the candidates considered before the choice of candidate 2.</p>
+<h2>Criteria</h2>
+<p>One source of truth; no drift between transports; the lock pins the served spec; the invocation
+path audits.</p>
+<p>The candidates were weighed against four criteria: one source of truth; no drift between transports; the lock pins the served spec; and the invocation path audits. These are the measures a candidate for S04 must meet, so a candidate that fails any one of them does not satisfy the solution concept.</p>
+<h2>Options rejected</h2>
+<p>Candidate 1 drifts and forks the audit path. Candidate 3 adds a second language surface without
+removing the registry. Candidate 2 is the shipped path.</p>
+<p>Candidate 1 was rejected because it drifts and forks the audit path. Candidate 3 was rejected because it adds a second language surface without removing the registry. Candidate 2 — one ActionSpec registry with a derive macro — is the chosen and shipped path, and the rejected options remain recorded here so the choice can be read against the criteria.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

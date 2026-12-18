@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Statement of architecture work — BLOG-PROGRAMME the conveyor-native blog programme · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-architecture-work" data-provenance-version="1" data-provenance-hash="4aa1ae5b92f9ed9144993ac595c19d1af2b201cecdc06115b4478650e63d852d" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759d-a777-7fb3-9094-c757c77f30a2" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>statement-of-architecture-work</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>4aa1ae5b92f9ed9144993ac595c19d1af2b201cecdc06115b4478650e63d852d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759d-a777-7fb3-9094-c757c77f30a2</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Statement of architecture work — BLOG-PROGRAMME the conveyor-native blog programme</h1>
+<h2>Assignment</h2>
+<p>The programme office assigns the implementation of <code>BLOG-SPEC.md</code> v1 (2026-12-06) to project
+<code>BLOG-PROGRAMME</code> (<code>01a24d28-ff17-713e-9270-5e00b83ee86a</code>), a project of type <code>architecture</code> inside
+the <code>conveyor buildout</code> programme (<code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>). The assignment is
+carried by inception unit #1711 under rollup #1709, with phase 2 (unit #1941, rollup #1940) and phase
+3 (unit #1979) extending it. The commissioning body is the programme; the delivery body is the
+project and its ten B-plan work packages.</p>
+<h2>Scope</h2>
+<p>The assignment covers BLOG-SPEC §1–§16, each section owned by exactly one plan in
+<code>docs/plans/blog/00-INDEX.md</code>: B01 owns §1 and §15; B02 §14's duplicate-subject rule and §15 step 1;
+B03 §4 and §5; B04 the evidence data model; B05 §2 and §3; B06 §13 and §14; B07 §8; B08 the engine
+enablers; B09 §6, §7, §9, §10, §11 and §12; B10 §16. Phase 2 closes the production seam (render,
+figures, typed ingestion, two defects, end-to-end run); phase 3 lifts the v1 ceilings with fan-out,
+convergence and the five typed evidence tables. Excluded: the homepage registers themselves, which
+remain authoritative in <code>nonagenticai/nonagentic_homepage</code>.</p>
+<h2>Responsibilities</h2>
+<ul>
+<li>The owner carries the programme decision and the spec; no session signs an approval row on the
+owner's behalf.</li>
+<li>The architect produces the analysis, design and typed artefacts; the Board approves the contract
+under separation of duties.</li>
+<li>The builder delivers one issue, one lane and one PR per unit; the verifier is a fresh role for
+live and end-to-end parts.</li>
+<li>B07's publish PR is the only writer of a homepage register; B10 owns governance, metrics and spec
+change. Reconciliation of register drift is a person or B10's governance run, recorded as a
+<code>project_register_item(kind='issue')</code> on <code>BLOG-PROGRAMME</code>.</li>
+</ul>
+<h2>Acceptance criteria</h2>
+<p>The statement is accepted against the plan-set gate <code>python3 -I scripts/ci/check-blog-plans.py --plan B0N</code> for each plan, the diff gate <code>bash scripts/ci/gate-affected.sh</code> for action changes, and
+the Gherkin scenarios B01.1–B04.7 plus the R-plan scenarios. A completed plan must show its stories,
+its <code>@verify</code> ids and a per-scenario DoD; a plan without them is not acceptable work.</p>
+<h2>Contract</h2>
+<p>The live record has no architecture-contract row for this project: <code>architecture.json</code> holds 269
+contract rows and none names <code>BLOG-PROGRAMME</code>. The statement therefore exists as the project row
+plus the plan set and is <strong>prepared, not signed</strong>; the record's <code>draft</code> status and the empty
+contract collection are the evidence. The determination is that the SoAW must be registered as a
+contract and approved by a distinct approver before the project can be treated as baselined.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Blog programme · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

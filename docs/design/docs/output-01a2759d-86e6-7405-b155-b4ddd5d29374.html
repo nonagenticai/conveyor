@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project WBS — BLOG-PROGRAMME the conveyor-native blog programme · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-wbs" data-provenance-version="1" data-provenance-hash="529a6cb0e8bb3a38024ef22875b1149596c58a398e47fa67f771b15201961191" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759d-a23f-7e99-96c5-0b13ac69f0b6" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>project-wbs</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>529a6cb0e8bb3a38024ef22875b1149596c58a398e47fa67f771b15201961191</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759d-a23f-7e99-96c5-0b13ac69f0b6</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Project WBS — BLOG-PROGRAMME the conveyor-native blog programme</h1>
+<h2>Work packages</h2>
+<p>The plan set defines the work packages. Phase 1: B01 programme and delivery model, B02
+commissioning and claim, B03 research and evidence, B04 dossier data model, B05 divergent
+authoring, B06 review and validation, B07 publish and retrieval, B08 engine enablers, B09 content
+contract, B10 programme governance. Phase 2: R01 render, R02 figures, R03 ingestion, R04 defects,
+R05 integration (unit #1941). Phase 3: R06 framings fan-out, R07 research fan-out, R08 review
+convergence, R09 typed evidence, R10 defects, R11 integration (unit #1979). Each article project
+adds exactly one work-package card. The project template phases are <code>commission → research → draft → review → publish → verify</code>, and each work package carries its own scenario set.</p>
+<h2>Acceptance</h2>
+<p>Acceptance is scenario-based per work package: B01.1–B01.7, B02.1–B02.6, B03.1–B03.8,
+B04.1–B04.7 and the R-plan scenarios, each with a <code>Verify:</code> line. The plan-set gate is
+<code>python3 -I scripts/ci/check-blog-plans.py --plan B0N</code>; action work also runs
+<code>bash scripts/ci/gate-affected.sh</code>. In the live record every WBS node's <code>acceptance</code> array is empty,
+so no work-package acceptance has been attached to a WBS row.</p>
+<h2>Status</h2>
+<p>The live record holds 9 WBS nodes (Phase preliminary and Phase a–h), all <code>status: open</code>,
+<code>kind: phase</code>, <code>job_size: 1</code>, with empty <code>acceptance</code> and <code>evidence</code> arrays and no card links. There
+is no <code>work_package</code>-kind node in this project's WBS. The three project cards are the project-start
+analysis and two coach cards, not plan work packages. The determination is that the WBS is a phase
+skeleton only: the ten delivery units are specified in <code>docs/plans/blog/</code> but not decomposed into
+WBS work-package rows, and no WBS node has yet accepted or closed.
+The phase skeleton is therefore the only live decomposition; the plan files are the authoritative work-package list until WBS rows are created.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Blog programme · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

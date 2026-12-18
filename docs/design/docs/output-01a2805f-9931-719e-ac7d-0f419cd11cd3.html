@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — T17 Tenant asset authoring · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="8cf6058af54810ad446e8c296dc3754db9567a94d996960a2deb2ca6a3dc1e7a" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2805f-ba2a-7e3e-b2c6-725da9d529e6" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>8cf6058af54810ad446e8c296dc3754db9567a94d996960a2deb2ca6a3dc1e7a</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2805f-ba2a-7e3e-b2c6-725da9d529e6</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — T17 Tenant asset authoring</h1>
+<h2>Epic</h2>
+<p>A tenant supplies a short brief plus documents, and a reviewed catalogue of departments, jobs, procedures and policies is published; no asset can publish itself or widen a tool grant.</p>
+<p>The project row <code>01a1d039-0d38-7db1-b685-d76bd4cebf47</code> is <code>active</code> at version 21 (tranche 5, phase G). SPEC_V2 slice T17 (docs/SPEC_V2.md §12)</p>
+<p>Acceptance is discharged by <code>acceptance/programme/T17.toml</code> and its executable capability check <code>T17-authoring-gate</code> (<code>scripts/check-t17-authoring-gate.py --self-test</code>): the named tests exercise the declared gate clause by clause: a tenant supplies a short brief plus documents; a reviewed catalogue of departments, jobs, procedures and policies is published; no asset can publish itself or widen a tool grant</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature / clause</th><th>Acceptance</th><th>Evidence (named tests)</th></tr></thead><tbody>
+<tr><td>A tenant supplies a short brief plus documents</td><td>proved by the named executable tests, bound by <code>T17-authoring-gate</code></td><td><code>crates/actions/tests/authoring.rs::a_chat_brief_drafts_the_org_and_job_catalogue</code>, <code>crates/actions/tests/authoring.rs::documents_yield_linked_procedure_and_policy_drafts</code>, <code>crates/actions/tests/authoring.rs::the_intake_queue_reads_the_tenants_intakes</code>, <code>crates/actions/tests/authoring.rs::the_intake_queue_is_tenant_scoped</code></td></tr>
+<tr><td>a reviewed catalogue of departments, jobs, procedures and policies is published</td><td>proved by the named executable tests, bound by <code>T17-authoring-gate</code></td><td><code>crates/actions/tests/authoring.rs::a_reviewed_catalogue_publishes_with_its_decisions</code>, <code>crates/actions/tests/authoring.rs::a_draft_that_references_an_unpublished_asset_is_refused</code>, <code>crates/actions/tests/asset_review.rs::a_non_human_decision_cannot_complete_an_asset_gate</code>, <code>crates/actions/tests/authoring_standard.rs::an_incomplete_output_cannot_be_published</code>, <code>crates/actions/tests/authoring_standard.rs::a_dormancy_decision_needs_the_category_headings</code>, <code>crates/actions/tests/authoring_standard.rs::a_complete_output_publishes_and_unpublish_never_blocks</code>, <code>crates/actions/tests/authoring_standard.rs::a_publishable_but_unpublished_row_is_checked_on_transition</code>, <code>crates/actions/tests/authoring_standard.rs::a_return_clears_the_request_and_records_the_note</code>, <code>crates/actions/tests/authoring_standard.rs::a_published_draft_cannot_be_returned</code>, <code>crates/actions/tests/authoring_standard.rs::a_non_admin_cannot_return_a_draft</code></td></tr>
+<tr><td>no asset can publish itself or widen a tool grant</td><td>proved by the named executable tests, bound by <code>T17-authoring-gate</code></td><td><code>crates/actions/tests/asset_review.rs::the_authoring_job_cannot_publish_its_own_asset</code>, <code>crates/actions/tests/asset_review.rs::an_asset_never_widens_a_tool_grant</code>, <code>crates/actions/tests/authoring_standard.rs::an_output_composed_straight_to_public_is_refused</code>, <code>crates/actions/tests/authoring_standard.rs::a_publishable_but_unpublished_row_is_not_history_published</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>
+<p>Execution: <code>scripts/check-t17-authoring-gate.py</code> binds the manifest's clauses to the named repository tests; <code>scripts/ci/tests/test_audit_t17.py</code> checks the manifest, receipt and live read-back.</p>
+</li>
+<li>
+<p>Acceptance manifest: <code>acceptance/programme/T17.toml</code> (16 checks, 16 gate_checks).</p>
+</li>
+<li>
+<p>Live delivery contract <code>01a23ac6-ce65-7ad2-9531-f21d3caf8390</code> (version 2, status <code>live</code>).</p>
+</li>
+<li>
+<p>Phase-G compliance review <code>01a2800f-5d59-7270-a3e5-9e7d2a7f4767</code> (level <code>compliant</code>), recorded under published delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>.</p>
+</li>
+<li>
+<p>Published record: 35 outputs for <code>T17</code> across 22 categories (acceptance-criteria, architecture-analysis, architecture-artifact, architecture-artifact-instance, architecture-design, change-control, closure-review, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, ...).</p>
+</li>
+<li>
+<p>Evidence: <code>docs/evidence/rework/T17.json</code> and <code>docs/evidence/rework/T17/</code>; coverage model status <code>built</code>.</p>
+</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>6</td></tr>
+<tr><td>Time criticality</td><td>5</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>5</td></tr>
+<tr><td>Job size</td><td>6</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(6 + 5 + 5) / 6 = 2.7</strong></td></tr>
+</tbody></table>
+<p>The inputs are 1 accepted WBS deliverable(s): <code>01a2284a-1614-71be-aa06-7397a4c3393d</code> — T17 tenant asset authoring — the retrospective active record.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>needs <code>T16</code> SOP, RDF/OWL and process-document ingestion</li>
+<li>needs <code>T3</code> PM job</li>
+<li>needs <code>P0</code> Programme definition — vision, blueprint, plan and project briefs</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>
+<p>Plan: <code>docs/SPEC_V2.md#12</code>.</p>
+</li>
+<li>
+<p>Acceptance: <code>acceptance/programme/T17.toml</code>, <code>scripts/check-t17-authoring-gate.py</code>, <code>scripts/ci/tests/test_audit_t17.py</code>, evidence <code>docs/evidence/rework/T17.json</code>.</p>
+</li>
+<li>
+<p>Issues: #87, #629, #655.</p>
+</li>
+<li>
+<p>Review and contract: review <code>01a2800f-5d59-7270-a3e5-9e7d2a7f4767</code>, contract <code>01a23ac6-ce65-7ad2-9531-f21d3caf8390</code>.</p>
+</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tenant asset authoring · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

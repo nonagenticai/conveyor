@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of done — BLOG-PROGRAMME the conveyor-native blog programme · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="679c1d9961267ea47e6de318952e38e0df2490a961cc715e2ed2a7814785463d" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759d-8936-759b-8ebc-6df379120032" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>679c1d9961267ea47e6de318952e38e0df2490a961cc715e2ed2a7814785463d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759d-8936-759b-8ebc-6df379120032</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Definition of done — BLOG-PROGRAMME the conveyor-native blog programme</h1>
+<h2>Acceptance criteria</h2>
+<p>Done means every scenario in the unit's plan is green: the <code>@verify</code> ids for that plan
+(B01.1–B01.7, B02.1–B02.6, B03.1–B03.8, B04.1–B04.7 or the R-plan ids), each proved by its <code>Verify:</code>
+line. The plan-set gate <code>python3 -I scripts/ci/check-blog-plans.py --plan B0N</code> must pass, and any
+action change must pass <code>bash scripts/ci/gate-affected.sh</code>. A unit that changes a shared surface
+also carries the relevant preflight and PR CI verdict.</p>
+<h2>Evidence at completion</h2>
+<p>Evidence is the command output and the record it produces, not a narrative: the plan-set gate exit,
+the gate-affected result, the named nextest test results (through <code>cargo-guard.py</code> for interactive
+work), the dossier <code>document_id</code> and <code>sha256</code>, the review verdict row, and the publish/verify
+result for B07. The live project record must show the unit's cards and WBS evidence; today no WBS
+node carries evidence, so the DoD evidence step is unfulfilled.</p>
+<h2>Repo gate</h2>
+<p>The repository gate is the local pre-PR check <code>bash scripts/ci/gate-affected.sh</code> plus the
+repository's GitHub-hosted preflight for the compile verdict; the PR's full CI is the final gate and
+the merge is the second. The lane contract applies: one issue, one branch, one PR, no draft PR and
+no push to probe CI. A unit that cannot show a green gate is not done regardless of the code.</p>
+<h2>Merge and closure</h2>
+<p>Closure requires the PR merged with <code>Closes #&lt;n&gt;</code>, the acceptance command green at the merged SHA,
+and the <code>BLOG-PROGRAMME</code> record advanced with the unit's evidence. The project is currently <code>draft</code>
+with no acceptance result and no baseline, so the DoD is <strong>defined but not met</strong>; the determination
+is that closure has not been reached for any unit of this programme.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Blog programme · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

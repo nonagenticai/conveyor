@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Reuse map — M0 Programme registration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="reuse-map" data-provenance-version="1" data-provenance-hash="749d5ed4ab5ae93e1d5bab24c8cb9f4f020789dc14725bb04d2d8fd560d8d888" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759d-22f3-7eea-8df8-dab89247d10f" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>reuse-map</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>749d5ed4ab5ae93e1d5bab24c8cb9f4f020789dc14725bb04d2d8fd560d8d888</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759d-22f3-7eea-8df8-dab89247d10f</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Reuse map — M0 Programme registration</h1>
+<p>Source: <code>docs/plans/merqi/M0/reuse-and-dependency-map.md</code>. "Measured" means the path exists on
+<code>main@251640e2</code>; anything about the four old applications is <code>unverified</code> until M1.</p>
+<h2>Reuse candidates</h2>
+<table><thead><tr><th>Source</th><th>State</th><th>What to reuse</th><th>Boundary / analysis question</th></tr></thead><tbody>
+<tr><td><code>analyse.*</code> — app, brand, content, report, site, video</td><td>measured (6 actions)</td><td>brand/ICP extraction, content and site analysis, report and video analysis</td><td>which serve marketing/sales, at what cost?</td></tr>
+<tr><td><code>media.*</code> — 14 actions incl. <code>generate_image</code>, <code>produce_video</code>, <code>compile_video</code>, <code>transcribe</code>, <code>ocr</code>, <code>render_html</code></td><td>measured</td><td>the executor group for rendering, audio, analysis</td><td>which render paths move from the Studio stack?</td></tr>
+<tr><td><code>produce.script</code>, <code>produce.speech</code></td><td>measured (<code>crates/actions/src/produce.rs</code>, <code>integrations/audio.rs</code>)</td><td>script/storyline generation; speech synthesis</td><td>does the script path cover the Studio narrative flow?</td></tr>
+<tr><td><code>crates/produce</code> — <code>manifest.rs</code> + 16 blueprints</td><td>measured</td><td>the blueprint vocabulary as data</td><td>which blueprints become deliverable types?</td></tr>
+<tr><td><code>decks.render</code></td><td>measured</td><td>slide decks</td><td>which sales collateral becomes a deck?</td></tr>
+<tr><td><code>youtube.*</code> (8)</td><td>measured</td><td>upload, privacy, retract, status</td><td>which campaigns publish to YouTube?</td></tr>
+<tr><td><code>webscraper.*</code> (2)</td><td>measured</td><td>site and bulk scraping</td><td>target discovery and enrichment</td></tr>
+<tr><td>Cards, runs, procedures, approvals, documents, knowledge, memory</td><td>measured</td><td>the operating model</td><td>which objects are cards vs new aggregates?</td></tr>
+<tr><td><code>inference.*</code> and the router</td><td>measured</td><td>model access, usage reporting</td><td>which work is model-backed?</td></tr>
+<tr><td>Licences, billing, usage</td><td>measured</td><td>per-tenant gates and metering</td><td>which actions are paid and gated?</td></tr>
+<tr><td>w2v media executor group</td><td>absorbed</td><td><code>apps/media</code>, #139</td><td>none outstanding</td></tr>
+<tr><td>w2v analysis</td><td>absorbed</td><td><code>analyse.*</code> registered</td><td>none outstanding</td></tr>
+<tr><td>w2v slide deck</td><td>absorbed</td><td><code>decks.render</code>, #161</td><td>none outstanding</td></tr>
+<tr><td>w2v content service/script</td><td>absorbed</td><td><code>produce.script</code>, #163</td><td>none outstanding</td></tr>
+<tr><td>w2v website blueprints</td><td>present</td><td><code>website_review</code>, <code>web_design</code>, <code>web_design_v2</code>, <code>cro_audit</code>, <code>seo_audit</code></td><td>M5C converts them</td></tr>
+<tr><td>Sales, marketing, growth applications, CRM fork</td><td>unverified</td><td>capability evidence only (D4)</td><td>which surfaces are real, used and serve the objective?</td></tr>
+</tbody></table>
+<p>The w2v dispositions are in <code>docs/plans/05-W2V-ABSORPTION.md</code>; the measured tree is ahead of that
+document's "still missing" list (manifest and sixteen blueprints exist). The remaining production
+gap is <code>produce.still</code>, <code>produce.qc</code> and <code>produce.render</code>.</p>
+<h2>Boundary</h2>
+<p><strong>Not reused, and why:</strong></p>
+<ul>
+<li>The <strong>w2v orchestrator</strong> (projects, deliverables, runs, SSE, admin) — conveyor's runs and
+procedures replace it (<code>05-W2V-ABSORPTION.md</code> §dispositions).</li>
+<li>The <strong>Studio frontend</strong> (wizard, run viewer, admin, licence upgrade, invite) — <code>apps/web</code> and the
+walk carry the flows.</li>
+<li>The <strong>six predecessor microservices, image/video fan-out, video-publish, app-inspection and
+website-redesign services</strong> — out or retired per the absorption record.</li>
+<li><strong>Any external CRM runtime or Twenty/growth host</strong> — CRM facts become native typed cards with
+linked contact/company cards (D5); no bidirectional copy of the same fact.</li>
+<li><strong>A new UI client, a third destination or new walk rooms</strong> — the two existing clients carry the
+capability (D5).</li>
+<li><strong>The four source applications as a runtime dependency</strong> — inputs, not dependencies (D4); no
+behaviour parity and no decommission.</li>
+</ul>
+<h2>Licence and contract constraints</h2>
+<ul>
+<li><strong>Per-tenant licensing and metering:</strong> paid work is an action with a licence gate and a usage
+record; the old policy that made video requests automatic is a recorded risk, not a default to
+carry. Autonomous generation is audited and metered against the campaign programme's budget, and
+crossing it needs a person (D9).</li>
+<li><strong>Identity:</strong> Keycloak principals and the tenant header; an external component receives a
+conveyor-issued credential, never the user's session.</li>
+<li><strong>Data:</strong> one service = one database = one database user; no shared credential across services;
+the new capability uses conveyor's schema and RLS and does not share the old databases.</li>
+<li><strong>Video:</strong> <code>media.generate_video</code> is the M5T video tool; <code>produce.render</code> is deferred to M5V
+(#1749) under CR-M5T-004; a tenant-registered external provider is the only video deployment.</li>
+<li><strong>Privacy/publication:</strong> no private host, credential or repository path in published programme
+documents.</li>
+<li><strong>Counts to reconcile:</strong> the M2 contract's <code>present_at_baseline</code> records <code>analyse.*: 9</code> and
+<code>media.*: 19</code> against M0's measured six and 14; M2 owns the live inventory.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

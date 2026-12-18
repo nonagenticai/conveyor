@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>T3 — Project context diagram · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-context-diagram" data-provenance-version="1" data-provenance-hash="a3b4bacfa8b79b779c0340bc1efbe733f1555454b9ed45550974e8556f794af4" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a275ab-489d-744a-9509-3cc41ef21621" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>project-context-diagram</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a3b4bacfa8b79b779c0340bc1efbe733f1555454b9ed45550974e8556f794af4</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a275ab-489d-744a-9509-3cc41ef21621</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>T3 — Project context diagram</h1>
+<h2>Context</h2>
+<p>The PM job sits between the sponsor (programme owner), the approver job and the projects it runs: it consumes the spine's primitives and writes the project's own rows. In the T3 context diagram the PM job is placed between the sponsor (the programme owner), the approver job and the projects it runs, consuming the spine's primitives and writing the project's own rows.</p>
+<h2>Affected organisation</h2>
+<p>The programme manager, the approver and the architect; the PM job is the only requester of the gates it runs. Those three roles are the affected organisation named for T3, and the PM job is recorded as the only requester of the gates it runs.</p>
+<h2>Affected systems</h2>
+<p>The action registry, the approval ledger, the spine store's baseline and change tables, the document store (for the outputs) and the snapshot projection — all reused unchanged. These five systems are affected by T3 and every one of them is reused unchanged.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>PM job · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

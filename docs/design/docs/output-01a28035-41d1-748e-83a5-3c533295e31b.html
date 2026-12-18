@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — T9 TOGAF ADM capability · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="9e0385f488572d215db0b3c932a515fd9c18c03c72c953fa5568627cbaae0ad3" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a28035-db97-7749-9dd0-124a29848f56" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>9e0385f488572d215db0b3c932a515fd9c18c03c72c953fa5568627cbaae0ad3</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a28035-db97-7749-9dd0-124a29848f56</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — T9 TOGAF ADM capability</h1>
+<h2>Epic</h2>
+<p>T9 delivers the TOGAF ADM capability of SPEC_V2 §12: an architecture project passes Preliminary
+and A–F with each phase's mandatory artefacts approved and its contract live; a phase missing a
+mandatory artefact is refused; a delivery project without a live contract is refused at design; a
+compliance review records one level and a waiver names its owner and review date; an H review
+produces exactly one change or kata.</p>
+<p>The capability is eleven tables, 26 actions, phase gates, contracts and compliance: the
+Preliminary phase record (architecture principles, tailored ADM profile, artefact standard and
+repository, Architecture Board and governance), the architecture project type, phases A–H with
+typed artefacts and contracts, and delivery-project compliance and waivers. The live project row
+<code>01a1d039-0d35-7bd1-945d-cea12c5dfd6d</code> records <code>measured_status: built</code>, phase G, tranche 4, and
+the executable capability check <code>T9-adm-gate</code> passes (5 clauses, 14 bound tests).</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature</th><th>Acceptance</th><th>Test / evidence</th></tr></thead><tbody>
+<tr><td>An architecture project passes Preliminary and A–F with each phase's mandatory artefacts approved and its contract live</td><td>phases A to F pass in order; a draft artefact or superseded contract refuses phase progress</td><td><code>crates/api/tests/togaf_architecture_phases.rs::phases_a_to_f_pass_in_order</code>, <code>crates/api/tests/togaf_architecture_phases.rs::phase_progress_refuses_a_draft_artefact_and_a_superseded_contract</code></td></tr>
+<tr><td>A phase missing a mandatory artefact is refused</td><td>a draft artefact refuses the contract; the mandatory gate regression holds</td><td><code>crates/api/tests/togaf_architecture_phases.rs::a_draft_artefact_refuses_the_contract</code>, <code>crates/actions/tests/architecture_tailoring.rs::mandatory_gate_regression</code></td></tr>
+<tr><td>A delivery project without a live contract is refused at design</td><td>a delivery project with no contract cannot pass design; a superseded contract refuses design; a live contract opens it</td><td><code>crates/api/tests/togaf_delivery_design_gate.rs::a_delivery_project_without_a_contract_cannot_pass_design</code>, <code>crates/api/tests/togaf_delivery_design_gate.rs::a_superseded_contract_refuses_design</code>, <code>crates/api/tests/togaf_delivery_design_gate.rs::a_live_contract_opens_the_design_gate</code></td></tr>
+<tr><td>A compliance review records one level and a waiver names its owner and review date</td><td>one level per review; waivers carry project and computed status; a high-risk waiver needs the Board</td><td><code>crates/api/tests/architecture_compliance.rs::one_level_and_a_dated_waiver</code>, <code>crates/actions/tests/togaf_phase_g.rs::waivers_are_listed_with_their_project_and_computed_status</code>, <code>crates/actions/tests/togaf_phase_g.rs::a_high_risk_waiver_needs_the_board</code></td></tr>
+<tr><td>An H review produces exactly one change or kata</td><td>a scope change produces a change register row; an unrecorded review refuses the gate; a second phase-H outcome is refused; a systemic finding produces a kata candidate</td><td><code>crates/api/tests/togaf_h_change.rs::a_scope_change_produces_a_change_register_row</code>, <code>crates/api/tests/togaf_h_change.rs::an_unrecorded_review_refuses_the_gate</code>, <code>crates/api/tests/togaf_h_change.rs::a_second_phase_h_outcome_is_refused</code>, <code>crates/api/tests/togaf_h_change.rs::a_systemic_finding_produces_a_kata_candidate</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>The TOGAF ADM capability in the Rust action registry: eleven tables, 26 actions, the
+Preliminary/A–H phase gates, architecture contracts and board decisions, and a single PostgreSQL
+store on unversioned <code>/api/actions/architecture.*</code> routes.</li>
+<li>The typed artefact standard and architecture repository; the Architecture Board and the
+distinct-approver rule for contract approvals and compliance levels.</li>
+<li>Delivery-project compliance and waivers: one recorded compliance level per review, and a dated
+waiver with a named owner and review date.</li>
+<li>The executable acceptance instrument: <code>acceptance/programme/T9.toml</code> with
+<code>scripts/check-t9-adm-gate.py --self-test</code>, mapping every clause of the declared gate to the
+named tests above and validating the fresh-evidence receipt.</li>
+<li>The delivery contract <code>01a27ffa-0dc5-71cd-acde-b593a99528e0</code> (reissued, supersedes
+<code>01a23ac9-2936-76c2-a49d-f66cf6031889</code>) and its Phase-G review
+<code>01a27ffb-4844-783b-a7ae-e44b0aeaabd4</code> (level compliant), recorded under the published standing
+delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>10</td></tr>
+<tr><td>Time criticality</td><td>13</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>10</td></tr>
+<tr><td>Job size</td><td>8</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(10 + 13 + 10) / 8 = 4.125</strong></td></tr>
+</tbody></table>
+<p>The inputs are the tranche-4 refinement cadence <code>01a202a2-2705-7392-a2d1-03ca2b3a174e</code> record
+for T9; the accepted WBS deliverable carries the capability's own 13 / 8 / 13 / 13 re-estimate.
+The tranche-4 PI plan <code>01a202a1-dbb9-7e49-b64a-cf97c3fab095</code> delivers T9 and T10 first, then T4,
+T14, T16, S05, S07 and S09.</p>
+<h2>Dependencies</h2>
+<p>Upstream (T9 needs, kind <code>needs</code>): T1 Plan spine (<code>01a1d039-0d32-7c81-8365-371217d16ef7</code>), T3 PM
+job (<code>01a1d039-0d33-7915-8833-75f4dc31cc07</code>) and P0 Programme definition
+(<code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code>).</p>
+<p>Downstream (T9 blocks): T12 One organisation loop (<code>01a1d039-0d36-7de8-891c-4d3dcf110cf5</code>), T19F
+Decision-forum governance (follow-on) (<code>01a210ba-b6cb-76cc-82a3-a2b45cfb498f</code>) and T20 Org charts,
+the chain of command and RACI (<code>01a249bc-6380-7de8-bf09-8367397aa880</code>).</p>
+<h2>PI objectives</h2>
+<p>The tranche-4 PI plan cadence <code>01a202a1-dbb9-7e49-b64a-cf97c3fab095</code> commits T9 to:</p>
+<ul>
+<li><strong>O1</strong> (committed, business value 10): "The tranche-4 record sets are evidenced and their
+manifests green: T9 and T10 first (PI plan, PI objectives, retro lesson), then T4, T14, T16,
+S05, S07 and S09."</li>
+<li><strong>O2</strong> (committed, business value 9): "The seven deep-review findings are packages and their
+fixes land: the governed_assets family, the action-registry and licensing projections, the
+shared_config and retro-lesson record writes, the register-field standard and the T18 harness."</li>
+<li><strong>O3</strong> (committed, business value 8): "The v1 verdict is re-executed at the head: every absent or
+partial slice is packaged, and the eight record-only receipts gain an executed SPEC proof."</li>
+<li><strong>O4</strong> (committed, business value 7): "The CODE P0 and P1 bundles execute: every closed package
+names a commit and a test, and the register's open CODE count falls."</li>
+</ul>
+<h2>Demo evidence</h2>
+<p>The accepted WBS deliverable "The TOGAF ADM capability — eleven tables, 26 actions, phase gates,
+contracts and compliance" (<code>01a20280-6f4b-77f0-87af-4e4a98414be5</code>) carries a demo credit from the
+tranche-4 demo cadence <code>01a22792-6752-7757-800e-3f4a35c95177</code>, credited 2026-11-29T13:50:36Z:
+credit <code>01a22792-6b33-7744-8d99-769856639772</code>. The demonstration is the five feature scenarios in
+the table above: the Preliminary/A–F gate, refusal of a missing mandatory artefact, refusal of a
+delivery design without a live contract, the single compliance level and dated waiver, and the
+phase-H review producing exactly one change or kata. The published acceptance evidence is document
+<code>01a2757d-ac97-7031-88eb-0edca03a845b</code> ("T9 — Evidence"), and the executable gate check
+<code>T9-adm-gate</code> exits 0 with 5 clauses and 14 tests mapped and bound.</p>
+<h2>Inspect &amp; adapt</h2>
+<p>The tranche-4 retrospective produced lesson <code>01a22211-c87c-797e-868c-0830442f078b</code>: a shared
+target directory can serve a stale rlib from another worktree, so touch the source trees or build
+from a clean target before trusting a compile verdict; evidence: <code>46f79dc4</code> merge of main,
+<code>8bb124ab</code> merge of the lane, <code>bf41733f</code> board at the clean replay and
+<code>docs/evidence/record/journal.jsonl</code>.</p>
+<p>The 2026-12-16 acceptance repair (issue #2909) reopened T9 on the measured P1/P2 gaps: the Phase-G
+review cited the unpublished standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>; the
+delivery contract was reissued under the published replacement
+<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> with the same compliant verdict recorded on the new live
+contract, the executable <code>T9-adm-gate</code> clause-bound check was bound into the manifest, and the
+live row was reopened to <code>active</code> (version 20). This epic records the capability that is now
+proved; output commit provenance is recorded by the shared pack mechanism from the snapshot
+manifest's <code>git_sha</code>.</p>
+<h2>Links</h2>
+<ul>
+<li>Project: T9 TOGAF ADM capability <code>01a1d039-0d35-7bd1-945d-cea12c5dfd6d</code> (active), programme
+<code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, tranche 4 <code>01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce</code>.</li>
+<li>Plan and acceptance: <code>docs/SPEC_V2.md</code> §12, <code>docs/plans/T9-architecture-capability.md</code>,
+<code>acceptance/programme/T9.toml</code>, <code>scripts/check-t9-adm-gate.py</code>.</li>
+<li>Contracts and review: delivery contract <code>01a27ffa-0dc5-71cd-acde-b593a99528e0</code> (supersedes
+<code>01a23ac9-2936-76c2-a49d-f66cf6031889</code>), Phase-G review <code>01a27ffb-4844-783b-a7ae-e44b0aeaabd4</code>;
+published delivery-contract output <code>01a275aa-3326-7712-ab8f-bbdc7f288134</code>.</li>
+<li>Published record: acceptance evidence <code>01a2757d-ac97-7031-88eb-0edca03a845b</code>, project brief
+<code>01a2757e-626a-7023-b762-13dc6dea2d51</code>, project WBS <code>01a2757f-4987-72c0-b169-229bfcfd0363</code>,
+project dossier <code>01a2759c-4d52-74b1-b0b5-3bd012b8cf86</code>, closure review
+<code>01a2757d-ad68-7673-b5b7-d44bec3517b7</code>.</li>
+<li>Issues: #1286, #2782, #2783, #2784, #2787, #2909.</li>
+<li>Evidence: <code>docs/evidence/rework/T9.json</code> and <code>docs/evidence/rework/T9/</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>TOGAF ADM capability · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

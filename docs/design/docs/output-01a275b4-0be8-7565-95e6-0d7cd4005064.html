@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Statement Of Intent — Documents, repositories, secrets, workers UI, reports/metrics, billing display · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-intent" data-provenance-version="1" data-provenance-hash="fe63370656b6092c8ff8c19775e70348b432bfe88f48ac61fbd3a2e810ab5903" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a275b4-28d4-7451-8462-0f26f33ee609" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>statement-of-intent</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>fe63370656b6092c8ff8c19775e70348b432bfe88f48ac61fbd3a2e810ab5903</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a275b4-28d4-7451-8462-0f26f33ee609</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Statement Of Intent — Documents, repositories, secrets, workers UI, reports/metrics, billing display</h1>
+<h2>Intended use</h2>
+<p>S09 ships four tables and a boundary: bytes in MinIO behind an authorized stream, write-only secrets, repositories as references, and nine adjacent services reached only as declared actions with timeout and breaker — never a second worker manager, billing engine or KAG. Documents, repositories, secrets and the read-only workers/reports/billing displays are the admin surface.</p>
+<p>This statement is recorded on the live <code>statement_of_intent</code> contract <code>01a23f93-fcd6-7bb3-8c27-e48942b63c77</code> titled "Statement of Intent — S09" at phase <code>a</code>, version 2, for project <code>01a1d039-0d2d-71f1-a403-c9abe52c1888</code>. It was requested by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> and approved by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> on 2026-12-04T05:43:16.88894+00:00; the record was created at 2026-12-04T05:43:12.724738+00:00 and last updated at 2026-12-04T05:43:16.88894+00:00, with status <code>live</code> and approval id not recorded. The live meta gate for this record is <code>01a26900-d4e6-79c6-b8ec-e9c76731946c</code>. Supersession is recorded as <code>supersedes_id</code> null and <code>superseded_by_id</code> null; links are {} and meta is {}. The terminal reason is null. Enacting actions are [] (empty list). The live meta gate for this record is <code>01a26900-d4e6-79c6-b8ec-e9c76731946c</code>.</p>
+<pre><code class="language-json">{
+  "category": "statement-of-intent",
+  "count": 1,
+  "rows": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:43:16.88894+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "S09 ships four tables and a boundary: bytes in MinIO behind an authorized stream, write-only secrets, repositories as references, and nine adjacent services reached only as declared actions with timeout and breaker \u2014 never a second worker manager, billing engine or KAG. Documents, repositories, secrets and the read-only workers/reports/billing displays are the admin surface.",
+        "Measures of effectiveness": "`docs/plans/slices/S09-documents-integrations.md` \u00a77: a 1 MiB upload\u2192list\u2192download round-trips with SHA-256 equal to `content_hash`, delete returns 404 and the object key is gone (`object_store::head` \u2192 NotFound); a 10 MiB upload is 413 and 10 MiB\u22121 accepted; a rotated secret returns no plaintext and the row is write-only; workers render live rows and a stopped service shows a banner; each report number equals its SQL count; every external has `timeout_ms` and `python3 scripts/check-egress.py --check` passes (40 declared transports over 767 source files); billing has no write action. Targets: `documents_roundtrip`, `documents_limits`, `documents_ingest`, `secrets_never_revealed`, `externals_declared`, `reports_match_sql`, `repositories_crud`, `s07_requests`.",
+        "Ownership": "S09 is the owning programme project and a fresh session is its executor. The conveyor is the sole authorizer of bytes (no presigned URLs); there is no secret reveal action; every external call is a declared action; reports are live queries plus a document row."
+      },
+      "created_at": "2026-12-04T05:43:12.724738+00:00",
+      "enacting_actions": [],
+      "id": "01a23f93-fcd6-7bb3-8c27-e48942b63c77",
+      "kind": "statement_of_intent",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "terminal_reason": null,
+      "title": "Statement of Intent \u2014 S09",
+      "updated_at": "2026-12-04T05:43:16.88894+00:00",
+      "version": 2
+    }
+  ],
+  "source": "architecture.json#/contracts"
+}
+</code></pre>
+<h2>Ownership</h2>
+<p>S09 is the owning programme project and a fresh session is its executor. The conveyor is the sole authorizer of bytes (no presigned URLs); there is no secret reveal action; every external call is a declared action; reports are live queries plus a document row.</p>
+<p>Ownership of this intent is recorded against contract <code>01a23f93-fcd6-7bb3-8c27-e48942b63c77</code> ("Statement of Intent — S09", status <code>live</code>, phase <code>a</code>, version 2, project <code>01a1d039-0d2d-71f1-a403-c9abe52c1888</code>). The requesting principal is <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> and the approving actor is <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> at 2026-12-04T05:43:16.88894+00:00; the record was created at 2026-12-04T05:43:12.724738+00:00 and updated at 2026-12-04T05:43:16.88894+00:00. The live meta gate for this record is <code>01a26900-d4e6-79c6-b8ec-e9c76731946c</code>.</p>
+<pre><code class="language-json">{
+  "category": "statement-of-intent",
+  "count": 1,
+  "rows": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:43:16.88894+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "S09 ships four tables and a boundary: bytes in MinIO behind an authorized stream, write-only secrets, repositories as references, and nine adjacent services reached only as declared actions with timeout and breaker \u2014 never a second worker manager, billing engine or KAG. Documents, repositories, secrets and the read-only workers/reports/billing displays are the admin surface.",
+        "Measures of effectiveness": "`docs/plans/slices/S09-documents-integrations.md` \u00a77: a 1 MiB upload\u2192list\u2192download round-trips with SHA-256 equal to `content_hash`, delete returns 404 and the object key is gone (`object_store::head` \u2192 NotFound); a 10 MiB upload is 413 and 10 MiB\u22121 accepted; a rotated secret returns no plaintext and the row is write-only; workers render live rows and a stopped service shows a banner; each report number equals its SQL count; every external has `timeout_ms` and `python3 scripts/check-egress.py --check` passes (40 declared transports over 767 source files); billing has no write action. Targets: `documents_roundtrip`, `documents_limits`, `documents_ingest`, `secrets_never_revealed`, `externals_declared`, `reports_match_sql`, `repositories_crud`, `s07_requests`.",
+        "Ownership": "S09 is the owning programme project and a fresh session is its executor. The conveyor is the sole authorizer of bytes (no presigned URLs); there is no secret reveal action; every external call is a declared action; reports are live queries plus a document row."
+      },
+      "created_at": "2026-12-04T05:43:12.724738+00:00",
+      "enacting_actions": [],
+      "id": "01a23f93-fcd6-7bb3-8c27-e48942b63c77",
+      "kind": "statement_of_intent",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "terminal_reason": null,
+      "title": "Statement of Intent \u2014 S09",
+      "updated_at": "2026-12-04T05:43:16.88894+00:00",
+      "version": 2
+    }
+  ],
+  "source": "architecture.json#/contracts"
+}
+</code></pre>
+<h2>Measures of effectiveness</h2>
+<p><code>docs/plans/slices/S09-documents-integrations.md</code> §7: a 1 MiB upload→list→download round-trips with SHA-256 equal to <code>content_hash</code>, delete returns 404 and the object key is gone (<code>object_store::head</code> → NotFound); a 10 MiB upload is 413 and 10 MiB−1 accepted; a rotated secret returns no plaintext and the row is write-only; workers render live rows and a stopped service shows a banner; each report number equals its SQL count; every external has <code>timeout_ms</code> and <code>python3 scripts/check-egress.py --check</code> passes (40 declared transports over 767 source files); billing has no write action. Targets: <code>documents_roundtrip</code>, <code>documents_limits</code>, <code>documents_ingest</code>, <code>secrets_never_revealed</code>, <code>externals_declared</code>, <code>reports_match_sql</code>, <code>repositories_crud</code>, <code>s07_requests</code>.</p>
+<p>These measures are attached to the same contract <code>01a23f93-fcd6-7bb3-8c27-e48942b63c77</code> in status <code>live</code> at version 2 and phase <code>a</code>. Supersession is recorded as <code>supersedes_id</code> null and <code>superseded_by_id</code> null; links are {} and meta is {}. The terminal reason is null. Enacting actions are [] (empty list). The live meta gate for this record is <code>01a26900-d4e6-79c6-b8ec-e9c76731946c</code>.</p>
+<pre><code class="language-json">{
+  "category": "statement-of-intent",
+  "count": 1,
+  "rows": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:43:16.88894+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "S09 ships four tables and a boundary: bytes in MinIO behind an authorized stream, write-only secrets, repositories as references, and nine adjacent services reached only as declared actions with timeout and breaker \u2014 never a second worker manager, billing engine or KAG. Documents, repositories, secrets and the read-only workers/reports/billing displays are the admin surface.",
+        "Measures of effectiveness": "`docs/plans/slices/S09-documents-integrations.md` \u00a77: a 1 MiB upload\u2192list\u2192download round-trips with SHA-256 equal to `content_hash`, delete returns 404 and the object key is gone (`object_store::head` \u2192 NotFound); a 10 MiB upload is 413 and 10 MiB\u22121 accepted; a rotated secret returns no plaintext and the row is write-only; workers render live rows and a stopped service shows a banner; each report number equals its SQL count; every external has `timeout_ms` and `python3 scripts/check-egress.py --check` passes (40 declared transports over 767 source files); billing has no write action. Targets: `documents_roundtrip`, `documents_limits`, `documents_ingest`, `secrets_never_revealed`, `externals_declared`, `reports_match_sql`, `repositories_crud`, `s07_requests`.",
+        "Ownership": "S09 is the owning programme project and a fresh session is its executor. The conveyor is the sole authorizer of bytes (no presigned URLs); there is no secret reveal action; every external call is a declared action; reports are live queries plus a document row."
+      },
+      "created_at": "2026-12-04T05:43:12.724738+00:00",
+      "enacting_actions": [],
+      "id": "01a23f93-fcd6-7bb3-8c27-e48942b63c77",
+      "kind": "statement_of_intent",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "terminal_reason": null,
+      "title": "Statement of Intent \u2014 S09",
+      "updated_at": "2026-12-04T05:43:16.88894+00:00",
+      "version": 2
+    }
+  ],
+  "source": "architecture.json#/contracts"
+}
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Documents, repositories, secrets, workers UI, reports/metrics, billing display · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

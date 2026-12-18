@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Statement Of Intent — Agent direct interface — the conveyor&#39;s own MCP surface · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-intent" data-provenance-version="1" data-provenance-hash="dd40437d04f362746153e4f445ce1929fd86728bdb94b8b0042fcc17d86497e8" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a275b4-19e5-73ba-84ec-f835e5b661ce" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>statement-of-intent</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>dd40437d04f362746153e4f445ce1929fd86728bdb94b8b0042fcc17d86497e8</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a275b4-19e5-73ba-84ec-f835e5b661ce</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Statement Of Intent — Agent direct interface — the conveyor's own MCP surface</h1>
+<h2>Intended use</h2>
+<p>S06b makes the conveyor's own <code>/mcp</code> surface consumable by the <code>agent</code> app: the tool key, machine authentication, principal attribution and an <code>approvals.request</code> action, with no <code>nonagenticai_mcp_server</code> in the path. One real agent task must create a project, read its progress, answer an approval and close it.</p>
+<p>This statement is recorded on the live <code>statement_of_intent</code> contract <code>01a23f93-5209-760c-a9a7-04b4af3a465e</code> titled "Statement of Intent — S06b" at phase <code>a</code>, version 2, for project <code>01a1d039-0d2a-7ea9-b809-929452f221fd</code>. It was requested by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> and approved by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> on 2026-12-04T05:42:33.4455+00:00; the record was created at 2026-12-04T05:42:28.998249+00:00 and last updated at 2026-12-04T05:42:33.4455+00:00, with status <code>live</code> and approval id not recorded. The live meta gate for this record is <code>01a26900-c9f7-7097-a58c-1e6ce10fa765</code>. Supersession is recorded as <code>supersedes_id</code> null and <code>superseded_by_id</code> null; links are {} and meta is {}. The terminal reason is null. Enacting actions are [] (empty list). The live meta gate for this record is <code>01a26900-c9f7-7097-a58c-1e6ce10fa765</code>.</p>
+<pre><code class="language-json">{
+  "category": "statement-of-intent",
+  "count": 1,
+  "rows": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:42:33.4455+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "S06b makes the conveyor's own `/mcp` surface consumable by the `agent` app: the tool key, machine authentication, principal attribution and an `approvals.request` action, with no `nonagenticai_mcp_server` in the path. One real agent task must create a project, read its progress, answer an approval and close it.",
+        "Measures of effectiveness": "`docs/plans/slices/S06b-agent-direct-interface.md` \u00a77: every MCP tool carries `_meta.operation` equal to its action name; a licence for tenant A cannot act for tenant B (403/unknown-sender, zero mutations); a JWT-shaped token that fails verification is never retried as a licence; a decision records `decided_by_kind='agent'` and `via`; `approvals.request` opens a standalone approval with NULL `run_id`; the end-to-end task evidence `docs/evidence/S06b-agent-task.md` contains the run id, project id and one decision and shows no `X-MCP-Binding` header or `mcp.mcp.svc` host. Targets: `mcp_meta`, `approval_dual`, `mcp_agent`, `--check-lock`.",
+        "Ownership": "S06b is the owning programme project and supersedes `S06a`; the agent is a licence principal resolved to `app_user(kind='agent')`, and the conveyor's `/mcp` is the one agent interface. The tool set is the scoped `AGENT_TOOLS` allowlist, and the machine floor still refuses eval sign-off, held-out reads and administrative actions."
+      },
+      "created_at": "2026-12-04T05:42:28.998249+00:00",
+      "enacting_actions": [],
+      "id": "01a23f93-5209-760c-a9a7-04b4af3a465e",
+      "kind": "statement_of_intent",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "terminal_reason": null,
+      "title": "Statement of Intent \u2014 S06b",
+      "updated_at": "2026-12-04T05:42:33.4455+00:00",
+      "version": 2
+    }
+  ],
+  "source": "architecture.json#/contracts"
+}
+</code></pre>
+<h2>Ownership</h2>
+<p>S06b is the owning programme project and supersedes <code>S06a</code>; the agent is a licence principal resolved to <code>app_user(kind='agent')</code>, and the conveyor's <code>/mcp</code> is the one agent interface. The tool set is the scoped <code>AGENT_TOOLS</code> allowlist, and the machine floor still refuses eval sign-off, held-out reads and administrative actions.</p>
+<p>Ownership of this intent is recorded against contract <code>01a23f93-5209-760c-a9a7-04b4af3a465e</code> ("Statement of Intent — S06b", status <code>live</code>, phase <code>a</code>, version 2, project <code>01a1d039-0d2a-7ea9-b809-929452f221fd</code>). The requesting principal is <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> and the approving actor is <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> at 2026-12-04T05:42:33.4455+00:00; the record was created at 2026-12-04T05:42:28.998249+00:00 and updated at 2026-12-04T05:42:33.4455+00:00. The live meta gate for this record is <code>01a26900-c9f7-7097-a58c-1e6ce10fa765</code>.</p>
+<pre><code class="language-json">{
+  "category": "statement-of-intent",
+  "count": 1,
+  "rows": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:42:33.4455+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "S06b makes the conveyor's own `/mcp` surface consumable by the `agent` app: the tool key, machine authentication, principal attribution and an `approvals.request` action, with no `nonagenticai_mcp_server` in the path. One real agent task must create a project, read its progress, answer an approval and close it.",
+        "Measures of effectiveness": "`docs/plans/slices/S06b-agent-direct-interface.md` \u00a77: every MCP tool carries `_meta.operation` equal to its action name; a licence for tenant A cannot act for tenant B (403/unknown-sender, zero mutations); a JWT-shaped token that fails verification is never retried as a licence; a decision records `decided_by_kind='agent'` and `via`; `approvals.request` opens a standalone approval with NULL `run_id`; the end-to-end task evidence `docs/evidence/S06b-agent-task.md` contains the run id, project id and one decision and shows no `X-MCP-Binding` header or `mcp.mcp.svc` host. Targets: `mcp_meta`, `approval_dual`, `mcp_agent`, `--check-lock`.",
+        "Ownership": "S06b is the owning programme project and supersedes `S06a`; the agent is a licence principal resolved to `app_user(kind='agent')`, and the conveyor's `/mcp` is the one agent interface. The tool set is the scoped `AGENT_TOOLS` allowlist, and the machine floor still refuses eval sign-off, held-out reads and administrative actions."
+      },
+      "created_at": "2026-12-04T05:42:28.998249+00:00",
+      "enacting_actions": [],
+      "id": "01a23f93-5209-760c-a9a7-04b4af3a465e",
+      "kind": "statement_of_intent",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "terminal_reason": null,
+      "title": "Statement of Intent \u2014 S06b",
+      "updated_at": "2026-12-04T05:42:33.4455+00:00",
+      "version": 2
+    }
+  ],
+  "source": "architecture.json#/contracts"
+}
+</code></pre>
+<h2>Measures of effectiveness</h2>
+<p><code>docs/plans/slices/S06b-agent-direct-interface.md</code> §7: every MCP tool carries <code>_meta.operation</code> equal to its action name; a licence for tenant A cannot act for tenant B (403/unknown-sender, zero mutations); a JWT-shaped token that fails verification is never retried as a licence; a decision records <code>decided_by_kind='agent'</code> and <code>via</code>; <code>approvals.request</code> opens a standalone approval with NULL <code>run_id</code>; the end-to-end task evidence <code>docs/evidence/S06b-agent-task.md</code> contains the run id, project id and one decision and shows no <code>X-MCP-Binding</code> header or <code>mcp.mcp.svc</code> host. Targets: <code>mcp_meta</code>, <code>approval_dual</code>, <code>mcp_agent</code>, <code>--check-lock</code>.</p>
+<p>These measures are attached to the same contract <code>01a23f93-5209-760c-a9a7-04b4af3a465e</code> in status <code>live</code> at version 2 and phase <code>a</code>. Supersession is recorded as <code>supersedes_id</code> null and <code>superseded_by_id</code> null; links are {} and meta is {}. The terminal reason is null. Enacting actions are [] (empty list). The live meta gate for this record is <code>01a26900-c9f7-7097-a58c-1e6ce10fa765</code>.</p>
+<pre><code class="language-json">{
+  "category": "statement-of-intent",
+  "count": 1,
+  "rows": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:42:33.4455+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "S06b makes the conveyor's own `/mcp` surface consumable by the `agent` app: the tool key, machine authentication, principal attribution and an `approvals.request` action, with no `nonagenticai_mcp_server` in the path. One real agent task must create a project, read its progress, answer an approval and close it.",
+        "Measures of effectiveness": "`docs/plans/slices/S06b-agent-direct-interface.md` \u00a77: every MCP tool carries `_meta.operation` equal to its action name; a licence for tenant A cannot act for tenant B (403/unknown-sender, zero mutations); a JWT-shaped token that fails verification is never retried as a licence; a decision records `decided_by_kind='agent'` and `via`; `approvals.request` opens a standalone approval with NULL `run_id`; the end-to-end task evidence `docs/evidence/S06b-agent-task.md` contains the run id, project id and one decision and shows no `X-MCP-Binding` header or `mcp.mcp.svc` host. Targets: `mcp_meta`, `approval_dual`, `mcp_agent`, `--check-lock`.",
+        "Ownership": "S06b is the owning programme project and supersedes `S06a`; the agent is a licence principal resolved to `app_user(kind='agent')`, and the conveyor's `/mcp` is the one agent interface. The tool set is the scoped `AGENT_TOOLS` allowlist, and the machine floor still refuses eval sign-off, held-out reads and administrative actions."
+      },
+      "created_at": "2026-12-04T05:42:28.998249+00:00",
+      "enacting_actions": [],
+      "id": "01a23f93-5209-760c-a9a7-04b4af3a465e",
+      "kind": "statement_of_intent",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "terminal_reason": null,
+      "title": "Statement of Intent \u2014 S06b",
+      "updated_at": "2026-12-04T05:42:33.4455+00:00",
+      "version": 2
+    }
+  ],
+  "source": "architecture.json#/contracts"
+}
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Agent direct interface — the conveyor&#39;s own MCP surface · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

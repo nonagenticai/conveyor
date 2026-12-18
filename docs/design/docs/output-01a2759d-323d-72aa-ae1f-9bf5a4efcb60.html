@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of Ready — M2 the merqi consolidation increment&#39;s target architecture · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="1" data-provenance-hash="b80aaae1874eb9a05528a80433b5360479bd8aaa69ee0f5370f331796d6d2b89" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759d-4ea7-78cd-b964-cdc153d054e2" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b80aaae1874eb9a05528a80433b5360479bd8aaa69ee0f5370f331796d6d2b89</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759d-4ea7-78cd-b964-cdc153d054e2</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Definition of Ready — M2 the merqi consolidation increment's target architecture</h1>
+<p>The INVEST test every M2 unit must pass before it is claimed. Source: the M2 brief's Definition
+of Ready (<code>docs/plans/merqi/M0/briefs/M2-target-architecture.md</code>), with the live project row
+<code>01a260f9-567f-7bf9-a803-d62df315f434</code> (<code>paused</code>, version 5).</p>
+<h2>Independent</h2>
+<p>The design's artefacts are this project's own files. M2 reads M1's published inventory by
+reference and lands no build code; it must not touch the M5T or M5V lane files (#1725, #1749).
+The live record supports this: M2 owns its eleven artefact rows and its own documents, and the
+contract's design pack is <code>docs/plans/merqi/M2/</code>.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed: one live architecture contract and typed artefacts the build is held to.
+The artefact family, model keys and section placement are settled at delivery, not in the
+brief. The brief states this explicitly; the design pack files are absent, so the placement
+remains open.</p>
+<h2>Valuable</h2>
+<p>The design is the gate every implementation unit is held to (D6) and the evidence on which the
+owner's implementation decision rests. Without M2, M3, M4 and M5A–M5C have no live contract and
+no start authority.</p>
+<h2>Estimable</h2>
+<p>The estimate is baselined on M1's published inventory: <code>capability-inventory.md</code>,
+<code>disposition-register.md</code>, <code>procedure-inventory.md</code>, <code>duplication-map.md</code> and
+<code>benefit-baselines.md</code>. The five artefact families and their gates are named in the acceptance
+scenarios M2.1–M2.5.</p>
+<h2>Small</h2>
+<p>One brief, one design unit, one PR; no implementation, migration or UI code. The project row
+shows two cards and one board, and the expected outputs are the sixteen declared project
+documents, of which the design pack and validation remain outstanding.</p>
+<h2>Testable</h2>
+<p>Every scenario carries a <code>@verify</code> id (M2.1–M2.5), and every artefact <code>Verify:</code> line asserts
+named content, so an empty file fails. Current testability is limited by the absent design-pack
+files and the unrun <code>check-modelling-skills</code> command.</p>
+<h2>Dependencies</h2>
+<table><thead><tr><th>Relation</th><th>Target</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>needs</td><td>M0</td><td>project <code>meta.depends_on</code>: <code>{kind: needs, to: M0}</code>; the definition set</td></tr>
+<tr><td>needs (brief)</td><td>M1</td><td>the measured current state and signed drops</td></tr>
+<tr><td>blocks</td><td>M3, M4, M5A, M5B, M5C</td><td>no delivery starts without the live contract and owner decision</td></tr>
+<tr><td>related</td><td>M6</td><td>only if M1 confirms an autonomy-governance gap the design cannot close</td></tr>
+<tr><td>must not touch</td><td>#1725, #1749</td><td>M5T lane file and M5V studio lane</td></tr>
+<tr><td>tranche</td><td>Tranche 14 (<code>planned</code>)</td><td>exit requires M1 and M2 to publish their inception outputs</td></tr>
+</tbody></table>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Full capability design — content workspace and fabric orchestration · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

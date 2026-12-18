@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — T0 Model and contracts · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="a348797e6072a3331774125a34484fc4845d17ddd0e940f5169177b536aa240e" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2805e-e793-732d-aa07-8e27c420dcee" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a348797e6072a3331774125a34484fc4845d17ddd0e940f5169177b536aa240e</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2805e-e793-732d-aa07-8e27c420dcee</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — T0 Model and contracts</h1>
+<h2>Epic</h2>
+<p>The A–D set is approved; the project re-closes through the one gate.</p>
+<p>The project row <code>01a1d039-0d32-7734-98da-fb7f1e2386c7</code> is <code>active</code> at version 17 (tranche 0, phase G). SPEC_V2 slice T0 (docs/SPEC_V2.md §12)</p>
+<p>Acceptance is discharged by <code>acceptance/programme/T0.toml</code> and its executable capability check <code>T0-ad-gate</code> (<code>scripts/check-t0-ad-gate.py --self-test</code>): the named tests and snapshot record prove the declared gate clause by clause: the A–D set is approved; the project re-closes through the one gate.</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature / clause</th><th>Acceptance</th><th>Evidence (named tests)</th></tr></thead><tbody>
+<tr><td>The A–D set is approved</td><td>proved by the named executable tests, bound by <code>T0-ad-gate</code></td><td><code>crates/actions/tests/togaf_profile_gates.rs::an_absent_or_partial_profile_set_does_not_satisfy_the_gate</code>, <code>crates/actions/tests/togaf_artifact_requirements.rs::an_artefact_can_be_bound_to_its_type_by_update</code>, <code>crates/actions/tests/architecture_artifact_type.rs::approve_with_type_succeeds</code>, <code>crates/actions/tests/programme_close.rs::close_refuses_a_missing_mandatory_artefact</code></td></tr>
+<tr><td>the project re-closes through the one gate.</td><td>proved by the named executable tests, bound by <code>T0-ad-gate</code></td><td><code>crates/actions/tests/programme_close.rs::a_programme_project_closes_through_the_one_gate</code>, <code>crates/actions/tests/programme_close.rs::close_refuses_without_a_closure_gate</code>, <code>crates/actions/tests/close_gate.rs::a_human_decision_on_the_superseding_gate_closes</code>, <code>crates/actions/tests/closure_gate.rs::all_outputs_published_close_proceeds</code>, <code>crates/actions/tests/togaf_phase_g.rs::phase_g_requires_a_live_contract_a_review_and_a_waiver</code></td></tr>
+<tr><td><code>T0-closure-gate</code></td><td>the closure gate was decided by an approver other than its requester</td><td><code>closure_gate</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>
+<p>Execution: <code>scripts/check-t0-ad-gate.py</code> binds the manifest's clauses to the named repository tests; <code>scripts/ci/tests/test_audit_t0.py</code> checks the manifest, receipt and live read-back.</p>
+</li>
+<li>
+<p>Acceptance manifest: <code>acceptance/programme/T0.toml</code> (15 checks, 15 gate_checks).</p>
+</li>
+<li>
+<p>Live delivery contract <code>01a23d06-7e49-7ee0-9b10-e2283af0f106</code> (version 2, status <code>live</code>).</p>
+</li>
+<li>
+<p>Phase-G compliance review <code>01a28012-6ec9-7b35-afcf-2e0b177a0ae8</code> (level <code>compliant</code>), recorded under published delegation <code>01a2757d-b30b-7256-990c-b6bed029befa</code>.</p>
+</li>
+<li>
+<p>Published record: 35 outputs for <code>T0</code> across 22 categories (acceptance-criteria, architecture-analysis, architecture-artifact, architecture-artifact-instance, architecture-design, change-control, closure-review, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, ...).</p>
+</li>
+<li>
+<p>Evidence: <code>docs/evidence/rework/T0.json</code> and <code>docs/evidence/rework/T0/</code>; coverage model status <code>built</code>.</p>
+</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>8</td></tr>
+<tr><td>Time criticality</td><td>8</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>8</td></tr>
+<tr><td>Job size</td><td>5</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(8 + 8 + 8) / 5 = 4.8</strong></td></tr>
+</tbody></table>
+<p>The inputs are 1 accepted WBS deliverable(s): <code>01a1ff47-4f70-70cd-add0-59feb9b25955</code> — The model and contracts — organisation spine, decision-ladder types and the Executor seam.</p>
+<h2>Links</h2>
+<ul>
+<li>
+<p>Plan: <code>docs/SPEC_V2.md#12</code>.</p>
+</li>
+<li>
+<p>Acceptance: <code>acceptance/programme/T0.toml</code>, <code>scripts/check-t0-ad-gate.py</code>, <code>scripts/ci/tests/test_audit_t0.py</code>, evidence <code>docs/evidence/rework/T0.json</code>.</p>
+</li>
+<li>
+<p>Issues: #34.</p>
+</li>
+<li>
+<p>Review and contract: review <code>01a28012-6ec9-7b35-afcf-2e0b177a0ae8</code>, contract <code>01a23d06-7e49-7ee0-9b10-e2283af0f106</code>.</p>
+</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Model and contracts · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

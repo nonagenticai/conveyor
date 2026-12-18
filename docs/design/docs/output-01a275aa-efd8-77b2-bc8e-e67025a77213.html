@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>S04 — Project context diagram · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-context-diagram" data-provenance-version="1" data-provenance-hash="f999c7719c980a019749656855494040760aeb663527e349c9c20b6371ea69cc" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a275ab-151c-7549-991a-fd81cb8cd56e" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>project-context-diagram</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>f999c7719c980a019749656855494040760aeb663527e349c9c20b6371ea69cc</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a275ab-151c-7549-991a-fd81cb8cd56e</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>S04 — Project context diagram</h1>
+<h2>Context</h2>
+<p>The registry sits at the centre of the platform: every caller (console, agents, CLI) resolves actions from it. In the S04 context diagram the action registry is the central system, and the callers named around it are the console, agents and the CLI, each resolving the actions it needs from the registry.</p>
+<h2>Affected organisation</h2>
+<p>The delivery team, the programme manager and the consumers of the served spec. The context diagram names these three affected groups for S04: the delivery team that builds the registry, the programme manager, and the consumers of the served spec.</p>
+<h2>Affected systems</h2>
+<p>The action registry, the HTTP API, the MCP endpoint, the admin CLI and the external ingest — one declaration, five surfaces. The affected systems are exactly those five surfaces around the single declaration: the action registry, the HTTP API, the MCP endpoint, the admin CLI and the external ingest.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

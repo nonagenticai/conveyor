@@ -1,0 +1,27 @@
+{
+  "generated_at": "2026-12-18T17:11:17.022881+00:00",
+  "schema": "design-snapshot/v1",
+  "units": [
+    {
+      "acceptance_command": "bash scripts/ci/gate.sh",
+      "closure": "not recorded",
+      "created_at": "2026-12-18T15:41:23.178588+00:00",
+      "gate_set": [
+        "review",
+        "merge",
+        "deploy"
+      ],
+      "gates": [],
+      "id": "01a289d0-ec17-7ccc-9bb7-f96afc6e739d",
+      "issue_ref": "nonagenticai/conveyor#80",
+      "lane": "issue/80-development-project",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "project_key": "T6",
+      "repo": "https://github.com/nonagenticai/conveyor",
+      "status": "chartered",
+      "steps": [],
+      "updated_at": "2026-12-18T15:41:23.178588+00:00",
+      "version": 1
+    }
+  ]
+}

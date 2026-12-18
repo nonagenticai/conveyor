@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — T1 Plan spine — WBS, baselines, registers, cadence, tranches, benefits · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="aed41edff660c56d0275119bdeb71e24d87b2d9639c6ba7c4c1a3eb6ac774b0f" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2805e-ee32-7c7e-90b3-08c42d829b6a" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>aed41edff660c56d0275119bdeb71e24d87b2d9639c6ba7c4c1a3eb6ac774b0f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2805e-ee32-7c7e-90b3-08c42d829b6a</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — T1 Plan spine — WBS, baselines, registers, cadence, tranches, benefits</h1>
+<h2>Epic</h2>
+<p>The A–D artefacts, the delivery contract, the closure review and the declared outputs exist; the project re-closes through the one gate.</p>
+<p>The project row <code>01a1d039-0d32-7c81-8365-371217d16ef7</code> is <code>active</code> at version 21 (tranche 1, phase G). SPEC_V2 slice T1 (docs/SPEC_V2.md §12)</p>
+<p>Acceptance is discharged by <code>acceptance/programme/T1.toml</code> and its executable capability check <code>T1-spine-gate</code> (<code>scripts/check-t1-spine-gate.py --self-test</code>): the named tests exercise the declared gate clause by clause: the A–D artefacts, the delivery contract, the closure review and the declared outputs exist; the project re-closes through the one gate.</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature / clause</th><th>Acceptance</th><th>Evidence (named tests)</th></tr></thead><tbody>
+<tr><td>The A–D artefacts, the delivery contract, the closure review and the declared outputs exist</td><td>proved by the named executable tests, bound by <code>T1-spine-gate</code></td><td><code>crates/actions/tests/togaf_phase_g.rs::phase_g_requires_a_live_contract_a_review_and_a_waiver</code>, <code>crates/actions/tests/togaf_close_gate.rs::a_programme_track_project_is_not_exempt_from_phase_g</code>, <code>crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close</code>, <code>crates/actions/tests/closure_gate.rs::an_expected_output_blocks_close</code>, <code>crates/actions/tests/closure_gate.rs::all_outputs_published_close_proceeds</code>, <code>crates/actions/tests/programme_close.rs::close_refuses_a_missing_mandatory_artefact</code></td></tr>
+<tr><td>the project re-closes through the one gate.</td><td>proved by the named executable tests, bound by <code>T1-spine-gate</code></td><td><code>crates/actions/tests/programme_close.rs::a_programme_project_closes_through_the_one_gate</code>, <code>crates/actions/tests/close_gate.rs::a_pending_closure_gate_refuses_a_second_request</code>, <code>crates/actions/tests/close_gate.rs::a_human_approved_closure_gate_refuses_a_second_request</code>, <code>crates/actions/tests/close_gate.rs::a_human_decision_on_the_superseding_gate_closes</code>, <code>crates/actions/tests/reclosure_evidence.rs::the_ten_projects_closed_with_a_human_closure_decision</code></td></tr>
+<tr><td><code>T1-closure-gate</code></td><td>the closure gate was decided by an approver other than its requester</td><td><code>closure_gate</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>
+<p>Execution: <code>scripts/check-t1-spine-gate.py</code> binds the manifest's clauses to the named repository tests; <code>scripts/ci/tests/test_audit_t1.py</code> checks the manifest, receipt and live read-back.</p>
+</li>
+<li>
+<p>Acceptance manifest: <code>acceptance/programme/T1.toml</code> (18 checks, 18 gate_checks).</p>
+</li>
+<li>
+<p>Live delivery contract <code>01a23ac1-3973-7b09-961e-0acb53a86e47</code> (version 2, status <code>live</code>).</p>
+</li>
+<li>
+<p>Phase-G compliance review <code>01a28012-bfb2-7aae-85b3-57b56b677a75</code> (level <code>compliant</code>), recorded under published delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>.</p>
+</li>
+<li>
+<p>Published record: 34 outputs for <code>T1</code> across 22 categories (acceptance-criteria, architecture-analysis, architecture-artifact, architecture-artifact-instance, architecture-design, change-control, closure-review, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, ...).</p>
+</li>
+<li>
+<p>Evidence: <code>docs/evidence/rework/T1.json</code> and <code>docs/evidence/rework/T1/</code>; coverage model status <code>built</code>.</p>
+</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>8</td></tr>
+<tr><td>Time criticality</td><td>5</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>8</td></tr>
+<tr><td>Job size</td><td>8</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(8 + 5 + 8) / 8 = 2.6</strong></td></tr>
+</tbody></table>
+<p>The inputs are 1 accepted WBS deliverable(s): <code>01a1ff8a-b41e-739d-9398-1a910931746e</code> — The plan spine — baseline, change control, WSJF, portfolio, dependency graph and MSP rows, with the ten-scenario gate.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>needs <code>T0</code> Model and contracts</li>
+<li>needs <code>P0</code> Programme definition — vision, blueprint, plan and project briefs</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>
+<p>Plan: <code>docs/SPEC_V2.md#12</code>.</p>
+</li>
+<li>
+<p>Acceptance: <code>acceptance/programme/T1.toml</code>, <code>scripts/check-t1-spine-gate.py</code>, <code>scripts/ci/tests/test_audit_t1.py</code>, evidence <code>docs/evidence/rework/T1.json</code>.</p>
+</li>
+<li>
+<p>Issues: #72, #744, #746, #762.</p>
+</li>
+<li>
+<p>Review and contract: review <code>01a28012-bfb2-7aae-85b3-57b56b677a75</code>, contract <code>01a23ac1-3973-7b09-961e-0acb53a86e47</code>.</p>
+</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Plan spine · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

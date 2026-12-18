@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — S06d Interaction connector standard — web, Telegram, MCP first · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="10352b04015f15dc15777c6eb80d418bed84f8c54467d32f5d7e536505cdbc02" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2805d-5e60-7664-9a18-b74b7568368f" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>10352b04015f15dc15777c6eb80d418bed84f8c54467d32f5d7e536505cdbc02</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2805d-5e60-7664-9a18-b74b7568368f</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — S06d Interaction connector standard — web, Telegram, MCP first</h1>
+<h2>Epic</h2>
+<p>The connector standard — one registry entry per kind, one inbound route, one command grammar, one multicast dispatcher and a tenant-admin grant matrix — is accepted on the §5 Gate result at <code>99ed39f</code> plus the five-failure fix: clippy/fmt clean, lock OK, and every affected binary re-run green.</p>
+<p>The project row <code>01a1d039-0d2b-7b80-93fe-c1daf60c5c1f</code> is <code>active</code> at version 14 (tranche 8, phase G). Plan: docs/plans/slices/S06d-connector-standard.md</p>
+<p>Acceptance is discharged by <code>acceptance/programme/S06d.toml</code> and its executable capability check <code>S06d-connector-gate</code> (<code>scripts/check-s06d-connector-gate.py --self-test</code>): the named tests exercise the declared gate clause by clause: one registry entry per kind, one inbound route, one command grammar, one multicast dispatcher and a tenant-admin grant matrix; the §5 Gate result at 99ed39f plus the five-failure fix is recorded and its affected binaries exist</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature / clause</th><th>Acceptance</th><th>Evidence (named tests)</th></tr></thead><tbody>
+<tr><td>one registry entry per kind</td><td>proved by the named executable tests, bound by <code>S06d-connector-gate</code></td><td><code>crates/api/tests/channel_policy.rs::kinds_are_a_catalogue_with_schemas_and_the_bind_refuses_a_missing_secret</code>, <code>crates/actions/src/channel/mod.rs::every_default_is_inside_the_floor_and_known_to_the_registry</code>, <code>crates/actions/src/channel/mod.rs::the_kind_spelling_rule_is_the_database_check</code></td></tr>
+<tr><td>one inbound route</td><td>proved by the named executable tests, bound by <code>S06d-connector-gate</code></td><td><code>crates/actions/src/control/channels.rs::the_inbound_path_names_the_binding</code>, <code>crates/api/tests/channel_inbound.rs::a_mapped_senders_reply_is_that_principals_decision_with_its_transport</code>, <code>crates/api/tests/channel_inbound.rs::an_unmapped_sender_is_refused_and_writes_no_decision</code>, <code>crates/api/tests/channel_inbound.rs::a_revoked_grant_refuses_the_command_and_a_granted_create_runs</code>, <code>crates/api/tests/channel_inbound.rs::the_callback_refuses_a_bad_secret_and_acks_a_foreign_chat</code>, <code>crates/api/tests/channel_inbound.rs::a_webhook_gateway_uses_the_shared_grammar_and_the_same_identity_model</code></td></tr>
+<tr><td>one command grammar</td><td>proved by the named executable tests, bound by <code>S06d-connector-gate</code></td><td><code>crates/actions/src/channel/command.rs::the_lifecycle_verbs_map_to_the_registered_actions</code>, <code>crates/actions/src/channel/command.rs::approve_and_reject_keep_the_legacy_text_shape</code>, <code>crates/actions/src/channel/command.rs::a_structured_escape_hatch_requires_an_object</code>, <code>crates/actions/src/channel/command.rs::anything_else_is_a_no_op_and_help_is_a_verb</code>, <code>crates/actions/src/channel/command.rs::help_never_advertises_a_revoked_command</code></td></tr>
+<tr><td>one multicast dispatcher</td><td>proved by the named executable tests, bound by <code>S06d-connector-gate</code></td><td><code>apps/server/tests/interaction_dispatch.rs::one_approval_is_multicast_then_the_losers_are_closed</code>, <code>crates/store/tests/channel.rs::a_replayed_fan_out_hits_the_unique_key_and_the_attempt_budget_lands_failed</code></td></tr>
+<tr><td>a tenant-admin grant matrix</td><td>proved by the named executable tests, bound by <code>S06d-connector-gate</code></td><td><code>crates/api/tests/channel_policy.rs::the_matrix_grants_a_lifecycle_action_but_never_an_eval_signoff</code>, <code>crates/api/tests/channel_policy.rs::a_member_cannot_read_the_matrix_and_another_tenant_sees_its_own</code>, <code>crates/actions/src/channel/mod.rs::an_override_beats_the_default_and_an_unknown_kind_has_none</code></td></tr>
+<tr><td><code>S06d-closure-gate</code></td><td>the closure gate was decided by an approver other than its requester</td><td><code>closure_gate</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>
+<p>Execution: <code>scripts/check-s06d-connector-gate.py</code> binds the manifest's clauses to the named repository tests; <code>scripts/ci/tests/test_audit_s06d.py</code> checks the manifest, receipt and live read-back.</p>
+</li>
+<li>
+<p>Acceptance manifest: <code>acceptance/programme/S06d.toml</code> (18 checks, 18 gate_checks).</p>
+</li>
+<li>
+<p>Live delivery contract <code>01a23cfb-adf3-7893-9654-a4793b52fa33</code> (version 2, status <code>live</code>).</p>
+</li>
+<li>
+<p>Phase-G compliance review <code>01a27fff-1046-725c-a97d-add625de8fdd</code> (level <code>compliant</code>), recorded under published delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>.</p>
+</li>
+<li>
+<p>Published record: 34 outputs for <code>S06d</code> across 22 categories (acceptance-criteria, architecture-analysis, architecture-artifact, architecture-artifact-instance, architecture-design, change-control, closure-review, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, ...).</p>
+</li>
+<li>
+<p>Evidence: <code>docs/evidence/rework/S06d.json</code> and <code>docs/evidence/rework/S06d/</code>; coverage model status <code>built</code>.</p>
+</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>7</td></tr>
+<tr><td>Time criticality</td><td>6</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>7</td></tr>
+<tr><td>Job size</td><td>8</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(7 + 6 + 7) / 8 = 2.5</strong></td></tr>
+</tbody></table>
+<p>The inputs are 1 accepted WBS deliverable(s): <code>01a2292f-c019-735e-a8c0-709b2193be0a</code> — The interaction connector standard — one ConnectorSpec per kind behind one inbound route, one command grammar, one multicast dispatcher and a tenant-admin grant matrix.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>needs <code>S02</code> Skeleton — workspace, tenancy, auth, jobs, SSE</li>
+<li>needs <code>S04</code> Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest</li>
+<li>needs <code>S05</code> Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE</li>
+<li>needs <code>S06</code> Control plane — claims, runs, approvals, andon, comms and notifications</li>
+<li>needs <code>S06b</code> Agent direct interface — the conveyor's own MCP surface</li>
+<li>needs <code>S06c</code> MCP tasks — a long-running project asks for input</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>
+<p>Plan: <code>docs/plans/slices/S06d-connector-standard.md</code>.</p>
+</li>
+<li>
+<p>Acceptance: <code>acceptance/programme/S06d.toml</code>, <code>scripts/check-s06d-connector-gate.py</code>, <code>scripts/ci/tests/test_audit_s06d.py</code>, evidence <code>docs/evidence/rework/S06d.json</code>.</p>
+</li>
+<li>
+<p>Review and contract: review <code>01a27fff-1046-725c-a97d-add625de8fdd</code>, contract <code>01a23cfb-adf3-7893-9654-a4793b52fa33</code>.</p>
+</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Interaction connector standard — web, Telegram, MCP first · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

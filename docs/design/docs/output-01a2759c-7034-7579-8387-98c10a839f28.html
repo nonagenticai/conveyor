@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — T3 the PM job · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="9db32fbb40442285cbd4e3018bc89c7add3c5cd81261866ce40859f21b08da1b" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759c-9500-789f-9fc3-499b15089c30" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>9db32fbb40442285cbd4e3018bc89c7add3c5cd81261866ce40859f21b08da1b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759c-9500-789f-9fc3-499b15089c30</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — T3 the PM job</h1>
+<h2>Epic</h2>
+<p>A request is chartered, planned as a WBS with a baseline, staffed, routed through its gates and
+closed — with the separation of duties intact: the PM cannot approve its own gate, and a baseline
+change requires an approved change request. The outcome is observable end to end: the PM runs a
+request from intake to closure, and the record shows each gate decided by a principal other than
+the requester.</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature</th><th>Acceptance</th></tr></thead><tbody>
+<tr><td>Charter</td><td>a project is created with its charter gate open and the charter recorded</td></tr>
+<tr><td>Plan</td><td>a WBS whose work packages carry acceptance criteria, and a baseline taken from it</td></tr>
+<tr><td>Staff</td><td>roles and assignments resolve to members of the tenant</td></tr>
+<tr><td>Gate routing</td><td>each gate is decided by a principal other than the requester; a self-decision is refused</td></tr>
+<tr><td>Baseline change</td><td>a mutation after an approved baseline needs an approved change request</td></tr>
+<tr><td>Closure</td><td>closure evidence is recorded and independently reviewed</td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>The T0/T1/T2 spine: the programme model, the tenancy and the aggregates it plans over.</li>
+<li>The delivery contract (<code>docs/plans/03-DELIVERY.md</code>) and the issue content contract.</li>
+<li><code>pm.plan</code>, <code>wbs.*</code>, <code>changes.request</code>, <code>approvals.*</code> and the gate policies.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>13</td></tr>
+<tr><td>Time criticality</td><td>8</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>13</td></tr>
+<tr><td>Job size</td><td>8</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(13 + 8 + 13) / 8 = 4.25</strong></td></tr>
+</tbody></table>
+<p>Ordering: T0–T3 are the first three months of work (SPEC_V2 §8.2); T3 follows T0–T2 and precedes
+T4, T9/T10 and T17.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>PM job · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

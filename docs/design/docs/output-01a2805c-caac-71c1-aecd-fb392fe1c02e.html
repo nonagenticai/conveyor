@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — S05 Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="d0941d1c97f1f3839073c6e664533758a75270b49017ffef32851e9ac74b4c14" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2805c-e75a-796d-b986-08e32e494585" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>d0941d1c97f1f3839073c6e664533758a75270b49017ffef32851e9ac74b4c14</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2805c-e75a-796d-b986-08e32e494585</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — S05 Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE</h1>
+<h2>Epic</h2>
+<p>replay a board export, win a two-client race and survive the 1k-card load — zero deltas on 1,000 cards, one 200 and one 412 with the current representation, p95 ≤ 120 ms at 20 rps, the exact webhook shape, SSE within 200 ms, and no second store</p>
+<p>The project row <code>01a1d039-0d29-796d-967b-1e819a4dd40a</code> is <code>active</code> at version 16 (tranche 4, phase G). Plan: docs/plans/slices/S05-board.md</p>
+<p>Acceptance is discharged by <code>acceptance/programme/S05.toml</code> and its executable capability check <code>S05-board-gate</code> (<code>scripts/check-s05-board-gate.py --self-test</code>): the named tests and harnesses exercise the declared gate clause by clause: replay a board export, win a two-client race and survive the 1k-card load — zero deltas on 1,000 cards, one 200 and one 412 with the current representation, p95 ≤ 120 ms at 20 rps, the exact webhook shape, SSE within 200 ms, and no second store</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature / clause</th><th>Acceptance</th><th>Evidence (named tests)</th></tr></thead><tbody>
+<tr><td>replay a board export</td><td>proved by the named executable tests, bound by <code>S05-board-gate</code></td><td><code>scripts/check-s05-board-gate.py --self-test</code></td></tr>
+<tr><td>win a two-client race and survive the 1k-card load — zero deltas on 1,000 cards</td><td>proved by the named executable tests, bound by <code>S05-board-gate</code></td><td><code>scripts/check-s05-board-gate.py --self-test</code></td></tr>
+<tr><td>one 200 and one 412 with the current representation</td><td>proved by the named executable tests, bound by <code>S05-board-gate</code></td><td><code>scripts/check-s05-board-gate.py --self-test</code></td></tr>
+<tr><td>p95 ≤ 120 ms at 20 rps</td><td>proved by the named executable tests, bound by <code>S05-board-gate</code></td><td><code>scripts/check-s05-board-gate.py --self-test</code></td></tr>
+<tr><td>the exact webhook shape</td><td>proved by the named executable tests, bound by <code>S05-board-gate</code></td><td><code>scripts/check-s05-board-gate.py --self-test</code></td></tr>
+<tr><td>SSE within 200 ms</td><td>proved by the named executable tests, bound by <code>S05-board-gate</code></td><td><code>scripts/check-s05-board-gate.py --self-test</code></td></tr>
+<tr><td>and no second store</td><td>proved by the named executable tests, bound by <code>S05-board-gate</code></td><td><code>scripts/check-s05-board-gate.py --self-test</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>
+<p>Execution: <code>scripts/check-s05-board-gate.py</code> binds the manifest's clauses to the named repository tests; <code>scripts/ci/tests/test_audit_s05.py</code> checks the manifest, receipt and live read-back.</p>
+</li>
+<li>
+<p>Acceptance manifest: <code>acceptance/programme/S05.toml</code> (16 checks, 16 gate_checks).</p>
+</li>
+<li>
+<p>Live delivery contract <code>01a23cf8-f019-754c-8c33-d470ffab35cb</code> (version 2, status <code>live</code>).</p>
+</li>
+<li>
+<p>Phase-G compliance review <code>01a27fff-4a7e-7bb1-be36-1a961406dfa3</code> (level <code>compliant</code>), recorded under published delegation <code>01a2757e-5905-778d-bf46-25155d50a106</code>.</p>
+</li>
+<li>
+<p>Published record: 34 outputs for <code>S05</code> across 22 categories (acceptance-criteria, architecture-analysis, architecture-artifact, architecture-artifact-instance, architecture-design, change-control, closure-review, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, ...).</p>
+</li>
+<li>
+<p>Evidence: <code>docs/evidence/rework/S05.json</code> and <code>docs/evidence/rework/S05/</code>; coverage model status <code>built</code>.</p>
+</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>10</td></tr>
+<tr><td>Time criticality</td><td>8</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>10</td></tr>
+<tr><td>Job size</td><td>5</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(10 + 8 + 10) / 5 = 5.6</strong></td></tr>
+</tbody></table>
+<p>The inputs are 1 accepted WBS deliverable(s): <code>01a223e8-99e0-73dc-8e5c-196b876e2c5e</code> — The board slice — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks and SSE.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>needs <code>S03</code> Domain and schema — aggregates, state machines, baseline domain migration</li>
+<li>needs <code>S04</code> Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>
+<p>Plan: <code>docs/plans/slices/S05-board.md</code>.</p>
+</li>
+<li>
+<p>Acceptance: <code>acceptance/programme/S05.toml</code>, <code>scripts/check-s05-board-gate.py</code>, <code>scripts/ci/tests/test_audit_s05.py</code>, evidence <code>docs/evidence/rework/S05.json</code>.</p>
+</li>
+<li>
+<p>Review and contract: review <code>01a27fff-4a7e-7bb1-be36-1a961406dfa3</code>, contract <code>01a23cf8-f019-754c-8c33-d470ffab35cb</code>.</p>
+</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

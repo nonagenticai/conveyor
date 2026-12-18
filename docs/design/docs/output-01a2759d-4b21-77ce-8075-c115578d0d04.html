@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User Stories — M2 the merqi consolidation increment&#39;s target architecture · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="62205b4ab210a95430c8a50f9b6ad9533d36dc0c1d5f25a8db7dc3379e526105" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759d-6d65-7768-8a52-d78b9a13d526" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>62205b4ab210a95430c8a50f9b6ad9533d36dc0c1d5f25a8db7dc3379e526105</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759d-6d65-7768-8a52-d78b9a13d526</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>User Stories — M2 the merqi consolidation increment's target architecture</h1>
+<p>Project M2 (<code>01a260f9-567f-7bf9-a803-d62df315f434</code>), status <code>paused</code>. The stories serve the
+design gate: one live contract and typed artefacts before any implementation unit is claimed
+(D6). Each story maps to a brief acceptance scenario.</p>
+<h2>Personas</h2>
+<ul>
+<li><strong>SRO</strong> — owns the D6 implementation decision and benefit realisation; needs a validated,
+coherent design to decide against.</li>
+<li><strong>Conveyor Architecture Board (conveyor-approver seat)</strong> — approves the contract and artefact
+conformance at a seat distinct from the author.</li>
+<li><strong>programme-architect</strong> — checks the design against the M0 blueprint delta and the artefact
+standard, and raises deviations as decision records.</li>
+<li><strong>solution-architect</strong> — authors the design and the typed artefacts.</li>
+<li><strong>Fresh independent verifier</strong> — validates the completed design; did not build it.</li>
+<li><strong>Downstream delivery leads (M3, M4, M5A–M5C)</strong> — consume the contract as the authority for
+their build.</li>
+<li><strong>Build agents</strong> — implement against the contract, never against a silent fork.</li>
+</ul>
+<h2>Stories</h2>
+<ul>
+<li>As the <strong>SRO</strong>, I want one live architecture contract covering every marketing, sales and
+content flow, so that I can make the implementation decision on a single coherent design
+rather than five partial ones.</li>
+<li>As the <strong>Conveyor Architecture Board</strong>, I want the contract to name flows, aggregates,
+actions, modules, integrations, tools, licence gates and budget enforcement, so that I can
+certify it against the tailored ADM profile.</li>
+<li>As the <strong>programme-architect</strong>, I want the design to fit the M0 blueprint and to record every
+deviation as a decision, so that the blueprint and the delivery cannot silently diverge.</li>
+<li>As the <strong>solution-architect</strong>, I want the existing conveyor primitives and action families
+reused with only named gap units, so that the design adds no second scheduler, run store or
+provider store.</li>
+<li>As a <strong>downstream delivery lead</strong> in M3, M4 or M5A–M5C, I want a live contract and typed
+artefacts, so that my build has an authority and a definition of done.</li>
+<li>As the <strong>fresh independent verifier</strong>, I want the completed design and its evidence, so that
+my verdict is independent and recorded before the owner decides.</li>
+<li>As a <strong>build agent</strong>, I want the client-surface reuse map and input-only posture fixed, so
+that I reuse an <code>apps/web</code> or walk destination and never take a runtime dependency on the four
+source repositories.</li>
+</ul>
+<h2>Scenarios</h2>
+<ul>
+<li><code>@verify=M2.1</code> — Given the M0 blueprint delta and M1 evidence, when the contract is approved,
+then it names the flows, aggregates, actions, modules, integrations, tools, licence gates and
+per-programme budget enforcement, and a deviation is a decision record.</li>
+<li><code>@verify=M2.2</code> — Given the ADM phase and plateau, when the artefacts are published, then each
+is a typed <code>architecture_artifact</code> with its document and <code>check-modelling-skills</code> passes.</li>
+<li><code>@verify=M2.3</code> — Given the walk spec's role presets and Portfolio &amp; plan routes, when the
+client-surface map is published, then every screen names an existing <code>apps/web</code> or walk
+destination and no new walk room or GEMBA amendment is proposed.</li>
+<li><code>@verify=M2.4</code> — Given the four input repositories and the coverage note, when the design is
+approved, then no runtime dependency on sales, marketing, growth or Twenty is introduced.</li>
+<li><code>@verify=M2.5</code> — Given the completed design and artefacts, when the independent verifier runs,
+then the verdict is recorded and the owner's implementation decision follows it.</li>
+</ul>
+<h2>Verify</h2>
+<ul>
+<li>M2.1 — <code>docs/plans/merqi/M2/architecture-design.md</code> (contract version/approval, flows,
+aggregates, actions, modules, integrations, tools, licence gates, budget, input-only).</li>
+<li>M2.2 — <code>python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2-target-architecture.md --require-model</code>.</li>
+<li>M2.3 — <code>docs/plans/merqi/M2/client-surface-map.md</code>.</li>
+<li>M2.4 — <code>docs/plans/merqi/M2/dependency-decisions.md</code>.</li>
+<li>M2.5 — <code>docs/plans/merqi/M2/design-validation.md</code>.</li>
+<li>An empty file fails. Current status: M2.1 evidenced by the live contract; M2.2 partial (four
+approved v2, three draft); M2.3–M2.5 absent, so the project is <code>paused</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Full capability design — content workspace and fabric orchestration · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

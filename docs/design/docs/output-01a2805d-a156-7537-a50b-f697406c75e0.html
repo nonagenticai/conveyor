@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — S07 Requirements, catalogues, revisions, quality scoring, search · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="1efbf99657e04a4ddf91d82f2322390109fab96bc0ddb7e077d9d3b533c5b22f" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2805d-bea3-7a71-a95d-606f5560a0fa" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>1efbf99657e04a4ddf91d82f2322390109fab96bc0ddb7e077d9d3b533c5b22f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2805d-bea3-7a71-a95d-606f5560a0fa</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — S07 Requirements, catalogues, revisions, quality scoring, search</h1>
+<h2>Epic</h2>
+<p>the relevance eval set beats the agreed baseline — 3 revisions with a dense sequence, an idempotent seed, both GIN indexes used, relevance targets met, traceability in both directions with 0 cross-tenant rows, quality read-only, and no orphan</p>
+<p>The project row <code>01a1d039-0d2c-7322-b2f9-4dd041153894</code> is <code>active</code> at version 14 (tranche 4, phase G). Plan: docs/plans/slices/S07-requirements-search.md</p>
+<p>Acceptance is discharged by <code>acceptance/programme/S07.toml</code> and its executable capability check <code>S07-requirements-gate</code> (<code>scripts/check-s07-requirements-gate.py --self-test</code>): the named tests, actions and structural checks discharge the declared gate clause by clause: the relevance eval set beats the agreed baseline — 3 revisions with a dense sequence, an idempotent seed, both GIN indexes used, relevance targets met, traceability in both directions with 0 cross-tenant rows, quality read-only, and no orphan</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature / clause</th><th>Acceptance</th><th>Evidence (named tests)</th></tr></thead><tbody>
+<tr><td>the relevance eval set beats the agreed baseline</td><td>proved by the named executable tests, bound by <code>S07-requirements-gate</code></td><td>('test', 'crates/api/tests/search_eval.rs', 'full_text_beats_the_ilike_floor')</td></tr>
+<tr><td>3 revisions with a dense sequence</td><td>proved by the named executable tests, bound by <code>S07-requirements-gate</code></td><td>('test', 'crates/store/tests/s07_governance.rs', 'create_update_transition_write_exactly_three_revisions'), ('test', 'crates/api/tests/s07_assets.rs', 'update_requires_the_current_version_and_writes_exactly_one_revision'), ('test', 'crates/api/tests/s07_assets.rs', 'create_update_transition_then_compare_reports_the_status_change')</td></tr>
+<tr><td>an idempotent seed</td><td>proved by the named executable tests, bound by <code>S07-requirements-gate</code></td><td>('test', 'crates/store/tests/s07_seed.rs', 'the_catalogue_seed_imports_every_exported_row_and_is_idempotent'), ('test', 'crates/api/tests/s07_requests.rs', 'a_dry_run_import_writes_nothing_and_a_real_one_imports_once'), ('test', 'crates/store/tests/s07_seed.rs', 'the_dev_seed_leaves_dev_b_empty_and_is_idempotent')</td></tr>
+<tr><td>both GIN indexes used</td><td>proved by the named executable tests, bound by <code>S07-requirements-gate</code></td><td>('test', 'crates/api/tests/search_index.rs', 'the_search_indexes_exist'), ('test', 'crates/api/tests/search_index.rs', 'a_stemmed_query_uses_the_full_text_gin'), ('test', 'crates/api/tests/search_index.rs', 'a_typo_query_uses_the_trigram_gin'), ('test', 'crates/api/tests/search_index.rs', 'the_planner_picks_an_index_without_help_at_scale')</td></tr>
+<tr><td>relevance targets met</td><td>proved by the named executable tests, bound by <code>S07-requirements-gate</code></td><td>('test', 'crates/api/tests/search_eval.rs', 'full_text_beats_the_ilike_floor'), ('test', 'crates/api/tests/search_eval.rs', 'the_eval_data_is_structurally_sound')</td></tr>
+<tr><td>traceability in both directions with 0 cross-tenant rows</td><td>proved by the named executable tests, bound by <code>S07-requirements-gate</code></td><td>('test', 'crates/api/tests/s07_requests.rs', 'a_trace_link_is_visible_from_both_ends_and_never_across_tenants'), ('test', 'crates/store/tests/s07_store.rs', 'trace_links_read_both_directions_and_resolve_both_ends_in_tenant'), ('test', 'crates/store/tests/s07_store.rs', 'the_trace_view_walks_requirement_to_run_step_artefact_and_evidence')</td></tr>
+<tr><td>quality read-only</td><td>proved by the named executable tests, bound by <code>S07-requirements-gate</code></td><td>('action', 'crates/actions/src/governance/quality.rs', 'quality_score'), ('test', 'crates/store/tests/s07_store.rs', 'quality_evaluations_append_and_similarity_is_read_in_tenant'), ('check', 'quality-read-only', '')</td></tr>
+<tr><td>no orphan</td><td>proved by the named executable tests, bound by <code>S07-requirements-gate</code></td><td>('check', 'rm-coverage', ''), ('test', 'crates/api/tests/s07_requests.rs', 'an_orphan_card_in_a_governed_project_is_refused_and_writes_nothing')</td></tr>
+<tr><td><code>S07-closure-gate</code></td><td>the closure gate was decided by an approver other than its requester</td><td><code>closure_gate</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>
+<p>Execution: <code>scripts/check-s07-requirements-gate.py</code> binds the manifest's clauses to the named repository tests; <code>scripts/ci/tests/test_audit_s07.py</code> checks the manifest, receipt and live read-back.</p>
+</li>
+<li>
+<p>Acceptance manifest: <code>acceptance/programme/S07.toml</code> (18 checks, 18 gate_checks).</p>
+</li>
+<li>
+<p>Live delivery contract <code>01a23cfc-4465-7877-b5aa-12a0d50b8ae7</code> (version 2, status <code>live</code>).</p>
+</li>
+<li>
+<p>Phase-G compliance review <code>01a27fff-4d40-7756-82d2-f5f68e5dfedd</code> (level <code>consistent</code>), recorded under published delegation <code>01a2757d-b30b-7256-990c-b6bed029befa</code>.</p>
+</li>
+<li>
+<p>Published record: 34 outputs for <code>S07</code> across 22 categories (acceptance-criteria, architecture-analysis, architecture-artifact, architecture-artifact-instance, architecture-design, change-control, closure-review, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, ...).</p>
+</li>
+<li>
+<p>Evidence: <code>docs/evidence/rework/S07.json</code> and <code>docs/evidence/rework/S07/</code>; coverage model status <code>built</code>.</p>
+</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>10</td></tr>
+<tr><td>Time criticality</td><td>8</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>10</td></tr>
+<tr><td>Job size</td><td>8</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(10 + 8 + 10) / 8 = 3.5</strong></td></tr>
+</tbody></table>
+<p>The inputs are 1 accepted WBS deliverable(s): <code>01a223ec-df3b-7697-aed0-ee0dd963747f</code> — The requirements and search slice — one governed_asset lifecycle, one revision per mutation, the advisory quality rubric, FTS plus trigram search and its eval set, the catalogue seed and the project-request intake.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>needs <code>S03</code> Domain and schema — aggregates, state machines, baseline domain migration</li>
+<li>needs <code>S04</code> Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>
+<p>Plan: <code>docs/plans/slices/S07-requirements-search.md</code>.</p>
+</li>
+<li>
+<p>Acceptance: <code>acceptance/programme/S07.toml</code>, <code>scripts/check-s07-requirements-gate.py</code>, <code>scripts/ci/tests/test_audit_s07.py</code>, evidence <code>docs/evidence/rework/S07.json</code>.</p>
+</li>
+<li>
+<p>Review and contract: review <code>01a27fff-4d40-7756-82d2-f5f68e5dfedd</code>, contract <code>01a23cfc-4465-7877-b5aa-12a0d50b8ae7</code>.</p>
+</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Requirements, catalogues, revisions, quality scoring, search · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

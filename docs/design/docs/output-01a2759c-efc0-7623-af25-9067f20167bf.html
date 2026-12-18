@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Programme plan — M0 Programme registration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="programme-plan" data-provenance-version="1" data-provenance-hash="930fa11801361a867763178f7e5bbd709ff5300a705dba0f42f7cbb298761fd8" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759d-0d54-743e-90e4-e0d647ea83ea" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>programme-plan</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>930fa11801361a867763178f7e5bbd709ff5300a705dba0f42f7cbb298761fd8</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759d-0d54-743e-90e4-e0d647ea83ea</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Programme plan — M0 Programme registration</h1>
+<p>Source: <code>docs/plans/merqi/M0-programme-registration.md</code> §7–§8, <code>M0/projects-dossier.md</code>, and the
+live plan in <code>msp.json</code> (tranches 14–16, programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>).</p>
+<h2>Tranches</h2>
+<table><thead><tr><th>Tranche</th><th>Theme</th><th>Projects</th><th>Live row</th><th>State</th></tr></thead><tbody>
+<tr><td>14</td><td>Define</td><td>M0, M1, M2</td><td><code>01a249bc-72b2-7dbc-9d64-14e3fb7f962e</code></td><td>planned; <code>authorised: false</code>; <code>review_at</code> 2026-12-06; <code>review: null</code></td></tr>
+<tr><td>15</td><td>Deliver</td><td>M3, M4, M5A, M5B, M5C, M5T, M5V, M6</td><td><code>01a249bc-72cf-700f-b323-eea5181a52b1</code></td><td>planned; <code>review_at</code> null</td></tr>
+<tr><td>16</td><td>Retire</td><td>M7</td><td><code>01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6</code></td><td>planned; <code>review_at</code> null</td></tr>
+</tbody></table>
+<p>All three rows report <code>authorised: false</code> and the flag <code>review_missing</code>
+(<code>msp.json</code> <code>tranche_reconciliation</code>).</p>
+<h2>Projects and sequencing</h2>
+<table><thead><tr><th>Order</th><th>Project</th><th>Tranche</th><th>Depends on</th><th>Deliverable</th></tr></thead><tbody>
+<tr><td>1</td><td>M0</td><td>14</td><td>—</td><td>definition set, seed row, tranches 14–16 (issue #1513)</td></tr>
+<tr><td>2</td><td>M1</td><td>14</td><td>M0</td><td>evidenced inventory, disposition register, duplication map, baselines</td></tr>
+<tr><td>3</td><td>M2</td><td>14</td><td>M0, M1</td><td>the one architecture contract and typed artefacts (live row <code>01a260f9-567f-7bf9-a803-d62df315f434</code>, currently paused)</td></tr>
+<tr><td>4</td><td>M5T</td><td>15</td><td>M0</td><td>per-tenant endpoint registry, tools, platform exposure, licences (issue #1725)</td></tr>
+<tr><td>5</td><td>M3</td><td>15</td><td>M2, M5A</td><td>agentic sales pipeline as actions, procedures, typed lead cards</td></tr>
+<tr><td>6</td><td>M4</td><td>15</td><td>M2, M5A</td><td>pull-based marketing engine</td></tr>
+<tr><td>7</td><td>M5A</td><td>15</td><td>M2</td><td><code>produce.still</code>, text/asset/audio path, converted procedures, budget</td></tr>
+<tr><td>8</td><td>M5B</td><td>15</td><td>M2</td><td><code>produce.qc</code>, analysis procedures and documents</td></tr>
+<tr><td>9</td><td>M5C</td><td>15</td><td>M2</td><td>website review and redesign documents; no live change</td></tr>
+<tr><td>10</td><td>M5V</td><td>15</td><td>M5T</td><td>multi-track video editing studio (issue #1749)</td></tr>
+<tr><td>11</td><td>M6</td><td>15</td><td>M1, M2</td><td>native CRM cards and a confirmed governance gap (or retirement)</td></tr>
+<tr><td>12</td><td>M7</td><td>16</td><td>M5A, M5B, M5C</td><td>remaining v1 w2v services retired with parity evidence</td></tr>
+</tbody></table>
+<p>The dependency that forces the order is the design gate: no delivery project starts without a live
+architecture contract (D6). M5T is the explicit exception — D10 authorises its definition/SAFe unit
+now; the M5A–M5C builds remain gated. Registration is staged: M0, M5T and M5V have seed rows; every
+other candidate registers when its first unit is opened because <code>check-coverage.cjs</code> refuses a
+non-built project with no open unit.</p>
+<h2>Gates</h2>
+<table><thead><tr><th>Gate</th><th>Opens</th><th>Closes when</th></tr></thead><tbody>
+<tr><td>Definition acceptance</td><td>tranche 14 after M0 is registered</td><td>the owner accepts the definition set; M1 and M2 inception outputs are published; the design is validated by fresh agents; the review records continue/pause/stop</td></tr>
+<tr><td>Tranche-14 review</td><td>the owner's act (<code>programme-manager</code> prepares evidence)</td><td>continue → tranche 15; pause or stop recorded</td></tr>
+<tr><td>Tranche-15 review</td><td>the delivery tranche</td><td>every project meets its BDD acceptance with published evidence; continue/pause/stop</td></tr>
+<tr><td>Architecture contract</td><td>M2</td><td>a live <code>architecture_contract</code> (the M2 record currently holds <code>01a26100-44bd-70f7-bd43-3d1701600ed8</code>, status live)</td></tr>
+<tr><td>Registration gate</td><td>any candidate's first unit</td><td><code>check-coverage.cjs</code> passes with a real open unit</td></tr>
+</tbody></table>
+<h2>First three months</h2>
+<p><strong>Determination: no calendar schedule is recorded</strong>; <code>review_at</code> exists only for tranche 14
+(2026-12-06) and is already past relative to today (2026-12-13). What the record fixes is the
+sequence, not dates:</p>
+<ol>
+<li>Land M0 and its acceptance (<code>M0-programme-registration.md</code> §9); the pack's own review date is
+2027-01-15.</li>
+<li>The owner holds the tranche-14 review on the M0 evidence; no M1/M2 unit is claimed before it
+(<code>M0-programme-registration.md</code> §7).</li>
+<li>M1 opens its first unit — the content and production slice (<code>M0/briefs/M1-as-is-analysis.md</code>) —
+and publishes partial inventory, dispositions and baselines.</li>
+<li>M2 starts against M1's published current state and produces the contract and typed artefacts.</li>
+</ol>
+<p>The live record shows the first two rows already created (M0 active, M2 paused), so the plan's
+"first months" work is the tranche-14 review and M1's first units, not project creation.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

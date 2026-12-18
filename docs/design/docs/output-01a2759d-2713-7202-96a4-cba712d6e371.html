@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of Done — M2 the merqi consolidation increment&#39;s target architecture · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-done" data-provenance-version="1" data-provenance-hash="debb54a326c16e9aa4c93193e5b1c0de537d3ca711530c96f9af467aefb2c169" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759d-45a8-734b-8937-a1eaa8668d23" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>definition-of-done</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>debb54a326c16e9aa4c93193e5b1c0de537d3ca711530c96f9af467aefb2c169</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759d-45a8-734b-8937-a1eaa8668d23</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Definition of Done — M2 the merqi consolidation increment's target architecture</h1>
+<p>The acceptance-based closure test for project M2 (<code>01a260f9-567f-7bf9-a803-d62df315f434</code>),
+plan <code>docs/plans/merqi/M0/briefs/M2-target-architecture.md</code>. Live status is <code>paused</code>; the
+<code>closure_outputs</code> (<code>evidence</code>, <code>closure-review</code>) are not yet produced.</p>
+<h2>Acceptance criteria</h2>
+<table><thead><tr><th>Id</th><th>Criterion</th><th>Verify command</th></tr></thead><tbody>
+<tr><td>M2.1</td><td>The architecture contract is live and fits the blueprint</td><td><code>docs/plans/merqi/M2/architecture-design.md</code> contains contract version/approval, flows, aggregates, actions, modules, integrations, tools, licence gates, budget and input-only confirmation; empty fails</td></tr>
+<tr><td>M2.2</td><td>The required artefacts are typed and valid</td><td><code>python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2-target-architecture.md --require-model</code></td></tr>
+<tr><td>M2.3</td><td>Every capability screen reuses an existing destination</td><td><code>docs/plans/merqi/M2/client-surface-map.md</code> has one row per screen naming an <code>apps/web</code> or walk destination; empty fails</td></tr>
+<tr><td>M2.4</td><td>The input-only dependency posture is confirmed</td><td><code>docs/plans/merqi/M2/dependency-decisions.md</code> confirms each of the four repositories and any reopen decision; empty fails</td></tr>
+<tr><td>M2.5</td><td>A fresh agent validates the design before implementation</td><td><code>docs/plans/merqi/M2/design-validation.md</code> records the verdict, evidence and owner decision; empty fails</td></tr>
+</tbody></table>
+<h2>Evidence at completion</h2>
+<ul>
+<li><strong>M2.1 — evidenced.</strong> Delivery contract <code>01a26100-44bd-70f7-bd43-3d1701600ed8</code> is <code>live</code>,
+approved 2026-12-10T17:29:03Z by the conveyor-approver seat (approval
+<code>01a26100-5124-79b6-92ca-b57568c73da5</code>).</li>
+<li><strong>M2.2 — partial.</strong> Four artefact rows are approved v2 (stakeholder map 9 entries, drivers 16,
+requirements 15, solution concept 16) and the set document
+<code>01a26f72-4526-7471-9cbc-bc4944b823bb</code> is active (SHA-256 <code>a91cf0cd…37cee6</code>); three artefacts
+remain draft and no <code>check-modelling-skills</code> run is recorded.</li>
+<li><strong>M2.3 — not evidenced.</strong> The draft client-surfaces diagram exists
+(<code>01a260ff-f65e-77ad-a04d-a9a341eeb1d9</code>) but the map file is absent.</li>
+<li><strong>M2.4 — partial.</strong> Input-only is recorded in the artefact drivers and contract; the
+dependency-decisions file is absent.</li>
+<li><strong>M2.5 — not evidenced.</strong> No fresh-agent verdict, no design validation file and no owner
+implementation decision.</li>
+</ul>
+<h2>Repo gate</h2>
+<ul>
+<li><strong>Determination — not run.</strong> M2 is a design unit with no build code and no PR, so no
+<code>gate-affected.sh</code> run, compile verdict or test result exists at a merge head.</li>
+<li>The design pack under <code>docs/plans/merqi/M2/</code> is empty in this worktree; the documentation
+gate therefore cannot pass on the required files. <code>check-modelling-skills</code> was not executed.</li>
+<li>The record's own evidence is document-level (published set document, artefact statuses), not
+a repository gate.</li>
+</ul>
+<h2>Merge and closure</h2>
+<ul>
+<li><strong>Determination — not reached.</strong> There is no M2 issue, PR, merge or deployment recorded in
+this delivery's evidence; the project row is <code>paused</code> at version 5, <code>measured_status</code>
+<code>proposed</code>, updated 2026-12-13.</li>
+<li>Closure requires every scenario above green, the evidence and closure-review outputs
+published, and the owner's implementation decision under D6. None of those conditions is met;
+no implementation unit may be claimed.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Full capability design — content workspace and fabric orchestration · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

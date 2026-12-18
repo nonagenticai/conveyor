@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — T7 Operations · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="b7ae6ea8077e34fcc67376e0a4dcf82cb781d304d7515759d8ffa2b672c4789e" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a28035-744e-7e6e-bcb2-8de4df69ac0a" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b7ae6ea8077e34fcc67376e0a4dcf82cb781d304d7515759d8ffa2b672c4789e</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a28035-744e-7e6e-bcb2-8de4df69ac0a</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — T7 Operations</h1>
+<h2>Epic</h2>
+<p>T7 delivers the operations capability of SPEC_V2 §12: an injected pod failure is triaged,
+mitigated by an approved write, resolved and postmortemed; a destructive action without the
+tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable.</p>
+<p>The outcome is observable end to end: the operations queue opens and triages an incident on the
+board with no write; an approved mitigation sets <code>mitigated_at</code> and reads back; the incident
+resolves with a linked postmortem governed document; the four destructive write verbs are
+callable and read back while an undeclared verb is refused; an approval for another target is
+refused; a host is registered before use and a systemic finding opens exactly one kata. The live
+project row <code>01a1d039-0d34-7f89-a0be-f3de3c9f540e</code> records <code>measured_status: built</code>, phase G,
+tranche 5, and the executable capability check <code>T7-ops-gate</code> passes (3 clauses, 11 bound tests).</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature</th><th>Acceptance</th><th>Test / evidence</th></tr></thead><tbody>
+<tr><td>Incidents are opened and triaged on the board from the operations queue</td><td>an incident enters the board from the operations queue and is triaged with no write</td><td><code>crates/actions/tests/ops.rs::an_incident_is_triaged_with_no_write</code></td></tr>
+<tr><td>Runbooks and postmortems are governed documents linked to the incident</td><td>an incident resolves only with a linked postmortem document</td><td><code>crates/actions/tests/ops.rs::an_incident_resolves_with_a_linked_postmortem</code></td></tr>
+<tr><td>The four write verbs are callable and read back; an undeclared verb is refused</td><td>restart, scale, rollback and flag-flip are callable and read back; an undeclared verb is refused</td><td><code>crates/actions/tests/ops.rs::the_four_write_verbs_are_callable_and_read_back</code>, <code>crates/actions/tests/ops.rs::an_undeclared_verb_is_refused</code>, <code>crates/actions/tests/ops_write.rs::the_write_reads_back</code></td></tr>
+<tr><td>A destructive call without the tenant's configured approvals is refused</td><td>a destructive call with no approved gate is refused; an approval for another target is refused; the tenant policy sets the quorum</td><td><code>crates/actions/tests/ops_write.rs::a_destructive_call_without_approval_is_refused</code>, <code>crates/actions/tests/ops_write.rs::an_approval_for_another_target_is_refused</code>, <code>crates/actions/tests/ops.rs::the_tenant_policy_sets_the_quorum</code></td></tr>
+<tr><td>An approved mitigation sets mitigated_at with a read-back</td><td>an approved write sets <code>mitigated_at</code> and reads it back</td><td><code>crates/actions/tests/ops.rs::an_approved_mitigation_sets_mitigated_at_with_a_read_back</code></td></tr>
+<tr><td>Hosts are registered before use and a systemic finding opens exactly one kata</td><td>an unregistered host refuses; a systemic finding opens one kata candidate</td><td><code>crates/actions/tests/ops_host.rs::an_unregistered_host_refuses</code>, <code>crates/actions/tests/ops.rs::a_systemic_finding_opens_exactly_one_kata</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>The stable Rust action registry: <code>ops.incident</code>, <code>ops.triage</code>, <code>ops.mitigate</code>, <code>ops.postmortem</code>
+and <code>ops.resolve</code>, plus the four destructive verbs <code>ops.restart</code>, <code>ops.scale</code>, <code>ops.rollback</code>
+and <code>ops.flag_flip</code>, on unversioned <code>/api/actions/ops.*</code> routes.</li>
+<li>The approval gate for destructive actions: a approval must name the target and be decided by a
+distinct approver; an approval for another target is refused.</li>
+<li>The live-proof procedure <code>scripts/ops-live-proof.sh</code> (inject, open, triage, request, wait,
+mitigate, resolve, assert, cleanup) and host registration before a write.</li>
+<li>The executable acceptance instrument: <code>acceptance/programme/T7.toml</code> with
+<code>scripts/check-t7-ops-gate.py --self-test</code>, mapping every clause of the declared gate to the
+named tests above and validating the fresh-evidence receipt.</li>
+<li>The delivery contract <code>01a27ff6-51d2-739e-a567-cbc31aab3464</code> (reissued, supersedes
+<code>01a23ac3-af34-78d0-8231-aa4c1307f33c</code>) and its Phase-G review
+<code>01a27ff7-cf06-7977-a57b-f2817604d413</code> (level compliant), recorded under the published standing
+delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>10</td></tr>
+<tr><td>Time criticality</td><td>9</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>8</td></tr>
+<tr><td>Job size</td><td>6</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(10 + 9 + 8) / 6 = 4.5</strong></td></tr>
+</tbody></table>
+<p>The inputs are the tranche-5 refinement cadence <code>01a22214-01a1-7e17-b901-c08d4b6964e4</code> record
+for T7. The tranche-5 PI plan <code>01a22213-eb3e-7446-a435-853a6784c02b</code> scopes S08, T7, S06, S17
+and T17 with a build-concurrency ceiling of 1 and one live-record writer.</p>
+<h2>Dependencies</h2>
+<p>Upstream (T7 needs, kind <code>needs</code>): T2 Decision ladder
+(<code>01a1d039-0d33-7282-b7b0-6dde32c38ab1</code>), T4 Kanban coach
+(<code>01a1d039-0d33-7e7e-890e-b437b0c78db9</code>), T13 Tool platform
+(<code>01a1d039-0d37-730f-8f8a-2f50e5a0933d</code>) and P0 Programme definition
+(<code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code>).</p>
+<p>Downstream (T7 blocks): T12 One organisation loop
+(<code>01a1d039-0d36-7de8-891c-4d3dcf110cf5</code>).</p>
+<h2>PI objectives</h2>
+<p>The tranche-5 PI plan cadence <code>01a22213-eb3e-7446-a435-853a6784c02b</code> commits T7 to:</p>
+<ul>
+<li><strong>O1</strong> (committed, business value 10): "T7's record is complete and its manifest green:
+charter, WSJF baseline, live delivery contract, Phase-G review and a published closure review,
+closed by a distinct approver."</li>
+<li><strong>O2</strong> (committed, business value 9): "The operations gate executes: an incident is triaged with
+no write, an approved mitigation reads back, the incident resolves with a linked postmortem, and
+a destructive call without the tenant's approvals is refused."</li>
+<li><strong>O3</strong> (committed, business value 8): "The four write verbs are callable and read back; an
+undeclared verb is refused; a dry run makes no write."</li>
+<li><strong>O4</strong> (not committed, business value 7): "The cluster live proof runs against the deployed
+service once its operator CLI exists; it is deploy-bound and not claimed before then."</li>
+<li><strong>O5</strong> (not committed, business value 6): "Tranche 5's remaining projects (S08, S06, S17, T17)
+are assessed against their manifests; the tranche review decides continue or pause on the
+evidence."</li>
+</ul>
+<h2>Demo evidence</h2>
+<p>Six accepted WBS deliverables each carry a demo credit from the tranche-5 demo cadence
+<code>01a22792-6752-7757-800e-3f4a35c95177</code>, credited 2026-11-29T13:50:36Z: credits
+<code>01a22792-6b6c-7c98-80fc-59781bb22a4e</code>, <code>01a22792-6b71-7ef5-b9bb-62445adf8b1e</code>,
+<code>01a22792-6b78-7fc8-a026-6260a46dff5a</code>, <code>01a22792-6b7f-7595-b48e-16f8c037e442</code>,
+<code>01a22792-6b86-7280-a0bf-67cc2cd8174f</code> and <code>01a22792-6b8d-7224-b67d-2e21a410a5cc</code>. The
+demonstration is the six feature scenarios in the table above: the incident lifecycle from the
+operations queue to a linked postmortem, the four callable write verbs, the destructive-action
+approval gate, the approved mitigation read-back, host registration and the single kata from a
+systemic finding. The published acceptance evidence is document
+<code>01a2757f-94c0-74c9-b77c-a578f09b5ec9</code> ("T7 — Acceptance evidence"), and the executable gate
+check <code>T7-ops-gate</code> exits 0 with 3 clauses and 11 tests mapped and bound.</p>
+<h2>Inspect &amp; adapt</h2>
+<p>The tranche-5 retrospective produced lesson <code>01a22214-3f1f-7f35-936a-b8c2003e3601</code>: an operations
+record whose acceptance exists only as a passing suite is not the same as one whose live proof
+ran — name the live proof's prerequisites (the deployed operator CLI) in the plan, so its absence
+is a measured item and never a silent gap. Evidence: <code>/tmp/u5a-r9/evidence/T7-acceptance.md</code>,
+<code>acceptance/programme/T7.toml</code>, <code>docs/evidence/record/journal.jsonl</code>.</p>
+<p>The 2026-12-16 acceptance repair (issue #2907) reopened T7 on the measured P1/P2 gaps: the Phase-G
+review cited the unpublished standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>; the
+delivery contract was reissued under the published replacement
+<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> with the same compliant verdict recorded on the new live
+contract, the executable <code>T7-ops-gate</code> clause-bound check was bound into the manifest, and the
+live row was reopened to <code>active</code>. This epic records the capability that is now proved; output
+commit provenance is recorded by the shared pack mechanism from the snapshot manifest's
+<code>git_sha</code>.</p>
+<h2>Links</h2>
+<ul>
+<li>Project: T7 Operations <code>01a1d039-0d34-7f89-a0be-f3de3c9f540e</code> (active), programme
+<code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, tranche 5 <code>01a1e9e0-fe45-77e0-993a-d571fecc5ec1</code>.</li>
+<li>Plan and acceptance: <code>docs/SPEC_V2.md</code> §12, <code>acceptance/programme/T7.toml</code>,
+<code>scripts/check-t7-ops-gate.py</code>, <code>scripts/ops-live-proof.sh</code>.</li>
+<li>Contracts and review: delivery contract <code>01a27ff6-51d2-739e-a567-cbc31aab3464</code> (supersedes
+<code>01a23ac3-af34-78d0-8231-aa4c1307f33c</code>), Phase-G review <code>01a27ff7-cf06-7977-a57b-f2817604d413</code>;
+published delivery-contract output <code>01a275ad-f401-7263-851c-f08d68579372</code>.</li>
+<li>Published record: acceptance evidence <code>01a2757f-94c0-74c9-b77c-a578f09b5ec9</code>, project brief
+<code>01a2757f-1fd5-7236-b0f4-a129f9e20ef4</code>, project WBS <code>01a275ad-fb80-72e6-8731-26048792d3b6</code>,
+project dossier <code>01a2759c-4abb-7205-bea0-7d91002e7268</code>, closure review
+<code>01a2758d-0415-70a1-aebe-45fa47e7f874</code>.</li>
+<li>Issues: #78, #170, #171, #172, #2907.</li>
+<li>Evidence: <code>docs/evidence/rework/T7.json</code> and <code>docs/evidence/rework/T7/</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Operations · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

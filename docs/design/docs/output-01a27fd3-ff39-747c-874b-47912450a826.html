@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — T16 SOP, RDF/OWL and process-document ingestion · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="0c4b522d532246cea66b5efec55567593fdcafd1d9259d9cb063c74051781dad" data-provenance-status="active" data-provenance-owner="FR Test" data-provenance-gate="01a27fd4-265f-7375-87e7-bce3b461058f" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>0c4b522d532246cea66b5efec55567593fdcafd1d9259d9cb063c74051781dad</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>FR Test</dd></div><div><dt>Gate</dt><dd>01a27fd4-265f-7375-87e7-bce3b461058f</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — T16 SOP, RDF/OWL and process-document ingestion</h1>
+<h2>Epic</h2>
+<p>T16 delivers the procedure-ingestion slice of SPEC_V2 §12: a real SOP, an RDF/OWL/Turtle
+knowledge pack and a BPMN process document are each ingested end to end; the derived procedure
+draft is published only behind a human decision; a re-ingest creates the next draft version
+while the published row keeps its source and pack; a job bound to the procedure runs the PDDL
+steps; and an unreviewed source never binds.</p>
+<p>The outcome is observable end to end: an operator ingests a PDF SOP, an OWL file and a BPMN
+diagram through <code>procedures.ingest_sop</code>, <code>procedures.ingest_rdf</code> and
+<code>procedures.ingest_process</code>; a distinct human approves and publishes the derived procedure; a
+corrected source re-ingested produces the next draft version while the published row retains
+its source and pack; a bound job executes the PDDL steps; and an unreviewed or false-precondition
+source is refused. The live project row <code>01a1d039-0d38-76fb-9394-b75934d16fcd</code> records
+<code>measured_status: built</code>, phase G, tranche 4, and the executable capability check
+<code>T16-sop-gate</code> passes (5 clauses, 13 bound tests).</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature</th><th>Acceptance</th><th>Test / evidence</th></tr></thead><tbody>
+<tr><td>SOP intake as a governed asset: <code>procedures.ingest_sop</code> produces capability and job drafts</td><td>a PDF SOP becomes a PDDL procedure draft and yields capability and job drafts</td><td><code>crates/actions/tests/sop_ingestion.rs::a_pdf_sop_becomes_a_pddl_procedure_draft</code>, <code>sop_ingestion.rs::an_sop_yields_capability_and_job_drafts</code></td></tr>
+<tr><td>RDF/OWL/Turtle imported as a strata knowledge pack bound by <code>knowledge_pack_ref</code></td><td>an OWL file becomes a knowledge pack bound to the procedure, with no runtime RDF store, graph store or reasoner (decision D53)</td><td><code>crates/actions/tests/sop_ingestion.rs::an_owl_file_becomes_a_knowledge_pack</code></td></tr>
+<tr><td>BPMN, Visio and draw.io converted into PDDL procedure drafts</td><td>a human BPMN diagram derives the SOP and no process; a call activity is a step or is refused</td><td><code>crates/actions/tests/sop_ingestion.rs::a_bpmn_diagram_becomes_a_procedure_draft</code>, <code>sop_ingestion.rs::a_human_bpmn_diagram_derives_the_sop_and_no_process</code>, <code>crates/actions/tests/procedure_bpmn.rs::a_call_activity_is_a_step_or_refused</code></td></tr>
+<tr><td>Source review and human publication gates: the drafting job cannot publish its own procedure</td><td>a human approval publishes the procedure; the drafting job cannot publish its own; a draft with no judge is refused</td><td><code>crates/actions/tests/sop_ingestion.rs::a_human_approval_publishes_the_procedure</code>, <code>sop_ingestion.rs::the_drafting_job_cannot_publish_its_own_procedure</code>, <code>crates/actions/tests/procedures.rs::publish_refuses_a_draft_with_no_judge</code></td></tr>
+<tr><td>Re-ingest versioning keeps the published row's source and pack</td><td>a re-ingest creates the next draft version; the published procedure keeps its source and pack; a corrected source supersedes the derived process draft in place</td><td><code>crates/actions/tests/procedure_versioning.rs::a_reingest_creates_a_new_draft_version</code>, <code>procedure_versioning.rs::the_published_procedure_keeps_its_source_and_pack</code>, <code>sop_ingestion.rs::a_corrected_source_supersedes_the_derived_process_draft_in_place</code></td></tr>
+<tr><td>A bound job runs the PDDL steps; an unreviewed source never binds</td><td>a bound job runs the PDDL steps, a false precondition stops the run, and an unreviewed source cannot bind</td><td><code>crates/actions/tests/sop_ingestion.rs::a_bound_job_runs_the_pddl_steps</code>, <code>sop_ingestion.rs::an_unreviewed_source_cannot_bind</code>, <code>sop_ingestion.rs::a_false_precondition_stops_the_run</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>The stable Rust action registry: <code>procedures.ingest_sop</code>, <code>procedures.ingest_rdf</code>,
+<code>procedures.ingest_process</code> and the procedure publication gate over the single PostgreSQL
+store, on unversioned <code>/api/actions/procedures.*</code> routes.</li>
+<li>Decision D53: RDF/OWL/Turtle is a strata knowledge-pack import bound to the procedure by
+<code>knowledge_pack_ref</code>, with no runtime RDF store, graph store or reasoner.</li>
+<li>The human publication gate: every derived artefact is a draft behind a human decision, and the
+drafting job cannot publish its own procedure.</li>
+<li>The executable acceptance instrument: <code>acceptance/programme/T16.toml</code> with
+<code>scripts/check-t16-sop-gate.py --self-test</code>, mapping every clause of the declared gate to the
+named tests above.</li>
+<li>The delivery contract <code>01a27fd3-003b-7c66-a707-6c896cc1abf8</code> and its Phase-G review
+<code>01a27fd3-7b99-7932-9724-6093c5147f59</code> (level consistent), recorded under the published
+standing delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>10</td></tr>
+<tr><td>Time criticality</td><td>8</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>7</td></tr>
+<tr><td>Job size</td><td>8</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(10 + 8 + 7) / 8 = 3.125</strong></td></tr>
+</tbody></table>
+<p>The inputs are the tranche-4 refinement cadence <code>01a202a2-2705-7392-a2d1-03ca2b3a174e</code> record
+for T16. Ordering: the tranche-4 PI plan <code>01a202a1-dbb9-7e49-b64a-cf97c3fab095</code> delivers T9 and
+T10 first, then T4, T14, T16, S05, S07 and S09; T16 follows its prerequisites T2, T13 and P0 and
+precedes T12 and T17.</p>
+<h2>Dependencies</h2>
+<p>Upstream (blocks T16, kind <code>needs</code>): T2 Decision ladder (<code>01a1d039-0d33-7282-b7b0-6dde32c38ab1</code>,
+dependency <code>01a2772d-1c54-7f88-86ab-437afa71fc7e</code>), T13
+(<code>01a1d039-0d37-730f-8f8a-2f50e5a0933d</code>, dependency <code>01a2772d-1c54-7fce-84f2-31e041588ca9</code>) and
+P0 Programme definition (<code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code>, dependency
+<code>01a2772d-1c55-7000-9dfb-e1e42e4c007e</code>).</p>
+<p>Downstream (T16 blocks): T12 One organisation loop (<code>01a1d039-0d36-7de8-891c-4d3dcf110cf5</code>,
+dependency <code>01a2772d-1c53-7200-aa9a-324ecf7c7e32</code>) and T17 Tenant asset authoring
+(<code>01a1d039-0d38-7db1-b685-d76bd4cebf47</code>, dependency <code>01a2772d-1c50-7930-8efd-b6019e503279</code>).</p>
+<h2>PI objectives</h2>
+<p>The tranche-4 PI plan cadence <code>01a202a1-dbb9-7e49-b64a-cf97c3fab095</code> commits T16 to:</p>
+<ul>
+<li><strong>O1</strong> (committed, business value 10): "The tranche-4 record sets are evidenced and their
+manifests green: T9 and T10 first (PI plan, PI objectives, retro lesson), then T4, T14, T16,
+S05, S07 and S09."</li>
+<li><strong>O4</strong> (committed, business value 7): "The CODE P0 and P1 bundles execute: every closed
+package names a commit and a test, and the register's open CODE count falls."</li>
+</ul>
+<h2>Demo evidence</h2>
+<p>Six accepted WBS deliverables each carry a demo credit from the tranche-4 demo cadence
+<code>01a202a1-f4ee-7acc-8e57-50ac6f0417fd</code>, credited 2026-11-28T12:14Z: credits <code>01a22213-bed0-7b22-8e49-a9c7a4649c73</code>,
+<code>01a22213-c64b-79ee-babd-adc91fdd0169</code>, <code>01a22213-cdff-7c50-b4ef-8382a5528f19</code>,
+<code>01a22213-d550-7e95-97d3-a773a142ff7b</code>, <code>01a22213-dce0-70db-8f0c-46e92516e48f</code> and
+<code>01a22213-e4ed-794d-8d64-79d58f6f5a28</code>. The demonstration is the six feature scenarios in the
+table above: SOP, OWL and BPMN ingestion into drafts, the human publication gate, re-ingest
+versioning that preserves the published source and pack, and the bound PDDL job refusing an
+unreviewed source. The published acceptance evidence is document
+<code>01a2757f-7b39-777a-9422-64ba0a5569a6</code> ("T16 — Acceptance evidence"), and the executable gate
+check <code>T16-sop-gate</code> exits 0 with 5 clauses and 13 tests mapped and bound.</p>
+<h2>Inspect &amp; adapt</h2>
+<p>The tranche-4 retrospective produced lesson <code>01a22211-c87c-797e-868c-0830442f078b</code>: a shared
+target directory can serve a stale rlib from another worktree, so touch the source trees or
+build from a clean target before trusting a compile verdict; evidence: <code>46f79dc4</code> merge of main,
+<code>8bb124ab</code> merge of the lane, <code>bf41733f</code> board at the clean replay and
+<code>docs/evidence/record/journal.jsonl</code>.</p>
+<p>The 2026-12-16 acceptance repair (issue #2896) reopened T16 because the Phase-G review cited the
+unpublished delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>; the repair re-issued the delivery
+contract under the published standing delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, recorded
+the same consistent verdict on the new live contract, bound the executable <code>T16-sop-gate</code>
+capability check into the manifest, published this epic, and reconciled the seed status to
+<code>active</code>. The change produced: T16's acceptance now rests on the executable gate check and the
+published delegation rather than retrospective document-only claims.</p>
+<h2>Links</h2>
+<ul>
+<li>Project: T16 <code>01a1d039-0d38-76fb-9394-b75934d16fcd</code> (active), programme
+<code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, tranche 4 <code>01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce</code>.</li>
+<li>Plan and acceptance: <code>docs/SPEC_V2.md</code> §12, <code>docs/SPEC_V2.md#12</code>,
+<code>acceptance/programme/T16.toml</code>, <code>scripts/check-t16-sop-gate.py</code>.</li>
+<li>Contracts and review: delivery contract <code>01a27fd3-003b-7c66-a707-6c896cc1abf8</code> (supersedes
+<code>01a23ac6-8abf-7f32-a30c-f43bbeed3f99</code>), Phase-G review <code>01a27fd3-7b99-7932-9724-6093c5147f59</code>,
+published delivery-contract output <code>01a275ac-e724-7094-b023-0caec92a433e</code>, Statement of
+Architecture Work output <code>01a2757f-6d87-777b-9082-0c881788dd67</code>, Statement of Intent output
+<code>01a275b4-5373-75a6-b0a4-e179e0a88f50</code>.</li>
+<li>Published record: acceptance evidence <code>01a2757f-7b39-777a-9422-64ba0a5569a6</code>, project brief
+<code>01a2757f-15cb-7116-af9b-5ddea53d573e</code>, project dossier <code>01a2759c-196d-7270-b2b8-a6190862caea</code>,
+closure review <code>01a275aa-ea6e-7400-8b57-d2c609ee08f2</code>.</li>
+<li>Issues: #85, #448, #2896.</li>
+<li>Evidence: <code>docs/evidence/rework/T16.json</code> and <code>docs/evidence/rework/T16/</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SOP, RDF/OWL and process-document ingestion · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · FR Test</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

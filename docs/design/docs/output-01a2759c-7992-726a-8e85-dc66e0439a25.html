@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture artifact — M2 the merqi target architecture · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact" data-provenance-version="1" data-provenance-hash="a91cf0cd6ee0de2a02d04989ab48385be0d838812e8d75a7ea4e080a7137cee6" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759c-9ae5-7d21-8cba-c3d3f6506e24" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>architecture-artifact</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>a91cf0cd6ee0de2a02d04989ab48385be0d838812e8d75a7ea4e080a7137cee6</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759c-9ae5-7d21-8cba-c3d3f6506e24</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Architecture artefact — M2 the merqi target architecture</h1>
+<p>The typed TOGAF artefact set for M2: the artefact views of the merqi consolidation increment's
+target architecture, their recorded links, and the published document they derive from.</p>
+<h2>Metadata</h2>
+<table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>Project</td><td>M2 — the merqi consolidation increment's target architecture</td></tr>
+<tr><td>Plan</td><td><code>docs/plans/merqi/M0/briefs/M2-target-architecture.md</code></td></tr>
+<tr><td>Artefact type</td><td>architecture-artifact (TOGAF §8.1)</td></tr>
+<tr><td>Version</td><td>1</td></tr>
+<tr><td>Owner</td><td>programme-architect</td></tr>
+<tr><td>Reviewer</td><td>Conveyor Architecture Board</td></tr>
+<tr><td>Phase / plateau</td><td>A–B / PSA</td></tr>
+</tbody></table>
+<h2>Entries</h2>
+<table><thead><tr><th>Artefact</th><th>Type</th><th>Phase</th><th>Entries</th><th>Status</th></tr></thead><tbody>
+<tr><td>M2 — Stakeholder map (01a26171-bd78-7465-9a7d-3ee6adcae675)</td><td>stakeholder_map</td><td>A</td><td>9</td><td>approved</td></tr>
+<tr><td>M2 — Drivers, goals and objectives (01a26171-c8dc-74c2-b9c9-4262f068335c)</td><td>driver_goal_objective</td><td>A</td><td>16</td><td>approved</td></tr>
+<tr><td>M2 — Requirements catalog (01a26171-d450-7f9e-8a48-b726640d38c4)</td><td>requirements_catalog</td><td>A</td><td>15</td><td>approved</td></tr>
+<tr><td>M2 — Solution concept (01a26186-9685-7403-97a9-3204ba512eae)</td><td>solution_concept</td><td>A</td><td>16</td><td>approved</td></tr>
+<tr><td>M2 — Capability map and coverage partition (01a260fa-6e53-704a-96ce-2d3ef382b150)</td><td>business_capability_map</td><td>B</td><td>183</td><td>draft</td></tr>
+</tbody></table>
+<p>Every entry is a row in <code>architecture_artifact_entry</code>; the set is the increment's target-architecture
+artefact views as its own record holds them.</p>
+<h2>Links</h2>
+<table><thead><tr><th>From</th><th>Kind</th><th>To</th></tr></thead><tbody>
+<tr><td>M2 — Stakeholder map</td><td>dependency</td><td>M2 — Drivers, goals and objectives</td></tr>
+<tr><td>M2 — Drivers, goals and objectives</td><td>derivation</td><td>M2 — Requirements catalog</td></tr>
+<tr><td>M2 — Requirements catalog</td><td>derivation</td><td>M2 — Solution concept</td></tr>
+</tbody></table>
+<p>The recorded approved edges run from the stakeholders' dependency on the drivers, through the
+drivers' derivation of the requirements, to the requirements' derivation of the solution concept.
+The capability map remains a draft and realizes the solution concept once approved; this document
+records the set as it stands rather than the intended edge.</p>
+<h2>Document</h2>
+<p>This output is the published <code>architecture-artifact</code> document for M2. It is the document that each
+M2 artefact's Document section cites, so the set carries one published source rather than an
+absent one.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Full capability design — content workspace and fabric orchestration · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

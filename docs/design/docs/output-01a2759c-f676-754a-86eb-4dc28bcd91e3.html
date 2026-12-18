@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Projects dossier — M0 Programme registration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="projects-dossier" data-provenance-version="1" data-provenance-hash="27e02200e1f5ad9bb589e301c8f7b5a171c0a1922d61cfc7e14d0e463ee97e4a" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759d-1391-77df-9eb1-c190bab4414b" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>projects-dossier</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>27e02200e1f5ad9bb589e301c8f7b5a171c0a1922d61cfc7e14d0e463ee97e4a</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759d-1391-77df-9eb1-c190bab4414b</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Projects dossier — M0 Programme registration</h1>
+<p>Source: <code>docs/plans/merqi/M0/projects-dossier.md</code> and the live project rows in
+<code>programme.json</code> (programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>).</p>
+<h2>Projects</h2>
+<table><thead><tr><th>Key</th><th>Project</th><th>Tranche</th><th>Depends on</th><th>Output</th><th>Registers</th></tr></thead><tbody>
+<tr><td>M0</td><td>Programme registration and definition</td><td>14</td><td>—</td><td>this pack; seed row; tranches 14–16</td><td>now — issue #1513 (live: id <code>01a249bc-6ac5-7a1d-afc3-1dca46207ebf</code>, active)</td></tr>
+<tr><td>M1</td><td>As-is capability audit</td><td>14</td><td>M0</td><td>capability inventory, disposition register, duplication map, measured baselines</td><td>first unit</td></tr>
+<tr><td>M2</td><td>Full capability design</td><td>14</td><td>M0, M1</td><td>one architecture contract and typed ArchiMate/UML/BPMN artefacts; client-surface reuse map; fresh-agent validation</td><td>first unit (live: id <code>01a260f9-567f-7bf9-a803-d62df315f434</code>, paused, ADM phase A)</td></tr>
+<tr><td>M5T</td><td>Content tool estate</td><td>15</td><td>M0</td><td>per-tenant service endpoint registry, production/analysis tools, platform exposure, licences</td><td>now — issue #1725</td></tr>
+<tr><td>M3</td><td>Sales capability (Rust)</td><td>15</td><td>M2, M5A</td><td>agentic sales pipeline as actions, procedures, typed lead cards, documents</td><td>first unit</td></tr>
+<tr><td>M4</td><td>Marketing capability (Rust)</td><td>15</td><td>M2, M5A</td><td>pull-based marketing engine on analysis, scraping, inference, runs</td><td>first unit</td></tr>
+<tr><td>M5A</td><td>Content creation — text, stills, audio</td><td>15</td><td>M2</td><td><code>produce.still</code>, text/asset phases, audio path, converted production procedures, budget</td><td>first unit</td></tr>
+<tr><td>M5B</td><td>Content analysis — QC, performance, research</td><td>15</td><td>M2</td><td><code>produce.qc</code>, <code>analyse.*</code>/<code>webscraper.*</code> wiring, analysis procedures and documents</td><td>first unit</td></tr>
+<tr><td>M5C</td><td>Website review and redesign</td><td>15</td><td>M2</td><td>review report and redesign specification/mockup as documents; no live change</td><td>first unit</td></tr>
+<tr><td>M5V</td><td>Video editing studio — multi-track NLE</td><td>15</td><td>M5T</td><td>the NLE and its documents</td><td>now — issue #1749</td></tr>
+<tr><td>M6</td><td>Native CRM cards and the confirmed governance gap</td><td>15</td><td>M1, M2</td><td>used CRM facts as native typed cards; a confirmed gap closed or dispositioned; no Twenty/growth runtime; retires if no gap</td><td>first unit</td></tr>
+<tr><td>M7</td><td>w2v service retirement</td><td>16</td><td>M5A, M5B, M5C</td><td>remaining v1 w2v services retired with parity evidence; render retirement deferred; old applications untouched</td><td>first unit</td></tr>
+</tbody></table>
+<h2>Tranches and dependencies</h2>
+<ul>
+<li><strong>Tranche 14 — define:</strong> M0, M1, M2. Entry: the owner authorises the increment and M0 is
+registered. Exit: the definition set is accepted, M1 and M2 publish inception outputs, fresh
+agents validate the design, and the review records continue/pause/stop.</li>
+<li><strong>Tranche 15 — deliver:</strong> M3, M4, M5A, M5B, M5C, M5T, M5V, M6. Entry: the tranche-14 review
+decides continue and the owner records the implementation decision.</li>
+<li><strong>Tranche 16 — retire:</strong> M7. Entry: the tranche-15 review decides continue.</li>
+</ul>
+<p>The typed chain is M1 → M2 → {M3, M4, M5A, M5B, M5C, M6}; M5T → M5V; {M5A, M5B, M5C} → M7. M5T is
+the one documented exception to the D6 design gate: D10 (2026-12-06) authorises its definition/SAFe
+unit now, while the content builds remain gated. The live M2 row carries the typed dependency
+<code>{"kind": "needs", "to": "M0"}</code>; the live tranche 14 reconciliation counts two project rows (one
+active, one paused).</p>
+<h2>Resources and budget</h2>
+<p><strong>Determination: resources are unmeasured.</strong> The dossier §3 marks them unmeasured: M1 measures the
+surface counts, M2 estimates delivery, and the tranche-14 review re-baselines the dossier. The known
+shape is Rust delivery in the conveyor workspace (M3, M4, M5A–M5C), the native card model and any
+confirmed governance gap (M6), analysis/architecture sessions (M1–M2), and release/operations time
+(M7). There is no growth refactor, CRM fork, data migration or decommission of the old applications.
+Autonomous content spend is bounded per campaign programme by D9 — the server refuses or routes to a
+person before crossing the budget — but no monetary figure is recorded for M0.</p>
+<h2>Delivery risks</h2>
+<table><thead><tr><th>Risk</th><th>Affects</th><th>Response</th></tr></thead><tbody>
+<tr><td>Old surfaces are duplicated or broken</td><td>M1, M3, M4</td><td>disposition register with signed drops; no parity claim</td></tr>
+<tr><td>Old apps stay in service and drift</td><td>the programme</td><td>input-only posture (D4); measure the conveyor flow on its own</td></tr>
+<tr><td>Autonomy surface is assumed, not measured</td><td>M2, M6</td><td>coverage note records covered/partial/absent; design only a confirmed gap</td></tr>
+<tr><td>Production gap underestimated</td><td>M5A, M5B, M4</td><td>manifest and 16 blueprints exist; the gap is <code>produce.still</code>, <code>produce.qc</code> and unresolved phases</td></tr>
+<tr><td>Video/render assumed in scope</td><td>M5T, M5A, M7</td><td><code>produce.render</code> deferred to M5V (#1749, CR-M5T-004); D10 external provider; live leg blocked until designated</td></tr>
+<tr><td>Platform exposure and licences assumed</td><td>M5T, M5A–M5C</td><td><code>/tts/</code> and <code>/asr/</code> forward rules and the tenant licence are M5T prerequisites, recorded not worked around</td></tr>
+<tr><td>Autonomous spend runs away</td><td>M5A–M5C</td><td>D9 per-programme budget; server refuses or routes to a person</td></tr>
+<tr><td>Tranche-14 review pauses the increment</td><td>all</td><td>the dossier is the evidence; the owner decides continue/pause/stop</td></tr>
+</tbody></table>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Governance and organisation — M0 Programme registration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="governance" data-provenance-version="1" data-provenance-hash="7de147c6df2cbbd9e358a41ff627895c79de1ba4dd75ae2ff9ba945e7a2dd61c" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759d-0760-70e3-b50c-98a4c551ee10" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>governance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>7de147c6df2cbbd9e358a41ff627895c79de1ba4dd75ae2ff9ba945e7a2dd61c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759d-0760-70e3-b50c-98a4c551ee10</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Governance and organisation — M0 Programme registration</h1>
+<p>Source: <code>docs/plans/merqi/M0/governance.md</code>, the Board record in <code>architecture.json</code>, and the
+conveyor session contract. The programme is <code>merqi</code>; M0 is issue #1513.</p>
+<h2>Roles</h2>
+<table><thead><tr><th>Role</th><th>Holds</th><th>Decides</th></tr></thead><tbody>
+<tr><td>Owner / SRO</td><td>mandate, tranche reviews, business case</td><td>continue/pause/stop; definition-set acceptance; consolidation posture; operating model; implementation decision</td></tr>
+<tr><td>BCM</td><td>benefit ownership</td><td>benefit profiles and realization after M1 baselines</td></tr>
+<tr><td>Programme manager</td><td>tranche plan, registers, baselines</td><td>prepares review evidence; never signs it</td></tr>
+<tr><td>Programme architect</td><td>architecture contracts, ADM phases, waivers</td><td>Phase-G compliance; the Board approves the contract</td></tr>
+<tr><td>PMO lead</td><td>registers, change control, assurance calendar</td><td>the unit protocol's mechanics</td></tr>
+<tr><td>Business analyst</td><td>project brief and inception</td><td>the brief's completeness; never its approval</td></tr>
+<tr><td>Solution architect</td><td>delivery-level design</td><td>the design handed to build; the Board approves</td></tr>
+<tr><td>Quality manager</td><td>standards fixpoint, closure evidence</td><td>independent acceptance</td></tr>
+<tr><td>Release manager</td><td>release receipt, cutover, live probe</td><td>proves deployed state; never signs go-live</td></tr>
+<tr><td>Operations</td><td>incident, runbook, mitigation</td><td>the operational response</td></tr>
+</tbody></table>
+<p>The Board (<code>architecture.json</code> <code>board</code>, key <code>conveyor-architecture-board</code>) approves principles, the
+ADM profile, contracts and waivers; quorum is the chair; it cannot approve a gate it requested or
+waive a deviation it owns. Positions: programme architect, domain architect, delivery lead.</p>
+<h2>Decision ladder</h2>
+<ol>
+<li><strong>Owner/SRO</strong> — mandate, tranche reviews, benefit acceptance, the input-only posture (D4), the
+Marketing/Sales operating model (D5), and the implementation decision after fresh-agent
+validation (D6).</li>
+<li><strong>Programme Board</strong> — architecture contracts, waivers, significant scope changes.</li>
+<li><strong>Programme manager / PMO</strong> — baseline changes inside an authorised tranche, register upkeep.</li>
+<li><strong>Project roles</strong> — delivery decisions inside the contract; deviations are decision records.</li>
+</ol>
+<p>The owner answered D1–D9 on 2026-12-04, D10 on 2026-12-06 and D11 on 2026-12-07 (D11 in flight on
+#1749; M0 plan §3, lines 78–85). No session writes <code>owner</code>, <code>approved_by</code>, <code>SRO</code> or an approval row
+on the owner's behalf (<code>governance.md</code> §1).</p>
+<h2>Assurance</h2>
+<p>The session doctrine (<code>governance.md</code> §3) pairs each work type with a standard, a skill, an
+artefact, a gate and a <strong>fresh verifier</strong>:</p>
+<table><thead><tr><th>Work</th><th>Standard</th><th>Verifier</th></tr></thead><tbody>
+<tr><td>Programme registration, tranche review, baselines</td><td>MSP</td><td><code>quality-manager</code>; <code>aa-pr-auditor</code> on the PR</td></tr>
+<tr><td>Benefits</td><td>MSP</td><td><code>quality-manager</code></td></tr>
+<tr><td>As-is analysis, project brief</td><td>MSP + BDD</td><td><code>validator-deep</code> → <code>aa-pr-auditor</code></td></tr>
+<tr><td>Architecture and ADM artefacts</td><td>TOGAF ADM</td><td>fresh <code>programme-architect</code> for Phase-G; <code>aa-pr-auditor</code></td></tr>
+<tr><td>ArchiMate/UML/BPMN</td><td>3.2 / 2.5.1 / 2.0</td><td><code>quality-manager</code>; <code>check-modelling-skills.py</code></td></tr>
+<tr><td>Delivery units</td><td>BDD</td><td><code>validator-deep</code> → <code>aa-pr-auditor</code>; <code>quality-manager</code> for live</td></tr>
+<tr><td>Release and cutover</td><td>—</td><td><code>quality-manager</code></td></tr>
+</tbody></table>
+<p>Separation of duties: the role that builds a gate's subject never certifies it. Evidence discipline
+(<code>governance.md</code> §5): no as-is claim without a source; code existence is not function; nothing is
+ported because it exists; <code>unmeasured</code> is never zero; no "completed" without the acceptance output.</p>
+<h2>The unit protocol</h2>
+<p>The unit is claimed by a GitHub issue, never by a branch created first (<code>CLAUDE.md</code>; <code>governance.md</code>
+§4):</p>
+<ol>
+<li>One issue = one branch <code>issue/&lt;n&gt;-&lt;slug&gt;</code> = exactly one PR (<code>Closes #&lt;n&gt;</code>); slices are commits.</li>
+<li>Work in <code>.worktrees/issue-&lt;n&gt;</code>; never commit in the shared root.</li>
+<li>The PR opens only when the issue acceptance is green locally; no draft, no push to probe CI.</li>
+<li>CI budget: the PR's full run and its merge, plus at most one fix run after a red.</li>
+<li>A defect found mid-flight is another commit on the lane, not a second unit.</li>
+<li>A delivery project records its state in a <code>development_project</code> row; <code>delivery-unit</code> owns the
+row, <code>issue-deliver</code> the git mechanics, <code>programme-sync</code> repairs it from GitHub facts.</li>
+</ol>
+<p>Change control (<code>governance.md</code> §6): a baseline change — scope, tranche, benefit or architecture contract — goes through <code>programme-manager</code>; a deviation is a decision record, not a silent fork.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
