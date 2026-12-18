@@ -213,7 +213,7 @@ pub fn canary_selected(
     {
         return Err(CanarySkip::ToolBearing);
     }
-    if !(router_picks(&request.model) || request.model == LOCAL_MODEL) {
+    if !router_picks(&request.model) && request.model != LOCAL_MODEL {
         return Err(CanarySkip::ModelNotLocal);
     }
     if x_provider

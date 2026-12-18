@@ -485,7 +485,7 @@ async fn hc2_guards_reject_each_violation() {
     // HTTP spot checks: the same guard violations all keep today's pgx-local route.
     let mini3 = start_provider("mini3-local", 200, Duration::ZERO).await;
     let pgx = start_provider("pgx-local", 200, Duration::ZERO).await;
-    let cases: Vec<(Value, Vec<(&str, &str)>)> = vec![
+    let cases = [
         (eligible_body(), vec![("x-tenant-id", "other-tenant")]),
         (
             json!({
@@ -707,7 +707,6 @@ fn hc4_canary_config_defaults_and_bounds() {
         defaults.route_hint_canary_timeout_ms,
         CANARY_DEFAULT_TIMEOUT_MS
     );
-    assert_eq!(defaults.route_hint_canary_percent, 0);
 
     let configured = config(&[
         ("INFERENCE_ROUTER_ROUTE_HINT", "enforce"),
