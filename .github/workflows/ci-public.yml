@@ -587,6 +587,9 @@ jobs:
       - name: real-app screen coverage contract
         run: bash scripts/ci/tests/web_coverage_contract.sh
 
+      - name: UI parity ledger fixtures
+        run: bash scripts/ci/tests/ui_parity.sh
+
       - name: worktree reaper fixtures and report schema
         run: bash scripts/ci/tests/reap_worktrees.sh
 

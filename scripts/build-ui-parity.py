@@ -53,6 +53,8 @@ UNITS = {
 # material and not a console destination (the mock's own banner says so).
 SURFACES = {
     "portfolio": {"title": "Portfolio", "route": "/portfolio", "tab": "overview"},
+    "risk": {"title": "Risk", "route": "/risks"},
+    "governance": {"title": "Governance & compliance", "route": "/governance"},
     "delivery": {"title": "Delivery", "route": "/portfolio", "tab": "delivery"},
     "programme": {"title": "Programme definition", "route": "/programme"},
     "adm": {"title": "Architecture capability", "route": "/design/adm"},
@@ -130,7 +132,7 @@ WORKBENCH = [
     {
         "id": "explain-context",
         "title": "Explain context",
-        "route": "",
+        "route": "/knowledge",
         "actions": ["runs.context_get"],
         "gap": "knowledge-read-models",
     },
@@ -231,7 +233,11 @@ def spec_files() -> dict[str, str]:
 
 
 def spec_covers(route: str, specs: dict[str, str]) -> str | None:
-    """The first spec whose text references the route (a param route matches its base)."""
+    """The first spec whose text references the route (a param route matches its base).
+
+    A spec may navigate with a query string or fragment (`goto("/risks?project=…")`), so a
+    quoted or backticked route followed by `?` or `#` also counts.
+    """
     base = re.sub(r"/:[A-Za-z0-9_]+.*$", "/", route) if ":" in route else route
     needles = {route, base}
     if base == "/":
@@ -241,7 +247,12 @@ def spec_covers(route: str, specs: dict[str, str]) -> str | None:
             if needle == "/":
                 if re.search(r'goto\(["\'`]/["\'`]\)', text):
                     return name
-            elif f'"{needle}"' in text or f"'{needle}'" in text or f"`{needle}`" in text:
+            elif (
+                f'"{needle}"' in text
+                or f"'{needle}'" in text
+                or f"`{needle}`" in text
+                or re.search('["\'`]' + re.escape(needle) + "[?#]", text)
+            ):
                 return name
     return None
 
