@@ -6,7 +6,8 @@
 #                  docs/design/data/issues.json on a schedule and on push to main, and lands
 #                  the result through one auto-merged PR.
 #                  REG.1b: the committed registry's provenance.generated_at is within 24 h.
-#   # @verify=REG.2 — every open issue on GitHub is an OPEN row in the registry.
+#   # @verify=REG.2 — every open issue that existed when the registry was generated is an OPEN
+#                  row of the registry (issues opened after its stamp are the next refresh's).
 #   # @verify=REG.3 — every workflow named in fetch-issues.sh / delivery.yml headers exists.
 #
 # Run: bash scripts/ci/tests/issue_registry_fresh.sh
@@ -97,22 +98,41 @@ else
   bad "REG.1b the freshness check refused a 1 h old registry"
 fi
 
-# ── REG.2 — every open issue on GitHub is an OPEN row of the registry ───────────────────────
-# The live comparison needs the network; a gh failure is a red, never a silent skip.
+# ── REG.2 — every open issue as of the registry's stamp is an OPEN row of the registry ───────
+# The comparison is scoped to the registry's own generated_at: an issue opened while this runs
+# belongs to the next refresh (a live-only comparison would red every PR whenever an issue is
+# opened during CI). The live read needs the network; a gh failure is a red, never a skip.
 if open_list="$(gh issue list --repo nonagenticai/conveyor --state open --limit 1000 \
-  --json number -q '.[].number' 2>&1)"; then
+  --json number,createdAt -q '.[] | "\(.number) \(.createdAt)"' 2>&1)"; then
   if verdict="$(python3 -I - docs/design/data/issues.json "$open_list" <<'PY'
+import datetime
 import json
 import sys
 
 registry = json.load(open(sys.argv[1], encoding="utf-8"))
 open_rows = {row["number"] for row in registry["issues"] if row.get("state") == "OPEN"}
-live = {int(part) for part in sys.argv[2].split() if part.strip()}
-missing = sorted(live - open_rows)
+raw = (registry.get("provenance") or {}).get("generated_at")
+try:
+    stamp = datetime.datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=datetime.timezone.utc)
+except (TypeError, ValueError):
+    print(f"no parseable generated_at ({raw!r})")
+    sys.exit(1)
+live = {}
+for line in sys.argv[2].splitlines():
+    parts = line.split()
+    if len(parts) == 2 and parts[0].isdigit():
+        created = datetime.datetime.fromisoformat(parts[1].replace("Z", "+00:00"))
+        live[int(parts[0])] = created
+as_of = {number for number, created in live.items() if created <= stamp}
+later = len(live) - len(as_of)
+missing = sorted(as_of - open_rows)
 if missing:
     print("missing from the registry: " + ", ".join(f"#{n}" for n in missing))
     sys.exit(1)
-print(f"{len(live)} open issue(s) on GitHub, all present as OPEN rows")
+print(f"{len(as_of)} open issue(s) as of {stamp.isoformat()}, all present as OPEN rows"
+      f" ({later} opened later)")
 PY
   )"; then
     ok "REG.2 $verdict"
