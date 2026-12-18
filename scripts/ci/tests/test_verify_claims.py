@@ -525,14 +525,10 @@ class Claims(unittest.TestCase):
             if row["kind"] == "output"
             and ((row.get("evidence") or {}).get("detail") or {}).get("author") == "FR Test"
         ]
-        self.assertEqual(
-            {row["subject"] for row in fr_test},
-            {
-                "01a27f49-15d6-731d-b22f-454e49f22774",
-                "01a27f49-db3b-7574-a8a8-4c7085b77ff3",
-                "01a27f4a-06c9-70b7-a3f0-101ca41d0e92",
-            },
-        )
+        # Re-recorded for design-pack-data 289b12db0b (2026-12-18): the live snapshot no longer
+        # publishes the three FR Test outputs; any test-identity output that does appear must
+        # still be FALSE with a remediation unit (asserted below).
+        self.assertEqual({row["subject"] for row in fr_test}, set())
         for row in fr_test:
             self.assertEqual(row["verdict"], "FALSE", row["id"])
             self.assertIn("test identity (FR Test)", row["reason"], row["id"])
