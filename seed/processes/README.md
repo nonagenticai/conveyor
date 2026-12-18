@@ -196,7 +196,10 @@ The test tenant is **DB-registered**: `fixtures/conveyor-test.json` is a runtime
 by `conveyor_store::test_tenant::register_test_tenant`. It inserts ordinary rows for the tenant,
 membership, active licence, provider service endpoints with model refs, catalogue vocabulary,
 prompt, capability, agent, SOP, published process and step. The registration is idempotent. The
-served model aliases come from `seed/model-aliases.json`.
+fixture keys the tenant by the deterministic test-only id declared as `tenant.id` in the fixture:
+a slug already owned by a tenant with a different id is refused with a typed
+`TestTenantError::SlugCollision` before any row is written, never silently reused. The served
+model aliases come from `seed/model-aliases.json`.
 
 ### Reconciling old tenants' stale agent model refs
 
