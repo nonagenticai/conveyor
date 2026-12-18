@@ -709,6 +709,10 @@
       "class": "write",
       "target": "crates/api/tests/document_workflow.rs::a_member_drafts_and_requests_an_admin_publishes_and_history_restores"
     },
+    "documents.store_artifact": {
+      "class": "write",
+      "target": "crates/actions/tests/code_duplication_evidence.rs::mismatched_artifact_bytes_are_refused"
+    },
     "documents.update": {
       "class": "write",
       "target": "crates/api/tests/document_workflow.rs::a_member_drafts_and_requests_an_admin_publishes_and_history_restores"

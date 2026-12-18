@@ -101,7 +101,7 @@
     "crates/actions/src/process/step.rs": "sha256:e1aec8a80b433c3255c9989bdf5156169aa085b5d6df922e97454ff2f85a472c",
     "crates/actions/src/process/trace.rs": "sha256:f0ca5cd8bd2ac5d743ef79f9b439618b519ab3154eaedd3464fae33cfa66a4ca",
     "crates/actions/src/process/views.rs": "sha256:9c4a461cc2952f6eb8c7fc9aa9480dde174c717e396edf4e58930731f4f37a4c",
-    "crates/actions/src/invoke.rs": "sha256:8ea2dbe3a1bfb5307391940e35b55b8dbd4cd586b152c6a37caf16d3d9fc4998",
+    "crates/actions/src/invoke.rs": "sha256:c804b55a5f12199a91218dd305f24d06a79cc7c39cbc7ea3ff1eb86c5eede7ed",
     "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
     "crates/actions/src/capability/capabilities.rs": "sha256:bb1bcbe2f31ef2a450bb4d36fb045f1b985e07c59233ae217d9ea02e968a36a5",
     "crates/store/src/procedure.rs": "sha256:4433baae3e79f51b6824ae1d0ac37ff66580d1e658a77265528fa74d2308dacb"

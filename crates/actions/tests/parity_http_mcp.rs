@@ -5078,6 +5078,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("discovery.references", json!({}), None),
         plain("discovery.search", json!({}), None),
         plain("discovery.sources", json!({}), None),
+        plain("documents.store_artifact", json!({}), None),
         plain("email.send", json!({}), None),
         plain("epics.create", json!({}), None),
         plain("epics.get", json!({}), None),

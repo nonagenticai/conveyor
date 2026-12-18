@@ -3039,6 +3039,7 @@ async fn store_bytes_document(
             content_type,
             kind: "document",
             project_id: None,
+            card_id: None,
             parent_document_id: None,
             category: None,
             unit: None,

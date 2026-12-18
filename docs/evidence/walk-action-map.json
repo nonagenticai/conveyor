@@ -990,6 +990,7 @@
         "documents.report",
         "documents.request_publish",
         "documents.return",
+        "documents.store_artifact",
         "documents.revision_get",
         "documents.revision_list",
         "documents.revision_restore",

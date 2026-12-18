@@ -642,6 +642,7 @@ async fn media_verify_recording(
             content_type: "application/json",
             kind: "report",
             project_id: None,
+            card_id: None,
             parent_document_id: None,
             category: None,
             unit: None,

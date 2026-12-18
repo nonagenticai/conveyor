@@ -1,13 +1,14 @@
-//! conveyor#3050 — the code-duplication work package is real end to end.
+//! conveyor#3050/#3061 — the code-duplication work package is real end to end.
 //!
 //! `code_duplication_analysis.DOING` submits a reviewed `input.analyze` duplication profile
 //! (kind analyze, git source at the card's ref, families [duplication], scope from
-//! card.meta.scope, granularity both, report artifact, engine-default near threshold and no fixed
-//! gate threshold), parks a `wait` step polling `coding_jobs.get` until the terminal document,
-//! has the agent write the evidence report from that terminal result, fetches the complete
-//! report artifact with `coding_jobs.artifacts` (after the agent step, so the full cluster list
-//! never enters the agent context) and composes the evidence document with provenance and quality
-//! meta and no caller-supplied `gate` key.
+//! card.meta.scope, mode exhaustive, granularity both, report artifact, engine-default near
+//! threshold and no fixed gate threshold), parks a `wait` step polling `coding_jobs.get` until
+//! the terminal document, has the report-only agent write the evidence report from that terminal
+//! summary, calls `documents.store_artifact` to fetch the complete report bytes, verify sha256
+//! against the terminal manifest and store the unchanged JSON as an application/json document
+//! outside agent context, and composes the evidence document with the verified provenance,
+//! discovery and quality meta and no caller-supplied `gate` key.
 //!
 //! The coding, inference and laya URLs are process-global, so every test in this binary takes
 //! the same serial lock.
@@ -20,6 +21,7 @@ use std::collections::{BTreeSet, VecDeque};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
+use base64::Engine as _;
 use serde_json::{Value, json};
 use tokio::sync::Mutex as AsyncMutex;
 use uuid::Uuid;
@@ -30,12 +32,11 @@ const PROCESS_KEY: &str = "code_duplication_analysis.DOING";
 const REPO_URL: &str = "https://github.com/nonagenticai/template-rust-service";
 const SOURCE_COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 const JOB_ID: &str = "job-dup-1";
-const ARTIFACT_SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const REPORT: &str = "Code duplication analysis job job-dup-1 (analyze) succeeded on source commit \
-0123456789abcdef0123456789abcdef01234567. Engine: coding-duplication 5.0.0 (contract \
-coding.duplication/5). Complete report artifact sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\
-aaaaaaaaaaaaaaaaaaaaaaaaaa. One actionable exact cross-file production cluster (src/lib.rs \
-lines 1-12); same-file overlap excluded from actionable totals; coverage complete; not truncated.";
+0123456789abcdef0123456789abcdef01234567. Engine: coding-duplication 6.0.0 (contract \
+coding.duplication/6), mode exhaustive, discovery complete, delivery complete, not truncated. \
+One actionable exact cross-file production cluster (src/lib.rs lines 1-12); same-file overlap \
+excluded from actionable totals; coverage complete.";
 
 static SERIAL: AsyncMutex<()> = AsyncMutex::const_new(());
 
@@ -405,16 +406,58 @@ fn branch_meta() -> Value {
     })
 }
 
-/// The `/5` duplication report artifact payload the coding service returns from
+fn hex_sha256(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(bytes);
+    let mut out = String::with_capacity(digest.len() * 2);
+    for byte in digest.iter() {
+        use std::fmt::Write as _;
+        let _ = write!(out, "{byte:02x}");
+    }
+    out
+}
+
+fn complete_discovery() -> Value {
+    json!({
+        "complete": true,
+        "budget_exhausted": false,
+        "cursor": null,
+        "enumeration": {
+            "complete": true, "units_total": 7, "units_eligible": 7,
+            "units_represented": 7, "units_unrepresentable": 0
+        },
+        "representation": {
+            "complete": true, "units_with_complete_shingles": 7, "shingles_total": 70
+        },
+        "candidates": {"complete": true, "candidate_pairs": 3},
+        "verification": {"complete": true, "pairs_verified": 3, "pairs_remaining": 0},
+        "clustering": {"complete": true, "clusters_derived": 2}
+    })
+}
+
+fn complete_delivery() -> Value {
+    json!({
+        "clusters_retained": 2,
+        "clusters_omitted": 0,
+        "items_returned": 1,
+        "items_omitted": 1,
+        "complete": true
+    })
+}
+
+/// The `/6` duplication report artifact payload the coding service returns from
 /// `POST /api/jobs/artifacts`.
 fn artifact_report(gate: Value) -> Value {
     json!({
-        "format": "coding.duplication/5",
+        "format": "coding.duplication/6",
         "engine": {
             "name": "coding-duplication",
-            "version": "5.0.0",
-            "contract": "coding.duplication/5"
+            "version": "6.0.0",
+            "contract": "coding.duplication/6"
         },
+        "mode": "exhaustive",
+        "discovery": complete_discovery(),
+        "delivery": complete_delivery(),
         "complete": true,
         "truncated": false,
         "files": 2,
@@ -553,9 +596,9 @@ fn terminal_success(resolved_commit: Value, commit_provenance: &str) -> Value {
                 "engines": [{
                     "family": "duplication",
                     "name": "coding-duplication",
-                    "version": "5.0.0",
-                    "contract": "coding.duplication/5",
-                    "family_version": "coding-duplication 5.0.0"
+                    "version": "6.0.0",
+                    "contract": "coding.duplication/6",
+                    "family_version": "coding-duplication 6.0.0"
                 }],
                 "resolved_commit": resolved_commit,
                 "commit_provenance": commit_provenance
@@ -566,11 +609,15 @@ fn terminal_success(resolved_commit: Value, commit_provenance: &str) -> Value {
                     "family": "duplication",
                     "status": "ran",
                     "duplication": {
-                        "engine": {"name": "coding-duplication", "version": "5.0.0", "contract": "coding.duplication/5"},
+                        "engine": {"name": "coding-duplication", "version": "6.0.0", "contract": "coding.duplication/6"},
+                        "mode": "exhaustive",
+                        "discovery": complete_discovery(),
+                        "delivery": complete_delivery(),
                         "clusters": 2,
                         "clusters_retained": 2,
                         "truncated": false,
                         "truncation_reasons": [],
+                        "truncation_details": [],
                         "by_kind": [
                             {"kind": "exact", "clusters": 1, "locations": 2, "files": 2, "duplicated_lines": 8, "removable_lines": 4, "ratio_bp": 800},
                             {"kind": "normalized", "clusters": 0, "locations": 0, "files": 0, "duplicated_lines": 0, "removable_lines": 0, "ratio_bp": 0},
@@ -592,14 +639,14 @@ fn terminal_success(resolved_commit: Value, commit_provenance: &str) -> Value {
                             ]
                         }],
                         "artifact": {
-                            "format": "coding.duplication/5",
+                            "format": "coding.duplication/6",
                             "encoding": "gzip+json",
-                            "sha256": ARTIFACT_SHA,
+                            "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
                             "compressed_bytes": 512,
                             "uncompressed_bytes": 1400,
                             "clusters": 2,
                             "locations": 4,
-                            "engine": {"name": "coding-duplication", "version": "5.0.0", "contract": "coding.duplication/5"},
+                            "engine": {"name": "coding-duplication", "version": "6.0.0", "contract": "coding.duplication/6"},
                             "complete": true
                         }
                     },
@@ -641,6 +688,56 @@ fn gate_verdict() -> Value {
             {"id": "near-duplicated-lines/v1", "kinds": ["near"], "value_bp": 400, "passed": false, "verdict": "fail", "advisory": true}
         ]
     })
+}
+
+fn budget_exhausted_discovery() -> Value {
+    json!({
+        "complete": false,
+        "budget_exhausted": true,
+        "cursor": "pairs:1",
+        "enumeration": {
+            "complete": true, "units_total": 7, "units_eligible": 7,
+            "units_represented": 7, "units_unrepresentable": 0
+        },
+        "representation": {
+            "complete": true, "units_with_complete_shingles": 7, "shingles_total": 70
+        },
+        "candidates": {"complete": true, "candidate_pairs": 3},
+        "verification": {"complete": false, "pairs_verified": 1, "pairs_remaining": 2},
+        "clustering": {"complete": false, "clusters_derived": 0}
+    })
+}
+
+/// A budget-exhausted `/6` terminal result and its artifact payload.
+fn budget_exhausted_replies() -> (Vec<Value>, Value) {
+    let mut terminal = terminal_success(json!(SOURCE_COMMIT), "job_result");
+    let duplication = terminal
+        .pointer_mut("/result/analysis/0/families/0/duplication")
+        .expect("duplication in terminal result");
+    duplication["discovery"] = budget_exhausted_discovery();
+    duplication["sampling"]["exhaustive"] = json!(false);
+    duplication["truncated"] = json!(true);
+    duplication["truncation_reasons"] = json!(["verification_budget_exhausted"]);
+    duplication["truncation_details"] = json!([{
+        "scope": "discovery",
+        "reason": "budget_exhausted",
+        "cap": 1,
+        "retained": 1,
+        "omitted": 2
+    }]);
+    let mut artifact = artifact_report(Value::Null);
+    artifact["discovery"] = budget_exhausted_discovery();
+    artifact["sampling"]["exhaustive"] = json!(false);
+    artifact["truncated"] = json!(true);
+    artifact["truncation_reasons"] = json!(["verification_budget_exhausted"]);
+    artifact["truncation_details"] = json!([{
+        "scope": "discovery",
+        "reason": "budget_exhausted",
+        "cap": 1,
+        "retained": 1,
+        "omitted": 2
+    }]);
+    (vec![terminal], artifact)
 }
 
 async fn publish_sop(running: &support::Running, key: &str) -> String {
@@ -792,13 +889,15 @@ struct Harness {
     inference_seen: Arc<Mutex<Vec<Value>>>,
     laya_seen: Arc<Mutex<Vec<Value>>>,
     board: String,
+    artifact_sha256: String,
+    artifact_bytes: usize,
     _inference: Stub,
     _laya: Stub,
 }
 
 impl Harness {
     async fn start(
-        replies: Vec<Value>,
+        mut replies: Vec<Value>,
         artifact_status: u16,
         artifact_body: Value,
         meta: Value,
@@ -806,6 +905,19 @@ impl Harness {
         let (pg, running, seeded) = fixture().await;
         seed_duplication_catalogue(&pg, &seeded).await;
 
+        // The stub returns the artifact JSON through `axum::Json`; its exact bytes are what the
+        // verified store hashes, so the terminal result manifest names that digest and length.
+        let artifact_bytes = serde_json::to_vec(&artifact_body).expect("artifact JSON bytes");
+        let artifact_sha256 = hex_sha256(&artifact_bytes);
+        for reply in &mut replies {
+            if let Some(duplication) =
+                reply.pointer_mut("/result/analysis/0/families/0/duplication")
+                && let Some(artifact) = duplication.get_mut("artifact")
+            {
+                artifact["sha256"] = json!(artifact_sha256);
+                artifact["uncompressed_bytes"] = json!(artifact_bytes.len() as u64);
+            }
+        }
         let coding =
             CodingStub::start(JOB_ID, "analyze", replies, artifact_status, artifact_body).await;
         support::set_env("CONVEYOR_EXTERNAL_CODING_URL", coding.base());
@@ -833,6 +945,8 @@ impl Harness {
                 inference_seen,
                 laya_seen,
                 board,
+                artifact_sha256,
+                artifact_bytes: artifact_bytes.len(),
                 _inference: inference,
                 _laya: laya,
             },
@@ -843,8 +957,9 @@ impl Harness {
 }
 
 /// @verify=COD-DUP5-DISPATCH
+/// @verify=CODDUP6.REQUEST
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_duplication_process_submits_analyzes_and_fetches_the_artifact() {
+async fn creates_exhaustive_v6_duplication_job() {
     let _guard = SERIAL.lock().await;
     let (harness, card, run) = Harness::start(
         job_sequence_completed(),
@@ -885,6 +1000,7 @@ async fn the_duplication_process_submits_analyzes_and_fetches_the_artifact() {
             "scope": duplication_scope(),
             "duplication": {
                 "config": "repo",
+                "mode": "exhaustive",
                 "granularity": "both",
                 "report": "artifact",
                 "kinds": ["exact", "normalized", "near"]
@@ -976,8 +1092,9 @@ async fn the_duplication_process_submits_analyzes_and_fetches_the_artifact() {
         );
     }
 
-    // Step 4 — the artifact step calls coding_jobs.artifacts with the closed request body and
-    // stores the complete report in the run trace.
+    // Step 4 — documents.store_artifact fetches the artifact through the closed coding request,
+    // verifies its exact bytes against the terminal result manifest and stores the unchanged
+    // JSON as an application/json evidence document attached to the card.
     execute(pg, seeded, &run, 4).await;
     let (status, _, out, error, _) = step_row(pg, seeded, &run, 4).await;
     assert_eq!(status, "succeeded", "{error:?} {out}");
@@ -986,12 +1103,33 @@ async fn the_duplication_process_submits_analyzes_and_fetches_the_artifact() {
         vec![json!({"id": JOB_ID, "kind": "duplication_report"})],
         "the fetch uses the closed artifact request"
     );
+    assert_eq!(out["sha256"], json!(harness.artifact_sha256), "{out}");
+    assert_eq!(out["bytes"], json!(harness.artifact_bytes), "{out}");
     assert_eq!(out["engine"]["name"], json!("coding-duplication"), "{out}");
-    assert_eq!(out["format"], json!("coding.duplication/5"), "{out}");
-    assert_eq!(out["clusters"].as_array().map(Vec::len), Some(2), "{out}");
+    assert_eq!(out["format"], json!("coding.duplication/6"), "{out}");
+    assert_eq!(out["clusters"], json!(2), "{out}");
+    assert_eq!(out["locations"], json!(4), "{out}");
     assert!(
-        out.to_string().contains("artifact-only-cluster"),
-        "the complete report lives in the step output: {out}"
+        !out.to_string().contains("artifact-only-cluster"),
+        "the full cluster list stays in the stored document, not the step output: {out}"
+    );
+    let artifact_document_id = text(&out, "document_id");
+    let stored_artifact = fetch_document(running, &artifact_document_id).await;
+    assert_eq!(stored_artifact["card_id"], json!(card), "{stored_artifact}");
+    assert_eq!(
+        stored_artifact["content_type"],
+        json!("application/json"),
+        "{stored_artifact}"
+    );
+    assert_eq!(
+        stored_artifact["content_hash"],
+        json!(harness.artifact_sha256),
+        "{stored_artifact}"
+    );
+    assert_eq!(
+        stored_artifact["meta"]["artifact_sha256"],
+        json!(harness.artifact_sha256),
+        "{stored_artifact}"
     );
 
     // Step 5 — documents.compose turns the agent's answer into a card evidence document with
@@ -1012,32 +1150,67 @@ async fn the_duplication_process_submits_analyzes_and_fetches_the_artifact() {
     assert_eq!(meta["commit_provenance"], json!("job_result"), "{document}");
     assert_eq!(meta["requested_ref"], json!(SOURCE_COMMIT), "{document}");
     assert_eq!(
-        meta["engine_name"],
+        meta["engine"]["name"],
         json!("coding-duplication"),
         "{document}"
     );
-    assert_eq!(meta["engine_version"], json!("5.0.0"), "{document}");
+    assert_eq!(meta["engine"]["version"], json!("6.0.0"), "{document}");
     assert_eq!(
-        meta["engine_contract"],
-        json!("coding.duplication/5"),
+        meta["engine"]["contract"],
+        json!("coding.duplication/6"),
         "{document}"
     );
+    assert_eq!(meta["mode"], json!("exhaustive"), "{document}");
+    assert_eq!(meta["discovery_complete"], json!(true), "{document}");
+    assert_eq!(
+        meta["discovery_budget_exhausted"],
+        json!(false),
+        "{document}"
+    );
+    assert!(meta["discovery_cursor"].is_null(), "{document}");
+    assert_eq!(meta["complete"], json!(true), "{document}");
+    assert_eq!(meta["exhaustive"], json!(true), "{document}");
     assert_eq!(meta["options"]["granularity"], json!("both"), "{document}");
     assert_eq!(
         meta["by_kind"].as_array().map(Vec::len),
         Some(3),
         "{document}"
     );
-    assert_eq!(meta["coverage_complete"], json!(true), "{document}");
+    assert_eq!(meta["coverage"]["complete"], json!(true), "{document}");
     assert_eq!(meta["truncated"], json!(false), "{document}");
     assert_eq!(meta["truncation_reasons"], json!([]), "{document}");
     assert_eq!(meta["sampling"]["exhaustive"], json!(true), "{document}");
-    assert_eq!(meta["artifact_sha256"], json!(ARTIFACT_SHA), "{document}");
+    assert_eq!(
+        meta["artifact_sha256"],
+        json!(harness.artifact_sha256),
+        "{document}"
+    );
+    assert_eq!(
+        meta["artifact_uncompressed_bytes"],
+        json!(harness.artifact_bytes),
+        "{document}"
+    );
+    assert_eq!(
+        meta["artifact_document_id"],
+        json!(artifact_document_id),
+        "{document}"
+    );
+    assert_eq!(meta["truncation_details"], json!([]), "{document}");
     assert_eq!(meta["artifact_clusters"], json!(2), "{document}");
     assert_eq!(meta["artifact_locations"], json!(4), "{document}");
     assert_eq!(
         meta["artifact_locator"]["step_position"],
         json!(4),
+        "{document}"
+    );
+    assert_eq!(
+        meta["artifact_locator"]["action"],
+        json!("documents.store_artifact"),
+        "{document}"
+    );
+    assert_eq!(
+        meta["artifact_locator"]["document_id"],
+        json!(artifact_document_id),
         "{document}"
     );
     assert!(
@@ -1098,13 +1271,45 @@ async fn the_duplication_process_stores_the_report_with_provenance_meta_and_no_g
         assert_eq!(status, "succeeded", "step {position}: {error:?} {out}");
     }
 
-    // The full report artifact is persisted as the fetch step's output in the run trace.
+    // Step 4 stores the complete report as a verified application/json evidence document; the
+    // exact fetched bytes reproduce the terminal result manifest sha256.
     let (_, _, artifact_out, _, _) = step_row(pg, seeded, &run, 4).await;
     let expected_report = artifact_report(gate_verdict());
+    let expected_bytes = serde_json::to_vec(&expected_report).expect("artifact bytes");
+    assert_eq!(artifact_out["sha256"], json!(harness.artifact_sha256));
+    assert_eq!(artifact_out["bytes"], json!(expected_bytes.len()));
+    let stored_artifact_id = text(&artifact_out, "document_id");
+    let stored_artifact = fetch_document(running, &stored_artifact_id).await;
+    assert_eq!(stored_artifact["card_id"], json!(card));
+    assert_eq!(stored_artifact["content_type"], json!("application/json"));
     assert_eq!(
-        artifact_out, expected_report,
-        "step 4 holds the complete report"
+        stored_artifact["content_hash"],
+        json!(harness.artifact_sha256)
     );
+    assert!(stored_artifact["body"].is_null(), "{stored_artifact}");
+    let (status, downloaded) = running
+        .invoke(
+            "documents.download",
+            TOKEN,
+            json!({"id": stored_artifact_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{downloaded}");
+    let stored_bytes = base64::engine::general_purpose::STANDARD
+        .decode(
+            output(&downloaded)["content_base64"]
+                .as_str()
+                .expect("stored bytes base64"),
+        )
+        .expect("stored bytes decode");
+    assert_eq!(
+        stored_bytes, expected_bytes,
+        "the stored document is the unchanged fetched JSON"
+    );
+    assert_eq!(hex_sha256(&stored_bytes), harness.artifact_sha256);
     assert_eq!(
         coding.artifact_requests(),
         vec![json!({"id": JOB_ID, "kind": "duplication_report"})]
@@ -1114,7 +1319,7 @@ async fn the_duplication_process_stores_the_report_with_provenance_meta_and_no_g
     let inference = inference_seen.lock().expect("inference requests").clone();
     let context = serde_json::to_string(&inference).expect("serialize the inference request");
     assert!(
-        context.contains("resolved_commit") && context.contains(ARTIFACT_SHA),
+        context.contains("resolved_commit") && context.contains(harness.artifact_sha256.as_str()),
         "the provenance summary and artifact sha256 are in the terminal result: {context}"
     );
     assert!(
@@ -1137,10 +1342,17 @@ async fn the_duplication_process_stores_the_report_with_provenance_meta_and_no_g
     assert_eq!(meta["requested_ref"], json!(SOURCE_COMMIT));
     assert_eq!(meta["repository_url"], json!(REPO_URL));
     assert_eq!(meta["source_scope"], duplication_scope());
-    assert_eq!(meta["engine_name"], json!("coding-duplication"));
-    assert_eq!(meta["engine_version"], json!("5.0.0"));
-    assert_eq!(meta["engine_contract"], json!("coding.duplication/5"));
-    assert_eq!(meta["artifact_format"], json!("coding.duplication/5"));
+    assert_eq!(meta["engine"]["name"], json!("coding-duplication"));
+    assert_eq!(meta["engine"]["version"], json!("6.0.0"));
+    assert_eq!(meta["engine"]["contract"], json!("coding.duplication/6"));
+    assert_eq!(meta["artifact_format"], json!("coding.duplication/6"));
+    assert_eq!(meta["mode"], json!("exhaustive"));
+    assert_eq!(meta["discovery_complete"], json!(true));
+    assert_eq!(meta["discovery_budget_exhausted"], json!(false));
+    assert!(meta["discovery_cursor"].is_null());
+    assert_eq!(meta["complete"], json!(true));
+    assert_eq!(meta["exhaustive"], json!(true));
+    assert_eq!(meta["truncation_details"], json!([]));
     assert_eq!(
         meta["options"]["near_metric"],
         json!("token_sequence_shingle_jaccard_v2")
@@ -1150,14 +1362,18 @@ async fn the_duplication_process_stores_the_report_with_provenance_meta_and_no_g
     assert_eq!(meta["by_kind_detail"].as_array().map(Vec::len), Some(1));
     assert_eq!(meta["coverage"]["files_walked"], json!(2));
     assert_eq!(meta["coverage"]["files_analyzed"], json!(2));
-    assert_eq!(meta["coverage_complete"], json!(true));
+    assert_eq!(meta["coverage"]["complete"], json!(true));
     assert_eq!(meta["truncated"], json!(false));
     assert_eq!(meta["truncation_reasons"], json!([]));
     assert_eq!(meta["sampling"]["exhaustive"], json!(true));
     assert_eq!(meta["sampling"]["seeds_attempted"], json!(7));
-    assert_eq!(meta["artifact_sha256"], json!(ARTIFACT_SHA));
+    assert_eq!(meta["artifact_sha256"], json!(harness.artifact_sha256));
+    assert_eq!(meta["artifact_document_id"], json!(stored_artifact_id));
     assert_eq!(meta["artifact_compressed_bytes"], json!(512));
-    assert_eq!(meta["artifact_uncompressed_bytes"], json!(1400));
+    assert_eq!(
+        meta["artifact_uncompressed_bytes"],
+        json!(harness.artifact_bytes)
+    );
     assert_eq!(meta["artifact_clusters"], json!(2));
     assert_eq!(meta["artifact_locations"], json!(4));
     assert_eq!(meta["artifact_complete"], json!(true));
@@ -1170,7 +1386,11 @@ async fn the_duplication_process_stores_the_report_with_provenance_meta_and_no_g
     assert_eq!(meta["artifact_locator"]["step_position"], json!(4));
     assert_eq!(
         meta["artifact_locator"]["action"],
-        json!("coding_jobs.artifacts")
+        json!("documents.store_artifact")
+    );
+    assert_eq!(
+        meta["artifact_locator"]["document_id"],
+        json!(stored_artifact_id)
     );
     assert_eq!(meta["artifact_locator"]["job_id"], json!(JOB_ID));
     assert_eq!(
@@ -1303,6 +1523,95 @@ async fn a_non_sha_ref_is_not_recorded_as_the_resolved_commit() {
     );
 }
 
+/// @verify=CODDUP6.BUDGET
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn budget_exhausted_result_is_incomplete() {
+    let _guard = SERIAL.lock().await;
+    let (replies, artifact) = budget_exhausted_replies();
+    let (harness, _card, run) = Harness::start(replies, 200, artifact, duplication_meta()).await;
+    let pg = &harness.pg;
+    let running = &harness.running;
+    let seeded = &harness.seeded;
+    let laya_seen = &harness.laya_seen;
+
+    for position in 1..=5 {
+        execute(pg, seeded, &run, position).await;
+        let (status, _, out, error, _) = step_row(pg, seeded, &run, position).await;
+        assert_eq!(status, "succeeded", "step {position}: {error:?} {out}");
+    }
+
+    // The stored artifact document records the budget-exhausted discovery and its cursor.
+    let (_, _, artifact_out, _, _) = step_row(pg, seeded, &run, 4).await;
+    let stored_artifact = fetch_document(running, &text(&artifact_out, "document_id")).await;
+    let stored_meta = &stored_artifact["meta"];
+    assert_eq!(
+        stored_meta["discovery_complete"],
+        json!(false),
+        "{stored_meta}"
+    );
+    assert_eq!(
+        stored_meta["discovery_budget_exhausted"],
+        json!(true),
+        "{stored_meta}"
+    );
+    assert_eq!(
+        stored_meta["discovery_cursor"],
+        json!("pairs:1"),
+        "{stored_meta}"
+    );
+    assert_eq!(stored_meta["complete"], json!(false), "{stored_meta}");
+    assert_eq!(stored_meta["exhaustive"], json!(false), "{stored_meta}");
+    assert_eq!(
+        stored_meta["sampling"]["exhaustive"],
+        json!(false),
+        "{stored_meta}"
+    );
+
+    // The composed evidence meta records the incomplete stage and cursor and never publishes the
+    // budget-exhausted partial as complete or exhaustive.
+    let (_, _, out, _, _) = step_row(pg, seeded, &run, 5).await;
+    let document = fetch_document(running, &text(&out, "id")).await;
+    let meta = &document["meta"];
+    assert_eq!(meta["discovery_complete"], json!(false), "{meta}");
+    assert_eq!(meta["discovery_budget_exhausted"], json!(true), "{meta}");
+    assert_eq!(meta["discovery_cursor"], json!("pairs:1"), "{meta}");
+    assert_eq!(meta["discovery"]["complete"], json!(false), "{meta}");
+    assert_eq!(meta["discovery"]["budget_exhausted"], json!(true), "{meta}");
+    assert_eq!(meta["discovery"]["cursor"], json!("pairs:1"), "{meta}");
+    assert_eq!(meta["complete"], json!(false), "{meta}");
+    assert_eq!(meta["exhaustive"], json!(false), "{meta}");
+    assert_eq!(meta["sampling"]["exhaustive"], json!(false), "{meta}");
+    assert_eq!(meta["artifact_complete"], json!(false), "{meta}");
+    assert_eq!(
+        meta["truncation_details"][0]["scope"],
+        json!("discovery"),
+        "{meta}"
+    );
+    assert_eq!(
+        meta["truncation_details"][0]["reason"],
+        json!("budget_exhausted"),
+        "{meta}"
+    );
+    assert_eq!(meta["mode"], json!("exhaustive"), "{meta}");
+
+    // The QA/DOING SOP surface tells the judge not to call a budget-exhausted partial complete or
+    // exhaustive and to record its cursor.
+    let laya = laya_seen.lock().expect("laya requests").clone();
+    let judged = serde_json::to_string(&laya)
+        .expect("serialize laya")
+        .to_lowercase();
+    for phrase in [
+        "budget-exhausted",
+        "discovery.cursor",
+        "never as complete or exhaustive",
+    ] {
+        assert!(
+            judged.contains(phrase),
+            "the SOP judge carries the budget disclosure criterion {phrase:?}: {judged}"
+        );
+    }
+}
+
 /// @verify=COD-DUP5-SEED
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_seeded_duplication_type_wires_the_coding_grant_and_publishes_a_wait_step() {
@@ -1318,13 +1627,23 @@ async fn the_seeded_duplication_type_wires_the_coding_grant_and_publishes_a_wait
         .expect("code_duplication_analysis is embedded");
     let agent = &file.agents[0];
     assert!(
-        agent
+        !agent
             .allowed_actions
             .iter()
             .any(|action| action == "tools.call"),
-        "the duplication agent declares the broker surface: {:?}",
+        "the report-only duplication writer holds no broker tool surface: {:?}",
         agent.allowed_actions
     );
+    for forbidden in ["coding_jobs.artifacts", "coding_jobs.get"] {
+        assert!(
+            !agent
+                .allowed_actions
+                .iter()
+                .any(|action| action == forbidden),
+            "the writer agent cannot call {forbidden}: {:?}",
+            agent.allowed_actions
+        );
+    }
 
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let grants: Value = serde_json::from_str(
@@ -1360,10 +1679,16 @@ async fn the_seeded_duplication_type_wires_the_coding_grant_and_publishes_a_wait
         toolkit_tools.contains("jobs_artifacts"),
         "the coding toolkit publishes jobs_artifacts: {toolkit_tools:?}"
     );
-    assert_eq!(
-        expected, toolkit_tools,
-        "the grant expects every published coding tool"
+    assert!(
+        expected.is_subset(&toolkit_tools),
+        "every grant tool is published by the coding toolkit: {expected:?}"
     );
+    for forbidden in ["jobs_get", "jobs_artifacts"] {
+        assert!(
+            !expected.contains(forbidden),
+            "the least-privilege duplication writer grant excludes {forbidden}: {expected:?}"
+        );
+    }
 
     // The publish validator accepts the wait step and refuses a non-idempotent poll target.
     let sop = publish_sop(&running, "code-duplication-publish-sop").await;
@@ -1471,9 +1796,13 @@ fn the_seeded_duplication_criteria_require_cluster_findings_locations_and_disclo
                 "comparable_to_jscpd",
                 "enforced",
                 "jscpd",
-                "coding-duplication 5.0.0",
-                "coding.duplication/5",
+                "coding-duplication 6.0.0",
+                "coding.duplication/6",
                 "pinned commit",
+                "discovery.complete",
+                "budget_exhausted",
+                "discovery.cursor",
+                "truncation_details",
             ],
         ),
         (
@@ -1494,9 +1823,13 @@ fn the_seeded_duplication_criteria_require_cluster_findings_locations_and_disclo
                 "comparable_to_jscpd",
                 "enforced",
                 "jscpd",
-                "coding-duplication 5.0.0",
-                "coding.duplication/5",
+                "coding-duplication 6.0.0",
+                "coding.duplication/6",
                 "pinned commit",
+                "discovery.complete",
+                "budget_exhausted",
+                "discovery.cursor",
+                "truncation_details",
             ],
         ),
     ] {
@@ -1570,6 +1903,7 @@ fn the_seeded_duplication_criteria_require_cluster_findings_locations_and_disclo
         "DOING: every_location_exists",
         "DOING: self_overlap_excluded",
         "DOING: coverage_and_truncation_disclosed",
+        "DOING: discovery_and_budget_disclosed",
         "DOING: gate_comparability_stated",
         "DOING: engine_identity_recorded",
         "QA: every_confirmed_location_exists",

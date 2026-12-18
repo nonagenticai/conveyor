@@ -249,6 +249,7 @@ async fn storyboards_export(
                     content_type: media_type,
                     kind: "export",
                     project_id: None,
+                    card_id: None,
                     parent_document_id: None,
                     category: None,
                     unit: None,

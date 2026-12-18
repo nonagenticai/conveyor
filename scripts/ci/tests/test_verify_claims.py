@@ -1103,9 +1103,10 @@ class WriteProofs(unittest.TestCase):
             # and signup/risk write actions: 610 writes, 45 destructive, 28 spend and one send
             # (email.send, a Tier-A external send classified as a write class).
             # Re-measured 2026-12-18 after #3059 added the four YouTube media write actions
-            # (youtube.caption, youtube.playlist_add, youtube.thumbnail, youtube.video_update),
-            # each bound to crates/actions/tests/youtube_media.rs: 614 writes.
-            {"write": 614, "destructive": 45, "spend": 28, "send": 1},
+            # (youtube.caption, youtube.playlist_add, youtube.thumbnail, youtube.video_update)
+            # bound to crates/actions/tests/youtube_media.rs, and #3061 adds
+            # documents.store_artifact bound to code_duplication_evidence.rs: 615 writes.
+            {"write": 615, "destructive": 45, "spend": 28, "send": 1},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1208,15 +1209,14 @@ class WriteProofs(unittest.TestCase):
         # Re-measured 2026-12-17 after #3011 reclassified the live-measured non-read actions
         # (write, destructive, spend, send) and named the previously unowned rows, on the
         # wave-2 consolidation tree (its 20 new governance/compliance/signup write bindings):
-        # 549 bindings and 130 residuals reproduce.
         # Re-measured 2026-12-18 after #3059 bound the four YouTube media write actions and
-        # #3062's live sweep swapped governance.dashboard (read) for governance.bodies_update
-        # (write, bound to its execution test): 553 bindings and 130 residuals reproduce.
+        # #3061 bound documents.store_artifact (with #3062's live sweep swap): 554 bindings
+        # and 130 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("553 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("554 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
