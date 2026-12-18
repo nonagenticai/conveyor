@@ -902,7 +902,7 @@ impl Role {
         }
     }
 
-    fn colour<'a>(self, theme: &'a ResolvedTheme) -> &'a str {
+    fn colour(self, theme: &ResolvedTheme) -> &str {
         match self {
             Self::Subtitle | Self::Caption | Self::Notes | Self::NotesPane => &theme.muted,
             _ => &theme.text,

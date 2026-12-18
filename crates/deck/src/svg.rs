@@ -255,7 +255,6 @@ fn wrap_text(text: &str, width: f64, size: f64) -> Vec<String> {
             }
             if !current.is_empty() {
                 lines.push(std::mem::take(&mut current));
-                current_width = 0.0;
             }
             if word_width <= width {
                 current = word.to_owned();
