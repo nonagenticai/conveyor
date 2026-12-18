@@ -29,8 +29,8 @@ use std::collections::{BTreeSet, HashSet};
 use std::str::FromStr;
 
 use conveyor_domain::copilot::SurfaceRef;
-use conveyor_domain::governance::{AssetKind, AssetStatus};
 use conveyor_domain::memory::{MemoryKind, validate_remember};
+use conveyor_domain::{AssetKind, AssetStatus};
 use conveyor_domain::{ListKind, TenantId, Version};
 use conveyor_store as store;
 use conveyor_store::approval::NewApproval;
@@ -1940,7 +1940,7 @@ async fn project_requests_definition_synthesize(
                     document_id,
                     expected,
                     &DocumentPatch {
-                        title: Some(wbs_title),
+                        title: Some(wbs_title.clone()),
                         meta: Some(wbs_meta),
                         body: Some(wbs_body),
                         content_hash: Some(wbs_hash),
