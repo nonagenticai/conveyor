@@ -142,6 +142,9 @@ for row_id in previously_unowned:
     if row is None:
         problems.append(f"{row_id}: row is absent from the ledger")
         continue
+    if row.get("verdict") == "PROVEN":
+        # The gap closed under a live probe (e.g. #3070's screen sweep): proven rows need no owner.
+        continue
     owner = row.get("remediation_issue")
     digits = str(owner or "").strip().lstrip("#")
     if not digits.isdigit():
@@ -156,7 +159,7 @@ for row_id in previously_unowned:
 if problems:
     print("; ".join(problems[:10]))
     sys.exit(1)
-print("0 non-PROVEN unowned rows; 40 previously-unowned rows name an OPEN unit")
+print("0 non-PROVEN unowned rows; 40 previously-unowned rows are PROVEN or name an OPEN unit")
 PY
 }
 
