@@ -503,14 +503,15 @@ pub async fn facts_for_conversation_seat_with_selection_tx(
             })?;
         if let Some(row) = row {
             let description = project_request_facts(&row);
-            match facts.project.as_mut() {
-                Some(project) => {
+            match facts.project.take() {
+                Some(mut project) => {
                     if !project.description.trim().is_empty() {
                         project.description.push('\n');
                     }
                     project
                         .description
                         .push_str(&format!("project_request: {request_id}\n{description}"));
+                    facts.project = Some(project);
                 }
                 None => {
                     facts.project = Some(ProjectFacts {
