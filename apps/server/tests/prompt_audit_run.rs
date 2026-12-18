@@ -464,6 +464,7 @@ async fn a_recipe_surface_audit_inventories_the_recipe_and_persists_section_iden
         sent.contains(&format!("recipe_probe@1 sha256:{expected_sha}")),
         "the inventory carries the section identity: {sent}"
     );
+    drop(bodies);
 
     let row: (
         String,
