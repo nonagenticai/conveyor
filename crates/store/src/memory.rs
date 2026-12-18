@@ -1189,9 +1189,11 @@ pub async fn write_digest_with_provenance_tx(
         .fetch_one(&mut *conn)
         .await?;
 
-    // Only the rendered rows are stamped: a dropped row (extreme fallback) stays unstamped and
-    // is picked up by the next consolidation. A row stamped by an earlier consolidation keeps its
-    // original timestamp.
+    // Only the rendered rows are stamped: a row dropped by the extreme fallback is not stamped by
+    // this write, and its earlier stamp, if any, is kept (the COALESCE only fills gaps; nothing is
+    // cleared). A dropped row therefore stays active and un-stamped when it was never stamped, is
+    // offered again by the next consolidation and may be dropped again until the active set fits;
+    // a row stamped by an earlier consolidation keeps its original timestamp.
     sqlx::query(
         "UPDATE work_package_memory
             SET consolidated_at = COALESCE(consolidated_at, now())

@@ -303,6 +303,182 @@ test("@verify=KN1.1 the source inspector and memory lifecycle views render their
   );
 });
 
+test("memory workbench remembers, expires and rebuilds the digest (preview → confirm)", async ({
+  page,
+}) => {
+  const recordId = "00000000-0000-4000-8000-00000000a001";
+  const cardId = "00000000-0000-4000-8000-00000000a002";
+  const remembered = "00000000-0000-4000-8000-00000000a003";
+  const record = {
+    id: recordId,
+    record_kind: "work_package_memory",
+    taxonomy: "claim",
+    status: "current",
+    body: "The release pin is the binding's pin.",
+    origin: { card_id: cardId },
+    validity: {
+      recorded_at: "2026-12-15T08:00:00Z",
+      valid_from: "2026-12-15T08:00:00Z",
+      valid_until: null,
+    },
+    supersession: { supersedes_id: null, superseded_by: null },
+    exclusion: null,
+    card_id: cardId,
+    created_at: "2026-12-15T08:00:00Z",
+    source: "human",
+  };
+  const rememberInputs: unknown[] = [];
+  const expireInputs: unknown[] = [];
+  const digestInputs: unknown[] = [];
+
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions?: { name: string }[] };
+    body.actions ??= [];
+    const present = new Set(body.actions.map((entry) => entry.name));
+    for (const name of [
+      "memory.remember",
+      "memory.records_list",
+      "memory.record_get",
+      "memory.record_expire",
+      "memory.digest_rebuild",
+    ]) {
+      if (!present.has(name)) body.actions.push({ name });
+    }
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.route("**/api/actions/memory.records_list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { items: [record], next_cursor: null } }),
+    }),
+  );
+  await page.route("**/api/actions/memory.record_get/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          record,
+          successor: null,
+          successors: [],
+          exclusion: null,
+          exclusion_reason: null,
+        },
+      }),
+    }),
+  );
+  await page.route("**/api/actions/memory.remember/invocations", (route) => {
+    rememberInputs.push((route.request().postDataJSON() as { input?: unknown }).input);
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { id: remembered } }),
+    });
+  });
+  await page.route("**/api/actions/memory.record_expire/invocations", (route) => {
+    expireInputs.push((route.request().postDataJSON() as { input?: unknown }).input);
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: record }),
+    });
+  });
+  await page.route("**/api/actions/memory.digest_rebuild/invocations", (route) => {
+    const input = (route.request().postDataJSON() as { input?: { dry_run?: boolean } }).input;
+    digestInputs.push(input);
+    const dryRun = input?.dry_run === true;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          card_id: cardId,
+          dry_run: dryRun,
+          changed: true,
+          written: !dryRun,
+          rows_offered: 1,
+          rows_kept: 1,
+          truncated: false,
+          content_hash: "abcdef1234567890abcdef",
+          digest_id: dryRun
+            ? "11111111-2222-4333-8444-555555555555"
+            : "66666666-7777-4888-8999-aaaaaaaaaaaa",
+        },
+      }),
+    });
+  });
+
+  await page.goto("/knowledge/memory");
+  await expect(page.getByTestId("memory-workbench")).toBeVisible();
+
+  // Remember writes one hot row; the notice names the id the server returned.
+  const rememberPanel = page.getByTestId("memory-remember");
+  await expect(rememberPanel).toBeVisible();
+  await rememberPanel.locator('label.field:has-text("Remember card") input').fill(cardId);
+  await rememberPanel
+    .locator('label.field:has-text("Text") input')
+    .fill("The rollback pin moved");
+  await rememberPanel.getByRole("button", { name: "Remember", exact: true }).click();
+  await expect(page.getByTestId("memory-remember-notice")).toContainText(
+    `Memory row recorded · ${remembered}`,
+  );
+  expect(rememberInputs).toEqual([
+    { card_id: cardId, body: "The rollback pin moved", kind: "fact", source: "human" },
+  ]);
+
+  // The record list opens the inspector through memory.record_get.
+  const lifecycle = page.getByTestId("memory-record-lifecycle");
+  await expect(lifecycle).toBeVisible();
+  const listRow = lifecycle.getByTestId("memory-record-row").first();
+  await expect(listRow).toContainText("The release pin is the binding's pin.");
+  await listRow.getByRole("button", { name: "Inspect" }).click();
+  const inspector = page.getByTestId("memory-record-inspector");
+  await expect(inspector).toBeVisible();
+  await expect(inspector).toContainText("The release pin is the binding's pin.");
+
+  // Set validity sends the record, the RFC 3339 bound and the reason.
+  await inspector
+    .locator('label.field:has-text("Valid until") input')
+    .fill("2026-12-31T00:00:00Z");
+  await inspector
+    .locator('label.field:has-text("Validity reason") input')
+    .fill("the fact expires at year end");
+  await inspector.getByRole("button", { name: "Set validity" }).click();
+  await expect(page.getByTestId("memory-record-notice")).toContainText(
+    "Validity window updated",
+  );
+  expect(expireInputs).toEqual([
+    {
+      record_id: recordId,
+      valid_until: "2026-12-31T00:00:00Z",
+      reason: "the fact expires at year end",
+    },
+  ]);
+
+  // Derivation rebuilds the digest: a dry-run preview unlocks the explicit confirm.
+  await page.getByRole("tab", { name: "Derivation" }).click();
+  await expect(page.getByTestId("memory-digest-rebuild")).toBeVisible();
+  const preview = page.getByTestId("memory-digest-preview");
+  const confirm = page.getByTestId("memory-digest-confirm");
+  await expect(confirm).toBeDisabled();
+  await preview.click();
+  const digestNotice = page.getByTestId("memory-digest-notice");
+  await expect(digestNotice).toContainText("Dry-run preview — nothing written");
+  await expect(digestNotice).toContainText("changed true");
+  await expect(digestNotice).toContainText("content hash abcdef123456");
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(digestNotice).toContainText("Digest rebuilt");
+  await expect(digestNotice).toContainText("written true");
+  await expect(digestNotice).toContainText("rows_offered 1");
+  expect(digestInputs).toEqual([
+    { card_id: cardId, dry_run: true, confirm: false },
+    { card_id: cardId, dry_run: false, confirm: true },
+  ]);
+});
+
 test("measure renders the retained instruments", async ({ page }) => {
   await page.goto("/measure");
   await expect(page.locator('[data-testid="measure"]')).toBeVisible();

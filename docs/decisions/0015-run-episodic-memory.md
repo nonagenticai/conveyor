@@ -105,3 +105,12 @@ The decision above stands; the implementation later added:
   body passes `sanitize_data_text`: line breaks become `\n`, control characters become spaces, and
   markdown heading, bullet, quote, fence and thematic-break markers at a line start are escaped, so
   injected text cannot open a new heading or bullet. Prior-step bodies are still never clipped.
+- **Prior-step body rule.** The body is `output->>'text'` only when
+  `jsonb_typeof(output->'text') = 'string'`; a null or non-string `text` renders the compact output
+  JSON. A failed attempt's body is its `error`.
+- **Successor memory lifecycle actions and migrations.** The "No new action, scope, route,
+  served-spec operation or migration" consequence held for the original prior-steps delivery; the
+  memory record lifecycle later added actions `memory.record_expire` and `memory.digest_rebuild`
+  (beside `memory.record_supersede` / `memory.record_exclude`), the read model actions
+  `memory.records_list` / `memory.record_get`, and migrations 0217–0222. Decision 9's "No
+  migration" is likewise scoped to this ADR's original delivery.

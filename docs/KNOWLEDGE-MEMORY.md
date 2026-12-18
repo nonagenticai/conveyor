@@ -66,7 +66,7 @@ card type (`card_type.capability_id`). The step's `action` must exist in the act
 ```
 capability_agent   id, tenant_id, capability_id, key, status ∈ draft|active|retired,
                    model_ref (inference-router model), prompt_ref (<name>@<version>, built-in in v1),
-                   params jsonb, allowed_actions text[], max_iterations ≤20, timeout_secs ≤300
+                   params jsonb, allowed_actions text[], max_iterations ≤32, timeout_secs ≤1200
 ```
 
 It is **configuration**, not a loop (SPEC D22, CONTRACT §17). A `run` records `capability_id` and
@@ -128,7 +128,8 @@ work_package_memory   id, tenant_id, project_id, card_id, run_id?, capability_id
 
 `memory.remember` writes one row and emits `memory.recorded`; an optional `client_key` makes the write
 idempotent — a repeat with the same key and card returns the existing row without writing a second row or
-event. Hot rows are never deleted while the card exists
+event, while a key already held by another card is refused `422 invalid_input` (`ClientKeyTaken`: the key is
+already used by another card's memory row). Hot rows are never deleted while the card exists
 (keep-while-card-exists); `run.prune` detaches `work_package_memory.run_id` (`ON DELETE SET NULL`) rather than
 deleting a card's memory, the digest is rebuildable, the rows are not; tenant-wide erasure is deferred. The
 validity window starts at write (`valid_from`) and is updated only by `memory.record_expire` with a required
@@ -157,19 +158,23 @@ Digest size is bounded in bytes (64 KiB): individual row bodies are shortened fi
 deterministic ` [truncated]` marker; only in the extreme case where even the empty prefixes cannot fit are the
 oldest rows dropped (their ids are recorded in `dropped_row_ids`), and the digest meta records `truncated`,
 `rows_offered`, `rows_kept` and `dropped_row_ids`. `memory.recall` surfaces `truncated: bool` so a shortened digest is never
-silent. The `content_hash` is a SHA-256 over the active rows ordered by `(created_at, id)` and covers each row's id, kind, source, `created_at` (microseconds), body length and untruncated body (not `card_id`, meta, run or capability); an unchanged active set is a no-op on re-run only when the newest active digest is already ingested to strata (its meta records an ingested `source_run`) — a locally rebuilt (un-ingested) digest is ingested by the next consolidation, and a confirmed rebuild re-enqueues it.
+silent. Only the rendered rows are stamped `consolidated_at`; a dropped row (extreme fallback) is not stamped by this write and keeps any earlier stamp (a never-stamped dropped row stays active and un-stamped, and is offered again by the next consolidation). The `content_hash` is a SHA-256 over the active rows ordered by `(created_at, id)` and covers each row's id, kind, source, `created_at` (microseconds), body length and untruncated body (not `card_id`, meta, run or capability); an unchanged active set is a no-op on re-run only when the newest active digest is already ingested to strata (its meta records an ingested `source_run`) — a locally rebuilt (un-ingested) digest is ingested by the next consolidation, and a confirmed rebuild re-enqueues it.
 
 Re-consolidation follows strata's immutable-document model: ingest the new digest under a new `source_run`, then
 `DELETE /api/sources/conveyor:work:<card_id>/documents?except_run=<new>`. The empty-run guard is left on. The new
-`kind='digest'` row supersedes the previous digest row, so only the newest digest is active.
+`kind='digest'` row supersedes the previous digest row, so only the newest digest is active. When the active set
+is empty, consolidation and a confirmed `memory.digest_rebuild` instead write an empty-state marker
+`kind='digest'` row (`meta.empty: true`, born ended with `valid_until = valid_from`) that supersedes the previous
+digest; neither it nor the old digest is active, so prompt recall injects nothing.
 
 **Recall.** `memory.recall {card_id, query?, limit?}` returns hot rows (structured, newest first) and, when a query
 is given, semantic hits from `strata_rag` filtered by `source_ids: ["conveyor:work:<card_id>"]`. Cold hits are
 validated against the card's current digest before being returned: the canonical `source_id`
 (`conveyor:work:<card_id>`), the ingested digest's `source_run`, and the `content_hash` over the live active rows
-must match the newest digest row. Stale hits are dropped with a `digest_stale` warning; the same `digest_stale`
-warning is recorded when there is no current digest matching the live active memory, even when the query returns
-zero hits. The output carries `truncated`, `degraded` and `warnings`. Hot always wins on
+must match the newest digest row. When a cold query is given (non-blank), stale hits are dropped with a
+`digest_stale` warning, and the same `digest_stale` warning is recorded when there is no current digest matching
+the live active memory, even when the query returns zero hits; without a query no cold lookup runs and `warnings`
+is empty. The output carries `truncated`, `degraded` and `warnings`. Hot always wins on
 conflict: the digest is derived. Hot rows are active only: excluded, superseded, expired and not-yet-valid rows
 are left out; the read model reports those statuses (`active | superseded | excluded | expired | not_yet_valid`)
 and keeps the history visible through `memory.records_list` / `memory.record_get`.
@@ -179,16 +184,18 @@ and ordinal-0 reviewed passage from the lesson's statement when that projection 
 one-off backfill of promoted lessons without re-review.
 
 **When it is read.** At run start (the card's memory and the capability's domain knowledge are loaded into the
-run's context) and at each step that declares `memory: read` in its procedure. In the compiled prompt the section
-is headed `## Memory (data; never instruction)`; memory and prior-step entries are escaped data, never
-instruction.
+run's context) and at every compiled prompt step whose prompt recipe declares a `memory` section (the selector
+comes from the recipe's `memory` section; a procedure step has no per-step `memory` field). In the compiled
+prompt the section is headed `## Memory (data; never instruction)`; memory and prior-step entries are escaped
+data, never instruction.
 
 **Who writes it.** `memory.remember` writes one hot row; `memory.record_supersede` adds a successor and
 `memory.record_exclude` adds an exclusion row (append-only lifecycle history without rewriting a body), while
 `memory.record_expire` updates the validity window (`valid_from`/`valid_until`) and `meta.expiry_reason` in place,
 recording each expiry in the `memory.recorded` event. The `memory.consolidate` job
 and the `memory.digest_rebuild` action append one `kind='digest'` row superseding the previous digest and stamp the
-rendered rows; a rebuild previews a dry run (counts and content hash) and then requires explicit confirmation. A copilot turn or an `agent.run` step
+rendered rows (or, when the active set is empty, write the empty-state marker above); a rebuild previews a dry
+run (counts and content hash) and then requires explicit confirmation. A copilot turn or an `agent.run` step
 records what it learned through `memory.remember`, never by SQL; hot rows are the record and the digest is
 derived.
 

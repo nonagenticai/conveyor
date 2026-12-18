@@ -1386,6 +1386,115 @@ async fn record_execution_has_lesson_parity_for_default_statement_and_kata() {
     assert_eq!(katas, 1, "the candidate rides the one kata path");
 }
 
+/// MEDIUM (round 4): a human `lessons.propose` whose statement matches a zero-ref execution
+/// lesson adopts that row — it becomes a `propose` proposal with the resolved independent
+/// evidence and the proposer, then a different human can approve it and promote it. Proposing
+/// the same statement again after adoption still conflicts with `409 lesson_exists`.
+#[tokio::test]
+async fn proposing_the_statement_of_an_execution_lesson_adopts_and_reopens_review() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+    let statement = "The failed run taught that the retry budget is too small";
+
+    let mut tx = begin_scoped(&pg.owner, tenant).await.expect("scope");
+    let recorded = lesson::record_execution_tx(
+        &mut tx,
+        tenant,
+        NewExecutionLesson {
+            run_id: anchor.run_a,
+            card_id: Some(anchor.card_a),
+            programme_id: Some(anchor.programme_id),
+            statement: statement.to_owned(),
+            recorded_by: Some(anchor.seeded.user_id),
+            proposer_kind: Some("service".to_owned()),
+            meta: json!({"trigger": "failed_run"}),
+        },
+    )
+    .await
+    .expect("record the failed run's execution lesson");
+    tx.commit().await.expect("commit");
+    assert_eq!(recorded.source, "execution");
+    assert_eq!(recorded.state, "proposed");
+    assert_eq!(recorded.independent_count, 0);
+    assert_eq!(recorded.evidence, json!([]));
+
+    let evidence = json!([
+        support::lesson::reference("card", anchor.card_a),
+        support::lesson::reference("run", anchor.run_b),
+    ]);
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({"statement": statement, "evidence": evidence.clone()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        output_id(&body),
+        recorded.id,
+        "the execution lesson row is adopted in place"
+    );
+    assert_eq!(body["output"]["source"], "propose", "{body}");
+    assert_eq!(body["output"]["state"], "proposed", "{body}");
+    assert_eq!(body["output"]["independent_count"], 2, "{body}");
+    assert_eq!(body["output"]["proposer_kind"], "user", "{body}");
+    assert_eq!(
+        body["output"]["evidence"]
+            .as_array()
+            .map(Vec::len)
+            .unwrap_or_default(),
+        2,
+        "the adopted row carries the two resolved refs: {body}"
+    );
+    assert_eq!(lesson_count(&pg, tenant).await, 1);
+
+    // A different human approves the adopted proposal: approval promotes it.
+    let (status, body) = running
+        .invoke(
+            "lessons.review",
+            "dev:reviewer",
+            json!({
+                "lesson_id": recorded.id,
+                "decision": "approve",
+                "note": "adopted with two independent refs",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["state"], "promoted", "{body}");
+    assert_eq!(lesson_state(&pg, tenant, recorded.id).await, "promoted");
+
+    // Control: proposing the same statement again after adoption still conflicts.
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({"statement": statement, "evidence": evidence}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "lesson_exists", "{body}");
+    assert_eq!(
+        lesson_count(&pg, tenant).await,
+        1,
+        "the duplicate proposal stores no second row"
+    );
+
+    running.shutdown().await;
+}
+
 /// Seed a process step and one child run under `parent`, returning the child run id.
 async fn seed_child_run(
     pg: &support::Pg,

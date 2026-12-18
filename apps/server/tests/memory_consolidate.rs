@@ -467,12 +467,15 @@ async fn a_digest_is_ingested_once_and_an_old_run_is_pruned() {
     assert_eq!(prunes[0].0, format!("conveyor:work:{card}"));
     assert_eq!(prunes[0].1.as_deref(), document["source_run"].as_str());
 
-    // Replay: nothing un-consolidated, so no second document and no second prune.
+    // Replay: nothing un-consolidated, so no second document; the no-op path retries the
+    // best-effort prune with the recorded source_run.
     memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
         .await
         .expect("replay");
     assert_eq!(stub.ingested.lock().expect("lock").len(), 1);
-    assert_eq!(stub.pruned.lock().expect("lock").len(), 1);
+    let prunes = stub.pruned.lock().expect("lock").clone();
+    assert_eq!(prunes.len(), 2, "the no-op path retries the prune");
+    assert_eq!(prunes[0], prunes[1], "the retry keeps the same except_run");
 }
 
 /// MEM-4: a second consolidation is cumulative over every active row (including rows already
@@ -544,12 +547,13 @@ async fn a_second_consolidation_is_cumulative_and_supersedes_the_old_digest() {
     assert!(digests[1].2.contains("tried a fix"), "{}", digests[1].2);
     assert!(digests[1].2.contains("learned later"), "{}", digests[1].2);
 
-    // Replay with the same active memory: the content hash matches, so no third document.
+    // Replay with the same active memory: the content hash matches, so no third document and no
+    // third prune beyond the no-op path's best-effort retry.
     memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
         .await
         .expect("replay");
     assert_eq!(stub.ingested.lock().expect("lock").len(), 2);
-    assert_eq!(stub.pruned.lock().expect("lock").len(), 2);
+    assert_eq!(stub.pruned.lock().expect("lock").len(), 3);
 }
 
 /// MEM-5: a retry of the same job payload reuses the consolidation identity and its source_run;
@@ -677,6 +681,80 @@ async fn a_prune_failure_after_commit_does_not_fail_the_job_or_roll_back() {
     assert_eq!(
         digest_rows, 1,
         "the digest row is committed despite the prune failure"
+    );
+}
+
+/// MEM-5 follow-up: a prune failure after commit is retried on the next consolidation's no-op
+/// path with the recorded `source_run`; no second ingest happens and recall serves the current
+/// run (never the stale one).
+#[tokio::test]
+async fn a_prune_failure_after_commit_is_retried_on_the_next_consolidation() {
+    let _guard = ENV_LOCK.lock().await;
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, card) = seed(&db).await;
+    let user = seeded_user(&db).await;
+    let (base, stub) = stub().await;
+    set_env(&base);
+    stub.fail_prune.store(true, Ordering::SeqCst);
+
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("a prune failure is best-effort");
+    assert_eq!(stub.ingested.lock().expect("lock").len(), 1);
+    assert!(
+        stub.pruned.lock().expect("lock").is_empty(),
+        "the first prune failed and was not recorded"
+    );
+    let source_run = stub.ingested.lock().expect("lock")[0]["source_run"]
+        .as_str()
+        .expect("ingested source_run")
+        .to_owned();
+
+    // Unchanged memory: the second run performs no ingest, yet retries the prune with the
+    // recorded source_run so the older strata run is retired.
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("the no-op retry");
+    assert_eq!(
+        stub.ingested.lock().expect("lock").len(),
+        1,
+        "the no-op path must not ingest again"
+    );
+    assert_eq!(
+        stub.attempts.lock().expect("lock").len(),
+        1,
+        "no second ingest attempt was made"
+    );
+    let prunes = stub.pruned.lock().expect("lock").clone();
+    assert_eq!(prunes.len(), 1, "the prune was retried on the no-op path");
+    assert_eq!(prunes[0].0, format!("conveyor:work:{card}"));
+    assert_eq!(
+        prunes[0].1.as_deref(),
+        Some(source_run.as_str()),
+        "the retry prunes every run except the recorded source_run"
+    );
+
+    // Recall serves the current digest run and flags no stale hit.
+    let recalled = invoke_action(
+        &db,
+        tenant,
+        user,
+        "memory.recall",
+        json!({"card_id": card, "query": "found the cause"}),
+    )
+    .await;
+    assert_eq!(recalled.status, 200, "{}", recalled.body);
+    let out = recalled.body.get("output").unwrap_or(&recalled.body);
+    let cold = out["cold"].as_array().expect("cold hits");
+    assert_eq!(cold.len(), 1, "the current digest run is served: {out}");
+    assert_eq!(cold[0]["source_run"], source_run);
+    let warnings = out["warnings"].as_array().expect("warnings");
+    assert!(
+        warnings.iter().all(|warning| !warning
+            .as_str()
+            .is_some_and(|text| text.contains("digest_stale"))),
+        "no digest_stale after the prune retry: {out}"
     );
 }
 

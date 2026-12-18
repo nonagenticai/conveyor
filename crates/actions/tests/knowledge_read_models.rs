@@ -975,6 +975,180 @@ async fn record_expire_hides_the_record_with_expired_status() {
     );
 }
 
+/// MEM-1: `memory.record_expire` with a future `valid_from` records the reason in meta and the
+/// audit event, reports `not_yet_valid`, and recall hides the row until it becomes valid.
+#[tokio::test]
+async fn record_expire_records_the_reason_in_meta_and_event_and_sets_valid_from() {
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({
+                "card_id": card,
+                "body": "a scheduled claim",
+                "kind": "fact",
+                "meta": {"origin": "test"}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let record_id = Uuid::parse_str(&text(output(&body), "id")).expect("record id");
+    assert_eq!(output(&body)["meta"]["origin"], "test", "{body}");
+
+    let now = chrono::Utc::now().timestamp();
+    let valid_from =
+        chrono::DateTime::<chrono::Utc>::from_timestamp(now + 3600, 0).expect("valid_from");
+    let valid_until =
+        chrono::DateTime::<chrono::Utc>::from_timestamp(now + 7200, 0).expect("valid_until");
+    let (status, body) = running
+        .invoke(
+            "memory.record_expire",
+            TOKEN,
+            json!({
+                "record_id": record_id,
+                "valid_from": valid_from.to_rfc3339(),
+                "valid_until": valid_until.to_rfc3339(),
+                "reason": "scheduled validity"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let out = output(&body);
+    assert_eq!(out["id"], record_id.to_string(), "{body}");
+    assert_eq!(out["status"], "not_yet_valid", "{body}");
+    let got_from = chrono::DateTime::parse_from_rfc3339(
+        out["validity"]["valid_from"]
+            .as_str()
+            .expect("validity.valid_from is a string"),
+    )
+    .expect("valid_from is rfc3339")
+    .with_timezone(&chrono::Utc);
+    assert_eq!(got_from, valid_from, "{body}");
+    let got_until = chrono::DateTime::parse_from_rfc3339(
+        out["validity"]["valid_until"]
+            .as_str()
+            .expect("validity.valid_until is a string"),
+    )
+    .expect("valid_until is rfc3339")
+    .with_timezone(&chrono::Utc);
+    assert_eq!(got_until, valid_until, "{body}");
+    assert_eq!(
+        out["meta"]["origin"], "test",
+        "existing meta is preserved: {body}"
+    );
+    assert_eq!(
+        out["meta"]["expiry_reason"], "scheduled validity",
+        "the reason is recorded in meta: {body}"
+    );
+
+    // Hot recall excludes a not-yet-valid row.
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let hot = output(&body)["hot"].as_array().expect("hot rows");
+    assert!(
+        hot.iter().all(|row| row["id"] != record_id.to_string()),
+        "the not-yet-valid row must not be recalled: {body}"
+    );
+
+    // The read model reports the derived status.
+    let (status, body) = running
+        .invoke(
+            "memory.record_get",
+            TOKEN,
+            json!({"record_id": record_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["record"]["status"], "not_yet_valid", "{body}");
+
+    // The audit event names the action, the record and the reason.
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let events: Vec<Value> = sqlx::query_scalar(
+        "SELECT payload FROM event
+          WHERE tenant_id = $1 AND type = 'memory.recorded'
+            AND payload->>'action' = 'memory.record_expire'
+            AND payload->>'memory_id' = $2",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(record_id.to_string())
+    .fetch_all(&mut *tx)
+    .await
+    .expect("memory.recorded events");
+    tx.commit().await.expect("commit");
+    assert_eq!(events.len(), 1, "one expiry audit event: {events:?}");
+    assert_eq!(events[0]["action"], "memory.record_expire", "{events:?}");
+    assert_eq!(events[0]["memory_id"], record_id.to_string(), "{events:?}");
+    assert_eq!(events[0]["reason"], "scheduled validity", "{events:?}");
+}
+
+/// MEM-1: `memory.record_expire` refuses a lesson with the 422 `invalid_input` refusal naming the
+/// lesson lifecycle.
+#[tokio::test]
+async fn record_expire_rejects_a_lesson_with_422_invalid_input() {
+    let (pg, seeded, running) = fixture().await;
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let lesson_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO lesson (tenant_id, statement, state, source)
+         VALUES ($1, 'a lesson about the header', 'proposed', 'propose') RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("lesson");
+    tx.commit().await.expect("commit");
+
+    let valid_until = chrono::Utc::now() - chrono::Duration::hours(1);
+    let (status, body) = running
+        .invoke(
+            "memory.record_expire",
+            TOKEN,
+            json!({
+                "record_id": lesson_id,
+                "valid_until": valid_until.to_rfc3339(),
+                "reason": "not a work-package record"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_input", "{body}");
+    assert_eq!(
+        body["detail"],
+        format!(
+            "memory.record_expire: record {lesson_id} is a lesson; lessons use the lesson \
+             lifecycle, not work-package memory supersession"
+        ),
+        "{body}"
+    );
+}
+
 /// MEM-1: a superseded record is reported as `superseded` with `superseded_by` in the read model,
 /// while `records_list` keeps both rows and `record_get` returns the successor.
 #[tokio::test]

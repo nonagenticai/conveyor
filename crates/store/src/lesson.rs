@@ -20,6 +20,14 @@
 //! A rejection is durable: [`find_by_fingerprint_tx`] gives the action the rejected row, and
 //! only a new independent anchor reopens it ([`reopen_rejected_tx`]).
 //!
+//! An execution lesson ([`record_execution_tx`]) is recorded with zero evidence refs: the failed
+//! run is provenance, not an independent reference, so it can never be approved or promoted with
+//! fewer than two independent refs (a person may still reject it). A human `lessons.propose` for
+//! the same statement adopts that
+//! row ([`adopt_execution_lesson_tx`]): the proposal attaches its independent evidence and the
+//! row becomes an ordinary `propose` proposal that is reviewable and promotable. A duplicate
+//! proposal for a statement that is already proposed or promoted still conflicts.
+//!
 //! Every function is `_tx`: the caller has opened the tenant-scoped transaction (CONTRACT §7).
 
 use chrono::{DateTime, Utc};
@@ -448,7 +456,13 @@ pub async fn list_tx(
     Ok(rows)
 }
 
-/// The lesson carrying this statement hash, when one exists.
+/// The lesson carrying this statement hash among the reviewable proposal sources
+/// (`propose`/`retro`), when one exists.
+///
+/// An `execution` row is deliberately excluded here: it starts with zero refs and is not yet a
+/// proposal a person made. `lessons.propose` reads it through
+/// [`find_any_by_fingerprint_tx`] and adopts it with [`adopt_execution_lesson_tx`] when the
+/// statement matches.
 pub async fn find_by_fingerprint_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -694,8 +708,79 @@ pub async fn reopen_rejected_tx(
     })
 }
 
+/// Adopt a zero-ref execution proposal when a human `lessons.propose` names the same statement.
+///
+/// The failed-run row carries the statement fingerprint but no evidence refs: the run is
+/// provenance, not an independent reference. Adoption merges the refs it already held with the
+/// resolved evidence the proposal brings (deduped by anchor), requires at least two independent
+/// refs, and turns the row into a `propose` proposal with that evidence, the proposer and the
+/// proposal's meta. Its state stays `proposed`, its version bumps, and its fingerprint, cadence
+/// and programme are left unchanged. A row that is not an `execution` proposal, is not
+/// `proposed`, or already carries independent refs is refused as [`LessonStoreError::IllegalState`].
+pub async fn adopt_execution_lesson_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    evidence: &[ResolvedEvidence],
+    proposer: Option<(Uuid, String)>,
+    meta: Value,
+) -> Result<LessonRow, LessonStoreError> {
+    let current = get_tx(&mut *conn, tenant, id).await?;
+    if current.source != "execution"
+        || current.state != "proposed"
+        || current.independent_count != 0
+    {
+        return Err(LessonStoreError::IllegalState {
+            id,
+            state: current.state,
+            expected: "a zero-ref execution proposal".to_owned(),
+        });
+    }
+    let mut known = independent_anchors(&current.evidence);
+    let mut merged: Vec<Value> = current.evidence.as_array().cloned().unwrap_or_default();
+    for reference in evidence {
+        if known.iter().any(|anchor| anchor == &reference.anchor) {
+            continue;
+        }
+        known.push(reference.anchor.clone());
+        merged.push(json!({"kind": reference.kind, "id": reference.id}));
+    }
+    let merged = Value::Array(merged);
+    let independent = independent_count(&merged);
+    if independent < 2 {
+        return Err(LessonStoreError::EvidenceInsufficient(independent));
+    }
+    let sql = format!(
+        "UPDATE lesson SET \
+             source = 'propose', evidence = $3, independent_count = $4, proposer_id = $5, \
+             proposer_kind = $6, meta = $7, version = version + 1, updated_at = now() \
+         WHERE tenant_id = $1 AND id = $2 \
+           AND source = 'execution' AND state = 'proposed' AND independent_count = 0 \
+         RETURNING {COLUMNS}"
+    );
+    let row = sqlx::query_as::<_, LessonRow>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(&merged)
+        .bind(independent)
+        .bind(proposer.as_ref().map(|(id, _)| *id))
+        .bind(proposer.as_ref().map(|(_, kind)| kind.as_str()))
+        .bind(&meta)
+        .fetch_optional(&mut *conn)
+        .await?;
+    row.ok_or_else(|| LessonStoreError::IllegalState {
+        id,
+        state: "proposed".to_owned(),
+        expected: "a zero-ref execution proposal".to_owned(),
+    })
+}
+
 /// Record a review decision on a proposed lesson: `approved` → `reviewed`, `rejected` →
 /// `rejected`. The decision is durable; only [`reopen_rejected_tx`] can move a rejection.
+///
+/// Approval requires at least two independent evidence refs ([`LessonStoreError::
+/// EvidenceInsufficient`] otherwise), so a zero-ref execution proposal can be rejected but not
+/// approved; rejection has no such minimum.
 pub async fn review_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -718,6 +803,14 @@ pub async fn review_tx(
             });
         }
     };
+    if state == "reviewed" {
+        let current = get_tx(&mut *conn, tenant, id).await?;
+        if current.independent_count < 2 {
+            return Err(LessonStoreError::EvidenceInsufficient(
+                current.independent_count,
+            ));
+        }
+    }
     let sql = format!(
         "UPDATE lesson SET \
              state = $3, reviewed_by = $4, reviewed_at = now(), review_note = $5, \
@@ -931,8 +1024,13 @@ pub async fn promote_tx(
 /// Only a terminal-failed **root** run may record execution provenance: its child failures are
 /// part of the root's outcome, and a run that did not fail teaches no failure lesson. The run
 /// is provenance, not an independent reference: the row is stored with zero refs, so it can
-/// never be reviewed or promoted until two genuinely independent refs arrive. No execution path
-/// reviews or promotes a lesson, and no `capability_knowledge` pin is touched.
+/// never be approved or promoted until two genuinely independent refs arrive (it may still be
+/// rejected). A human
+/// `lessons.propose` for the same statement adopts the row through
+/// [`adopt_execution_lesson_tx`]: the proposal attaches its independent evidence, changes the
+/// source to `propose`, and the lesson becomes reviewable and promotable (promotion still
+/// requires two independent refs). No execution path reviews or promotes a lesson, and no
+/// `capability_knowledge` pin is touched.
 ///
 /// Parity with `lessons.propose`: the statement carries the `lesson:v1` fingerprint, a repeat
 /// (for this run or another) returns the existing row instead of failing on

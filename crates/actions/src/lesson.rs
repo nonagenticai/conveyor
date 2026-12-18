@@ -405,6 +405,31 @@ async fn lessons_propose(
         return Ok(HandlerOutput::ok(view(row)));
     }
 
+    // An execution lesson for the same statement starts with zero refs (the failed run is
+    // provenance, not evidence). A human proposal adopts that row: it attaches the independent
+    // evidence and becomes reviewable/promotable. Any other duplicate falls through to the
+    // insert path, whose unique-index conflict yields `409 lesson_exists`.
+    if let Some(existing) =
+        store::lesson::find_any_by_fingerprint_tx(&mut *tx, ctx.tenant, &fingerprint)
+            .await
+            .map_err(|error| lesson_error(error, "lessons.propose"))?
+        && existing.source == "execution"
+        && existing.state == "proposed"
+        && existing.independent_count == 0
+    {
+        let row = store::lesson::adopt_execution_lesson_tx(
+            &mut *tx,
+            ctx.tenant,
+            existing.id,
+            &resolved,
+            Some((ctx.actor_id, ctx.actor_kind.clone())),
+            meta,
+        )
+        .await
+        .map_err(|error| lesson_error(error, "lessons.propose"))?;
+        return Ok(HandlerOutput::ok(view(row)));
+    }
+
     let row = store::lesson::insert_tx(
         &mut *tx,
         ctx.tenant,

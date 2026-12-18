@@ -30,7 +30,7 @@ use conveyor_domain::memory::{digest, digest_source_id, digest_source_run};
 use conveyor_store as store;
 use conveyor_store::secret::{SecretError, open_named_tx};
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::worker::JobFailure;
@@ -40,7 +40,8 @@ use crate::worker::JobFailure;
 /// The digest is CUMULATIVE: it covers every active non-digest row for the card (the canonical
 /// selector), not only rows not yet stamped. An unchanged active set hashes to the same
 /// `content_hash` as the newest active digest; only when that digest also records an ingest's
-/// `source_run` is the job a no-op (no document, no new row, no prune).
+/// `source_run` is the job a no-op (no document, no new row; a best-effort prune retry against
+/// the recorded `source_run` still runs).
 pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(), JobFailure> {
     let card_id = payload
         .get("card_id")
@@ -94,16 +95,36 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
     let previous_meta = store::memory::latest_digest_meta_tx(&mut tx, tenant, card_id, as_of)
         .await
         .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
-    if previous_meta
-        .as_ref()
-        .and_then(|meta| {
-            store::memory::ingested_digest_source_run(meta, card_id, &digest.content_hash)
-        })
-        .is_some()
-    {
+    if let Some(ingested_run) = previous_meta.as_ref().and_then(|meta| {
+        store::memory::ingested_digest_source_run(meta, card_id, &digest.content_hash)
+    }) {
         // Unchanged active memory already ingested under a recorded source_run: the accumulated
         // digest covers it byte-for-byte. A locally rebuilt digest (no source_run) is not
         // ingested yet, so it falls through and is ingested now.
+        //
+        // The post-commit prune is best-effort, so an earlier run may have committed this digest
+        // and then failed to prune an older strata run. Retry that prune against the recorded
+        // source_run so the stale run cannot linger forever (recall would keep dropping its hits
+        // as `digest_stale`). Every prerequisite is best-effort here: a missing token, client,
+        // store or a failed prune only warns and the job still succeeds.
+        let prerequisites = no_op_prune_prerequisites(&mut tx, tenant).await;
+        // Nothing is retained on the no-op path (store resolution may cache an existing leaf;
+        // the rollback discards it); end the transaction, releasing its tx-scoped advisory
+        // locks, before the upstream HTTP call.
+        let _ = tx.rollback().await;
+        if let Some((token, client)) = prerequisites {
+            let source_id = digest_source_id(card_id);
+            if let Err(error) = client
+                .prune_source(&token, tenant, &source_id, &ingested_run)
+                .await
+            {
+                tracing::warn!(
+                    %error,
+                    %card_id,
+                    "memory.consolidate: unchanged digest; best-effort prune retry failed"
+                );
+            }
+        }
         return Ok(());
     }
     let context = store::memory::context_for_card_tx(&mut tx, tenant, card_id)
@@ -182,9 +203,10 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
 
     // Immutable documents: keep exactly the run just written, delete every older one. The DB
     // digest row is already committed, so a prune failure is best-effort and never rolls back or
-    // fails the job: the next consolidation's ingest-then-prune will retire the older run. The
-    // ingest above is a precondition (strata refuses a prune whose `except_run` carries no
-    // document, `empty_sync_run` measured 2026-11-09).
+    // fails the job: the next consolidation retries the prune with the recorded `source_run` —
+    // on the ingest path after its commit, and on the unchanged-memory no-op path before it
+    // returns. The ingest above is a precondition (strata refuses a prune whose `except_run`
+    // carries no document, `empty_sync_run` measured 2026-11-09).
     if let Err(error) = client
         .prune_source(&token, tenant, &source_id, &source_run)
         .await
@@ -247,6 +269,67 @@ fn response_field<'a>(
             .and_then(|document| document.get(name))
             .and_then(Value::as_str)
     })
+}
+
+/// The token, client and existing memory store needed to retry a best-effort prune on the
+/// unchanged-memory no-op path.
+///
+/// Never creates a store (`create_if_missing = false`); any missing prerequisite is logged as a
+/// warning and yields `None`, because the no-op path must still succeed.
+async fn no_op_prune_prerequisites(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Option<(String, Strata)> {
+    let token = match open_named_tx(&mut *conn, tenant, RAG_TOKEN_SECRET).await {
+        Ok(bytes) => match String::from_utf8(bytes) {
+            Ok(token) => token.trim().to_owned(),
+            Err(_) => {
+                tracing::warn!(
+                    "memory.consolidate: no-op prune skipped: {RAG_TOKEN_SECRET} is not a UTF-8 \
+                     bearer token"
+                );
+                return None;
+            }
+        },
+        Err(SecretError::NotFound) => {
+            tracing::warn!(
+                "memory.consolidate: no-op prune skipped: this tenant has no {RAG_TOKEN_SECRET} \
+                 secret"
+            );
+            return None;
+        }
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                "memory.consolidate: no-op prune skipped: cannot read {RAG_TOKEN_SECRET}"
+            );
+            return None;
+        }
+    };
+    let Some(client) = Strata::from_env() else {
+        tracing::warn!(
+            "memory.consolidate: no-op prune skipped: CONVEYOR_EXTERNAL_STRATA_RAG_URL is not \
+             configured"
+        );
+        return None;
+    };
+    match resolve_memory_store(&mut *conn, &client, &token, tenant, false).await {
+        Ok(Some(_store_id)) => Some((token, client)),
+        Ok(None) => {
+            tracing::warn!(
+                "memory.consolidate: no-op prune skipped: the tenant has no memory store"
+            );
+            None
+        }
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                "memory.consolidate: no-op prune skipped: the tenant memory store could not be \
+                 resolved"
+            );
+            None
+        }
+    }
 }
 
 /// A store-resolution failure as a job failure.

@@ -226,6 +226,10 @@ declaration that contradicts its columns:
 | `append-only` | must not carry `updated_at` or `deleted_at` unless a column has an authored exception with a reason and evidence | Never updated in place; history is the rows |
 | `configuration` | must not carry `deleted_at` | Reference or vocabulary data |
 
+A table with a bounded controlled in-place update (for example `work_package_memory`'s validity
+window and `consolidated_at` stamp) is classified `mutable` and records its controlled-update rule
+in its catalogue `notes`; its body and supersession chain are never rewritten.
+
 The grant-enforced append-only ledgers (`event`, `audit_event`, `action_invocation`) carry an
 authored exception for their envelope `updated_at`, because `scripts/grants-runtime.sql` revokes
 UPDATE on them (only `event`'s relay cursor columns are granted column-level UPDATE). Retention is
@@ -406,7 +410,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `tool_source` | inference | force | mutable | 14 | `0070_tool_authoring.sql` |
 | `toolkit` | inference | force | mutable | 14 | `0055_tool_platform.sql` |
 | `toolkit_probe` | inference | force | mutable | 10 | `0185_tool_retirement.sql` |
-| `work_package_memory` | inference | force | append-only | 17 | `0020_capability.sql` |
+| `work_package_memory` | inference | force | mutable | 17 | `0020_capability.sql` |
 | `kata` | kata | force | mutable | 32 | `0066_kata.sql` |
 | `kata_adoption` | kata | force | append-only | 6 | `0067_kata_gate.sql` |
 | `kata_candidate` | kata | force | mutable | 12 | `0094_kata_union.sql` |

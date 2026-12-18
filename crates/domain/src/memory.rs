@@ -509,6 +509,122 @@ mod tests {
     }
 
     #[test]
+    fn the_extreme_fallback_drops_the_oldest_rows_and_records_them() {
+        let card = Uuid::from_u128(7);
+        let rows: Vec<MemoryLine> = (0..2400u128)
+            .map(|index| MemoryLine {
+                id: Uuid::from_u128(1000 + index),
+                kind: MemoryKind::Fact,
+                source: MemorySource::Agent,
+                body: "x".to_owned(),
+                created_at: at(1000 + i64::try_from(index).expect("fits i64")),
+            })
+            .collect();
+        let digest = digest(card, &rows).expect("digest");
+        assert!(digest.truncated);
+        assert_eq!(digest.rows_offered, 2400);
+        assert_eq!(
+            digest.rows_kept,
+            2400 - digest.dropped_row_ids.len(),
+            "every non-dropped row is kept"
+        );
+        assert!(
+            !digest.dropped_row_ids.is_empty(),
+            "the byte cap forces the oldest rows out"
+        );
+        let dropped = digest.dropped_row_ids.len();
+        let expected_dropped: Vec<Uuid> = rows[..dropped].iter().map(|row| row.id).collect();
+        assert_eq!(
+            digest.dropped_row_ids, expected_dropped,
+            "the dropped rows are the oldest ones, in order"
+        );
+        let kept: Vec<Uuid> = rows[dropped..].iter().map(|row| row.id).collect();
+        assert_eq!(digest.row_ids, kept, "kept rows stay oldest first");
+        assert_eq!(
+            digest.last_row_id,
+            rows.last().expect("rows").id,
+            "the newest row is kept and is the dedupe identity"
+        );
+        assert!(
+            digest.body.len() <= MAX_DIGEST_BYTES,
+            "{} > {MAX_DIGEST_BYTES}",
+            digest.body.len()
+        );
+        assert!(
+            digest.body.starts_with(&format!("work-package: {card}\n")),
+            "the header is present"
+        );
+        assert_eq!(digest.content_hash, rows_content_hash(&rows));
+        assert!(
+            digest.body.contains(TRUNCATION_MARKER),
+            "the remaining rows are shortened to fit"
+        );
+
+        // Derive the drop count from the cap math: every row carries the same overhead (line
+        // separator, reserved truncation marker and prefix), so the oldest rows are dropped one
+        // by one until that overhead fits the cap.
+        let prefix_len = line_prefix(&rows[0]).len();
+        let header_len = format!("{DIGEST_HEADER_PREFIX}{card}").len();
+        let per_row = 1 + TRUNCATION_MARKER.len() + prefix_len;
+        let mut overhead = header_len + rows.len() * per_row;
+        let mut expected_dropped = 0usize;
+        while overhead > MAX_DIGEST_BYTES {
+            overhead -= per_row;
+            expected_dropped += 1;
+        }
+        assert_eq!(
+            digest.dropped_row_ids.len(),
+            expected_dropped,
+            "exactly the rows that bring the overhead under the cap are dropped"
+        );
+    }
+
+    #[test]
+    fn truncation_keeps_a_short_row_intact_and_marks_only_the_long_row() {
+        let card = Uuid::from_u128(7);
+        let short = "keep me";
+        let long = "😀".repeat(MAX_BODY_CHARS);
+        let rows = vec![
+            line(1, MemoryKind::Fact, MemorySource::Agent, short, 100),
+            line(2, MemoryKind::Fact, MemorySource::Agent, &long, 200),
+        ];
+        let digest = digest(card, &rows).expect("digest");
+        assert!(digest.truncated);
+        assert_eq!(digest.rows_offered, 2);
+        assert_eq!(digest.rows_kept, 2, "the short body keeps the whole row");
+        assert!(digest.dropped_row_ids.is_empty());
+        assert!(digest.body.len() <= MAX_DIGEST_BYTES);
+        let lines: Vec<&str> = digest.body.lines().collect();
+        let expected_short = format!("- [fact/agent] {short}");
+        assert_eq!(
+            lines.get(1).copied(),
+            Some(expected_short.as_str()),
+            "the short row is rendered verbatim: {}",
+            digest.body
+        );
+        let long_line = lines.get(2).expect("the long row line");
+        assert!(
+            long_line.starts_with("- [fact/agent] "),
+            "the long row keeps its prefix: {long_line}"
+        );
+        assert!(
+            long_line.ends_with(TRUNCATION_MARKER),
+            "only the long row is marked: {long_line}"
+        );
+        assert_eq!(
+            digest.body.matches(TRUNCATION_MARKER).count(),
+            1,
+            "exactly one row is shortened: {}",
+            digest.body
+        );
+        assert!(
+            !digest.body.contains(&long),
+            "the full long body does not fit"
+        );
+        assert_eq!(digest.row_ids, vec![rows[0].id, rows[1].id]);
+    }
+
+    #[test]
     fn the_content_hash_changes_only_when_the_active_rows_change() {
         let card = Uuid::from_u128(7);
         let rows = vec![line(1, MemoryKind::Fact, MemorySource::Agent, "same", 100)];

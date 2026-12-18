@@ -201,8 +201,8 @@ async fn insert_annotation(
     .await
     .expect("insert the run step");
     let annotation_id: Uuid = sqlx::query_scalar(
-        "INSERT INTO run_annotation (tenant_id, run_id, run_step_id, author_id, body) \
-         VALUES ($1, $2, $3, $4, 'trim the intro') RETURNING id",
+        "INSERT INTO run_annotation (tenant_id, run_id, run_step_id, author_id, body, timecode_ms) \
+         VALUES ($1, $2, $3, $4, 'trim the intro', 42000) RETURNING id",
     )
     .bind(seeded.tenant_id)
     .bind(run_id)
@@ -359,6 +359,9 @@ async fn the_queue_returns_every_class_across_projects() {
         "a document opens by its document_id"
     );
     assert!(document["item_id"].is_null());
+    assert!(document["body"].is_null());
+    assert!(document["author_id"].is_null());
+    assert!(document["timecode_ms"].is_null());
 
     let manifest_item = of_kind("delivery-manifest");
     assert_eq!(manifest_item["project_id"], beacon.to_string());
@@ -377,6 +380,9 @@ async fn the_queue_returns_every_class_across_projects() {
         "the decision acts on the review_item"
     );
     assert!(review["document_id"].is_null());
+    assert!(review["body"].is_null());
+    assert!(review["author_id"].is_null());
+    assert!(review["timecode_ms"].is_null());
 
     let annotated = of_kind("annotation");
     assert_eq!(annotated["project_id"], beacon.to_string());
@@ -389,6 +395,13 @@ async fn the_queue_returns_every_class_across_projects() {
         stage.to_string(),
         "the annotation names the annotated stage"
     );
+    assert_eq!(annotated["body"], "trim the intro", "{annotated}");
+    assert_eq!(
+        annotated["author_id"],
+        seeded.user_id.to_string(),
+        "{annotated}"
+    );
+    assert_eq!(annotated["timecode_ms"], 42_000, "{annotated}");
 
     for item in &items {
         assert!(
@@ -400,6 +413,55 @@ async fn the_queue_returns_every_class_across_projects() {
             "age is never negative: {item}"
         );
     }
+}
+
+/// @verify=P17.2.3 — a detached annotation keeps its own body, author and timecode while
+/// naming no run or stage.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_queue_carries_a_detached_annotations_own_body_author_and_timecode() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let project = insert_project(&pg, &seeded, "DETACH", "Detached").await;
+    let run = insert_run(&pg, &seeded, project).await;
+    let (annotation, _stage) = insert_annotation(&pg, &seeded, run).await;
+
+    // A pruned run/step leaves the annotation in place, detached from both.
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    sqlx::query("UPDATE run_annotation SET run_id = NULL, run_step_id = NULL WHERE id = $1")
+        .bind(annotation)
+        .execute(&mut *tx)
+        .await
+        .expect("detach the annotation");
+    tx.commit().await.expect("commit");
+
+    let items = artifacts(&pg, &seeded, json!({ "kind": "annotation" })).await;
+    assert_eq!(
+        items.len(),
+        1,
+        "only the detached annotation is queued: {items:?}"
+    );
+    let detached = &items[0];
+    assert_eq!(detached["kind"], "annotation");
+    assert_eq!(detached["item_id"], annotation.to_string());
+    assert!(
+        detached["run_id"].is_null(),
+        "a detached annotation names no run: {detached}"
+    );
+    assert!(
+        detached["stage_id"].is_null(),
+        "a detached annotation names no stage: {detached}"
+    );
+    assert_eq!(detached["title"], "Detached annotation");
+    assert_eq!(detached["body"], "trim the intro");
+    assert_eq!(
+        detached["author_id"],
+        seeded.user_id.to_string(),
+        "the author survives the run prune: {detached}"
+    );
+    assert_eq!(detached["timecode_ms"], 42_000);
 }
 
 /// @verify=P17.2.2 — another tenant never appears; the project filter narrows to one project.

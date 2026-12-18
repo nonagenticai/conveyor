@@ -59,11 +59,12 @@ pub struct MemoryRecallOut {
     /// True when the card's current digest had to shorten or drop rows to fit its byte cap.
     #[serde(default)]
     pub truncated: bool,
-    /// True when the semantic half could not be searched.
+    /// True when a cold query was issued and the semantic half could not be searched.
     pub degraded: bool,
-    /// Diagnostics for the semantic half: a `digest_stale` warning when stale cold hits were
-    /// dropped or when the card has no current digest matching the live active memory, and the
-    /// detail of why strata was unavailable when `degraded` is true.
+    /// Diagnostics for the semantic half, populated only when a cold `query` was issued: a
+    /// `digest_stale` warning when stale cold hits were dropped or when the card has no current
+    /// digest matching the live active memory, and the detail of why strata was unavailable when
+    /// `degraded` is true. With no query, this is empty.
     pub warnings: Vec<String>,
 }
 

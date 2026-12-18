@@ -13,7 +13,8 @@ mod support;
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;
 use conveyor_store::lesson::{
-    LessonStoreError, NewLesson, ResolvedEvidence, insert_tx, promote_tx, review_tx,
+    LessonStoreError, NewExecutionLesson, NewLesson, ResolvedEvidence, adopt_execution_lesson_tx,
+    get_tx, independent_anchors, insert_tx, promote_tx, record_execution_tx, review_tx,
     statement_fingerprint,
 };
 use conveyor_store::source::{LessonSourceDraft, upsert_lesson_source_tx};
@@ -645,6 +646,509 @@ async fn promoting_an_already_promoted_lesson_reprojects_a_deleted_source() {
     );
 }
 
+/// MEDIUM (round 4): a zero-ref execution lesson recorded for a failed run is adopted when a
+/// human proposal names the same statement with two independent refs. The row becomes a
+/// `propose` proposal with the evidence and proposer, and is then reviewable and promotable;
+/// adopting a non-execution or already-evidenced row is refused.
+#[tokio::test]
+async fn adopting_a_zero_ref_execution_lesson_attaches_evidence_and_is_reviewable() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "lesson-adopt").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("tenant id");
+    sqlx::query("UPDATE run SET status = 'failed', error_class = 'tool_error' WHERE id = $1")
+        .bind(seeded.run)
+        .execute(&db.super_pool)
+        .await
+        .expect("mark the seeded run failed");
+
+    let statement = "The failed run taught that the retry budget is too small";
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let recorded = record_execution_tx(
+        &mut tx,
+        tenant,
+        NewExecutionLesson {
+            run_id: seeded.run,
+            card_id: Some(seeded.card),
+            programme_id: Some(seeded.programme),
+            statement: statement.to_owned(),
+            recorded_by: Some(seeded.user),
+            proposer_kind: Some("service".to_owned()),
+            meta: json!({"trigger": "failed_run"}),
+        },
+    )
+    .await
+    .expect("record the failed run's execution lesson");
+    tx.commit().await.expect("commit");
+    assert_eq!(recorded.source, "execution");
+    assert_eq!(recorded.state, "proposed");
+    assert_eq!(recorded.independent_count, 0);
+    assert_eq!(recorded.evidence, json!([]));
+    let fingerprint = recorded.fingerprint.clone();
+    assert_eq!(
+        fingerprint.as_deref(),
+        Some(statement_fingerprint(statement).as_str())
+    );
+
+    let evidence = vec![
+        ResolvedEvidence {
+            kind: "card".to_owned(),
+            id: seeded.card,
+            anchor: format!("card:{}", seeded.card),
+        },
+        ResolvedEvidence {
+            kind: "run".to_owned(),
+            id: seeded.run,
+            anchor: format!("run:{}", seeded.run),
+        },
+    ];
+
+    // One ref cannot adopt the row: adoption still requires two independent references.
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let insufficient = adopt_execution_lesson_tx(
+        &mut tx,
+        tenant,
+        recorded.id,
+        &evidence[..1],
+        Some((seeded.other_user, "user".to_owned())),
+        json!({}),
+    )
+    .await;
+    match insufficient {
+        Err(LessonStoreError::EvidenceInsufficient(1)) => {}
+        other => panic!("expected EvidenceInsufficient(1), got {other:?}"),
+    }
+    tx.rollback().await.expect("roll back the refused adoption");
+
+    let meta = json!({"adopted_by": "human-proposal"});
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let adopted = adopt_execution_lesson_tx(
+        &mut tx,
+        tenant,
+        recorded.id,
+        &evidence,
+        Some((seeded.other_user, "user".to_owned())),
+        meta.clone(),
+    )
+    .await
+    .expect("adopt the zero-ref execution lesson");
+    tx.commit().await.expect("commit");
+
+    assert_eq!(adopted.id, recorded.id, "the same lesson row is adopted");
+    assert_eq!(adopted.source, "propose");
+    assert_eq!(adopted.state, "proposed");
+    assert_eq!(adopted.independent_count, 2);
+    assert_eq!(adopted.version, recorded.version + 1);
+    assert_eq!(adopted.proposer_id, Some(seeded.other_user));
+    assert_eq!(adopted.proposer_kind.as_deref(), Some("user"));
+    assert_eq!(adopted.meta, meta);
+    assert_eq!(adopted.fingerprint, fingerprint, "fingerprint is unchanged");
+    assert_eq!(adopted.programme_id, Some(seeded.programme));
+    assert_eq!(adopted.cadence_id, None);
+    let anchors = independent_anchors(&adopted.evidence);
+    assert_eq!(anchors.len(), 2, "two distinct anchors: {anchors:?}");
+    assert!(anchors.contains(&format!("card:{}", seeded.card)));
+    assert!(anchors.contains(&format!("run:{}", seeded.run)));
+
+    // The adopted proposal is reviewable and promotable.
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let reviewed = review_tx(
+        &mut tx,
+        tenant,
+        adopted.id,
+        "approved",
+        seeded.user,
+        Some("two independent refs"),
+    )
+    .await
+    .expect("review the adopted lesson");
+    assert_eq!(reviewed.state, "reviewed");
+    let promoted = promote_tx(&mut tx, tenant, adopted.id, Some(seeded.user))
+        .await
+        .expect("promote the adopted lesson");
+    tx.commit().await.expect("commit");
+    assert_eq!(promoted.state, "promoted");
+    assert!(promoted.promoted_asset_id.is_some());
+
+    // Adopting again refuses the already-adopted (non-execution) row.
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let refused_again = adopt_execution_lesson_tx(
+        &mut tx,
+        tenant,
+        adopted.id,
+        &evidence,
+        Some((seeded.other_user, "user".to_owned())),
+        json!({}),
+    )
+    .await;
+    tx.rollback().await.expect("rollback");
+    match refused_again {
+        Err(LessonStoreError::IllegalState { id, expected, .. }) => {
+            assert_eq!(id, adopted.id);
+            assert_eq!(expected, "a zero-ref execution proposal");
+        }
+        other => panic!("expected IllegalState, got {other:?}"),
+    }
+
+    // A normal proposal is not an execution row and cannot be adopted.
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let normal = insert_tx(
+        &mut tx,
+        tenant,
+        proposal(
+            None,
+            None,
+            "",
+            "a normal proposal",
+            Some(statement_fingerprint("a normal proposal")),
+        ),
+    )
+    .await
+    .expect("insert a normal proposal");
+    let refused_normal = adopt_execution_lesson_tx(
+        &mut tx,
+        tenant,
+        normal.id,
+        &evidence,
+        Some((seeded.other_user, "user".to_owned())),
+        json!({}),
+    )
+    .await;
+    tx.rollback().await.expect("rollback");
+    match refused_normal {
+        Err(LessonStoreError::IllegalState { id, expected, .. }) => {
+            assert_eq!(id, normal.id);
+            assert_eq!(expected, "a zero-ref execution proposal");
+        }
+        other => panic!("expected IllegalState, got {other:?}"),
+    }
+
+    // An execution row that already carries refs is not a zero-ref proposal either.
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let evidenced_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, state, source)
+         VALUES ($1, 'an already-evidenced execution row', $2, 2, 'proposed', 'execution')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(json!([
+        {"kind": "card", "id": seeded.card},
+        {"kind": "run", "id": seeded.run},
+    ]))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert an evidenced execution row");
+    let refused_evidenced = adopt_execution_lesson_tx(
+        &mut tx,
+        tenant,
+        evidenced_id,
+        &evidence,
+        Some((seeded.other_user, "user".to_owned())),
+        json!({}),
+    )
+    .await;
+    tx.rollback().await.expect("rollback");
+    match refused_evidenced {
+        Err(LessonStoreError::IllegalState { id, expected, .. }) => {
+            assert_eq!(id, evidenced_id);
+            assert_eq!(expected, "a zero-ref execution proposal");
+        }
+        other => panic!("expected IllegalState, got {other:?}"),
+    }
+}
+
+/// A stale passage in an already-promoted lesson's source projection is repaired in place by
+/// `promote_tx` (stale content, disabled, unreviewed): the lesson row keeps its state, version
+/// and governed asset, the source version bumps once per repair, and a final promote is a no-op.
+#[tokio::test]
+async fn promoting_an_already_promoted_lesson_reprojects_a_stale_passage() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db).await;
+    let reviewer = reviewer(&db).await;
+    let statement = "a lesson whose passage went stale";
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let inserted = insert_tx(
+        &mut tx,
+        tenant,
+        proposal(
+            None,
+            None,
+            "",
+            statement,
+            Some(statement_fingerprint(statement)),
+        ),
+    )
+    .await
+    .expect("insert the proposal");
+    review_tx(&mut tx, tenant, inserted.id, "approved", reviewer, None)
+        .await
+        .expect("review");
+    let promoted = promote_tx(&mut tx, tenant, inserted.id, Some(reviewer))
+        .await
+        .expect("promote");
+    tx.commit().await.expect("commit");
+    let version = promoted.version;
+    let asset_id = promoted.promoted_asset_id.expect("asset id");
+    let key = format!("lesson/{}", inserted.id);
+
+    let (source_id, initial_source_version): (Uuid, i64) =
+        sqlx::query_as("SELECT id, version FROM source WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant.as_uuid())
+            .bind(&key)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("the projected source row");
+    assert_eq!(initial_source_version, 1, "initial projection starts at 1");
+
+    let mutations = [
+        (
+            "UPDATE source_passage SET content = 'stale content'
+              WHERE tenant_id = $1 AND source_id = $2 AND ordinal = 0",
+            2_i64,
+        ),
+        (
+            "UPDATE source_passage SET enabled = false
+              WHERE tenant_id = $1 AND source_id = $2 AND ordinal = 0",
+            3_i64,
+        ),
+        (
+            "UPDATE source_passage SET review_state = 'unreviewed'
+              WHERE tenant_id = $1 AND source_id = $2 AND ordinal = 0",
+            4_i64,
+        ),
+    ];
+    for (mutation, expected_source_version) in mutations {
+        sqlx::query(mutation)
+            .bind(tenant.as_uuid())
+            .bind(source_id)
+            .execute(&db.super_pool)
+            .await
+            .expect("make the projection stale");
+
+        let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+        let repaired = promote_tx(&mut tx, tenant, inserted.id, None)
+            .await
+            .expect("re-project the stale passage");
+        tx.commit().await.expect("commit");
+
+        assert_eq!(repaired.state, "promoted");
+        assert_eq!(
+            repaired.version, version,
+            "re-projecting keeps the lesson version unchanged"
+        );
+        assert_eq!(
+            repaired.promoted_asset_id,
+            Some(asset_id),
+            "re-projecting reuses the recorded governed asset"
+        );
+        let passages: Vec<(i32, String, bool, String)> = sqlx::query_as(
+            "SELECT ordinal, content, enabled, review_state
+               FROM source_passage
+              WHERE tenant_id = $1 AND source_id = $2
+              ORDER BY ordinal",
+        )
+        .bind(tenant.as_uuid())
+        .bind(source_id)
+        .fetch_all(&db.super_pool)
+        .await
+        .expect("the repaired passages");
+        assert_eq!(
+            passages,
+            vec![(0, statement.to_owned(), true, "reviewed".to_owned())],
+            "the ordinal-0 passage is restored to the current statement"
+        );
+        let passage_count: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM source_passage WHERE tenant_id = $1 AND source_id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(source_id)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count passages");
+        assert_eq!(passage_count, 1, "exactly one passage remains");
+        let assets: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM governed_asset
+              WHERE tenant_id = $1 AND kind = 'lesson_source'",
+        )
+        .bind(tenant.as_uuid())
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count lesson assets");
+        assert_eq!(assets, 1, "exactly one governed asset remains");
+        let source_version: i64 =
+            sqlx::query_scalar("SELECT version FROM source WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(source_id)
+                .fetch_one(&db.super_pool)
+                .await
+                .expect("read the source version");
+        assert_eq!(
+            source_version, expected_source_version,
+            "each repair bumps the source version once"
+        );
+    }
+
+    // A final promote with the projection current bumps nothing.
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let unchanged = promote_tx(&mut tx, tenant, inserted.id, None)
+        .await
+        .expect("a no-op promote");
+    tx.commit().await.expect("commit");
+    assert_eq!(unchanged.state, "promoted");
+    assert_eq!(unchanged.version, version);
+    assert_eq!(unchanged.promoted_asset_id, Some(asset_id));
+    let final_source_version: i64 =
+        sqlx::query_scalar("SELECT version FROM source WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(source_id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the final source version");
+    assert_eq!(
+        final_source_version, 4,
+        "a promote on a current projection does not touch the source row"
+    );
+}
+
+/// MEM-8: the finding-key uniqueness is partial — only a non-null cadence makes a non-blank key
+/// unique. The same non-blank key is allowed across two cadences and with a NULL cadence, while
+/// a duplicate within one cadence is refused by `uq_lesson_cadence_finding_key`.
+#[tokio::test]
+async fn non_blank_finding_key_is_unique_only_within_a_non_null_cadence() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db).await;
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'Retro lessons') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the programme");
+    let cadence_a: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_cadence (tenant_id, programme_id, kind, period, meta)
+         VALUES ($1, $2, 'retro', 'PI 1 retro', '{}'::jsonb) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the first cadence");
+    let cadence_b: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_cadence (tenant_id, programme_id, kind, period, meta)
+         VALUES ($1, $2, 'retro', 'PI 2 retro', '{}'::jsonb) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the second cadence");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    for (cadence, statement) in [
+        (Some(cadence_a), "keyed in the first cadence"),
+        (Some(cadence_b), "keyed in the second cadence"),
+        (None, "keyed with no cadence, first"),
+        (None, "keyed with no cadence, second"),
+    ] {
+        sqlx::query(
+            "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement,
+                                 evidence, independent_count, source)
+             VALUES ($1, $2, $3, 'F-KEY', $4, '[]'::jsonb, 0, 'retro')",
+        )
+        .bind(tenant.as_uuid())
+        .bind(programme)
+        .bind(cadence)
+        .bind(statement)
+        .execute(&mut *tx)
+        .await
+        .expect("the same non-blank key is allowed across cadences and without one");
+    }
+    tx.commit().await.expect("commit the legal rows");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let duplicate = sqlx::query(
+        "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement,
+                             evidence, independent_count, source)
+         VALUES ($1, $2, $3, 'F-KEY', 'a duplicate within one cadence', '[]'::jsonb, 0, 'retro')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .bind(cadence_a)
+    .execute(&mut *tx)
+    .await
+    .expect_err("a duplicate non-blank key in one cadence is refused");
+    let database = duplicate
+        .as_database_error()
+        .unwrap_or_else(|| panic!("expected a unique violation, got {duplicate}"));
+    assert_eq!(
+        database.constraint(),
+        Some("uq_lesson_cadence_finding_key"),
+        "the refusal comes from the partial unique index: {database}"
+    );
+    tx.rollback().await.expect("roll back the duplicate");
+
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM lesson WHERE tenant_id = $1")
+        .bind(tenant.as_uuid())
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count lessons");
+    assert_eq!(
+        count, 4,
+        "the four legal rows exist and the duplicate is not stored"
+    );
+}
+
+/// A promoted lesson with no recorded governed asset id and a missing/stale source projection
+/// is refused as `IllegalState` rather than re-projected. The 0069 CHECK forbids such a row, so
+/// the test drops it on this ephemeral database to exercise the defensive branch.
+#[tokio::test]
+async fn promoting_a_promoted_lesson_without_a_governed_asset_id_is_illegal_state() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db).await;
+    let reviewer = reviewer(&db).await;
+    sqlx::query("ALTER TABLE lesson DROP CONSTRAINT lesson_promoted_is_sourced")
+        .execute(&db.super_pool)
+        .await
+        .expect("drop the promoted-asset CHECK on this ephemeral database");
+
+    let statement = "a legacy promoted row with no governed asset";
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, state, source,
+                             reviewed_by, reviewed_at, promoted_at, fingerprint)
+         VALUES ($1, $2, $3, 2, 'promoted', 'propose', $4, now(), now(), $5)
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(statement)
+    .bind(json!([
+        {"kind": "card", "id": Uuid::now_v7()},
+        {"kind": "run", "id": Uuid::now_v7()},
+    ]))
+    .bind(reviewer)
+    .bind(statement_fingerprint(statement))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the promoted row without an asset id");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let refused = promote_tx(&mut tx, tenant, id, Some(reviewer)).await;
+    tx.rollback().await.expect("rollback");
+    match refused {
+        Err(LessonStoreError::IllegalState {
+            id: got,
+            state,
+            expected,
+        }) => {
+            assert_eq!(got, id);
+            assert_eq!(state, "promoted");
+            assert_eq!(expected, "promoted with a promoted_asset_id");
+        }
+        other => panic!("expected IllegalState, got {other:?}"),
+    }
+}
+
 /// Transaction atomicity: if promotion fails at the final lesson update — after the governed
 /// asset and the source projection were already written in the transaction — rolling back leaves
 /// the lesson `reviewed` with no asset, source or passage rows behind.
@@ -724,4 +1228,63 @@ async fn a_failed_promotion_rolls_back_the_asset_and_source_projection() {
             .unwrap_or_else(|error| panic!("count {table}: {error}"));
         assert_eq!(count, 0, "{table} has no rows after the failed promotion");
     }
+}
+
+/// Round 4: approval requires two independent refs; a zero-ref execution lesson can be rejected
+/// but not approved (`review_tx` guard, matching `promote_tx`).
+#[tokio::test]
+async fn approving_a_zero_ref_execution_lesson_is_refused_but_rejecting_is_allowed() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "lesson-zero-ref-review").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("tenant id");
+    let reviewer = reviewer(&db).await;
+    sqlx::query("UPDATE run SET status = 'failed', error_class = 'tool_error' WHERE id = $1")
+        .bind(seeded.run)
+        .execute(&db.super_pool)
+        .await
+        .expect("mark the seeded run failed");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let recorded = record_execution_tx(
+        &mut tx,
+        tenant,
+        NewExecutionLesson {
+            run_id: seeded.run,
+            card_id: Some(seeded.card),
+            programme_id: Some(seeded.programme),
+            statement: "A zero-ref execution lesson cannot be approved".to_owned(),
+            recorded_by: Some(seeded.user),
+            proposer_kind: Some("service".to_owned()),
+            meta: json!({"trigger": "failed_run"}),
+        },
+    )
+    .await
+    .expect("record the failed run's execution lesson");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let refused = review_tx(&mut tx, tenant, recorded.id, "approved", reviewer, None).await;
+    assert!(
+        matches!(refused, Err(LessonStoreError::EvidenceInsufficient(0))),
+        "approval requires two independent refs: {refused:?}"
+    );
+    let row = get_tx(&mut tx, tenant, recorded.id)
+        .await
+        .expect("read the lesson");
+    tx.rollback().await.expect("rollback");
+    assert_eq!(row.state, "proposed");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let rejected = review_tx(
+        &mut tx,
+        tenant,
+        recorded.id,
+        "rejected",
+        reviewer,
+        Some("no evidence"),
+    )
+    .await
+    .expect("reject the zero-ref lesson");
+    tx.commit().await.expect("commit");
+    assert_eq!(rejected.state, "rejected");
 }

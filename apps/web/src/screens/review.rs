@@ -5,8 +5,9 @@
 //! filter re-invokes the action with `{"kind": …}`, so the server does the narrowing. A row opens
 //! its artefact: the two document classes render through [`DocumentArtifact`], the run classes
 //! through the run's driving job and [`Artifact`], and an annotation row also lists the run's
-//! annotations. A server 403 (the `runs:read` scope is missing) is a named permission state, and
-//! an empty queue is a named empty state — never a fixture row.
+//! annotations. A detached annotation (its run was pruned) renders from the queue row's own
+//! `body`, `author_id` and `timecode_ms`. A server 403 (the `runs:read` scope is missing) is a
+//! named permission state, and an empty queue is a named empty state — never a fixture row.
 
 use leptos::prelude::*;
 use serde::Deserialize;
@@ -40,6 +41,13 @@ struct ReviewRow {
     item_id: Option<String>,
     #[serde(default)]
     stage_id: Option<String>,
+    /// Carried only for annotation-class rows (some only for a detached annotation).
+    #[serde(default)]
+    body: Option<String>,
+    #[serde(default)]
+    author_id: Option<String>,
+    #[serde(default)]
+    timecode_ms: Option<i64>,
 }
 
 /// One annotation, as `annotations.list` returns it.
@@ -174,7 +182,8 @@ pub fn ReviewScreen() -> impl IntoView {
     let annotation_run = RwSignal::new(Option::<String>::None);
     // A detached annotation (its run was pruned, so `review.artifacts` carries `run_id: null`
     // and `item_id` is the annotation id) cannot be fetched through `annotations.list` by run;
-    // its queue row is shown as the one annotation so it can still be applied or dismissed.
+    // its queue row's own `body`, `author_id` and `timecode_ms` are shown as the one annotation
+    // so it can still be applied or dismissed.
     let detached_annotation = RwSignal::new(Option::<AnnotationRow>::None);
 
     let queue = LocalResource::new(move || {
@@ -308,10 +317,10 @@ pub fn ReviewScreen() -> impl IntoView {
                 .then(|| {
                     row.item_id.clone().map(|id| AnnotationRow {
                         id,
-                        body: "Detached annotation: the run was pruned, so the queue row carries no body; the annotation id still lets it be applied or dismissed.".to_owned(),
-                        timecode_ms: None,
+                        body: row.body.clone().unwrap_or_default(),
+                        timecode_ms: row.timecode_ms,
                         state: prior_state.unwrap_or_else(|| "open".to_owned()),
-                        author_id: "—".to_owned(),
+                        author_id: row.author_id.clone().unwrap_or_else(|| "—".to_owned()),
                         created_at: row.created_at.clone(),
                     })
                 })

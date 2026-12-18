@@ -32,7 +32,8 @@ use conveyor_store::memory::{
     write_digest_tx, write_digest_with_provenance_tx,
 };
 use conveyor_store::memory_records::{
-    MemoryRecordFilter, expire_record_tx, get_record_tx, list_records_tx, successors_of_tx,
+    MemoryRecordFilter, exclude_record_tx, expire_record_tx, get_record_as_of_tx, get_record_tx,
+    list_records_tx, successors_of_tx,
 };
 use serde_json::json;
 use uuid::Uuid;
@@ -2595,5 +2596,771 @@ async fn empty_state_retirement_marker_is_not_surfaced_in_the_read_model() {
     assert_eq!(
         stored, 1,
         "the underlying marker row is retained in history"
+    );
+}
+
+/// MEM: the extreme fallback drops the oldest rows when even their empty digest lines cannot fit
+/// the byte cap; the digest records them, stamps only the kept rows, and the prompt still reports
+/// the digest as truncated.
+#[tokio::test]
+async fn digest_extreme_fallback_drops_oldest_rows_and_records_dropped_ids() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-extreme-fallback").await;
+    sqlx::query(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, kind, source, body, meta, created_at)
+         SELECT $1, $2, $3, 'fact', 'agent', 'x', '{}'::jsonb,
+                now() - (g || ' seconds')::interval
+           FROM generate_series(1, 2400) AS g",
+    )
+    .bind(seed.tenant)
+    .bind(seed.project)
+    .bind(seed.card)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed 2400 tiny rows");
+    let ordered: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind <> 'digest'
+          ORDER BY created_at ASC, id ASC",
+    )
+    .bind(seed.tenant)
+    .bind(seed.card)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("ordered row ids");
+    assert_eq!(ordered.len(), 2400);
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    assert_eq!(rows.len(), 2400);
+    let built = digest(seed.card, &rows).expect("extreme fallback still renders kept rows");
+    assert_eq!(built.rows_offered, 2400);
+    assert!(built.truncated);
+    assert!(built.rows_kept < 2400);
+    assert!(!built.dropped_row_ids.is_empty());
+    assert_eq!(built.row_ids.len(), built.rows_kept);
+    assert_eq!(built.rows_kept + built.dropped_row_ids.len(), 2400);
+    let dropped = built.dropped_row_ids.len();
+    assert_eq!(
+        &built.dropped_row_ids[..],
+        &ordered[..dropped],
+        "the dropped rows are the oldest, in order"
+    );
+    assert_eq!(
+        &built.row_ids[..],
+        &ordered[dropped..],
+        "the kept rows are the rest, in order"
+    );
+    assert!(built.body.len() <= MAX_DIGEST_BYTES);
+    let digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &built)
+        .await
+        .expect("write digest");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let meta = latest_digest_meta_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("digest meta")
+        .expect("the digest is active");
+    assert_eq!(meta["truncated"], json!(true));
+    assert_eq!(meta["rows_offered"], json!(2400));
+    assert_eq!(meta["rows_kept"], json!(built.rows_kept));
+    assert_eq!(meta["dropped_row_ids"], json!(built.dropped_row_ids));
+    assert_eq!(meta["content_hash"], json!(built.content_hash));
+
+    let unconsolidated: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind <> 'digest'
+            AND consolidated_at IS NULL
+          ORDER BY created_at ASC, id ASC",
+    )
+    .bind(seed.tenant)
+    .bind(seed.card)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("unconsolidated ids");
+    assert_eq!(
+        unconsolidated, built.dropped_row_ids,
+        "the dropped rows stay unstamped"
+    );
+    let stamped: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind <> 'digest'
+            AND consolidated_at IS NOT NULL",
+    )
+    .bind(seed.tenant)
+    .bind(seed.card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("stamped count");
+    assert_eq!(stamped, built.rows_kept as i64);
+
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector {
+            kinds: Vec::new(),
+            limit: 100,
+            include_digest: true,
+            ..MemorySelector::default()
+        },
+    )
+    .await
+    .expect("prompt selection");
+    let digest_entry = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(digest_id))
+        .unwrap_or_else(|| panic!("digest entry present: {:?}", selection.entries));
+    assert_eq!(digest_entry["decision"], "included");
+    assert_eq!(digest_entry["code"], "digest");
+    assert_eq!(digest_entry["truncated"], json!(true));
+    assert_eq!(digest_entry["metadata"]["truncated"], json!(true));
+    tx.rollback().await.expect("rollback");
+}
+
+/// MEM: an active digest whose content_hash no longer matches the (now empty) active set is
+/// rejected as digest_stale, even when include_digest is false, and no stale active lines leak.
+#[tokio::test]
+async fn prompt_selection_rejects_an_active_digest_when_no_active_rows_remain() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-digest-no-active").await;
+    let fact = remember(&db, &seed, seed.card, "the only fact", None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    let built = digest(seed.card, &rows).expect("digest");
+    let digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &built)
+        .await
+        .expect("write digest");
+    tx.commit().await.expect("commit");
+
+    // Control: while the fact is active the digest is selected.
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection");
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.id)
+            .collect::<Vec<_>>(),
+        vec![digest_id],
+        "control: the matching digest is selected"
+    );
+    tx.commit().await.expect("commit");
+
+    // Exclude the fact without retiring or excluding the digest.
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    exclude_record_tx(&mut tx, tenant(&seed), fact, "no longer true", None)
+        .await
+        .expect("exclude the fact");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection with no active rows");
+    assert!(
+        selection.lines.is_empty(),
+        "no active rows and a rejected digest yield no lines: {:?}",
+        selection.lines
+    );
+    let stale = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(digest_id))
+        .unwrap_or_else(|| panic!("stale digest entry present: {:?}", selection.entries));
+    assert_eq!(stale["decision"], "excluded");
+    assert_eq!(stale["code"], "digest_stale");
+    assert_eq!(stale["reason"], "digest_stale");
+
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector {
+            include_digest: false,
+            ..MemorySelector::default()
+        },
+    )
+    .await
+    .expect("prompt selection with the digest disabled");
+    assert!(selection.lines.is_empty());
+    let stale = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(digest_id))
+        .unwrap_or_else(|| panic!("stale digest entry present: {:?}", selection.entries));
+    assert_eq!(stale["decision"], "excluded");
+    assert_eq!(
+        stale["code"], "digest_stale",
+        "a rejected digest is digest_stale, never digest_disabled"
+    );
+    assert_eq!(stale["reason"], "digest_stale");
+    tx.rollback().await.expect("rollback");
+}
+
+/// MEM: once a new row makes the digest stale, re-enabling include_digest still reports
+/// digest_stale (never digest_disabled) and returns every active row instead.
+#[tokio::test]
+async fn prompt_selection_re_enabling_the_digest_after_a_new_row_reports_digest_stale() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-digest-reenable-stale").await;
+    let alpha = remember(&db, &seed, seed.card, "alpha fact", None).await;
+    let beta = remember(&db, &seed, seed.card, "beta fact", None).await;
+    let base = Utc::now();
+    set_created_at(&db, &seed, alpha, base - Duration::minutes(2)).await;
+    set_created_at(&db, &seed, beta, base - Duration::minutes(1)).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    let built = digest(seed.card, &rows).expect("digest");
+    let digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &built)
+        .await
+        .expect("write digest");
+    tx.commit().await.expect("commit");
+
+    // The valid digest disabled: consolidated active rows are returned and the digest is
+    // recorded as digest_disabled.
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector {
+            include_digest: false,
+            ..MemorySelector::default()
+        },
+    )
+    .await
+    .expect("prompt selection with the digest disabled");
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.id)
+            .collect::<Vec<_>>(),
+        vec![alpha, beta],
+        "the consolidated active rows are returned when the valid digest is disabled"
+    );
+    let disabled = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(digest_id))
+        .unwrap_or_else(|| panic!("digest entry present: {:?}", selection.entries));
+    assert_eq!(disabled["decision"], "excluded");
+    assert_eq!(disabled["code"], "digest_disabled");
+    assert_eq!(disabled["reason"], "digest_disabled");
+    tx.commit().await.expect("commit");
+
+    // A new un-consolidated row changes the active hash so the digest is stale.
+    let gamma = remember(&db, &seed, seed.card, "gamma fact", None).await;
+    set_created_at(&db, &seed, gamma, base - Duration::seconds(30)).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection after a new row");
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.body.as_str())
+            .collect::<Vec<_>>(),
+        vec!["alpha fact", "beta fact", "gamma fact"],
+        "all active rows oldest first; the stale digest is omitted"
+    );
+    assert!(
+        selection.lines.iter().all(|line| line.id != digest_id),
+        "the stale digest is not selected: {:?}",
+        selection.lines
+    );
+    let stale = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(digest_id))
+        .unwrap_or_else(|| panic!("stale digest entry present: {:?}", selection.entries));
+    assert_eq!(stale["decision"], "excluded");
+    assert_eq!(stale["code"], "digest_stale");
+    assert_eq!(stale["reason"], "digest_stale");
+
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector {
+            include_digest: false,
+            ..MemorySelector::default()
+        },
+    )
+    .await
+    .expect("prompt selection with the digest disabled after a new row");
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.body.as_str())
+            .collect::<Vec<_>>(),
+        vec!["alpha fact", "beta fact", "gamma fact"]
+    );
+    let stale = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(digest_id))
+        .unwrap_or_else(|| panic!("stale digest entry present: {:?}", selection.entries));
+    assert_eq!(stale["decision"], "excluded");
+    assert_eq!(stale["code"], "digest_stale");
+    assert_eq!(stale["reason"], "digest_stale");
+    assert!(
+        selection
+            .entries
+            .iter()
+            .all(|entry| entry["code"] != "digest_disabled"),
+        "a stale digest is never reported as digest_disabled: {:?}",
+        selection.entries
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+/// MEM: a successor makes the previous digest's content_hash stale; the selection reports
+/// digest_stale and serves the successor until a rebuild supersedes the old digest.
+#[tokio::test]
+async fn a_successor_makes_the_previous_digest_hash_stale_until_a_rebuild() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-successor-stale-digest").await;
+    let alpha = remember(&db, &seed, seed.card, "alpha fact", None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    let built = digest(seed.card, &rows).expect("digest");
+    let old_digest = write_digest_tx(&mut tx, tenant(&seed), seed.card, &built)
+        .await
+        .expect("write digest");
+    tx.commit().await.expect("commit");
+
+    // Control: alpha plus a matching digest selects the digest.
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection");
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.id)
+            .collect::<Vec<_>>(),
+        vec![old_digest],
+        "control: alpha plus the matching digest selects the digest"
+    );
+    tx.commit().await.expect("commit");
+
+    let successor = remember(&db, &seed, seed.card, "alpha corrected", Some(alpha)).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection after supersession");
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.id)
+            .collect::<Vec<_>>(),
+        vec![successor],
+        "the live successor replaces the stale digest"
+    );
+    let stale = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(old_digest))
+        .unwrap_or_else(|| panic!("stale digest entry present: {:?}", selection.entries));
+    assert_eq!(stale["decision"], "excluded");
+    assert_eq!(stale["code"], "digest_stale");
+    assert_eq!(stale["reason"], "digest_stale");
+    tx.commit().await.expect("commit");
+
+    // Rebuild from the canonical active selector: only the successor is active.
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    assert_eq!(
+        rows.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![successor],
+        "only the successor is active for the rebuild"
+    );
+    let rebuilt = digest(seed.card, &rows).expect("rebuilt digest");
+    let new_digest = write_digest_tx(&mut tx, tenant(&seed), seed.card, &rebuilt)
+        .await
+        .expect("write rebuilt digest");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection after rebuild");
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.id)
+            .collect::<Vec<_>>(),
+        vec![new_digest],
+        "the rebuilt digest replaces the consolidated successor"
+    );
+    let supersedes: Option<Uuid> = sqlx::query_scalar(
+        "SELECT supersedes_id FROM work_package_memory WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seed.tenant)
+    .bind(new_digest)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read supersedes_id");
+    assert_eq!(
+        supersedes,
+        Some(old_digest),
+        "the rebuilt digest supersedes the previous leaf"
+    );
+    let old_row = get_record_tx(&mut tx, tenant(&seed), old_digest)
+        .await
+        .expect("old digest")
+        .expect("old digest exists");
+    assert_eq!(old_row.status, "superseded");
+    assert_eq!(old_row.superseded_by, Some(new_digest));
+    tx.rollback().await.expect("rollback");
+}
+
+/// MEM: the shared active predicate's validity window is inclusive at valid_from and exclusive
+/// at valid_until; a legacy row with NULL validity columns stays active.
+#[tokio::test]
+async fn validity_window_boundaries_are_inclusive_start_exclusive_end() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-validity-boundary").await;
+    let base = chrono::DateTime::from_timestamp(Utc::now().timestamp(), 0)
+        .expect("a whole-second timestamp");
+    let valid_from = base - Duration::minutes(10);
+    let valid_until = base + Duration::minutes(10);
+    let windowed = remember(&db, &seed, seed.card, "windowed fact", None).await;
+    let legacy: Uuid = sqlx::query_scalar(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, kind, source, body, valid_from, valid_until)
+         VALUES ($1, $2, $3, 'fact', 'agent', 'legacy fact', NULL, NULL)
+         RETURNING id",
+    )
+    .bind(seed.tenant)
+    .bind(seed.project)
+    .bind(seed.card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert a legacy row with NULL validity");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let updated = expire_record_tx(
+        &mut tx,
+        tenant(&seed),
+        windowed,
+        valid_until,
+        Some(valid_from),
+        "boundary window",
+    )
+    .await
+    .expect("set the validity window");
+    assert_eq!(updated.valid_from, valid_from);
+    assert_eq!(updated.valid_until, Some(valid_until));
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let at_start = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, valid_from)
+        .await
+        .expect("active rows at valid_from");
+    let mut at_start_ids: Vec<Uuid> = at_start.iter().map(|row| row.id).collect();
+    at_start_ids.sort();
+    let mut expected_at_start = vec![windowed, legacy];
+    expected_at_start.sort();
+    assert_eq!(
+        at_start_ids, expected_at_start,
+        "as_of == valid_from is active (inclusive start), and the NULL-window row is active"
+    );
+    let at_end = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, valid_until)
+        .await
+        .expect("active rows at valid_until");
+    assert_eq!(
+        at_end.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![legacy],
+        "as_of == valid_until is inactive (exclusive end); the NULL-window row stays active"
+    );
+    let start_status = get_record_as_of_tx(&mut tx, tenant(&seed), windowed, valid_from)
+        .await
+        .expect("read windowed at valid_from")
+        .expect("windowed row exists");
+    assert_eq!(start_status.status, "active");
+    let end_status = get_record_as_of_tx(&mut tx, tenant(&seed), windowed, valid_until)
+        .await
+        .expect("read windowed at valid_until")
+        .expect("windowed row exists");
+    assert_eq!(end_status.status, "expired");
+    let legacy_status = get_record_as_of_tx(&mut tx, tenant(&seed), legacy, valid_until)
+        .await
+        .expect("read legacy at valid_until")
+        .expect("legacy row exists");
+    assert_eq!(
+        legacy_status.status, "active",
+        "NULL valid_from/valid_until stays active at every as_of"
+    );
+    assert_eq!(legacy_status.valid_until, None);
+    tx.rollback().await.expect("rollback");
+}
+
+/// MEM: supersession is independent of the successor's validity — an expired successor still
+/// keeps the original row out of hot recall and consolidation.
+#[tokio::test]
+async fn superseded_row_with_an_expired_successor_still_leaves_hot_and_consolidation() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-expired-successor").await;
+    let original = remember(&db, &seed, seed.card, "original fact", None).await;
+    let successor = remember(&db, &seed, seed.card, "successor fact", Some(original)).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let expired = expire_record_tx(
+        &mut tx,
+        tenant(&seed),
+        successor,
+        Utc::now() - Duration::hours(1),
+        None,
+        "successor expired",
+    )
+    .await
+    .expect("expire the successor");
+    assert_eq!(expired.status, "expired");
+
+    let hot = hot_for_card_tx(&mut tx, tenant(&seed), seed.card, 50)
+        .await
+        .expect("hot rows");
+    assert!(
+        hot.is_empty(),
+        "the original stays out of hot even though its successor expired: {hot:?}"
+    );
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    assert!(
+        rows.is_empty(),
+        "supersession is independent of successor validity: {rows:?}"
+    );
+    let original_row = get_record_tx(&mut tx, tenant(&seed), original)
+        .await
+        .expect("read original")
+        .expect("original exists");
+    assert_eq!(original_row.status, "superseded");
+    tx.rollback().await.expect("rollback");
+}
+
+/// MEM: a second consolidation over the cumulative active set drops a row excluded after the
+/// first digest was written.
+#[tokio::test]
+async fn second_consolidation_drops_an_excluded_row_from_the_cumulative_digest() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-second-digest-excluded").await;
+    let alpha = remember(&db, &seed, seed.card, "alpha fact", None).await;
+    let beta = remember(&db, &seed, seed.card, "beta fact", None).await;
+    let base = Utc::now();
+    set_created_at(&db, &seed, alpha, base - Duration::minutes(2)).await;
+    set_created_at(&db, &seed, beta, base - Duration::minutes(1)).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let first_rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("first rows");
+    assert_eq!(first_rows.len(), 2);
+    let first_digest = digest(seed.card, &first_rows).expect("first digest");
+    let first_digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &first_digest)
+        .await
+        .expect("write first digest");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    exclude_record_tx(&mut tx, tenant(&seed), alpha, "withdrawn", None)
+        .await
+        .expect("exclude alpha");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let second_rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("second rows");
+    assert_eq!(
+        second_rows.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![beta],
+        "the excluded row is not active for the second digest"
+    );
+    let second_digest = digest(seed.card, &second_rows).expect("second digest");
+    assert_eq!(second_digest.rows_offered, 1);
+    assert_eq!(second_digest.rows_kept, 1);
+    assert_eq!(second_digest.row_ids, vec![beta]);
+    assert!(second_digest.body.contains("beta fact"));
+    assert!(
+        !second_digest.body.contains("alpha fact"),
+        "the excluded row is dropped from the cumulative digest"
+    );
+    let second_digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &second_digest)
+        .await
+        .expect("write second digest");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let first_row = get_record_tx(&mut tx, tenant(&seed), first_digest_id)
+        .await
+        .expect("read first digest")
+        .expect("first digest exists");
+    assert_eq!(first_row.status, "superseded");
+    assert_eq!(first_row.superseded_by, Some(second_digest_id));
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection");
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.id)
+            .collect::<Vec<_>>(),
+        vec![second_digest_id]
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+/// MEM: under the byte cap a short row is rendered verbatim while only the long row is shortened
+/// and carries the truncation marker.
+#[tokio::test]
+async fn truncation_keeps_a_short_row_intact_and_marks_only_the_long_row() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-truncate-selective").await;
+    let base = Utc::now();
+    let short = remember(&db, &seed, seed.card, "short fact", None).await;
+    let big = "😀".repeat(MAX_BODY_CHARS);
+    let long = remember(&db, &seed, seed.card, &big, None).await;
+    set_created_at(&db, &seed, short, base - Duration::minutes(2)).await;
+    set_created_at(&db, &seed, long, base - Duration::minutes(1)).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    assert_eq!(
+        rows.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![short, long]
+    );
+    let built = digest(seed.card, &rows).expect("digest");
+    tx.rollback().await.expect("rollback");
+
+    assert!(built.truncated);
+    assert_eq!(built.rows_offered, 2);
+    assert_eq!(built.rows_kept, 2);
+    assert!(built.dropped_row_ids.is_empty());
+    assert_eq!(built.row_ids, vec![short, long]);
+    assert!(built.body.len() <= MAX_DIGEST_BYTES);
+    assert_eq!(built.body.matches(TRUNCATION_MARKER).count(), 1);
+    let lines: Vec<&str> = built.body.lines().collect();
+    assert_eq!(lines.len(), 3, "header plus two rows");
+    assert_eq!(
+        lines[1], "- [fact/agent] short fact",
+        "the short body is kept verbatim"
+    );
+    assert!(!lines[1].contains(TRUNCATION_MARKER));
+    assert!(lines[2].starts_with("- [fact/agent] "));
+    assert!(
+        lines[2].ends_with(TRUNCATION_MARKER),
+        "only the long row is marked: {}...",
+        lines[2].chars().take(40).collect::<String>()
     );
 }

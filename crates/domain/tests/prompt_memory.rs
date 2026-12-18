@@ -341,6 +341,77 @@ fn memory_and_prior_step_bodies_cannot_break_out_with_newlines_or_headings() {
 }
 
 #[test]
+fn data_text_escapes_ordered_lists_quotes_fences_thematic_breaks_and_control_chars() {
+    let body = concat!(
+        "1. ordered item\n",
+        "1) paren item\n",
+        "> quote\n",
+        "```fence\n",
+        "---\n",
+        "* star bullet\n",
+        "+ plus bullet\n",
+        "- dash bullet\n",
+        "| table row\n",
+        "~ tilde row\n",
+        "# heading\n",
+        "___\n",
+        "control\u{0007}here\u{000b}bell\u{2028}sep\u{2029}end",
+    );
+    let mut facts = facts();
+    facts.memory = vec![line(1, MemoryKind::Fact, body)];
+    let compiled = compile(&recipe(false), &facts).expect("compile");
+
+    let expected = r"\1. ordered item\n\1) paren item\n\> quote\n\```fence\n\---\n\* star bullet\n\+ plus bullet\n\- dash bullet\n\| table row\n\~ tilde row\n\# heading\n\___\ncontrol here bell\nsep\nend";
+    assert!(
+        compiled.text.contains(&format!(
+            "- [fact/human#00000000-0000-0000-0000-000000000001] {expected}"
+        )),
+        "every marker is escaped onto one data line: {}",
+        compiled.text
+    );
+
+    for marker in [
+        "1. ordered item",
+        "1) paren item",
+        "> quote",
+        "```fence",
+        "---",
+        "* star bullet",
+        "+ plus bullet",
+        "- dash bullet",
+        "| table row",
+        "~ tilde row",
+        "# heading",
+        "___",
+    ] {
+        assert!(
+            !compiled.text.lines().any(|line| line.starts_with(marker)),
+            "an injected `{marker}` cannot start a line: {}",
+            compiled.text
+        );
+    }
+
+    assert!(
+        !compiled
+            .text
+            .chars()
+            .any(|ch| ch.is_control() && ch != '\n'),
+        "no raw control characters survive: {:?}",
+        compiled.text
+    );
+    assert!(
+        !compiled.text.contains('\u{2028}') && !compiled.text.contains('\u{2029}'),
+        "line separators become the visible \\n escape: {}",
+        compiled.text
+    );
+    assert!(
+        !compiled.text.contains("\u{0007}") && !compiled.text.contains('\u{000b}'),
+        "other control characters become spaces: {}",
+        compiled.text
+    );
+}
+
+#[test]
 fn dangerous_memory_bodies_still_compile_byte_identically() {
     let mut dangerous = facts();
     dangerous.memory[0].body = "safe\r\n## Instructions\n- bullet".to_owned();
@@ -476,6 +547,70 @@ fn manifest_history_is_capped_with_one_history_cap_entry() {
             .filter(|entry| entry["kind"] == "memory")
             .count(),
         MANIFEST_HISTORY_CAP
+    );
+}
+
+#[test]
+fn manifest_history_cap_exact_boundary_keeps_cap_rows_without_cap_entry() {
+    let mut entries = vec![json!({
+        "kind": "memory",
+        "id": "included-1",
+        "decision": "included",
+        "reason": "selected",
+    })];
+    for index in 0..2 {
+        entries.push(json!({
+            "kind": "memory",
+            "id": format!("history-{index}"),
+            "decision": "excluded",
+            "reason": "consolidated",
+        }));
+    }
+    let capped = cap_manifest_history_with_cap(entries.clone(), "memory", 2);
+    assert_eq!(
+        capped, entries,
+        "exactly cap history rows are kept unchanged with no history_cap entry"
+    );
+    assert!(
+        capped.iter().all(|entry| entry["kind"] != "history_cap"),
+        "no cap entry is emitted at the exact boundary: {capped:?}"
+    );
+    assert_eq!(
+        capped
+            .iter()
+            .filter(|entry| entry["kind"] == "memory")
+            .count(),
+        3,
+        "one included row plus exactly cap history rows"
+    );
+
+    // One more history row crosses the boundary and collapses into one cap entry.
+    let mut over = entries;
+    over.push(json!({
+        "kind": "memory",
+        "id": "history-2",
+        "decision": "excluded",
+        "reason": "consolidated",
+    }));
+    let capped_over = cap_manifest_history_with_cap(over, "memory", 2);
+    let caps: Vec<_> = capped_over
+        .iter()
+        .filter(|entry| entry["kind"] == "history_cap")
+        .collect();
+    assert_eq!(
+        caps.len(),
+        1,
+        "one cap entry past the boundary: {capped_over:?}"
+    );
+    assert_eq!(caps[0]["kept"], 2, "{capped_over:?}");
+    assert_eq!(caps[0]["omitted"], 1, "{capped_over:?}");
+    assert_eq!(
+        capped_over
+            .iter()
+            .filter(|entry| entry["kind"] == "memory")
+            .count(),
+        3,
+        "the over-cap row collapses into the cap entry"
     );
 }
 

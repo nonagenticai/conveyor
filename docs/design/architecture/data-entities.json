@@ -1600,7 +1600,7 @@
     },
     {
       "term": "client_key",
-      "definition": "Optional caller-supplied idempotency key for `memory.remember`, unique per tenant when present; a non-blank key lets a retried call return the existing memory row.",
+      "definition": "Optional caller-supplied idempotency key for `memory.remember`, unique per tenant when present; a non-blank key lets a retried call for the same card return the existing memory row; a key already held by a different card is refused `422 invalid_input` (`ClientKeyTaken`: the key is already used by another card's memory row) without writing a row or event.",
       "owner": "conveyor-inference-data-owner",
       "steward": "conveyor-inference-data-steward"
     },
@@ -64705,14 +64705,14 @@
       "context": "inference",
       "created_in": "0020_capability.sql",
       "tenancy": "force",
-      "lifecycle_class": "append-only",
+      "lifecycle_class": "mutable",
       "definition": "The `work_package_memory` table stores Work package memory records in the inference bounded context.",
       "glossary_term": "work_package_memory",
       "owner": "conveyor-inference-data-owner",
       "classification": "confidential",
       "retention_class": "permanent",
       "core": false,
-      "notes": "",
+      "notes": "Controlled in-place updates only: memory.record_expire sets valid_until/valid_from and meta.expiry_reason (expire_record_tx), and consolidation/digest rebuild stamps consolidated_at (write_digest_with_provenance_tx). The body, kind, source and supersession chain are never rewritten; corrections and exclusions are appended as new rows.",
       "relationships": [
         {
           "to": "capability",
@@ -64954,7 +64954,7 @@
           "constraints": [
             "check: (client_key IS NULL OR btrim(client_key) <> '')"
           ],
-          "definition": "Optional caller-supplied idempotency key for `memory.remember`; a retried call with the same key in the same tenant returns the existing row, unique per tenant when non-null and non-blank.",
+          "definition": "Optional caller-supplied idempotency key for `memory.remember`, unique per tenant when non-null and non-blank; a retried call with the same key for the same card returns the existing row, while a key already held by a different card is refused `422 invalid_input` (`ClientKeyTaken`: already used by another card's memory row).",
           "glossary_term": "client_key",
           "owner": "conveyor-inference-data-owner",
           "classification": "internal",

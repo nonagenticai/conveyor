@@ -943,3 +943,107 @@ async fn get_and_successors_plans_use_primary_and_supersedes_indexes_without_sub
         &rendered_succ,
     );
 }
+
+/// MEM-10: the derived status uses the caller's `as_of` at the validity-window boundaries —
+/// `valid_from` is inclusive, `valid_until` is exclusive and reports `expired`, and a legacy row
+/// with NULL validity columns stays active.
+#[tokio::test]
+async fn status_boundary_uses_as_of_for_expired_and_not_yet_valid() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem10-status-boundary").await;
+    let tenant = tenant(&seed);
+    let base =
+        DateTime::from_timestamp(Utc::now().timestamp(), 0).expect("a whole-second timestamp");
+    let valid_from = base - Duration::minutes(5);
+    let valid_until = base + Duration::minutes(5);
+    let windowed = remember(&db, &seed, "windowed claim", MemoryKind::Fact).await;
+    let legacy: Uuid = sqlx::query_scalar(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, kind, source, body, valid_from, valid_until)
+         VALUES ($1, $2, $3, 'fact', 'agent', 'legacy claim', NULL, NULL)
+         RETURNING id",
+    )
+    .bind(seed.tenant)
+    .bind(seed.project)
+    .bind(seed.card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert a legacy row with NULL validity");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    expire_record_tx(
+        &mut tx,
+        tenant,
+        windowed,
+        valid_until,
+        Some(valid_from),
+        "boundary window",
+    )
+    .await
+    .expect("set the validity window");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let at_start = get_record_as_of_tx(&mut tx, tenant, windowed, valid_from)
+        .await
+        .expect("read at valid_from")
+        .expect("windowed row exists");
+    assert_eq!(at_start.status, "active", "valid_from is inclusive");
+    let before_start = get_record_as_of_tx(
+        &mut tx,
+        tenant,
+        windowed,
+        valid_from - Duration::milliseconds(1),
+    )
+    .await
+    .expect("read before valid_from")
+    .expect("windowed row exists");
+    assert_eq!(before_start.status, "not_yet_valid");
+    let before_end = get_record_as_of_tx(
+        &mut tx,
+        tenant,
+        windowed,
+        valid_until - Duration::milliseconds(1),
+    )
+    .await
+    .expect("read before valid_until")
+    .expect("windowed row exists");
+    assert_eq!(before_end.status, "active");
+    let at_end = get_record_as_of_tx(&mut tx, tenant, windowed, valid_until)
+        .await
+        .expect("read at valid_until")
+        .expect("windowed row exists");
+    assert_eq!(at_end.status, "expired", "valid_until is exclusive");
+    let legacy_row = get_record_as_of_tx(&mut tx, tenant, legacy, valid_until)
+        .await
+        .expect("read legacy at valid_until")
+        .expect("legacy row exists");
+    assert_eq!(
+        legacy_row.status, "active",
+        "NULL valid_from/valid_until stays active"
+    );
+
+    let listed_at_end = list_records_as_of_tx(
+        &mut tx,
+        tenant,
+        &MemoryRecordFilter {
+            card_id: Some(seed.card),
+            ..MemoryRecordFilter::default()
+        },
+        None,
+        50,
+        valid_until,
+    )
+    .await
+    .expect("list at valid_until");
+    let status_of = |rows: &[MemoryRecordRow], id: Uuid| {
+        rows.iter()
+            .find(|row| row.id == id)
+            .unwrap_or_else(|| panic!("record {id} is listed"))
+            .status
+            .clone()
+    };
+    assert_eq!(status_of(&listed_at_end, windowed), "expired");
+    assert_eq!(status_of(&listed_at_end, legacy), "active");
+    tx.rollback().await.expect("rollback");
+}

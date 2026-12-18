@@ -204,14 +204,18 @@ async fn run_prune_detaches_children_and_evidence_of_an_old_run() {
     .fetch_one(&db.super_pool)
     .await
     .expect("seed a decision");
+    let annotation_author = Uuid::now_v7();
+    let annotation_timecode_ms = 42_000i64;
     let annotation: Uuid = sqlx::query_scalar(
-        "INSERT INTO run_annotation (tenant_id, run_id, run_step_id, author_id, body)
-         VALUES ($1, $2, $3, $4, 'keep this annotation') RETURNING id",
+        "INSERT INTO run_annotation
+             (tenant_id, run_id, run_step_id, author_id, body, timecode_ms)
+         VALUES ($1, $2, $3, $4, 'keep this annotation', $5) RETURNING id",
     )
     .bind(seeded.tenant)
     .bind(old)
     .bind(step)
-    .bind(Uuid::now_v7())
+    .bind(annotation_author)
+    .bind(annotation_timecode_ms)
     .fetch_one(&db.super_pool)
     .await
     .expect("seed a run annotation");
@@ -312,6 +316,9 @@ async fn run_prune_detaches_children_and_evidence_of_an_old_run() {
     assert_eq!(item.run_id, None);
     assert_eq!(item.stage_id, None);
     assert_eq!(item.title, "Detached annotation");
+    assert_eq!(item.body.as_deref(), Some("keep this annotation"));
+    assert_eq!(item.author_id, Some(annotation_author));
+    assert_eq!(item.timecode_ms, Some(annotation_timecode_ms));
 
     let (failed_run, trigger_kind): (Option<Uuid>, String) =
         sqlx::query_as("SELECT failed_run_id, trigger_kind FROM coach_interruption WHERE id = $1")
