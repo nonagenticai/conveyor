@@ -88,7 +88,9 @@ pub struct NewMemory<'a> {
     pub run_id: Option<Uuid>,
     /// The capability the run executed under, when one was resolved.
     pub capability_id: Option<Uuid>,
-    /// What it records. A digest is written only by [`write_digest_tx`].
+    /// What it records. Digests are written only through [`write_digest_with_provenance_tx`]
+    /// (the consolidation job and `memory.digest_rebuild`); [`write_digest_tx`] is the test
+    /// convenience wrapper. `memory.remember` refuses the digest kind.
     pub kind: MemoryKind,
     /// Who wrote it.
     pub source: MemorySource,
@@ -506,7 +508,7 @@ struct DigestCandidateRow {
 /// longer matches the active rows, consolidated active rows are included too so active memory
 /// is never silently omitted. A rejected digest candidate (missing or differing hash, or an
 /// empty active set) is reported as an excluded `digest_stale` entry instead of being selected.
-/// The manifest explains at most [`PROMPT_HISTORY_WINDOW`] recent non-selected rows and
+/// The manifest explains at most `PROMPT_HISTORY_WINDOW` recent non-selected rows and
 /// collapses the rest into one `history_cap` entry, so the manifest no longer grows with the
 /// card's age.
 pub async fn select_for_prompt_with_manifest_tx(
@@ -865,8 +867,8 @@ pub async fn select_for_prompt_with_manifest_tx(
     })
 }
 
-/// The active rows a delta consolidation has not yet covered, oldest first. Kept for callers
-/// that specifically want the un-consolidated subset; the consolidation job uses
+/// The active rows a delta consolidation has not yet covered, oldest first. Currently exercised
+/// by the store tests only; the consolidation job and digest rebuild use
 /// [`active_for_consolidation_tx`], the canonical cumulative selector.
 pub async fn unconsolidated_for_card_tx(
     conn: &mut PgConnection,
@@ -1033,7 +1035,7 @@ pub fn ingested_digest_source_run(
 
 /// The `content_hash` recorded by the newest active leaf digest row for a card, when one exists.
 /// The selected digest is the newest leaf (a digest no row supersedes, see
-/// [`NEWEST_DIGEST_SUBQUERY`]); if that leaf is inactive (excluded, expired, retired or
+/// `NEWEST_DIGEST_SUBQUERY`); if that leaf is inactive (excluded, expired, retired or
 /// otherwise) this returns `None`, never an older legacy digest. The consolidation job compares
 /// its freshly built digest hash with this to make an unchanged rebuild a no-op.
 pub async fn latest_digest_content_hash_tx(
@@ -1059,7 +1061,7 @@ pub async fn latest_digest_content_hash_tx(
 
 /// The metadata object of the newest active leaf digest row for a card, when one exists. The
 /// selected digest is the newest leaf (a digest no row supersedes, see
-/// [`NEWEST_DIGEST_SUBQUERY`]); if that leaf is inactive, returns `None`, never an older legacy
+/// `NEWEST_DIGEST_SUBQUERY`); if that leaf is inactive, returns `None`, never an older legacy
 /// digest.
 pub async fn latest_digest_meta_tx(
     conn: &mut PgConnection,
@@ -1289,7 +1291,7 @@ pub async fn set_tenant_memory_store_tx(
 }
 
 /// The newest active leaf digest row id for a card, when one exists. The selected digest is the
-/// newest leaf (a digest no row supersedes, see [`NEWEST_DIGEST_SUBQUERY`]); if that leaf is
+/// newest leaf (a digest no row supersedes, see `NEWEST_DIGEST_SUBQUERY`); if that leaf is
 /// inactive, returns `None`, never an older legacy digest.
 pub async fn latest_digest_id_tx(
     conn: &mut PgConnection,

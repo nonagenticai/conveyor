@@ -603,6 +603,159 @@ test("memory workbench remembers, expires and rebuilds the digest (preview → c
   ).toHaveValue("");
 });
 
+test("a stale-success memory mutation still refreshes the list without touching the newly selected record", async ({
+  page,
+}) => {
+  const recordAId = "00000000-0000-4000-8000-00000000b001";
+  const recordBId = "00000000-0000-4000-8000-00000000b002";
+  const cardId = "00000000-0000-4000-8000-00000000b003";
+  const recordA = {
+    id: recordAId,
+    record_kind: "work_package_memory",
+    taxonomy: "claim",
+    status: "active",
+    body: "First claim for record A.",
+    origin: { card_id: cardId },
+    validity: {
+      recorded_at: "2026-12-15T08:00:00Z",
+      valid_from: "2026-12-15T08:00:00Z",
+      valid_until: null,
+    },
+    supersession: { supersedes_id: null, superseded_by: null },
+    exclusion: null,
+    card_id: cardId,
+    created_at: "2026-12-15T08:00:00Z",
+    source: "human",
+  };
+  const recordB = {
+    id: recordBId,
+    record_kind: "work_package_memory",
+    taxonomy: "claim",
+    status: "active",
+    body: "Second claim for record B.",
+    origin: { card_id: cardId },
+    validity: {
+      recorded_at: "2026-12-15T09:00:00Z",
+      valid_from: "2026-12-15T09:00:00Z",
+      valid_until: null,
+    },
+    supersession: { supersedes_id: null, superseded_by: null },
+    exclusion: null,
+    card_id: cardId,
+    created_at: "2026-12-15T09:00:00Z",
+    source: "human",
+  };
+  let recordAExcluded = false;
+  let recordsListCalls = 0;
+  let excludeArrivedResolve: () => void = () => {};
+  const excludeArrived = new Promise<void>((resolve) => {
+    excludeArrivedResolve = resolve;
+  });
+  let releaseExclude: () => void = () => {};
+  const excludeReleased = new Promise<void>((resolve) => {
+    releaseExclude = resolve;
+  });
+
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions?: { name: string }[] };
+    body.actions ??= [];
+    const present = new Set(body.actions.map((entry) => entry.name));
+    for (const name of ["memory.records_list", "memory.record_get", "memory.record_exclude"]) {
+      if (!present.has(name)) body.actions.push({ name });
+    }
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.route("**/api/actions/memory.records_list/invocations", (route) => {
+    recordsListCalls += 1;
+    const first = recordAExcluded
+      ? {
+          ...recordA,
+          status: "excluded",
+          exclusion: {
+            id: "00000000-0000-4000-8000-00000000b004",
+            reason: "A is stale",
+            excluded_at: "2026-12-15T10:30:00Z",
+          },
+        }
+      : recordA;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { items: [first, recordB], next_cursor: null } }),
+    });
+  });
+  await page.route("**/api/actions/memory.record_get/invocations", (route) => {
+    const input = (route.request().postDataJSON() as { input?: { record_id?: string } }).input;
+    const selected = input?.record_id === recordBId ? recordB : recordA;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          record: selected,
+          successor: null,
+          successors: [],
+          exclusion: null,
+          exclusion_reason: null,
+        },
+      }),
+    });
+  });
+  await page.route("**/api/actions/memory.record_exclude/invocations", async (route) => {
+    excludeArrivedResolve();
+    await excludeReleased;
+    recordAExcluded = true;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          id: "00000000-0000-4000-8000-00000000b004",
+          record_kind: "work_package_memory",
+          record_id: recordAId,
+          reason: "A is stale",
+          excluded_at: "2026-12-15T10:30:00Z",
+        },
+      }),
+    });
+  });
+
+  await page.goto("/knowledge/memory");
+  const lifecycle = page.getByTestId("memory-record-lifecycle");
+  const rowA = lifecycle
+    .getByTestId("memory-record-row")
+    .filter({ hasText: "First claim for record A." });
+  const rowB = lifecycle
+    .getByTestId("memory-record-row")
+    .filter({ hasText: "Second claim for record B." });
+  await expect(rowA).toBeVisible();
+
+  await rowA.getByRole("button", { name: "Inspect" }).click();
+  const inspector = page.getByTestId("memory-record-inspector");
+  await expect(inspector).toContainText("First claim for record A.");
+  await inspector
+    .locator('label.field:has-text("Exclusion reason") input')
+    .fill("A is stale");
+  const callsBefore = recordsListCalls;
+  await inspector.getByRole("button", { name: "Exclude from recall" }).click();
+  await excludeArrived;
+
+  // Select record B while A's exclude response is still in flight.
+  await rowB.getByRole("button", { name: "Inspect" }).click();
+  await expect(inspector).toContainText("Second claim for record B.");
+  const bReason = inspector.locator('label.field:has-text("Exclusion reason") input');
+  await bReason.fill("B's own draft reason");
+  releaseExclude();
+
+  // The stale success refreshes the list to A's new state, but B's notice and form stay untouched.
+  await expect(rowA).toContainText("excluded");
+  expect(recordsListCalls).toBeGreaterThan(callsBefore);
+  await expect(inspector).toContainText("Second claim for record B.");
+  await expect(page.getByTestId("memory-record-notice")).toHaveCount(0);
+  await expect(bReason).toHaveValue("B's own draft reason");
+});
+
 test("measure renders the retained instruments", async ({ page }) => {
   await page.goto("/measure");
   await expect(page.locator('[data-testid="measure"]')).toBeVisible();

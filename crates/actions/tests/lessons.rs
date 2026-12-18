@@ -441,6 +441,200 @@ async fn a_failed_run_records_a_lesson_that_is_not_doctrine() {
     assert_eq!(promoted, 0, "execution never promotes a lesson");
 }
 
+/// A zero-ref execution lesson can be rejected but not approved through the action: approval
+/// returns `422 lesson_evidence_insufficient` and leaves the row proposed with no source draft.
+#[tokio::test]
+async fn approving_a_zero_ref_execution_lesson_returns_insufficient_evidence() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+    let statement = "The failed run alone cannot become doctrine";
+
+    let mut tx = begin_scoped(&pg.owner, tenant).await.expect("scope");
+    let row = lesson::record_execution_tx(
+        &mut tx,
+        tenant,
+        NewExecutionLesson {
+            run_id: anchor.run_a,
+            card_id: Some(anchor.card_a),
+            programme_id: Some(anchor.programme_id),
+            statement: statement.to_owned(),
+            recorded_by: Some(anchor.seeded.user_id),
+            proposer_kind: Some("service".to_owned()),
+            meta: json!({"trigger": "failed_run"}),
+        },
+    )
+    .await
+    .expect("record the failed run's execution lesson");
+    tx.commit().await.expect("commit");
+
+    let (status, body) = running
+        .invoke(
+            "lessons.review",
+            "dev:reviewer",
+            json!({
+                "lesson_id": row.id,
+                "decision": "approve",
+                "note": "the failed run is not independent evidence",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "lesson_evidence_insufficient", "{body}");
+    assert_eq!(
+        lesson_state(&pg, tenant, row.id).await,
+        "proposed",
+        "the refused approval leaves the lesson proposed"
+    );
+    let key = format!("lesson/{}", row.id);
+    let assets: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM governed_asset WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant.as_uuid())
+            .bind(&key)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count governed assets for the lesson");
+    assert_eq!(assets, 0, "the refused approval writes no source draft");
+    let sources: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM source WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant.as_uuid())
+            .bind(&key)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count sources for the lesson");
+    assert_eq!(sources, 0, "the refused approval writes no lesson source");
+
+    running.shutdown().await;
+}
+
+/// Legacy retro/execution rows with `fingerprint IS NULL` are still found by their statement,
+/// so `lessons.propose` excludes, reopens and adopts them instead of inserting a duplicate.
+#[tokio::test]
+async fn legacy_rows_without_fingerprint_are_matched_by_statement_for_propose() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+
+    let excluded_statement = "A pre-fingerprint retro lesson that was excluded";
+    let rejected_statement = "A pre-fingerprint retro lesson that was rejected";
+    let execution_statement = "A pre-fingerprint execution lesson awaiting adoption";
+    let (excluded_id, rejected_id, execution_id): (Uuid, Uuid, Uuid) = {
+        let mut tx = begin_scoped(&pg.owner, tenant).await.expect("scope");
+        let excluded: Uuid = sqlx::query_scalar(
+            "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, state, source) \
+             VALUES ($1, $2, '[]'::jsonb, 0, 'proposed', 'retro') RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(excluded_statement)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("seed a legacy excluded-to-be retro row");
+        let rejected: Uuid = sqlx::query_scalar(
+            "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, state, source, \
+                                 reviewed_by, reviewed_at) \
+             VALUES ($1, $2, '[]'::jsonb, 0, 'rejected', 'retro', $3, now()) RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(rejected_statement)
+        .bind(anchor.seeded.user_id)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("seed a legacy rejected retro row");
+        let execution: Uuid = sqlx::query_scalar(
+            "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, state, source) \
+             VALUES ($1, $2, '[]'::jsonb, 0, 'proposed', 'execution') RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(execution_statement)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("seed a legacy execution row");
+        tx.commit().await.expect("commit");
+        (excluded, rejected, execution)
+    };
+
+    let (status, body) = running
+        .invoke(
+            "memory.record_exclude",
+            "dev:alice",
+            json!({"record_id": excluded_id, "reason": "withdrawn legacy lesson"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    let evidence = json!([
+        support::lesson::reference("card", anchor.card_a),
+        support::lesson::reference("run", anchor.run_b),
+    ]);
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({"statement": excluded_statement, "evidence": evidence.clone()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "lesson_excluded", "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({"statement": rejected_statement, "evidence": evidence.clone()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        output_id(&body),
+        rejected_id,
+        "the legacy rejected row reopens in place"
+    );
+    assert_eq!(body["output"]["state"], "proposed", "{body}");
+    assert_eq!(body["output"]["source"], "retro", "{body}");
+    assert_eq!(body["output"]["independent_count"], 2, "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({"statement": execution_statement, "evidence": evidence}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        output_id(&body),
+        execution_id,
+        "the legacy execution row is adopted in place"
+    );
+    assert_eq!(body["output"]["state"], "proposed", "{body}");
+    assert_eq!(body["output"]["source"], "propose", "{body}");
+    assert_eq!(body["output"]["independent_count"], 2, "{body}");
+    assert_eq!(
+        lesson_count(&pg, tenant).await,
+        3,
+        "no duplicate statement rows were inserted"
+    );
+
+    running.shutdown().await;
+}
+
 #[tokio::test]
 async fn a_rejected_lesson_needs_new_independent_evidence() {
     let pg = support::Pg::fresh().await;
@@ -1015,6 +1209,28 @@ async fn promoting_an_already_promoted_lesson_backfills_a_missing_source_project
             .fetch_one(&pg.super_pool)
             .await
             .expect("source version");
+
+    // The re-projected lesson source is readable through `sources.get`.
+    let (status, body) = running
+        .invoke(
+            "sources.get",
+            "dev:alice",
+            json!({"id": repaired_source_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let source = output(&body);
+    assert_eq!(source["kind"], "lesson", "{source}");
+    assert_eq!(source["key"], key, "{source}");
+    let passages = source["passages"].as_array().expect("passages");
+    assert_eq!(passages.len(), 1, "{source}");
+    assert_eq!(passages[0]["ordinal"], 0, "{source}");
+    assert_eq!(passages[0]["content"], statement, "{source}");
+    assert_eq!(passages[0]["review_state"], "reviewed", "{source}");
+    assert_eq!(passages[0]["enabled"], true, "{source}");
 
     // A second promote with the projection now present is a no-op: no source version bump and
     // no duplicate passage.
@@ -1684,6 +1900,21 @@ async fn an_excluded_execution_lesson_cannot_be_adopted_or_reproposed() {
             .await;
         assert_eq!(status, 409, "{body}");
         assert_eq!(body["type"], "lesson_excluded", "{body}");
+
+        // The excluded check runs before evidence resolution/counting: an empty evidence list
+        // must be refused as 409 lesson_excluded, not 422 lesson_evidence_insufficient.
+        let (status, body) = running
+            .invoke(
+                "lessons.propose",
+                "dev:alice",
+                json!({"statement": statement, "evidence": []}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 409, "{body}");
+        assert_eq!(body["type"], "lesson_excluded", "{body}");
     }
 
     let proposed_row: (String, String, i32, Value) = sqlx::query_as(
@@ -1786,6 +2017,22 @@ async fn retro_lessons_are_matched_by_fingerprint_for_exclusion_and_reopen() {
     assert_eq!(body["type"], "lesson_excluded", "{body}");
     assert_eq!(lesson_count(&pg, tenant).await, 2, "no row was inserted");
 
+    // The excluded check runs before evidence resolution/counting: with no evidence at all the
+    // refusal is still 409 lesson_excluded, not 422 lesson_evidence_insufficient.
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({"statement": excluded_statement, "evidence": []}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "lesson_excluded", "{body}");
+    assert_eq!(lesson_count(&pg, tenant).await, 2, "no row was inserted");
+
     let (status, body) = running
         .invoke(
             "lessons.propose",
@@ -1873,107 +2120,6 @@ async fn keyless_proposals_without_a_cadence_are_distinct_and_duplicates_conflic
         2,
         "only the two distinct statements were stored"
     );
-
-    running.shutdown().await;
-}
-
-/// A promoted lesson whose source projection was deleted is re-projected by `lessons.promote`
-/// and read back through `sources.get`.
-#[tokio::test]
-async fn a_backfilled_lesson_source_is_readable_through_sources_get() {
-    let pg = support::Pg::fresh().await;
-    let anchor = support::lesson::anchor(&pg).await;
-    let tenant = anchor.seeded.tenant;
-    let running = support::Running::start(&pg).await;
-    let statement = "A backfilled lesson source is readable through sources.get";
-
-    let (status, body) = running
-        .invoke(
-            "lessons.propose",
-            "dev:alice",
-            json!({
-                "statement": statement,
-                "evidence": [
-                    support::lesson::reference("card", anchor.card_a),
-                    support::lesson::reference("run", anchor.run_b),
-                ],
-            }),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 201, "{body}");
-    let id = output_id(&body);
-
-    let (status, body) = running
-        .invoke(
-            "lessons.review",
-            "dev:reviewer",
-            json!({"lesson_id": id, "decision": "approve", "note": "reviewed"}),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "{body}");
-    assert_eq!(body["output"]["state"], "promoted", "{body}");
-
-    let key = format!("lesson/{id}");
-    let source_id: Uuid =
-        sqlx::query_scalar("SELECT id FROM source WHERE tenant_id = $1 AND key = $2")
-            .bind(tenant.as_uuid())
-            .bind(&key)
-            .fetch_one(&pg.super_pool)
-            .await
-            .expect("the promoted lesson source");
-    sqlx::query("DELETE FROM source WHERE tenant_id = $1 AND id = $2")
-        .bind(tenant.as_uuid())
-        .bind(source_id)
-        .execute(&pg.super_pool)
-        .await
-        .expect("delete the source projection");
-
-    let (status, body) = running
-        .invoke(
-            "lessons.promote",
-            "dev:reviewer",
-            json!({"lesson_id": id}),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "{body}");
-    assert_eq!(body["output"]["state"], "promoted", "{body}");
-
-    let repaired_source_id: Uuid =
-        sqlx::query_scalar("SELECT id FROM source WHERE tenant_id = $1 AND key = $2")
-            .bind(tenant.as_uuid())
-            .bind(&key)
-            .fetch_one(&pg.super_pool)
-            .await
-            .expect("the re-projected source");
-    let (status, body) = running
-        .invoke(
-            "sources.get",
-            "dev:alice",
-            json!({"id": repaired_source_id}),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "{body}");
-    let source = output(&body);
-    assert_eq!(source["kind"], "lesson", "{source}");
-    assert_eq!(source["key"], key, "{source}");
-    let passages = source["passages"].as_array().expect("passages");
-    assert_eq!(passages.len(), 1, "{source}");
-    assert_eq!(passages[0]["ordinal"], 0, "{source}");
-    assert_eq!(passages[0]["content"], statement, "{source}");
-    assert_eq!(passages[0]["review_state"], "reviewed", "{source}");
-    assert_eq!(passages[0]["enabled"], true, "{source}");
 
     running.shutdown().await;
 }

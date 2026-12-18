@@ -8,6 +8,7 @@
 
 mod support;
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use axum::Json;
@@ -864,7 +865,7 @@ async fn imported_source_is_not_reviewed_or_published() {
 /// and the history keeps it; a blank reason is refused.
 #[tokio::test]
 async fn record_expire_hides_the_record_with_expired_status() {
-    let (_pg, _seeded, running) = fixture().await;
+    let (pg, seeded, running) = fixture().await;
     let (_project, _board, _lane, card) = board_lane_card(&running).await;
 
     let (status, body) = running
@@ -915,9 +916,41 @@ async fn record_expire_hides_the_record_with_expired_status() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(output(&body)["id"], record_id.to_string(), "{body}");
     assert_eq!(output(&body)["status"], "expired", "{body}");
+    let resulting_valid_from = output(&body)["validity"]["valid_from"]
+        .as_str()
+        .unwrap_or_else(|| panic!("validity.valid_from is a string: {body}"))
+        .to_owned();
     assert!(
         output(&body)["validity"]["valid_until"].is_string(),
         "the validity window is returned: {body}"
+    );
+
+    // The audit event records the resulting `valid_from` even though the caller omitted it.
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let events: Vec<Value> = sqlx::query_scalar(
+        "SELECT payload FROM event
+          WHERE tenant_id = $1 AND type = 'memory.recorded'
+            AND payload->>'action' = 'memory.record_expire'
+            AND payload->>'memory_id' = $2
+          ORDER BY seq",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(record_id.to_string())
+    .fetch_all(&mut *tx)
+    .await
+    .expect("memory.recorded events");
+    tx.commit().await.expect("commit");
+    assert_eq!(events.len(), 1, "one expiry audit event: {events:?}");
+    assert!(
+        !events[0]["valid_from"].is_null(),
+        "the omitted valid_from is recorded as the resulting value: {events:?}"
+    );
+    assert_eq!(
+        events[0]["valid_from"].as_str(),
+        Some(resulting_valid_from.as_str()),
+        "the event's valid_from equals the output validity.valid_from: {events:?}"
     );
 
     // Recall hides the expired row.
@@ -1561,6 +1594,28 @@ async fn recall_query_stub(results: Value) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind recall stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    base
+}
+
+/// A recall stub that counts every `/api/query` request it receives.
+async fn recall_counting_stub(counter: Arc<AtomicUsize>) -> String {
+    let app = axum::Router::new().route(
+        "/api/query",
+        axum::routing::post(move || {
+            let counter = counter.clone();
+            async move {
+                counter.fetch_add(1, Ordering::SeqCst);
+                Json(json!({"results": []}))
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind counting recall stub");
     let base = format!("http://{}", listener.local_addr().expect("addr"));
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
@@ -3053,6 +3108,709 @@ async fn manifest_explains_superseded_and_expired_memory_after_lifecycle_actions
         });
     assert_eq!(expired_entry["decision"], "excluded", "{expired_entry}");
     assert_eq!(expired_entry["code"], "expired", "{expired_entry}");
+}
+
+/// A second `memory.record_expire` that omits `valid_from` cannot produce an empty/inverted
+/// window against a previously set `valid_from`: it is refused with 422 field `valid_from` and
+/// the stored window is unchanged.
+#[tokio::test]
+async fn record_expire_omitting_valid_from_cannot_invert_a_previous_window() {
+    let (_pg, _seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "a scheduled fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let record_id = Uuid::parse_str(&text(output(&body), "id")).expect("record id");
+
+    let now = chrono::Utc::now().timestamp();
+    let at = |offset: i64| {
+        chrono::DateTime::<chrono::Utc>::from_timestamp(now + offset, 0).expect("timestamp")
+    };
+    let first_from = at(3600);
+    let first_until = at(7200);
+    let (status, body) = running
+        .invoke(
+            "memory.record_expire",
+            TOKEN,
+            json!({
+                "record_id": record_id,
+                "valid_from": first_from.to_rfc3339(),
+                "valid_until": first_until.to_rfc3339(),
+                "reason": "scheduled validity"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["status"], "not_yet_valid", "{body}");
+
+    // A second expiry with no valid_from asks for valid_until before the stored valid_from.
+    let (status, body) = running
+        .invoke(
+            "memory.record_expire",
+            TOKEN,
+            json!({
+                "record_id": record_id,
+                "valid_until": at(1800).to_rfc3339(),
+                "reason": "shorten the window below valid_from"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "action-invalid-input", "{body}");
+    assert_eq!(body["errors"][0]["field"], "valid_from", "{body}");
+    assert_eq!(body["errors"][0]["code"], "invalid_value", "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "memory.record_get",
+            TOKEN,
+            json!({"record_id": record_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let record = &output(&body)["record"];
+    assert_eq!(record["status"], "not_yet_valid", "{record}");
+    let stored_from = chrono::DateTime::parse_from_rfc3339(
+        record["validity"]["valid_from"]
+            .as_str()
+            .expect("validity.valid_from is a string"),
+    )
+    .expect("valid_from is rfc3339")
+    .with_timezone(&chrono::Utc);
+    assert_eq!(stored_from, first_from, "{record}");
+    let stored_until = chrono::DateTime::parse_from_rfc3339(
+        record["validity"]["valid_until"]
+            .as_str()
+            .expect("validity.valid_until is a string"),
+    )
+    .expect("valid_until is rfc3339")
+    .with_timezone(&chrono::Utc);
+    assert_eq!(stored_until, first_until, "{record}");
+}
+
+/// A second `memory.record_expire` that omits `valid_from` keeps the first stored `valid_from`,
+/// and both audit events record the resulting value.
+#[tokio::test]
+async fn record_expire_omitting_valid_from_keeps_the_first_valid_from_in_row_and_event() {
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "a rescheduled fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let record_id = Uuid::parse_str(&text(output(&body), "id")).expect("record id");
+
+    let now = chrono::Utc::now().timestamp();
+    let at = |offset: i64| {
+        chrono::DateTime::<chrono::Utc>::from_timestamp(now + offset, 0).expect("timestamp")
+    };
+    let first_from = at(3600);
+    let first_until = at(7200);
+    let (status, body) = running
+        .invoke(
+            "memory.record_expire",
+            TOKEN,
+            json!({
+                "record_id": record_id,
+                "valid_from": first_from.to_rfc3339(),
+                "valid_until": first_until.to_rfc3339(),
+                "reason": "scheduled validity"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let second_until = at(10800);
+    let (status, body) = running
+        .invoke(
+            "memory.record_expire",
+            TOKEN,
+            json!({
+                "record_id": record_id,
+                "valid_until": second_until.to_rfc3339(),
+                "reason": "extended validity"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let out = output(&body);
+    assert_eq!(out["status"], "not_yet_valid", "{body}");
+    assert_eq!(
+        out["meta"]["expiry_reason"], "extended validity",
+        "the latest reason is recorded: {body}"
+    );
+    let out_from = chrono::DateTime::parse_from_rfc3339(
+        out["validity"]["valid_from"]
+            .as_str()
+            .expect("validity.valid_from is a string"),
+    )
+    .expect("valid_from is rfc3339")
+    .with_timezone(&chrono::Utc);
+    assert_eq!(
+        out_from, first_from,
+        "omitting valid_from preserves the first stored valid_from: {body}"
+    );
+    let out_until = chrono::DateTime::parse_from_rfc3339(
+        out["validity"]["valid_until"]
+            .as_str()
+            .expect("validity.valid_until is a string"),
+    )
+    .expect("valid_until is rfc3339")
+    .with_timezone(&chrono::Utc);
+    assert_eq!(out_until, second_until, "{body}");
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let events: Vec<Value> = sqlx::query_scalar(
+        "SELECT payload FROM event
+          WHERE tenant_id = $1 AND type = 'memory.recorded'
+            AND payload->>'action' = 'memory.record_expire'
+            AND payload->>'memory_id' = $2
+          ORDER BY seq",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(record_id.to_string())
+    .fetch_all(&mut *tx)
+    .await
+    .expect("memory.recorded events");
+    tx.commit().await.expect("commit");
+    assert_eq!(events.len(), 2, "both expiries emit an event: {events:?}");
+    for event in &events {
+        assert!(!event["valid_from"].is_null(), "{event}");
+        let event_from = chrono::DateTime::parse_from_rfc3339(
+            event["valid_from"]
+                .as_str()
+                .expect("event valid_from is a string"),
+        )
+        .expect("event valid_from is rfc3339")
+        .with_timezone(&chrono::Utc);
+        assert_eq!(
+            event_from, first_from,
+            "each event records the resulting valid_from: {event}"
+        );
+    }
+    assert_eq!(events[0]["reason"], "scheduled validity", "{events:?}");
+    assert_eq!(events[1]["reason"], "extended validity", "{events:?}");
+    let second_event_until = chrono::DateTime::parse_from_rfc3339(
+        events[1]["valid_until"]
+            .as_str()
+            .expect("event valid_until is a string"),
+    )
+    .expect("event valid_until is rfc3339")
+    .with_timezone(&chrono::Utc);
+    assert_eq!(second_event_until, second_until, "{events:?}");
+}
+
+/// Repeating `memory.record_expire` on one record without draining jobs enqueues two
+/// `memory.consolidate` jobs: the second uses the random trigger fallback and carries a distinct
+/// dedupe key, consolidation identity and source run.
+#[tokio::test]
+async fn repeated_record_expire_enqueues_two_distinct_consolidation_jobs() {
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "a fact expiring twice", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let record_id = Uuid::parse_str(&text(output(&body), "id")).expect("record id");
+
+    let now = chrono::Utc::now().timestamp();
+    let at = |offset: i64| {
+        chrono::DateTime::<chrono::Utc>::from_timestamp(now + offset, 0).expect("timestamp")
+    };
+    let (status, body) = running
+        .invoke(
+            "memory.record_expire",
+            TOKEN,
+            json!({
+                "record_id": record_id,
+                "valid_from": at(3600).to_rfc3339(),
+                "valid_until": at(7200).to_rfc3339(),
+                "reason": "first expiry"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "memory.record_expire",
+            TOKEN,
+            json!({
+                "record_id": record_id,
+                "valid_until": at(10800).to_rfc3339(),
+                "reason": "second expiry before the first job is drained"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let jobs: Vec<(String, Value)> = sqlx::query_as(
+        "SELECT dedupe_key, payload FROM job
+          WHERE tenant_id = $1 AND kind = 'memory.consolidate'
+          ORDER BY created_at, id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_all(&mut *tx)
+    .await
+    .expect("consolidation jobs");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        jobs.len(),
+        2,
+        "the second expire is not swallowed by the pending first job: {jobs:?}"
+    );
+
+    let prefix = format!("memory.consolidate:{card}:");
+    let keys: std::collections::BTreeSet<&str> = jobs.iter().map(|(key, _)| key.as_str()).collect();
+    assert_eq!(keys.len(), 2, "the dedupe keys are distinct: {jobs:?}");
+    for (key, payload) in &jobs {
+        assert!(
+            key.starts_with(&prefix),
+            "{key} does not start with {prefix}"
+        );
+        assert_eq!(payload["card_id"], json!(card), "{payload}");
+    }
+
+    let record_key = format!("{prefix}{record_id}");
+    let (_, first_payload) = jobs
+        .iter()
+        .find(|(key, _)| key == &record_key)
+        .unwrap_or_else(|| panic!("the first expire uses the record id as trigger: {jobs:?}"));
+    assert_eq!(
+        first_payload["trigger_id"],
+        json!(record_id.to_string()),
+        "{first_payload}"
+    );
+    let (second_key, second_payload) = jobs
+        .iter()
+        .find(|(_, payload)| payload["trigger_id"] != json!(record_id.to_string()))
+        .unwrap_or_else(|| panic!("the second expire falls back to a random trigger id: {jobs:?}"));
+    let second_trigger = second_payload["trigger_id"]
+        .as_str()
+        .expect("second trigger_id is a string");
+    Uuid::parse_str(second_trigger).expect("second trigger_id is a uuid");
+    assert_ne!(second_trigger, record_id.to_string());
+    assert_eq!(
+        second_key,
+        &format!("{prefix}{second_trigger}"),
+        "the fallback trigger keys the job: {jobs:?}"
+    );
+
+    let consolidations: std::collections::BTreeSet<&str> = jobs
+        .iter()
+        .map(|(_, payload)| {
+            payload["consolidation_id"]
+                .as_str()
+                .expect("consolidation_id is a string")
+        })
+        .collect();
+    assert_eq!(
+        consolidations.len(),
+        2,
+        "the two jobs carry distinct consolidation identities: {jobs:?}"
+    );
+    let source_runs: std::collections::BTreeSet<&str> = jobs
+        .iter()
+        .map(|(_, payload)| {
+            payload["source_run"]
+                .as_str()
+                .expect("source_run is a string")
+        })
+        .collect();
+    assert_eq!(source_runs.len(), 2, "{jobs:?}");
+    for (_, payload) in &jobs {
+        let consolidation = Uuid::parse_str(
+            payload["consolidation_id"]
+                .as_str()
+                .expect("consolidation_id"),
+        )
+        .expect("consolidation uuid");
+        let expected = conveyor_domain::memory::digest_source_run(consolidation);
+        assert_eq!(payload["source_run"].as_str(), Some(expected.as_str()));
+    }
+}
+
+/// `memory.record_supersede` refuses a derived digest row (the digest stays the active leaf) and
+/// a non-object `meta` with 422 `invalid_input`.
+#[tokio::test]
+async fn record_supersede_refuses_a_digest_row_and_non_object_meta() {
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the fact behind the digest", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let fact_id = Uuid::parse_str(&text(output(&body), "id")).expect("fact id");
+
+    let (status, body) = running
+        .invoke(
+            "memory.digest_rebuild",
+            TOKEN,
+            json!({"card_id": card, "dry_run": false, "confirm": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let digest_id = Uuid::parse_str(&text(output(&body), "digest_id")).expect("digest id");
+    let card_uuid = Uuid::parse_str(&card).expect("card uuid");
+    assert_eq!(digest_row_count(&pg, seeded.tenant, card_uuid).await, 1);
+
+    for kind in [None, Some("fact")] {
+        let mut input = json!({
+            "record_id": digest_id,
+            "body": "trying to replace a derived digest",
+            "reason": "digest rows are rebuilt"
+        });
+        if let Some(kind) = kind {
+            input["kind"] = json!(kind);
+        }
+        let (status, body) = running
+            .invoke("memory.record_supersede", TOKEN, input, None, None, None)
+            .await;
+        assert_eq!(status, 422, "{body}");
+        assert_eq!(body["type"], "invalid_input", "{body}");
+        assert!(
+            body["detail"]
+                .as_str()
+                .is_some_and(|detail| detail.contains("derived digest")),
+            "the refusal names the derived digest: {body}"
+        );
+    }
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let latest = conveyor_store::memory::latest_digest_id_tx(
+        &mut tx,
+        seeded.tenant,
+        card_uuid,
+        chrono::Utc::now(),
+    )
+    .await
+    .expect("latest digest");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        latest,
+        Some(digest_id),
+        "the digest remains the active leaf"
+    );
+    assert_eq!(digest_row_count(&pg, seeded.tenant, card_uuid).await, 1);
+
+    // Non-object meta is refused on an ordinary record and writes no successor.
+    let (status, body) = running
+        .invoke(
+            "memory.record_supersede",
+            TOKEN,
+            json!({
+                "record_id": fact_id,
+                "body": "a corrected fact",
+                "reason": "meta must be an object",
+                "meta": ["not", "an", "object"]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_input", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("meta must be a JSON object")),
+        "the refusal names the meta shape: {body}"
+    );
+    let memory_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind <> 'digest'",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(card_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("memory rows");
+    assert_eq!(memory_rows, 1, "the refused supersedes wrote no row");
+}
+
+/// Unknown record ids answer 404 `not_found` across the record lifecycle actions, and a blank
+/// exclusion reason is a 422 field error on `reason`.
+#[tokio::test]
+async fn record_lifecycle_refuses_unknown_ids_and_blank_exclusion_reason() {
+    let (_pg, _seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "a known record", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let record_id = Uuid::parse_str(&text(output(&body), "id")).expect("record id");
+    let missing = Uuid::now_v7();
+    let valid_until = (chrono::Utc::now() - chrono::Duration::hours(1)).to_rfc3339();
+
+    let cases = [
+        ("memory.record_get", json!({"record_id": missing})),
+        (
+            "memory.record_supersede",
+            json!({"record_id": missing, "body": "a successor", "reason": "unknown record"}),
+        ),
+        (
+            "memory.record_expire",
+            json!({"record_id": missing, "valid_until": valid_until, "reason": "unknown record"}),
+        ),
+        (
+            "memory.record_exclude",
+            json!({"record_id": missing, "reason": "unknown record"}),
+        ),
+    ];
+    for (action, input) in cases {
+        let (status, body) = running.invoke(action, TOKEN, input, None, None, None).await;
+        assert_eq!(status, 404, "{action}: {body}");
+        assert_eq!(body["type"], "not_found", "{action}: {body}");
+    }
+
+    let (status, body) = running
+        .invoke(
+            "memory.record_exclude",
+            TOKEN,
+            json!({"record_id": record_id, "reason": "   "}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "action-invalid-input", "{body}");
+    assert_eq!(body["errors"][0]["field"], "reason", "{body}");
+    assert_eq!(body["errors"][0]["code"], "invalid_value", "{body}");
+}
+
+/// `memory.recall` without a query returns hot rows only: no cold hits, no degradation, no
+/// warnings, and no strata request even when a token and memory store exist.
+#[tokio::test]
+async fn recall_without_query_skips_the_cold_lookup() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "secrets.create",
+            TOKEN,
+            json!({"name": "strata_rag.token", "value": "test-token-not-a-credential"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the hot fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let fact_id = text(output(&body), "id");
+
+    let store_id = Uuid::from_u128(0x0195_f48b_d000_7000_8000_0000_0000_00aa);
+    {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        conveyor_store::memory::set_tenant_memory_store_tx(&mut tx, seeded.tenant, store_id)
+            .await
+            .expect("cache store id");
+        tx.commit().await.expect("commit");
+    }
+    let counter = Arc::new(AtomicUsize::new(0));
+    let strata = recall_counting_stub(counter.clone()).await;
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &strata);
+
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let out = output(&body);
+    let hot = out["hot"].as_array().expect("hot rows");
+    assert!(
+        hot.iter()
+            .any(|row| row["id"].as_str() == Some(fact_id.as_str())),
+        "the hot row is returned: {body}"
+    );
+    let cold = out["cold"].as_array().expect("cold hits");
+    assert!(cold.is_empty(), "no cold hits without a query: {body}");
+    assert_eq!(out["degraded"], false, "{body}");
+    let warnings = out["warnings"].as_array().expect("warnings");
+    assert!(warnings.is_empty(), "no warnings without a query: {body}");
+    assert_eq!(
+        counter.load(Ordering::SeqCst),
+        0,
+        "no strata query is issued without a query"
+    );
+}
+
+/// `memory.remember` refuses the derived `digest` kind and a `supersedes_id` belonging to
+/// another card.
+#[tokio::test]
+async fn remember_refuses_the_derived_kind_and_a_cross_card_supersedes_id() {
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "a derived digest write", "kind": "digest"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_input", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("derived")),
+        "the refusal names the derived kind: {body}"
+    );
+
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "a fact on the first card", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    let (status, created) = running
+        .invoke(
+            "cards.create",
+            TOKEN,
+            json!({
+                "board_id": card_board(&pg, seeded.tenant, &card).await,
+                "list_id": card_lane(&pg, seeded.tenant, &card).await,
+                "name": "Second card for supersede",
+                "card_type_code": "feature"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let other_card = text(output(&created), "id");
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": other_card, "body": "a fact on the second card", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let other_record = text(output(&body), "id");
+
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({
+                "card_id": card,
+                "body": "a cross-card successor",
+                "kind": "fact",
+                "supersedes_id": other_record
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_input", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("same card")),
+        "the refusal names the same-card rule: {body}"
+    );
 }
 
 async fn card_board(pg: &support::Pg, tenant: TenantId, card: &str) -> String {

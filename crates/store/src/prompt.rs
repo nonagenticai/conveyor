@@ -157,14 +157,23 @@ pub struct PromptSelection {
 /// The facts a run-scoped compile draws from. An absent run yields empty facts (a required
 /// section then refuses by name); a run whose step row is not visible yet renders the process
 /// without a "current step".
-pub async fn facts_for_run_tx(
+///
+/// `memory_selector` is the recipe's declared memory selection, or `None` when the recipe has no
+/// `Memory` section: without that section no card memory or prior-step memory is selected or
+/// recorded in the selection manifest. Passing a `&MemorySelector` still selects memory (the
+/// default `agent@1`/`agent@2` behavior).
+pub async fn facts_for_run_tx<'a, S>(
     conn: &mut PgConnection,
     tenant: TenantId,
     run_id: Uuid,
     run_step_id: Option<Uuid>,
-    memory_selector: &MemorySelector,
+    memory_selector: S,
     release: Option<&ReleaseAnatomy>,
-) -> Result<PromptFacts, PromptStoreError> {
+) -> Result<PromptFacts, PromptStoreError>
+where
+    S: Into<Option<&'a MemorySelector>>,
+{
+    let memory_selector: Option<&MemorySelector> = memory_selector.into();
     Ok(
         facts_for_run_with_selection_tx(
             conn,
@@ -180,14 +189,21 @@ pub async fn facts_for_run_tx(
 }
 
 /// The facts plus the selection manifest the context manifest records at call time.
-pub async fn facts_for_run_with_selection_tx(
+///
+/// `memory_selector` accepts either `Option<&MemorySelector>` (the recipe compiler passes `None`
+/// when there is no `Memory` section) or a `&MemorySelector` (select memory with that policy).
+pub async fn facts_for_run_with_selection_tx<'a, S>(
     conn: &mut PgConnection,
     tenant: TenantId,
     run_id: Uuid,
     run_step_id: Option<Uuid>,
-    memory_selector: &MemorySelector,
+    memory_selector: S,
     release: Option<&ReleaseAnatomy>,
-) -> Result<(PromptFacts, PromptSelection), PromptStoreError> {
+) -> Result<(PromptFacts, PromptSelection), PromptStoreError>
+where
+    S: Into<Option<&'a MemorySelector>>,
+{
+    let memory_selector: Option<&MemorySelector> = memory_selector.into();
     let mut facts = PromptFacts::default();
     let mut selection = PromptSelection::default();
     let run: Option<RunFactRow> = sqlx::query_as(
@@ -212,8 +228,10 @@ pub async fn facts_for_run_with_selection_tx(
 
     facts.step = read_step(conn, tenant, run_step_id).await?;
     // The run's own earlier steps: the Memory source's episodic class (S21 step 7). A plain run
-    // with no current step selects none, and a child run reads only its own `run_step` rows.
-    if memory_selector.include_steps
+    // with no current step selects none, a child run reads only its own `run_step` rows, and a
+    // recipe without a Memory section selects no prior steps at all.
+    if let Some(selector) = memory_selector
+        && selector.include_steps
         && let Some(step) = &facts.step
     {
         let prior = read_prior_steps(
@@ -222,7 +240,7 @@ pub async fn facts_for_run_with_selection_tx(
             run_id,
             step.position,
             step.attempt,
-            memory_selector.step_limit,
+            selector.step_limit,
         )
         .await?;
         facts.prior_steps = prior.lines;
@@ -299,12 +317,9 @@ pub async fn facts_for_run_with_selection_tx(
             hits: Vec::new(),
         };
     }
-    if let Some(card_id) = card_id {
+    if let (Some(card_id), Some(selector)) = (card_id, memory_selector) {
         let memory = crate::memory::select_for_prompt_with_manifest_tx(
-            &mut *conn,
-            tenant,
-            card_id,
-            memory_selector,
+            &mut *conn, tenant, card_id, selector,
         )
         .await?;
         facts.memory = memory.lines;

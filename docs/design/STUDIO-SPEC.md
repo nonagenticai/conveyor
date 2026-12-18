@@ -644,11 +644,13 @@ From a run or call, the run inspector explains the context that was compiled:
 - eligible source and memory versions, with their pins;
 - what was retrieved, selected, excluded or truncated, **with the reason** for each and its budget
   impact: `kind: "memory"` entries are `included/selected`, `included/digest` (with `truncated` and
-  `metadata`), `truncated/memory_limit`, `truncated/history_cap` (with `omitted`), or `excluded`
-  with code `excluded_from_recall`, `superseded`, `expired`, `not_yet_valid`, `kind_filter`,
-  `digest_disabled` or `digest_stale`; step entries are `kind: "step"` `included/selected` or
-  `truncated/step_limit`; capped history is `kind: "history_cap"`, `decision: "omitted"`,
-  `code: "history_cap"`; budget accounting names `prompt_budget_chars`, `sections`,
+  `metadata`), `truncated/memory_limit`, or `excluded` with code `excluded_from_recall`,
+  `superseded`, `expired`, `not_yet_valid`, `kind_filter`, `digest_disabled` or `digest_stale`;
+  the store's pre-cap overflow entry is `kind: "memory"`, `decision: "truncated"`,
+  `code: "history_cap"`, which `cap_manifest_history` replaces/merges with any further overflow
+  into one `kind: "history_cap"`, `source: "memory"`, `decision: "omitted"`, `code: "history_cap"`
+  entry (with `cap`, `kept`, `omitted`); step entries are `kind: "step"` `included/selected` or
+  `truncated/step_limit`; budget accounting names `prompt_budget_chars`, `sections`,
   `memory_limit`, `memory_step_limit`, `memory_steps_selected`, `knowledge_top_k` and
   `rendered_chars`;
 - the inheritance rules and overrides that applied;
@@ -736,7 +738,7 @@ only daily checks derived from real answers.
 | Seven-state source transformation, passage inspector, correction drafts, per-object evaluation and candidate cases | **V2 · proposed design extension**; no committed table or action |
 | Memory taxonomy, Current/History/Derivation, successor/exclude/expire/digest-rebuild actions | **V1 hot rows and consolidation + curation actions implemented; memory policy compare stays a documented non-goal (no table/action)** |
 | Procedure workspace, source review, PDDL steps, knowledge-pack pairing and publication gates | **V2 · implemented** (T16, #448) |
-| Explain-context manifest | V1 records `prompt_sha256`; the detailed manifest is proposed under SPEC_V2 §7.7 |
+| Explain-context manifest | **V1 · implemented** — `runs.context_get` serves the recorded per-call manifest (prompt identity and `prompt_sha256`, eligible sources/memory, per-entry decisions with reasons and budgets, reconstructability and missing inputs) under SPEC_V2 §7.7; the compiled prompt text is never stored |
 | Review queue and change-set lifecycle | **proposed**; the existing approval rows are the seed |
 
 **Instruments carried from V1 (S17–S21):**

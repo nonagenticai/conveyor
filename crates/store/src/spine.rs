@@ -5774,17 +5774,17 @@ pub async fn close_retro_tx(
         // Rows written before the partial-index change kept a blank `finding_key` (retro
         // proposals and `lessons.propose` with no key); match those by statement fingerprint
         // (or, for pre-fingerprint retro rows, by statement) so re-closing a retro never
-        // inserts a duplicate lesson. Non-blank keys still match on the key itself.
-        let present: bool = sqlx::query_scalar(
+        // inserts a duplicate lesson. Non-blank keys still match on the key itself within the
+        // cadence: a finding recorded with only a key is satisfied by the lesson already keyed
+        // to it here.
+        let cadence_present: bool = sqlx::query_scalar(
             "SELECT EXISTS (
                 SELECT 1 FROM lesson
-                 WHERE tenant_id = $1
+                 WHERE tenant_id = $1 AND cadence_id = $2
                    AND (
-                       fingerprint = $4
-                       OR (cadence_id = $2
-                           AND (finding_key = $3
-                                OR (btrim(finding_key) = ''
-                                    AND btrim(statement) = $5)))
+                       finding_key = $3
+                       OR (btrim(finding_key) = ''
+                           AND (fingerprint = $4 OR btrim(statement) = $5))
                    )
             )",
         )
@@ -5795,7 +5795,7 @@ pub async fn close_retro_tx(
         .bind(&statement)
         .fetch_one(&mut *conn)
         .await?;
-        if present {
+        if cadence_present {
             continue;
         }
         // Two different defects, two different answers: a finding with no lesson row and no
@@ -5803,7 +5803,9 @@ pub async fn close_retro_tx(
         // proposal — a statement without evidence refs, or evidence without a statement —
         // is an INCOMPLETE lesson. Collapsing them hid the missing-lesson case behind the
         // wrong error (measured: retro_cannot_close_without_lessons expected
-        // RetroFindingWithoutLesson and got RetroFindingIncomplete).
+        // RetroFindingWithoutLesson and got RetroFindingIncomplete). Validate completeness
+        // before the tenant-wide fingerprint lookup so an incomplete finding is never silently
+        // skipped because some unrelated lesson in the tenant shares its statement.
         let empty_evidence = !evidence.as_array().is_some_and(|refs| !refs.is_empty());
         if statement.is_empty() && empty_evidence {
             return Err(PlanStoreError::Illegal(
@@ -5814,6 +5816,20 @@ pub async fn close_retro_tx(
             return Err(PlanStoreError::Illegal(PlanError::RetroFindingIncomplete(
                 key,
             )));
+        }
+        // A complete finding whose statement another lesson in the tenant already carries (for
+        // instance a `lessons.propose` row in another cadence) is not inserted twice.
+        let fingerprint_present: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                SELECT 1 FROM lesson WHERE tenant_id = $1 AND fingerprint = $2
+            )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&fingerprint)
+        .fetch_one(&mut *conn)
+        .await?;
+        if fingerprint_present {
+            continue;
         }
         // T8's rule: the count is the distinct referenced objects, never the array length. A
         // finding that cites one object twice has one independent reference and is refused

@@ -660,16 +660,36 @@ mod tests {
     #[test]
     fn the_content_hash_changes_only_when_the_active_rows_change() {
         let card = Uuid::from_u128(7);
-        let rows = vec![line(1, MemoryKind::Fact, MemorySource::Agent, "same", 100)];
+        let rows = vec![
+            line(1, MemoryKind::Fact, MemorySource::Agent, "same", 100),
+            line(2, MemoryKind::Decision, MemorySource::Human, "other", 200),
+        ];
         let first = digest(card, &rows).expect("digest");
         let second = digest(card, &rows).expect("digest");
         assert_eq!(first.content_hash, second.content_hash);
-        let changed = vec![line(1, MemoryKind::Fact, MemorySource::Agent, "diff", 100)];
-        assert_ne!(
-            first.content_hash,
-            digest(card, &changed).expect("digest").content_hash
-        );
         assert_eq!(first.content_hash, rows_content_hash(&rows));
+
+        // The hash is canonical: reordering the input rows leaves it unchanged.
+        let reordered = vec![rows[1].clone(), rows[0].clone()];
+        assert_eq!(rows_content_hash(&rows), rows_content_hash(&reordered));
+        assert_eq!(first.content_hash, rows_content_hash(&reordered));
+
+        // Every identity field is covered, not only the body.
+        let mut body = rows.clone();
+        body[0].body = "diff".to_owned();
+        assert_ne!(first.content_hash, rows_content_hash(&body));
+        let mut kind = rows.clone();
+        kind[0].kind = MemoryKind::Attempt;
+        assert_ne!(first.content_hash, rows_content_hash(&kind));
+        let mut source = rows.clone();
+        source[0].source = MemorySource::System;
+        assert_ne!(first.content_hash, rows_content_hash(&source));
+        let mut created_at = rows.clone();
+        created_at[0].created_at = at(101);
+        assert_ne!(first.content_hash, rows_content_hash(&created_at));
+        let mut id = rows.clone();
+        id[0].id = Uuid::from_u128(99);
+        assert_ne!(first.content_hash, rows_content_hash(&id));
     }
 
     #[test]

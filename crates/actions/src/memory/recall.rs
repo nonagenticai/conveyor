@@ -14,7 +14,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use conveyor_domain::TenantId;
-use conveyor_domain::memory::{digest, digest_source_id};
+use conveyor_domain::memory::{digest, digest_source_id, rows_content_hash};
 use conveyor_store::parent::{Parent, ParentError, ensure_parent_tx};
 use conveyor_store::secret::{SecretError, open_named_tx};
 
@@ -105,11 +105,24 @@ async fn memory_recall(
     let digest_meta = latest_digest_meta_tx(&mut *tx, ctx.tenant, input.card_id, as_of)
         .await
         .map_err(memory_error)?;
-    let truncated = digest_meta
+    let truncated = if digest_meta
         .as_ref()
         .and_then(|meta| meta.get("truncated"))
         .and_then(Value::as_bool)
-        .unwrap_or(false);
+        .unwrap_or(false)
+    {
+        digest_truncation_is_current(
+            &mut *tx,
+            ctx.tenant,
+            input.card_id,
+            digest_meta.as_ref(),
+            as_of,
+        )
+        .await
+        .map_err(memory_error)?
+    } else {
+        false
+    };
 
     let mut cold = Vec::new();
     let mut warnings = Vec::new();
@@ -180,6 +193,30 @@ async fn memory_recall(
 struct ColdIdentity {
     source_id: String,
     source_run: String,
+}
+
+/// True when the newest digest's recorded `truncated` flag belongs to a digest whose
+/// `content_hash` still matches the live active rows (the same hash check the prompt selector
+/// uses). A digest left stale by a later exclude, supersede, expire or edit must not report the
+/// old row's truncation as the current memory's state.
+async fn digest_truncation_is_current(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    digest_meta: Option<&Value>,
+    as_of: DateTime<Utc>,
+) -> Result<bool, MemoryStoreError> {
+    let Some(meta) = digest_meta else {
+        return Ok(false);
+    };
+    let Some(recorded) = meta.get("content_hash").and_then(Value::as_str) else {
+        return Ok(false);
+    };
+    let rows = active_for_consolidation_tx(&mut *tx, tenant, card_id, as_of).await?;
+    if rows.is_empty() {
+        return Ok(false);
+    }
+    Ok(rows_content_hash(&rows) == recorded)
 }
 
 /// Validate cold hits against the current digest row and the live hot-row state.
@@ -305,9 +342,6 @@ fn map_strata(error: StrataError) -> ColdError {
 
 fn memory_error(error: MemoryStoreError) -> ActionError {
     match error {
-        error @ MemoryStoreError::SupersedesDigest => {
-            ActionError::new(422, "invalid_input", format!("memory.recall: {error}"))
-        }
         MemoryStoreError::Database(error) => {
             tracing::error!(%error, "memory.recall: database read failed");
             ActionError::internal()

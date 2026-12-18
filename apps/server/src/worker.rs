@@ -28,7 +28,8 @@
 //! S11's `process.step`, and S10's copilot kinds `copilot.turn.reap`,
 //! `copilot.proposal.sweep` and `copilot.proposal.execute`, S16's `prompt_audit.run` and its two
 //! prunes, S17's `benchmark.run.poll` (the per-tick driver) and `benchmark.reap`, S15's
-//! `memory.consolidate` (one digest per card, on run completion only), S13 §5.8's `err.card` (a
+//! `memory.consolidate` (one digest per card, on run completion and on memory-record lifecycle
+//! changes — exclude, supersede, expire), S13 §5.8's `err.card` (a
 //! failed run's move → comment → coach), and S19/S20's eval kinds `eval.case.run`,
 //! `eval.regrade`, `eval.grade` (the one-shot per-output grade), `eval.run.tick`,
 //! `eval.reap`, and T16's `procedure.ingest` (one recorded SOP source converted into its

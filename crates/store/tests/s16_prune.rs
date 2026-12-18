@@ -438,6 +438,35 @@ async fn run_prune_batches_and_skips_a_pending_gate_with_its_evidence() {
     .await
     .expect("seed the pending run's interruption");
 
+    // A surviving child whose `workflow_step_id` names a step owned by a run in the batch:
+    // the explicit pre-delete detach (prune.rs:475-493) must clear both link columns before the
+    // parent's `run_step` rows cascade, while the child itself survives.
+    let pruned_step: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_step (tenant_id, run_id, position, action, status)
+         VALUES ($1, $2, 1, 'agent.run', 'succeeded') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(old_ids[0])
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a step on the first old run");
+    let workflow_child: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, card_id, parent_run_id, workflow_step_id,
+                          status, started_at, finished_at, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, 'succeeded',
+                 now() - interval '30 minutes', now() - interval '29 minutes',
+                 now() - interval '30 minutes', now() - interval '29 minutes')
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(seeded.card)
+    .bind(old_ids[0])
+    .bind(pruned_step)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a surviving workflow child of an old run");
+
     let deleted = run_prune(&db.runtime, tenant, RUN_RETENTION_DAYS, 1)
         .await
         .expect("run.prune one run per batch");
@@ -497,6 +526,24 @@ async fn run_prune_batches_and_skips_a_pending_gate_with_its_evidence() {
         .await
         .expect("count other tenant's run");
     assert_eq!(other_left, 1, "another tenant's old run is untouched");
+
+    let (child_parent, child_step): (Option<Uuid>, Option<Uuid>) =
+        sqlx::query_as("SELECT parent_run_id, workflow_step_id FROM run WHERE id = $1")
+            .bind(workflow_child)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the surviving workflow child");
+    assert_eq!(
+        (child_parent, child_step),
+        (None, None),
+        "the surviving child is detached from its pruned parent and step"
+    );
+    let step_left: i64 = sqlx::query_scalar("SELECT count(*) FROM run_step WHERE id = $1")
+        .bind(pruned_step)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count the pruned step");
+    assert_eq!(step_left, 0, "the pruned run's step cascades");
 }
 
 /// Switching an old terminal parent's live child into a root (by detaching it) would collide
@@ -633,7 +680,9 @@ async fn run_prune_skips_a_parent_with_a_live_descendant_and_never_violates_uq_r
 }
 
 /// A corrupt `parent_run_id` cycle (two old terminal runs naming each other as parent) must
-/// terminate: `run.prune` returns Ok and deletes both instead of recursing forever.
+/// terminate: `run.prune` returns Ok. A live child reachable through the cycle makes both cycle
+/// nodes ineligible (the recursive CTE must see the live descendant through the cycle), so
+/// nothing in the cycle is deleted and the live child keeps its parent link.
 #[tokio::test]
 async fn run_prune_terminates_on_a_parent_cycle() {
     let db = support::TestDb::fresh().await;
@@ -679,18 +728,46 @@ async fn run_prune_terminates_on_a_parent_cycle() {
         .await
         .expect("b's parent is a");
 
+    // A live child under `b` is reachable from both cycle nodes through the recursive CTE.
+    let live_child: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, card_id, parent_run_id, step_id, status, depth)
+         VALUES ($1, $2, $3, $4, $5, 'queued', 1) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(seeded.card)
+    .bind(b)
+    .bind(process_step)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a live child under one cycle node");
+
     let deleted = run_prune(&db.runtime, tenant, RUN_RETENTION_DAYS, PRUNE_BATCH)
         .await
         .expect("run.prune must terminate on a parent cycle");
-    assert_eq!(deleted, 2, "both old terminal runs in the cycle are pruned");
+    assert_eq!(
+        deleted, 0,
+        "the cycle is skipped because it has a live descendant"
+    );
 
-    let ids = vec![a, b];
+    let ids = vec![a, b, live_child];
     let left: i64 =
         sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND id = ANY($2)")
             .bind(seeded.tenant)
             .bind(&ids)
             .fetch_one(&db.super_pool)
             .await
-            .expect("count cycle runs");
-    assert_eq!(left, 0, "the cycle's runs are deleted");
+            .expect("count cycle runs and live child");
+    assert_eq!(left, 3, "the cycle runs and the live child all survive");
+    let child_parent: Option<Uuid> =
+        sqlx::query_scalar("SELECT parent_run_id FROM run WHERE id = $1")
+            .bind(live_child)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read live child parent");
+    assert_eq!(
+        child_parent,
+        Some(b),
+        "the live child keeps its parent link"
+    );
 }

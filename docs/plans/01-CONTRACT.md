@@ -502,8 +502,10 @@ kind (`mcp` for the agent's licence principal), never a hard-coded name list.
   `409 capability_not_ready` with `blocking[]`, **before** the first step. `knowledge_degraded` remains the mid-run
   equivalent for a pack that disappears after start. `capabilities.get` returns the same `{ready, blocking[]}`
   projection.
-- **One memory writer family, with sanctioned runtime exceptions.** `memory.remember` writes a hot row and
-  `memory.record_supersede` appends a successor row; `memory.record_expire` updates the validity window
+- **One memory writer family, with sanctioned runtime exceptions.** `memory.remember` writes a hot row, and
+  the card handoff `cards.assign` writes its note through the same `remember_tx` writer in the handoff's
+  transaction with `run_id` naming the started run (CONTRACT §27); `memory.record_supersede` appends a
+  successor row; `memory.record_expire` updates the validity window
   (`valid_from`/`valid_until`) and `meta.expiry_reason` in place; `memory.record_exclude` appends an exclusion row.
   The `memory.consolidate` job and the `memory.digest_rebuild` action may append one `kind='digest'` row and stamp
   `consolidated_at`; and the run's terminal transition may append one `kind='attempt'`, `source='system'` row for a
@@ -970,13 +972,15 @@ included; a stale candidate is still recorded as `digest_stale`.
 
 **Manifest vocabulary.** Store selection emits `kind: "memory"` entries: `included`/`selected`
 (rows), `included`/`digest` (the digest, with `truncated` and `metadata`), `truncated`/`memory_limit`,
-`truncated`/`history_cap` (with `omitted`), and `excluded` with code `excluded_from_recall`
-(with the exclusion reason), `superseded`, `expired`, `not_yet_valid`, `kind_filter`,
-`digest_disabled` or `digest_stale`. Prior-step entries are `kind: "step"`: `included`/`selected`
-and `truncated`/`step_limit`. The manifest history cap (`cap_manifest_history`, applied when the
-prompt selection is assembled) emits `kind: "history_cap"`,
-`decision: "omitted"`, `code: "history_cap"` (with `cap`, `kept`, `omitted`) when more
-non-included history entries arrive than the cap. Budget accounting carries `prompt_budget_chars`,
+`truncated`/`history_cap` (with `omitted`, a pre-cap entry when history rows are omitted), and
+`excluded` with code `excluded_from_recall` (with the exclusion reason), `superseded`, `expired`,
+`not_yet_valid`, `kind_filter`, `digest_disabled` or `digest_stale`. Prior-step entries are
+`kind: "step"`: `included`/`selected` and `truncated`/`step_limit`. The manifest history cap
+(`cap_manifest_history`, applied when the prompt selection is assembled) keeps included entries and
+at most 64 non-included history entries, and replaces/merges the store's pre-cap
+`kind: "memory"`, `decision: "truncated"`, `code: "history_cap"` entry and any overflow into one
+`kind: "history_cap"`, `source: "memory"`, `decision: "omitted"`, `code: "history_cap"` entry
+(with `cap`, `kept`, `omitted`). Budget accounting carries `prompt_budget_chars`,
 `sections`, `memory_limit`, `memory_step_limit`, `memory_steps_selected`, `knowledge_top_k` and
 `rendered_chars`.
 

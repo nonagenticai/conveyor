@@ -241,7 +241,7 @@ pub async fn compile_for_run_with_manifest(
         tenant,
         run_id,
         run_step_id,
-        &memory_selector,
+        memory_selector.as_ref(),
         release,
     )
     .await?;
@@ -360,8 +360,8 @@ pub async fn compile_for_run_with_manifest(
     let mut budget = json!({
         "prompt_budget_chars": prompt_budget,
         "sections": section_budgets,
-        "memory_limit": memory_selector.limit,
-        "memory_step_limit": memory_selector.step_limit,
+        "memory_limit": memory_selector.as_ref().map(|selector| selector.limit),
+        "memory_step_limit": memory_selector.as_ref().map(|selector| selector.step_limit),
         "memory_steps_selected": facts.prior_steps.len(),
         "knowledge_top_k": knowledge_top_k,
     });
@@ -416,25 +416,31 @@ pub async fn compile_for_run_tx_with_pins(
         tenant,
         run_id,
         run_step_id,
-        &memory_selector,
+        memory_selector.as_ref(),
         release,
     )
     .await?;
     compile(record, facts, reference)
 }
 
-/// The memory selection the recipe declares, or the default when it has no memory section.
+/// The memory selection the recipe declares, or `None` when it has no memory section.
+///
+/// A recipe without a `Memory` section renders no memory, so the compiler must also select none:
+/// selecting with the default here would put card memory and prior steps into the facts (and the
+/// manifest's eligible/entry lists) even though the compiled prompt never renders them.
 fn memory_selector_of(
     definition: &conveyor_domain::prompt::PromptDefinition,
-) -> Result<MemorySelector, PromptError> {
+) -> Result<Option<MemorySelector>, PromptError> {
     for section in &definition.sections {
         if section.source == PromptSource::Memory {
-            return MemorySelector::parse(&section.selector).map_err(|error| {
-                PromptError::Store(store::prompt::PromptStoreError::Selector(error))
-            });
+            return MemorySelector::parse(&section.selector)
+                .map(Some)
+                .map_err(|error| {
+                    PromptError::Store(store::prompt::PromptStoreError::Selector(error))
+                });
         }
     }
-    Ok(MemorySelector::default())
+    Ok(None)
 }
 
 /// The knowledge selection the recipe declares, if it has a knowledge section.
@@ -614,4 +620,84 @@ fn compile(
             limit,
         },
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use conveyor_domain::memory::MemoryKind;
+    use conveyor_domain::prompt::{PromptDefinition, PromptSection};
+    use serde_json::json;
+
+    fn definition(sections: Vec<PromptSection>) -> PromptDefinition {
+        PromptDefinition {
+            key: "demo".to_owned(),
+            version: 1,
+            title: "Demo".to_owned(),
+            sections,
+            budget_chars: None,
+        }
+    }
+
+    fn section(position: i32, source: PromptSource, selector: Value) -> PromptSection {
+        PromptSection {
+            position,
+            source,
+            required: false,
+            template: String::new(),
+            selector,
+            budget_chars: None,
+        }
+    }
+
+    #[test]
+    fn a_recipe_without_a_memory_section_declares_no_memory_selector() {
+        let recipe = definition(vec![
+            section(1, PromptSource::System, json!({})),
+            section(2, PromptSource::Knowledge, json!({})),
+        ]);
+        assert_eq!(
+            memory_selector_of(&recipe).expect("no memory section"),
+            None
+        );
+    }
+
+    #[test]
+    fn a_memory_section_declares_its_selector_and_the_default_is_unchanged() {
+        let empty_selector = definition(vec![
+            section(1, PromptSource::System, json!({})),
+            section(2, PromptSource::Memory, json!({})),
+        ]);
+        assert_eq!(
+            memory_selector_of(&empty_selector).expect("default selector"),
+            Some(MemorySelector::default())
+        );
+
+        let explicit = definition(vec![section(
+            1,
+            PromptSource::Memory,
+            json!({"kinds": ["fact"], "limit": 4, "include_steps": false, "step_limit": 2}),
+        )]);
+        assert_eq!(
+            memory_selector_of(&explicit).expect("explicit selector"),
+            Some(MemorySelector {
+                kinds: vec![MemoryKind::Fact],
+                limit: 4,
+                include_digest: true,
+                include_steps: false,
+                step_limit: 2,
+            })
+        );
+    }
+
+    #[test]
+    fn a_malformed_memory_selector_is_refused() {
+        let recipe = definition(vec![section(1, PromptSource::Memory, json!({"limit": 0}))]);
+        assert!(matches!(
+            memory_selector_of(&recipe),
+            Err(PromptError::Store(
+                store::prompt::PromptStoreError::Selector(_)
+            ))
+        ));
+    }
 }

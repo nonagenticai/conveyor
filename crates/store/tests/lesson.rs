@@ -73,6 +73,56 @@ async fn reviewer(db: &support::TestDb) -> Uuid {
         .expect("insert the reviewer app_user")
 }
 
+#[test]
+fn anchors_canonicalise_uuid_spellings_and_cross_shape_refs() {
+    let id = Uuid::parse_str("550E8400-E29B-41D4-A716-446655440000").expect("a UUID");
+    let upper = "550E8400-E29B-41D4-A716-446655440000";
+    let lower = "550e8400-e29b-41d4-a716-446655440000";
+    let simple = "550e8400e29b41d4a716446655440000";
+    let canonical = format!("card:{id}");
+    let evidence = json!([
+        {"kind": "card", "id": upper},
+        {"kind": "CARD", "id": lower},
+        {"kind": "card", "id": simple},
+        {"card_id": format!("  {id}  ")},
+        {"kind": "card", "id": format!("  {upper}  ")},
+    ]);
+    assert_eq!(
+        independent_anchors(&evidence),
+        vec![canonical],
+        "one card spelled with different UUID case, hyphenation and padding is one anchor"
+    );
+    assert_eq!(independent_count(&evidence), 1);
+
+    let cross_shape = json!([
+        {"card_id": format!("{id}")},
+        {"kind": "card", "id": simple},
+    ]);
+    assert_eq!(
+        independent_count(&cross_shape),
+        1,
+        "card_id and kind=card shapes name the same card"
+    );
+
+    let trimmed_strings = json!([{"card_id": " X "}, {"card_id": "X"}]);
+    assert_eq!(
+        independent_anchors(&trimmed_strings),
+        vec!["card:X".to_owned()],
+        "non-UUID ids are trimmed before anchoring"
+    );
+    assert_eq!(independent_count(&trimmed_strings), 1);
+
+    let run_shapes = json!([
+        {"run_id": upper},
+        {"kind": "run", "id": lower},
+    ]);
+    assert_eq!(
+        independent_count(&run_shapes),
+        1,
+        "run_id and kind=run shapes name the same run"
+    );
+}
+
 #[tokio::test]
 async fn the_database_refuses_a_lesson_with_one_independent_ref() {
     let db = support::TestDb::fresh().await;
@@ -1151,15 +1201,30 @@ async fn promoting_a_promoted_lesson_without_a_governed_asset_id_is_illegal_stat
 
 /// Transaction atomicity: if promotion fails at the final lesson update — after the governed
 /// asset and the source projection were already written in the transaction — rolling back leaves
-/// the lesson `reviewed` with no asset, source or passage rows behind.
+/// the lesson `reviewed` with no asset, source or passage rows behind. A positive-control
+/// promotion first proves the tables are actually written in this build.
 #[tokio::test]
 async fn a_failed_promotion_rolls_back_the_asset_and_source_projection() {
     let db = support::TestDb::fresh().await;
     let tenant = tenant(&db).await;
     let reviewer = reviewer(&db).await;
     let statement = "a lesson that fails mid-promotion";
+    let control_statement = "a control lesson promoted before the failure";
 
     let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let control = insert_tx(
+        &mut tx,
+        tenant,
+        proposal(
+            None,
+            None,
+            "",
+            control_statement,
+            Some(statement_fingerprint(control_statement)),
+        ),
+    )
+    .await
+    .expect("insert the control proposal");
     let inserted = insert_tx(
         &mut tx,
         tenant,
@@ -1173,10 +1238,21 @@ async fn a_failed_promotion_rolls_back_the_asset_and_source_projection() {
     )
     .await
     .expect("insert the proposal");
+    review_tx(&mut tx, tenant, control.id, "approved", reviewer, None)
+        .await
+        .expect("review the control proposal");
     let reviewed = review_tx(&mut tx, tenant, inserted.id, "approved", reviewer, None)
         .await
         .expect("review");
     tx.commit().await.expect("commit");
+
+    // Positive control: a real promotion writes one governed asset, source and passage.
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let promoted = promote_tx(&mut tx, tenant, control.id, Some(reviewer))
+        .await
+        .expect("promote the control lesson");
+    tx.commit().await.expect("commit");
+    assert_eq!(promoted.state, "promoted", "the control lesson promoted");
 
     // Inject a failure at the final lesson UPDATE, after the governed asset insert and the
     // source/source_passage upsert have already run in the same transaction.
@@ -1226,8 +1302,157 @@ async fn a_failed_promotion_rolls_back_the_asset_and_source_projection() {
             .fetch_one(&db.super_pool)
             .await
             .unwrap_or_else(|error| panic!("count {table}: {error}"));
-        assert_eq!(count, 0, "{table} has no rows after the failed promotion");
+        assert_eq!(
+            count, 1,
+            "{table} keeps only the control lesson's row after the failed promotion"
+        );
     }
+    let failed_key = format!("lesson/{}", inserted.id);
+    for (table, query) in [
+        (
+            "governed_asset",
+            "SELECT count(*) FROM governed_asset WHERE tenant_id = $1 AND key = $2",
+        ),
+        (
+            "source",
+            "SELECT count(*) FROM source WHERE tenant_id = $1 AND key = $2",
+        ),
+    ] {
+        let count: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(query))
+            .bind(tenant.as_uuid())
+            .bind(&failed_key)
+            .fetch_one(&db.super_pool)
+            .await
+            .unwrap_or_else(|error| panic!("count {table} for the failed lesson: {error}"));
+        assert_eq!(
+            count, 0,
+            "{table} has no row for the failed lesson after rollback"
+        );
+    }
+    let failed_passages: i64 = sqlx::query_scalar(
+        "SELECT count(*)
+           FROM source_passage p
+           JOIN source s
+             ON s.tenant_id = p.tenant_id AND s.id = p.source_id
+          WHERE s.tenant_id = $1 AND s.key = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(&failed_key)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count passages for the failed lesson");
+    assert_eq!(
+        failed_passages, 0,
+        "source_passage has no row for the failed lesson after rollback"
+    );
+}
+
+/// A legacy row storing `independent_count = 2` over two refs to one anchor cannot be approved:
+/// the review guard recomputes the independent count from the evidence it stores.
+#[tokio::test]
+async fn review_refuses_a_legacy_stored_count_over_duplicate_refs() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db).await;
+    let reviewer = reviewer(&db).await;
+    let statement = "A duplicated card does not make two independent refs";
+    let card = Uuid::now_v7();
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, state, source, \
+                             fingerprint) \
+         VALUES ($1, $2, $3, 2, 'proposed', 'retro', $4) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(statement)
+    .bind(json!([
+        {"kind": "card", "id": card},
+        {"card_id": card},
+    ]))
+    .bind(statement_fingerprint(statement))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the legacy duplicate-ref row");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let refused = review_tx(&mut tx, tenant, id, "approved", reviewer, None).await;
+    tx.rollback().await.expect("rollback");
+    assert!(
+        matches!(refused, Err(LessonStoreError::EvidenceInsufficient(1))),
+        "approval recounts the stored evidence: {refused:?}"
+    );
+    let state: String =
+        sqlx::query_scalar("SELECT state FROM lesson WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the lesson state");
+    assert_eq!(
+        state, "proposed",
+        "a refused approval leaves the lesson proposed"
+    );
+}
+
+/// A legacy reviewed row storing `independent_count = 2` over two refs to one anchor cannot be
+/// promoted: the promotion guard recomputes the independent count from the stored evidence.
+#[tokio::test]
+async fn promote_refuses_a_legacy_stored_count_over_duplicate_refs() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db).await;
+    let reviewer = reviewer(&db).await;
+    let statement = "A legacy reviewed row cites the same card twice";
+    let card = Uuid::now_v7();
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, state, source, \
+                             reviewed_by, reviewed_at, fingerprint) \
+         VALUES ($1, $2, $3, 2, 'reviewed', 'retro', $4, now(), $5) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(statement)
+    .bind(json!([
+        {"kind": "card", "id": card},
+        {"card_id": card},
+    ]))
+    .bind(reviewer)
+    .bind(statement_fingerprint(statement))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the legacy reviewed duplicate-ref row");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let refused = promote_tx(&mut tx, tenant, id, Some(reviewer)).await;
+    tx.rollback().await.expect("rollback");
+    assert!(
+        matches!(refused, Err(LessonStoreError::EvidenceInsufficient(1))),
+        "promotion recounts the stored evidence: {refused:?}"
+    );
+    let state: String =
+        sqlx::query_scalar("SELECT state FROM lesson WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the lesson state");
+    assert_eq!(
+        state, "reviewed",
+        "a refused promotion leaves the lesson reviewed"
+    );
+    let assets: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM governed_asset WHERE tenant_id = $1")
+            .bind(tenant.as_uuid())
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count governed assets");
+    assert_eq!(assets, 0, "a refused promotion writes no governed asset");
+    let sources: i64 = sqlx::query_scalar("SELECT count(*) FROM source WHERE tenant_id = $1")
+        .bind(tenant.as_uuid())
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count sources");
+    assert_eq!(sources, 0, "a refused promotion writes no source");
 }
 
 /// Round 4: approval requires two independent refs; a zero-ref execution lesson can be rejected

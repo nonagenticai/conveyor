@@ -755,7 +755,7 @@ fn KnowledgeDesignBody() -> impl IntoView {
                                             if !ctx.has_action("capabilities.bind_knowledge") {
                                                 return view! {
                                                     <p class="muted" data-testid="knowledge-contract-gate">
-                                                        "capabilities.bind_knowledge is not in this role's manifest; the contract editor is read-only for this role."
+                                                        "capabilities.bind_knowledge is not in this role's manifest; the contract editor is unavailable for this role."
                                                     </p>
                                                 }.into_any();
                                             }
@@ -900,7 +900,7 @@ fn KnowledgeDesignBody() -> impl IntoView {
                                     } else {
                                         view! {
                                             <p class="muted" data-testid="knowledge-memory-policy-gate">
-                                                "job_catalogue.update is not in this role's manifest; the memory policy editor is read-only for this role."
+                                                "job_catalogue.update is not in this role's manifest; the memory policy editor is unavailable for this role."
                                             </p>
                                         }.into_any()
                                     };

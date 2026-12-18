@@ -1261,7 +1261,9 @@ whole-prompt ceiling and `agent@2` as `status: draft` with a 60,000-character ce
 memory and prior-step sections as untrusted data; a tenant activates `agent@2` deliberately. The recorded manifest
 carries the per-entry vocabulary (`included`/`selected`, `included`/`digest`, `excluded` with `excluded_from_recall`,
 `superseded`, `expired`, `not_yet_valid`, `kind_filter`, `digest_disabled` or `digest_stale`, and `truncated` with
-`memory_limit`, `history_cap` or `step_limit`, plus the manifest history cap `kind: "history_cap"` entry) and budget keys
+`memory_limit` or `step_limit`; the store emits a pre-cap `kind: "memory"`, `decision: "truncated"`,
+`code: "history_cap"` entry for omitted history rows, which `cap_manifest_history` replaces/merges with any further
+overflow into one `kind: "history_cap"`, `decision: "omitted"`, `code: "history_cap"` entry) and budget keys
 including `memory_steps_selected`, `memory_limit`, `memory_step_limit`, `prompt_budget_chars` and `rendered_chars`.
 
 ---

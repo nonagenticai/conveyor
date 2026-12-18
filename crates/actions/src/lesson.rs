@@ -364,9 +364,10 @@ async fn lessons_propose(
 
     // The same statement is one lesson row across every source. An excluded row refuses the
     // re-proposal before evidence resolution, adopt, reopen or insert can change it.
-    let existing = store::lesson::find_any_by_fingerprint_tx(&mut *tx, ctx.tenant, &fingerprint)
-        .await
-        .map_err(|error| lesson_error(error, "lessons.propose"))?;
+    let existing =
+        store::lesson::find_any_by_fingerprint_tx(&mut *tx, ctx.tenant, &fingerprint, statement)
+            .await
+            .map_err(|error| lesson_error(error, "lessons.propose"))?;
     if let Some(existing) = &existing
         && store::lesson::is_excluded_tx(&mut *tx, ctx.tenant, existing.id)
             .await
@@ -400,7 +401,7 @@ async fn lessons_propose(
     // A rejected proposal is durable. The same statement reopens it only when the caller brings
     // an independent reference the rejected row did not already hold.
     if let Some(existing) =
-        store::lesson::find_by_fingerprint_tx(&mut *tx, ctx.tenant, &fingerprint)
+        store::lesson::find_by_fingerprint_tx(&mut *tx, ctx.tenant, &fingerprint, statement)
             .await
             .map_err(|error| lesson_error(error, "lessons.propose"))?
     {

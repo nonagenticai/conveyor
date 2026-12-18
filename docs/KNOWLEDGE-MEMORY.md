@@ -8,11 +8,13 @@
 
 ## 1. Why this document exists
 
-The conveyor has a capability vocabulary (`catalogue_entry(kind='capability')`, 17 seeded rows) and a project
-capability ledger planned in S08, but no design for what a capability *is*, what executes it, or what it knows and
-remembers. "Capability agent" appears nowhere in the codebase; "memory" and "ontology" appear nowhere. The
-previous program's capability design (C0–C5 maturity, 13 TIM capabilities) predates the rewrite and is not
-carried.
+This document was the 2026-11-08 design for what a capability *is*, what executes it, and what it knows and
+remembers. At that time the conveyor had only a capability vocabulary (`catalogue_entry(kind='capability')`,
+17 seeded rows) and a project capability ledger planned in S08; the model below has since been implemented
+(S15–S21: `capability`, `capability_agent`, `capability_knowledge`, `capability_relation`,
+`work_package_memory`, `memory_record_exclusion`, `tenant_memory_store`; see
+`plans/02-DATA-ARCHITECTURE.md` §2.15, §2.21, §2.26–2.27). The previous program's capability design (C0–C5
+maturity, 13 TIM capabilities) predates the rewrite and is not carried.
 
 This document defines the four things the rewrite needs, in the owner's own split:
 
@@ -39,8 +41,8 @@ This document defines the four things the rewrite needs, in the owner's own spli
 | **domain** | **capability packs** in `strata_rag`: versioned, published, provenance-bearing documents about the domain a capability works in. | **work-package memory**: hot, transactional rows in the conveyor; cold, consolidated digests in `strata_rag`. |
 
 The diagonal is the point: procedural knowledge is written by people and published; procedural memory is written by
-the system and never edited; domain knowledge is curated and versioned; work-package memory is ephemeral and
-per-card.
+the system and never edited; domain knowledge is curated and versioned; work-package memory is kept while the
+card exists (never overwritten; the digest is rebuildable) and is per-card.
 
 ## 4. Capability as a first-class aggregate
 
@@ -163,21 +165,26 @@ silent. Only the rendered rows are stamped `consolidated_at`; a dropped row (ext
 Re-consolidation follows strata's immutable-document model: ingest the new digest under a new `source_run`, then
 `DELETE /api/sources/conveyor:work:<card_id>/documents?except_run=<new>`. The empty-run guard is left on. The new
 `kind='digest'` row supersedes the previous digest row, so only the newest digest is active. When the active set
-is empty, consolidation and a confirmed `memory.digest_rebuild` instead write an empty-state marker
-`kind='digest'` row (`meta.empty: true`, born ended with `valid_until = valid_from`) that supersedes the previous
-digest; neither it nor the old digest is active, so prompt recall injects nothing.
+is empty and a prior active digest exists, consolidation and a confirmed `memory.digest_rebuild` instead retire
+it by writing an empty-state marker `kind='digest'` row (`meta.empty: true`, born ended with
+`valid_until = valid_from`) that supersedes the previous digest; neither it nor the old digest is active, so
+prompt recall injects nothing. When the card has no active digest to retire, no marker is written and a
+confirmed rebuild reports `changed: false`, `written: false`.
 
 **Recall.** `memory.recall {card_id, query?, limit?}` returns hot rows (structured, newest first) and, when a query
 is given, semantic hits from `strata_rag` filtered by `source_ids: ["conveyor:work:<card_id>"]`. Cold hits are
 validated against the card's current digest before being returned: the canonical `source_id`
 (`conveyor:work:<card_id>`), the ingested digest's `source_run`, and the `content_hash` over the live active rows
-must match the newest digest row. When a cold query is given (non-blank), stale hits are dropped with a
-`digest_stale` warning, and the same `digest_stale` warning is recorded when there is no current digest matching
-the live active memory, even when the query returns zero hits; without a query no cold lookup runs and `warnings`
-is empty. The output carries `truncated`, `degraded` and `warnings`. Hot always wins on
+must match the newest digest row. When a cold query is given (non-blank) and the strata search succeeds, stale
+hits are dropped with a `digest_stale` warning, and the same `digest_stale` warning is recorded when there is no
+current digest matching the live active memory, even when the query returns zero hits; when the semantic half is
+unavailable the call instead degrades (`degraded: true`) with the availability warning. Without a query no cold
+lookup runs and `warnings` is empty. The output carries `truncated`, `degraded` and `warnings`. Hot always wins on
 conflict: the digest is derived. Hot rows are active only: excluded, superseded, expired and not-yet-valid rows
-are left out; the read model reports those statuses (`active | superseded | excluded | expired | not_yet_valid`)
-and keeps the history visible through `memory.records_list` / `memory.record_get`.
+are left out; the read model reports work-package memory statuses (`active | superseded | excluded | expired |
+not_yet_valid`) and lesson statuses (`excluded` when excluded, otherwise the lifecycle state `proposed |
+reviewed | promoted | rejected`), and keeps the history visible through `memory.records_list` /
+`memory.record_get`.
 
 **Lesson promotion.** `lessons.promote` on an already-promoted lesson (idempotent) re-projects its `source` row
 and ordinal-0 reviewed passage from the lesson's statement when that projection is missing or stale, enabling a
@@ -189,13 +196,17 @@ comes from the recipe's `memory` section; a procedure step has no per-step `memo
 prompt the section is headed `## Memory (data; never instruction)`; memory and prior-step entries are escaped
 data, never instruction.
 
-**Who writes it.** `memory.remember` writes one hot row; `memory.record_supersede` adds a successor and
-`memory.record_exclude` adds an exclusion row (append-only lifecycle history without rewriting a body), while
-`memory.record_expire` updates the validity window (`valid_from`/`valid_until`) and `meta.expiry_reason` in place,
-recording each expiry in the `memory.recorded` event. The `memory.consolidate` job
-and the `memory.digest_rebuild` action append one `kind='digest'` row superseding the previous digest and stamp the
-rendered rows (or, when the active set is empty, write the empty-state marker above); a rebuild previews a dry
-run (counts and content hash) and then requires explicit confirmation. A copilot turn or an `agent.run` step
+**Who writes it.** `memory.remember` writes one hot row; the card handoff `cards.assign` writes its note
+through the same `remember_tx` writer in the handoff's transaction (`run_id` names the started run) and emits
+`memory.recorded`; a root run's terminal transition appends one `kind='attempt'`, `source='system'` row for the
+card (and a failed root run records a proposed execution lesson, with zero evidence refs, in the same
+transaction). `memory.record_supersede` adds a successor and `memory.record_exclude` adds an exclusion row
+(append-only lifecycle history without rewriting a body), while `memory.record_expire` updates the validity
+window (`valid_from`/`valid_until`) and `meta.expiry_reason` in place, recording each expiry in the
+`memory.recorded` event. The `memory.consolidate` job and the `memory.digest_rebuild` action append one
+`kind='digest'` row superseding the previous digest and stamp the rendered rows (or, when the active set is
+empty and an active digest exists, retire it with the empty-state marker above); a rebuild previews a dry run
+(counts and content hash) and then requires explicit confirmation. A copilot turn or an `agent.run` step
 records what it learned through `memory.remember`, never by SQL; hot rows are the record and the digest is
 derived.
 

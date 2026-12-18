@@ -1525,8 +1525,81 @@ async fn a_truncated_card_ingests_a_bounded_marked_document() {
     );
 }
 
-/// The unchanged-memory no-op path (and the empty-active-set path) must succeed without a
-/// strata token or a reachable memory store: it attempts no ingest or prune and writes no digest.
+/// The `truncated` flag reported by `memory.recall` belongs to the digest whose `content_hash`
+/// matches the live active rows; a stale digest left behind by later memory must not report its
+/// old truncation as current.
+#[tokio::test]
+async fn recall_reports_truncated_false_when_the_digest_is_stale() {
+    let _guard = ENV_LOCK.lock().await;
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, _seed_card) = seed(&db).await;
+    let user = seeded_user(&db).await;
+    let card = add_bare_card(&db, tenant).await;
+    let project: Uuid = sqlx::query_scalar(
+        "SELECT b.project_id
+           FROM card c JOIN board b ON b.id = c.board_id
+          WHERE c.tenant_id = $1 AND c.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("project for the bare card");
+    let oversized = "😀".repeat(MAX_BODY_CHARS);
+    for _ in 0..2 {
+        sqlx::query(
+            "INSERT INTO work_package_memory (tenant_id, project_id, card_id, kind, source, body)
+             VALUES ($1, $2, $3, 'fact', 'agent', $4)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(project)
+        .bind(card)
+        .bind(&oversized)
+        .execute(&db.super_pool)
+        .await
+        .expect("oversized memory row");
+    }
+    let (base, _stub) = stub().await;
+    set_env(&base);
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("consolidate truncated card");
+
+    let recalled =
+        invoke_action(&db, tenant, user, "memory.recall", json!({"card_id": card})).await;
+    assert_eq!(recalled.status, 200, "{}", recalled.body);
+    let out = recalled.body.get("output").unwrap_or(&recalled.body);
+    assert_eq!(
+        out["truncated"], true,
+        "the current truncated digest is reported: {out}"
+    );
+
+    // A later active row changes the live set, so the digest's recorded hash (and its
+    // truncation flag) is stale relative to the rows recall now serves.
+    sqlx::query(
+        "INSERT INTO work_package_memory (tenant_id, project_id, card_id, kind, source, body)
+         VALUES ($1, $2, $3, 'fact', 'agent', 'a newer fact')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project)
+    .bind(card)
+    .execute(&db.super_pool)
+    .await
+    .expect("a newer active row");
+    let recalled =
+        invoke_action(&db, tenant, user, "memory.recall", json!({"card_id": card})).await;
+    assert_eq!(recalled.status, 200, "{}", recalled.body);
+    let out = recalled.body.get("output").unwrap_or(&recalled.body);
+    assert_eq!(
+        out["truncated"], false,
+        "the stale digest's truncation flag is not reported: {out}"
+    );
+}
+
+/// The unchanged-memory no-op path (first without a cached store while the token exists, then
+/// without a token too) and the empty-active-set path must succeed without attempting ingest,
+/// prune or store creation.
 #[tokio::test]
 async fn a_no_op_consolidation_without_store_or_token_still_succeeds() {
     let _guard = ENV_LOCK.lock().await;
@@ -1555,37 +1628,64 @@ async fn a_no_op_consolidation_without_store_or_token_still_succeeds() {
     .await
     .expect("the initial digest row");
 
-    // Now remove the token and point at a stub with no memory store. The unchanged-memory no-op
-    // path still succeeds: it cannot resolve prune prerequisites, so it warns and does nothing.
+    // Phase 1: keep the token, delete the cached tenant memory store, and point at a stub that
+    // reports no existing store. The unchanged-memory no-op path resolves the store read-only
+    // (`create_if_missing = false`), finds none, warns and still succeeds without creating a
+    // store or attempting any ingest/prune.
     let (base2, second) = stub_with(true).await;
     set_env(&base2);
-    sqlx::query("DELETE FROM secret WHERE tenant_id = $1 AND name = 'strata_rag.token'")
+    sqlx::query("DELETE FROM tenant_memory_store WHERE tenant_id = $1")
         .bind(tenant.as_uuid())
         .execute(&db.super_pool)
         .await
-        .expect("remove the tenant strata token");
-
-    for _ in 0..2 {
-        memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
-            .await
-            .expect("no-op consolidation without token or store");
-    }
+        .expect("remove the cached tenant memory store");
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("no-op consolidation without a memory store");
     assert!(
         second.attempts.lock().expect("lock").is_empty(),
-        "no ingest was attempted"
+        "no ingest was attempted without a memory store"
     );
     assert!(
         second.ingested.lock().expect("lock").is_empty(),
-        "nothing was ingested"
+        "nothing was ingested without a memory store"
     );
     assert!(
         second.pruned.lock().expect("lock").is_empty(),
-        "nothing was pruned"
+        "nothing was pruned without a memory store"
     );
     assert_eq!(
         second.create_calls.load(Ordering::SeqCst),
         0,
         "no memory store was created"
+    );
+
+    // Phase 2: remove the token too. The no-op path cannot resolve its prune prerequisites at
+    // all, so it warns and still succeeds without ingest, prune or store creation.
+    sqlx::query("DELETE FROM secret WHERE tenant_id = $1 AND name = 'strata_rag.token'")
+        .bind(tenant.as_uuid())
+        .execute(&db.super_pool)
+        .await
+        .expect("remove the tenant strata token");
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("no-op consolidation without token or store");
+    assert!(
+        second.attempts.lock().expect("lock").is_empty(),
+        "no ingest was attempted without a token"
+    );
+    assert!(
+        second.ingested.lock().expect("lock").is_empty(),
+        "nothing was ingested without a token"
+    );
+    assert!(
+        second.pruned.lock().expect("lock").is_empty(),
+        "nothing was pruned without a token"
+    );
+    assert_eq!(
+        second.create_calls.load(Ordering::SeqCst),
+        0,
+        "no memory store was created without a token"
     );
     let digest_rows: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM work_package_memory

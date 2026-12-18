@@ -127,6 +127,30 @@ fn an_optional_memory_section_with_no_rows_is_absent_and_a_required_one_refuses(
 }
 
 #[test]
+fn a_recipe_without_a_memory_section_renders_no_memory_or_prior_steps() {
+    let mut without_memory = recipe(false);
+    without_memory
+        .sections
+        .retain(|section| section.source != PromptSource::Memory);
+    let mut facts_with_steps = facts();
+    facts_with_steps.prior_steps = vec![
+        step(1, 1, "succeeded", "the draft plan"),
+        step(2, 1, "failed", "the format was invalid"),
+    ];
+    let compiled = compile(&without_memory, &facts_with_steps).expect("compile");
+    assert!(
+        !compiled.text.contains("## Memory"),
+        "a recipe with no Memory section renders none: {}",
+        compiled.text
+    );
+    assert!(
+        !compiled.text.contains("prior steps"),
+        "prior steps render only through the Memory section: {}",
+        compiled.text
+    );
+}
+
+#[test]
 fn the_same_recipe_and_facts_compile_byte_identically_and_a_changed_selection_changes_the_hash() {
     let first = compile(&recipe(false), &facts()).expect("first");
     let second = compile(&recipe(false), &facts()).expect("second");

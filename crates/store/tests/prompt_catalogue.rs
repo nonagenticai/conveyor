@@ -17,7 +17,7 @@
 mod support;
 
 use conveyor_domain::TenantId;
-use conveyor_domain::prompt::MemorySelector;
+use conveyor_domain::prompt::{MemorySelector, PromptSource};
 use conveyor_store::begin_scoped;
 use conveyor_store::prompt::{facts_for_run_tx, facts_for_run_with_selection_tx, get_prompt_tx};
 use conveyor_store::seed::prompts_for_tenant;
@@ -822,6 +822,135 @@ async fn run_facts_selection_carries_step_entries_and_store_history_cap() {
     assert_eq!(caps[0]["kind"], "history_cap");
     assert_eq!(caps[0]["source"], "memory");
     assert_eq!(caps[0]["omitted"], 27);
+}
+
+/// A recipe with no `Memory` section passes no memory selector: no card memory and no prior-step
+/// memory is selected, and the selection manifest records neither eligible memory nor entries.
+/// The default selector (which `agent@1` and `agent@2` still declare) selects both as before.
+#[tokio::test]
+async fn facts_without_a_memory_section_select_no_memory_or_prior_steps() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-no-memory").await;
+    prompts_for_tenant(&db.super_pool, seeded.tenant)
+        .await
+        .expect("seed the prompt catalogue");
+
+    insert_step(
+        &db.super_pool,
+        seeded.tenant,
+        seeded.run,
+        1,
+        1,
+        "succeeded",
+        json!({"text": "the draft plan"}),
+        None,
+    )
+    .await;
+    let current = insert_step(
+        &db.super_pool,
+        seeded.tenant,
+        seeded.run,
+        2,
+        1,
+        "running",
+        json!({}),
+        None,
+    )
+    .await;
+    sqlx::query(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, kind, source, body)
+         VALUES ($1, $2, $3, 'fact', 'human', 'a handoff note')",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(seeded.card)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed a memory row");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seeded))
+        .await
+        .expect("scope");
+    let none: Option<&MemorySelector> = None;
+    let (facts, selection) = facts_for_run_with_selection_tx(
+        &mut tx,
+        tenant(&seeded),
+        seeded.run,
+        Some(current),
+        none,
+        None,
+    )
+    .await
+    .expect("facts without a memory section");
+    tx.commit().await.expect("commit");
+
+    assert!(
+        facts.memory.is_empty(),
+        "no card memory is selected without a Memory section: {:?}",
+        facts.memory
+    );
+    assert!(
+        facts.prior_steps.is_empty(),
+        "no prior steps are selected without a Memory section: {:?}",
+        facts.prior_steps
+    );
+    assert!(
+        selection.eligible_memory.is_empty(),
+        "no eligible memory policy is recorded: {:?}",
+        selection.eligible_memory
+    );
+    assert!(
+        selection.memory_entries.is_empty(),
+        "no memory entries are recorded: {:?}",
+        selection.memory_entries
+    );
+    assert!(
+        selection.step_entries.is_empty(),
+        "no step entries are recorded: {:?}",
+        selection.step_entries
+    );
+    // Non-memory facts still come through: the absence is memory-specific.
+    assert!(facts.card.is_some());
+    assert!(facts.step.is_some());
+
+    // The seeded recipes still declare a Memory section with the default selector.
+    let mut tx = begin_scoped(&db.runtime, tenant(&seeded))
+        .await
+        .expect("scope");
+    for version in [1, 2] {
+        let agent = get_prompt_tx(&mut tx, tenant(&seeded), "agent", version)
+            .await
+            .expect("read the seeded agent recipe")
+            .expect("the seeded agent recipe exists");
+        let memory_section = agent
+            .definition
+            .sections
+            .iter()
+            .find(|section| section.source == PromptSource::Memory)
+            .unwrap_or_else(|| panic!("agent@{version} must declare a Memory section"));
+        assert_eq!(
+            MemorySelector::parse(&memory_section.selector).expect("default memory selector"),
+            MemorySelector::default(),
+            "agent@{version} keeps the default memory selector"
+        );
+    }
+    let (facts, selection) = facts_for_run_with_selection_tx(
+        &mut tx,
+        tenant(&seeded),
+        seeded.run,
+        Some(current),
+        &MemorySelector::default(),
+        None,
+    )
+    .await
+    .expect("facts with the default selector");
+    tx.commit().await.expect("commit");
+    assert_eq!(facts.memory.len(), 1, "{:?}", facts.memory);
+    assert_eq!(facts.prior_steps.len(), 1, "{:?}", facts.prior_steps);
+    assert_eq!(selection.eligible_memory.len(), 1);
+    assert!(!selection.memory_entries.is_empty());
+    assert_eq!(selection.step_entries.len(), 1);
 }
 
 /// The seeded `agent@2` recipe carries a 60_000-character whole-prompt budget: an oversized

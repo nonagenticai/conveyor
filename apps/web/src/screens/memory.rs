@@ -310,15 +310,16 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                 )
                 .await
             {
-                Ok(_) if selected_record.get_untracked() == record_at_call => {
-                    record_notice.set(Some(
-                        "Excluded from recall: the exclusion is recorded with its reason and the original row is retained."
-                            .to_owned(),
-                    ));
-                    exclude_reason.set(String::new());
+                Ok(_) => {
                     record_refresh.update(|n| *n += 1);
+                    if selected_record.get_untracked() == record_at_call {
+                        record_notice.set(Some(
+                            "Excluded from recall: the exclusion is recorded with its reason and the original row is retained."
+                                .to_owned(),
+                        ));
+                        exclude_reason.set(String::new());
+                    }
                 }
-                Ok(_) => {}
                 Err(error) if selected_record.get_untracked() == record_at_call => {
                     record_notice.set(Some(format!("Refused · {error}")));
                 }
@@ -347,16 +348,17 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                 )
                 .await
             {
-                Ok(_) if selected_record.get_untracked() == record_at_call => {
-                    record_notice.set(Some(
-                        "Successor recorded: the original row is retained and the correction is history."
-                            .to_owned(),
-                    ));
-                    successor_body.set(String::new());
-                    successor_reason.set(String::new());
+                Ok(_) => {
                     record_refresh.update(|n| *n += 1);
+                    if selected_record.get_untracked() == record_at_call {
+                        record_notice.set(Some(
+                            "Successor recorded: the original row is retained and the correction is history."
+                                .to_owned(),
+                        ));
+                        successor_body.set(String::new());
+                        successor_reason.set(String::new());
+                    }
                 }
-                Ok(_) => {}
                 Err(error) if selected_record.get_untracked() == record_at_call => {
                     record_notice.set(Some(format!("Refused · {error}")));
                 }
@@ -446,17 +448,18 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                 .invoke("memory.record_expire", input, InvokeOptions::default())
                 .await
             {
-                Ok(_) if selected_record.get_untracked() == record_at_call => {
-                    record_notice.set(Some(
-                        "Validity window updated: the record and its history stay and recall honours the new window."
-                            .to_owned(),
-                    ));
-                    expire_until.set(String::new());
-                    expire_from.set(String::new());
-                    expire_reason.set(String::new());
+                Ok(_) => {
                     record_refresh.update(|n| *n += 1);
+                    if selected_record.get_untracked() == record_at_call {
+                        record_notice.set(Some(
+                            "Validity window updated: the record and its history stay and recall honours the new window."
+                                .to_owned(),
+                        ));
+                        expire_until.set(String::new());
+                        expire_from.set(String::new());
+                        expire_reason.set(String::new());
+                    }
                 }
-                Ok(_) => {}
                 Err(error) if selected_record.get_untracked() == record_at_call => {
                     record_notice.set(Some(format!("Refused · {error}")));
                 }
@@ -480,37 +483,40 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                 .invoke("memory.digest_rebuild", input, InvokeOptions::default())
                 .await
             {
-                Ok(invocation) if selected_record.get_untracked() == record_at_call => {
+                Ok(invocation) => {
                     let output = invocation.output;
-                    let summary = digest_summary(&output);
-                    if dry_run {
-                        digest_preview_card.set(Some(card_id));
-                        digest_notice.set(Some(format!(
-                            "Dry-run preview — nothing written · {summary}"
-                        )));
-                    } else {
-                        digest_preview_card.set(None);
-                        let written = output
-                            .get("written")
-                            .and_then(Value::as_bool)
-                            .unwrap_or(false);
-                        let changed = output
-                            .get("changed")
-                            .and_then(Value::as_bool)
-                            .unwrap_or(false);
-                        let prefix = if written {
-                            "Digest rebuilt"
-                        } else if changed {
-                            "Digest changed; not written"
-                        } else {
-                            "Digest unchanged"
-                        };
-                        digest_notice.set(Some(format!("{prefix} · {summary}")));
+                    if !dry_run {
                         record_refresh.update(|n| *n += 1);
                     }
-                    digest_result.set(Some(output));
+                    if selected_record.get_untracked() == record_at_call {
+                        let summary = digest_summary(&output);
+                        if dry_run {
+                            digest_preview_card.set(Some(card_id));
+                            digest_notice.set(Some(format!(
+                                "Dry-run preview — nothing written · {summary}"
+                            )));
+                        } else {
+                            digest_preview_card.set(None);
+                            let written = output
+                                .get("written")
+                                .and_then(Value::as_bool)
+                                .unwrap_or(false);
+                            let changed = output
+                                .get("changed")
+                                .and_then(Value::as_bool)
+                                .unwrap_or(false);
+                            let prefix = if written {
+                                "Digest rebuilt"
+                            } else if changed {
+                                "Digest changed; not written"
+                            } else {
+                                "Digest unchanged"
+                            };
+                            digest_notice.set(Some(format!("{prefix} · {summary}")));
+                        }
+                        digest_result.set(Some(output));
+                    }
                 }
-                Ok(_) => {}
                 Err(error) if selected_record.get_untracked() == record_at_call => {
                     digest_notice.set(Some(format!("Refused · {error}")));
                 }

@@ -732,6 +732,36 @@ fn assert_uses_one_of(indexes: &[&str], plausible: &[&str], message: &str, rende
     );
 }
 
+/// No full `Sort` node: the list arms and the outer `Merge Append` take their order from the
+/// ordered indexes (the successor CTE's `DISTINCT ON` may use `Incremental Sort` over the
+/// `(tenant_id, supersedes_id)` index, which still reads that index).
+fn assert_no_sort(plan: &Value, rendered: &str) {
+    let mut node_types = Vec::new();
+    plan_values(plan, "Node Type", &mut node_types);
+    assert!(
+        node_types.iter().all(|kind| *kind != "Sort"),
+        "the statement must walk its ordered indexes instead of sorting: {rendered}"
+    );
+}
+
+/// The migrations that add the memory read-model indexes are applied: assert the required index
+/// names exist in `pg_indexes`, not only that the planner picked them under `enable_seqscan=off`.
+async fn assert_indexes_exist(db: &support::TestDb, names: &[&str]) {
+    let wanted: Vec<String> = names.iter().map(|name| (*name).to_owned()).collect();
+    let found: Vec<String> =
+        sqlx::query_scalar("SELECT indexname FROM pg_indexes WHERE indexname = ANY($1::text[])")
+            .bind(&wanted)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("read pg_indexes");
+    for name in names {
+        assert!(
+            found.iter().any(|index| index == name),
+            "required migration index {name} is missing from pg_indexes; found {found:?}"
+        );
+    }
+}
+
 async fn seed_plan_rows(db: &support::TestDb, seed: &support::Seeded) -> (Uuid, Uuid) {
     let original = remember(db, seed, "plan original", MemoryKind::Fact).await;
     let _successor = remember_superseding(
@@ -803,11 +833,23 @@ async fn list_records_plan_uses_tenant_created_indexes_without_subplans() {
     let db = support::TestDb::fresh().await;
     let seed = support::seed_tenant(&db.super_pool, "mem10-plan-list").await;
     let (_original, _lesson) = seed_plan_rows(&db, &seed).await;
+    assert_indexes_exist(
+        &db,
+        &[
+            "work_package_memory_tenant_created_idx",
+            "lesson_tenant_created_idx",
+            "memory_record_exclusion_record_idx",
+            "work_package_memory_supersedes_idx",
+        ],
+    )
+    .await;
 
     let sql = format!("EXPLAIN (FORMAT JSON) {}", list_records_sql());
     let mut tx = begin_scoped(&db.runtime, tenant(&seed))
         .await
         .expect("scope");
+    // The forced index path keeps the plan deterministic on the small test population; the
+    // required indexes' existence is asserted independently in `pg_indexes` above.
     sqlx::query("SET LOCAL enable_seqscan = off")
         .execute(&mut *tx)
         .await
@@ -830,40 +872,31 @@ async fn list_records_plan_uses_tenant_created_indexes_without_subplans() {
 
     let rendered = plan.to_string();
     assert_no_subplan(&plan, &rendered);
+    assert_no_sort(&plan, &rendered);
     let mut indexes = Vec::new();
     plan_values(&plan, "Index Name", &mut indexes);
     assert_uses_one_of(
         &indexes,
-        &[
-            "work_package_memory_tenant_created_idx",
-            "work_package_memory_pkey",
-        ],
-        "the work-package arm must scan its tenant/created index (or an index probe)",
+        &["work_package_memory_tenant_created_idx"],
+        "the work-package arm must scan its tenant/created index (migration 0222)",
         &rendered,
     );
     assert_uses_one_of(
         &indexes,
-        &["lesson_tenant_created_idx", "lesson_pkey"],
-        "the lesson arm must scan its tenant/created index (or an index probe)",
+        &["lesson_tenant_created_idx"],
+        "the lesson arm must scan its tenant/created index (migration 0222)",
         &rendered,
     );
     assert_uses_one_of(
         &indexes,
-        &[
-            "memory_record_exclusion_record_idx",
-            "memory_record_exclusion_pkey",
-        ],
-        "the exclusion CTE must scan an exclusion index",
+        &["memory_record_exclusion_record_idx"],
+        "the exclusion CTE must scan the exclusion index",
         &rendered,
     );
     assert_uses_one_of(
         &indexes,
-        &[
-            "work_package_memory_supersedes_idx",
-            "work_package_memory_tenant_created_idx",
-            "work_package_memory_pkey",
-        ],
-        "the latest-successor CTE must scan the supersession index (or an index probe)",
+        &["work_package_memory_supersedes_idx"],
+        "the latest-successor CTE must scan the supersession index (migration 0217)",
         &rendered,
     );
 }
@@ -876,11 +909,23 @@ async fn get_and_successors_plans_use_primary_and_supersedes_indexes_without_sub
     let db = support::TestDb::fresh().await;
     let seed = support::seed_tenant(&db.super_pool, "mem10-plan-get").await;
     let (original, _lesson) = seed_plan_rows(&db, &seed).await;
+    assert_indexes_exist(
+        &db,
+        &[
+            "work_package_memory_tenant_created_idx",
+            "lesson_tenant_created_idx",
+            "memory_record_exclusion_record_idx",
+            "work_package_memory_supersedes_idx",
+        ],
+    )
+    .await;
     let as_of = Utc::now();
 
     let mut tx = begin_scoped(&db.runtime, tenant(&seed))
         .await
         .expect("scope");
+    // The forced index path keeps the plan deterministic on the small test population; the
+    // required indexes' existence is asserted independently in `pg_indexes` above.
     sqlx::query("SET LOCAL enable_seqscan = off")
         .execute(&mut *tx)
         .await
@@ -917,6 +962,12 @@ async fn get_and_successors_plans_use_primary_and_supersedes_indexes_without_sub
         "get reads lessons by an index, not a scan",
         &rendered_get,
     );
+    assert_uses_one_of(
+        &get_indexes,
+        &["work_package_memory_supersedes_idx"],
+        "get's latest-successor CTE walks the supersession index (migration 0217)",
+        &rendered_get,
+    );
 
     let succ_sql = format!("EXPLAIN (FORMAT JSON) {}", successors_sql());
     let succ_plan: Value = sqlx::query_scalar(AssertSqlSafe(succ_sql))
@@ -934,12 +985,8 @@ async fn get_and_successors_plans_use_primary_and_supersedes_indexes_without_sub
     plan_values(&succ_plan, "Index Name", &mut succ_indexes);
     assert_uses_one_of(
         &succ_indexes,
-        &[
-            "work_package_memory_supersedes_idx",
-            "work_package_memory_tenant_created_idx",
-            "work_package_memory_pkey",
-        ],
-        "successors reads by the supersession index (or an index probe)",
+        &["work_package_memory_supersedes_idx"],
+        "successors reads by the supersession index (migration 0217)",
         &rendered_succ,
     );
 }

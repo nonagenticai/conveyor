@@ -5139,11 +5139,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("media_discovery.score", json!({}), None),
         plain("media_discovery.search", json!({}), None),
         plain("media_discovery.sources", json!({}), None),
-        plain("memory.record_exclude", json!({}), None),
-        plain("memory.record_expire", json!({}), None),
-        plain("memory.record_get", json!({}), None),
-        plain("memory.record_supersede", json!({}), None),
-        plain("memory.records_list", json!({}), None),
+        // The four lifecycle/read-by-id verbs carry required fields, so an empty input is a
+        // 422 on both transports; the list verb has no required filter and returns a page.
+        expecting(plain("memory.record_exclude", json!({}), None), 422),
+        expecting(plain("memory.record_expire", json!({}), None), 422),
+        expecting(plain("memory.record_get", json!({}), None), 422),
+        expecting(plain("memory.record_supersede", json!({}), None), 422),
+        expecting(plain("memory.records_list", json!({}), None), 200),
         plain("metrics.predictability", json!({}), None),
         plain("models.export_bpmn", json!({}), None),
         plain("music.attach", json!({}), None),

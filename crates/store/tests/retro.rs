@@ -327,6 +327,58 @@ async fn close_retro_counts_distinct_evidence_anchors() {
     assert_eq!(independent_count, 2);
 }
 
+/// An incomplete finding is refused even when an unrelated lesson elsewhere in the tenant
+/// carries the same statement (and therefore the same fingerprint): completeness is validated
+/// before the tenant-wide fingerprint lookup.
+#[tokio::test]
+async fn an_incomplete_finding_is_not_skipped_by_an_unrelated_tenant_lesson() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    open(&db, &f).await;
+
+    let statement = "the same statement exists in another cadence";
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    sqlx::query(
+        "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, source, \
+                             fingerprint) \
+         VALUES ($1, $2, $3, 2, 'propose', $4)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(statement)
+    .bind(json!(["retro:a", "retro:b"]))
+    .bind(statement_fingerprint(statement))
+    .execute(&mut *tx)
+    .await
+    .expect("seed an unrelated tenant lesson");
+    tx.commit().await.expect("commit");
+
+    findings(&db, &f, json!([{"key": "F1", "statement": statement}])).await;
+    match close(&db, &f).await {
+        Err(PlanStoreError::Illegal(PlanError::RetroFindingIncomplete(key))) => {
+            assert_eq!(key, "F1", "the refusal names the incomplete finding");
+        }
+        other => panic!("expected the incomplete-finding refusal, got {other:?}"),
+    }
+    let closed: bool = sqlx::query_scalar(
+        "SELECT coalesce((meta->>'retro_closed')::boolean, false) FROM card
+          WHERE tenant_id = $1 AND meta->>'cadence_id' = $2 LIMIT 1",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.cadence.to_string())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the card");
+    assert!(!closed, "the refused close wrote nothing");
+    let rows: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM lesson WHERE tenant_id = $1 AND cadence_id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(f.cadence)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count the cadence lessons");
+    assert_eq!(rows, 0, "the refused close wrote no lesson in the cadence");
+}
+
 /// MEM-8 — a pre-upgrade blank-key lesson (finding_key = '', whether or not it carries a
 /// fingerprint) is matched by its statement, so re-closing a retro inserts no duplicate lesson.
 #[tokio::test]

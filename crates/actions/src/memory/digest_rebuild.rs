@@ -117,8 +117,9 @@ async fn memory_digest_rebuild(
         }
         let mut written = false;
         let mut digest_id = current_id;
-        if write_requested && changed {
-            if let Some(id) = conveyor_store::memory::retire_active_digest_tx(
+        if write_requested
+            && changed
+            && let Some(id) = conveyor_store::memory::retire_active_digest_tx(
                 &mut *tx,
                 ctx.tenant,
                 input.card_id,
@@ -126,10 +127,9 @@ async fn memory_digest_rebuild(
             )
             .await
             .map_err(memory_error)?
-            {
-                digest_id = Some(id);
-                written = true;
-            }
+        {
+            digest_id = Some(id);
+            written = true;
         }
         return Ok(HandlerOutput::ok(MemoryDigestRebuildOut {
             card_id: input.card_id,
@@ -229,11 +229,6 @@ async fn memory_digest_rebuild(
 
 fn memory_error(error: MemoryStoreError) -> ActionError {
     match error {
-        error @ MemoryStoreError::SupersedesDigest => ActionError::new(
-            422,
-            "invalid_input",
-            format!("memory.digest_rebuild: {error}"),
-        ),
         MemoryStoreError::Database(error) => {
             tracing::error!(%error, "memory.digest_rebuild: database read/write failed");
             ActionError::internal()

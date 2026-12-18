@@ -623,10 +623,26 @@ work_package_memory · S15 · hot memory; the record, consolidated into strata a
   kind text nn check(kind in ('fact','attempt','decision','blocker','digest'))
   source text nn check(source in ('agent','human','system'))
   body text nn · supersedes_id uuid null · consolidated_at timestamptz null · meta jsonb nn d='{}'
-  fk project_id→project, card_id→card, run_id→run, capability_id→capability, supersedes_id→work_package_memory
+  supersedes_reason text null · valid_from timestamptz null · valid_until timestamptz null   -- 0205
+  client_key text null · check(client_key is null or btrim(client_key) <> '')                -- 0220
+  fk project_id→project, card_id→card, run_id→run on delete set null (0218), capability_id→capability, supersedes_id→work_package_memory
   ix (tenant_id, card_id, created_at) · ix (tenant_id) where consolidated_at is null
+  ix (tenant_id, supersedes_id) where supersedes_id is not null (0217)
+  ix (tenant_id, run_id) where run_id is not null (0218)
+  uq (tenant_id, client_key) where client_key is not null (0220)
+  ix (tenant_id, created_at desc, id desc) (0222)
   rls YES · ret none
 ```
+
+`memory_record_exclusion` (0205) is the append-only exclusion row (`record_kind in
+('work_package_memory','lesson')`, non-blank `reason`; the newest per `(record_kind, record_id)` is the
+current exclusion), and `tenant_memory_store` (0219) caches the tenant's one `strata_rag` memory store id
+under RLS. 0218 detaches `work_package_memory.run_id` with `ON DELETE SET NULL` (and likewise
+`decision`, `run_annotation`, `coach_interruption` and the run tree's `parent_run_id`/`workflow_step_id`)
+so `run.prune` can delete a terminal run; 0221 replaces the unconditional `lesson` finding-key unique
+constraint with a partial unique index (`cadence_id is not null and btrim(finding_key) <> ''`); 0222
+adds the `(tenant_id, created_at desc, id desc)` indexes on `work_package_memory` and `lesson` for the
+memory read model.
 
 ### 2.16 Count
 
@@ -1278,17 +1294,20 @@ CREATE TABLE prompt_section (
 **`system` is the only literal kind.** The other six are rendered from the run's facts — the process
 (stored as a process) and its step, the capability/agent row, the role, the project and card, the
 capability's bound packs with their selected hits, and the card's memory. A `required` section with
-no source is a readiness refusal, not an empty section. The built-in recipes (`copilot_system@1`,
-`prompt_audit@1`, `agent@1`) are seeded per tenant by `seed::prompts_for_tenant`; an existing
-`(key, version)` is never rewritten by a seed.
+no source is a readiness refusal, not an empty section. The built-in recipes are seeded per tenant by
+`seed::prompts_for_tenant`: `copilot_system@1`, `prompt_audit@1` and `agent@1` are `active`, while
+`agent@2` is seeded as `draft` with `budget_chars = 60000` (an existing `(key, version)` is never
+rewritten by a seed).
 
 **Recipe lifecycle (0062, ADR 0009).** A version is immutable per `(tenant, key, version)`. A tenant
 creates a `draft`, activates it (the previous active becomes `retired` in the same transaction), or
 retires a version. Exact pins stay readable; a new run resolves only an `active` row.
-`prompt_section.selector` is the one selection config — memory `{kinds, limit, include_digest}` and
-knowledge `{query, top_k}` — never a second template language. Knowledge targets are resolved in the
-compile transaction, but retrieval runs after that transaction commits, reusing the
-`knowledge.query` path; the compiled text itself is still never stored.
+`prompt_section.selector` is the one selection config — memory
+`{kinds, limit, include_digest, include_steps, step_limit}` (`limit` 1–32 default 8, `include_steps`
+default true, `step_limit` 1–32 default 8; unknown members refused) and knowledge `{query, top_k}` —
+never a second template language. Knowledge targets are resolved in the compile transaction, but
+retrieval runs after that transaction commits, reusing the `knowledge.query` path; the compiled text
+itself is still never stored.
 
 ### 2.22 Organisation spine — T0 (5)
 
@@ -1403,16 +1422,25 @@ The card's binding and the run's memory reuse existing columns and rows; no tabl
 |---|---|
 | `card` | `job_binding_id` (the column from `0040_organisation`) is now written by `cards.create`/`cards.update` and read by every card view; the id must resolve in the tenant and be `active` |
 | `run` | a `runs.create` call with no binding inherits the card's binding before `insert_run_tx` resolves the pin; an explicit conflicting binding is refused before the INSERT; the run row is unchanged |
-| `work_package_memory` | one `kind='attempt'`, `source='system'` hot row per terminal root run of a card, inserted by the terminal transition in the same transaction (`run_id` set; `meta = {run_id, status, error_class}`), then the existing per-card `memory.consolidate` job is enqueued |
-| `job` | the existing `memory.consolidate` row is unchanged; it now has rows to consolidate |
+| `work_package_memory` | one `kind='attempt'`, `source='system'` hot row per terminal root run of a card, inserted by the terminal transition in the same transaction (`run_id` set; `meta = {run_id, status, error_class}`); a failed root run (card-less included) also records its proposed execution lesson (`state='proposed'`, `source='execution'`, zero evidence refs, `meta.trigger='failed_run'` with the run id/status/error class) in the same transaction, before the card guard (`store::lesson::record_execution_tx`) |
+| `job` | one `memory.consolidate` job per terminal root run, keyed `memory.consolidate:{card_id}:{trigger_id}` (here the triggering run id) with payload `{card_id, run_id, trigger_id, consolidation_id, source_run}`; a new trigger arriving mid-flight is not swallowed and a retry reuses the same `source_run` |
+| `lesson` | unchanged table; the failed root run's proposed execution lesson is one row (no independent evidence refs, so it cannot be reviewed/promoted until two arrive; a human `lessons.propose` for the same statement adopts it) |
 | `document` | unchanged — the draft's attach path is §2.25's |
 
 A child run (`parent_run_id IS NOT NULL`) and a card-less run write no memory row: a child shares
-its parent's card and is part of the parent's attempt, and a card-less run has no work package.
-The attempt row and the terminal status commit together or not at all. The prompt's memory selector
-reads the card's newest un-consolidated rows, so the next run reads the prior attempt until the
-digest stamps it. The **budget** is not this level's: `run_budget_tx` and the invoke precheck are the
-#526 lane's `v1-p75-1`/`v1-w4a-1`, and `ReleaseLimits.max_tokens` remains that gate's residual.
+its parent's card and is part of the parent's attempt, and a card-less run has no work package;
+the execution lesson is recorded for a failed root run even when card-less. The attempt row and the
+terminal status commit together or not at all. The prompt's memory selector applies the shared
+active-memory predicate (not excluded via `memory_record_exclusion`, no successor in
+`supersedes_id`, `valid_from <= as_of`, `valid_until` null or later) and suppresses consolidated
+rows only while a valid active leaf digest covers the card (an active leaf digest whose metadata
+`content_hash` equals the hash of the live active non-digest rows, read in one MVCC snapshot).
+When `include_digest` is false a valid digest is excluded and recorded in the manifest as
+`digest_disabled`; when the newest leaf digest exists but its hash no longer matches the active
+rows it is excluded and recorded as `digest_stale`; in either case, and also when no active digest
+exists, consolidated active rows are included too so active memory is never silently omitted. The
+**budget** is not this level's: `run_budget_tx` and the invoke precheck are the #526 lane's
+`v1-p75-1`/`v1-w4a-1`, and `ReleaseLimits.max_tokens` remains that gate's residual.
 
 ### 2.27 The run's episodic memory — S21 step 7 (0 new tables)
 
@@ -1422,7 +1450,7 @@ table and no migration.
 | Row | What the level reads or writes |
 |---|---|
 | `run_step` | **read, never written** as the run's episodic source: the same `run_id`, statuses `succeeded`/`failed`, `(position, attempt)` before the current step's, ordered by `(position, attempt)`, at most `step_limit` (default 8, max 32). The prompt's identity is `position.attempt`, not the row uuid. Covered by `run_step_run_idx (tenant_id, run_id, position)` |
-| `work_package_memory` | unchanged rows; `hot_for_card_tx` now filters `kind <> 'digest'`, so a digest is never returned as hot |
+| `work_package_memory` | unchanged rows; `hot_for_card_tx` now filters `kind <> 'digest'`, so a digest is never returned as hot. Prompt selection uses the shared active-memory predicate and one MVCC snapshot; a digest is injected only when its `content_hash` matches the live active rows, a stale candidate is recorded in the manifest as `digest_stale`, and a valid digest with `include_digest: false` as `digest_disabled` (§2.26) |
 | `prompt_section` | unchanged; the memory section's `selector` jsonb gains `include_steps` (default true) and `step_limit` (default 8, max 32) |
 | `run` | unchanged; the terminal attempt row is §2.26's |
 

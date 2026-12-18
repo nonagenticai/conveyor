@@ -257,7 +257,11 @@ pub fn independent_anchors(evidence: &Value) -> Vec<String> {
                     object.get("kind").and_then(Value::as_str),
                     object.get("id").and_then(Value::as_str),
                 ) {
-                    format!("{}:{}", kind.trim().to_ascii_lowercase(), id)
+                    format!(
+                        "{}:{}",
+                        kind.trim().to_ascii_lowercase(),
+                        canonical_anchor_id(id)
+                    )
                 } else {
                     let named = ["card_id", "run_id", "incident_id"]
                         .into_iter()
@@ -265,7 +269,7 @@ pub fn independent_anchors(evidence: &Value) -> Vec<String> {
                             object.get(key).map(|value| {
                                 let rendered = value
                                     .as_str()
-                                    .map(str::to_owned)
+                                    .map(canonical_anchor_id)
                                     .unwrap_or_else(|| value.to_string());
                                 format!("{}:{rendered}", key.trim_end_matches("_id"))
                             })
@@ -283,6 +287,16 @@ pub fn independent_anchors(evidence: &Value) -> Vec<String> {
         }
     }
     anchors
+}
+
+/// Canonicalise an anchor id: trim it and, when it parses as a UUID, use the lowercase
+/// hyphenated form so differently spelled UUIDs (case, hyphenless, padded) name one object.
+fn canonical_anchor_id(raw: &str) -> String {
+    let trimmed = raw.trim();
+    match Uuid::parse_str(trimmed) {
+        Ok(uuid) => uuid.to_string(),
+        Err(_) => trimmed.to_owned(),
+    }
 }
 
 /// The statement hash that identifies a lesson across the lifecycle (T8's fingerprint).
@@ -468,14 +482,21 @@ pub async fn find_by_fingerprint_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     fingerprint: &str,
+    statement: &str,
 ) -> Result<Option<LessonRow>, LessonStoreError> {
     let sql = format!(
         "SELECT {COLUMNS} FROM lesson \
-          WHERE tenant_id = $1 AND fingerprint = $2 AND source IN ('propose', 'retro')"
+          WHERE tenant_id = $1 \
+            AND (fingerprint = $2 \
+                 OR (fingerprint IS NULL AND btrim(statement) = $3)) \
+            AND source IN ('propose', 'retro') \
+          ORDER BY CASE WHEN fingerprint = $2 THEN 0 ELSE 1 END, created_at ASC, id ASC \
+          LIMIT 1"
     );
     let row = sqlx::query_as::<_, LessonRow>(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(fingerprint)
+        .bind(statement.trim())
         .fetch_optional(&mut *conn)
         .await?;
     Ok(row)
@@ -489,11 +510,20 @@ pub async fn find_any_by_fingerprint_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     fingerprint: &str,
+    statement: &str,
 ) -> Result<Option<LessonRow>, LessonStoreError> {
-    let sql = format!("SELECT {COLUMNS} FROM lesson WHERE tenant_id = $1 AND fingerprint = $2");
+    let sql = format!(
+        "SELECT {COLUMNS} FROM lesson \
+          WHERE tenant_id = $1 \
+            AND (fingerprint = $2 \
+                 OR (fingerprint IS NULL AND btrim(statement) = $3)) \
+          ORDER BY CASE WHEN fingerprint = $2 THEN 0 ELSE 1 END, created_at ASC, id ASC \
+          LIMIT 1"
+    );
     let row = sqlx::query_as::<_, LessonRow>(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(fingerprint)
+        .bind(statement.trim())
         .fetch_optional(&mut *conn)
         .await?;
     Ok(row)
@@ -518,6 +548,7 @@ pub async fn insert_tx(
     let finding_key = new.finding_key.trim().to_owned();
     let cadence_id = new.cadence_id;
     let fingerprint = new.fingerprint.clone();
+    let statement = new.statement.trim();
     let sql = format!(
         "INSERT INTO lesson \
              (tenant_id, programme_id, cadence_id, finding_key, statement, evidence, \
@@ -537,7 +568,7 @@ pub async fn insert_tx(
         .bind(new.programme_id)
         .bind(cadence_id)
         .bind(&finding_key)
-        .bind(new.statement.trim())
+        .bind(statement)
         .bind(&evidence)
         .bind(new.independent_count)
         .bind(&new.source)
@@ -571,7 +602,8 @@ pub async fn insert_tx(
                 Some("uq_lesson_fingerprint") => {
                     if let Some(fingerprint) = fingerprint.as_deref()
                         && let Some(existing) =
-                            find_any_by_fingerprint_tx(&mut *conn, tenant, fingerprint).await?
+                            find_any_by_fingerprint_tx(&mut *conn, tenant, fingerprint, statement)
+                                .await?
                     {
                         return Err(LessonStoreError::FingerprintTaken {
                             id: existing.id,
@@ -811,10 +843,9 @@ pub async fn review_tx(
     };
     if state == "reviewed" {
         let current = get_tx(&mut *conn, tenant, id).await?;
-        if current.independent_count < 2 {
-            return Err(LessonStoreError::EvidenceInsufficient(
-                current.independent_count,
-            ));
+        let independent = independent_count(&current.evidence);
+        if independent < 2 {
+            return Err(LessonStoreError::EvidenceInsufficient(independent));
         }
     }
     let sql = format!(
@@ -951,10 +982,9 @@ pub async fn promote_tx(
             expected: "reviewed".to_owned(),
         });
     }
-    if current.independent_count < 2 {
-        return Err(LessonStoreError::EvidenceInsufficient(
-            current.independent_count,
-        ));
+    let independent = independent_count(&current.evidence);
+    if independent < 2 {
+        return Err(LessonStoreError::EvidenceInsufficient(independent));
     }
     let reviewer = reviewer.or(current.reviewed_by);
     let title = asset_title(&current.statement);
@@ -1138,7 +1168,7 @@ pub async fn record_execution_tx(
         .fetch_optional(&mut *conn)
         .await?;
     let Some(row) = inserted else {
-        return find_any_by_fingerprint_tx(&mut *conn, tenant, &fingerprint)
+        return find_any_by_fingerprint_tx(&mut *conn, tenant, &fingerprint, &statement)
             .await?
             .ok_or_else(|| LessonStoreError::Database(sqlx::Error::RowNotFound));
     };

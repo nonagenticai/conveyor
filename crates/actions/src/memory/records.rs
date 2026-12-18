@@ -214,6 +214,11 @@ fn record_error(error: MemoryRecordError, action: &str) -> ActionError {
                  work-package memory supersession"
             ),
         ),
+        MemoryRecordError::InvalidValidityWindow(_) => invalid(
+            "valid_from",
+            "invalid_value",
+            "valid_from must be before valid_until",
+        ),
         MemoryRecordError::Database(error) => {
             tracing::error!(%error, action, "memory record store failed");
             ActionError::internal()
@@ -521,6 +526,16 @@ async fn memory_record_supersede(
     let original = work_package_record_tx(&mut *tx, ctx.tenant, input.record_id)
         .await
         .map_err(|error| record_error(error, ACTION))?;
+    if original.kind.as_deref() == Some("digest") {
+        return Err(ActionError::new(
+            422,
+            "invalid_input",
+            format!(
+                "{ACTION}: record {} is a derived digest; digest rows are rebuilt, not superseded",
+                input.record_id
+            ),
+        ));
+    }
     let default_kind = original
         .kind
         .as_deref()

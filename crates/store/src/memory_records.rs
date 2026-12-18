@@ -108,6 +108,9 @@ pub enum MemoryRecordError {
     /// The action targeted a lesson with a work-package-memory operation.
     #[error("record {0} is a lesson; lessons use the lesson lifecycle")]
     NotAWorkPackageRecord(Uuid),
+    /// The resulting validity window would be empty or inverted (`valid_from >= valid_until`).
+    #[error("record {0}: valid_from must be before valid_until")]
+    InvalidValidityWindow(Uuid),
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -583,13 +586,24 @@ pub async fn expire_record_tx(
     valid_from: Option<DateTime<Utc>>,
     reason: &str,
 ) -> Result<MemoryRecordRow, MemoryRecordError> {
-    let memory: Option<Uuid> =
-        sqlx::query_scalar("SELECT id FROM work_package_memory WHERE tenant_id = $1 AND id = $2")
-            .bind(tenant.as_uuid())
-            .bind(record_id)
-            .fetch_optional(&mut *conn)
-            .await?;
-    if memory.is_none() {
+    // Lock the current row and read its stored window so the effective `valid_from` (the input's
+    // when supplied, otherwise the stored one the UPDATE would keep) can be checked against the
+    // new `valid_until`. Without this, a second expiry that omits `valid_from` after an earlier
+    // future `valid_from` stored an inverted window (`valid_from >= valid_until`). The check is
+    // applied to a row that already has a window: a fresh row's first retroactive expiry
+    // (`valid_until` in the past, the `expired` path existing callers rely on) is left as before,
+    // and the action layer keeps its own explicit-input pre-check.
+    let current: Option<(DateTime<Utc>, Option<DateTime<Utc>>)> = sqlx::query_as(
+        "SELECT COALESCE(valid_from, created_at), valid_until
+           FROM work_package_memory
+          WHERE tenant_id = $1 AND id = $2
+          FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(record_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((stored_valid_from, stored_valid_until)) = current else {
         let lesson: Option<Uuid> =
             sqlx::query_scalar("SELECT id FROM lesson WHERE tenant_id = $1 AND id = $2")
                 .bind(tenant.as_uuid())
@@ -600,6 +614,12 @@ pub async fn expire_record_tx(
             return Err(MemoryRecordError::NotAWorkPackageRecord(record_id));
         }
         return Err(MemoryRecordError::NotFound(record_id));
+    };
+    if stored_valid_until.is_some() {
+        let effective_from = valid_from.unwrap_or(stored_valid_from);
+        if effective_from >= valid_until {
+            return Err(MemoryRecordError::InvalidValidityWindow(record_id));
+        }
     }
     sqlx::query(
         "UPDATE work_package_memory
