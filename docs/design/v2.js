@@ -4252,7 +4252,7 @@ window.installV2 = function (api, enterprise) {
         ],
         [
           "Units",
-          `<small>${E(units.open ?? 0)} open · ${E(units.claimed ?? 0)} claimed · ${E(units.blocked ?? 0)} blocked · ${E((units.numbers || []).length)} linked</small>`,
+          `<small>${E(units.open ?? 0)} open · ${E(units.claimed ?? 0)} claimed · ${E(units.blocked ?? 0)} blocked · ${E((units.open_numbers || []).length)} linked</small>`,
         ],
       ])}${
         evidence.length

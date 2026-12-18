@@ -11,8 +11,8 @@
 #     nothing else.
 #  2. Parked workflow runs. A run whose pull request was opened with the workflow token sits at
 #     `action_required` until a maintainer approves it. On 2026-11-16 one waited ~18 h (#292).
-#     `issue-registry.yml` already approves its OWN run; this sweep is the general net, with the
-#     attribution rule below because this repository is public.
+#     This sweep is the general net, with the attribution rule below because this repository is
+#     public.
 #
 # INVARIANT — read before changing anything here: this workflow never merges a pull request,
 # never enables auto-merge and never approves a review. The merge queue and the green-PR janitor
@@ -23,9 +23,9 @@
 # GitHub's `schedule` event is best-effort and this repository drops most of its fires. Measured
 # 2026-11-17: `delivery` had produced **0** scheduled runs in the ~3 h after it merged (19:12Z),
 # and **no** workflow on conveyor, agent or claude-fleet produced a scheduled run after 19:00Z.
-# The same failure is recorded in `issue-registry.yml` (the hourly `board` cron produced 5 runs in
-# ~35 h), which is why that workflow also runs on `push: [main]`. A merge to main always fires, so
-# it is the backstop that makes both jobs actually run; the cron stays as the second net.
+# The same failure is recorded in `board.yml` (the hourly `board` cron produced 5 runs in ~35 h),
+# which is why that workflow also runs on `push: [main]`. A merge to main always fires, so it is
+# the backstop that makes both jobs actually run; the cron stays as the second net.
 #
 # Because of this the sweep below had never executed until a manual dispatch on 2026-11-17
 # (run 44187170687), which approved the two runs it found parked. The job was right; its trigger

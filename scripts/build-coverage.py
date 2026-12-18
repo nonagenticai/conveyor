@@ -879,6 +879,7 @@ def units(project: dict, registry: dict[int, dict]) -> dict:
             numbers.add(number)
     numbers = sorted(numbers)
     counts = {"open": 0, "claimed": 0, "blocked": 0, "ready": 0, "unknown": 0}
+    open_numbers = []
     for number in numbers:
         issue = registry.get(number)
         if issue is None:
@@ -886,8 +887,14 @@ def units(project: dict, registry: dict[int, dict]) -> dict:
             continue
         if issue.get("state") != "OPEN":
             continue
-        counts["open"] += 1
         labels = {label["name"] for label in issue.get("labels", [])}
+        # #3040: a `rollup` label marks a container, never a unit of work. The historical union
+        # `numbers` keeps it for provenance; the open-unit set and every count derive from the
+        # filtered list, so a closed seed issue or a container never reads as open work.
+        if "rollup" in labels:
+            continue
+        open_numbers.append(number)
+        counts["open"] += 1
         for label, key in (
             ("status:claimed", "claimed"),
             ("status:blocked", "blocked"),
@@ -896,6 +903,7 @@ def units(project: dict, registry: dict[int, dict]) -> dict:
             if label in labels:
                 counts[key] += 1
     counts["numbers"] = numbers
+    counts["open_numbers"] = open_numbers
     return counts
 
 
@@ -1502,11 +1510,7 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
             continue
         if row["status"] in ("archived", "standing"):
             continue
-        open_units = [
-            number
-            for number in row["units"]["numbers"]
-            if (registry.get(number) or {}).get("state") == "OPEN"
-        ]
+        open_units = list(row["units"]["open_numbers"])
         row["status"], row["gap"] = zero_measured_disposition(
             proofs.get(f"project:{row['key']}"), open_units
         )
@@ -1574,14 +1578,22 @@ def self_test() -> None:
         3: {"state": "OPEN", "labels": [{"name": "other"}]},
         4: {"state": "CLOSED", "labels": [{"name": "T99"}]},
     }
+    registry[5] = {
+        "state": "OPEN",
+        "labels": [{"name": "T99"}, {"name": "rollup"}],
+    }
     covered = units(project, registry)
-    assert covered["numbers"] == [1, 2], covered["numbers"]
+    assert covered["numbers"] == [1, 2, 5], covered["numbers"]
+    assert covered["open_numbers"] == [2], covered["open_numbers"]
     assert covered["open"] == 1 and covered["claimed"] == 1, covered
     assert 3 not in covered["numbers"], "an open issue without the key label must not attach"
     assert 4 not in covered["numbers"], "a closed labelled issue must not attach"
+    assert 5 not in covered["open_numbers"], "a rollup container is never an open unit"
+    assert 1 in covered["numbers"], "the historical union keeps a closed seed issue"
 
     orphan = units({"key": "T98", "meta": {"issues": [1]}}, registry)
     assert orphan["numbers"] == [1] and orphan["open"] == 0, orphan
+    assert orphan["open_numbers"] == [], orphan["open_numbers"]
 
     claim = {"verdict": "HONEST-EMPTY", "reason": 'empty; output: "The output"; gate: signed off'}
     status, gap = zero_measured_disposition(claim, [])
