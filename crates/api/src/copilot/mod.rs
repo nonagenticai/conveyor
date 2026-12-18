@@ -7,7 +7,8 @@
 //!
 //! Routes (§3): `POST /api/copilot/conversations`, `GET /api/copilot/conversations`,
 //! `GET /api/copilot/conversations/{id}`, `GET /api/copilot/agents`,
-//! `POST …/{id}/turns`, `GET …/{id}/turns` and `GET /api/copilot/actions`.
+//! `POST …/{id}/turns`, `GET …/{id}/turns`, `GET …/{id}/surface`,
+//! `POST …/{id}/surface/actions`, `POST …/{id}/ask` and `GET /api/copilot/actions`.
 
 pub mod agui;
 pub mod ask;
