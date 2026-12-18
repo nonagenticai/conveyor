@@ -15,9 +15,9 @@
 --     contract: size xs|s|m|l|xl, complexity low|moderate|high|unknown, autonomy off|assist|
 --     approval|automatic (the `capability_autonomy.ceiling` set of 0189).
 --   * `outputs` defaults to an empty JSON array; existing rows get `[]`.
---   * `scope_kind` + `scope_id` name the promoted target (programme or project). `scope_id` is
---     polymorphic, so no FK; the kind and id are set together or both NULL (the `andon_state` /
---     `position_scope` rule), and existing rows carry both NULL.
+--   * `scope_kind` names the requested/promoted target kind (`programme` or `project`); it may
+--     be chosen during intake before any target exists. `scope_id` is polymorphic (no FK) and
+--     is stamped by `promote` with the created target id; existing rows carry both NULL.
 --
 -- RLS is unchanged: `project_request` keeps its 0007 `tenant_isolation` policy (ENABLE + FORCE)
 -- and the new columns inherit it. The schema-wide runtime GRANT already covers the table.
@@ -49,8 +49,6 @@ ALTER TABLE project_request
                          'declined')),
     ADD CONSTRAINT project_request_scope_kind_check
         CHECK (scope_kind IS NULL OR scope_kind IN ('programme', 'project')),
-    ADD CONSTRAINT project_request_scope_pair_check
-        CHECK ((scope_kind IS NULL) = (scope_id IS NULL)),
     ADD CONSTRAINT project_request_conversation_fk FOREIGN KEY (conversation_id)
         REFERENCES conversation (id) ON DELETE SET NULL,
     ADD CONSTRAINT project_request_requested_by_fk FOREIGN KEY (requested_by)

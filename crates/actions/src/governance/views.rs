@@ -603,10 +603,10 @@ pub struct ProjectRequestCreateIn {
     /// `opened | clarifying | scoping | proposed | accepted | declined`; `opened` when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stage: Option<String>,
-    /// The target kind on promote (`programme | project`); paired with `scope_id`.
+    /// The requested target kind on promote (`programme | project`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope_kind: Option<String>,
-    /// The target id paired with `scope_kind`.
+    /// Output-only (stamped by promote): a supplied value is refused with a 422 on `scope_id`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope_id: Option<Uuid>,
 }
@@ -614,8 +614,8 @@ pub struct ProjectRequestCreateIn {
 /// `project_requests.update` — an edit, guarded by `If-Match`.
 ///
 /// A nullable field is cleared with an empty string (`objective`, `size_estimate`,
-/// `complexity`, `autonomy`, and `scope_kind` which clears the scope pair); an absent field
-/// is left unchanged.
+/// `complexity`, `autonomy`, `scope_kind`); an absent field is left unchanged.
+/// `scope_id` is output-only (stamped by promote); a supplied value is refused.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 pub struct ProjectRequestUpdateIn {
     /// The request to edit.
@@ -653,11 +653,10 @@ pub struct ProjectRequestUpdateIn {
     /// `opened | clarifying | scoping | proposed | accepted | declined`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stage: Option<String>,
-    /// The target kind (`programme | project`); paired with `scope_id`. An empty string clears
-    /// both.
+    /// The requested target kind (`programme | project`); an empty string clears it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope_kind: Option<String>,
-    /// The target id paired with `scope_kind`.
+    /// Output-only (stamped by promote): a supplied value is refused with a 422 on `scope_id`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope_id: Option<Uuid>,
 }
@@ -747,9 +746,9 @@ pub struct ProjectRequestOut {
     pub outputs: Value,
     /// `opened | clarifying | scoping | proposed | accepted | declined`.
     pub stage: String,
-    /// The promoted target kind (`project | programme`).
+    /// The requested/promoted target kind (`project | programme`).
     pub scope_kind: Option<String>,
-    /// The promoted target id.
+    /// The promoted target id, stamped by promote.
     pub scope_id: Option<String>,
     /// The row version (`ETag`).
     pub version: i64,

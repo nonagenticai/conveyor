@@ -19,12 +19,6 @@ async function request(page: any, stamp: number): Promise<string> {
   await invoke(page.request, "project_requests.create", {
     external_ref: externalRef,
     external_origin: "walk-e2e",
-    objective: "Deliver the walk request",
-    size_estimate: "s",
-    complexity: "low",
-    autonomy: "approval",
-    outputs: ["Walk output"],
-    stage: "proposed",
   });
   return externalRef;
 }

@@ -120,7 +120,6 @@ async fn intake_fields_round_trip_through_create_update_get_and_list() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert a conversation");
-    let initial_scope = Uuid::now_v7();
 
     let mut input = base_create("intake-round-trip");
     input["objective"] = json!("Build the customer portal");
@@ -132,7 +131,6 @@ async fn intake_fields_round_trip_through_create_update_get_and_list() {
     input["conversation_id"] = json!(conversation_id);
     input["requested_by"] = json!(seeded.user_id);
     input["scope_kind"] = json!("project");
-    input["scope_id"] = json!(initial_scope);
 
     let created = create_ok(&running, input).await;
     let id = created["id"].as_str().expect("request id").to_owned();
@@ -152,10 +150,12 @@ async fn intake_fields_round_trip_through_create_update_get_and_list() {
     assert_eq!(created["conversation_id"], conversation_id.to_string());
     assert_eq!(created["requested_by"], seeded.user_id.to_string());
     assert_eq!(created["scope_kind"], "project");
-    assert_eq!(created["scope_id"], initial_scope.to_string());
+    assert!(
+        created["scope_id"].is_null(),
+        "scope_id is stamped only by promote: {created}"
+    );
     assert_eq!(created["version"], 1);
 
-    let updated_scope = Uuid::now_v7();
     let (status, body) = running
         .invoke(
             "project_requests.update",
@@ -169,7 +169,6 @@ async fn intake_fields_round_trip_through_create_update_get_and_list() {
                 "outputs": [{"title": "Business case", "note": "updated"}],
                 "stage": "proposed",
                 "scope_kind": "programme",
-                "scope_id": updated_scope,
             }),
             Some("\"1\""),
             None,
@@ -189,7 +188,7 @@ async fn intake_fields_round_trip_through_create_update_get_and_list() {
     );
     assert_eq!(updated["stage"], "proposed");
     assert_eq!(updated["scope_kind"], "programme");
-    assert_eq!(updated["scope_id"], updated_scope.to_string());
+    assert!(updated["scope_id"].is_null());
 
     let (status, body) = running
         .invoke(
@@ -207,6 +206,7 @@ async fn intake_fields_round_trip_through_create_update_get_and_list() {
     assert_eq!(fetched["stage"], "proposed");
     assert_eq!(fetched["size_estimate"], "xl");
     assert_eq!(fetched["scope_kind"], "programme");
+    assert!(fetched["scope_id"].is_null());
     assert_eq!(fetched["conversation_id"], conversation_id.to_string());
 
     let (status, body) = running
@@ -257,38 +257,35 @@ async fn intake_validation_refuses_bad_vocabularies_pair_and_references() {
         ("scope_kind", json!("portfolio")),
     ] {
         let mut input = base_create(&format!("bad-{field}"));
-        if field == "scope_kind" {
-            input["scope_id"] = json!(Uuid::now_v7());
-        }
         input[field] = value;
         let (status, body) = create(&running, input).await;
         assert_eq!(status, 422, "{field}: {body}");
         assert_field_error(&body, field);
     }
 
-    // The scope pair is set together or neither is.
-    let mut input = base_create("bad-pair-only-kind");
+    // `scope_kind` is accepted without `scope_id` (the promote target kind); `scope_id` is
+    // output-only and a caller-supplied value is refused on both create and update.
+    let mut input = base_create("bad-scope-id-create");
     input["scope_kind"] = json!("project");
-    input["scope_id"] = Value::Null;
-    let (status, body) = create(&running, input).await;
-    assert_eq!(status, 422, "{body}");
-    assert!(
-        error_fields(&body)
-            .iter()
-            .any(|f| f == "scope_id" || f == "scope_kind"),
-        "{body}"
-    );
-    let mut input = base_create("bad-pair-only-id");
-    input["scope_kind"] = Value::Null;
     input["scope_id"] = json!(Uuid::now_v7());
     let (status, body) = create(&running, input).await;
     assert_eq!(status, 422, "{body}");
-    assert!(
-        error_fields(&body)
-            .iter()
-            .any(|f| f == "scope_id" || f == "scope_kind"),
-        "{body}"
-    );
+    assert_field_error(&body, "scope_id");
+
+    let created = create_ok(&running, base_create("scope-id-update")).await;
+    let scope_update_id = created["id"].as_str().expect("request id").to_owned();
+    let (status, body) = running
+        .invoke(
+            "project_requests.update",
+            "dev:alice",
+            json!({"id": scope_update_id, "scope_id": Uuid::now_v7()}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_field_error(&body, "scope_id");
 
     // Outputs must be an array with unique, non-blank titles.
     let mut input = base_create("bad-outputs-dup");
@@ -439,10 +436,13 @@ async fn reject_sets_status_rejected_and_stage_declined() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn promote_to_project_sets_ceiling_creates_deliverables_and_stamps_scope() {
     let (pg, running, seeded) = fixture().await;
-    let approved = create_and_approve(&running, base_create("promote-project")).await;
+    let mut input = base_create("promote-project");
+    input["scope_kind"] = json!("project");
+    let approved = create_and_approve(&running, input).await;
     let id = approved["id"].as_str().expect("request id").to_owned();
+    assert!(approved["scope_id"].is_null(), "{approved}");
 
-    // No scope_kind: NULL defaults to project (the pre-0218 behaviour).
+    // The requested scope_kind chooses the project target; promote stamps scope_id.
     let (status, body) = running
         .invoke(
             "project_requests.promote",
@@ -526,19 +526,28 @@ async fn promote_to_project_sets_ceiling_creates_deliverables_and_stamps_scope()
     assert_eq!(payload["scope_kind"], "project");
     assert_eq!(payload["scope_id"], project_id);
     assert_eq!(payload["project_id"], project_id);
+
+    // Replaying the promoted external_ref with an invalid intake is still the 409 conflict
+    // naming the scope, not a 422 from intake validation.
+    let mut replay = base_create("promote-project");
+    replay["size_estimate"] = json!("huge");
+    let (status, body) = create(&running, replay).await;
+    assert_eq!(status, 409, "{body}");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(detail.contains("project"), "{detail}");
+    assert!(detail.contains(&project_id), "{detail}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn promote_to_programme_sets_ceiling_and_keeps_outputs_on_the_request() {
     let (pg, running, seeded) = fixture().await;
-    let preselected = Uuid::now_v7();
     let mut input = base_create("promote-programme");
     input["autonomy"] = json!("assist");
     input["outputs"] = json!(["Roadmap"]);
     input["scope_kind"] = json!("programme");
-    input["scope_id"] = json!(preselected);
     let approved = create_and_approve(&running, input).await;
     let id = approved["id"].as_str().expect("request id").to_owned();
+    assert!(approved["scope_id"].is_null(), "{approved}");
 
     let (status, body) = running
         .invoke(
@@ -608,6 +617,56 @@ async fn promote_to_programme_sets_ceiling_and_keeps_outputs_on_the_request() {
     assert_eq!(payload["scope_kind"], "programme");
     assert_eq!(payload["scope_id"], programme_id);
     assert!(payload["project_id"].is_null());
+
+    // A re-post of the promoted programme request names the programme scope and id.
+    let created = create(
+        &running,
+        json!({
+            "external_ref": "promote-programme",
+            "external_origin": "control-plane",
+        }),
+    )
+    .await;
+    assert_eq!(created.0, 409, "{}", created.1);
+    let detail = created.1["detail"].as_str().unwrap_or_default();
+    assert!(detail.contains("programme"), "{detail}");
+    assert!(detail.contains(&programme_id), "{detail}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn promote_refuses_a_scope_kind_that_disagrees_with_the_request() {
+    let (_pg, running, _seeded) = fixture().await;
+    let mut input = base_create("scope-mismatch");
+    input["scope_kind"] = json!("project");
+    let approved = create_and_approve(&running, input).await;
+    let id = approved["id"].as_str().expect("request id").to_owned();
+
+    let (status, body) = running
+        .invoke(
+            "project_requests.promote",
+            "dev:alice",
+            json!({"id": id, "scope_kind": "programme", "title": "Wrong target"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_field_error(&body, "scope_kind");
+    let (status, body) = running
+        .invoke(
+            "project_requests.get",
+            "dev:alice",
+            json!({"id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["status"], "approved");
+    assert_eq!(output(&body)["scope_kind"], "project");
+    assert!(output(&body)["scope_id"].is_null());
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -709,7 +768,9 @@ async fn clarification_approval_names_missing_fields_and_its_answer_updates_the_
     assert_eq!(status, 422, "{body}");
     assert_field_error(&body, "note");
 
-    // The reviewer answers: the note is the objective, item_decisions carry the rest.
+    // The reviewer answers: the note is the objective, item_decisions carry the rest. The
+    // real `approvals.decide` applies the answer to the request in the same transaction, with
+    // no manual helper call.
     let (status, body) = running
         .invoke(
             "approvals.decide",
@@ -732,21 +793,26 @@ async fn clarification_approval_names_missing_fields_and_its_answer_updates_the_
         )
         .await;
     assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["status"], "approved", "{body}");
 
-    let updated = {
-        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+    let read_request = |request_id: Uuid| {
+        let pool = pg.runtime.clone();
+        let tenant = seeded.tenant;
+        async move {
+            let mut tx = begin_scoped(&pool, tenant)
+                .await
+                .expect("scoped transaction");
+            let record = conveyor_store::project_request::get_project_request_tx(
+                &mut tx, tenant, request_id,
+            )
             .await
-            .expect("scoped transaction");
-        let updated = conveyor_store::project_request::apply_project_request_clarification_tx(
-            &mut tx,
-            seeded.tenant,
-            approval_id,
-        )
-        .await
-        .expect("apply the clarification answer");
-        tx.commit().await.expect("commit");
-        updated
+            .expect("read the request")
+            .expect("the request exists");
+            tx.commit().await.expect("commit");
+            record
+        }
     };
+    let updated = read_request(request_id).await;
     assert_eq!(
         updated.objective.as_deref(),
         Some("Deliver the customer portal"),
@@ -762,8 +828,155 @@ async fn clarification_approval_names_missing_fields_and_its_answer_updates_the_
     assert_eq!(updated.stage, "proposed");
     assert_eq!(updated.version.get(), 2, "the answer bumped the request");
 
+    // A repeated decide on the resolved gate is refused before apply; the request keeps the
+    // first answer and does not bump again.
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer2",
+            json!({
+                "approval_id": approval_id,
+                "decision": "approve",
+                "note": "Overwrite the answer",
+                "item_decisions": {"objective": "Overwritten", "stage": "scoping"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    let unchanged = read_request(request_id).await;
+    assert_eq!(
+        unchanged.objective.as_deref(),
+        Some("Deliver the customer portal")
+    );
+    assert_eq!(unchanged.stage, "proposed");
+    assert_eq!(unchanged.version.get(), 2, "a replay applies nothing");
+
     let (status, body) = approve(&running, &id).await;
     assert_eq!(status, 200, "approve after clarification: {body}");
     assert_eq!(output(&body)["status"], "approved");
     assert_eq!(output(&body)["stage"], "accepted");
+
+    // A reject decision records normally but never applies the item_decisions.
+    let rejected_created = create_ok(
+        &running,
+        json!({
+            "external_ref": "clarify-reject",
+            "external_origin": "control-plane",
+            "payload": {"title": "Clarify reject"},
+            "stage": "clarifying",
+        }),
+    )
+    .await;
+    let reject_id = rejected_created["id"]
+        .as_str()
+        .expect("request id")
+        .to_owned();
+    let reject_request_id = Uuid::parse_str(&reject_id).expect("request uuid");
+    let reject_approval_id = open_clarification(&pg, seeded, reject_request_id).await;
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer",
+            json!({
+                "approval_id": reject_approval_id,
+                "decision": "reject",
+                "note": "Not enough information yet",
+                "item_decisions": {"objective": "Must not apply", "stage": "proposed"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["status"], "rejected", "{body}");
+    let unchanged = read_request(reject_request_id).await;
+    assert_eq!(unchanged.objective, None, "a reject applies nothing");
+    assert_eq!(unchanged.outputs, json!([]));
+    assert_eq!(unchanged.stage, "clarifying");
+    assert_eq!(unchanged.version.get(), 1);
+
+    // A malformed answer fails the apply and rolls the decision transaction back.
+    let bad_created = create_ok(
+        &running,
+        json!({
+            "external_ref": "clarify-bad-answer",
+            "external_origin": "control-plane",
+            "payload": {"title": "Clarify bad answer"},
+            "stage": "clarifying",
+        }),
+    )
+    .await;
+    let bad_id = bad_created["id"].as_str().expect("request id").to_owned();
+    let bad_request_id = Uuid::parse_str(&bad_id).expect("request uuid");
+    let bad_approval_id = open_clarification(&pg, seeded, bad_request_id).await;
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer",
+            json!({
+                "approval_id": bad_approval_id,
+                "decision": "approve",
+                "note": "This answer has an invalid size",
+                "item_decisions": {"size_estimate": "huge", "stage": "proposed"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_field_error(&body, "size_estimate");
+    let (approval_status, decisions): (String, i64) = sqlx::query_as(
+        "SELECT a.status,
+                (SELECT count(*) FROM approval_decision d WHERE d.approval_id = a.id)
+           FROM approval a
+          WHERE a.tenant_id = $1 AND a.id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(bad_approval_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the clarification approval after the refused apply");
+    assert_eq!(
+        approval_status, "pending",
+        "the refused apply rolled the decision back"
+    );
+    assert_eq!(decisions, 0, "no decision row survived the rollback");
+    let unchanged = read_request(bad_request_id).await;
+    assert_eq!(unchanged.objective, None);
+    assert_eq!(unchanged.stage, "clarifying");
+    assert_eq!(unchanged.version.get(), 1);
+}
+
+/// Open one clarification approval for `request_id` over all unmet approve fields, as the
+/// intake flow does, and return its id.
+async fn open_clarification(pg: &support::Pg, seeded: &support::Seeded, request_id: Uuid) -> Uuid {
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scoped transaction");
+    let record =
+        conveyor_store::project_request::get_project_request_tx(&mut tx, seeded.tenant, request_id)
+            .await
+            .expect("read the request")
+            .expect("the request exists");
+    let missing: Vec<String> = conveyor_store::project_request::missing_for_approval(&record)
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    let approval = conveyor_store::project_request::open_project_request_clarification_tx(
+        &mut tx,
+        seeded.tenant,
+        request_id,
+        Some(seeded.user_id),
+        &missing,
+        Some("Clarify the request"),
+    )
+    .await
+    .expect("open the clarification approval");
+    tx.commit().await.expect("commit");
+    approval.id
 }

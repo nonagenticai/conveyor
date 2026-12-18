@@ -132,14 +132,14 @@ fn project_error(error: store::project::ProjectStoreError, action: &str) -> Acti
 fn request_error(error: ProjectRequestStoreError, action: &str) -> ActionError {
     match error {
         ProjectRequestStoreError::NotFound => ActionError::resource_not_found("project request"),
-        ProjectRequestStoreError::Promoted { project_id } => match project_id {
-            Some(project) => ActionError::new(
-                409,
-                "conflict",
-                format!("the project request was already promoted to project {project}"),
-            ),
-            None => ActionError::new(409, "conflict", "the project request was already promoted"),
-        },
+        ProjectRequestStoreError::Promoted { scope, .. } => ActionError::new(
+            409,
+            "conflict",
+            format!("the project request was already promoted to {scope}"),
+        ),
+        ProjectRequestStoreError::Stale { current } => ActionError::precondition(format!(
+            "{action}: the project request moved to version {current}"
+        )),
         ProjectRequestStoreError::Locked { status } => ActionError::new(
             409,
             "conflict",
@@ -362,6 +362,13 @@ async fn project_requests_create(
     if external_origin.is_empty() {
         return Err(invalid("external_origin", "required", "must not be empty"));
     }
+    if input.scope_id.is_some() {
+        return Err(invalid(
+            "scope_id",
+            "invalid_value",
+            "scope_id is stamped by promote; supply only scope_kind",
+        ));
+    }
 
     let record = store::project_request::create_project_request_tx(
         &mut *tx,
@@ -404,7 +411,7 @@ async fn project_requests_create(
                 .scope_kind
                 .map(|value| value.trim().to_owned())
                 .filter(|value| !value.is_empty()),
-            scope_id: input.scope_id,
+            scope_id: None,
         },
     )
     .await
@@ -509,12 +516,11 @@ async fn project_requests_update(
             }
         })
     };
-    let clearing_scope = input.scope_kind.as_deref().map(str::trim) == Some("");
-    if clearing_scope && input.scope_id.is_some() {
+    if input.scope_id.is_some() {
         return Err(invalid(
             "scope_id",
             "invalid_value",
-            "omit scope_id when clearing scope_kind",
+            "scope_id is stamped by promote; supply only scope_kind",
         ));
     }
     let scope_kind = match input.scope_kind.as_deref() {
@@ -535,12 +541,6 @@ async fn project_requests_update(
             }
         }
     };
-    let scope_id = if clearing_scope {
-        Some(None)
-    } else {
-        input.scope_id.map(Some)
-    };
-
     let patch = ProjectRequestUpdate {
         external_origin,
         payload: input.payload,
@@ -560,7 +560,7 @@ async fn project_requests_update(
         outputs: input.outputs,
         stage: input.stage.map(|raw| raw.trim().to_owned()),
         scope_kind,
-        scope_id,
+        scope_id: None,
     };
 
     match store::project_request::update_project_request_tx(

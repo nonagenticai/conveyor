@@ -37,7 +37,7 @@ use super::views::{
     ApprovalDecideIn, ApprovalDecisionOut, ApprovalListIn, ApprovalOut, ApprovalRequestIn,
     GateKindOut, ScenarioEvidenceIn,
 };
-use super::{approval_error, invalid, store_error};
+use super::{approval_error, invalid, parent_error, store_error};
 
 /// `approval.approved` (S06 §5.6) — the gate reached its quorum.
 pub const APPROVAL_APPROVED: &str = "approval.approved";
@@ -212,6 +212,26 @@ async fn approvals_decide(
     )
     .await
     .map_err(|error| decide_error(error, "approvals.decide"))?;
+
+    // D91: a project-request clarification is a question and therefore an approval (§6.6 rule
+    // 3). When it resolves as an approve decision, the recorded answer updates the request in
+    // this same transaction; a refused answer rolls the whole decision back rather than
+    // committing a gate whose answer changed nothing. Only the resolving approve applies: a
+    // reject leaves the request unchanged, a pending quorum applies nothing, and a repeated
+    // decide is refused by `record_decision_tx` (NotPending / AlreadyDecided) before reaching
+    // here, so no replay can apply twice.
+    if approval.status == ApprovalStatus::Approved
+        && approval.kind == store::project_request::CLARIFY_KIND
+        && kind.stored() == DecisionKind::Approve
+    {
+        store::project_request::apply_project_request_clarification_tx(
+            &mut *tx,
+            ctx.tenant,
+            approval.id,
+        )
+        .await
+        .map_err(|error| project_request_error(error, "approvals.decide"))?;
+    }
 
     // T3: an approved PM gate moves the row it names — the charter, the baseline or the change
     // request — and leaves a trace edge from each typed evidence item to the project. The
@@ -2080,6 +2100,100 @@ fn decide_error(error: store::ApprovalStoreError, action: &str) -> ActionError {
             "a gate needs at least one decision",
         ),
         other => approval_error(other, action),
+    }
+}
+
+/// A project-request store failure on the clarification-apply path.
+///
+/// The apply runs inside `approvals.decide`'s transaction, so a malformed answer is a `422`
+/// naming the field, a missing request is a `404`, and every other failure refuses the
+/// decision instead of committing a gate whose answer changed nothing.
+fn project_request_error(
+    error: store::project_request::ProjectRequestStoreError,
+    action: &str,
+) -> ActionError {
+    use store::project_request::ProjectRequestStoreError as RequestError;
+    match error {
+        RequestError::NotFound => ActionError::resource_not_found("project request"),
+        RequestError::Promoted { scope, .. } => ActionError::new(
+            409,
+            "conflict",
+            format!("the project request was already promoted to {scope}"),
+        ),
+        RequestError::Stale { current } => ActionError::precondition(format!(
+            "{action}: the project request moved to version {current}"
+        )),
+        RequestError::Locked { status } => ActionError::new(
+            409,
+            "conflict",
+            format!("the project request is {status} and cannot be re-opened by a re-post"),
+        ),
+        RequestError::Illegal { from, to } => ActionError::new(
+            409,
+            "conflict",
+            format!("cannot move the project request from {from} to {to}"),
+        ),
+        RequestError::NotAccepted { status, stage } => ActionError::new(
+            409,
+            "conflict",
+            format!(
+                "cannot promote the project request: expected status approved and stage \
+                 accepted, got status {status} and stage {stage}"
+            ),
+        ),
+        RequestError::UnknownStatus(status) => invalid(
+            "status",
+            "invalid_value",
+            format!("{status:?} is not one of draft, approved, rejected, promoted, expired"),
+        ),
+        RequestError::Invalid(issues) => ActionError::invalid_input(
+            issues
+                .into_iter()
+                .map(|issue| crate::spec::FieldError {
+                    field: issue.field,
+                    code: issue.code,
+                    detail: issue.detail,
+                })
+                .collect(),
+        ),
+        RequestError::Project(error) => match error {
+            store::project::ProjectStoreError::Parent(parent) => parent_error(parent, action),
+            store::project::ProjectStoreError::NotFound => {
+                ActionError::resource_not_found("project")
+            }
+            store::project::ProjectStoreError::Database(error) => store_error(error, action),
+            other => {
+                tracing::error!(%other, "clarification: project store failure");
+                ActionError::internal()
+            }
+        },
+        RequestError::Portfolio(error) => crate::portfolio::portfolio_error(error, action),
+        RequestError::Deliverable(error) => match error {
+            store::project_deliverable::DeliverableStoreError::Parent(parent) => {
+                parent_error(parent, action)
+            }
+            store::project_deliverable::DeliverableStoreError::NotFound => {
+                ActionError::resource_not_found("deliverable")
+            }
+            store::project_deliverable::DeliverableStoreError::NameConflict => ActionError::new(
+                409,
+                "conflict",
+                "this project already has a deliverable with this name",
+            ),
+            store::project_deliverable::DeliverableStoreError::CapReached { limit } => invalid(
+                "outputs",
+                "invalid_value",
+                format!("a project holds at most {limit} deliverables"),
+            ),
+            store::project_deliverable::DeliverableStoreError::VersionMismatch { .. } => {
+                ActionError::internal()
+            }
+            store::project_deliverable::DeliverableStoreError::Database(error) => {
+                store_error(error, action)
+            }
+        },
+        RequestError::Approval(error) => approval_error(error, action),
+        RequestError::Database(error) => store_error(error, action),
     }
 }
 

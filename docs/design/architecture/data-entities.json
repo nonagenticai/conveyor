@@ -50261,10 +50261,9 @@
           "nullable": true,
           "default": null,
           "constraints": [
-            "check: ((scope_kind IS NULL) = (scope_id IS NULL))",
             "check: (scope_kind IS NULL OR scope_kind IN ('programme', 'project'))"
           ],
-          "definition": "Kind of the promoted target of the Project request row (programme or project); set together with `scope_id`.",
+          "definition": "Kind of the requested and promoted target of the Project request row (programme or project); may be chosen before promotion.",
           "glossary_term": "scope_kind",
           "owner": "conveyor-delivery-data-owner",
           "classification": "internal",
@@ -50275,10 +50274,8 @@
           "type": "uuid",
           "nullable": true,
           "default": null,
-          "constraints": [
-            "check: ((scope_kind IS NULL) = (scope_id IS NULL))"
-          ],
-          "definition": "Identifier of the polymorphic programme or project the Project request row is scoped to; set together with `scope_kind`.",
+          "constraints": [],
+          "definition": "Identifier of the polymorphic programme or project the Project request row was promoted to; stamped by promote.",
           "glossary_term": "scope_id",
           "owner": "conveyor-delivery-data-owner",
           "classification": "internal",

@@ -438,7 +438,7 @@ async fn project_requests_are_idempotent_then_promote_in_one_transaction() {
         after_promotion
     };
     match after_promotion {
-        Err(ProjectRequestStoreError::Promoted { project_id }) => {
+        Err(ProjectRequestStoreError::Promoted { project_id, .. }) => {
             assert_eq!(project_id, Some(project.id));
         }
         other => panic!(

@@ -21,7 +21,10 @@
 //! requires approved/accepted and creates the target named by `scope_kind` (NULL defaults to
 //! `project` for backward compatibility), stamps `scope_kind`/`scope_id` (and `project_id`
 //! for a project), writes the target's `autonomy_ceiling`, and turns a project's `outputs`
-//! into `project_deliverable` rows; a programme's outputs stay on the request.
+//! into `project_deliverable` rows; a programme's outputs stay on the request. `scope_kind`
+//! is the requested/promoted target kind (settable before promotion, without a `scope_id`);
+//! `scope_id` is output-only and stamped by `promote` — a caller-supplied `scope_id` on
+//! create/update is refused with a typed 422 on `scope_id`.
 //!
 //! **Outputs shape.** `outputs` is a JSON array of `{ "title": "<non-blank>", "note": "…" }`
 //! objects (the canonical stored shape). Intake may send plain strings, `{title, note}`
@@ -165,9 +168,11 @@ pub struct NewProjectRequest {
     pub outputs: Value,
     /// One of [`STAGES`]; `opened` by default.
     pub stage: String,
-    /// The target kind on promote (`project` or `programme`); set with `scope_id`.
+    /// The requested target kind on promote (`project` or `programme`); no `scope_id` is
+    /// required until promote stamps it.
     pub scope_kind: Option<String>,
-    /// The target id paired with `scope_kind`; stamped by promote.
+    /// Output-only: stamped by promote. A caller-supplied non-null value is refused (422 on
+    /// `scope_id`).
     pub scope_id: Option<Uuid>,
 }
 
@@ -198,8 +203,9 @@ impl NewProjectRequest {
 ///
 /// `repository_url` is three-state because the column is nullable: the outer `None` leaves
 /// it alone, `Some(None)` clears it, `Some(Some(url))` sets it. The nullable intake text
-/// fields (`objective`, `size_estimate`, `complexity`, `autonomy`) and the `scope_kind` /
-/// `scope_id` pair use the same three-state shape.
+/// fields (`objective`, `size_estimate`, `complexity`, `autonomy`) and `scope_kind` use the
+/// same three-state shape. `scope_id` is output-only (stamped by promote); a supplied value
+/// is refused with a typed 422 on `scope_id`.
 #[derive(Clone, Debug, Default)]
 pub struct ProjectRequestUpdate {
     /// The origin system; unchanged when `None`.
@@ -224,9 +230,9 @@ pub struct ProjectRequestUpdate {
     pub outputs: Option<Value>,
     /// The stage; unchanged when `None`.
     pub stage: Option<String>,
-    /// The target kind; see the type doc for the three states.
+    /// The requested target kind; see the type doc for the three states.
     pub scope_kind: Option<Option<String>>,
-    /// The target id; see the type doc for the three states.
+    /// Output-only (stamped by promote); a supplied value is refused, not assigned.
     pub scope_id: Option<Option<Uuid>>,
 }
 
@@ -263,9 +269,9 @@ pub struct ProjectRequestRecord {
     pub outputs: Value,
     /// One of [`STAGES`].
     pub stage: String,
-    /// The promoted target kind (`project` or `programme`); paired with `scope_id`.
+    /// The requested/promoted target kind (`project` or `programme`).
     pub scope_kind: Option<String>,
-    /// The promoted target id.
+    /// The promoted target id (stamped by promote; `project` or `programme` id).
     pub scope_id: Option<Uuid>,
     /// The optimistic-concurrency version (`If-Match`).
     pub version: Version,
@@ -281,11 +287,13 @@ pub enum ProjectRequestStoreError {
     /// No such request in this tenant.
     #[error("the project request does not exist in this tenant")]
     NotFound,
-    /// The request was already promoted; the caller answers `409` with the project id.
-    #[error("the project request was already promoted to project {project_id:?}")]
+    /// The request was already promoted; the caller answers `409` naming the target scope.
+    #[error("the project request was already promoted to {scope}")]
     Promoted {
-        /// The project the request became.
+        /// The project the request became (project target only).
         project_id: Option<Uuid>,
+        /// The promoted target, e.g. `project <id>` or `programme <id>`.
+        scope: String,
     },
     /// The request is `approved` or `expired` and cannot be re-opened by a re-post.
     #[error("the project request is {status} and cannot be updated by a re-post")]
@@ -311,6 +319,12 @@ pub enum ProjectRequestStoreError {
         status: String,
         /// The stored stage.
         stage: String,
+    },
+    /// The request moved between a clarification answer's read and its version-guarded update.
+    #[error("the project request moved to version {current}")]
+    Stale {
+        /// The version the request holds now.
+        current: Version,
     },
     /// A status filter outside [`STATUSES`].
     #[error(
@@ -411,20 +425,23 @@ fn check_vocab(field: &str, value: Option<&str>, allowed: &[&str]) -> Option<Fie
     }
 }
 
-fn check_scope_pair(kind: Option<&str>, id: Option<Uuid>) -> Option<FieldIssue> {
-    match (kind, id) {
-        (None, None) => None,
-        (Some(kind), Some(_)) => check_vocab("scope_kind", Some(kind), &SCOPE_KINDS),
-        (Some(_), None) => Some(FieldIssue::new(
-            "scope_id",
-            "required",
-            "scope_kind and scope_id must be set together",
-        )),
-        (None, Some(_)) => Some(FieldIssue::new(
-            "scope_kind",
-            "required",
-            "scope_kind and scope_id must be set together",
-        )),
+fn scope_id_issue() -> FieldIssue {
+    FieldIssue::new(
+        "scope_id",
+        "invalid_value",
+        "scope_id is stamped by promote; supply only scope_kind",
+    )
+}
+
+fn promoted_scope(
+    scope_kind: Option<&str>,
+    scope_id: Option<Uuid>,
+    project_id: Option<Uuid>,
+) -> String {
+    let kind = scope_kind.unwrap_or("project");
+    match scope_id.or(project_id) {
+        Some(id) => format!("{kind} {id}"),
+        None => kind.to_owned(),
     }
 }
 
@@ -701,8 +718,11 @@ async fn validate_new_tx(
     if let Some(issue) = check_vocab("stage", Some(input.stage.as_str()), &STAGES) {
         issues.push(issue);
     }
-    if let Some(issue) = check_scope_pair(input.scope_kind.as_deref(), input.scope_id) {
+    if let Some(issue) = check_vocab("scope_kind", input.scope_kind.as_deref(), &SCOPE_KINDS) {
         issues.push(issue);
+    }
+    if input.scope_id.is_some() {
+        issues.push(scope_id_issue());
     }
     let outputs = match normalize_outputs(&input.outputs) {
         Ok(outputs) => outputs,
@@ -719,19 +739,56 @@ async fn validate_new_tx(
     Ok(outputs)
 }
 
+/// The status conflict a re-post at `external_ref` meets, when the stored row refuses edits.
+///
+/// `promoted` becomes [`ProjectRequestStoreError::Promoted`] naming the promoted scope;
+/// `approved` and `expired` become [`ProjectRequestStoreError::Locked`]. A `draft`/`rejected`
+/// row is editable and returns `None`.
+async fn existing_blocker_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    external_ref: &str,
+) -> Result<Option<ProjectRequestStoreError>, sqlx::Error> {
+    let existing: Option<(String, Option<Uuid>, Option<String>, Option<Uuid>)> = sqlx::query_as(
+        "SELECT status, project_id, scope_kind, scope_id FROM project_request
+          WHERE tenant_id = $1 AND external_ref = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(external_ref)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(match existing {
+        Some((status, project_id, scope_kind, scope_id)) if status == "promoted" => {
+            Some(ProjectRequestStoreError::Promoted {
+                project_id,
+                scope: promoted_scope(scope_kind.as_deref(), scope_id, project_id),
+            })
+        }
+        Some((status, _, _, _)) if status != "draft" && status != "rejected" => {
+            Some(ProjectRequestStoreError::Locked { status })
+        }
+        _ => None,
+    })
+}
+
 /// Create or re-post an intake, idempotent on `(tenant, external_ref)`.
 ///
 /// One statement does the work: a fresh key inserts; an existing `draft`/`rejected` row
 /// absorbs the new payload (and a `rejected` row re-opens as `draft`) and bumps its version;
 /// an `approved`/`promoted`/`expired` row matches the `DO UPDATE … WHERE` and returns no row,
 /// which is then classified by a follow-up `SELECT` — `promoted` becomes
-/// [`ProjectRequestStoreError::Promoted`] with the project id, `approved` and `expired` become
-/// [`ProjectRequestStoreError::Locked`].
+/// [`ProjectRequestStoreError::Promoted`] with the promoted scope, `approved` and `expired`
+/// become [`ProjectRequestStoreError::Locked`]. The conflict is read before the input is
+/// validated, so replaying a promoted `external_ref` with an invalid body is still the `409`
+/// conflict, never a `422`.
 pub async fn create_project_request_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     input: &NewProjectRequest,
 ) -> Result<ProjectRequestRecord, ProjectRequestStoreError> {
+    if let Some(blocker) = existing_blocker_tx(&mut *conn, tenant, &input.external_ref).await? {
+        return Err(blocker);
+    }
     let outputs = validate_new_tx(&mut *conn, tenant, input).await?;
     let sql = format!(
         "INSERT INTO project_request (tenant_id, external_ref, external_origin, payload,
@@ -784,23 +841,11 @@ pub async fn create_project_request_tx(
         return Ok(row.into());
     }
 
-    // No row: either the existing row is `approved`/`promoted`/`expired`, or a concurrent
-    // transaction changed it between our statement and this read. Both are reported from what
-    // is stored.
-    let existing: Option<(String, Option<Uuid>)> = sqlx::query_as(
-        "SELECT status, project_id FROM project_request
-          WHERE tenant_id = $1 AND external_ref = $2",
-    )
-    .bind(tenant.as_uuid())
-    .bind(&input.external_ref)
-    .fetch_optional(&mut *conn)
-    .await?;
-    match existing {
-        Some((status, project_id)) if status == "promoted" => {
-            Err(ProjectRequestStoreError::Promoted { project_id })
-        }
-        Some((status, _)) => Err(ProjectRequestStoreError::Locked { status }),
-        // The unique key guarantees this only if the row vanished under us.
+    // No row: a concurrent transaction moved the row to a status that refuses edits between
+    // the pre-read and the statement. Report what is stored now.
+    match existing_blocker_tx(&mut *conn, tenant, &input.external_ref).await? {
+        Some(blocker) => Err(blocker),
+        // The unique key guarantees a row exists unless it vanished under us.
         None => Err(ProjectRequestStoreError::NotFound),
     }
 }
@@ -939,8 +984,11 @@ pub async fn update_project_request_tx(
     if let Some(issue) = check_vocab("stage", Some(stage.as_str()), &STAGES) {
         issues.push(issue);
     }
-    if let Some(issue) = check_scope_pair(scope_kind.as_deref(), scope_id) {
+    if let Some(issue) = check_vocab("scope_kind", scope_kind.as_deref(), &SCOPE_KINDS) {
         issues.push(issue);
+    }
+    if update.scope_id.is_some() {
+        issues.push(scope_id_issue());
     }
     let outputs = match &update.outputs {
         None => current.outputs.clone(),
@@ -1561,9 +1609,16 @@ pub async fn apply_project_request_clarification_tx(
         stage,
         ..ProjectRequestUpdate::default()
     };
-    update_project_request_tx(&mut *conn, tenant, request_id, &patch, current.version)
-        .await?
-        .ok_or(ProjectRequestStoreError::NotFound)
+    match update_project_request_tx(&mut *conn, tenant, request_id, &patch, current.version).await?
+    {
+        Some(record) => Ok(record),
+        None => match get_project_request_tx(&mut *conn, tenant, request_id).await? {
+            Some(fresh) => Err(ProjectRequestStoreError::Stale {
+                current: fresh.version,
+            }),
+            None => Err(ProjectRequestStoreError::NotFound),
+        },
+    }
 }
 
 // The transition guard is tested against a live database in
