@@ -205,6 +205,9 @@ pub mod spine;
 // S1 (conversation surface): the pure A2UI 1.0 Basic Catalog builders, validator and emitters
 // for the conversation canvas (plan §1, §6.9). No SQL, no IO: typed rows in, document out.
 pub mod surface;
+// S2 2.2: the surface transport — `surfaces.show` (the pointer the agent chooses) and the
+// live hydration seam from store readers through the pure emitters.
+pub mod surfaces;
 // conveyor#2671: the source transformation read (`sources.list` / `sources.get`).
 pub mod source_actions;
 // #1804: the tenant-scoped, versioned storyboard panel board and its per-line voice-over.

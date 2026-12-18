@@ -5,12 +5,14 @@
 //! approval machine (S06), one SSE stream (S02's `event`/`topic`). The copilot adds the conversation
 //! and the proposal shape — never a second registry and never a second approval (S10-D1/D2).
 //!
-//! Routes (§3): `POST /api/copilot/conversations`, `POST …/{id}/turns`, `GET …/{id}/turns` and
-//! `GET /api/copilot/actions`.
+//! Routes (§3): `POST /api/copilot/conversations`, `GET /api/copilot/conversations`,
+//! `GET /api/copilot/conversations/{id}`, `GET /api/copilot/agents`,
+//! `POST …/{id}/turns`, `GET …/{id}/turns` and `GET /api/copilot/actions`.
 
 pub mod agui;
 pub mod conversations;
 pub mod proposal;
+pub mod surface;
 pub mod turns;
 
 /// The catalogue pin the copilot compiles its system message from. Re-exported so the prompt
@@ -18,8 +20,9 @@ pub mod turns;
 pub use turns::SYSTEM_PROMPT_REF;
 
 use axum::Json;
+use axum::http::StatusCode;
 use conveyor_store::TenantId;
-use conveyor_store::copilot::CopilotStoreError;
+use conveyor_store::copilot::{CopilotStoreError, SeatError};
 
 use crate::error::ApiError;
 use crate::extract::{Caller, RequireLicence};
@@ -52,8 +55,31 @@ impl From<CopilotStoreError> for ApiError {
                 ApiError::internal("the request could not be completed")
             }
             CopilotStoreError::Parent(error) => ApiError::bad_request(error.to_string()),
+            CopilotStoreError::InvalidSubject { detail } => ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "conversation_invalid_subject",
+                detail,
+            ),
+            CopilotStoreError::SeatNotReceivable(error) => seat_error(error),
             CopilotStoreError::Database(error) => ApiError::from(error),
         }
+    }
+}
+
+/// Map a seat refusal to its typed API error.
+///
+/// All four domain refusals (`seat_not_found`, `seat_not_bound`, `seat_not_conversational`,
+/// `seat_ambiguous`) are 422: the seat arrives as a request field (create body), so the body
+/// parsed but could not be received, and the stable `code` distinguishes the cause. A database
+/// failure is the usual scrubbed 500.
+pub(crate) fn seat_error(error: SeatError) -> ApiError {
+    match error {
+        SeatError::Database(error) => ApiError::from(error),
+        other => ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            other.code(),
+            other.to_string(),
+        ),
     }
 }
 

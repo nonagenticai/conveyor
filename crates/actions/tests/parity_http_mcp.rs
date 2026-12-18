@@ -1049,18 +1049,18 @@ async fn seed_project_request(pg: &support::Pg, ctx: &Ctx, approve: bool) -> Uui
     let external_ref = format!("parity-{}", Uuid::now_v7().simple());
     let title = format!("Parity intake {}", Uuid::now_v7().simple());
     scoped(pg, ctx, async |conn| {
-        let request = store::project_request::create_project_request_tx(
-            conn,
-            ctx.tenant,
-            &store::project_request::NewProjectRequest {
-                external_ref,
-                external_origin: "control-plane".to_owned(),
-                payload: json!({ "title": title }),
-                repository_url: None,
-            },
-        )
-        .await
-        .expect("prepared project request");
+        let mut intake =
+            store::project_request::NewProjectRequest::new(external_ref, "control-plane");
+        intake.payload = json!({ "title": title });
+        intake.objective = Some("Prepare the parity request".to_owned());
+        intake.size_estimate = Some("s".to_owned());
+        intake.complexity = Some("low".to_owned());
+        intake.autonomy = Some("approval".to_owned());
+        intake.outputs = json!(["Parity output"]);
+        intake.stage = "proposed".to_owned();
+        let request = store::project_request::create_project_request_tx(conn, ctx.tenant, &intake)
+            .await
+            .expect("prepared project request");
         if approve {
             store::project_request::approve_project_request_tx(conn, ctx.tenant, request.id)
                 .await
@@ -5273,6 +5273,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("studio.timeline_restore", json!({}), None),
         plain("studio.timeline_revert", json!({}), None),
         plain("studio.timeline_revisions", json!({}), None),
+        plain("surfaces.show", json!({}), None),
         plain("teams.create", json!({}), None),
         plain("teams.get", json!({}), None),
         plain("teams.list", json!({}), None),

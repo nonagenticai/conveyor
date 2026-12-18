@@ -1,0 +1,842 @@
+//! S2 2.2 — the conversation surface transport.
+//!
+//! Proves the pointer-not-snapshot rule end to end: a turn whose scripted model calls
+//! `surfaces.show` stores only the `SurfaceRef` pointer in the assistant turn's meta (no
+//! components, no data model), `GET /api/copilot/conversations/{id}/surface` re-emits the A2UI
+//! document from the live rows (a row edit between two GETs changes the document), a forged
+//! event or component id is refused `422 unknown_surface_action` with no effect, each declared
+//! event dispatches through the static `(kind, event)` table (`submit` appends a user turn and
+//! answers it, `open` returns the server-emitted route, `approve`/`reject`/`answer` invoke
+//! `approvals.decide` as the signed-in principal), and `surfaces.show` itself validates its
+//! vocabulary and the subject row.
+//!
+//! `cargo test -p conveyor-api --test copilot_surface_transport`.
+
+mod copilot;
+
+use reqwest::Method;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+use copilot::support;
+
+const TOKEN: &str = "dev:alice";
+
+async fn insert_project_request(pg: &support::Pg, tenant: Uuid, objective: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO project_request
+             (tenant_id, external_ref, external_origin, payload, objective, size_estimate,
+              complexity, autonomy, outputs, stage)
+         VALUES ($1, $2, 'test', '{}'::jsonb, $3, 'm', 'moderate', 'approval', $4, 'clarifying')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(format!("REQ-{}", Uuid::now_v7().simple()))
+    .bind(objective)
+    .bind(json!([
+        {"title": "Business case", "note": "one page"},
+        "Delivery plan"
+    ]))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert project_request")
+}
+
+async fn insert_project(pg: &support::Pg, tenant: Uuid, name: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, description)
+         VALUES ($1, $2, $3, 'A project the surface renders')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(format!("PRJ-{}", Uuid::now_v7().simple()))
+    .bind(name)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert project")
+}
+
+async fn insert_approval(pg: &support::Pg, tenant: Uuid, meta: Value) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, 'portal.definition', 'project_request.definition', 'pending', 1, $2)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(meta)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert approval")
+}
+
+async fn conversation_with_subject(
+    running: &support::Running,
+    token: &str,
+    subject_kind: &str,
+    subject_id: Uuid,
+) -> Uuid {
+    let (status, body) = running
+        .http(
+            Method::POST,
+            "/api/copilot/conversations",
+            Some(token),
+            &[],
+            Some(json!({ "subject_kind": subject_kind, "subject_id": subject_id })),
+        )
+        .await;
+    assert_eq!(status, 201, "create conversation: {body}");
+    Uuid::parse_str(body["id"].as_str().expect("id")).expect("uuid")
+}
+
+/// Run a turn whose model calls `surfaces.show` for `(kind, subject_kind, subject_id)` and then
+/// answers with text. Returns the terminal turn response and the expected surface id.
+async fn show_surface(
+    running: &support::Running,
+    model: &copilot::Model,
+    token: &str,
+    conversation: Uuid,
+    kind: &str,
+    subject_kind: &str,
+    subject_id: Uuid,
+) -> (Value, String) {
+    model.tool_call(
+        "surfaces_show",
+        json!({"kind": kind, "subject_kind": subject_kind, "subject_id": subject_id}),
+    );
+    model.text("Here is the surface.");
+    let (status, body) = copilot::turn(running, token, conversation, "show it").await;
+    assert_eq!(status, 201, "turn showing the surface: {body}");
+    assert_eq!(body["turn"]["meta"]["status"], "completed", "{body}");
+    let surface_id = format!("{kind}:{subject_kind}:{subject_id}");
+    (body, surface_id)
+}
+
+async fn get_surface(running: &support::Running, token: &str, conversation: Uuid) -> (u16, Value) {
+    running
+        .http(
+            Method::GET,
+            &format!("/api/copilot/conversations/{conversation}/surface"),
+            Some(token),
+            &[],
+            None,
+        )
+        .await
+}
+
+async fn post_action(
+    running: &support::Running,
+    token: &str,
+    conversation: Uuid,
+    body: Value,
+) -> (u16, Value) {
+    running
+        .http(
+            Method::POST,
+            &format!("/api/copilot/conversations/{conversation}/surface/actions"),
+            Some(token),
+            &[],
+            Some(body),
+        )
+        .await
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_surfaces_show_turn_stores_only_the_pointer_and_hydrates_live_rows() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let request_id =
+        insert_project_request(&pg, seeded.tenant_id, "Launch the customer portal").await;
+    let conversation =
+        conversation_with_subject(&running, TOKEN, "project_request", request_id).await;
+    let (turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "intake",
+        "project_request",
+        request_id,
+    )
+    .await;
+
+    // (a) the terminal meta stores the pointer only.
+    let meta = &turn["turn"]["meta"];
+    assert_eq!(
+        meta["surface"],
+        json!({
+            "surface_id": surface_id,
+            "kind": "intake",
+            "subject_kind": "project_request",
+            "subject_id": request_id,
+        }),
+        "the terminal meta records the pointer: {meta}"
+    );
+    let meta_text = meta.to_string();
+    assert!(
+        !meta_text.contains("createSurface"),
+        "the document is never stored on the turn: {meta}"
+    );
+    assert!(
+        !meta_text.contains("components"),
+        "no components in the turn meta: {meta}"
+    );
+    assert!(
+        !meta_text.contains("dataModel"),
+        "no data model in the turn meta: {meta}"
+    );
+    let tool_calls = meta["tool_calls"].as_array().expect("tool calls");
+    assert!(
+        tool_calls
+            .iter()
+            .any(|call| call["action"] == "surfaces.show" && call["outcome"] == "ok"),
+        "{tool_calls:?}"
+    );
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "surfaces.show").await,
+        1
+    );
+
+    // GET hydrates from the live project_request row.
+    let (status, surface) = get_surface(&running, TOKEN, conversation).await;
+    assert_eq!(status, 200, "{surface}");
+    assert_eq!(surface["surface"]["surface_id"], surface_id, "{surface}");
+    assert_eq!(surface["surface"]["kind"], "intake", "{surface}");
+    assert_eq!(
+        surface["surface"]["subject_kind"], "project_request",
+        "{surface}"
+    );
+    assert_eq!(
+        surface["surface"]["subject_id"],
+        json!(request_id),
+        "{surface}"
+    );
+    let document = &surface["surface"]["document"];
+    assert_eq!(
+        document["createSurface"]["surfaceId"], surface_id,
+        "{document}"
+    );
+    assert_eq!(
+        document["createSurface"]["dataModel"]["objective"], "Launch the customer portal",
+        "{document}"
+    );
+    assert_eq!(
+        document["createSurface"]["dataModel"]["stage"], "clarifying",
+        "{document}"
+    );
+    assert_eq!(
+        document["createSurface"]["dataModel"]["size_estimate"],
+        json!(["m"]),
+        "{document}"
+    );
+    assert_eq!(
+        document["createSurface"]["dataModel"]["outputs"][0]["name"], "Business case",
+        "{document}"
+    );
+    let components = document["createSurface"]["components"]
+        .as_array()
+        .expect("components");
+    assert!(
+        components
+            .iter()
+            .any(|c| c["id"] == "submit" && c["component"] == "Button"),
+        "{components:?}"
+    );
+
+    // (b) a live row edit between two GETs changes the hydrated document.
+    sqlx::query("UPDATE project_request SET objective = $2, stage = 'scoping' WHERE id = $1")
+        .bind(request_id)
+        .bind("Launch the customer portal v2")
+        .execute(&pg.super_pool)
+        .await
+        .expect("edit the project request");
+    let (status, changed) = get_surface(&running, TOKEN, conversation).await;
+    assert_eq!(status, 200, "{changed}");
+    let changed_document = &changed["surface"]["document"];
+    assert_eq!(
+        changed_document["createSurface"]["dataModel"]["objective"],
+        "Launch the customer portal v2",
+        "{changed_document}"
+    );
+    assert_eq!(
+        changed_document["createSurface"]["dataModel"]["stage"], "scoping",
+        "{changed_document}"
+    );
+    assert_ne!(
+        changed["surface"]["document"], surface["surface"]["document"],
+        "the document follows the live rows, not a stored snapshot"
+    );
+
+    // Another user's conversation is the same 404 as a missing one.
+    copilot::member(&pg, seeded.tenant_id, "dave", "admin").await;
+    let (status, other) = get_surface(&running, "dev:dave", conversation).await;
+    assert_eq!(status, 404, "another user's conversation is a 404: {other}");
+
+    // A conversation that showed no surface answers `{"surface": null}` (200).
+    let empty = copilot::conversation(&running, TOKEN).await;
+    let (status, none) = get_surface(&running, TOKEN, empty).await;
+    assert_eq!(status, 200, "{none}");
+    assert!(
+        none["surface"].is_null(),
+        "no surface yet is null, not an error: {none}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_forged_surface_event_is_refused_without_effect() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let request_id = insert_project_request(&pg, seeded.tenant_id, "Launch the portal").await;
+    let conversation =
+        conversation_with_subject(&running, TOKEN, "project_request", request_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "intake",
+        "project_request",
+        request_id,
+    )
+    .await;
+
+    let turns_before = copilot::turns(&running, TOKEN, conversation).await["items"]
+        .as_array()
+        .expect("items")
+        .len();
+    let hits_before = model.hits();
+
+    // An undeclared event name on a real button.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "delete",
+            "source_component_id": "submit",
+            "context": {}
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "unknown_surface_action", "{body}");
+
+    // A declared event name on a component that does not exist.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "submit",
+            "source_component_id": "nope",
+            "context": {}
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "unknown_surface_action", "{body}");
+
+    // A declared event name on a non-Button component.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "submit",
+            "source_component_id": "objective",
+            "context": {}
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "unknown_surface_action", "{body}");
+
+    // The right button id but the wrong event name.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "approve",
+            "source_component_id": "submit",
+            "context": {}
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "unknown_surface_action", "{body}");
+
+    // A stale/foreign surface id.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": format!("intake:project_request:{}", Uuid::now_v7()),
+            "name": "submit",
+            "source_component_id": "submit",
+            "context": {}
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "surface_mismatch", "{body}");
+
+    // A non-object context.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "submit",
+            "source_component_id": "submit",
+            "context": []
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_context", "{body}");
+
+    // No effect: no turn appended, no model call, no approval decision.
+    let turns_after = copilot::turns(&running, TOKEN, conversation).await["items"]
+        .as_array()
+        .expect("items")
+        .len();
+    assert_eq!(turns_after, turns_before, "a refused event appends no turn");
+    assert_eq!(model.hits(), hits_before, "a refused event calls no model");
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "approvals.decide").await,
+        0
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_valid_submit_action_appends_a_user_turn_and_answers() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let request_id = insert_project_request(&pg, seeded.tenant_id, "Launch the portal").await;
+    let conversation =
+        conversation_with_subject(&running, TOKEN, "project_request", request_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "intake",
+        "project_request",
+        request_id,
+    )
+    .await;
+
+    model.text("Thanks — I have updated the request.");
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "submit",
+            "source_component_id": "submit",
+            "context": {
+                "objective": "Launch the portal v2",
+                "size_estimate": ["l"],
+                "complexity": ["moderate"],
+                "autonomy": ["approval"],
+                "outputs": [{"name": "Business case", "selected": true}],
+                "stage": "clarifying"
+            }
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["result"], "turn", "{body}");
+    assert_eq!(body["action"], "submit", "{body}");
+    assert_eq!(body["turn"]["role"], "assistant", "{body}");
+    assert_eq!(body["turn"]["meta"]["status"], "completed", "{body}");
+
+    let page = copilot::turns(&running, TOKEN, conversation).await;
+    let items = page["items"].as_array().expect("items");
+    assert_eq!(
+        items.len(),
+        4,
+        "the two turns showing the surface, then the surface user turn and its answer: {page}"
+    );
+    let user_turn = &items[2];
+    assert_eq!(user_turn["role"], "user", "{user_turn}");
+    let user_body = user_turn["body"].as_str().expect("body");
+    assert!(
+        user_body.contains("surface action intake.submit"),
+        "the user turn carries the surface action: {user_body}"
+    );
+    assert!(
+        user_body.contains("Launch the portal v2"),
+        "the user turn carries the typed context: {user_body}"
+    );
+    assert_eq!(
+        items[3]["body"], "Thanks — I have updated the request.",
+        "{items:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_open_action_returns_the_server_emitted_route() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let project_id = insert_project(&pg, seeded.tenant_id, "Portal").await;
+    let conversation = conversation_with_subject(&running, TOKEN, "project", project_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "progress",
+        "project",
+        project_id,
+    )
+    .await;
+
+    let expected_route = format!("/projects/{project_id}");
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "open",
+            "source_component_id": "open",
+            "context": {}
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["result"], "route", "{body}");
+    assert_eq!(body["route"], expected_route, "{body}");
+
+    // A client-supplied url that is neither a relative route nor https is refused...
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "open",
+            "source_component_id": "open",
+            "context": {"url": "javascript:alert(1)"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_context", "{body}");
+
+    // ... and the route returned is always the server-emitted button's, never the client's.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "open",
+            "source_component_id": "open",
+            "context": {"url": "/somewhere/else"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["route"], expected_route, "{body}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn approve_reject_and_answer_surface_actions_decide_through_approvals_decide() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    // approve
+    let approval_id = insert_approval(
+        &pg,
+        seeded.tenant_id,
+        json!({"description": "Approve the portal definition"}),
+    )
+    .await;
+    let conversation = conversation_with_subject(&running, TOKEN, "approval", approval_id).await;
+    let (turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "approval",
+        "approval",
+        approval_id,
+    )
+    .await;
+    assert_eq!(
+        turn["turn"]["meta"]["surface"]["surface_id"], surface_id,
+        "{turn}"
+    );
+    let (status, hydrated) = get_surface(&running, TOKEN, conversation).await;
+    assert_eq!(status, 200, "{hydrated}");
+    assert!(
+        hydrated["surface"]["document"]
+            .to_string()
+            .contains("Approve the portal definition"),
+        "{hydrated}"
+    );
+
+    // A malformed approval id is refused before any invocation.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "approve",
+            "source_component_id": "approve",
+            "context": {"approval_id": "not-a-uuid"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_context", "{body}");
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "approvals.decide").await,
+        0
+    );
+
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "approve",
+            "source_component_id": "approve",
+            "context": {
+                "approval_id": approval_id.to_string(),
+                "kind": "project_request.definition"
+            }
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["result"], "decision", "{body}");
+    assert_eq!(
+        body["approval"]["id"],
+        json!(approval_id.to_string()),
+        "{body}"
+    );
+    assert_eq!(body["approval"]["status"], "approved", "{body}");
+    let db_status: String = sqlx::query_scalar("SELECT status FROM approval WHERE id = $1")
+        .bind(approval_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("approval status");
+    assert_eq!(db_status, "approved");
+    let approver: Uuid =
+        sqlx::query_scalar("SELECT approver_id FROM approval_decision WHERE approval_id = $1")
+            .bind(approval_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("approval decision");
+    assert_eq!(
+        approver, seeded.user_id,
+        "decided as the signed-in principal"
+    );
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "approvals.decide").await,
+        1
+    );
+
+    // reject
+    let rejected_id = insert_approval(
+        &pg,
+        seeded.tenant_id,
+        json!({"description": "Approve the alternate scope"}),
+    )
+    .await;
+    let rejected_conversation =
+        conversation_with_subject(&running, TOKEN, "approval", rejected_id).await;
+    let (_turn, rejected_surface) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        rejected_conversation,
+        "approval",
+        "approval",
+        rejected_id,
+    )
+    .await;
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        rejected_conversation,
+        json!({
+            "surface_id": rejected_surface,
+            "name": "reject",
+            "source_component_id": "reject",
+            "context": {"approval_id": rejected_id.to_string()}
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["result"], "decision", "{body}");
+    assert_eq!(body["approval"]["status"], "rejected", "{body}");
+
+    // question answer -> approvals.decide with the answer as the note
+    let question_id = insert_approval(
+        &pg,
+        seeded.tenant_id,
+        json!({
+            "description": "What is the approved budget?",
+            "requires_answer": true
+        }),
+    )
+    .await;
+    let question_conversation =
+        conversation_with_subject(&running, TOKEN, "approval", question_id).await;
+    let (_turn, question_surface) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        question_conversation,
+        "question",
+        "approval",
+        question_id,
+    )
+    .await;
+    let (status, hydrated) = get_surface(&running, TOKEN, question_conversation).await;
+    assert_eq!(status, 200, "{hydrated}");
+    assert!(
+        hydrated["surface"]["document"]
+            .to_string()
+            .contains("What is the approved budget?"),
+        "{hydrated}"
+    );
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        question_conversation,
+        json!({
+            "surface_id": question_surface,
+            "name": "answer",
+            "source_component_id": "answer",
+            "context": {"answer": "500k"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["result"], "decision", "{body}");
+    assert_eq!(body["approval"]["status"], "approved", "{body}");
+    let note: String =
+        sqlx::query_scalar("SELECT note FROM approval_decision WHERE approval_id = $1")
+            .bind(question_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("decision note");
+    assert_eq!(note, "500k");
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "approvals.decide").await,
+        3
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn surfaces_show_validates_its_vocabulary_and_the_subject_row() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let project_id = insert_project(&pg, seeded.tenant_id, "Portal").await;
+
+    let (status, body) = running
+        .invoke(
+            "surfaces.show",
+            TOKEN,
+            json!({"kind": "progress", "subject_kind": "project", "subject_id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        body["output"]["surface_id"],
+        format!("progress:project:{project_id}"),
+        "{body}"
+    );
+    assert_eq!(body["output"]["kind"], "progress", "{body}");
+    assert_eq!(body["output"]["subject_kind"], "project", "{body}");
+    assert_eq!(body["output"]["subject_id"], json!(project_id), "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "surfaces.show",
+            TOKEN,
+            json!({"kind": "bogus", "subject_kind": "project", "subject_id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "action-invalid-input", "{body}");
+    assert_eq!(body["errors"][0]["field"], "kind", "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "surfaces.show",
+            TOKEN,
+            json!({"kind": "progress", "subject_kind": "bogus", "subject_id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "action-invalid-input", "{body}");
+    assert_eq!(body["errors"][0]["field"], "subject_kind", "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "surfaces.show",
+            TOKEN,
+            json!({"kind": "progress", "subject_kind": "project", "subject_id": Uuid::now_v7()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{body}");
+    assert_eq!(body["type"], "subject_not_found", "{body}");
+
+    // `surfaces.show` is offered on the copilot surface: `conversations:read` is an open read.
+    let (status, actions) = running
+        .http(Method::GET, "/api/copilot/actions", Some(TOKEN), &[], None)
+        .await;
+    assert_eq!(status, 200, "{actions}");
+    assert!(
+        actions["actions"]
+            .as_array()
+            .expect("actions")
+            .iter()
+            .any(|action| action["name"] == "surfaces.show"),
+        "surfaces.show is offered: {actions}"
+    );
+}

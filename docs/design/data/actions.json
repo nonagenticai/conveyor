@@ -1066,6 +1066,7 @@
     "studio.timeline_restore",
     "studio.timeline_revert",
     "studio.timeline_revisions",
+    "surfaces.show",
     "task_lists.create",
     "task_lists.delete",
     "task_lists.update",
