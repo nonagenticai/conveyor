@@ -543,10 +543,16 @@ async fn laya_stub_handler(State(stub): State<LayaStub>, Json(_body): Json<Value
         LayaStubKind::Answer => Json(json!({
             "model": "laya-english-0.4.2",
             "answers": {
-                "complexity": {
-                    "type": "score",
-                    "score": 0.9,
-                    "probabilities": {"0": 0.1, "1": 0.8, "2": 0.1},
+                "small_safe": {
+                    "type": "choice",
+                    "choice": "small",
+                    "probabilities": {"small": 0.9, "not_small": 0.1},
+                    "confidence": 0.8
+                },
+                "task_fit": {
+                    "type": "choice",
+                    "choice": "no_external_or_tools",
+                    "probabilities": {"no_external_or_tools": 0.9, "needs_external_or_tools": 0.1},
                     "confidence": 0.8
                 }
             }
@@ -677,7 +683,8 @@ async fn laya_coverage_outcomes_are_counted() {
         ("INFERENCE_ROUTER_LAYA_SAMPLE_PERCENT", "100"),
     ];
 
-    // tools: tool-bearing requests are structurally out of the population.
+    // tool-bearing: now sampled and classified; without a ledger pool it ends at no_ledger,
+    // and its tool-count bucket is still published.
     record_shadow(
         &laya_state(config_with(&enabled_base), None),
         None,
@@ -721,7 +728,6 @@ async fn laya_coverage_outcomes_are_counted() {
     for outcome in [
         "mode_off",
         "disabled",
-        "tools",
         "no_text",
         "sampled_out",
         "no_ledger",
@@ -744,8 +750,16 @@ async fn laya_coverage_outcomes_are_counted() {
             "inference_router_laya_shadow_total",
             &[("outcome", "sampled")]
         ),
-        1.0,
-        "only the no_ledger request passed the sample check"
+        2.0,
+        "the tool-bearing and plain requests both passed the sample check"
+    );
+    assert!(
+        laya_total(
+            &after_early,
+            "inference_router_laya_shadow_tools_total",
+            &[("tool_bucket", "1")]
+        ) >= 1.0,
+        "the tool-bearing request publishes its tool-count bucket"
     );
 
     // Saturated: a hanging first call holds the only permit; the second is dropped.

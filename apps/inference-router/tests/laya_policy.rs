@@ -1,0 +1,504 @@
+//! The Laya policy, quality loop and breaker enablers (conveyor#3099).
+
+mod common;
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
+
+use axum::extract::State;
+use axum::response::{IntoResponse, Response};
+use axum::routing::post;
+use axum::{Json, Router};
+use conveyor_inference_router::config::LicenceToken;
+use conveyor_inference_router::laya::{
+    LayaAnswer, LayaClient, LayaError, TrafficClass, parse_answer,
+};
+use conveyor_inference_router::laya_policy::{
+    CircuitBreaker, EvidenceSample, GateInput, LayaPolicy, PolicyEvidence, PolicyMode, decide_gate,
+    derive_policy, load_policy, store_policy,
+};
+use conveyor_inference_router::metrics;
+use conveyor_inference_router::quality::{self, QualityArm, QualitySample};
+use serde_json::json;
+use tower::ServiceExt;
+use uuid::Uuid;
+
+const TENANT: &str = "018f3d5e-0000-7000-8000-000000000001";
+
+fn tenant() -> Uuid {
+    Uuid::parse_str(TENANT).expect("tenant uuid")
+}
+
+async fn migrated() -> common::TestDb {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    db
+}
+
+fn answer(small_choice: &str, small_prob: f64, corr_choice: &str, corr_prob: f64) -> LayaAnswer {
+    let small_other = 1.0 - small_prob;
+    let corr_other = 1.0 - corr_prob;
+    let (small_key, small_other_key) = if small_choice == "small" {
+        ("small", "not_small")
+    } else {
+        ("not_small", "small")
+    };
+    let (corr_key, corr_other_key) = if corr_choice == "no_external_or_tools" {
+        ("no_external_or_tools", "needs_external_or_tools")
+    } else {
+        ("needs_external_or_tools", "no_external_or_tools")
+    };
+    parse_answer(&json!({
+        "model": "laya-test",
+        "answers": {
+            "small_safe": {
+                "type": "choice",
+                "choice": small_choice,
+                "probabilities": {small_key: small_prob, small_other_key: small_other}
+            },
+            "task_fit": {
+                "type": "choice",
+                "choice": corr_choice,
+                "probabilities": {corr_key: corr_prob, corr_other_key: corr_other}
+            }
+        }
+    }))
+    .expect("a valid binary answer")
+}
+
+fn enabled_policy() -> LayaPolicy {
+    let mut policy = LayaPolicy::shadow_default(tenant(), TrafficClass::ToolFreeShort);
+    policy.mode = PolicyMode::Enforce;
+    policy.enabled = true;
+    policy.small_safe_min_probability = 0.7;
+    policy.corroborating_min_probability = 0.7;
+    policy.min_margin = 0.1;
+    policy.version = 7;
+    policy
+}
+
+/// @verify=LAYAF-3.1
+#[tokio::test]
+async fn the_policy_updater_writes_audited_versions_and_backs_off_on_quality_floor_breach() {
+    let db = migrated().await;
+    let previous = enabled_policy();
+    let evidence = PolicyEvidence {
+        samples: vec![
+            EvidenceSample {
+                small_safe_probability: 0.9,
+                corroborating_probability: 0.9,
+                margin: 0.8,
+                agrees: true,
+                truncated: false,
+                expected_saving_ms: 100.0,
+                laya_latency_ms: 10.0,
+                quality_score: Some(0.95),
+            },
+            EvidenceSample {
+                small_safe_probability: 0.85,
+                corroborating_probability: 0.85,
+                margin: 0.7,
+                agrees: true,
+                truncated: false,
+                expected_saving_ms: 50.0,
+                laya_latency_ms: 10.0,
+                quality_score: Some(0.9),
+            },
+            EvidenceSample {
+                small_safe_probability: 0.3,
+                corroborating_probability: 0.3,
+                margin: 0.2,
+                agrees: true,
+                truncated: false,
+                expected_saving_ms: 100.0,
+                laya_latency_ms: 10.0,
+                quality_score: Some(0.1),
+            },
+        ],
+        previous: Some(previous.clone()),
+        holdout_percent: 2.0,
+        quality_floor: 0.8,
+        max_routed_share_percent: 100.0,
+        min_net_saving_ms: 0.0,
+    };
+    let next = derive_policy(tenant(), TrafficClass::ToolFreeShort, &evidence);
+    assert_eq!(next.version, previous.version + 1);
+    assert_eq!(next.mode, PolicyMode::Enforce);
+    assert!(next.enabled);
+    assert!(
+        next.small_safe_min_probability > 0.3,
+        "the low-quality, low-probability sample must be excluded: {next:?}"
+    );
+    assert!(!next.evidence["backoff"].as_bool().unwrap_or(true));
+    store_policy(&db.pool, &next)
+        .await
+        .expect("store first policy version");
+    let loaded = load_policy(&db.pool, tenant(), TrafficClass::ToolFreeShort)
+        .await
+        .expect("load policy")
+        .expect("policy exists");
+    assert_eq!(loaded.version, next.version);
+    assert_eq!(
+        loaded.small_safe_min_probability,
+        next.small_safe_min_probability
+    );
+
+    let backoff_evidence = PolicyEvidence {
+        samples: vec![EvidenceSample {
+            small_safe_probability: 0.95,
+            corroborating_probability: 0.95,
+            margin: 0.9,
+            agrees: true,
+            truncated: false,
+            expected_saving_ms: 100.0,
+            laya_latency_ms: 10.0,
+            quality_score: Some(0.2),
+        }],
+        previous: Some(loaded.clone()),
+        holdout_percent: 2.0,
+        quality_floor: 0.8,
+        max_routed_share_percent: 100.0,
+        min_net_saving_ms: 0.0,
+    };
+    let backed_off = derive_policy(tenant(), TrafficClass::ToolFreeShort, &backoff_evidence);
+    assert_eq!(backed_off.mode, PolicyMode::Off);
+    assert!(!backed_off.enabled);
+    assert_eq!(backed_off.evidence["backoff"], true);
+    assert_eq!(backed_off.evidence["reason"], "quality_floor_breach");
+    store_policy(&db.pool, &backed_off)
+        .await
+        .expect("store backoff");
+    let history: i64 = sqlx::query_scalar("SELECT count(*) FROM inference_laya_policy_history")
+        .fetch_one(&db.pool)
+        .await
+        .expect("history count");
+    assert_eq!(history, 2, "each version is audited");
+    let latest = load_policy(&db.pool, tenant(), TrafficClass::ToolFreeShort)
+        .await
+        .expect("load")
+        .expect("exists");
+    assert_eq!(latest.mode, PolicyMode::Off);
+    assert!(!latest.enabled);
+}
+
+/// @verify=LAYAF-3.2
+#[tokio::test]
+async fn the_holdout_is_deterministic_and_quality_samples_store_judge_fields() {
+    let mut selected = None;
+    for index in 0..1000 {
+        let sha = format!("{index:064x}");
+        if quality::holdout_bucket(&sha) < 2 {
+            selected = Some(sha);
+            break;
+        }
+    }
+    let selected = selected.expect("a bucket below 2 exists");
+    assert_eq!(quality::holdout_selected(&selected, 2.0), true);
+    assert_eq!(quality::holdout_selected(&selected, 2.0), true);
+    assert_eq!(quality::holdout_selected(&selected, 0.0), false);
+    assert_eq!(quality::holdout_selected(&selected, 100.0), true);
+    let unselected = format!("{:064x}", 0i64);
+    if quality::holdout_bucket(&unselected) >= 2 {
+        assert_eq!(quality::holdout_selected(&unselected, 2.0), false);
+    }
+
+    let db = migrated().await;
+    let mut sample = QualitySample::new(
+        tenant(),
+        TrafficClass::ToolBearing,
+        selected,
+        QualityArm::Control,
+    );
+    sample.policy_version = Some(3);
+    sample.provider = Some("stub".to_owned());
+    sample.model = Some("stub-model".to_owned());
+    sample.response_text = Some("the sampled response".to_owned());
+    sample.prompt_tokens = Some(120);
+    sample.completion_tokens = Some(40);
+    sample.ttft_ms = Some(85);
+    sample.latency_ms = Some(420);
+    let id = quality::insert_quality_sample(&db.pool, &sample)
+        .await
+        .expect("insert sample");
+    let (score, judge_model, judge_rubric): (Option<f64>, Option<String>, Option<String>) =
+        sqlx::query_as(
+            "SELECT judge_score, judge_model, judge_rubric_version
+               FROM inference_quality_sample WHERE id = $1",
+        )
+        .bind(id)
+        .fetch_one(&db.pool)
+        .await
+        .expect("read sample");
+    assert_eq!(score, None, "the request path never waits for the judge");
+    assert_eq!(judge_model, None);
+    assert_eq!(judge_rubric, None);
+
+    let pending = quality::pending_judge_samples(&db.pool, 10)
+        .await
+        .expect("pending samples");
+    assert_eq!(pending.len(), 1);
+    assert_eq!(pending[0].0, id);
+    quality::record_judge_result(&db.pool, id, "judge-model", "judge-v1", Ok(0.9))
+        .await
+        .expect("record judge");
+    let (score, judge_model, judge_rubric, prompt, completion, ttft, latency): (
+        Option<f64>,
+        Option<String>,
+        Option<String>,
+        Option<i32>,
+        Option<i32>,
+        Option<i32>,
+        Option<i32>,
+    ) = sqlx::query_as(
+        "SELECT judge_score, judge_model, judge_rubric_version,
+                prompt_tokens, completion_tokens, ttft_ms, latency_ms
+           FROM inference_quality_sample WHERE id = $1",
+    )
+    .bind(id)
+    .fetch_one(&db.pool)
+    .await
+    .expect("read judged sample");
+    assert_eq!(score, Some(0.9));
+    assert_eq!(judge_model.as_deref(), Some("judge-model"));
+    assert_eq!(judge_rubric.as_deref(), Some("judge-v1"));
+    assert_eq!(
+        (prompt, completion, ttft, latency),
+        (Some(120), Some(40), Some(85), Some(420))
+    );
+    let pending = quality::pending_judge_samples(&db.pool, 10)
+        .await
+        .expect("pending after judge");
+    assert!(pending.is_empty());
+}
+
+/// @verify=LAYAF-3.3
+#[test]
+fn the_gate_decision_requires_both_answers_thresholds_truncation_and_positive_net_benefit() {
+    let policy = enabled_policy();
+    let good = answer("small", 0.9, "no_external_or_tools", 0.9);
+    let input = GateInput {
+        policy: &policy,
+        answer: Some(&good),
+        truncated: false,
+        expected_saving_ms: 100.0,
+        laya_latency_ms: 10.0,
+        breaker_open: false,
+        holdout: false,
+        pinned: false,
+        policy_refused: false,
+    };
+    let decision = decide_gate(&input);
+    assert!(decision.route_small);
+    assert_eq!(decision.policy_version, 7);
+
+    let not_small = answer("not_small", 0.9, "no_external_or_tools", 0.9);
+    let decision = decide_gate(&GateInput {
+        answer: Some(&not_small),
+        ..input
+    });
+    assert_eq!(decision.reason, "small_safe_not_small");
+
+    let needs_tools = answer("small", 0.9, "needs_external_or_tools", 0.9);
+    let decision = decide_gate(&GateInput {
+        answer: Some(&needs_tools),
+        ..input
+    });
+    assert_eq!(decision.reason, "corroborating_not_safe");
+
+    let mut high = policy.clone();
+    high.small_safe_min_probability = 0.95;
+    let decision = decide_gate(&GateInput {
+        policy: &high,
+        ..input
+    });
+    assert_eq!(decision.reason, "small_safe_below_threshold");
+
+    let mut margin = policy.clone();
+    margin.min_margin = 0.95;
+    let decision = decide_gate(&GateInput {
+        policy: &margin,
+        ..input
+    });
+    assert_eq!(decision.reason, "margin_below_threshold");
+
+    let decision = decide_gate(&GateInput {
+        truncated: true,
+        ..input
+    });
+    assert_eq!(decision.reason, "truncated_not_allowed");
+
+    let decision = decide_gate(&GateInput {
+        expected_saving_ms: 5.0,
+        laya_latency_ms: 10.0,
+        ..input
+    });
+    assert_eq!(decision.reason, "negative_net_benefit");
+
+    for (name, mutated) in [
+        ("mode_not_enforce", {
+            let mut p = policy.clone();
+            p.mode = PolicyMode::Shadow;
+            p
+        }),
+        ("pinned", {
+            let mut p = policy.clone();
+            p.version = 7;
+            p
+        }),
+        ("policy_refused", policy.clone()),
+        ("breaker_open", policy.clone()),
+        ("holdout", policy.clone()),
+    ] {
+        let decision = match name {
+            "pinned" => decide_gate(&GateInput {
+                policy: &mutated,
+                pinned: true,
+                ..input
+            }),
+            "policy_refused" => decide_gate(&GateInput {
+                policy: &mutated,
+                policy_refused: true,
+                ..input
+            }),
+            "breaker_open" => decide_gate(&GateInput {
+                policy: &mutated,
+                breaker_open: true,
+                ..input
+            }),
+            "holdout" => decide_gate(&GateInput {
+                policy: &mutated,
+                holdout: true,
+                ..input
+            }),
+            _ => decide_gate(&GateInput {
+                policy: &mutated,
+                ..input
+            }),
+        };
+        assert!(!decision.route_small, "{name} must not route");
+        assert_eq!(decision.reason, name);
+    }
+}
+
+/// @verify=LAYAF-3.4
+#[tokio::test]
+async fn an_open_breaker_skips_laya_and_falls_back_to_pgx() {
+    let breaker = CircuitBreaker::new(2, Duration::from_millis(50));
+    assert!(breaker.allow());
+    breaker.record_failure();
+    breaker.record_failure();
+    assert!(breaker.is_open());
+    assert!(!breaker.allow());
+    tokio::time::sleep(Duration::from_millis(60)).await;
+    assert!(!breaker.is_open());
+    assert!(breaker.allow(), "a cooldown probe is allowed");
+    breaker.record_success();
+    assert!(breaker.allow());
+
+    // The client itself refuses to dial while the breaker is open.
+    async fn down_handler(State(hits): State<Arc<AtomicUsize>>) -> Response {
+        hits.fetch_add(1, Ordering::SeqCst);
+        (
+            axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"detail": "down"})),
+        )
+            .into_response()
+    }
+    let hits = Arc::new(AtomicUsize::new(0));
+    let app = Router::new()
+        .route("/v1/systemone", post(down_handler))
+        .with_state(Arc::clone(&hits));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind sticker");
+    let address = listener.local_addr().expect("address");
+    tokio::spawn(async move { axum::serve(listener, app).await.expect("serves") });
+    let client = LayaClient::new(
+        format!("http://{address}"),
+        "jev-latest".to_owned(),
+        1000,
+        1,
+        4000,
+        Some(LicenceToken::new("test-token")),
+    )
+    .with_breaker(1, Duration::from_secs(60));
+    assert_eq!(client.classify("hello").await, Err(LayaError::Http(500)));
+    assert!(client.breaker_open());
+    assert_eq!(client.classify("hello").await, Err(LayaError::BreakerOpen));
+    assert_eq!(
+        hits.load(Ordering::SeqCst),
+        1,
+        "the open breaker skips the dial"
+    );
+
+    let policy = enabled_policy();
+    let good = answer("small", 0.9, "no_external_or_tools", 0.9);
+    let decision = decide_gate(&GateInput {
+        policy: &policy,
+        answer: Some(&good),
+        truncated: false,
+        expected_saving_ms: 100.0,
+        laya_latency_ms: 10.0,
+        breaker_open: client.breaker_open(),
+        holdout: false,
+        pinned: false,
+        policy_refused: false,
+    });
+    assert!(!decision.route_small);
+    assert_eq!(decision.reason, "breaker_open");
+}
+
+async fn metrics_text() -> String {
+    let response = metrics::router()
+        .oneshot(
+            axum::http::Request::builder()
+                .uri("/metrics")
+                .body(axum::body::Body::empty())
+                .expect("metrics request"),
+        )
+        .await
+        .expect("metrics answers");
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let bytes = axum::body::to_bytes(response.into_body(), 8 * 1024 * 1024)
+        .await
+        .expect("metrics body");
+    String::from_utf8(bytes.to_vec()).expect("metrics body is UTF-8")
+}
+
+/// @verify=LAYAF-3.5
+#[tokio::test]
+async fn gate_breaker_policy_truncation_and_judge_metrics_are_exposed() {
+    let _ = metrics::router();
+    metrics::record_laya_gate_decision(
+        "route_small",
+        "both_agree_above_threshold",
+        "tool_free_short",
+    );
+    metrics::record_laya_breaker("open");
+    metrics::set_laya_breaker_open(true);
+    metrics::set_laya_policy("tool_free_short", 3, 0.7, 0.8);
+    metrics::record_laya_state_truncated("tool_bearing", true);
+    metrics::record_laya_judge("error");
+    metrics::record_laya_quality_sample("control");
+    metrics::record_laya_quality_floor_breach("tool_free_short");
+    let exposition = metrics_text().await;
+    for family in [
+        "inference_router_laya_gate_decisions_total",
+        "inference_router_laya_breaker_transitions_total",
+        "inference_router_laya_breaker_open",
+        "inference_router_laya_policy_version",
+        "inference_router_laya_policy_threshold",
+        "inference_router_laya_state_truncated_total",
+        "inference_router_laya_judge_total",
+        "inference_router_laya_quality_samples_total",
+        "inference_router_laya_quality_floor_breaches_total",
+    ] {
+        assert!(
+            exposition.contains(family),
+            "metric {family} missing:\n{exposition}"
+        );
+    }
+}
