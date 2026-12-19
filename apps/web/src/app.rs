@@ -337,29 +337,17 @@ fn Canvas() -> impl IntoView {
     // navigation (browser history update) from inside the flat routes view's rebuild, so
     // remounting `<Routes>` from a pathname-reading closure drops that completion and the
     // address bar stays on the old path even though the new screen renders. The surface is a
-    // sibling branch over the destination, which is hidden (not unmounted) while shown.
-    let surface_shown = move || {
-        if ctx.conversation.get().is_none() {
-            return false;
-        }
-        match surface_state.get() {
-            Some(Err(_)) => true,
-            Some(Ok(Some(info))) => dismissed.get().as_deref() != Some(info.surface_id.as_str()),
-            _ => false,
-        }
-    };
-
+    // sibling branch over the destination, which CSS hides (not unmounts) while shown; no
+    // wrapper element sits between `<main>` and the route's own `.page`, which shell checks read.
     view! {
-        <div class="canvas-destination" hidden=move || surface_shown()>
-            <DestinationRoutes/>
-        </div>
+        <DestinationRoutes/>
         {move || {
             let path = pathname.get();
             if ctx.conversation.get().is_some() {
                 match surface_state.get() {
                     Some(Err(error)) => {
                         return view! {
-                            <div class="canvas-error">
+                            <div class="canvas-error canvas-overlay">
                                 <ErrorPanel error=error on_retry=surface_retry/>
                             </div>
                         }.into_any();
@@ -496,7 +484,7 @@ fn SurfaceCanvas(
         .flatten();
     view! {
         <section
-            class="canvas-surface"
+            class="canvas-surface canvas-overlay"
             data-testid="canvas-surface"
             data-surface-id=surface_id
         >

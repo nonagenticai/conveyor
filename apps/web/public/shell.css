@@ -687,6 +687,11 @@ main.content {
      canvas instead of painting under the rail and stealing their buttons' clicks. */
   overflow-x: auto;
 }
+/* A hydrated surface replaces the destination visually, while the router keeps the route
+   mounted at a stable position so browser history and navigation complete normally. */
+main.content:has(> .canvas-overlay) > :not(.canvas-overlay) {
+  display: none;
+}
 
 /* The page frame lives in the generated studio.css, scoped to `[data-ds="studio"].page`;
    the bridge at the end of this file neutralises it inside <main class="content">. */
