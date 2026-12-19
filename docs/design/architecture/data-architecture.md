@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-296 tables in 13 bounded contexts; 3652 columns; 28 core entities.
+296 tables in 13 bounded contexts; 3667 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -337,20 +337,20 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `pi_objective` | delivery | force | mutable | 13 | `0146_safe_cadence.sql` |
 | `pi_risk` | delivery | force | mutable | 13 | `0146_safe_cadence.sql` |
 | `portfolio` | delivery | force | mutable | 10 | `0123_portfolio_hierarchy.sql` |
-| `programme` | delivery | force | mutable | 11 | `0002_domain.sql` |
+| `programme` | delivery | force | mutable | 12 | `0002_domain.sql` |
 | `programme_baseline` | delivery | force | mutable | 11 | `0044_plan_spine.sql` |
 | `programme_cadence` | delivery | force | mutable | 14 | `0044_plan_spine.sql` |
 | `programme_demo_credit` | delivery | force | append-only | 7 | `0056_cadence_tranche.sql` |
 | `programme_stream` | delivery | force | mutable | 10 | `0140_programme_streams.sql` |
 | `programme_tranche` | delivery | force | mutable | 16 | `0044_plan_spine.sql` |
 | `programme_tranche_review` | delivery | force | append-only | 9 | `0051_tranche_review.sql` |
-| `project` | delivery | force | mutable | 21 | `0002_domain.sql` |
+| `project` | delivery | force | mutable | 22 | `0002_domain.sql` |
 | `project_baseline` | delivery | force | mutable | 12 | `0044_plan_spine.sql` |
 | `project_deliverable` | delivery | force | mutable | 11 | `0203_project_lifecycle.sql` |
 | `project_dependency` | delivery | force | mutable | 11 | `0044_plan_spine.sql` |
 | `project_register_item` | delivery | force | mutable | 35 | `0044_plan_spine.sql` |
 | `project_repository` | delivery | force | append-only | 5 | `0013_documents.sql` |
-| `project_request` | delivery | force | mutable | 11 | `0007_requirements.sql` |
+| `project_request` | delivery | force | mutable | 21 | `0007_requirements.sql` |
 | `project_stakeholder` | delivery | force | mutable | 10 | `0008_s08_portfolio.sql` |
 | `project_stream_membership` | delivery | force | mutable | 10 | `0140_programme_streams.sql` |
 | `project_tranche_membership` | delivery | force | mutable | 10 | `0140_programme_streams.sql` |
@@ -548,7 +548,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `card_ledger` | work | force | append-only | 9 | `0053_card_ledger.sql` |
 | `card_type` | work | force | mutable | 10 | `0002_domain.sql` |
 | `comment` | work | force | mutable | 9 | `0004_board.sql` |
-| `conversation` | work | force | mutable | 12 | `0018_copilot.sql` |
+| `conversation` | work | force | mutable | 15 | `0018_copilot.sql` |
 | `conversation_turn` | work | force | mutable | 13 | `0018_copilot.sql` |
 | `custom_field` | work | force | mutable | 12 | `0004_board.sql` |
 | `custom_field_value` | work | force | mutable | 7 | `0004_board.sql` |

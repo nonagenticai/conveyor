@@ -205,6 +205,8 @@ fn variant_path(kind: &str, value: &str) -> syn::Result<String> {
         ("scope", "notifications:read") => "NotificationsRead",
         ("scope", "notifications:write") => "NotificationsWrite",
         ("scope", "channels:write") => "ChannelsWrite",
+        // S1 1.4 (D94): the conversation surface's live stream read scope.
+        ("scope", "conversations:read") => "ConversationsRead",
         ("scope", "governance:read") => "GovernanceRead",
         ("scope", "governance:write") => "GovernanceWrite",
         ("scope", "catalogues:read") => "CataloguesRead",

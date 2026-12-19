@@ -35,6 +35,7 @@ use crate::registry::registry;
 
 use super::{
     ExecutorFailure, RunExecutor, RunRequest, finish_failed, finish_succeeded, service_ctx,
+    write_back_ask_notice_tx,
 };
 
 /// The case kind the gate pre-check is keyed by (SPEC_V2 §7.3).
@@ -587,7 +588,7 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
                 "policy_id": escalation.policy_id,
                 "laya_config_id": escalation.laya_config_id,
             });
-            store::approval::open_gate_with_meta_tx(
+            let approval = store::approval::open_gate_with_meta_tx(
                 &mut tx,
                 tenant,
                 run_id,
@@ -623,9 +624,21 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
             )
             .await
             .map_err(|error| ExecutorFailure::retryable(error.detail))?;
-            // The run stays `waiting_approval`; the step is already `succeeded` with the draft.
+            // S7.2 (CD-5.4): the run stays `waiting_approval`; the step is already `succeeded`
+            // with the draft. An ask-bound run gets one notice turn naming the approval, and the
+            // final answer waits for the decision to resume the run.
+            let notice = format!(
+                "The agent needs a decision before it can answer: approval {} is waiting for review.",
+                approval.id
+            );
+            write_back_ask_notice_tx(&mut tx, tenant, run_id, Some(approval.id), &notice).await?;
         }
-        (None, None) => finish_succeeded(&mut tx, tenant, app_key, run_id).await?,
+        (None, None) => {
+            // `finish_succeeded` writes the ask answer from this run's last succeeded step
+            // output (`output["body"]`, the same `out.output` recorded above), so no second
+            // write-back call belongs here.
+            finish_succeeded(&mut tx, tenant, app_key, run_id).await?;
+        }
     }
     tx.commit()
         .await

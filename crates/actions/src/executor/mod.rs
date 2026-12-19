@@ -31,7 +31,7 @@ use conveyor_domain::organisation::{ReleaseAnatomy, parse_release_anatomy, relea
 use conveyor_store as store;
 use conveyor_store::organisation::BindingRow;
 use conveyor_store::run::{RunContext, RunKind};
-use serde_json::json;
+use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
@@ -199,6 +199,10 @@ pub(crate) async fn finish_failed(
     {
         tracing::warn!(%error, run = %run_id, "run.execute: enqueue the err.card trigger");
     }
+    // S7.2 (CD-5.3): a failed run that answers a board question writes its failure answer into
+    // the asking conversation in the same finish transaction, so a pre-dispatch refusal leaves
+    // no question hanging silently. Missing or malformed links are a quiet no-op.
+    write_back_ask_failure_tx(&mut *conn, tenant, run_id, error_class, detail).await?;
     Ok(())
 }
 
@@ -222,6 +226,21 @@ pub(crate) async fn finish_succeeded(
             )
             .await
             .map_err(|error| ExecutorFailure::retryable(error.detail))?;
+            // S7.2 (CD-5.4, CD-6.2): a resumed ask-bound run succeeds through this same finish
+            // path, so the terminal success answer is written here through the shared write-back
+            // helper. The step output carries the generated `body`; a run with none still answers
+            // with the fixed fallback text (CD-6.2), and a run with no ask link writes nothing
+            // inside the helper. The run-id key keeps a second caller from writing a duplicate.
+            let last_output = store::run::last_step_output_tx(&mut *conn, tenant, run_id)
+                .await
+                .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+            write_back_ask_answer_tx(
+                &mut *conn,
+                tenant,
+                run_id,
+                succeeded_answer(last_output.as_ref()),
+            )
+            .await?;
         }
         Err(store::run::RunStoreError::Illegal(_) | store::run::RunStoreError::NotFound) => {
             tracing::info!(run = %run_id, "run.execute: the run moved before it could succeed");
@@ -231,6 +250,209 @@ pub(crate) async fn finish_succeeded(
         }
     }
     Ok(())
+}
+
+/// The conversation a finishing run answers, when its ask link names one.
+///
+/// Missing link (`Ok(None)`) and a malformed stored link are both a quiet no-op; only a database
+/// failure is retryable.
+async fn ask_link_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Option<store::copilot::AskLink>, ExecutorFailure> {
+    match store::copilot::ask_link_for_run_tx(&mut *conn, tenant, run_id).await {
+        Ok(link) => Ok(link),
+        Err(store::copilot::CopilotStoreError::Vocabulary { what, value }) => {
+            tracing::warn!(
+                %what,
+                %value,
+                run = %run_id,
+                "ask write-back skipped: the stored link is malformed"
+            );
+            Ok(None)
+        }
+        Err(error) => Err(ExecutorFailure::retryable(format!("database: {error}"))),
+    }
+}
+
+/// Append one assistant turn for an ask-bound run, at most once per run and kind.
+///
+/// `notice` selects the escalation-notice kind: the notice turn carries `meta.approval_id` when
+/// an approval id is available (and `meta.notice: true` when none is), while the final answer
+/// does not. Keeping the two kinds apart lets the notice be written while the run parks
+/// `waiting_approval` and the terminal success/failure answer still land when it settles.
+async fn append_ask_turn_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    link: &store::copilot::AskLink,
+    body: &str,
+    meta: Value,
+    notice: bool,
+) -> Result<(), ExecutorFailure> {
+    let status: Option<String> = sqlx::query_scalar(
+        "SELECT status FROM conversation
+          WHERE tenant_id = $1 AND id = $2
+          FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(link.conversation_id)
+    .fetch_optional(&mut *conn)
+    .await
+    .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+    let Some(status) = status else {
+        return Ok(());
+    };
+    if status == "archived" {
+        return Ok(());
+    }
+    let run_key = run_id.to_string();
+    let exists: bool = if notice {
+        sqlx::query_scalar(
+            "SELECT EXISTS (
+                 SELECT 1 FROM conversation_turn
+                  WHERE tenant_id = $1 AND conversation_id = $2
+                    AND role = 'assistant' AND meta->>'run_id' = $3
+                    AND (jsonb_exists(meta, 'approval_id') OR COALESCE(meta->>'notice', '') = 'true')
+             )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(link.conversation_id)
+        .bind(&run_key)
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?
+    } else {
+        sqlx::query_scalar(
+            "SELECT EXISTS (
+                 SELECT 1 FROM conversation_turn
+                  WHERE tenant_id = $1 AND conversation_id = $2
+                    AND role = 'assistant' AND meta->>'run_id' = $3
+                    AND NOT (jsonb_exists(meta, 'approval_id') OR COALESCE(meta->>'notice', '') = 'true')
+             )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(link.conversation_id)
+        .bind(&run_key)
+        .fetch_one(&mut *conn)
+        .await
+        .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?
+    };
+    if exists {
+        return Ok(());
+    }
+    let turn = store::copilot::append_turn_tx(
+        &mut *conn,
+        tenant,
+        &store::copilot::NewTurn {
+            conversation_id: link.conversation_id,
+            role: "assistant".to_owned(),
+            body: body.to_owned(),
+            meta,
+            trace_id: None,
+        },
+    )
+    .await
+    .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+    let event = store::copilot::conversation_turn_event(&turn, Some(link.card_id), Some(run_id));
+    store::outbox::append(&mut *conn, tenant, &event)
+        .await
+        .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+    Ok(())
+}
+
+/// S7.2: return the bound run's answer to the asking conversation, in the run-finish transaction.
+///
+/// A board question's card is linked to its conversation and run (card meta / conversation meta);
+/// an ordinary run has no link and writes nothing. The assistant turn is keyed on the run id, so
+/// a retried or duplicated completion writes at most one answer turn and one `conversation:{id}`
+/// event; both commit with the run's terminal transition or neither does. A missing, malformed or
+/// archived link is a no-op.
+pub(crate) async fn write_back_ask_answer_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    answer: &str,
+) -> Result<(), ExecutorFailure> {
+    let Some(link) = ask_link_tx(conn, tenant, run_id).await? else {
+        return Ok(());
+    };
+    let meta = json!({
+        "card_id": link.card_id.to_string(),
+        "run_id": run_id.to_string(),
+    });
+    append_ask_turn_tx(conn, tenant, run_id, &link, answer.trim(), meta, false).await
+}
+
+/// The fixed answer an ask-linked run returns when it finishes `succeeded` with no recorded
+/// step `body` (CD-6.2): the run still answers the asking conversation rather than finishing
+/// silently.
+pub(crate) const ASK_NO_ANSWER_TEXT: &str = "The agent finished the run without a recorded answer.";
+
+/// S7.2 (CD-6.2): the answer text a run finishing `succeeded` returns to an asking conversation.
+///
+/// The last succeeded step output's string `body` when present, otherwise [`ASK_NO_ANSWER_TEXT`].
+/// Callers pass the result to [`write_back_ask_answer_tx`], which is a quiet no-op for a run with
+/// no ask link, so an ordinary run writes nothing. Shared by the executor finish paths and
+/// `runs.finish`; `pub` so either can call it without a second copy of the fallback text.
+pub fn succeeded_answer(last_step_output: Option<&Value>) -> &str {
+    last_step_output
+        .and_then(|output| output.get("body"))
+        .and_then(Value::as_str)
+        .unwrap_or(ASK_NO_ANSWER_TEXT)
+}
+
+/// S7.2: write the terminal failure answer `The agent could not answer: <class>: <detail>` for an
+/// ask-bound run, in the caller's transaction.
+///
+/// One format for every terminal failure path — the executor's `finish_failed`, a rejected gate
+/// (`approval.rejected`), an expired gate (`approval.expired`) and a cancelled run
+/// (`run.cancelled`). The shared answer helper keeps the run-id key, so a notice turn written
+/// while the run was parked never blocks the failure answer and a replay never writes a second
+/// one. `pub` so the approval-expiry worker can apply the same rule.
+pub async fn write_back_ask_failure_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    error_class: &str,
+    detail: &str,
+) -> Result<(), ExecutorFailure> {
+    let answer = format!("The agent could not answer: {error_class}: {detail}");
+    write_back_ask_answer_tx(conn, tenant, run_id, &answer).await
+}
+
+/// S7.2 (CD-5.4): write one escalation notice turn when an ask-bound run parks `waiting_approval`.
+///
+/// The notice carries `{card_id, run_id, approval_id}` when an approval id is available and
+/// omits `approval_id` otherwise (a `notice: true` marker keeps a notice without an approval
+/// id distinct from the terminal answer under the same `run_id`). It says the agent needs a
+/// decision, naming the approval; it is written at most once per run, the final answer is not
+/// written yet and lands later through [`write_back_ask_answer_tx`]. `pub` so integration tests
+/// can exercise both the approval-id and the notice-only (`approval_id: None`) shape.
+pub async fn write_back_ask_notice_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    approval_id: Option<Uuid>,
+    notice: &str,
+) -> Result<(), ExecutorFailure> {
+    let Some(link) = ask_link_tx(conn, tenant, run_id).await? else {
+        return Ok(());
+    };
+    let mut meta = json!({
+        "card_id": link.card_id.to_string(),
+        "run_id": run_id.to_string(),
+    });
+    match approval_id {
+        Some(approval_id) => {
+            meta["approval_id"] = json!(approval_id.to_string());
+        }
+        None => {
+            meta["notice"] = json!(true);
+        }
+    }
+    append_ask_turn_tx(conn, tenant, run_id, &link, notice.trim(), meta, true).await
 }
 
 /// Execute one `run.execute` job.
