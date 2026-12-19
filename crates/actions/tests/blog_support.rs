@@ -675,6 +675,7 @@ pub struct SiteStub {
 pub struct SiteState {
     pub resync_status: u16,
     pub resync_body: Value,
+    pub resync_location: Option<String>,
     pub run_id: String,
     pub run_status: String,
     pub session_token: String,
@@ -709,6 +710,7 @@ impl SiteStub {
             state: Arc::new(Mutex::new(SiteState {
                 resync_status: 202,
                 resync_body: source_run("run-1", "running"),
+                resync_location: None,
                 run_id: "run-1".to_owned(),
                 run_status: "completed".to_owned(),
                 session_token: "session-token-1".to_owned(),
@@ -736,6 +738,14 @@ impl SiteStub {
         let mut state = self.state.lock().expect("site");
         state.resync_status = status;
         state.resync_body = body;
+    }
+
+    /// Answer the resync with a 302 redirect to `location` (the client must not follow it).
+    pub fn set_resync_redirect(&self, location: &str) {
+        let mut state = self.state.lock().expect("site");
+        state.resync_status = 302;
+        state.resync_body = json!({});
+        state.resync_location = Some(location.to_owned());
     }
 
     pub fn set_run_status(&self, status: &str) {
@@ -779,11 +789,19 @@ async fn site_handler(State(stub): State<SiteStub>, request: Request) -> Respons
     });
     if method == "POST" && path.ends_with("/resync") {
         let status = state.resync_status;
-        return (
+        let location = state.resync_location.clone();
+        let mut response = (
             axum::http::StatusCode::from_u16(status).expect("status"),
             axum::Json(state.resync_body.clone()),
         )
             .into_response();
+        if let Some(location) = location {
+            response.headers_mut().insert(
+                axum::http::header::LOCATION,
+                axum::http::HeaderValue::from_str(&location).expect("location header"),
+            );
+        }
+        return response;
     }
     let header = |name: &str| -> Option<String> {
         headers
