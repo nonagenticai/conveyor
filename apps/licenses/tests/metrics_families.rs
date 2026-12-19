@@ -459,6 +459,8 @@ async fn expiry_families() {
     assert!(truncated.iter().all(|line| line.ends_with(" 0")));
 }
 
+/// @verify=LICEXP.1 — tokens on revoked or soft-deleted licences are excluded from the expiry
+/// series, the live coverage denominator and the expired-row counts.
 #[tokio::test]
 async fn non_live_licence_tokens_are_not_expiry_rows() {
     // Production 2026-12-19: 40 unrevoked tokens on revoked, soft-deleted licences won the
