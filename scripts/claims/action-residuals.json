@@ -63,21 +63,9 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "architecture.iterations_get": {
-      "class": "fixture",
-      "reason": "input fixture absent (id): architecture.iterations_list returned no rows",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
     "authority.resolve": {
       "class": "rejected",
       "reason": "input rejected (422): the input does not match the action schema [action:invalid_value]",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "baselines.get": {
-      "class": "fixture",
-      "reason": "input fixture absent (id): baselines.list returned no rows",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
@@ -171,12 +159,6 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "boards.get": {
-      "class": "fixture",
-      "reason": "input fixture absent (id): projects.get returned no rows",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
     "book.coaching_get": {
       "class": "fixture",
       "reason": "input fixture absent (session_id: no discovery is declared for book.coaching_get)",
@@ -201,18 +183,6 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "cards.get": {
-      "class": "fixture",
-      "reason": "input fixture absent (board_id): projects.get returned no rows",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "cards.list": {
-      "class": "fixture",
-      "reason": "input fixture absent (board_id): projects.get returned no rows",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
     "cards.spec_get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no work-package spec in this tenant)",
@@ -226,9 +196,9 @@
       "review_at": "2027-01-12"
     },
     "coding_jobs.artifacts": {
-      "class": "intake",
-      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
-      "owner": "release-manager",
+      "class": "rejected",
+      "reason": "input rejected (422): coding refused the call with 400 (request)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "coding_workspaces.blob": {
@@ -250,81 +220,39 @@
       "review_at": "2027-01-12"
     },
     "compliance.assessments_get": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "compliance.assessments_list": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
+      "class": "fixture",
+      "reason": "input fixture absent (id: no discovery is declared for compliance.assessments_get)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "compliance.capa_get": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "compliance.capa_list": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
+      "class": "fixture",
+      "reason": "input fixture absent (id: no discovery is declared for compliance.capa_get)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "compliance.controls_get": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "compliance.controls_list": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "compliance.dashboard": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
+      "class": "fixture",
+      "reason": "input fixture absent (id: no discovery is declared for compliance.controls_get)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "compliance.exceptions_get": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "compliance.exceptions_list": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
+      "class": "fixture",
+      "reason": "input fixture absent (id: no discovery is declared for compliance.exceptions_get)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "compliance.findings_get": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "compliance.findings_list": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
+      "class": "fixture",
+      "reason": "input fixture absent (id: no discovery is declared for compliance.findings_get)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "compliance.obligations_get": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "compliance.obligations_list": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
+      "class": "fixture",
+      "reason": "input fixture absent (id: no discovery is declared for compliance.obligations_get)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "content.benchmark_record": {
@@ -360,6 +288,12 @@
     "decks.slide_preview": {
       "class": "rejected",
       "reason": "input rejected (422): the input does not match the action schema [deck:empty_deck]",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "documents.revision_get": {
+      "class": "fixture",
+      "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no such revision in this tenant)",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
@@ -493,18 +427,6 @@
       "class": "rejected",
       "reason": "input rejected (422): coding refused the call with 404 (configuration)",
       "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "governance.bodies_update": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "governance.policies_list": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "job_bindings.get": {
@@ -687,12 +609,6 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "proofs.attest": {
-      "class": "rejected",
-      "reason": "input rejected (422): development project 01a2660a-ea80-762e-8b41-43927f3b01f8 has no proof policy; the charter pins the specification digest a unit certificate answers",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
     "proofs.get": {
       "class": "fixture",
       "reason": "input fixture absent (id: no discovery is declared for proofs.get)",
@@ -711,16 +627,10 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "registers.get": {
-      "class": "fixture",
-      "reason": "input fixture absent (id): registers.list returned no rows",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
     "risks.dashboard": {
-      "class": "intake",
-      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
-      "owner": "release-manager",
+      "class": "unclassified",
+      "reason": "input schema has no satisfiable branch",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "runs.ancestors": {
@@ -957,6 +867,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "tools.probe": {
+      "class": "rejected",
+      "reason": "input rejected (422): the input does not match the action schema [toolkit:too_many]",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
     "tools.progress": {
       "class": "fixture",
       "reason": "input fixture absent (run_id: no discovery is declared for tools.progress)",
@@ -972,12 +888,6 @@
     "value_stream_budgets.get": {
       "class": "fixture",
       "reason": "input fixture absent (id): value_stream_budgets.list returned no rows",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "wbs.get": {
-      "class": "fixture",
-      "reason": "input fixture absent (id): wbs.list returned no rows",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },

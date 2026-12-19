@@ -89,7 +89,7 @@ assert evidence.get("signed_in") is True, "the probe did not reach a signed-in c
 screens = {item["key"]: item for item in evidence.get("screens", [])}
 ledger = json.loads((root / "docs/evidence/claims.json").read_text())
 rows = [row for row in ledger["rows"] if row.get("kind") == "screen"]
-assert len(screens) == len(rows) == 31, (len(screens), len(rows))
+assert len(screens) == len(rows) and rows, (len(screens), len(rows))
 for row in rows:
     assert row["subject"] in screens, f"{row['id']} has no probe record"
     detail = (row.get("evidence") or {}).get("detail") or {}

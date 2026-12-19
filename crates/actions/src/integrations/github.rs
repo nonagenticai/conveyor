@@ -412,15 +412,6 @@ impl GitHub {
         })
     }
 
-    /// The bearer token for one API call. A PAT returns its static token; an App mints (or
-    /// reuses) an installation token.
-    async fn bearer(&self) -> Result<String, GitHubError> {
-        match &self.source {
-            TokenSource::Static(token) => Ok(token.clone()),
-            TokenSource::App(app) => app.installation_token().await,
-        }
-    }
-
     fn authed_request(&self, method: Method, path: &str, bearer: &str) -> reqwest::RequestBuilder {
         self.client
             .request(method, format!("{}{}", self.api, path))
@@ -430,13 +421,18 @@ impl GitHub {
             .header("User-Agent", "conveyor-publish")
     }
 
-    async fn request(
+    fn api_request(
         &self,
         method: Method,
         path: &str,
-    ) -> Result<reqwest::RequestBuilder, GitHubError> {
-        let bearer = self.bearer().await?;
-        Ok(self.authed_request(method, path, &bearer))
+        bearer: &str,
+        body: Option<&Value>,
+    ) -> reqwest::RequestBuilder {
+        let request = self.authed_request(method, path, bearer);
+        match body {
+            Some(body) => request.json(body),
+            None => request,
+        }
     }
 
     async fn send(
@@ -445,8 +441,7 @@ impl GitHub {
         path: &str,
         what: &'static str,
     ) -> Result<Value, GitHubError> {
-        let request = self.request(method, path).await?;
-        self.send_request(request, what).await
+        self.send_body(method, path, None, what).await
     }
 
     async fn send_json(
@@ -456,8 +451,42 @@ impl GitHub {
         body: &Value,
         what: &'static str,
     ) -> Result<Value, GitHubError> {
-        let request = self.request(method, path).await?.json(body);
-        self.send_request(request, what).await
+        self.send_body(method, path, Some(body), what).await
+    }
+
+    /// Send one API request with the credential's bearer. An App request whose installation
+    /// token GitHub rejects with 401 invalidates that cached token, mints one fresh installation
+    /// token and retries the original request once; a second 401 on the fresh token is surfaced
+    /// and never retried again. A raw PAT is neither invalidated nor retried.
+    async fn send_body(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<&Value>,
+        what: &'static str,
+    ) -> Result<Value, GitHubError> {
+        match &self.source {
+            TokenSource::Static(token) => {
+                let request = self.api_request(method, path, token, body);
+                self.send_request(request, what).await
+            }
+            TokenSource::App(app) => {
+                let bearer = app.installation_token().await?;
+                let request = self.api_request(method.clone(), path, &bearer, body);
+                match self.send_request(request, what).await {
+                    Err(GitHubError::Unauthorized) => {
+                        let fresh = app.refresh_token(&bearer).await?;
+                        let request = self.api_request(method, path, &fresh, body);
+                        let result = self.send_request(request, what).await;
+                        if matches!(result, Err(GitHubError::Unauthorized)) {
+                            app.invalidate_token(&fresh).await;
+                        }
+                        result
+                    }
+                    other => other,
+                }
+            }
+        }
     }
 
     async fn send_request(

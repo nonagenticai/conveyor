@@ -45,7 +45,7 @@ fn recorded_actor(actor_id: Uuid) -> Option<Uuid> {
 /// An empty slot stays `None`: clearing a category is allowed. An alias (`analysis`, `brief`,
 /// `architecture`) is stored under its canonical name; anything the standard does not know is a
 /// caller error, never a free-form label.
-fn canonical_category_slot(slot: Option<String>) -> Result<Option<String>, ActionError> {
+pub(crate) fn canonical_category_slot(slot: Option<String>) -> Result<Option<String>, ActionError> {
     slot.map(|value| {
         conveyor_domain::output_standard::canonical_category(&value)
             .map_err(|error| invalid("category", "unknown_category", error.to_string()))
@@ -234,6 +234,8 @@ pub(crate) struct NewBytesDocument<'a> {
     pub kind: &'a str,
     /// The owning project, when the document belongs to one.
     pub project_id: Option<Uuid>,
+    /// The owning card, when the stored bytes are evidence attached to one.
+    pub card_id: Option<Uuid>,
     /// The output an attachment hangs off, when this is one.
     pub parent_document_id: Option<Uuid>,
     /// The promoted category slot (0042).
@@ -265,6 +267,7 @@ pub(crate) async fn create_from_bytes(
         content_type,
         kind,
         project_id,
+        card_id,
         parent_document_id,
         category,
         unit,
@@ -337,7 +340,7 @@ pub(crate) async fn create_from_bytes(
             status: "active".to_owned(),
             object_key: Some(key.clone()),
             content_hash: Some(content_hash),
-            card_id: None,
+            card_id,
             parent_document_id,
             body: None,
             external_ref: None,
@@ -503,6 +506,7 @@ async fn documents_create(
             content_type: &input.content_type,
             kind,
             project_id,
+            card_id: None,
             parent_document_id,
             category,
             unit,

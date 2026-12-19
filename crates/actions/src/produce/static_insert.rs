@@ -224,6 +224,7 @@ async fn media_capture_static_insert(
             content_type: "text/html",
             kind: "document",
             project_id: None,
+            card_id: None,
             parent_document_id: None,
             category: None,
             unit: None,

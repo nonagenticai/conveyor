@@ -762,6 +762,7 @@ async fn music_upload(
             content_type,
             kind: "document",
             project_id: None,
+            card_id: None,
             parent_document_id: None,
             category: None,
             unit: None,

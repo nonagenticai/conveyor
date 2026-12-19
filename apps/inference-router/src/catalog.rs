@@ -32,7 +32,7 @@ pub enum ReasoningDialect {
     /// `chat_template_kwargs.enable_thinking = <bool>` — Qwen/Nanbeige-style templates.
     #[default]
     EnableThinking,
-    /// `chat_template_kwargs.reasoning_effort = "none" | "high"` — Inkling-2-Mini.
+    /// `chat_template_kwargs.reasoning_effort = "off" | "low" | "high" | "xhigh"` — Qwen/Inkling-style templates.
     ReasoningEffort,
 }
 

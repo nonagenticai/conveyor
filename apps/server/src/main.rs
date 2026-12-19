@@ -66,7 +66,8 @@ enum Command {
         #[arg(long)]
         seed: bool,
         /// The tenant to seed. Without it `--seed` imports into every active tenant.
-        /// `--process-catalogue` requires it explicitly: there is no universal default catalogue.
+        /// `--process-catalogue` and `--reconcile-process-catalogue` require it explicitly:
+        /// there is no universal default catalogue.
         #[arg(long)]
         tenant: Option<String>,
         /// Install the default process catalogue (`seed/processes/**`) into ONE tenant.
@@ -74,9 +75,20 @@ enum Command {
         /// ⛔ There is NO universal default. A tenant may run accounting, marketing, software
         /// development or project management with human members, so the catalogue is content a
         /// tenant CHOOSES — never something a new tenant is born with. It therefore requires an
-        /// explicit `--tenant` and never rides `--seed`.
+        /// explicit `--tenant` and never rides `--seed`. Already-published workflows and processes
+        /// are skipped; use `--reconcile-process-catalogue` to publish changed seed definitions.
         #[arg(long, requires = "tenant", conflicts_with = "seed")]
         process_catalogue: bool,
+        /// Reconcile ONE tenant's published seed workflows and processes with the embedded
+        /// catalogue: install missing rows, and publish one new version (retiring the prior one)
+        /// when a seed-owned definition differs from the published one. Unchanged keys are
+        /// untouched and a second run is a no-op; an unpublished draft in the way is refused.
+        ///
+        /// ⚠️ Destructive seed-owned overwrite: a tenant edit to a seed key is indistinguishable
+        /// from a stale seed, so it is replaced by the seed definition (prior version retired).
+        /// Tenant customization of seed keys is not preserved.
+        #[arg(long, requires = "tenant", conflicts_with_all = ["seed", "process_catalogue", "reconcile_agent_models"])]
+        reconcile_process_catalogue: bool,
         /// Register the DB-backed test tenant from a runtime fixture document (ordinary rows,
         /// no `include_dir!` seed). Refused unless APP_ENV is an explicit development/test value.
         #[arg(long, value_name = "PATH")]
@@ -326,12 +338,13 @@ enum AdminCommand {
         write: Option<PathBuf>,
     },
     /// Seal a tenant's BYO token for an upstream service (`laya`, `inference`, `speech`, `strata`,
-    /// `lean4`, `image_gen`). Never prints it.
+    /// `lean4`, `image_gen`, `tts`, `asr`, `vlm`, `ocr`). Never prints it.
     UpstreamToken {
         /// The tenant slug.
         #[arg(long)]
         tenant: String,
-        /// The service whose bearer this token is.
+        /// The service whose bearer this token is (`laya`, `inference`, `speech`, `strata`,
+        /// `lean4`, `image_gen`, `tts`, `asr`, `vlm`, `ocr`).
         #[arg(long, value_enum)]
         service: admin::upstream_tokens::UpstreamService,
         /// Mint the token through the licences API (the tenant's per-app licence).
@@ -730,6 +743,7 @@ async fn run(command: Command) -> Result<(), RunError> {
             seed: seed_catalogue,
             tenant,
             process_catalogue,
+            reconcile_process_catalogue,
             test_tenant,
             reconcile_agent_models,
         } => {
@@ -738,6 +752,7 @@ async fn run(command: Command) -> Result<(), RunError> {
                 seed_catalogue,
                 tenant,
                 process_catalogue,
+                reconcile_process_catalogue,
                 test_tenant,
                 reconcile_agent_models,
             )
@@ -913,13 +928,21 @@ async fn migrate(
     seed_catalogue: bool,
     tenant: Option<String>,
     process_catalogue: bool,
+    reconcile_process_catalogue: bool,
     test_tenant: Option<PathBuf>,
     reconcile_agent_models: bool,
 ) -> Result<(), RunError> {
     // A lone `--tenant` is a usage error: it names a target for one of the imports.
-    if tenant.is_some() && !seed_catalogue && !process_catalogue && !reconcile_agent_models {
+    if tenant.is_some()
+        && !seed_catalogue
+        && !process_catalogue
+        && !reconcile_process_catalogue
+        && !reconcile_agent_models
+    {
         return Err(RunError::Refused(
-            "--tenant requires --seed, --process-catalogue or --reconcile-agent-models".into(),
+            "--tenant requires --seed, --process-catalogue, --reconcile-process-catalogue or \
+             --reconcile-agent-models"
+                .into(),
         ));
     }
     let config = Config::from_env()?;
@@ -1031,6 +1054,24 @@ async fn migrate(
                 "process catalogue installed for this tenant"
             );
         }
+    }
+    if reconcile_process_catalogue {
+        let Some(slug) = tenant.as_deref() else {
+            return Err(RunError::Refused(
+                "--reconcile-process-catalogue requires --tenant <slug>".into(),
+            ));
+        };
+        let counts = seed::reconcile_process_catalogue(&pool, slug).await?;
+        tracing::info!(
+            tenant = %slug,
+            card_types = counts.card_types,
+            agents = counts.agents,
+            sops = counts.sops,
+            processes = counts.processes,
+            maps = counts.maps,
+            workflows = counts.workflows,
+            "process catalogue reconciled for this tenant"
+        );
     }
     if reconcile_agent_models {
         let Some(slug) = tenant.as_deref() else {
