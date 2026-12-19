@@ -1,8 +1,11 @@
 # CONVEYOR-STRATEGY — DRAFT Phase B business architecture
 
-**Status:** DRAFT / PROPOSED input to the #3100 owner/Board sign-off. Not a published
-`architecture_artifact`, no `content_hash`, no `model_id`, no `view_id`, no `graph_hash`, no
-`render_sha256`, no database row. No live `models.*` / `architecture.artifacts_*` apply was run.
+**Status:** DRAFT model, **owner-decided 2026-12-19** (`P-BA-01`, `P-BA-08`;
+`DECISION-REGISTER.md` §2a). Not a published `architecture_artifact`, no `content_hash`, no
+`model_id`, no `view_id`, no `graph_hash`, no `render_sha256`, no database row. No live
+`models.*` / `architecture.artifacts_*` apply was run. Publication route decided 2026-12-19: keep
+the separate Phase B draft; create the 3 missing `artifact_type` rows via DB/migration (not a seed
+file); bind the 4 other views; publish/reconcile at C-U9/C-U6.
 
 This directory is the conveyor-tool source of record for the Phase B business model
 (`scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY`, offline). It contains:
@@ -18,8 +21,9 @@ This directory is the conveyor-tool source of record for the Phase B business mo
 Footprint), `view-value-stream-process` (Value Stream). The seeded `artifact_type` standard
 (`crates/store/src/architecture.rs` `seed_standard_tx`) currently has only
 `business_capability_map` for Phase B, so offline `--check` accepts these views but a live apply
-would have no type row; seeding `business_footprint` / `functional_decomposition` /
-`value_stream_stages` is part of `P-BA-08`. The manifest names only the declared binding; the four views are listed here and in
+would have no type row; creating the `business_footprint` / `functional_decomposition` /
+`value_stream_stages` rows via DB/migration (not a seed file) is part of `P-BA-08`
+(owner-decided 2026-12-19). The manifest names only the declared binding; the four views are listed here and in
 the model, not as artefacts.
 
 **Rules applied.** Profile `conveyor-archimate-3.2-v1` (30 element kinds / 11 relationship kinds;

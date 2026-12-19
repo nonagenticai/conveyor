@@ -1,10 +1,10 @@
 # Canonical delivery units (14) — scope, aliases, dependencies, waves, migrations, contract gaps
 
-**Package:** `docs/conveyor-strategy-architecture-2026-12-19/` · **Issue:** #3100 · **Status:** unit proposals only; owner sign-off pending (see `DECISION-REGISTER.md`); no unit issue created.
+**Package:** `docs/conveyor-strategy-architecture-2026-12-19/` · **Issue:** #3100 · **Status:** unit proposals; owner decisions signed 2026-12-19 (see `DECISION-REGISTER.md` §1a/§2a/§2b); the follow-up unit issues approved by the owner are opened on #3100.
 
 **Canonical set.** The canonical unit set is **`00-decisions/06` §1 as amended by `00-decisions/04` §9 MF-4 (which adds `C-U9`)** and listed in `INDEX.md`. `00-decisions/06` was reconciled to this set by the 2026-12-19 enhancement pass (14 units with C-U9, gap table 149 instances, dependencies and waves aligned, migration mapping corrected); the original review text is retained under its REVIEW RECORD banner and the corrections are logged in `00-decisions/04` §10. Where a historical sentence in `06` still conflicts, `00-decisions` (02 §6, 03 §7, 04 §9 MF-1/MF-4) is authoritative.
 
-**Business architecture follow-up (PROPOSED, not a canonical unit).** `BUSINESS-ARCHITECTURE.md` (Phase B DRAFT/PROPOSED) is not a new canonical unit; its adoption routes are `P-BA-01` (extend C-U9/C-U6 with the Business layer, or raise a separate Phase B unit after owner sign-off) and `P-BA-08` (publication route), recorded in `DECISION-REGISTER.md` §2a. No unit count changes here.
+**Business architecture follow-up (DECIDED 2026-12-19, not a canonical unit).** `BUSINESS-ARCHITECTURE.md` (Phase B, owner-decided) is not a new canonical unit; the owner decided `P-BA-01` (extend C-U9/C-U6 with the Business layer) and `P-BA-08` (separate Phase B draft; 3 `artifact_type` rows via DB/migration; bind the other views; no live publish until C-U9/C-U6), recorded in `DECISION-REGISTER.md` §2a. The follow-up unit issue is opened on #3100; no unit count changes here.
 
 **Migrations (corrected in `00-decisions`, including `06 §6`, and logged in `04 §10`).** `0226` = **C-U4** (`0226_strategy_architecture_join.sql`, absorbs DU1); `0227` = **C-U1** (`0227_capability_domain_vocabulary.sql`, absorbs DU2); `0228` = **DU4** (`0228_drop_business_capability.sql`). Proposed ids were renumbered from proposed `0217`/`0218`/`0219`; `0217`–`0222` are held by memory lane `issue/3044-memory-defects`, main ends `0225_autonomy_ceiling.sql` — re-check `migrations/README.md` and renumber at pickup (`03 §4`; `04 §9 MF-1`).
 
@@ -14,7 +14,7 @@
 
 | Unit | Scope (one line) | Absorbs / aliases (prior CU#, DU1–6, merged units) | Depends on | Wave | Migration | Source § | Remaining contract gaps (`06 §2` codes where known) |
 |---|---|---|---|---|---|---|---|
-| **P-U1** | Publish PF-1 v5 (`AP-01…AP-20`), snapshot `docs/architecture/principles/catalogue.v5.json`, SPEC §3 projection, re-issue receipt | P-U1; absorbs R CU0(a) — principle half of prior CU0 | owner sign-off (formal) | 1 | — (live artefact + data PR) | `01 §5` P-U1; `06 §1` | G1, G2, G3, G4, G5, G6, G7, G8, G9, G11, G12 (G10 n/a) |
+| **P-U1** | Publish PF-1 v5 (`AP-01…AP-20`), snapshot `docs/architecture/principles/catalogue.v5.json`, SPEC §3 projection, re-issue receipt | P-U1; absorbs R CU0(a) — principle half of prior CU0 | owner sign-off (signed 2026-12-19) | 1 | — (live artefact + data PR) | `01 §5` P-U1; `06 §1` | G1, G2, G3, G4, G5, G6, G7, G8, G9, G11, G12 (G10 n/a) |
 | **C-U1** | `0227` domain vocabulary 9→7 defaults + create-only seed import of 21 active capabilities `C-01…C-10`, `C-12…C-22` + `capabilities.portfolio` | C-U1; absorbs DU2, DU3 | sign-off (O-1…O-4, O-9, O-11, O-12, D-3, D-4) | 1 | `0227_capability_domain_vocabulary.sql` (DU2) | `02 §6` C-U1; `03 §7` DU2, DU3 | G1, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12 |
 | **C-U2** | Trace bridge `trace_link` `END_TYPES` 10→18 (code-only) | C-U2 = R CU1 (prior CU1) | — | 1 | — (code-only) | `02 §6` C-U2 | G1, G2, G3, G4, G6, G8, G9, G10, G11, G12 |
 | **C-U3** | Model-backed ADM artefacts + staleness gate + Board `subject_kind='model'` | C-U3 = R CU2 (prior CU2) | — | 1 | — (code-only) | `02 §6` C-U3 | G1, G2, G3, G4, G6, G8, G9, G10, G11, G12 |
@@ -40,7 +40,7 @@
 
 | Wave | Can run in parallel | Sequential precondition |
 |---|---|---|
-| 1 | P-U1 · C-U1 · C-U2 · C-U3 | none (after owner sign-off in `DECISION-REGISTER.md`) |
+| 1 | P-U1 · C-U1 · C-U2 · C-U3 | none (owner sign-off signed 2026-12-19 in `DECISION-REGISTER.md`) |
 | 2 (`1b/2`) | C-U0 (after P-U1) · P-U2 (after C-U0) · C-U9 (after C-U1, C-U2, C-U3, P-U1) · C-U4 (after C-U2, C-U1, C-U9) | C-U1→C-U4 share `crates/store/src/migrate.rs`, `data-entities.json`, `data-architecture.md` → cannot be parallel PRs; C-U9 is the precondition for C-U4's strict `campaign.create` (`04 §9 MF-4`) |
 | 3 | C-U5 (after C-U4) · C-U7 (after C-U5) · C-U8 (after C-U3, C-U4, C-U5) · P-U3 (after P-U2) | C-U5 after C-U4; P-U2 after C-U0 |
 | 4 | C-U6 (after C-U7) · DU4 (later release) | C-U6 last of the code chain; DU4 after C-U1/C-U4 shipped and one release |

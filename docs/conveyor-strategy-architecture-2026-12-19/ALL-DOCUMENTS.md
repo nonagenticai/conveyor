@@ -10,7 +10,7 @@ Concatenation in reading order of the markdown documents in this package. `INDEX
 # Architecture Vision — conveyor strategy, motivation and business architecture
 
 **Package:** `docs/conveyor-strategy-architecture-2026-12-19/` · **Issue:** #3100 ·
-**Status:** decision content drafted in `00-decisions/01–03`; **owner sign-off pending** (17 decisions, 0 signed — see `DECISION-REGISTER.md`). No repo code, branch, PR or unit issue was created from this package.
+**Status:** decision content in `00-decisions/01–03`; **owner-signed 2026-12-19** — 17 canonical decisions and the Phase B positions decided (decision date and adoption date 2026-12-19; see `DECISION-REGISTER.md` §1a, §2a, §2b). No repo code, branch or PR was created from this package; the follow-up unit issues approved by the owner are opened on #3100.
 
 **How to read this page.** This is a Phase-A style consolidation for the owner and Architecture Board; it makes no new decision. Tags: **`[S]`** = synthesis or consolidation of text already in `00-decisions/01–03` (cited by §); **`[N]`** = new framing or consolidation wording authored for this vision, with no new decision. Every `00-decisions/` reference is to a file in this package (`01` = `00-decisions/01-principles-authoritative.md`, `02` = `00-decisions/02-capability-catalogue-decision.md`, `03` = `00-decisions/03-data-architecture-evolution.md`, `04` = `00-decisions/04-consistency-audit.md`, `05` = `00-decisions/05-final-review-adversarial.md`, `06` = `00-decisions/06-final-review-readiness.md`). Where this page and a decision doc differ, the decision doc wins. The package's own decision headers say the recommendation was prepared acting on the owner's delegated decision; formal Board/owner sign-off of the catalogue text, decision row and adoption date remains with the owner (`01 §3`).
 
@@ -20,7 +20,7 @@ Concatenation in reading order of the markdown documents in this package. `INDEX
 
 **Purpose.** State, in one place, the target architecture for conveyor's own enterprise capability in the ArchiMate 3.2 Motivation and Strategy layers and the business architecture they govern: one authoritative principle catalogue, one capability catalogue, one Motivation/Strategy graph in `models.*`, and the data-architecture evolution that materialises them (`01 §1`, `02 §1`, `03 §1`). This page is the Architecture Vision (TOGAF Phase A consolidation) for the #3100 intake; it is not a new decision document.
 
-| In scope (decided in `00-decisions/01–03`, sign-off pending) | Source |
+| In scope (decided in `00-decisions/01–03`, owner-signed 2026-12-19) | Source |
 |---|---|
 | Principle catalogue PF-1 v5 — `AP-01…AP-20` in a fresh namespace, carried by `architecture_artifact(type='principles_catalog')` with `SPEC_V2 §3` as a checked projection | `01 §1`, `§3` |
 | Capability catalogue `C-01…C-22` (22 defined, 21 active seeded; `C-11` DEFERRED), 7 L1 default domains, value streams `VS-01…VS-03` + stages `ST-01…ST-14`, courses of action `COA-01…COA-07` | `02 §1`, `§3`, `§7` |
@@ -162,8 +162,8 @@ flowchart TB
 
 PF-1 v5 is one catalogue of **20 entries in a fresh `AP-01…AP-20` namespace**, carried by the governed `architecture_artifact(type='principles_catalog')` row (superseding v4 `01a26a20-e88e-71d6-87b4-8aaacace8015`) with `docs/SPEC_V2.md` §3 as a checked projection and a committed hash-bound snapshot `docs/architecture/principles/catalogue.v5.json` (`01 §1`, `§3`). It keeps two groups in one namespace: **System invariants `AP-01…AP-10`** from SPEC §3 and **Architecture principles `AP-11…AP-20`** from PF-1; SPEC P1 and PF-1 P1 merge into `AP-11` (`01 §1`, `§2a`). No old `P#` series survives as authority; old citations map by source namespace through the crosswalk in `01 §4a` (`01 §1`, `§4a`).
 
-- **Citation:** normative references are `AP-##` (optionally `AP-##@v5`); model element keys are `ap-01…ap-20` carrying `meta.pf1_entry_uid` + `meta.pf1_version='v5'`; rows cite via `capability.meta.principles` (`[{id, entry_uid}]`) and the graph expresses `principle -[influence]-> goal|outcome` and `requirement -[realization]-> principle`; per D-8 there is **no** `architecture_artifact_entry` trace end and no trace meta column (`01 §3`).
-- **Data principles** `DP-1…DP-13` are a subordinate domain extension crosswalked to AP-11/13/15/16/17, not folded into v5 unless the owner decides otherwise (owner decision R-02; `01 §3`, `§4a`; `03 §8` D-1).
+- **Citation:** normative references are `AP-##` (optionally `AP-##@v5`); model element keys are `ap-01…ap-20` carrying `meta.pf1_entry_uid` + `meta.pf1_version='v5'`; rows cite via `capability.meta.principles` (`[{id, entry_uid}]`) and the graph expresses `principle -[influence]-> goal|outcome` and `requirement -[realization]-> principle`; per D-8 there is **no** `architecture_artifact_entry` trace end; the owner decided on 2026-12-19 (R-17) to **add the trace meta column** (`01 §3`).
+- **Data principles** `DP-1…DP-13` are a subordinate domain extension crosswalked to AP-11/13/15/16/17; owner decision R-02 (2026-12-19) folds `DP-1…DP-13` into v5 now (`01 §3`, `§4a`; `03 §8` D-1).
 - **Enforcement/realization** is one entry per AP in `01 §2b`; derivation must cover all 20 entries against benefits `B1–B6` and realization must name a path existing at HEAD (P-U3; `01 §5`). Full catalogue text lives only in `01 §2a` / `§2b` and is not restated here.
 
 ## 6. Business architecture: capability catalogue `[S]`
@@ -198,7 +198,7 @@ flowchart LR
   D7 --> C17["C-17 Agent integration"]
 ```
 
-**Value streams and courses of action.** `VS-01…VS-03` with stages `ST-01…ST-14` and `COA-01…COA-07` are defined in `01-prior/02 §3.10–§3.11` and carried in `02 §3b`. Stages are model-only (`value_stream` elements, `meta.key='st-xx'`); the SAFe `value_stream` row stays as a linked concept (`02 §3d`, O-5/O-10). `course_of_action` is model-only, no table (`02 §3d`; `03 §3.3`). The Phase B Business-layer draft (actors `BA-nn`, roles `BR-nn`, services `BS-nn`, functions `BF-nn`, processes `BP-nn`, objects `BO-nn`, capability×stage matrix and RACI) is now in `BUSINESS-ARCHITECTURE.md` and `docs/architecture/conveyor-strategy/` — **DRAFT / PROPOSED**, input to `P-BA-01…` owner sign-off (`BUSINESS-ARCHITECTURE.md` §13); it is not in the decided programme model yet.
+**Value streams and courses of action.** `VS-01…VS-03` with stages `ST-01…ST-14` and `COA-01…COA-07` are defined in `01-prior/02 §3.10–§3.11` and carried in `02 §3b`. Stages are model-only (`value_stream` elements, `meta.key='st-xx'`). Owner clarification 2026-12-19 (R-05, R-10): the SAFe `value_stream` row is the value stream inside a project and the ArchiMate `value_stream` element is the enterprise/domain value stream related to the Business Model Canvas — distinct concepts. `course_of_action` is model-only, no table (`02 §3d`; `03 §3.3`). The Phase B Business layer (actors `BA-nn`, roles `BR-nn`, services `BS-nn`, functions `BF-nn`, processes `BP-nn`, objects `BO-nn`, capability×stage matrix and RACI) is **DECIDED 2026-12-19** in `BUSINESS-ARCHITECTURE.md` and `docs/architecture/conveyor-strategy/` (`P-BA-01…P-BA-08`; extend C-U9/C-U6); the model stays an offline draft until the units land.
 
 ## 7. Data and information architecture `[S]`
 
@@ -225,26 +225,26 @@ flowchart LR
 | ADM item / phase | Covered by (in this pack) | Status; not in this pack — proposed follow-up |
 |---|---|---|
 | Preliminary — establishment | `01` AP-01…AP-20, §2–§4; `02 §3` C-18/C-19/C-02, `§4B` Preliminary; `06 §1` waves | Partial — principles covered; tailored `adm_profile` content, terminology register and architecture capability project plan not in this pack — proposed follow-up |
-| Architecture Board | `02 §3` C-19; `02 §7` O-6 Board `subject_kind='model'`; `01 §3` approval actors; C-U3 | Partial — mechanics only; Board charter, membership/quorum, commissioning authority, decision limits, Design Board hand-off, decision-record fields not in this pack — proposed follow-up |
-| Architecture compliance & waivers | `02 §3b` C-19, G-07; `01 §3` waiver owner/review date; `06 §3` row 3 | Partial — no mapping of review levels to TOGAF's six categories and no waiver approval/reassessment cycle in this pack — proposed follow-up |
-| Architecture contracts | `02 §4B` names `statement_of_architecture_work` and `delivery_contract` per phase | GAP — the four-contract chain (Statement of Architecture Work, Delivery Contract, usage agreement/Statement of Intent, Request for Architecture Work) is not mapped to kinds/actions or an owner/unit in this pack — proposed follow-up |
-| Architecture maturity model | prior AS-06 (`01-prior/02 §3.3`) names 9 maturity dimensions (0–5) | GAP — no baseline scores, target profile, Stage-1 milestones or development plan in this pack — proposed follow-up |
-| Architecture Skills Framework | prior AS-06 names 7 skill categories; `02 §3` C-U7 `strategy-architect` skill; O-8 | GAP — no skills assessment or development plan in this pack — proposed follow-up |
+| Architecture Board | `02 §3` C-19; `02 §7` O-6 Board `subject_kind='model'`; `01 §3` approval actors; C-U3 | Partial — mechanics; owner decided 2026-12-19 to adopt Board charter, Design Board and decision limits in C-19/C-02/C-U3 (P-BA-06) |
+| Architecture compliance & waivers | `02 §3b` C-19, G-07; `01 §3` waiver owner/review date; `06 §3` row 3 | Partial — owner decided 2026-12-19 to adopt the six compliance categories and the waiver/PDCA cycle in C-19/C-02 (P-BA-06) |
+| Architecture contracts | `02 §4B` names `statement_of_architecture_work` and `delivery_contract` per phase | Partial — owner decided 2026-12-19 to adopt the full four-contract chain in C-19/C-02/C-U3 (P-BA-06) |
+| Architecture maturity model | prior AS-06 (`01-prior/02 §3.3`) names 9 maturity dimensions (0–5) | DECIDED 2026-12-19 — adopt the 9-dimension maturity model under Preliminary (follow-up; deconflict AS-06) |
+| Architecture Skills Framework | prior AS-06 names 7 skill categories; `02 §3` C-U7 `strategy-architect` skill; O-8 | DECIDED 2026-12-19 — adopt the 7-category Skills Framework under Preliminary (follow-up) |
 | Phase A — Architecture Vision | this `ARCHITECTURE-VISION.md`; `02 §4B` (stakeholder_map, driver_goal_objective, requirements_catalog, solution_concept, SoAW); `01-prior/02 §3` inventory | Partial — no SoAW content/approval, populated stakeholder-map edges or requirements catalogue content in this pack — proposed follow-up |
-| Phase B — Business Architecture | `02 §3` C-01…C-22, `§3b` VS/stages; C-U9; NEW `BUSINESS-ARCHITECTURE.md` (DRAFT/PROPOSED) + `docs/architecture/conveyor-strategy/` | Partial → draft supplied — Business-layer actors/roles/services/functions/processes/objects, capability×stage matrix, RACI and 5 model views are PROPOSED (`P-BA-01…`); owner sign-off pending; KPI set, Board charter, compliance categories/waiver cycle, contract chain, RCDA and Business Model Canvas remain GAP/PROPOSED |
+| Phase B — Business Architecture | `02 §3` C-01…C-22, `§3b` VS/stages; C-U9; `BUSINESS-ARCHITECTURE.md` (decided 2026-12-19) + `docs/architecture/conveyor-strategy/` | DECIDED 2026-12-19 — actors/roles/services/functions/processes/objects, capability×stage matrix, RACI and 5 model views adopted (`P-BA-01…P-BA-08`); extend C-U9/C-U6; model stays offline draft until the DB-created `artifact_type` rows and units land; KPI set, Board charter, compliance/waiver cycle, contract chain, RCDA and Business Model Canvas adopted as follow-ups |
 | Phase C — Data Architecture | `03` §2 as-is, §3 target, §4 migrations, §5 contents, §6 phases, §7 units; `04 §6` | Covered — strongest phase; conceptual/logical/dissemination views beyond the ER diagram not planned — proposed follow-up |
 | Phase D — Technology Architecture | `02 §4B` one row (`technology_standards`); C-08/C-09 | GAP / thin — no technology baseline/target, standards catalogue or technology-layer elements in this pack — proposed follow-up |
 | Phase E — Opportunities & Solutions | `02 §4B`; G-01…G-12 `01-prior/02 §5`; COA-01…COA-07 `01-prior/02 §3.11`; prior COA-N1…N6 | Partial — gap analysis and COA content live only in prior analysis; two COA schemes not reconciled in this pack; no `gap_analysis`/`candidate_solutions` artefact content — proposed follow-up |
-| Phase F — Migration Planning | `03 §6` phases 0–4; `03 §7` DU units; `UNITS.md`; `06 §1` | Covered — waves, dependency order and migration plan specified; no `implementation_migration_plan` artefact or updated `plateau-plan.md` in this pack — proposed follow-up |
-| Phase G — Implementation Governance | `02 §4B` compliance review, waiver, `pm.route_gate`; C-U3 staleness; P-U3 | Partial — compliance categories/waiver cycle absent; G-07's 100 live contracts is parallel track `PT-2` (`06 §3`; `02 §7`) |
+| Phase F — Migration Planning | `03 §6` phases 0–4; `03 §7` DU units; `UNITS.md`; `06 §1` | Covered — waves, dependency order and migration plan specified; plateau profile extension decided 2026-12-19 (Table B #7); `implementation_migration_plan` artefact remains a follow-up |
+| Phase G — Implementation Governance | `02 §4B` compliance review, waiver, `pm.route_gate`; C-U3 staleness; P-U3 | Partial — compliance categories/waiver cycle adopted 2026-12-19 as follow-up (P-BA-06); G-07's 100 live contracts is parallel track `PT-2` (`06 §3`; `02 §7`) |
 | Phase H — Architecture Change Management | `02 §4B` (`project_register_item(kind='change')` or kata, `request_for_architecture`, end-of-tranche review) | Partial — one table row; no change triggers, Request for Architecture Work contract or phase-H artefact/unit in this pack — proposed follow-up |
 | Requirements management (continuous) | `02 §4B` (`governed_asset(kind='requirement')`, `requirements.*`, types condition/constraint/assumption/delta); prior RQ-01…14, CON-01…08 | Partial — mechanisms BUILT; no requirements catalogue content in this pack; only 7 of 14 RQs appear in chains and constraints are unconnected — see `TRACEABILITY.md` GAP |
-| Architecture KPIs | `02 §3b` C-19 refusal counts, G-07 coverage | GAP — no KPI set or capability performance baseline in this pack — proposed follow-up |
-| Enterprise/domain/solution levels, RCDA | `02 §3` C-02/C-19/C-03 | GAP — no level split or RCDA solution decision cycle mapping in this pack — proposed follow-up |
+| Architecture KPIs | `02 §3b` C-19 refusal counts, G-07 coverage | DECIDED 2026-12-19 — author the KPI set and heat-map criteria as follow-up under C-07/C-19/C-20 (P-BA-05); no targets invented |
+| Enterprise/domain/solution levels, RCDA | `02 §3` C-02/C-19/C-03 | DECIDED 2026-12-19 — adopt RCDA under C-02/C-19 (P-BA-07); level split not mapped |
 
 ## 9. Transition architecture and roadmap `[N]` (from `UNITS.md`; `06 §1`, `§5`; `03 §6`)
 
-**14 canonical units in four waves** (canonical set = `06 §1` as amended by `04 §9 MF-4` adding `C-U9`; `06` was reconciled to 14 units and corrected migrations in the 2026-12-19 enhancement pass, logged in `04 §10`; see `UNITS.md`). Wave 1: `P-U1`, `C-U1`, `C-U2`, `C-U3` (after owner sign-off). Wave 2: `C-U0` (after P-U1; recorded `1b/2`), `P-U2` (after C-U0), `C-U9` (after C-U1, C-U2, C-U3, P-U1), `C-U4` (after C-U2, C-U1, C-U9; file-sequenced with C-U1 on `migrate.rs`/data catalogue). Wave 3: `C-U5`, `C-U7`, `C-U8`, `P-U3`. Wave 4: `C-U6` (after C-U7) and `DU4` (later release, after C-U1/C-U4 shipped). Migration order: `0226` = C-U4, `0227` = C-U1, `0228` = DU4 (the earlier swapped assignment is corrected in `06 §6` and logged in `04 §10`; ids re-checked at pickup because `0217`–`0222` are held by the memory lane). Parallel programme tracks `PT-1` (benefit baselines `BL-01…BL-05`) and `PT-2` (100 live contracts without compliance review) are governed programme work, not delivery units (`INDEX.md`; `06 §1`; `03 §6`). The package produces no separate plateau artefact (Phase F gap above); `plateau` appears only as the `architecture_artifact` field (`plateau='psa'`, `01 §3`).
+**14 canonical units in four waves** (canonical set = `06 §1` as amended by `04 §9 MF-4` adding `C-U9`; `06` was reconciled to 14 units and corrected migrations in the 2026-12-19 enhancement pass, logged in `04 §10`; see `UNITS.md`). Wave 1: `P-U1`, `C-U1`, `C-U2`, `C-U3` (owner sign-off signed 2026-12-19). Wave 2: `C-U0` (after P-U1; recorded `1b/2`), `P-U2` (after C-U0), `C-U9` (after C-U1, C-U2, C-U3, P-U1), `C-U4` (after C-U2, C-U1, C-U9; file-sequenced with C-U1 on `migrate.rs`/data catalogue). Wave 3: `C-U5`, `C-U7`, `C-U8`, `P-U3`. Wave 4: `C-U6` (after C-U7) and `DU4` (later release, after C-U1/C-U4 shipped). Migration order: `0226` = C-U4, `0227` = C-U1, `0228` = DU4 (the earlier swapped assignment is corrected in `06 §6` and logged in `04 §10`; ids re-checked at pickup because `0217`–`0222` are held by the memory lane). Parallel programme tracks `PT-1` (benefit baselines `BL-01…BL-05`) and `PT-2` (100 live contracts without compliance review) are governed programme work, not delivery units (`INDEX.md`; `06 §1`; `03 §6`). The package produces no separate plateau artefact (Phase F gap above); `plateau` appears as the `architecture_artifact` field (`plateau='psa'`, `01 §3`), and the owner decided 2026-12-19 (Table B #7) to extend the profile with the `plateau` kind in a follow-up unit.
 
 ```mermaid
 flowchart LR
@@ -299,7 +299,7 @@ flowchart LR
 | Strict `campaign.create` refuses missing/foreign/unpublished COA; `campaign.get\|list` derived counts | C-U4 `arch-join-1…5` | `02 §6` |
 | `benefits.trace` returns the full path or states `unlinked`; no storage on read | C-U5 `arch-benefit-trace-1…4` | `02 §6` |
 | Every active capability names a real consumer procedure/metric (AP-09) | `02 §3b` consumer column; `capabilities.portfolio` | `02 §3b` |
-| AP-04 instrument rule for new procedures (`benefits.trace`, `capabilities.portfolio`, seed import) | Owner decision R-12; recommended frozen fixture set + version pin, noise band N/A | `02 §7` O-12; `03 §8` D-12 |
+| AP-04 instrument rule for new procedures (`benefits.trace`, `capabilities.portfolio`) | Owner decision R-12 (2026-12-19): frozen fixture set + version pin, noise band N/A; seed import rejected (R-14) | `02 §7` O-12; `03 §8` D-12 |
 
 ## 11. Risks and mitigations `[S]` (merged and de-duplicated from `01 §6`, `02 §7`, `03 §8`)
 
@@ -307,11 +307,11 @@ flowchart LR
 |---|---|---|
 | Namespace collisions / blind `P#` replace | `01 §6` | `check-principles.py` scans the declared set (`docs/**` incl. `docs/SPEC_V2.md`, `.claude/skills/**`, `crates/**`, `scripts/**`, `seed/**`) with a named allowlist, refuses ambiguous `P<n>` with `file:line`, migrates by source namespace; `DP-1…DP-13`; retire `P-01…P-06` fixture |
 | Breaking citations in decisions/contracts | `01 §6` | Mechanical alias + review; approved artefact bodies and contracts are immutable — re-key only in new versions/annotations |
-| PF-1 evidence defects | `01 §6`; `03 §8` | Re-point, not hide: stale row id, 7/10 derivation edges, retired `scripts/build-programme-seed.py` re-pointed to `seed_programme.rs`, `build-coverage.py --check`, `audit-programme-conformance.py`; no entry-level trace end or trace meta column (D-8) |
+| PF-1 evidence defects | `01 §6`; `03 §8` | Re-point, not hide: stale row id, 7/10 derivation edges, retired `scripts/build-programme-seed.py` re-pointed to `seed_programme.rs`, `build-coverage.py --check`, `audit-programme-conformance.py`; no entry-level trace end; the trace meta column is added per owner decision R-17 (2026-12-19) |
 | Re-issue integrity of the approved artefact | `01 §6` | v4 immutable; v5 is a new version + fresh verifier + receipt/measure + supersession via sanctioned action; re-author page via `documents.publish`; keep v4 evidence/test |
 | Retroactive traceability | `01 §6` | Old designs were not authored against AP; the crosswalk is the record; facts snapshots regenerate from source |
 | Governance theatre (approved row/model with no consequence) | `01 §6`; `02 §7`; `03 §8` | Snapshot↔SPEC↔model↔views↔evidence CI check; phase-advance refusal on stale binding; strict `campaign.create` refusal; refusal-count instrument; waiver owner+date; Board decision names revision hash |
-| Standards cosplay / profile expansion | `01 §6`; `02 §7` | Profile-scoped claim (30 kinds / 11 relationships); constraints = requirement tagged `constraint`; stages = `value_stream` elements; no `constraint`/`stage`/`plateau` element kinds or `restricts` relationship kind invented; §8.6 wording stands |
+| Standards cosplay / profile expansion | `01 §6`; `02 §7` | Profile-scoped claim (30 kinds / 11 relationships); constraints = requirement tagged `constraint`; stages = `value_stream` elements; no `constraint`/`stage` element kinds or `restricts` relationship kind invented; owner decided 2026-12-19 (Table B #7) to extend the profile with the `plateau` kind and transition/Implementation & Migration elements (follow-up); §8.6 wording stands |
 | Catalogue bloat / executive wallpaper | `02 §7` | 22 defined / 21 active (`C-11` DEFERRED); every active capability names a real consumer (AP-09); zero-use report retires; no L3 decomposition yet |
 | Capability vs process/value-stream conflation | `02 §7` | Capability = enduring ability; stages on `value_stream` elements; procedures in `procedure`; only 11 profile relationship kinds |
 | Capability vs AI-capability confusion | `02 §7` | `meta.catalogue_id` marks the business catalogue; one definition two usages; domain migration documented |
@@ -329,22 +329,22 @@ flowchart LR
 | `principles.list` duplicate | `03 §8` | Guard/test refuses a PF-1 duplicate in `governed_asset(kind='principle')`; if mirrored, bind by `meta.pf1_entry_uid` + hash |
 | Owner/Board formal sign-off still required (AP-03/AP-12 seed bootstrap; AP-11; AP-09 C-11; AP-04) | `01 §6`; `02 §7` | Put to the owner in `DECISION-REGISTER.md` (R-09…R-12); recommendation recorded per row |
 
-## 12. Decisions requested and adoption path `[N]` (from `06 §3`)
+## 12. Decisions recorded and adoption path `[N]` (from `06 §3`; owner decisions 2026-12-19)
 
-**Decisions requested.** `DECISION-REGISTER.md` carries the **17 canonical owner decisions** as register rows `R-01…R-17` (a new register ID, not an owner numbering). **All 17 are status "owner sign-off pending"; decision date and adoption date are `—`** (none recorded, none invented). Two non-blocking prior decisions — the profile stays permissive (30 kinds / 11 relationships) and content provenance is deferred — are recorded there as "answered/deferred — not blocking". The register crosswalks every row to the legacy `O-*`, `D-*` and audit/P/C references.
+**Decisions recorded.** `DECISION-REGISTER.md` carries the **17 canonical owner decisions** as register rows `R-01…R-17` (a new register ID, not an owner numbering) and the eight Phase B positions `P-BA-01…P-BA-08`. **All 17 are signed by the owner on 2026-12-19; decision date and adoption date are 2026-12-19** (`DECISION-REGISTER.md` §1a, §2a, §2b, §3). Deviations and directions recorded: `DP-1…DP-13` folded into v5 now (R-02); no waiver — commitment to refactor from written reports that become GitHub issues (R-03); full catalogue adoption with a GitHub issue (R-04); SAFe value stream (project) and ArchiMate value stream (enterprise/domain, BMC-linked) as distinct concepts (R-05); TOGAF capability-based planning operating model (R-06); no seed import — the database is the truth (R-12, R-14); drop and refactor `business_capability` (R-15); add the trace meta column (R-17); Business layer adopted by extending C-U9/C-U6 (P-BA-01); 3 `artifact_type` rows via DB/migration (P-BA-08); Table B #2/#3/#6/#7 and Table C adopted; OUT catalogue authored now; OUT-04 keeps both goal edges; disconnected families get a source-grounded follow-up pass. Two non-blocking prior decisions — the profile stays permissive and content provenance is deferred — are recorded as "answered/deferred — not blocking", with the `plateau` profile extension noted (Table B #7).
 
-**Authority.** The Architecture Board approves the artefact under `SPEC_V2 §8.1`; the owner signs the decision record and adoption date. Sessions prepare evidence and recommendation only; they never write `approved_by`/`owner` rows (`01 §3`).
+**Authority.** The Architecture Board approves the artefact under `SPEC_V2 §8.1`; the owner signs the decision record and adoption date. The session recorded the owner's answers; Architecture Board approval of the artefact remains under C-19 / `SPEC_V2 §8.1` and no Board approval row is claimed.
 
-**Adoption path (order from `06 §3`, minimal sign-off checklist):**
-1. Adopt PF-1 v5 (`AP-01…AP-20` text/IDs, decision row, adoption date) and decide `DP-1…DP-13` fold vs crosswalked extension (R-01, R-02).
-2. Adopt `C-01…C-22`, the 7 L1 domains and "one definition, two usages" + adoption date (R-04).
-3. Confirm O-5 (value_stream pair; stages/COA model-only) and D-8 (no entry end / no trace meta column) (R-05, R-17).
-4. Confirm O-6/D-5 (planning unit, Board model subject, `capabilities.portfolio`) and O-7 (anchors, strict campaign, SoR; record the "approved strategy set" rule from prior report decision 4) — unlocks C-U3/C-U4/C-U5/C-U8 (R-06, R-07).
-5. Confirm O-8 (skill + owner-applied role rows) — unlocks C-U7 (R-08).
-6. Confirm O-9…O-12/D-9…D-12 (AP-03/AP-11/AP-09/AP-04) and D-3, D-4, D-6, D-7 — unlocks C-U1, DU4, P-U3 (R-09…R-16).
-7. Note D-7 confirmed and the old-`P#` waiver (R-03) as a delivery-only follow-up; record the two prior decisions as answered/deferred. Then split.
+**Adoption path (order from `06 §3`, now signed).**
+1. Signed: PF-1 v5 (`AP-01…AP-20`) with `DP-1…DP-13` folded in (R-01, R-02).
+2. Signed: `C-01…C-22`, the 7 L1 domains and "one definition, two usages" with a GitHub issue to adopt fully; `C-11` excluded until M3 (R-04, R-11).
+3. Signed: value streams distinct by level (R-05), citation rule (R-10), trace meta column added (R-17).
+4. Signed: planning/reporting unit, Board model subject and `capabilities.portfolio` (R-06); anchors, strict campaign, SoR and approved-strategy-set rule (R-07).
+5. Signed: `strategy-architect` skill and role/skill rows (R-08).
+6. Signed: no seed import — database is truth (R-12, R-14); delete after remap (R-13); drop and refactor (R-15); retired script archived (R-16); AP-04 fixture+pin instrument for `benefits.trace` / `capabilities.portfolio` (R-12).
+7. Signed: no old-`P#` waiver — refactor from written reports that become GitHub issues (R-03); Phase B positions `P-BA-01…P-BA-08` decided; Table B/C dispositions recorded.
 
-**After sign-off.** Re-baseline to the current `origin/main`, renumber/confirm migrations `0226`/`0227`/`0228` against `migrations/README.md` at pickup, rewrite the 14 unit skeletons into issue-contract bodies (not the skeletons) and pass `python3 scripts/ci/board.py --contract-body <body>` / `--dor` before creating any unit issue (`06 §2`, `§3`, `§6`).
+**After sign-off.** Re-baseline to the current `origin/main`, renumber/confirm migrations `0226`/`0227`/`0228` against `migrations/README.md` at pickup, rewrite the 14 unit skeletons into issue-contract bodies (not the skeletons) and pass `python3 scripts/ci/board.py --contract-body <body>` / `--dor` before creating any unit issue (`06 §2`, `§3`, `§6`). The follow-up unit issues approved by the owner (2026-12-19) are opened on #3100.
 
 ## 13. Glossary and references `[N]`
 
@@ -363,11 +363,14 @@ flowchart LR
 # Business Architecture — conveyor (TOGAF Phase B)
 
 **Package:** `docs/conveyor-strategy-architecture-2026-12-19/` · **Issue:** #3100 ·
-**Status:** **DRAFT / PROPOSED** business architecture authored on top of the decided package; the
-17 decisions in `DECISION-REGISTER.md` still carry **owner sign-off pending**, and the Business
-layer, its catalogues and the `P-BA-01…` positions below are **PROPOSED** input to the owner/Board.
-This page changes no decided position, publishes nothing live (no `content_hash`, model_id, view_id,
-render or database row), and is not an ArchiMate certification or full TOGAF conformance claim.
+**Status:** **DECIDED — owner, 2026-12-19.** The owner signed the 17 canonical decisions and
+decided the Phase B positions (`P-BA-01…P-BA-08`) on 2026-12-19 (decision date and adoption date
+2026-12-19; `DECISION-REGISTER.md` §1a, §2a, §2b). The Business-layer content, its catalogues and
+matrices are adopted as the Phase B baseline. The ArchiMate model stays an offline draft (no
+`content_hash`, model_id, view_id, render, database row or live
+`models.*`/`architecture.artifacts_*` apply) until the C-U9/C-U6 extension and the DB-created
+`artifact_type` rows land; this page is not an ArchiMate certification or full TOGAF conformance
+claim.
 
 **Shorthand used in this page.** `01`–`06` = `00-decisions/01-principles-authoritative.md` …
 `00-decisions/06-final-review-readiness.md`; `prior` = `01-prior/02-strategy-motivation-analysis.md`;
@@ -378,7 +381,8 @@ render or database row), and is not an ArchiMate certification or full TOGAF con
 `03-sources/01-deck-togaf-adm-non-agentic.md` (same slide numbering as `02-deck-…`);
 `articles §N` = `03-sources/03-articles-digest.md`. Tags: **`[S]`** = sourced from a decided doc or
 verified repository evidence; **`[N]`** = new framing or synthesis authored for this Phase B page;
-**PROPOSED** = new architecture position awaiting owner/Board sign-off; **GAP** = not evidenced in
+**DECIDED 2026-12-19** = position decided by the owner on 2026-12-19 (decision and adoption date 2026-12-19);
+**PROPOSED** = still-open proposal awaiting an owner decision; **GAP** = not evidenced in
 the sources; **UNVERIFIED** = named but not measurable offline.
 
 **Reading companion.** The profile-legal ArchiMate 3.2 Phase B model and its three bound views are
@@ -396,7 +400,7 @@ actors, roles, capabilities, value streams and stages, business services, functi
 business objects, contracts and measures that the enterprise uses to deliver strategy → completed
 work package, in the ArchiMate 3.2 Business layer, with every element traceable to a source.
 
-| In scope (this page, all Business-layer content PROPOSED) | Source |
+| In scope (this page; Business-layer content adopted 2026-12-19) | Source |
 |---|---|
 | Business model / operating model, boundaries and consumers | `SPEC V2 §0.1–§0.4`, `§0.6`; `02 §3d` |
 | Business actors `BA-nn`, roles `BR-nn`, assignment and RACI accountability | `prior §3.1`; `SPEC V2 §0.1`, `§4.7`, `§6`, `§8.1`, `§8.3`; `02 §3a`; `capability-model §3.4` |
@@ -432,7 +436,8 @@ work package, in the ArchiMate 3.2 Business layer, with every element traceable 
   processes/components in later layers (not modelled here beyond the action-family reference).
 - **Status discipline.** A business service is called served only where the cited action family
   exists in the repository evidence; built state is the coverage record's, never this page. Every
-  `PROPOSED` item names the owner decision it needs. Where the sources are silent the row says
+  `PROPOSED` item names the owner decision it needs; positions decided 2026-12-19 are recorded in
+  §13 and `DECISION-REGISTER.md` §2a. Where the sources are silent the row says
   `GAP` or `UNVERIFIED` rather than filling it.
 
 ---
@@ -467,7 +472,7 @@ record (`SPEC V2 §0.1`, `§0.5`, `§8.1`, `§8.3`).
 
 ---
 
-## 3. Business actors, roles and accountability `[PROPOSED]`
+## 3. Business actors, roles and accountability `[DECIDED 2026-12-19]`
 
 **Distinction used.** A **business actor** is an organisation, unit or party that can perform
 behaviour (tenant, governance body, programme office, delivery team, owner). A **business role** is
@@ -552,7 +557,7 @@ BR-36, BR-37; BA-10 → BR-10, BR-23, BR-35; BA-11 → BR-26…BR-30. The model 
 `board` are governance-only with no executor; `benefits_manager` job vs `bcm` role split duties.
 These are recorded, not resolved.
 
-### 3.3 RACI accountability matrix `[PROPOSED]`
+### 3.3 RACI accountability matrix `[DECIDED 2026-12-19]`
 
 **Reading rule.** No input seeds a live `raci_assignment` row per capability, and an owner role in
 `02 §3a` is **not** a RACI `A` cell (`SPEC V2 §4.7`; `02 §3d` business accountability is
@@ -561,6 +566,12 @@ These are recorded, not resolved.
 for C-01…C-17 only; C-18…C-22 have no target row. **R and C/I are `not stated in source` for every
 capability** — no per-capability `R`/`C`/`I` seat is named; by `SPEC V2 §4.7` every subject needs
 ≥1 `R`, so each blank is a real GAP to assign, not an implicit value.
+
+**Owner decision (2026-12-19, P-BA-04).** Adopt the RACI matrix and assign the seats now: derive
+and create new roles and RACI as part of the business architecture of the conveyor development
+programme — fill the R/C/I cells and the C-18…C-22 target accountable seats from the existing
+owner roles and new roles where needed. The cells below remain the as-authored baseline until
+that follow-up unit lands.
 
 | Capability | Owner role (`02 §3a`) | Target accountable seat `[T, not live]` (`future-state §2.2`) | R | C / I |
 |---|---|---|---|---|
@@ -712,7 +723,7 @@ GAP (now supplied as PROPOSED from the existing text, not a new trace).
 
 ---
 
-## 6. Business services `BS-nn` (PROPOSED catalogue)
+## 6. Business services `BS-nn` (DECIDED catalogue, 2026-12-19)
 
 A business service is what a seat or job invokes to get a capability outcome; it is realized by
 application services/actions and never calls a technology service directly (`service-catalogue §1`,
@@ -755,7 +766,7 @@ technology service is reached only through an application service or broker.
 
 ---
 
-## 7. Business functions `BF-nn` (PROPOSED catalogue)
+## 7. Business functions `BF-nn` (DECIDED catalogue, 2026-12-19)
 
 A **business function** groups behaviour by capability or expertise (articles §2, §6) and realizes
 the capability it serves (`function -[realization]-> capability`, BIZBOK mapping articles §6). The
@@ -781,7 +792,7 @@ functions below are a PROPOSED grouping of the canonical 7 capability domains an
 
 ---
 
-## 8. Business processes `BP-nn` (PROPOSED catalogue)
+## 8. Business processes `BP-nn` (DECIDED catalogue, 2026-12-19)
 
 Each process is grounded in an existing row/action family or decision text; where a step is
 `CLAIMED` or `ABSENT` the row says so. Full step sources are the cited sections, not restated here.
@@ -830,7 +841,7 @@ Each process is grounded in an existing row/action family or decision text; wher
 
 ---
 
-## 9. Business objects `BO-nn` (PROPOSED catalogue)
+## 9. Business objects `BO-nn` (DECIDED catalogue, 2026-12-19)
 
 A **business object** is the passive business information that behaviour reads or changes
 (articles §2: passive structure). Each row names the authoritative record/table family the business
@@ -873,7 +884,7 @@ exist; the **delivery contract** is the Phase-G/design-gate compliance subject, 
 |---|---|---|---|
 | `statement_of_architecture_work` | Phase A | Assignment, scope, responsibilities and acceptance criteria; a live SoAW alone does not open the design gate | `SPEC V2 §8.1`; `programme-architect` skill |
 | `delivery_contract` | After Phase F | Delivery commitments and compliance method; the live contract opens the design gate and is the compliance-review subject | `SPEC V2 §8.1`; `02 §4B` |
-| `statement_of_intent` (business usage agreement) | At completion | Usage agreement / intent at hand-over; **not wired as a documented chain — GAP/PROPOSED** | `03-sources/06-framework-application.md` Table B #5 |
+| `statement_of_intent` (business usage agreement) | At completion | Usage agreement / intent at hand-over; **not wired as a documented chain — owner decided 2026-12-19 to adopt the full contract chain (P-BA-06)** | `03-sources/06-framework-application.md` Table B #5 |
 | `request_for_architecture` | Phase H | Change request when the architecture no longer meets its purpose | `SPEC V2 §8.1`; `02 §4B` Phase H |
 
 **Other business contracts/records.** Benefit profile (six mandatory field groups: identification
@@ -893,16 +904,16 @@ approvals as task input requests).
 **Measures and KPIs.** Grounded measures present today are the benefit-profile measurements, the
 coverage/evidence rows, compliance-review coverage (G-07: 100 of 151 live contracts lack a
 review, measured 2026-12-16), refusal counts and metering/billing rows (`02 §4B`; `02 §3b` C-19;
-`SPEC V2 §8.3`). A complete **architecture KPI set / indicator catalogue with frequency, method and
-target** is **GAP/PROPOSED** (`03-sources/06-framework-application.md` Table B #8); no KPI target is
-invented here. Capability heat-map criteria (cost/importance/maturity) are likewise **PROPOSED**
-(Table B #9).
+`SPEC V2 §8.3`). The owner decided on 2026-12-19 to author the architecture KPI set / indicator
+catalogue (frequency, method, target) and the capability heat-map criteria as follow-ups under
+C-07/C-19/C-20 (P-BA-05); no KPI target is invented here.
 
 **Escalation and governance.** Decisions follow `AP-01` (rule → laya → generation → human), gates
 enforce dual control (`AP-03`), an unmet authority resolves through the position chain
 (`SPEC V2 §4.7`), and a deviation becomes a change request or a kata — never a silent fork
-(`SPEC V2 §8.3`; `AP-17`). Board charter, commissioning authority/decision limits, the six
-compliance categories and the waiver/PDCA cycle remain **GAP/PROPOSED** (Table B #4/#5).
+(`SPEC V2 §8.3`; `AP-17`). The owner decided on 2026-12-19 to adopt the Board charter, Design
+Board, the six compliance categories, the waiver/PDCA cycle and the full contract chain in
+C-19/C-02/C-U3 (P-BA-06).
 
 ---
 
@@ -910,17 +921,17 @@ compliance categories and the waiver/PDCA cycle remain **GAP/PROPOSED** (Table B
 
 The owner decks name seven Phase B deliverables for establishing the architecture capability
 (`deck 1 slide 4`, `slide 41`; `deck 1 slide 42`). Status here is what this package contains today;
-`PROPOSED` items remain owner decisions.
+the owner decided the PROPOSED items on 2026-12-19 (see §13).
 
 | Deck deliverable | Status in this package | Where |
 |---|---|---|
 | Architecture terminology and definitions | Covered as a vocabulary (package glossary + business terms) | `GLOSSARY.md`; §1 and §3–§10 below |
-| Architecture process: adapted ADM and RCDA | ADM process represented (BP-02, BP-03); **RCDA is GAP/PROPOSED** (not described in `00-decisions/`) | §8; `03-sources/06-framework-application.md` Table B #1 |
+| Architecture process: adapted ADM and RCDA | ADM process represented (BP-02, BP-03); RCDA **DECIDED 2026-12-19** — adopt under C-02/C-19 (follow-up; unit and procedure map to be named) | §8; `03-sources/06-framework-application.md` Table B #1 |
 | Stakeholder viewpoints and views | Business-layer Mermaid views + model views supplied as DRAFT; stakeholder-map edges remain GAP | §14; `05-model/BUSINESS-VIEWPOINTS.md`; `docs/architecture/conveyor-strategy/` |
-| Architecture framework: adapted TOGAF and RCDA | TOGAF ADM applied (Phase A–H map in `ARCHITECTURE-VISION.md` §8); RCDA **GAP/PROPOSED** | `ARCHITECTURE-VISION.md` §8; `03-sources/06-framework-application.md` |
-| RACI accountability matrix | Supplied as PROPOSED from existing owner seats/roles; unknown cells GAP | §3 |
-| Architecture performance metrics and KPIs | Existing measures named in §10; a full architecture KPI set is **GAP/PROPOSED** (Table B #8) | §10; `03-sources/06-framework-application.md` Table B #8 |
-| Governance framework incl. governance and escalation processes | Mechanisms exist (decision ladder AP-01, Board, compliance review, waiver, position-chain escalation); Board charter, compliance categories/waiver cycle and contract chain are **GAP/PROPOSED** | §8; `ARCHITECTURE-VISION.md` §8; `03-sources/06-framework-application.md` Table B #4/#5 |
+| Architecture framework: adapted TOGAF and RCDA | TOGAF ADM applied (Phase A–H map in `ARCHITECTURE-VISION.md` §8); RCDA **DECIDED 2026-12-19** — adopt under C-02/C-19 | `ARCHITECTURE-VISION.md` §8; `03-sources/06-framework-application.md` |
+| RACI accountability matrix | Supplied from existing owner seats/roles; **DECIDED 2026-12-19** — adopt and derive/create new roles and RACI in the conveyor development programme; unknown cells filled by the follow-up | §3 |
+| Architecture performance metrics and KPIs | Existing measures named in §10; KPI set **DECIDED 2026-12-19** — author as follow-up under C-07/C-19/C-20 (P-BA-05) | §10; `03-sources/06-framework-application.md` Table B #8 |
+| Governance framework incl. governance and escalation processes | Mechanisms exist (decision ladder AP-01, Board, compliance review, waiver, position-chain escalation); Board charter, compliance categories/waiver cycle and contract chain **DECIDED 2026-12-19** — adopt all in C-19/C-02/C-U3 (P-BA-06) | §8; `ARCHITECTURE-VISION.md` §8; `03-sources/06-framework-application.md` Table B #4/#5 |
 
 ---
 
@@ -932,29 +943,29 @@ no invented artefact.
 
 | Group | Artefact | Status here | Where / note |
 |---|---|---|---|
-| Catalog | Organization/Actor | Covered (PROPOSED) | §3 `BA-nn` |
-| Catalog | Role | Covered (PROPOSED) | §3 `BR-nn` |
-| Catalog | Business Service/Function | Covered (PROPOSED) | §6 `BS-nn`, §7 `BF-nn` |
+| Catalog | Organization/Actor | Covered (decided 2026-12-19) | §3 `BA-nn` |
+| Catalog | Role | Covered (decided 2026-12-19) | §3 `BR-nn` |
+| Catalog | Business Service/Function | Covered (decided 2026-12-19) | §6 `BS-nn`, §7 `BF-nn` |
 | Catalog | Location | **GAP** — no locations named in the business sources; profile has `location` only as a Composite kind | not invented |
 | Catalog | Process/Event/Control/Product | Processes and controls covered (§8); **Event** and **Product** kinds are deferred / not adopted | events expressed by `triggering`/`flow`; product catalogue GAP |
 | Catalog | Value Stream | Covered | §5 `VS-01…VS-03` |
 | Catalog | Business Capabilities | Covered | §4 `C-01…C-22` |
 | Catalog | Value Stream Stages | Covered | §5 `ST-01…ST-14` |
 | Catalog | Driver/Goal/Objective | Covered in the package | `ARCHITECTURE-VISION.md` §2, §4; `05-model/conveyor-target.archimate.json` |
-| Catalog | Contract/Measure | Partial (PROPOSED) | §10; KPI set GAP |
+| Catalog | Contract/Measure | Partial (decided 2026-12-19; KPI set follow-up) | §10 |
 | Matrix | Business Interaction | Partial | process↔actor interactions in §8/§14 views; no separate interaction kind |
-| Matrix | Actor/Role | Covered (PROPOSED) | §3; model view `view-actor-role-process` |
+| Matrix | Actor/Role | Covered (decided 2026-12-19) | §3; model view `view-actor-role-process` |
 | Matrix | Value Stream/Capability | Covered | §5 capability × stage matrix |
 | Matrix | Strategy/Capability | Covered in the package | `TRACEABILITY.md` (a)–(b); target model |
-| Matrix | Capability/Organization | Partial (PROPOSED) | owner roles mapped in §4; department-level mapping GAP |
-| Diagram | Business Footprint | Covered as DRAFT model view (unbound) | `view-business-footprint` in `docs/architecture/conveyor-strategy/`; `BUSINESS-VIEWPOINTS.md`; Phase B `business_footprint` artifact_type not yet in seeded standard (P-BA-08) |
-| Diagram | Business Service/Information | Partial (PROPOSED) | service→object coupling shown by process access in §8/§9 and `view-business-footprint`; no dedicated service-information view authored |
-| Diagram | Functional Decomposition | Covered as DRAFT model view (unbound) | `view-functional-decomposition`; §7; Phase B `functional_decomposition` artifact_type not yet in seeded standard (P-BA-08) |
+| Matrix | Capability/Organization | Partial (decided 2026-12-19) | owner roles mapped in §4; department-level mapping GAP |
+| Diagram | Business Footprint | Covered as DRAFT model view; **DECIDED 2026-12-19** — `artifact_type` row via DB/migration (P-BA-08), then view bound | `view-business-footprint` in `docs/architecture/conveyor-strategy/`; `BUSINESS-VIEWPOINTS.md` |
+| Diagram | Business Service/Information | Partial (decided 2026-12-19) | service→object coupling shown by process access in §8/§9 and `view-business-footprint`; no dedicated service-information view authored |
+| Diagram | Functional Decomposition | Covered as DRAFT model view; **DECIDED 2026-12-19** — `artifact_type` row via DB/migration (P-BA-08), then view bound | `view-functional-decomposition`; §7 |
 | Diagram | Product Lifecycle | **GAP** — no lifecycle states for products in sources; not invented | — |
-| Diagram | Business Model (Canvas) | **GAP** — considered, not adopted (Table C: workshop tool, no owner decision) | `03-sources/06-framework-application.md` Table C |
+| Diagram | Business Model (Canvas) | **DECIDED 2026-12-19** — adopted (Table C flip); author as follow-up | `03-sources/06-framework-application.md` Table C |
 | Diagram | Business Capability Map | Covered as DRAFT model view (bound) | `business_capability_map` binding; §4 |
 | Diagram | Value Stream Map | Covered as DRAFT view | §5; model view `view-value-stream-process` (viewpoint "Value Stream") |
-| Diagram | Goal/Objective/Service | **GAP/PROPOSED** — goals exist in package; service metric per goal not authored | — |
+| Diagram | Goal/Objective/Service | **DECIDED 2026-12-19** — adopt as follow-up (P-BA-05); service metric per goal not yet authored | — |
 | Diagram | Business Use Case | **Not adopted** — UML subject (`business_use_case` is a UML key), outside this ArchiMate Phase B | `archimate-modeller` skill |
 | Diagram | Organization Decomposition / Organization maps | Partial | §3 actor/role; department structure from `seed/organisation.json` only (as-is measurement `current-state §2.1`) |
 | Diagram | Process Flow | Partial — Mermaid process map in §8/§14; no BPMN process flow authored | — |
@@ -962,31 +973,49 @@ no invented artefact.
 
 ---
 
-## 13. Gaps and PROPOSED decisions
+## 13. Phase B positions — owner decisions (2026-12-19)
 
-Every item below is **PROPOSED** and awaits the owner/Architecture Board; none changes a decided
-row in `DECISION-REGISTER.md` or `00-decisions/01–03`.
+All eight positions were PROPOSED in this draft; the owner decided them on 2026-12-19 (decision
+date and adoption date 2026-12-19; `DECISION-REGISTER.md` §2a). Nothing decided in
+`00-decisions/01–03` is changed.
 
-| ID | PROPOSED position / decision needed | Recommendation | Blocks / affects | Source |
+| ID | Position | Owner decision (2026-12-19) | Follow-up / affects | Source |
 |---|---|---|---|---|
-| **P-BA-01** | Adopt the Business layer in the programme architecture (extend C-U9/C-U6 scope with Business-layer elements, or raise a separate Phase B unit) | Adopt; keep this Phase B model as the draft input until signed | C-U9, C-U6; model split (256 KiB cap) | `03-sources/06-framework-application.md` Table B #10; `02` addendum B; §14 |
-| **P-BA-02** | Adopt business-service catalogue `BS-01…BS-22`, including new `BS-18…BS-22` for canonical `C-18…C-22` and `BS-11` DEFERRED | Adopt active 21; keep `BS-11` deferred with `C-11` | C-18…C-22; service-catalogue draft | `service-catalogue §2`; `02 §3a`; §6 |
-| **P-BA-03** | Adopt the actor/role/function/process/object catalogues (`BA`, `BR`, `BF`, `BP`, `BO`) as Phase B baseline | Adopt as PROPOSED baseline; confirm each owner seat name | C-06, C-19; §3, §7–§9 | §3–§9 |
-| **P-BA-04** | Adopt the RACI accountability matrix and the capability × value-stream stage matrix | Adopt the sourced cells; leave unknown cells GAP until assigned | C-06, C-20; §3, §5 | `02 §3b`; `SPEC V2 §4.7` |
-| **P-BA-05** | Author a KPI/measure set and capability heat-map criteria; author Goal/Objective/Service view | PROPOSED follow-up, no invented targets; requires owner definition of measures | C-07, C-19, C-20 | Table B #8/#9; §10 |
-| **P-BA-06** | Board charter, compliance categories + waiver cycle, contract chain (SoAW → delivery contract → usage agreement/Statement of Intent → Request for Architecture Work) | PROPOSED follow-up under C-19/C-02; do not invent charter text | C-19; `ARCHITECTURE-VISION.md` §8 | Table B #4/#5; `deck 1 slide 11, 13, 14–16` |
-| **P-BA-07** | RCDA solution-architecture decision cycle and runway | PROPOSED: adopt under C-02/C-19 or declare out of scope | C-02, C-19 | Table B #1; `deck 1 slide 4, 32–35` |
-| **P-BA-08** | Publication route for the Business-layer model (single programme model vs separate Phase B model), ownership of bindings, and seeding the missing Phase B `artifact_type` rows (`business_footprint`, `functional_decomposition`, `value_stream_stages`) | PROPOSED: keep separate Phase B draft model now with one binding (`business_capability_map`); extend standard/seed and reconcile at C-U9/C-U6 with published `content_hash` only after sign-off | C-U9, C-U6; model 256 KiB cap; `artifact_type` standard | `03 §3.1`; `archimate-modeller` skill; `crates/store/src/architecture.rs` |
+| **P-BA-01** | Adopt the Business layer in the programme architecture | **DECIDED** — adopt the Business layer; extend C-U9 and C-U6 scopes with Business-layer elements | C-U9, C-U6; model split (256 KiB cap) | `03-sources/06-framework-application.md` Table B #10; `02` addendum B; §14 |
+| **P-BA-02** | Adopt business-service catalogue `BS-01…BS-22` | **DECIDED** — adopt 21 active; `BS-11` deferred with `C-11`; BS-18…BS-22 included | C-18…C-22; service-catalogue draft | `service-catalogue §2`; `02 §3a`; §6 |
+| **P-BA-03** | Adopt actor/role/function/process/object catalogues | **DECIDED** — adopt all five catalogues (BA, BR, BF, BP, BO) as baseline; owner-seat names confirmed | C-06, C-19; §3, §7–§9 | §3–§9 |
+| **P-BA-04** | Adopt the RACI matrix and capability × stage matrix | **DECIDED** — adopt both and assign seats now: derive and create new roles and RACI as part of the business architecture of the conveyor development programme (fill R/C/I and C-18…C-22 accountable seats) | C-06, C-20; §3, §5 | `02 §3b`; `SPEC V2 §4.7` |
+| **P-BA-05** | KPI/measure set, capability heat-map criteria, Goal/Objective/Service view | **DECIDED** — adopt all three as follow-ups under C-07/C-19/C-20; no invented targets | C-07, C-19, C-20 | Table B #8/#9; §10 |
+| **P-BA-06** | Board charter, compliance categories + waiver cycle, contract chain | **DECIDED** — adopt all in C-19/C-02/C-U3 | C-19; `ARCHITECTURE-VISION.md` §8 | Table B #4/#5; `deck 1 slide 11, 13, 14–16` |
+| **P-BA-07** | RCDA solution-architecture decision cycle and runway | **DECIDED** — adopt under C-02/C-19; name the unit and procedure map | C-02, C-19 | Table B #1; `deck 1 slide 4, 32–35` |
+| **P-BA-08** | Publication route, binding ownership, missing Phase B `artifact_type` rows | **DECIDED** — keep the separate Phase B draft; create the 3 `artifact_type` rows (`business_footprint`, `functional_decomposition`, `value_stream_stages`) via DB/migration, not a seed file; bind the 4 other views; no live publish/hash until C-U9/C-U6 | C-U9, C-U6; model 256 KiB cap; `artifact_type` standard | `03 §3.1`; `archimate-modeller` skill; `crates/store/src/architecture.rs` |
 
-**Carried GAPS from the decided package that touch this Business architecture** (not resolved here):
-`C-11`/`BS-11` and `ST-14` deferred; benefit baselines mostly unmeasured (G-06); 100 of 151 live
-contracts lack a compliance review (G-07); `SH-01…SH-08` have no graph influence edges
-(`TRACEABILITY.md` GAP-01); `RES-01…RES-14` have no assignment edges (GAP-02); `OUT` catalogue is
-absent (GAP-06); `GO/OUT` conflict unresolved (`OUT-04` → GO-01 vs GO-04); Business-layer elements
-have no decided binding; no KPI set, Board charter, compliance categories/waiver cycle, RCDA
-process, or Business Model Canvas (Tables B/C in `03-sources/06-framework-application.md`).
+**Other decisions and directions recorded 2026-12-19.**
 
----
+- **Value streams (R-05, R-10):** the SAFe `value_stream` row is the value stream inside a project;
+  the ArchiMate `value_stream` element is the enterprise/domain value stream related to the
+  Business Model Canvas. They are distinct concepts, not a one-to-one duplicate.
+- **Capability-based planning (R-06):** architecture decides the enterprise capabilities; the
+  architecture capability uses TOGAF capability-based planning (assessment / roadmapping /
+  plateaus); process = Strategy (BMC/GTM etc.) + strategic architecture → TOGAF ADM phases A–E →
+  project start request → MSP programme with SAFe projects; MSP/SAFe cover TOGAF Phase F/G and are
+  multi-disciplinary (customer, product-owner, PM, developer, tester, analyst, architect roles).
+- **No seed import (R-12, R-14):** architecture lives in the database (roles, capabilities,
+  processes, procedures, SAFe); the per-tenant catalogue seed import is dropped; the trace meta
+  column is added (R-17).
+- **Carried gaps decided 2026-12-19:** OUT catalogue authored from sources now (GAP-06); both
+  `OUT-04 → GO-01` and `OUT-04 → GO-04` edges kept (GAP-08); disconnected families get a
+  source-grounded pass (GAP-01…05, 09…11); carried source conflicts (C-10 campaign/lead, W1,
+  `ops.host_*`) are resolved under the architecture reshape — the new architecture reshapes parts
+  of the implemented programme and surfaces issues for the programme; architecture governance
+  becomes part of the governance & compliance capability developed 2026-12-18, alongside risk
+  management.
+
+**Remaining carried gaps.** `C-11`/`BS-11` and `ST-14` deferred; benefit baselines mostly
+unmeasured (G-06); 100 of 151 live contracts lack a compliance review (G-07); the Business-layer
+model is not yet published (no `content_hash`; bindings and views after the DB-created
+`artifact_type` rows and the C-U9/C-U6 extension); department-level capability→organisation
+mapping, Product Lifecycle, Event/Product kinds and Business Use Case remain GAP/not adopted.
 
 ## 14. Phase B model, views and verification
 
@@ -1005,8 +1034,9 @@ process, or Business Model Canvas (Tables B/C in `03-sources/06-framework-applic
   Decomposition), `view-actor-role-process` (Business Footprint), `view-value-stream-process`
   (Value Stream). One binding is declared: `business_capability_map` (`entries_from_view: true`);
   the other four views are unbound draft views because the seeded `artifact_type` standard has
-  only `business_capability_map` for Phase B (adding `business_footprint`,
-  `functional_decomposition` and `value_stream_stages` rows is part of P-BA-08).
+  only `business_capability_map` for Phase B (creating the `business_footprint`,
+  `functional_decomposition` and `value_stream_stages` rows is part of P-BA-08, owner-decided
+  2026-12-19: via DB/migration, not a seed file).
 - **Mermaid companion:** `05-model/BUSINESS-VIEWPOINTS.md` — 8 diagrams mirroring the model
   (capability map by 7 domains, service→capability, actor→role, functional decomposition,
   value stream→process, process→object access, role→process, service→consumer).
@@ -1017,18 +1047,15 @@ process, or Business Model Canvas (Tables B/C in `03-sources/06-framework-applic
   `python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`.
 - **Not claimed:** no live `models.validate`/`models.publish`/`models.render`, no
   `architecture.artifacts_*` row, no `content_hash`/`model_id`/`view_id`/`graph_hash`/
-  `render_sha256`, no DB row. The model is a draft for owner/Board sign-off (`P-BA-01`, `P-BA-08`);
-  profile legality only, not full ArchiMate/TOGAF certification.
+  `render_sha256`, no database row. The Phase B positions are owner-decided 2026-12-19 (`P-BA-01`,
+  `P-BA-08`); the model stays an offline draft until the C-U9/C-U6 extension and the DB-created
+  `artifact_type` rows land; profile legality only, not full ArchiMate/TOGAF certification.
 
-**Carried source conflicts (do not silently resolve).** Campaign/lead service presence: canonical
-`02 §3a` says C-10 PARTIAL (`campaign.create`, `lead.*`, `strategy.*`), while the older
-`current-state §2.3`/draft `service-catalogue §2` say no `campaign.*`/`lead.*` family (measured at
-different dates; reconcile in C-U3/C-U6). `W1` is `partial` pending acceptance receipt
-(`V2-ROADMAP` vs `current-state`). `ops.host_*` availability conflicts with T7's status
-(`SPEC V2 §10.4.1` vs `prior` SH-07). `OUT-04` goal edge conflict is carried from
-`TRACEABILITY.md` GAP-08.
-
----
+**Carried source conflicts (owner direction 2026-12-19).** Campaign/lead service presence,
+`W1` acceptance status and `ops.host_*` availability are not resolved as paper edits: the new
+architecture will reshape parts of the already-implemented programme and surface issues to be
+resolved in the programme; architecture governance becomes part of the governance & compliance
+capability developed 2026-12-18, alongside risk management.
 
 
 ---
@@ -1037,35 +1064,61 @@ different dates; reconcile in C-U3/C-U6). `W1` is `partial` pending acceptance r
 
 # Decision Register — canonical owner decisions (register IDs `R-01…R-17`)
 
-**Package:** `docs/conveyor-strategy-architecture-2026-12-19/` · **Issue:** #3100 · **Status: ALL 17 DECISIONS ARE "OWNER SIGN-OFF PENDING" — 0 signed.**
+**Package:** `docs/conveyor-strategy-architecture-2026-12-19/` · **Issue:** #3100 · **Status: ALL 17 DECISIONS SIGNED BY THE OWNER — decision date and adoption date 2026-12-19.**
 
 **About the ID.** `R-01…R-17` is a **new register ID** assigned by this consolidated file. It is **not an owner numbering**; it replaces nothing in the source documents and is not an `O-*`, `D-*` or SPEC `D#` id. The legacy crosswalk column keeps every original reference (`O-*`, `D-*`, audit item, `P`/`C`/`D` source shorthand, `06 §3` row).
 
-**About the rows.** The 17 rows are the decisions exactly as listed in `00-decisions/06-final-review-readiness.md` §3 ("Owner decisions blocking units"), one row each, in the same order; decision text, recommendation, blocks and source are taken from that table and the cited decision sections. Nothing here is a new decision. Recommendations are the documents' own recommendations, one line each; the owner decides. (`00-decisions/01–03` headers say each recommendation was prepared "acting on the owner's delegated decision"; formal Board/owner sign-off of the text, decision row and adoption date remains with the owner — `01 §3`.)
+**About the rows.** The 17 rows are the decisions exactly as listed in `00-decisions/06-final-review-readiness.md` §3 ("Owner decisions blocking units"), one row each, in the same order; decision text, recommendation, blocks and source are taken from that table and the cited decision sections. Nothing here is a new decision. Recommendations are the documents' own recommendations, one line each; the owner decided them.
 
-**Date columns.** All `Decision date` and `Adoption date` fields are `—`: no date has been signed or adopted, and none is invented here.
+**Date columns.** Signed by the owner in the decision interview on 2026-12-19. `Decision date` = `2026-12-19` and `Adoption date` = `2026-12-19` for every row; the owner's recorded outcome for each row (including deviations from the recommendation) is in §1a.
 
 ## 1. The 17 canonical owner decisions
 
 | Register ID | Decision (one sentence) | Recommendation (one line) | Status | Blocks (canonical units) | Legacy crosswalk | Source § |
 |---|---|---|---|---|---|---|
-| **R-01** | Adopt PF-1 v5 — `AP-01…AP-20` text/IDs in a fresh namespace, its decision row and adoption date — as the one governed `principles_catalog`, superseding v4, with `SPEC_V2 §3` as a checked projection. | Adopt PF-1 v5 `AP-01…AP-20` in the `AP-##` namespace; governed artefact + snapshot + checked SPEC projection. | owner sign-off pending | P-U1, P-U2, P-U3 | `06 §3` row 1; P §6; D-1; audit 1; R1 | `01 §1`, `§2a`, `§6`; `03 §8` D-1; `06 §3` row 1 |
-| **R-02** | Decide whether `DP-1…DP-13` fold into v5 now or stay a crosswalked domain extension. | Keep `DP-1…DP-13` as a crosswalked subordinate domain extension citing parent AP; do not fold into v5. | owner sign-off pending | P-U1, P-U2 | `06 §3` row 2; P §6; D-1; audit 2 | `01 §3`, `§4a`; `03 §8` D-1; `06 §3` row 2 |
-| **R-03** | Grant a waiver for live compliance reviews still citing old `P#` IDs. | Delivery-only follow-up: waiver naming owner, reason, cost/risk and review date. | owner sign-off pending | P-U3 (compliance scenario) | `06 §3` row 3; P §6; audit 3 | `01 §3`, `§6`; `06 §3` row 3 |
-| **R-04** | Adopt the capability catalogue `C-01…C-22` (22 defined, 21 active seeded, `C-11` DEFERRED), the 7 L1 default domains and "one definition, two usages", with adoption date. | Adopt `C-01…C-22`, 7 seeded per-tenant default domains, one `capability` definition/two usages; sign-off of already-decided substance + adoption date. | owner sign-off pending | C-U0, C-U1, C-U3, C-U6 | `06 §3` row 4; C O-1…O-4; D-2; audit 4; R2 | `02 §1`, `§3`, `§7`; `03 §8` D-2; `06 §3` row 4 |
-| **R-05** | Keep the SAFe `value_stream` row and the ArchiMate `value_stream` element as two linked concepts; stages and `course_of_action` are model-only. | Yes — keep both linked by `trace_link`; stages are `value_stream` elements with `meta.key='st-xx'`; COA model-only (O-10 ratifies). | owner sign-off pending | C-U2, C-U1, C-U6 | `06 §3` row 5; C O-5; audit 5; R7 | `02 §3d`, `§7` O-5; `06 §3` row 5 |
-| **R-06** | Make the capability catalogue the planning/reporting unit; keep the 17 capability-envelope projects as delivery work packages; add `capabilities.portfolio` and Board `subject_kind='model'`. | Yes — catalogue is the planning/reporting unit; 17 envelope projects (all 75 projects) stay delivery work packages linked by `trace_link`; add the new read and Board model subject. | owner sign-off pending | C-U3, C-U1, C-U6 | `06 §3` row 6; C O-6; D-5; audit 6; R8 | `02 §4B`, `§7` O-6; `03 §8` D-5; `06 §3` row 6 |
-| **R-07** | Adopt `0226` scope anchors (tenant-composite FKs), strict `campaign.create` (requires a published COA element from C-U9) and conveyor as campaign/lead system of record, recording the "approved strategy set" rule from prior report decision 4. | Yes — `0226` tenant-composite anchors, strict `campaign.create`, conveyor SoR; record the approved-strategy-set rule. | owner sign-off pending | C-U4, C-U5, C-U8 | `06 §3` row 7; C O-7; D-5; audit 7; R dec 3–6 | `02 §5`, `§7` O-7; `03 §4.1`, `§8` D-5; `06 §3` row 7 |
-| **R-08** | Approve the NEW `strategy-architect` skill and the updated role/skill table entries (rule files owner-applied). | Yes — approve the new skill and owner-applied role/skill rows. | owner sign-off pending | C-U7 | `06 §3` row 8; C O-8; audit 8 | `02 §7` O-8; `06 §3` row 8 |
-| **R-09** | Record the AP-03 + AP-12 catalogue seed bootstrap: the changed create-only importer writes the 21 active rows as a direct store write, without `capabilities.publish`. | (i) Seed rows as `draft` and publish each tenant via `capabilities.publish`; (ii) owner-approved bootstrap exception tied to the `seed/capability-catalogue.json` file hash only where no second approver exists. | owner sign-off pending | C-U1 | `06 §3` row 9; C O-9; D-9; P §6(a); audit 14a | `01 §6(a)`; `02 §7` O-9; `03 §8` D-9; `06 §3` row 9 |
-| **R-10** | Ratify O-5 and pick the canonical citation rule for the disclosed AP-11 dual representations: capability row↔element, SAFe `value_stream` row↔element, and `capability.meta.principles` vs influence edges. | Ratify O-5; row authoritative + one-to-one `trace_link`; `capability.meta.principles` canonical for row citations, influence edges canonical for the graph (documented redundancy). | owner sign-off pending | C-U1, C-U6, C-U4 (links) | `06 §3` row 10; C O-10; D-10; P §6(b); audit item 14 | `01 §6(b)`; `02 §7` O-10; `03 §8` D-10; `06 §3` row 10 |
-| **R-11** | Decide AP-09 for `C-11`: exclude `C-11` from the active seed until M3 opens, or ratify an exception. | Exclude `C-11` from the active seed until M3 opens (active seed = 21: `C-01…C-10`, `C-12…C-22`; catalogue defines 22 with `C-11` DEFERRED); owner may override. | owner sign-off pending | C-U1 | `06 §3` row 11; C O-11; D-11; P §6(c) | `01 §6(c)`; `02 §7` O-11; `03 §8` D-11; `06 §3` row 11 |
-| **R-12** | Decide AP-04 instrument/noise band for new procedures `benefits.trace`, `capabilities.portfolio` and the 21-active catalogue seed import. | Frozen fixture set + version pin as the instrument, noise band N/A for deterministic reads/seeds; defer adoption if statistical measurement is required. | owner sign-off pending | C-U1, C-U5, C-U6 | `06 §3` row 12; C O-12; D-12; P §6(d) | `01 §6(d)`; `02 §7` O-12; `03 §8` D-12; `06 §3` row 12 |
-| **R-13** | Decide whether `0227` deletes the nine legacy domain rows in-migration or hides them. | Delete after remap only when no capability references them (not hide); tenant custom domain codes untouched; prior release re-ensures lazily. | owner sign-off pending | C-U1 | `06 §3` row 13; D-3; audit 9 | `02 §7` O-2; `03 §4.2`, `§8` D-3; `06 §3` row 13 |
-| **R-14** | Confirm the per-tenant catalogue seed create-only import for every active tenant. | Yes — create-only per-tenant seed of the 21 active rows for every active tenant; 7 domains are platform defaults, tenant-editable. | owner sign-off pending | C-U1 | `06 §3` row 14; D-4; C O-3; audit 10 | `02 §7` O-3; `03 §5`, `§8` D-4; `06 §3` row 14 |
-| **R-15** | Decide `0228` timing (≥1 release after the seed is live) and keeping `capability.code` tenant-unique. | Yes — drop `business_capability` only after ≥1 release in which no code reads it; keep `capability_tenant_code_key` tenant-unique. | owner sign-off pending | DU4 | `06 §3` row 15; D-6; audit 11 | `03 §4.3`, `§8` D-6; `06 §3` row 15 |
-| **R-16** | Confirm `scripts/build-programme-seed.py` stays retired and `coverage.json` stays a gitignored build product. | Yes — retired by design; re-point evidence; `coverage.json` checked by `scripts/build-coverage.py --check`. | owner sign-off pending | P-U3 | `06 §3` row 16; D-7; audit 12 | `03 §8` D-7, `§9` item 7; `01 §2b` AP-16; `06 §3` row 16 |
-| **R-17** | Adopt D-8: no `architecture_artifact_entry` trace end and no trace meta column; AP citations use `capability.meta.principles` + element `meta.pf1_entry_uid`. | Yes now — no entry end or trace meta column; add an end only if a reader names it. | owner sign-off pending | P-U2, C-U2, C-U6 | `06 §3` row 17; D-8; P §3 (:141-143); audit 13 | `01 §3`; `03 §3.2`, `§8` D-8; `06 §3` row 17 |
+| **R-01** | Adopt PF-1 v5 — `AP-01…AP-20` text/IDs in a fresh namespace, its decision row and adoption date — as the one governed `principles_catalog`, superseding v4, with `SPEC_V2 §3` as a checked projection. | Adopt PF-1 v5 `AP-01…AP-20` in the `AP-##` namespace; governed artefact + snapshot + checked SPEC projection. | signed 2026-12-19 | P-U1, P-U2, P-U3 | `06 §3` row 1; P §6; D-1; audit 1; R1 | `01 §1`, `§2a`, `§6`; `03 §8` D-1; `06 §3` row 1 |
+| **R-02** | Decide whether `DP-1…DP-13` fold into v5 now or stay a crosswalked domain extension. | Keep `DP-1…DP-13` as a crosswalked subordinate domain extension citing parent AP; do not fold into v5. | signed 2026-12-19 | P-U1, P-U2 | `06 §3` row 2; P §6; D-1; audit 2 | `01 §3`, `§4a`; `03 §8` D-1; `06 §3` row 2 |
+| **R-03** | Grant a waiver for live compliance reviews still citing old `P#` IDs. | Delivery-only follow-up: waiver naming owner, reason, cost/risk and review date. | signed 2026-12-19 | P-U3 (compliance scenario) | `06 §3` row 3; P §6; audit 3 | `01 §3`, `§6`; `06 §3` row 3 |
+| **R-04** | Adopt the capability catalogue `C-01…C-22` (22 defined, 21 active seeded, `C-11` DEFERRED), the 7 L1 default domains and "one definition, two usages", with adoption date. | Adopt `C-01…C-22`, 7 seeded per-tenant default domains, one `capability` definition/two usages; sign-off of already-decided substance + adoption date. | signed 2026-12-19 | C-U0, C-U1, C-U3, C-U6 | `06 §3` row 4; C O-1…O-4; D-2; audit 4; R2 | `02 §1`, `§3`, `§7`; `03 §8` D-2; `06 §3` row 4 |
+| **R-05** | Keep the SAFe `value_stream` row and the ArchiMate `value_stream` element as two linked concepts; stages and `course_of_action` are model-only. | Yes — keep both linked by `trace_link`; stages are `value_stream` elements with `meta.key='st-xx'`; COA model-only (O-10 ratifies). | signed 2026-12-19 | C-U2, C-U1, C-U6 | `06 §3` row 5; C O-5; audit 5; R7 | `02 §3d`, `§7` O-5; `06 §3` row 5 |
+| **R-06** | Make the capability catalogue the planning/reporting unit; keep the 17 capability-envelope projects as delivery work packages; add `capabilities.portfolio` and Board `subject_kind='model'`. | Yes — catalogue is the planning/reporting unit; 17 envelope projects (all 75 projects) stay delivery work packages linked by `trace_link`; add the new read and Board model subject. | signed 2026-12-19 | C-U3, C-U1, C-U6 | `06 §3` row 6; C O-6; D-5; audit 6; R8 | `02 §4B`, `§7` O-6; `03 §8` D-5; `06 §3` row 6 |
+| **R-07** | Adopt `0226` scope anchors (tenant-composite FKs), strict `campaign.create` (requires a published COA element from C-U9) and conveyor as campaign/lead system of record, recording the "approved strategy set" rule from prior report decision 4. | Yes — `0226` tenant-composite anchors, strict `campaign.create`, conveyor SoR; record the approved-strategy-set rule. | signed 2026-12-19 | C-U4, C-U5, C-U8 | `06 §3` row 7; C O-7; D-5; audit 7; R dec 3–6 | `02 §5`, `§7` O-7; `03 §4.1`, `§8` D-5; `06 §3` row 7 |
+| **R-08** | Approve the NEW `strategy-architect` skill and the updated role/skill table entries (rule files owner-applied). | Yes — approve the new skill and owner-applied role/skill rows. | signed 2026-12-19 | C-U7 | `06 §3` row 8; C O-8; audit 8 | `02 §7` O-8; `06 §3` row 8 |
+| **R-09** | Record the AP-03 + AP-12 catalogue seed bootstrap: the changed create-only importer writes the 21 active rows as a direct store write, without `capabilities.publish`. | (i) Seed rows as `draft` and publish each tenant via `capabilities.publish`; (ii) owner-approved bootstrap exception tied to the `seed/capability-catalogue.json` file hash only where no second approver exists. | signed 2026-12-19 | C-U1 | `06 §3` row 9; C O-9; D-9; P §6(a); audit 14a | `01 §6(a)`; `02 §7` O-9; `03 §8` D-9; `06 §3` row 9 |
+| **R-10** | Ratify O-5 and pick the canonical citation rule for the disclosed AP-11 dual representations: capability row↔element, SAFe `value_stream` row↔element, and `capability.meta.principles` vs influence edges. | Ratify O-5; row authoritative + one-to-one `trace_link`; `capability.meta.principles` canonical for row citations, influence edges canonical for the graph (documented redundancy). | signed 2026-12-19 | C-U1, C-U6, C-U4 (links) | `06 §3` row 10; C O-10; D-10; P §6(b); audit item 14 | `01 §6(b)`; `02 §7` O-10; `03 §8` D-10; `06 §3` row 10 |
+| **R-11** | Decide AP-09 for `C-11`: exclude `C-11` from the active seed until M3 opens, or ratify an exception. | Exclude `C-11` from the active seed until M3 opens (active seed = 21: `C-01…C-10`, `C-12…C-22`; catalogue defines 22 with `C-11` DEFERRED); owner may override. | signed 2026-12-19 | C-U1 | `06 §3` row 11; C O-11; D-11; P §6(c) | `01 §6(c)`; `02 §7` O-11; `03 §8` D-11; `06 §3` row 11 |
+| **R-12** | Decide AP-04 instrument/noise band for new procedures `benefits.trace`, `capabilities.portfolio` and the 21-active catalogue seed import. | Frozen fixture set + version pin as the instrument, noise band N/A for deterministic reads/seeds; defer adoption if statistical measurement is required. | signed 2026-12-19 | C-U1, C-U5, C-U6 | `06 §3` row 12; C O-12; D-12; P §6(d) | `01 §6(d)`; `02 §7` O-12; `03 §8` D-12; `06 §3` row 12 |
+| **R-13** | Decide whether `0227` deletes the nine legacy domain rows in-migration or hides them. | Delete after remap only when no capability references them (not hide); tenant custom domain codes untouched; prior release re-ensures lazily. | signed 2026-12-19 | C-U1 | `06 §3` row 13; D-3; audit 9 | `02 §7` O-2; `03 §4.2`, `§8` D-3; `06 §3` row 13 |
+| **R-14** | Confirm the per-tenant catalogue seed create-only import for every active tenant. | Yes — create-only per-tenant seed of the 21 active rows for every active tenant; 7 domains are platform defaults, tenant-editable. | signed 2026-12-19 | C-U1 | `06 §3` row 14; D-4; C O-3; audit 10 | `02 §7` O-3; `03 §5`, `§8` D-4; `06 §3` row 14 |
+| **R-15** | Decide `0228` timing (≥1 release after the seed is live) and keeping `capability.code` tenant-unique. | Yes — drop `business_capability` only after ≥1 release in which no code reads it; keep `capability_tenant_code_key` tenant-unique. | signed 2026-12-19 | DU4 | `06 §3` row 15; D-6; audit 11 | `03 §4.3`, `§8` D-6; `06 §3` row 15 |
+| **R-16** | Confirm `scripts/build-programme-seed.py` stays retired and `coverage.json` stays a gitignored build product. | Yes — retired by design; re-point evidence; `coverage.json` checked by `scripts/build-coverage.py --check`. | signed 2026-12-19 | P-U3 | `06 §3` row 16; D-7; audit 12 | `03 §8` D-7, `§9` item 7; `01 §2b` AP-16; `06 §3` row 16 |
+| **R-17** | Adopt D-8: no `architecture_artifact_entry` trace end and no trace meta column; AP citations use `capability.meta.principles` + element `meta.pf1_entry_uid`. | Yes now — no entry end or trace meta column; add an end only if a reader names it. | signed 2026-12-19 | P-U2, C-U2, C-U6 | `06 §3` row 17; D-8; P §3 (:141-143); audit 13 | `01 §3`; `03 §3.2`, `§8` D-8; `06 §3` row 17 |
+
+## 1a. Owner outcomes recorded 2026-12-19 (decision interview)
+
+The owner's recorded answer for each register row. “As recommended” rows confirm the recommendation
+unchanged; **deviation** / **direction** rows record a different disposition or an architecture
+direction given by the owner and govern the follow-up units.
+
+| Register ID | Owner decision (2026-12-19) | Relation to recommendation |
+|---|---|---|
+| **R-01** | Adopt PF-1 v5 `AP-01…AP-20` in `AP-##`; supersede v4; `SPEC_V2 §3` as checked projection. | As recommended. |
+| **R-02** | Fold `DP-1…DP-13` into v5 now. | **Deviation** — recommendation was a crosswalked subordinate extension. |
+| **R-03** | No waiver: commitment to refactor based on written reports, which become GitHub issues. | **Deviation** — recommendation was a delivery-only waiver naming owner, reason, cost/risk and review date. |
+| **R-04** | Adopt the full catalogue after analysis, with a GitHub issue to adopt fully. | Qualification of the recommendation — adoption proceeds with a dedicated GitHub issue; `C-11` still excluded until M3 (R-11). |
+| **R-05** | The SAFe value stream is the value stream inside a project; the ArchiMate value stream is the value stream related to a Business Model Canvas / related to an enterprise (domain). The two are distinct concepts, not a one-to-one duplicate. | **Clarification/deviation** — recommendation was two linked concepts by `trace_link`. |
+| **R-06** | The architecture capability uses TOGAF capability-based planning (assessment / roadmapping / plateaus); MSP/SAFe are the framework for TOGAF ADM Phase F and G and are multi-disciplinary (customer, product-owner, PM, developer, tester, analyst, architect roles). The process is Strategy (BMC/GTM etc.) + strategic architecture → TOGAF ADM phases A–E → project start request → MSP programme with SAFe projects. Architecture decides the enterprise capabilities. | **Direction** — recorded as the governing operating model for the capability catalogue and the follow-up units. |
+| **R-07** | Adopt all: `0226` anchors, strict `campaign.create`, conveyor as campaign/lead SoR, approved-strategy-set rule. | As recommended. |
+| **R-08** | Approve the `strategy-architect` skill and the role/skill table entries (rule files owner-applied). | As recommended. |
+| **R-09** | Seed rows as draft and publish each tenant via `capabilities.publish`; hash-bound bootstrap exception (AP-03 + AP-12) only where no second approver exists. | As recommended. Superseded in part by R-14 (no per-tenant seed import). |
+| **R-10** | Rows authoritative; capability row ↔ ArchiMate capability element one-to-one `trace_link`; `capability.meta.principles` canonical for row citations, influence edges canonical for the graph; SAFe and ArchiMate value streams stay separate concepts (R-05). | As recommended with the R-05 clarification. |
+| **R-11** | Exclude `C-11` until M3 opens (active seed = 21: `C-01…C-10`, `C-12…C-22`). | As recommended. |
+| **R-12** | Seed imports rejected — “the architecture is in the database! same as safe and roles and capabilities and processes and procedures! i do not care for ‘seed import’”. For `benefits.trace` and `capabilities.portfolio` the AP-04 instrument is a frozen fixture set + version pin, noise band N/A (no seed import). | **Deviation** — the seed-import part of the recommendation is rejected; AP-04 instrument recorded for the two procedures. |
+| **R-13** | Delete the nine legacy domain rows in `0227` after remap (no hide; tenant custom codes untouched). | As recommended. |
+| **R-14** | No seed import — the database is the truth (per-tenant seed import dropped). | **Deviation** — recommendation was create-only per-tenant seed of the 21 active rows. |
+| **R-15** | Drop and refactor. Future concern: look at the Bevy game spec for line management (continuous) beside the architecture/portfolio/programme/project change machine (non-continuous); strategic architecture + BMC/operating model/capability analysis as strategic and tactical levels of the continuous organisation (minimal effect now). | **Direction** — drop `business_capability` and refactor; future continuity note recorded. |
+| **R-16** | Yes — retired; if retired, archive the script and stop running scripts on retired artifacts. | As recommended, with the archive instruction. |
+| **R-17** | Add the trace meta column; `architecture_artifact_entry` trace end still not added. | **Deviation** — recommendation was D-8 (no trace meta column). |
 
 ## 2. Non-blocking prior decisions (answered / deferred — not blocking)
 
@@ -1073,49 +1126,63 @@ These two prior-report decisions (`01-prior/01` §10, report decision numbers 9 
 
 | Legacy ID | Decision | Disposition | Blocks | Source |
 |---|---|---|---|---|
-| Report decision 9 (profile legality) | Keep the profile permissive (same-layer structural rule only) and `constraint`/`meaning`/`value`/junctions/`plateau` deferred; do not invest in the full 30×11 validity matrix. | **answered/deferred — not blocking** (recommended: keep permissive; `06 §3` note) | none | `01-prior/01 §10` item 9; `06 §3` note; `04 §6` |
+| Report decision 9 (profile legality) | Keep the profile permissive (same-layer structural rule only) and `constraint`/`meaning`/`value`/junctions/`plateau` deferred; do not invest in the full 30×11 validity matrix. | **answered/deferred — not blocking** (recommended: keep permissive; `06 §3` note). Owner decision 2026-12-19 (Table B #7): **extend the profile with the `plateau` kind** and transition/Implementation & Migration elements; the rest of the permissive stance stands. | none | `01-prior/01 §10` item 9; `06 §3` note; `04 §6`; `03-sources/06-framework-application.md` Table B #7 |
 | Report decision 10 (content provenance) | Defer whether `site.plan`, `blog.start`, `produce.brief` accept `campaign_id`; card→campaign metadata is enough for now. | **answered/deferred — not blocking** (recommended: defer; revisit later) | none | `01-prior/01 §10` item 10; `06 §3` note |
 
-## 2a. PROPOSED business architecture positions (not owner decisions; no sign-off yet)
+## 2a. Business architecture positions (owner-decided 2026-12-19)
 
-These eight rows are the Phase B positions in `BUSINESS-ARCHITECTURE.md` §13. They do **not**
-alter the 17 canonical owner decisions or their sign-off state; each needs an owner/Board decision
-before any unit or published artefact depends on it.
+These eight positions were PROPOSED in the Phase B draft and were decided by the owner on 2026-12-19. Decision date and adoption date are 2026-12-19. The model stays an offline draft (no live publish/hash) until the follow-up units land (C-U9/C-U6 extension, DB-created `artifact_type` rows).
 
-| ID | PROPOSED position | Recommendation | Status | Source |
-|---|---|---|---|---|
-| P-BA-01 | Adopt the Business layer in the programme architecture (extend C-U9/C-U6 or a separate Phase B unit) | Adopt; keep this draft as input until signed | PROPOSED | `BUSINESS-ARCHITECTURE.md` §13; `03-sources/06-framework-application.md` Table B #10 |
-| P-BA-02 | Adopt business-service catalogue `BS-01…BS-22` (21 active; `BS-11` deferred with C-11); new BS-18…BS-22 | Adopt active 21; keep BS-11 deferred | PROPOSED | `BUSINESS-ARCHITECTURE.md` §6 |
-| P-BA-03 | Adopt actor/role/function/process/object catalogues (`BA`, `BR`, `BF`, `BP`, `BO`) | Adopt baseline; confirm owner-seat names | PROPOSED | `BUSINESS-ARCHITECTURE.md` §3, §7–§9 |
-| P-BA-04 | Adopt the RACI accountability matrix and capability × value-stream stage matrix | Adopt sourced cells; leave unknown cells GAP | PROPOSED | `BUSINESS-ARCHITECTURE.md` §3.3, §5 |
-| P-BA-05 | Author KPI/measure set and capability heat-map criteria; Goal/Objective/Service view | Follow-up; no invented targets | PROPOSED | Table B #8/#9; §10 |
-| P-BA-06 | Board charter, compliance categories/waiver cycle, contract chain | Follow-up under C-19/C-02; do not invent charter text | PROPOSED | Table B #4/#5 |
-| P-BA-07 | RCDA solution-architecture decision cycle and runway | Adopt under C-02/C-19 or declare out of scope | PROPOSED | Table B #1 |
-| P-BA-08 | Publication route for the Business-layer model (single programme model vs separate Phase B model), binding ownership, and seeding the missing Phase B `artifact_type` rows (`business_footprint`, `functional_decomposition`, `value_stream_stages`) | Keep separate Phase B draft now with one binding (`business_capability_map`); extend standard/seed and reconcile at C-U9/C-U6 after sign-off | PROPOSED | `BUSINESS-ARCHITECTURE.md` §13–§14; `crates/store/src/architecture.rs` |
+| ID | Position | Recommendation | Owner decision (2026-12-19) | Status | Source |
+|---|---|---|---|---|---|
+| P-BA-01 | Adopt the Business layer in the programme architecture | Adopt; keep draft as input until signed | Adopt the Business layer; extend the scopes of C-U9 and C-U6 with Business-layer elements | DECIDED 2026-12-19 | `BUSINESS-ARCHITECTURE.md` §13; `03-sources/06-framework-application.md` Table B #10 |
+| P-BA-02 | Adopt business-service catalogue `BS-01…BS-22` (21 active; `BS-11` deferred with C-11); new BS-18…BS-22 | Adopt active 21; keep BS-11 deferred | Adopt BS-01…BS-22, 21 active, `BS-11` deferred with `C-11`; BS-18…BS-22 included | DECIDED 2026-12-19 | `BUSINESS-ARCHITECTURE.md` §6 |
+| P-BA-03 | Adopt actor/role/function/process/object catalogues (`BA`, `BR`, `BF`, `BP`, `BO`) | Adopt baseline; confirm owner-seat names | Adopt all five catalogues as baseline; owner-seat names confirmed | DECIDED 2026-12-19 | `BUSINESS-ARCHITECTURE.md` §3, §7–§9 |
+| P-BA-04 | Adopt the RACI accountability matrix and capability × value-stream stage matrix | Adopt sourced cells; leave unknown cells GAP | Adopt both matrices and assign the seats now: derive and create new roles and RACI as part of the business architecture of the conveyor development programme (fill R/C/I cells and C-18…C-22 accountable seats) | DECIDED 2026-12-19 | `BUSINESS-ARCHITECTURE.md` §3.3, §5 |
+| P-BA-05 | KPI/measure set, capability heat-map criteria, Goal/Objective/Service view | Follow-up; no invented targets | Adopt all three as follow-up under C-07/C-19/C-20; no invented targets | DECIDED 2026-12-19 | Table B #8/#9; §10 |
+| P-BA-06 | Board charter, compliance categories/waiver cycle, contract chain | Follow-up under C-19/C-02; do not invent charter text | Adopt all in C-19/C-02/C-U3: Board charter, Design Board, six compliance categories + waiver/PDCA cycle, full contract chain | DECIDED 2026-12-19 | Table B #4/#5 |
+| P-BA-07 | RCDA solution-architecture decision cycle and runway | Adopt under C-02/C-19 or declare out of scope | Adopt RCDA under C-02/C-19 (decision cycle + architecture runway); name the unit and procedure map | DECIDED 2026-12-19 | Table B #1 |
+| P-BA-08 | Publication route for the Business-layer model, binding ownership, missing Phase B `artifact_type` rows | Keep separate Phase B draft with one binding (`business_capability_map`); extend standard/seed; reconcile at C-U9/C-U6 after sign-off | Keep the separate Phase B draft; create the 3 missing `artifact_type` rows (`business_footprint`, `functional_decomposition`, `value_stream_stages`) via DB/migration, not a seed file; bind the 4 other views; no live publish/hash until C-U9/C-U6 | DECIDED 2026-12-19 | `BUSINESS-ARCHITECTURE.md` §13–§14; `crates/store/src/architecture.rs` |
 
-## 3. Sign-off record (to be completed by the owner / Architecture Board)
+## 2b. Framework and carried-gap decisions recorded 2026-12-19
 
-Every field below is blank (`—`); no decision, decision date or adoption date has been recorded. Authority: the Architecture Board approves the artefact under `SPEC_V2 §8.1`; the owner signs the decision record (next `D#` in `docs/SPEC_V2.md`) and the adoption date; sessions prepare evidence and recommendation only and never write `approved_by`/`owner` rows (`01 §3`). Sign in the order of the minimal checklist in `ARCHITECTURE-VISION.md` §12 (`06 §3`).
+Decision date and adoption date are 2026-12-19 for every row. Detail and sources are in `03-sources/06-framework-application.md` (Table B/C) and `BUSINESS-ARCHITECTURE.md` §13–§14.
+
+| Item | Owner decision (2026-12-19) | Status |
+|---|---|---|
+| Table B #2 — 9-dimension architecture maturity model | Adopt under Preliminary; deconflict with AS-06 | DECIDED 2026-12-19 |
+| Table B #3 — 7-category Architecture Skills Framework | Adopt under Preliminary (assessment, maturity mapping, role development paths) | DECIDED 2026-12-19 |
+| Table B #6 — TOGAF artifact taxonomy and metadata standard | Adopt taxonomy + metadata: full chart as required artefact inventory and metadata standard mandatory in C-02/C-U3 | DECIDED 2026-12-19 |
+| Table B #7 — Plateau, roadmap, transition scenarios | Extend the profile with the `plateau` kind and transition/Implementation & Migration elements; model plateaus in ArchiMate | DECIDED 2026-12-19 |
+| Table C — Business Model Canvas, three-horizon planning, SWOT/Balanced Scorecard, strategic-workshop sequence, Enterprise Continuum + industry templates | All adopted | DECIDED 2026-12-19 |
+| GAP-06 — OUT catalogue missing | Author the full OUT catalogue from sources now before C-U9 publishes; four labels confirmed; undefined ids stay explicit GAP | DECIDED 2026-12-19 |
+| GAP-08 — `OUT-04` conflict (`GO-01` vs `GO-04`) | Keep both edges: `OUT-04 → GO-01` and `OUT-04 → GO-04` | DECIDED 2026-12-19 |
+| GAP-01…05, 09…11 — disconnected element families | Source-grounded follow-up pass (author edges only from stated sources; no invented edges; rest stays GAP) | DECIDED 2026-12-19 |
+| Carried source conflicts (C-10 campaign/lead, W1, `ops.host_*`) | The new architecture reshapes parts of the already-implemented programme and surfaces implementation issues to be resolved in the programme; architecture governance becomes part of the governance & compliance capability developed yesterday, alongside risk management | DIRECTION 2026-12-19 |
+
+## 3. Sign-off record
+
+Recorded from the owner's decision interview on 2026-12-19. Authority: the Architecture Board approves the artefact under `SPEC_V2 §8.1`; the owner signs the decision record and adoption date. The session records the owner's answers; Architecture Board approval of the artefact remains under C-19 / `SPEC_V2 §8.1` and no Board approval row is claimed here. The source files in `00-decisions/` (including review records `04`–`06`) are historical snapshots authored before this sign-off and keep their pre-sign-off "owner sign-off pending" wording; they are not rewritten here.
 
 | Register ID | Signed by (owner / Architecture Board) | Decision date | Adoption date |
 |---|---|---|---|
-| R-01 | — | — | — |
-| R-02 | — | — | — |
-| R-03 | — | — | — |
-| R-04 | — | — | — |
-| R-05 | — | — | — |
-| R-06 | — | — | — |
-| R-07 | — | — | — |
-| R-08 | — | — | — |
-| R-09 | — | — | — |
-| R-10 | — | — | — |
-| R-11 | — | — | — |
-| R-12 | — | — | — |
-| R-13 | — | — | — |
-| R-14 | — | — | — |
-| R-15 | — | — | — |
-| R-16 | — | — | — |
-| R-17 | — | — | — |
+| R-01 | Owner | 2026-12-19 | 2026-12-19 |
+| R-02 | Owner | 2026-12-19 | 2026-12-19 |
+| R-03 | Owner | 2026-12-19 | 2026-12-19 |
+| R-04 | Owner | 2026-12-19 | 2026-12-19 |
+| R-05 | Owner | 2026-12-19 | 2026-12-19 |
+| R-06 | Owner | 2026-12-19 | 2026-12-19 |
+| R-07 | Owner | 2026-12-19 | 2026-12-19 |
+| R-08 | Owner | 2026-12-19 | 2026-12-19 |
+| R-09 | Owner | 2026-12-19 | 2026-12-19 |
+| R-10 | Owner | 2026-12-19 | 2026-12-19 |
+| R-11 | Owner | 2026-12-19 | 2026-12-19 |
+| R-12 | Owner | 2026-12-19 | 2026-12-19 |
+| R-13 | Owner | 2026-12-19 | 2026-12-19 |
+| R-14 | Owner | 2026-12-19 | 2026-12-19 |
+| R-15 | Owner | 2026-12-19 | 2026-12-19 |
+| R-16 | Owner | 2026-12-19 | 2026-12-19 |
+| R-17 | Owner | 2026-12-19 | 2026-12-19 |
 
 **Notes on the legacy IDs.** `O-1…O-12` are defined in `02 §7`; `D-1…D-12` in `03 §8`; `D-01…D-08` in `01-prior/01` are prior-report drift findings (a different family), and `D1–D87` are `SPEC_V2` decision ids (see `GLOSSARY.md`). Legacy `O-3` is referenced by two 06 §3 rows (R-04 and R-14); `D-1` is referenced by R-01 and R-02; `D-5` by R-06 and R-07 — the register keeps one row per canonical decision and preserves the original citation in the crosswalk column (`04 §7`; `06 §3`). The audit §7 list has 13 items; item 14 (AP-03/AP-11/AP-09/AP-04 owner rows) was added in `04 §8` (`06 §3` cites "audit 14a").
 
@@ -1126,11 +1193,11 @@ Every field below is blank (`—`); no decision, decision date or adoption date 
 
 # Canonical delivery units (14) — scope, aliases, dependencies, waves, migrations, contract gaps
 
-**Package:** `docs/conveyor-strategy-architecture-2026-12-19/` · **Issue:** #3100 · **Status:** unit proposals only; owner sign-off pending (see `DECISION-REGISTER.md`); no unit issue created.
+**Package:** `docs/conveyor-strategy-architecture-2026-12-19/` · **Issue:** #3100 · **Status:** unit proposals; owner decisions signed 2026-12-19 (see `DECISION-REGISTER.md` §1a/§2a/§2b); the follow-up unit issues approved by the owner are opened on #3100.
 
 **Canonical set.** The canonical unit set is **`00-decisions/06` §1 as amended by `00-decisions/04` §9 MF-4 (which adds `C-U9`)** and listed in `INDEX.md`. `00-decisions/06` was reconciled to this set by the 2026-12-19 enhancement pass (14 units with C-U9, gap table 149 instances, dependencies and waves aligned, migration mapping corrected); the original review text is retained under its REVIEW RECORD banner and the corrections are logged in `00-decisions/04` §10. Where a historical sentence in `06` still conflicts, `00-decisions` (02 §6, 03 §7, 04 §9 MF-1/MF-4) is authoritative.
 
-**Business architecture follow-up (PROPOSED, not a canonical unit).** `BUSINESS-ARCHITECTURE.md` (Phase B DRAFT/PROPOSED) is not a new canonical unit; its adoption routes are `P-BA-01` (extend C-U9/C-U6 with the Business layer, or raise a separate Phase B unit after owner sign-off) and `P-BA-08` (publication route), recorded in `DECISION-REGISTER.md` §2a. No unit count changes here.
+**Business architecture follow-up (DECIDED 2026-12-19, not a canonical unit).** `BUSINESS-ARCHITECTURE.md` (Phase B, owner-decided) is not a new canonical unit; the owner decided `P-BA-01` (extend C-U9/C-U6 with the Business layer) and `P-BA-08` (separate Phase B draft; 3 `artifact_type` rows via DB/migration; bind the other views; no live publish until C-U9/C-U6), recorded in `DECISION-REGISTER.md` §2a. The follow-up unit issue is opened on #3100; no unit count changes here.
 
 **Migrations (corrected in `00-decisions`, including `06 §6`, and logged in `04 §10`).** `0226` = **C-U4** (`0226_strategy_architecture_join.sql`, absorbs DU1); `0227` = **C-U1** (`0227_capability_domain_vocabulary.sql`, absorbs DU2); `0228` = **DU4** (`0228_drop_business_capability.sql`). Proposed ids were renumbered from proposed `0217`/`0218`/`0219`; `0217`–`0222` are held by memory lane `issue/3044-memory-defects`, main ends `0225_autonomy_ceiling.sql` — re-check `migrations/README.md` and renumber at pickup (`03 §4`; `04 §9 MF-1`).
 
@@ -1140,7 +1207,7 @@ Every field below is blank (`—`); no decision, decision date or adoption date 
 
 | Unit | Scope (one line) | Absorbs / aliases (prior CU#, DU1–6, merged units) | Depends on | Wave | Migration | Source § | Remaining contract gaps (`06 §2` codes where known) |
 |---|---|---|---|---|---|---|---|
-| **P-U1** | Publish PF-1 v5 (`AP-01…AP-20`), snapshot `docs/architecture/principles/catalogue.v5.json`, SPEC §3 projection, re-issue receipt | P-U1; absorbs R CU0(a) — principle half of prior CU0 | owner sign-off (formal) | 1 | — (live artefact + data PR) | `01 §5` P-U1; `06 §1` | G1, G2, G3, G4, G5, G6, G7, G8, G9, G11, G12 (G10 n/a) |
+| **P-U1** | Publish PF-1 v5 (`AP-01…AP-20`), snapshot `docs/architecture/principles/catalogue.v5.json`, SPEC §3 projection, re-issue receipt | P-U1; absorbs R CU0(a) — principle half of prior CU0 | owner sign-off (signed 2026-12-19) | 1 | — (live artefact + data PR) | `01 §5` P-U1; `06 §1` | G1, G2, G3, G4, G5, G6, G7, G8, G9, G11, G12 (G10 n/a) |
 | **C-U1** | `0227` domain vocabulary 9→7 defaults + create-only seed import of 21 active capabilities `C-01…C-10`, `C-12…C-22` + `capabilities.portfolio` | C-U1; absorbs DU2, DU3 | sign-off (O-1…O-4, O-9, O-11, O-12, D-3, D-4) | 1 | `0227_capability_domain_vocabulary.sql` (DU2) | `02 §6` C-U1; `03 §7` DU2, DU3 | G1, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12 |
 | **C-U2** | Trace bridge `trace_link` `END_TYPES` 10→18 (code-only) | C-U2 = R CU1 (prior CU1) | — | 1 | — (code-only) | `02 §6` C-U2 | G1, G2, G3, G4, G6, G8, G9, G10, G11, G12 |
 | **C-U3** | Model-backed ADM artefacts + staleness gate + Board `subject_kind='model'` | C-U3 = R CU2 (prior CU2) | — | 1 | — (code-only) | `02 §6` C-U3 | G1, G2, G3, G4, G6, G8, G9, G10, G11, G12 |
@@ -1166,7 +1233,7 @@ Every field below is blank (`—`); no decision, decision date or adoption date 
 
 | Wave | Can run in parallel | Sequential precondition |
 |---|---|---|
-| 1 | P-U1 · C-U1 · C-U2 · C-U3 | none (after owner sign-off in `DECISION-REGISTER.md`) |
+| 1 | P-U1 · C-U1 · C-U2 · C-U3 | none (owner sign-off signed 2026-12-19 in `DECISION-REGISTER.md`) |
 | 2 (`1b/2`) | C-U0 (after P-U1) · P-U2 (after C-U0) · C-U9 (after C-U1, C-U2, C-U3, P-U1) · C-U4 (after C-U2, C-U1, C-U9) | C-U1→C-U4 share `crates/store/src/migrate.rs`, `data-entities.json`, `data-architecture.md` → cannot be parallel PRs; C-U9 is the precondition for C-U4's strict `campaign.create` (`04 §9 MF-4`) |
 | 3 | C-U5 (after C-U4) · C-U7 (after C-U5) · C-U8 (after C-U3, C-U4, C-U5) · P-U3 (after P-U2) | C-U5 after C-U4; P-U2 after C-U0 |
 | 4 | C-U6 (after C-U7) · DU4 (later release) | C-U6 last of the code chain; DU4 after C-U1/C-U4 shipped and one release |
@@ -1305,7 +1372,7 @@ The seven courses of action are model-only elements (`coa-01…coa-07`), no tabl
 
 ## (g) GAP rows — disconnected families (from the authoring method review; not filled with guesses)
 
-These are measured observations recorded in the authoring method review of this package (findings-method, trace-chain gaps 1–13); they are **not decisions** and are not resolved by this file.
+These are measured observations recorded in the authoring method review of this package (findings-method, trace-chain gaps 1–13); they were **not decisions** before 2026-12-19; the owner's dispositions recorded 2026-12-19 are noted after the table and in `DECISION-REGISTER.md` §2b.
 
 | GAP | Family / item | What is missing | Where it appears |
 |---|---|---|---|
@@ -1314,20 +1381,22 @@ These are measured observations recorded in the authoring method review of this 
 | GAP-03 | Constraints `CON-01…CON-08` | Never appear in any chain or in C-U9's acceptance list; no constraint→goal/principle influence edge; modelled as `requirement` tagged `meta.type='constraint'` (method gap 8) | `01-prior/02 §3.7`, `§4`; `03 §3.1`; `02 §6` C-U9 |
 | GAP-04 | Goals `GO-02`, `GO-03`, `GO-07`, `GO-09`, `GO-10`, `GO-11`, `GO-12` (7) | Appear in the capability trace table (`02 §3b`) but have no graph edge to drivers/outcomes/COAs in any chain; only `GO-01`, `GO-04`, `GO-05`, `GO-06`, `GO-08` are connected (method gap 7); `GO-05` connects only via `OUT-05`, itself a dangling leaf | `01-prior/02 §3.4`, `§4`; `02 §3b` |
 | GAP-05 | Courses of action `COA-03`, `COA-04`, `COA-05`, `COA-07` (4) | Defined but unconnected to capability and goal/outcome in every chain; only `COA-01`, `COA-02`, `COA-06` have realization edges (method gap 9) | `01-prior/02 §3.11`, `§4`; `02 §6` C-U9 |
-| GAP-06 | Outcome catalogue `OUT-xx` | Never enumerated; report-plan inventory shows `OUT-02…05`, `OUT-07…10`; `03 §3.1` says only "OUT-xx (including OUT-04, OUT-07, OUT-10)"; C-U9 requires the Motivation spine with no cardinalities (method gap 2) | `01-prior/01` inventory; `03 §3.1`; `02 §6` C-U9 |
+| GAP-06 | Outcome catalogue `OUT-xx` | Never enumerated; report-plan inventory shows `OUT-02…05`, `OUT-07…10`; `03 §3.1` says only "OUT-xx (including OUT-04, OUT-07, OUT-10)"; C-U9 requires the Motivation spine with no cardinalities (method gap 2). **Owner 2026-12-19: author the full OUT catalogue from sources now before C-U9 publishes; four labels confirmed; undefined ids stay explicit GAP** | `01-prior/01` inventory; `03 §3.1`; `02 §6` C-U9 |
 | GAP-07 | `OUT-05` dangling leaf | Realizes `GO-05` but no value stream, COA or capability realizes `OUT-05`; `VS-02` realizes only `OUT-10` (method gap 3) | `01-prior/02 §4` chain 2 |
-| GAP-08 | `OUT-04` conflict | Chain 1: `OUT-04 -[realization]-> GO-01`; chain 3: `OUT-04 -[realization]-> GO-04`; the decision calls it a conflict to reconcile in CU7 (method gap 1) | `01-prior/02 §4`; `02 §3b` C-21; `06 §4` |
+| GAP-08 | `OUT-04` conflict | Chain 1: `OUT-04 -[realization]-> GO-01`; chain 3: `OUT-04 -[realization]-> GO-04`; the decision called it a conflict to reconcile in CU7 (method gap 1). **Owner 2026-12-19: keep both edges — `OUT-04 → GO-01` and `OUT-04 → GO-04`** | `01-prior/02 §4`; `02 §3b` C-21; `06 §4` |
 | GAP-09 | Drivers/assessments partly orphaned | Only `DR-02`, `DR-04`, `DR-05`, `DR-07` and `AS-04`, `AS-08` appear in chains; `DR-01`, `DR-03`, `DR-06`, `DR-08`, `DR-09`, `DR-10` and `AS-01`, `AS-02`, `AS-03`, `AS-05`, `AS-06`, `AS-07` have no influence edge (method gap 6) | `01-prior/02 §3.2–§3.3`, `§4` |
 | GAP-10 | Requirements `RQ-04`, `RQ-05`, `RQ-07`, `RQ-08`, `RQ-10`, `RQ-11`, `RQ-12` | No edge in any chain; only `RQ-01`, `RQ-02`, `RQ-03`, `RQ-06`, `RQ-09`, `RQ-13`, `RQ-14` appear (method gap 8) | `01-prior/02 §3.6`, `§4` |
 | GAP-11 | Principles in the new namespace | Chains use only four SPEC principles as `PR-03`, `PR-04`, `PR-05`, `PR-07`; the other 16 `AP-01…AP-20` entries (including all `AP-11…AP-20`) have no chain edge; `01` requires all 20 derived (B1–B6) and realized (method gap 10) | `01-prior/02 §4`; `01 §2b`, `§5` P-U3 |
-| GAP-12 | Business layer | No Business-layer elements in the **decided** programme model; the Phase B DRAFT/PROPOSED model now exists in `docs/architecture/conveyor-strategy/` and `BUSINESS-ARCHITECTURE.md` (see (h); `P-BA-01`/`P-BA-08`) — owner sign-off pending | `03 §3.1`; `02 §6` C-U9; `02 §2`; `BUSINESS-ARCHITECTURE.md` §14 |
-| GAP-13 | Per-capability realisation and cross-map | Coarse edges group capabilities; the capability↔stage matrix is now supplied as PROPOSED from `02 §3b` text (`BUSINESS-ARCHITECTURE.md` §5; h.1–h.3); capability↔requirement / capability↔COA edges remain as in the Motivation/Strategy model (method gap 12) | `01-prior/02 §4`; `02 §4B`; `BUSINESS-ARCHITECTURE.md` §5 |
+| GAP-12 | Business layer | No Business-layer elements in the **decided** programme model; the Phase B model exists in `docs/architecture/conveyor-strategy/` and `BUSINESS-ARCHITECTURE.md` (see (h)). **Owner 2026-12-19: adopt the Business layer by extending C-U9/C-U6 (`P-BA-01`); separate Phase B draft with 3 DB-created `artifact_type` rows (`P-BA-08`)** | `03 §3.1`; `02 §6` C-U9; `02 §2`; `BUSINESS-ARCHITECTURE.md` §14 |
+| GAP-13 | Per-capability realisation and cross-map | Coarse edges group capabilities; the capability↔stage matrix is supplied from `02 §3b` text and **owner-adopted 2026-12-19 (`P-BA-04`)** (`BUSINESS-ARCHITECTURE.md` §5; h.1–h.3); capability↔requirement / capability↔COA edges remain as in the Motivation/Strategy model (method gap 12) | `01-prior/02 §4`; `02 §4B`; `BUSINESS-ARCHITECTURE.md` §5 |
 | GAP-14 | Old namespace throughout chains | Chains cite `PR-##`, `CAP-##`, `COA-N1…COA-N6`; translate via `01 §4a` (SPEC `P#`→`AP-##`; prior `PR-##` = the SPEC `P#` series) and `01-prior/02 §3.9` (CAP-##→C-##, not one-to-one for CAP-05/11/12); every chain must be re-keyed to `C-##`/`AP-##` before publication (method gap 13 / I1) | `01-prior/02 §3.5`, `§3.11`, `§4`; `01 §4a` |
 
 
-## (h) Business architecture trace matrices (DRAFT/PROPOSED; `BUSINESS-ARCHITECTURE.md`; `docs/architecture/conveyor-strategy/`)
+**Owner dispositions (2026-12-19).** GAP-06: author the full OUT catalogue from sources now before C-U9 publishes (four labels confirmed; undefined ids stay explicit GAP). GAP-08: keep both edges `OUT-04 → GO-01` and `OUT-04 → GO-04`. GAP-01…05 and 09…11: source-grounded follow-up pass — author edges only from stated sources; no invented edges; the rest stays GAP. GAP-12: the Business layer is adopted (`P-BA-01`; extend C-U9/C-U6). GAP-13: the capability × stage matrix is owner-decided (`P-BA-04`). Source conflicts (C-10 campaign/lead, W1, `ops.host_*`): resolved under the architecture reshape — the new architecture reshapes parts of the implemented programme and surfaces issues for the programme; architecture governance joins the governance & compliance capability developed 2026-12-18, alongside risk management.
 
-Derived only from the Phase B business model (`models/business_hld.archimate.json`: 162 elements, 314 relationships, 5 views). These matrices are PROPOSED, not decided; owner sign-off is `P-BA-01…P-BA-08` in `BUSINESS-ARCHITECTURE.md` §13. `C-11`/`BS-11` and `ST-14` are deferred and absent.
+## (h) Business architecture trace matrices (owner-decided 2026-12-19; `BUSINESS-ARCHITECTURE.md`; `docs/architecture/conveyor-strategy/`)
+
+Derived only from the Phase B business model (`models/business_hld.archimate.json`: 162 elements, 314 relationships, 5 views). These matrices are adopted by the owner on 2026-12-19 (decision date and adoption date 2026-12-19; `DECISION-REGISTER.md` §2a; `P-BA-01…P-BA-08`); the model stays an offline draft until the follow-up units land. `C-11`/`BS-11` and `ST-14` are deferred and absent.
 
 ### (h.1) Business service `BS-nn` ↔ capability `C-nn` (realization; 21 active)
 
@@ -1485,22 +1554,22 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 | Family | Format | Canonical home / form | Range / count |
 |---|---|---|---|
 | Architecture principles | `AP-NN` (optionally `AP-NN@v5`) | `architecture_artifact_entry.axis_a` in PF-1 v5 + model element `meta.key='ap-nn'` (`ap-01…ap-20`) | 20 (`AP-01…AP-20`); `AP-01…AP-10` system invariants, `AP-11…AP-20` architecture principles; `AP-05`/`AP-07`/`AP-12` uncited by `02 §3b` |
-| Data principles | `DP-N` / `DP-NN` (`DP-1…DP-13` as printed) | subordinate domain extension crosswalked to AP-11/13/15/16/17; not folded into v5 unless owner chooses | 13 (`DP-1…DP-13`); owner decision R-02 |
+| Data principles | `DP-N` / `DP-NN` (`DP-1…DP-13` as printed) | subordinate domain extension crosswalked to AP-11/13/15/16/17; owner decision R-02 (2026-12-19): folded into v5 now | 13 (`DP-1…DP-13`); owner decision R-02 |
 | Capabilities | `C-NN` (row); `c-nn` (element key) | `capability.code` + `model_element.meta.key='c-nn'`; one-to-one by `trace_link` kind `traces` | 22 defined (`C-01…C-22`); 21 active seeded (`C-01…C-10`, `C-12…C-22`); `C-11` DEFERRED (no `c-11` element until M3) |
-| Value streams | `VS-NN` (element `vs-nn`) | `value_stream` element in `models.*`; SAFe row bound by `trace_link` `traces` | 3 (`VS-01…VS-03`) |
+| Value streams | `VS-NN` (element `vs-nn`) | `value_stream` element in `models.*` — enterprise/domain level related to the Business Model Canvas; the SAFe `value_stream` row is a separate project-level concept (R-05/R-10, owner 2026-12-19) | 3 (`VS-01…VS-03`) |
 | Value-stream stages | `ST-NN` (element `meta.key='st-nn'`) | each stage is a `value_stream` element with `meta.key='st-xx'`; **not** an ArchiMate kind | 14 (`ST-01…ST-14`) |
 | Courses of action | `COA-NN` (element `coa-nn`) | `course_of_action` element; model-only, no table | 7 (`COA-01…COA-07`) |
-| Motivation / Strategy inventory | `SH-NN`, `DR-NN`, `AS-NN`, `GO-NN`, `OUT-xx`, `RQ-NN`, `RES-NN`, `CON-NN` | `model_element.meta.key`; constraints are `requirement` tagged `meta.type='constraint'` | SH-01…08 (8), DR-01…10 (10), AS-01…08 (8), GO-01…12 (12), RQ-01…14 (14), RES-01…14 (14), CON-01…08 (8); `OUT-xx` **not enumerated** (GAP) |
+| Motivation / Strategy inventory | `SH-NN`, `DR-NN`, `AS-NN`, `GO-NN`, `OUT-xx`, `RQ-NN`, `RES-NN`, `CON-NN` | `model_element.meta.key`; constraints are `requirement` tagged `meta.type='constraint'` | SH-01…08 (8), DR-01…10 (10), AS-01…08 (8), GO-01…12 (12), RQ-01…14 (14), RES-01…14 (14), CON-01…08 (8); `OUT-xx` catalogue to be authored from sources (owner 2026-12-19); four labels documented (`OUT-04`, `OUT-05`, `OUT-07`, `OUT-10`), undefined ids stay GAP |
 | Migrations | `NNNN_<name>.sql` | `migrations/` + `crates/store/src/migrate.rs` vector + `scripts/check-migration-ledger.py --check` | proposed `0226` = C-U4, `0227` = C-U1, `0228` = DU4; recheck at pickup (`0217`–`0222` memory lane; main ends `0225`) |
 | Delivery units | `P-U#`, `C-U#`, `DU#` (`DU4` only) | `UNITS.md` | 14: P-U1…P-U3, C-U0…C-U9, DU4; `CU#` retired |
 | Decision register | `R-NN` | `DECISION-REGISTER.md` (new register ID, **not an owner numbering**) | 17 (`R-01…R-17`) |
-| Business actors (Phase B draft) | `BA-NN` | Business-layer `business_actor` element `ba-nn` in `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` (DRAFT/PROPOSED) | 11 (`BA-01…BA-11`) |
-| Business roles (Phase B draft) | `BR-NN` | Business-layer `business_role` element `br-nn` (DRAFT/PROPOSED) | 38 (`BR-01…BR-38`) |
+| Business actors (Phase B draft) | `BA-NN` | Business-layer `business_actor` element `ba-nn` in `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` (decided 2026-12-19; model offline draft) | 11 (`BA-01…BA-11`) |
+| Business roles (Phase B draft) | `BR-NN` | Business-layer `business_role` element `br-nn` (decided 2026-12-19; model offline draft) | 38 (`BR-01…BR-38`) |
 | Business services (Phase B draft) | `BS-NN` | Business-layer `business_service` element `bs-nn`; draft `service-catalogue` BS-01…BS-17 + new BS-18…BS-22 | 21 active (`BS-01…BS-10`, `BS-12…BS-22`); `BS-11` deferred with C-11 |
 | Business functions (Phase B draft) | `BF-NN` | Business-layer `business_function` element `bf-nn` | 14 (`BF-01…BF-14`) |
 | Business processes (Phase B draft) | `BP-NN` | Business-layer `business_process` element `bp-nn` | 19 (`BP-01…BP-19`) |
 | Business objects (Phase B draft) | `BO-NN` | Business-layer `business_object` element `bo-nn` | 21 (`BO-01…BO-21`) |
-| Phase B business positions | `P-BA-NN` | `BUSINESS-ARCHITECTURE.md` §13 (PROPOSED, not owner decisions) | 8 (`P-BA-01…P-BA-08`) |
+| Phase B business positions | `P-BA-NN` | `BUSINESS-ARCHITECTURE.md` §13; owner-decided 2026-12-19 (`DECISION-REGISTER.md` §2a) | 8 (`P-BA-01…P-BA-08`) |
 | Register ID / tenant | tenant slug `nonagentic` | tenant row; programme model target for C-U9/C-U6 | tenants in prior inventory: `nonagentic`, `AHTAPol`, `w2v` |
 
 ## 2. Terms
@@ -1510,7 +1579,7 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 | **laya** | **Not defined in this package.** Appears only as the second rung of the decision ladder `Rule → laya → generation → human` (`AP-01`, `01 §2a`; legacy `PR-02`) and as a named service in RES-05 (`inference-router, laya, strata`, `prior §3.8`). | — (no ID) | not defined; appears `01 §2a`, `01 §2b` AP-01, `prior §3.5`, `§3.8` | an ArchiMate kind or element; no `laya` element exists in the 30-kind profile |
 | **AP-##** | Architecture principle / system invariant entry of PF-1 v5: `AP-01…AP-10` system invariants from `SPEC_V2 §3`, `AP-11…AP-20` architecture principles from PF-1 (`AP-11` merges SPEC P1 + PF-1 P1). | `AP-NN`; `AP-NN@v5`; element key `ap-nn` | `01 §2a` (statement), `§2b` (rationale/enforcement), `§3`; governed `principles_catalog` + snapshot `docs/architecture/principles/catalogue.v5.json` | legacy `P#` (SPEC P1–P11, PF-1 P1–P10); prior `PR-##`; `DP-*`; design fixture `P-01…P-06` |
 | **ap-NN** | `model_element.meta.key` of a principle element `ap-01…ap-20` carrying `meta.pf1_entry_uid` and `meta.pf1_version='v5'`. | `ap-01`…`ap-20` (lower case) | `01 §3`; `03 §3.2` | the normative citation `AP-##`; the P0 model's old `p1…p10` |
-| **DP-1…DP-13** | Data principles — a subordinate domain extension crosswalked to AP-11/13/15/16/17; whether to fold into v5 now or keep crosswalked is owner decision R-02 (recommended: crosswalked extension). | `DP-1…DP-13` (as printed in `01 §4a`) | `01 §3`, `§4a`; `03 §8` D-1 | `AP-##`; legacy data principles P1–P6 (`data-architecture.md`) and P7–P13 (review) |
+| **DP-1…DP-13** | Data principles — a subordinate domain extension crosswalked to AP-11/13/15/16/17; owner decision R-02 (2026-12-19): folded into v5 now. | `DP-1…DP-13` (as printed in `01 §4a`) | `01 §3`, `§4a`; `03 §8` D-1 | `AP-##`; legacy data principles P1–P6 (`data-architecture.md`) and P7–P13 (review) |
 | **C-##** | Business capability ID of the catalogue: `C-01…C-22` defined, 21 active seeded, `C-11` DEFERRED. | `C-NN`; element key `c-nn` | `02 §3a`, `§3d`; `03 §3.3` | prior `CAP-##` (`CAP-01…CAP-14`; CAP-05=C-05+C-06, CAP-11=C-12+C-13, CAP-12=C-14+C-15); units `C-U#`; dropped `business_capability` table |
 | **capability (row)** | Authoritative definition of an active catalogue capability: one row in `capability` (0187) with `code='C-NN'`, `portfolio_id`/`domain_id` NOT NULL, `parent_id` nullable, `meta.catalogue_id='business'`; the same table also serves the agent-capability usage. | `capability.code='C-NN'` | `02 §3d`; `03 §3.3`; `02 §2` | capability element; agent capability; `business_capability` (dropped in 0228) |
 | **capability (element)** | ArchiMate Strategy `capability` element in `models.*` (`c-01`…`c-22`, 21 active), the representation of the same fact as the row, bound one-to-one by `trace_link` kind `traces`, never copied. | `meta.key='c-nn'`, kind `capability` | `02 §3d`; `03 §3.1`, `§3.3`; uniqueness `04 §9 SF-6` | capability row; `capability_agent`; `business_capability_map` (rendered view only) |
@@ -1553,7 +1622,7 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 | **skeleton vs issue-contract body** | A decision-doc unit skeleton (story + `@verify` bullets) is a **unit proposal, not an issue body**; an issue-contract body carries the contract sections (Goal · Programme · References · Baseline · User story · Parts and acceptance criteria · Dependencies · Definition of ready · Definition of done, plus Plan/audit source, Current state measured, Out of scope, Deployment prerequisite, Open questions, Evidence at completion), a literal `so that` story, `### P<n>` Gherkin with own-line `@verify=<id>` and routed `Verify:` per scenario, INVEST six rows, a per-`@verify` DoD table, and passes `python3 scripts/ci/board.py --contract-body <body>` / `--dor`. | — | `06 §2`, `§3`; `docs/plans/03-DELIVERY.md`; `.github/ISSUE_TEMPLATE/unit.md` | the 14 unit skeletons in `00-decisions`; a draft PR; a verbal status |
 | **meta.* binding fields** | Binding fields that do not use `trace_link`: `capability.meta.principles` (`[{id, entry_uid}]`), `capability.meta.catalogue_id='business'`, `model_element.meta.pf1_entry_uid` + `meta.pf1_version='v5'`, `model_element.meta.governed_asset_id`, `model_element.meta.stakeholder_profile_id`; plus `meta.model_id/view_id/graph_hash` on artefacts and `model_element.meta.key`. | `meta.<field>` | `01 §3`; `02 §3d`, `§4A`; `03 §3.1–§3.3`; `04 §9 SF-4` | `trace_link` ends (there is no `architecture_artifact_entry` end and no `stakeholder_profile` end) |
 
-| **business architecture (Phase B)** | TOGAF Phase B business architecture for conveyor: business model/operating model, actors/roles, capabilities, value streams/stages, business services/functions/processes/objects, contracts/measures. Drafted in `BUSINESS-ARCHITECTURE.md` and the Phase B DRAFT model; all new content PROPOSED. | `BA/BR/BS/BF/BP/BO-NN`; `P-BA-NN` | `BUSINESS-ARCHITECTURE.md`; `docs/architecture/conveyor-strategy/` | the decided `00-decisions/` (unchanged); TOGAF certification; a published `architecture_artifact` |
+| **business architecture (Phase B)** | TOGAF Phase B business architecture for conveyor: business model/operating model, actors/roles, capabilities, value streams/stages, business services/functions/processes/objects, contracts/measures. Decided by the owner 2026-12-19 in `BUSINESS-ARCHITECTURE.md` and the Phase B model project; the model stays an offline draft until the follow-up units land. | `BA/BR/BS/BF/BP/BO-NN`; `P-BA-NN` | `BUSINESS-ARCHITECTURE.md`; `docs/architecture/conveyor-strategy/` | the decided `00-decisions/` (unchanged); TOGAF certification; a published `architecture_artifact` |
 | **business actor** | An organisation, unit or party that can perform behaviour (tenant, governance body, programme office, owner). External systems (agent platform R-E01, website harness R-E02) are not business actors here. | `BA-NN`; `business_actor` element `ba-nn` | `BUSINESS-ARCHITECTURE.md` §3.1; `capability-model §3.5` | `SH-NN` stakeholder inventory; `R-H01…R-H12` resource rows (typed actor but bundled roles) |
 | **business role** | A duty/seat/position holder (e.g. SRO, programme architect, implementer, meeting chair); a role is assigned to a process/function/service and held by an actor. | `BR-NN`; `business_role` element `br-nn` | `BUSINESS-ARCHITECTURE.md` §3.2; `SPEC V2 §4.7` | a `position` row; a job key; a `raci_assignment` letter |
 | **business process** | A sequence of activities with a trigger, gates/controls, owner role, supporting capability and outcome; realizes a value-stream stage and/or business service. | `BP-NN`; `business_process` element `bp-nn` | `BUSINESS-ARCHITECTURE.md` §8 | a `business_function` (grouping of behaviour by capability/expertise); an action family |
@@ -1562,6 +1631,12 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 | **business object** | Passive business information read or changed by behaviour (e.g. benefit profile, architecture artifact, card, position, tool call); held in existing record tables. | `BO-NN`; `business_object` element `bo-nn` | `BUSINESS-ARCHITECTURE.md` §9 | a `data_object` Application-layer element; a new table (none created) |
 | **BIZBOK → ArchiMate mapping** | Definition-based mapping used here: Organization/Business Unit → `business_actor`; Stakeholder → `stakeholder` (general) or `business_role` (operational); Value Stream/Stage → `value_stream`; Business Process realizes a value-stream stage; Business Function realizes a capability (articles §6). | — | `BUSINESS-ARCHITECTURE.md` §1; `03-sources/03-articles-digest.md` §6 | one-to-one name mapping (mapping is explicitly not one-to-one) |
 | **operating model** | Concrete way of delivering the value proposition and running the business: conveyor's one `position` graph (line and change chains), three surfaces, outcome chain and gate set. | — | `BUSINESS-ARCHITECTURE.md` §2; `SPEC V2 §0.1`, `§0.3`, `§4.7` | business model (value creation/sustainment framing); BIZBOK canvas |
+| **Business Model Canvas (BMC)** | Strategy/operating-model canvas by planning horizon (deck D1 slide 55); adopted by the owner 2026-12-19 (Table C) as a follow-up. | — | `03-sources/06-framework-application.md` Table C | the business model itself; an artefact already existing in the pack |
+| **capability-based planning (TOGAF)** | Architecture capability practice: assessment / roadmapping / plateaus; architecture decides the enterprise capabilities; process = Strategy (BMC/GTM etc.) + strategic architecture → TOGAF ADM A–E → project start request → MSP programme with SAFe projects. | — | owner direction 2026-12-19 (R-06); `DECISION-REGISTER.md` §1a | a capability maturity score alone; project planning |
+| **plateau** | A stable state for a period aggregating elements/relationships; currently an `architecture_artifact` field, not a kind — owner decided 2026-12-19 (Table B #7) to extend the profile with the `plateau` kind and transition/Implementation & Migration elements. | — | owner decision 2026-12-19; `03-sources/06-framework-application.md` Table B #7 | a `stage` element; a phase gate |
+| **continuous vs non-continuous organisation** | Owner direction 2026-12-19 (R-15): line management (continuous) beside the architecture/portfolio/programme/project change machine (non-continuous); strategic architecture + BMC/operating model/capability analysis as strategic/tactical levels of the continuous organisation — future concern. | — | `DECISION-REGISTER.md` §1a (R-15) | the change chain's positions/programmes/projects |
+| **trace meta column** | Owner decided 2026-12-19 (R-17) to add the trace meta column (D-8 reversed); no `architecture_artifact_entry` trace end. | `trace_link` meta | `DECISION-REGISTER.md` §1a (R-17) | an `architecture_artifact_entry` trace end; a new table |
+| **strategic-workshop sequence** | Facilitated strategy workshop sequence (deck D1 S52–S56); adopted by the owner 2026-12-19 (Table C) as a follow-up. | — | `03-sources/06-framework-application.md` Table C | a TOGAF ADM phase gate |
 
 ## 3. Do-not-confuse pairs
 
@@ -1573,7 +1648,7 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 - **`G-01…G-12`** (analysis gaps, `prior §5`) ≠ **`G1…G12`** (issue-template contract-gap classes, `06 §2`).
 - **legacy `P#`** (SPEC P1–P11 or PF-1 P1–P10, two conflicting series) ≠ **`AP-##`** (PF-1 v5 fresh namespace) ≠ **`DP-1…DP-13`** (data-principle extension) ≠ design fixture `P-01…P-06`.
 - **`PR-##` / `CAP-##` / `COA-N1…COA-N6`** (prior-analysis namespaces) ≠ **`AP-##` / `C-##` / `COA-01…COA-07`** (canonical; translate chains via `01 §4a` for `PR-##` and `01-prior/02 §3.9` for `CAP-##` — see `TRACEABILITY.md` GAP-14).
-- **`serving`** (the relationship kind) ≠ `serves` (not a kind; fixed in `04 §2 M-9`); **`restricts`** is not a kind (use influence/association); **`constraint`** is a `requirement` tagged `meta.type='constraint'`, not a kind; **`outcome`** is Motivation, not Strategy; **`plateau`** is an `architecture_artifact` field, not an element kind.
+- **`serving`** (the relationship kind) ≠ `serves` (not a kind; fixed in `04 §2 M-9`); **`restricts`** is not a kind (use influence/association); **`constraint`** is a `requirement` tagged `meta.type='constraint'`, not a kind; **`outcome`** is Motivation, not Strategy; **`plateau`** is an `architecture_artifact` field today; the owner decided 2026-12-19 (Table B #7) to extend the profile with the `plateau` kind (follow-up unit).
 - **`trace_link`** (polymorphic row↔element/record edges) ≠ **`model_relationship`** (ArchiMate graph edges) ≠ **`architecture_artifact_link`** (artefact↔artefact only).
 - **`content_hash`** (published model revision identity, mirrored by C-U6/DU6) ≠ **`graph_hash`** (artefact binding to a published graph, validated by C-U3) ≠ render hash (`render_sha256`, not modelled here).
 - **`B1–B12`** (benefit labels) ≠ **`BL-01…BL-05`** (merqi baselines, unmeasured) ; the `B1–B6` derivation benefits in `01 §2b` are a subset of `B1–B12`.
@@ -1585,18 +1660,23 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 
 # ===== FILE: CHANGELOG.md =====
 
-# Change log — enhancement pass, 2026-12-19
+# Change log — enhancement passes and owner decision record, 2026-12-19
 
-Baseline: branch `issue/3100-archimate-architecture-docs` at `1dac035a6e` (package commit).
-Evidence re-checked against `origin/main` `719bff5352`. **Decision substance is unchanged; owner sign-off
-remains pending.** Every new recommendation is labelled `PROPOSED` or `GAP`; nothing here signs a decision.
+**Status:** historical change log. Statements about sign-off pending in the earlier pass sections record
+the state at those passes (before sign-off). The owner signed every decision on 2026-12-19 — see the
+final section "Owner decision record (2026-12-19)".
+
+Baseline of the enhancement pass: branch `issue/3100-archimate-architecture-docs` at `1dac035a6e` (package commit).
+Evidence re-checked against `origin/main` `719bff5352`. **Decision substance was unchanged at that pass;
+owner sign-off remained pending then (signed 2026-12-19, see the final section).** Every new recommendation
+in the earlier pass is labelled `PROPOSED` or `GAP`; nothing there signs a decision.
 
 ## Added
 
 | File | What it adds |
 |---|---|
 | `ARCHITECTURE-VISION.md` | TOGAF Phase-A-style vision: scope, stakeholders, baseline → target, principles, capabilities, data architecture, ADM coverage and gaps, roadmap, benefits, risks, adoption path (13 sections, 4 diagrams). |
-| `DECISION-REGISTER.md` | The 17 canonical owner decisions (`R-01…R-17`, all sign-off pending) with recommendations, blocked units, legacy `O-*`/`D-*` crosswalk, blank sign-off record. |
+| `DECISION-REGISTER.md` | The 17 canonical owner decisions (`R-01…R-17`; signed by the owner 2026-12-19 — see the Owner decision record below) with recommendations, blocked units, legacy `O-*`/`D-*` crosswalk, sign-off record. |
 | `UNITS.md` | The 14 canonical delivery units with aliases, dependencies, waves, migrations, source sections, contract-gap codes; explicit C-U8/C-U9 acceptance sources. |
 | `TRACEABILITY.md` | Derived matrices AP↔C, C→domain/VS/GO/OUT/AP/consumer, VS→ST→OUT, COA, element↔row bindings, decision→unit; explicit GAP rows for disconnected families. |
 | `GLOSSARY.md` | Canonical ID formats, term definitions, do-not-confuse pairs, undefined-in-package flags. |
@@ -1669,6 +1749,47 @@ categories/waiver cycle, contract chain, RCDA process and Business Model Canvas 
 GAP/PROPOSED; RACI R/C/I seats and most target accountable seats for C-18…C-22 are unassigned;
 Live `models.*` publish/render/approval is not performed (draft only); source conflicts carried in
 `BUSINESS-ARCHITECTURE.md` §14 (campaign/lead presence, W1, `ops.host_*`, OUT-04 edge).
+
+## Owner decision record (2026-12-19)
+
+Owner decision interview, 2026-12-19; **decision date and adoption date 2026-12-19** for every
+decision recorded. No new element, model or publication was added in this pass.
+
+- **`DECISION-REGISTER.md`** — §1 statuses → `signed 2026-12-19`; new §1a records the owner outcome
+  for `R-01…R-17` (deviations: R-02 fold `DP-1…DP-13` into v5; R-03 no waiver, refactor reports to
+  GitHub issues; R-04 adopt full with a GitHub issue; R-05 SAFe vs ArchiMate value stream distinct;
+  R-06 TOGAF capability-based planning operating model; R-12/R-14 no seed import — DB is truth;
+  R-15 drop and refactor; R-17 add the trace meta column); §2a `P-BA-01…P-BA-08` → owner-decided
+  with outcomes; new §2b framework and carried-gap decisions (Table B #2/#3/#6/#7, Table C,
+  GAP-06, GAP-08, disconnected families, source conflicts); §3 sign-off record filled
+  (`Owner`, `2026-12-19`, `2026-12-19`).
+- **`BUSINESS-ARCHITECTURE.md`** — status banner `DECIDED — owner, 2026-12-19`; §3/§3.3 RACI
+  adoption and seat assignment (derive and create new roles and RACI in the conveyor development
+  programme); §6–§9 catalogues decided; §10/§11/§12 statuses; §13 rewritten as the owner decisions
+  on `P-BA-01…P-BA-08` plus directions and remaining gaps; §14 publication route (separate Phase B
+  draft; 3 `artifact_type` rows via DB/migration) and source-conflict direction.
+- **`03-sources/06-framework-application.md`** — Table A rows updated; Table B owner dispositions
+  (all ten adopted; #6 taxonomy + metadata; #7 extend profile with `plateau`; #1 RCDA; #2
+  maturity; #3 Skills Framework; #4/#5 governance/compliance/contract chain; #8/#9 KPI/heat map;
+  #10 Business layer); Table C dispositions (BMC, three-horizon, SWOT/Balanced Scorecard,
+  Enterprise Continuum, industry templates, strategic-workshop sequence adopted).
+- **`ARCHITECTURE-VISION.md`** — status owner-signed; §5 trace meta column (R-17); §8 ADM table
+  rows for the decided follow-ups; §12 rewritten as the recorded decisions and adoption path.
+- **`TRACEABILITY.md`** — GAP-06 (author OUT catalogue now), GAP-08 (both `OUT-04` goal edges),
+  GAP-12/13 and disconnected-family dispositions recorded; (h) heading owner-decided.
+- **`GLOSSARY.md`**, **`05-model/README.md`**, **`05-model/BUSINESS-VIEWPOINTS.md`**,
+  **`INDEX.md`**, **`UNITS.md`**, **`docs/architecture/conveyor-strategy/README.md`** — statuses
+  and terms updated (BMC, capability-based planning, plateau, continuous vs non-continuous
+  organisation, trace meta column).
+
+### Open after this pass
+
+Follow-up unit issues approved by the owner (Business-layer extension of C-U9/C-U6 with new roles
+and RACI; RCDA; maturity + Skills Framework; taxonomy + metadata standard; plateau profile
+extension; Table C artefacts; DB-not-seed refactor and drops; governance integration; OUT
+catalogue and graph edges; R-03 refactor issues; R-17 trace meta column; R-02 DP fold; R-04 full
+adoption issue). Live `models.*` publish/render/approval is not performed (model stays an offline
+draft).
 
 
 ---
@@ -8480,60 +8601,65 @@ project. V1 D1–D27 stand except D14/D22 (Appendix B L2528–2542). ADRs `docs/
 
 # ===== FILE: 03-sources/06-framework-application.md =====
 
-# Sources → architecture: what is applied, what is not
+# Sources → architecture: what is applied, what is proposed and what was not adopted
 
-Companion to the source transcripts in this directory. It records which concepts from the supplied owner decks (D1 `01-deck-togaf-adm-non-agentic.md`, D2 `02-deck-adm-applied-architecture-capability.md`) and the article digest (`03-articles-digest.md`) the decision pack in `00-decisions/` already applies, which are proposed follow-ups, and which were considered and not adopted. It changes no decided scope.
+Companion to the source transcripts in this directory. It records which concepts from the supplied owner decks (D1 `01-deck-togaf-adm-non-agentic.md`, D2 `02-deck-adm-applied-architecture-capability.md`) and the article digest (`03-articles-digest.md`) the decision pack in `00-decisions/` already applies, which are follow-ups, and which were considered and not adopted. Dispositions in Table B and Table C were decided by the owner on **2026-12-19** (decision date and adoption date 2026-12-19; `DECISION-REGISTER.md` §2b); they are recorded here and change no decided scope in `00-decisions/` beyond the owner's decisions.
 
 ## Method statement
 
-TOGAF ADM is the framework of the supplied owner decks. The package uses ADM phase names and artefacts, but its normative profile is the repository's 30-kind / 11-relationship ArchiMate profile (`crates/domain/src/profile/archimate.rs`), so a concept is adopted only where it fits an existing artefact, row or profile kind/relationship. That is why several deck frameworks are proposed follow-ups below rather than decided scope. Slide numbers are the PPTX slide numbers.
+TOGAF ADM is the framework of the supplied owner decks. The package uses ADM phase names and artefacts, but its normative profile is the repository's 30-kind / 11-relationship ArchiMate profile (`crates/domain/src/profile/archimate.rs`), so a concept is adopted only where it fits an existing artefact, row or profile kind/relationship — except where the owner decided on 2026-12-19 to extend the profile (Table B #7 `plateau`). Slide numbers are the PPTX slide numbers.
 
 ## Table A — Applied in the decisions
 
 | Concept (source slide/section) | Where it is applied in `00-decisions/` | Note |
 | --- | --- | --- |
-| TOGAF ADM phases Preliminary, A–H and continuous Requirements Management (D1 S2–S7, S15, S41–S44; D2 S1–S7, S15) | `02` §4B ADM cycle table; `01` §4c Preliminary gate; `03` §6 | Phase gates reuse existing `architecture.*` families; C (Data) is strongest, D (Technology) is thin. |
-| ADM artefacts in an `architecture_artifact` repository (D1 S45–S47; D2 S45) | `02` §4B artefact column; `03` §3.2 (`principles_catalog`); `02` C-U3 | Applied as typed artefact rows; the full artifact taxonomy/metadata standard is not (Table B #6). |
-| Architecture Board approval and decision gates (D1 S11, S28; D2 S10–S11) | `02` §4A (Board approval row), C-19; O-6 `subject_kind='model'`; `01` §4c `board_decide` | Mechanics only; charter, membership and Design Board are absent (Table B #5). |
-| Architecture compliance review and waiver record (D1 S13, S51; D2 S13) | `02` §4B Phase G row; `02` §4A; `01` P-U3 | One compliance level and waiver owner+date are applied; the six categories and PDCA cycle are not (Table B #4). |
-| Architecture contracts: Statement of Architecture Work, Delivery contract, Request for Architecture Work (D1 S15–S16, S40; D2 S15–S16, S40) | `02` §4B Phase A/F/H rows; `02` §4A; `03` §3.3 | Applied as rows and gates; the usage agreement / Statement of Intent and Design Board are not. |
+| TOGAF ADM phases Preliminary, A–H and continuous Requirements Management (D1 S2–S7, S15, S41–S44; D2 S1–S7, S15) | `02` §4B ADM cycle table; `01` §4c Preliminary gate; `03` §6 | Phase gates reuse existing `architecture.*` families; C (Data) is strongest, D (Technology) is thin. Owner direction 2026-12-19 (R-06): Strategy (BMC/GTM etc.) + strategic architecture → TOGAF ADM A–E → project start request → MSP programme with SAFe projects; MSP/SAFe cover Phase F/G. |
+| ADM artefacts in an `architecture_artifact` repository (D1 S45–S47; D2 S45) | `02` §4B artefact column; `03` §3.2 (`principles_catalog`); `02` C-U3 | Applied as typed artefact rows; the full taxonomy/metadata standard is now adopted (Table B #6). |
+| Architecture Board approval and decision gates (D1 S11, S28; D2 S10–S11) | `02` §4A (Board approval row), C-19; O-6 `subject_kind='model'`; `01` §4c `board_decide` | Mechanics; charter/membership/Design Board adopted as a follow-up (Table B #5) on 2026-12-19. |
+| Architecture compliance review and waiver record (D1 S13, S51; D2 S13) | `02` §4B Phase G row; `02` §4A; `01` P-U3 | One compliance level and waiver owner+date applied; six categories and PDCA cycle adopted as a follow-up (Table B #4) on 2026-12-19. |
+| Architecture contracts: Statement of Architecture Work, Delivery contract, Request for Architecture Work (D1 S15–S16, S40; D2 S15–S16, S40) | `02` §4B Phase A/F/H rows; `02` §4A; `03` §3.3 | Applied as rows and gates; the usage agreement / Statement of Intent and Design Board adopted as a follow-up (Table B #5) on 2026-12-19. |
 | Motivation/Strategy traceability and line of sight (articles §2, §3, §6; D1 S29–S31) | `03` §3.1 relation list; `02` §3b; `01` §2; C-U5 `benefits.trace` | Applied through the 30-kind/11-relationship graph. |
-| Capability vs value stream; capability catalogue; per-capability maturity (articles §4–§6; D1 S59; D2 S59) | `02` §3a; `03` §3.3; `02` §7 risk rows | Applied; stages are `value_stream` elements with `meta.key='st-xx'`. |
-| Capability-based planning chain and portfolio review (D1 S28, S37; D2 S28, S37) | `02` §4B planning chain; `02` §4A; `02` §5 | Applied as the planning/reporting spine. |
-| Viewpoints tailored to audiences; diagram keys (articles §2–§3; D1 S42; D2 S42) | `02` C-U7 viewpoint pack; `04` §6 | Partially applied: five diagram keys named in C-U7; no profile-legal programme-model view authored yet. |
+| Capability vs value stream; capability catalogue; per-capability maturity (articles §4–§6; D1 S59; D2 S59) | `02` §3a; `03` §3.3; `02` §7 risk rows | Applied; stages are `value_stream` elements with `meta.key='st-xx'`. Owner clarification 2026-12-19 (R-05/R-10): SAFe value stream = inside a project; ArchiMate value stream = enterprise/domain, BMC-linked — distinct concepts. |
+| Capability-based planning chain and portfolio review (D1 S28, S37; D2 S28, S37) | `02` §4B planning chain; `02` §4A; `02` §5 | Applied as the planning/reporting spine. Owner direction 2026-12-19 (R-06): architecture capability uses TOGAF capability-based planning (assessment/roadmapping/plateaus) and decides the enterprise capabilities. |
+| Viewpoints tailored to audiences; diagram keys (articles §2–§3; D1 S42; D2 S42) | `02` C-U7 viewpoint pack; `04` §6 | Partially applied: five diagram keys named in C-U7; Phase B views authored in `docs/architecture/conveyor-strategy/`. |
 | Enterprise constraints modelled without a `constraint` kind (D1 S38; D2 S38) | `03` §3.1 (`requirement` tagged `meta.type='constraint'`) | Applied as a profile mapping; `constraint`/`restricts` remain out of profile. |
 | Architecture principles (D1 S39; D2 S39) | `01` §2 (AP-01…AP-20), §4c, P-U1–P-U3; `03` §3.2 | Applied; the best-covered ADM area (Preliminary). |
-| Business-layer architecture and BIZBOK mapping (articles §2, §3, §6; deck slides 4, 41–42, 58) | `BUSINESS-ARCHITECTURE.md`; `docs/architecture/conveyor-strategy/`; `05-model/BUSINESS-VIEWPOINTS.md` | **DRAFT/PROPOSED** Phase B: actors/roles/services/functions/processes/objects, capability×stage matrix, RACI, 5 model views; owner sign-off pending (`P-BA-01…`). |
-| Plateau deliberately excluded from the model (articles §8; D1 S44) | `02` §7 risk table ("Standards cosplay / profile expansion"); `03` §3.1 | Declared out of the 30-kind profile; the word survives only as a plan/artefact field name. |
+| Business-layer architecture and BIZBOK mapping (articles §2, §3, §6; deck slides 4, 41–42, 58) | `BUSINESS-ARCHITECTURE.md`; `docs/architecture/conveyor-strategy/`; `05-model/BUSINESS-VIEWPOINTS.md` | **DECIDED 2026-12-19** (P-BA-01): adopt the Business layer by extending C-U9/C-U6; separate Phase B draft with 3 `artifact_type` rows via DB/migration (P-BA-08); model remains offline draft until the units land. |
+| Plateau deliberately excluded from the model (articles §8; D1 S44) | `02` §7 risk table ("Standards cosplay / profile expansion"); `03` §3.1 | **Changed 2026-12-19** (Table B #7): owner decided to extend the profile with the `plateau` kind and transition/Implementation & Migration elements. |
 
-## Table B — Highest-value gaps: proposed follow-up, not decisions
+## Table B — Follow-ups and gaps: owner dispositions (2026-12-19)
 
-Every row is **PROPOSED** and changes nothing in `00-decisions/`; each needs an owner decision before any unit is raised.
+Every row was **PROPOSED** before 2026-12-19 and was decided by the owner on that date (decision
+date and adoption date 2026-12-19; `DECISION-REGISTER.md` §2b). Adoption as a follow-up means a
+unit issue is opened; no follow-up is delivered by this package.
 
-| # | PROPOSED gap (source) | Meaning | Exists today in the pack | PROPOSED disposition | Owner decision needed |
+| # | Gap (source) | Meaning | Exists today in the pack | Owner disposition (2026-12-19) | Follow-up / note |
 | --- | --- | --- | --- | --- | --- |
-| 1 | PROPOSED — RCDA solution-architecture decision cycle and runway (D1 S32, S33, S35, S44, S59; D2 S33, S35) | Decks pair TOGAF ADM (EA) with Risk and Cost Driven Architecture (SA): concerns backlog → research possible solutions → decide best-fit, repeated; architecture runway improvements alongside user features in product/sprint backlogs; architecture microcycle; solution increment. | Nothing in `00-decisions/` (0 hits RCDA/microcycle/runway); only name overlap with `solution-architect`, C-02 and C-19. | PROPOSED — adopt as a follow-up unit under C-02/C-19 (solution-architecture practice), or declare out of scope. | Does conveyor adopt RCDA for solution decisions; if yes, name the unit and its procedure map. |
-| 2 | PROPOSED — 9-dimension architecture maturity model and development plan (D1 S2, S9, S19, S20–S23, S37; D2 S20–S23) | 0–5 scale (None…Measured); nine practice dimensions; Baseline/Stage 1/Stage 2 descriptions and milestones; project scope by maturity stage. | Only per-capability `maturity:{as_is,to_be}` 0–5 (`03` §3.3) and "maturity/skills assessments" named in `02` §4B Preliminary; no 9-dimension model or milestones (the prior report names an `architecture_maturity` table; decisions do not adopt the model). | PROPOSED — adopt in a Preliminary follow-up unit (extend P-U/C-U scope) and deconflict with AS-06, or declare out of scope. | Is the 9-dimension architecture-practice model in scope for this decision pack? |
-| 3 | PROPOSED — 7-category Architecture Skills Framework assessment (D1 S2, S9, S24–S26; D2 S24–S26) | Seven categories (General; Business and methods; Architecture; Programme/project management; General IT; Technical IT; Legal environment); assessment against maturity stages; skills radar (WIP); role development paths. | Nothing; `strategy-architect` (C-U7) is an agent skill, not this framework. | PROPOSED — adopt as a Preliminary people-capability assessment beside #2, or declare out of scope. | Is an architecture-skills assessment in scope? |
-| 4 | PROPOSED — Six compliance categories and waiver/risk-acceptance/PDCA cycle (D1 S13, S18, S51; D2 S13) | Categories Irrelevant, Consistent, Compliant, Conformant, Fully Conformant, Non-conformant; formal review; waiver approval and reassessment; Plan–Do–Check–Act; asset owner accepts risk; review calendar. | `architecture_compliance_review` (one level) and `architecture_waiver` (owner + review date) in `02` §4B Phase G, `02` §4A, `01` P-U3; no categories, PDCA or calendar. | PROPOSED — adopt inside the existing governance unit extending C-19/C-02 (map the six categories to the review level; add waiver reassessment). | Ratify the six-category mapping and a review cadence. |
-| 5 | PROPOSED — Board charter, Design Board and full contract chain (D1 S11, S15–S16, S40; D2 S15–S16, S40) | Board membership/charter/triggers/decision limits; Design Board approves solution architectures before implementation; SoAW (Phase A) → delivery contract (after F) → usage agreement/Statement of Intent (completion) → Request for Architecture Work (Phase H, business request + Lean Canvas). | SoAW, `delivery_contract`, `request_for_architecture` (`02` §4B A/F/H); Board `board_decide` (`02` §4A, O-6); C-U3. No charter, Design Board, Statement of Intent or Lean Canvas. | PROPOSED — adopt by extending C-19/C-U3 (charter, membership, triggers) and the contract rows in `02` §4B. | Approve Board charter text; decide whether a Design Board exists in conveyor. |
-| 6 | PROPOSED — TOGAF artifact taxonomy and metadata standard (D1 S45–S47, S58; D2 S45, S58) | Chart of catalogs, matrices, core and extension diagrams by phase/domain; common and artifact-specific metadata; three-level repositories and reuse. | `architecture_artifact` rows/entries/links, `artifact_type`, named artefacts (`02` §4B); no taxonomy names, metadata standard or reuse policy. | PROPOSED — adopt a metadata standard in the existing C-02/C-U3 artefact unit; treat the chart as reference, not a required inventory. | Adopt the metadata fields as mandatory? |
-| 7 | PROPOSED — Plateau, roadmap and transition scenarios (articles §8, §2, §6; D1 S44) | Plateau = stable state for a period aggregating elements/relationships; sub-plateau time alignment; alternative transition scenarios; increments/releases as specialization; Implementation & Migration elements. | `plateau` kind deferred by the profile guardrail (`02` §7); `plateau-plan.md` and artefact field names only; no plateau/scenario modelling. | PROPOSED — keep out of the model profile; if roadmap views are wanted, adopt them as a document artefact, not a kind. | Confirm plateau modelling is out of scope for the model. |
-| 8 | PROPOSED — Architecture KPI set (D1 S49; D2 S49) | Objective; 8 critical success factors; 7 example indicators; for each KPI indicator, frequency, method and target. | Only C-19 refusal counts and G-07 coverage (`02` §4B Phase G); no KPI set. | PROPOSED — adopt as a governance document artefact under C-20/C-19, or declare out of scope. | Are architecture KPIs in this pack? |
-| 9 | PROPOSED — Capability heat-map assessment (articles §4, §5) | Heat map colour = rolled-up IT run+change cost; line width = weighted strategic importance; assessment criteria (efficiency, priority, complexity, maturity, strategic importance, adaptability); five-step method. | Capability catalogue C-01…C-22 with maturity/owner/consumer (`02` §3a) and value streams/goals/principles (`02` §3b); no heat map or criteria. | PROPOSED — adopt as a capability-map view/assessment in the existing C-U7/C-U9 view units, or declare out of scope. | Fund cost/importance data for a heat map now? |
-| 10 | **PARTIALLY APPLIED as DRAFT/PROPOSED** — Business-layer elements and BIZBOK mappings beyond value stream (articles §6, §3) | Business Actor/Role/Process/Function/Service/Object; Organization/Business Unit → Business Actor; Business Process realizes Value Stream stage; Business Function realizes Capability; Application Process performed by Application Component; Value Stream as whole value chain. | `BUSINESS-ARCHITECTURE.md` (DRAFT/PROPOSED) + `docs/architecture/conveyor-strategy/` (162-element Phase B model, 21 active BS, 14 BF, 19 BP, 21 BO, 314 relationships, 5 views); still no Business layer in the decided programme model (C-U9 lists Motivation + Strategy only). | PROPOSED — adopt the Phase B draft with C-U9/C-U6 extension or a separate Phase B unit (`P-BA-01`, `P-BA-08`); owner sign-off pending. | Does the programme model include a Phase B Business layer? |
+| 1 | RCDA solution-architecture decision cycle and runway (D1 S32, S33, S35, S44, S59; D2 S33, S35) | Decks pair TOGAF ADM (EA) with Risk and Cost Driven Architecture (SA); concerns backlog → research possible solutions → decide best-fit, repeated; architecture runway improvements alongside user features in product/sprint backlogs; architecture microcycle; solution increment. | Nothing in `00-decisions/`; only name overlap with `solution-architect`, C-02 and C-19. | **ADOPTED** — under C-02/C-19 (`P-BA-07`): decision cycle + architecture runway. | Unit and procedure map to be named in the follow-up unit. |
+| 2 | 9-dimension architecture maturity model and development plan (D1 S2, S9, S19, S20–S23, S37; D2 S20–S23) | 0–5 scale (None…Measured); nine practice dimensions; Baseline/Stage 1/Stage 2 descriptions and milestones; project scope by maturity stage. | Only per-capability `maturity:{as_is,to_be}` 0–5 (`03` §3.3); no 9-dimension model or milestones. | **ADOPTED** — under Preliminary; deconflict with AS-06. | Author baseline/target, nine dimensions and milestones in the follow-up unit. |
+| 3 | 7-category Architecture Skills Framework assessment (D1 S2, S9, S24–S26; D2 S24–S26) | Seven categories (General; Business and methods; Architecture; Programme/project management; General IT; Technical IT; Legal environment); maturity-stage assessment; role development paths/skills radar. | Nothing; `strategy-architect` (C-U7) is an agent skill, not this framework. | **ADOPTED** — under Preliminary beside the maturity model. | Author the 7-category assessment, maturity-stage mapping and role development paths. |
+| 4 | Six compliance categories and waiver/risk-acceptance/PDCA cycle (D1 S13, S18, S51; D2 S13) | Categories Irrelevant, Consistent, Compliant, Conformant, Fully Conformant, Non-conformant; formal review; waiver approval and reassessment; Plan–Do–Check–Act; asset owner accepts risk; review calendar. | `architecture_compliance_review` (one level) and `architecture_waiver` (owner + review date); no categories, PDCA or calendar. | **ADOPTED** — in C-19/C-02 (`P-BA-06`). | Map the six categories to the review level; add waiver reassessment/PDCA. |
+| 5 | Board charter, Design Board and full contract chain (D1 S11, S15–S16, S40; D2 S15–S16, S40) | Board membership/charter/triggers/decision limits; Design Board approves solution architectures; SoAW → delivery contract → usage agreement/Statement of Intent → Request for Architecture Work. | SoAW, `delivery_contract`, `request_for_architecture`; Board `board_decide`; C-U3. No charter, Design Board, Statement of Intent or Lean Canvas. | **ADOPTED** — in C-19/C-02/C-U3 (`P-BA-06`): Board charter, Design Board, full contract chain. | Do not invent charter text; author in the governance follow-up. |
+| 6 | TOGAF artifact taxonomy and metadata standard (D1 S45–S47, S58; D2 S45, S58) | Chart of catalogs, matrices, core and extension diagrams by phase/domain; common and artifact-specific metadata; three-level repositories and reuse. | `architecture_artifact` rows/entries/links, `artifact_type`, named artefacts; no taxonomy names, metadata standard or reuse policy. | **ADOPTED — taxonomy + metadata**: the full TOGAF chart is the required artefact inventory and the metadata standard is mandatory in C-02/C-U3. | Author metadata fields and the taxonomy reference in the follow-up unit. |
+| 7 | Plateau, roadmap and transition scenarios (articles §8, §2, §6; D1 S44) | Plateau = stable state for a period aggregating elements/relationships; sub-plateau time alignment; alternative transition scenarios; increments/releases; Implementation & Migration elements. | `plateau` kind deferred by the profile guardrail; `plateau-plan.md` and artefact field names only. | **ADOPTED — extend the profile** with the `plateau` kind and transition/Implementation & Migration elements; model plateaus in ArchiMate. | Profile change (`crates/domain/src/profile/archimate.rs`) and model update in the follow-up unit. |
+| 8 | Architecture KPI set (D1 S49; D2 S49) | Objective; 8 critical success factors; 7 example indicators; for each KPI indicator, frequency, method and target. | Only C-19 refusal counts and G-07 coverage; no KPI set. | **ADOPTED** — follow-up under C-07/C-19/C-20 (`P-BA-05`). | No targets invented in this pack. |
+| 9 | Capability heat-map assessment (articles §4, §5) | Heat map colour = rolled-up IT run+change cost; line width = weighted strategic importance; assessment criteria (efficiency, priority, complexity, maturity, strategic importance, adaptability); five-step method. | Capability catalogue C-01…C-22 with maturity/owner/consumer and value streams/goals/principles; no heat map or criteria. | **ADOPTED** — follow-up under C-07/C-19/C-20 (`P-BA-05`). | Fund cost/importance data; author criteria in the follow-up unit. |
+| 10 | Business-layer elements and BIZBOK mappings beyond value stream (articles §6, §3) | Business Actor/Role/Process/Function/Service/Object; Organization/Business Unit → Business Actor; Business Process realizes Value Stream stage; Business Function realizes Capability; Application Process performed by Application Component; Value Stream as whole value chain. | `BUSINESS-ARCHITECTURE.md`; `docs/architecture/conveyor-strategy/` (162-element Phase B model, 21 active BS, 14 BF, 19 BP, 21 BO, 314 relationships, 5 views); programme model (C-U9) lists Motivation + Strategy only. | **ADOPTED** — extend C-U9/C-U6 with the Business layer (`P-BA-01`); separate Phase B draft and DB-created `artifact_type` rows (`P-BA-08`). | Follow-up unit; no live publish/hash until C-U9/C-U6. |
 
-## Table C — Considered, not adopted (and why)
+## Table C — Considered concepts: owner dispositions (2026-12-19)
 
-| Concept (source) | Why not adopted |
-| --- | --- |
-| Business Model Canvas by planning horizon (D1 S55; D2 S55; articles §4) | A strategy-workshop tool, not an architecture artefact or profile concept; no owner decision to author canvases. |
-| Three-horizon planning (D1 S54; D2 S54) | Workshop framing; tranches and the planning chain already carry sequencing. |
-| SWOT and Balanced Scorecard (articles §3) | Standard strategy inputs, neither modelled nor requested; the Motivation/Strategy elements cover drivers, goals and outcomes. |
-| Strategic-workshop sequence (D1 S52–S56; D2 S52–S56) | A facilitated exercise, not a decision artefact; notes blank in the deck. |
-| Enterprise Continuum: ABB, SBB, deployed solutions (articles §7) | Abstraction framework with no mapping to the 30 kinds/11 relationships; `architecture_artifact` rows carry deliverables instead. |
-| Industry capability templates — BIAN, Business Architecture Guild (articles §5) | External reference libraries; the C-01…C-22 catalogue is the decided vocabulary. |
-| Model-maximalism critique and relationship-discipline advice (articles §2, §3, §6) | Guidance rather than a concept; the pack already uses a lean guardrail (AP-09 zero-use, `02` §7 "Catalogue bloat / executive wallpaper", profile-scoped claim). |
+The owner adopted every concept below. Adoption as a follow-up means a unit issue is opened;
+nothing here is delivered by this package.
+
+| Concept (source) | Original reason not adopted | Disposition (2026-12-19) |
+| --- | --- | --- |
+| Business Model Canvas by planning horizon (D1 S55; D2 S55; articles §4) | A strategy-workshop tool, not an architecture artefact or profile concept; no owner decision to author canvases. | **ADOPTED** — author the Business Model Canvas by planning horizon as a follow-up. |
+| Three-horizon planning (D1 S54; D2 S54) | Workshop framing; tranches and the planning chain already carry sequencing. | **ADOPTED** — as a follow-up. |
+| SWOT and Balanced Scorecard (articles §3) | Standard strategy inputs, neither modelled nor requested. | **ADOPTED** — as a follow-up (with three-horizon). |
+| Strategic-workshop sequence (D1 S52–S56; D2 S52–S56) | A facilitated exercise, not a decision artefact; notes blank in the deck. | **ADOPTED** — author the workshop sequence as a follow-up. |
+| Enterprise Continuum: ABB, SBB, deployed solutions (articles §7) | Abstraction framework with no mapping to the 30 kinds/11 relationships; `architecture_artifact` rows carry deliverables instead. | **ADOPTED** — as a follow-up (with industry templates). |
+| Industry capability templates — BIAN, Business Architecture Guild (articles §5) | External reference libraries; the C-01…C-22 catalogue is the decided vocabulary. | **ADOPTED** — as reference/templates in the follow-up. |
+| Model-maximalism critique and relationship-discipline advice (articles §2, §3, §6) | Guidance rather than a concept; the pack already uses a lean guardrail (AP-09 zero-use, `02` §7 "Catalogue bloat / executive wallpaper", profile-scoped claim). | Not a concept; guidance stands. |
 
 
 ---
@@ -8542,7 +8668,7 @@ Every row is **PROPOSED** and changes nothing in `00-decisions/`; each needs an 
 
 # DRAFT — Business-layer viewpoints (conveyor Phase B)
 
-**Status:** DRAFT / PROPOSED; mirrors `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` (162 elements, 314 relationships, 5 views; Phase B model, not published, no content_hash). Mermaid node ids drop the hyphen (`BA-01` -> `ba01`); every label starts with its canonical ID. Relationship labels are the model kind; the model direction is `source -> target` (`realization` realizer -> realized; `serving` provider -> consumer; `assignment` holder -> held; `access` user -> object; `triggering` predecessor -> successor; `composition` whole -> part; `flow` sequence).
+**Status:** DRAFT model, owner-decided 2026-12-19 (`P-BA-01…P-BA-08`; `../DECISION-REGISTER.md` §2a); mirrors `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` (162 elements, 314 relationships, 5 views; Phase B model, not published, no content_hash). Mermaid node ids drop the hyphen (`BA-01` -> `ba01`); every label starts with its canonical ID. Relationship labels are the model kind; the model direction is `source -> target` (`realization` realizer -> realized; `serving` provider -> consumer; `assignment` holder -> held; `access` user -> object; `triggering` predecessor -> successor; `composition` whole -> part; `flow` sequence).
 
 **Source:** `BUSINESS-ARCHITECTURE.md`; `00-decisions/02` §3, §3b, §4B; `SPEC V2 §0.1`, `§4.7`, `§8.1`, `§8.3`, `§10.3`; `prior §3.10`; `service-catalogue`; `capability-model`.
 
@@ -9344,9 +9470,9 @@ flowchart LR
 
 **Status:** DRAFT machine-readable input to delivery unit **C-U9** ("Publish programme
 Motivation/Strategy model core", Wave 2). It is **not a published artefact**: no `content_hash`, no
-`model_id`, no `view_id`, no `graph_hash`, no `render_sha256`, no database row. The parent package's
-decisions are complete but **owner sign-off is pending** (`../INDEX.md`) — this directory must
-not be published or loaded until the owner decisions are signed and C-U9 picks it up.
+`model_id`, no `view_id`, no `graph_hash`, no `render_sha256`, no database row. The owner signed all
+package decisions on 2026-12-19 (decision date and adoption date 2026-12-19; `../DECISION-REGISTER.md`);
+this directory stays an offline draft until C-U9 picks it up and publishes the programme model.
 
 ## Files
 
@@ -9482,12 +9608,15 @@ legality only", never "ArchiMate conformance certified".
    `out-10` and marked `meta.catalogue_status="label from documented chain only; OUT catalogue
    absent from inventory"`. All other OUT ids (OUT-01…OUT-03, OUT-06, OUT-08, OUT-09, OUT-11…)
    are **undefined and excluded**; the full OUT catalogue must be authored/reconciled before C-U9
-   publishes (and the inventory wording for OUT-04/05/07/10 must be confirmed).
+   publishes (and the inventory wording for OUT-04/05/07/10 must be confirmed). **Owner decision
+   2026-12-19:** author the full OUT catalogue from sources now before C-U9 publishes; four labels
+   confirmed; undefined ids stay explicit GAP.
 2. **OUT-04 → GO-01 vs GO-04 conflict.** Chain 1 realizes `OUT-04` to `GO-01`; chain 3
    realizes `OUT-04` to `GO-04`; `00-decisions/02-capability-catalogue-decision.md` §3b (C-21) marks
    the conflict unresolved and assigns reconciliation to CU7. **Both conflicting edges are
-   omitted** from the model; only `vs-01 -[realization]-> out-04` is present. `out-04` therefore
-   has no goal edge until C-U7 decides.
+   omitted** from the model; only `vs-01 -[realization]-> out-04` is present. **Owner decision
+   2026-12-19:** keep both edges — `OUT-04 → GO-01` and `OUT-04 → GO-04`; `out-04` carries no goal
+   edge in this file until the follow-up unit re-authors the model.
 3. **Disconnected element families / elements** (present as elements, no relationship edge because
    the sources state no specific pair; the pinned edge *kind* alone is not an edge):
    - **Stakeholders SH-01…SH-08 (8)** — no stakeholder edge in the sources;
@@ -9507,14 +9636,17 @@ legality only", never "ArchiMate conformance certified".
    - Every capability (21 active) is connected via `serving`; every principle (20), value stream
      (3), stage (14), goal except GO-09 (11), requirement except RQ-04/RQ-11 (12), outcome (4) have
      at least one relationship edge.
+   - **Owner decision 2026-12-19:** source-grounded follow-up pass — author edges only from stated
+     sources; no invented edges; the rest stays GAP.
 4. **Business layer moved to a separate Phase B draft (this file stays Motivation/Strategy).**
    The package's inventory in *this* model still defines only Motivation (7 kinds) and Strategy
    (4 kinds) elements; no Business-layer element is added here. The Phase B Business-layer draft is
    in `../BUSINESS-ARCHITECTURE.md` and `docs/architecture/conveyor-strategy/` (162-element model
    with `business_actor`, `business_role`, `business_process`, `business_function`,
-   `business_service`, `business_object`; 5 views; DRAFT/PROPOSED, not published, no
-   `content_hash`; owner sign-off pending `P-BA-01…`). The Application and Technology layers remain
-   an open gap in both drafts.
+   `business_service`, `business_object`; 5 views; decided by the owner 2026-12-19
+   (`P-BA-01…P-BA-08`: adopt the Business layer, extend C-U9/C-U6; separate Phase B draft; 3
+   `artifact_type` rows via DB/migration); not published in this package, no `content_hash`). The
+   Application and Technology layers remain an open gap in both drafts.
 5. **C-11 excluded.** C-11 Sales is DEFERRED (merqi ruling 26; owner decision O-11) and is not
    seeded active until M3 opens; it is excluded from the model and all views (22 defined / 21
    active capabilities). Adding it to the model requires M3 opening plus the owner decision.
@@ -9529,7 +9661,10 @@ legality only", never "ArchiMate conformance certified".
    skill categories tables+actions exist, but AS-06 is CLAIMED and P0 baseline documents are only
    proposed — deck slides 19–23); Phase D/E facilitation is thin (D = C-02 + C-08
    `technology_standards`; E = C-20 + C-21 + C-02 artefacts; no dedicated capability/unit/artefact
-   chain — deck slides 5–6).
+   chain — deck slides 5–6). **Owner decisions 2026-12-19:** Board charter, Design Board, the six
+   compliance categories with waiver/PDCA cycle, the full contract chain, RCDA, the 9-dimension
+   maturity model and the 7-category Skills Framework are adopted as follow-ups (`P-BA-06`,
+   `P-BA-07`, Table B #2/#3/#4/#5).
 8. **Stages and constraints are not kinds.** ST-01…ST-14 are `value_stream` elements tagged
    `meta.type="stage"` (with `meta.key="st-xx"`); CON-01…CON-08 are `requirement` elements tagged
    `meta.type="constraint"`. No `stage`, `constraint`, `restricts` or `serves` string is used.
@@ -9537,6 +9672,12 @@ legality only", never "ArchiMate conformance certified".
    benefit_profile, governed_asset principle/requirement and SAFe `value_stream` row bindings in
    `00-decisions/03-...` §3.1/§3.3 are not applied here (C-U6/C-U2); this model has no
    `meta.governed_asset_id`, `meta.stakeholder_profile_id` or `trace_link` rows.
+10. **Other owner decisions 2026-12-19 (framework):** Table B #6 (TOGAF taxonomy + mandatory
+   metadata standard), Table B #7 (extend the profile with the `plateau` kind and transition /
+   Implementation & Migration elements), and Table C (Business Model Canvas, three-horizon + SWOT /
+   Balanced Scorecard, Enterprise Continuum + industry templates) adopted; rp-05/rp-07 uncited
+   principles remain a follow-up. `OUT-04`, OUT catalogue and disconnected-family follow-ups as
+   items 1–3 above.
 
 ## Provenance
 
@@ -9968,7 +10109,7 @@ flowchart TB
 
 **Source:** `../INDEX.md` § "Canonical delivery units (from readiness review §1 + MF-4 C-U9; full detail in the decision docs and 06-final-review-readiness.md)"; `../00-decisions/06-final-review-readiness.md` §1 (waves, dependency table).
 
-**Legend:** subgraph = wave; arrow `prerequisite --> dependent` = the "Depends on" relation in the INDEX table (not an ArchiMate relationship). Wave 1 = P-U1 · C-U1 · C-U2 · C-U3 after owner sign-off; Wave 2 = C-U0, P-U2, C-U9, C-U4; Wave 3 = C-U5, C-U7, C-U8, P-U3; Wave 4 = C-U6, DU4. PT-1/PT-2 are governed programme work, not delivery units. DU4 also requires C-U1/C-U4 shipped and one release.
+**Legend:** subgraph = wave; arrow `prerequisite --> dependent` = the "Depends on" relation in the INDEX table (not an ArchiMate relationship). Wave 1 = P-U1 · C-U1 · C-U2 · C-U3 (owner sign-off signed 2026-12-19); Wave 2 = C-U0, P-U2, C-U9, C-U4; Wave 3 = C-U5, C-U7, C-U8, P-U3; Wave 4 = C-U6, DU4. PT-1/PT-2 are governed programme work, not delivery units. DU4 also requires C-U1/C-U4 shipped and one release.
 
 ```mermaid
 flowchart TB
@@ -9978,7 +10119,7 @@ flowchart TB
   classDef w4 fill:#e6f0f7,stroke:#2a5d7a,color:#111
   classDef pt fill:#f2f2f2,stroke:#666,stroke-dasharray:4 3,color:#111
 
-  subgraph W1["Wave 1 (after owner sign-off, readiness §3)"]
+  subgraph W1["Wave 1 (owner sign-off signed 2026-12-19, readiness §3)"]
     PU1["P-U1 Publish PF-1 v5 AP-01..AP-20, snapshot, SPEC §3 projection, receipt"]:::w1
     CU1["C-U1 0227 domain vocabulary 9 to 7 + create-only 21 active capabilities seed + capabilities.portfolio"]:::w1
     CU2["C-U2 trace_link END_TYPES 10 to 18 (code only)"]:::w1

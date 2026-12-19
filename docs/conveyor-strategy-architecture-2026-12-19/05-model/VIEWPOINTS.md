@@ -403,7 +403,7 @@ flowchart TB
 
 **Source:** `../INDEX.md` § "Canonical delivery units (from readiness review §1 + MF-4 C-U9; full detail in the decision docs and 06-final-review-readiness.md)"; `../00-decisions/06-final-review-readiness.md` §1 (waves, dependency table).
 
-**Legend:** subgraph = wave; arrow `prerequisite --> dependent` = the "Depends on" relation in the INDEX table (not an ArchiMate relationship). Wave 1 = P-U1 · C-U1 · C-U2 · C-U3 after owner sign-off; Wave 2 = C-U0, P-U2, C-U9, C-U4; Wave 3 = C-U5, C-U7, C-U8, P-U3; Wave 4 = C-U6, DU4. PT-1/PT-2 are governed programme work, not delivery units. DU4 also requires C-U1/C-U4 shipped and one release.
+**Legend:** subgraph = wave; arrow `prerequisite --> dependent` = the "Depends on" relation in the INDEX table (not an ArchiMate relationship). Wave 1 = P-U1 · C-U1 · C-U2 · C-U3 (owner sign-off signed 2026-12-19); Wave 2 = C-U0, P-U2, C-U9, C-U4; Wave 3 = C-U5, C-U7, C-U8, P-U3; Wave 4 = C-U6, DU4. PT-1/PT-2 are governed programme work, not delivery units. DU4 also requires C-U1/C-U4 shipped and one release.
 
 ```mermaid
 flowchart TB
@@ -413,7 +413,7 @@ flowchart TB
   classDef w4 fill:#e6f0f7,stroke:#2a5d7a,color:#111
   classDef pt fill:#f2f2f2,stroke:#666,stroke-dasharray:4 3,color:#111
 
-  subgraph W1["Wave 1 (after owner sign-off, readiness §3)"]
+  subgraph W1["Wave 1 (owner sign-off signed 2026-12-19, readiness §3)"]
     PU1["P-U1 Publish PF-1 v5 AP-01..AP-20, snapshot, SPEC §3 projection, receipt"]:::w1
     CU1["C-U1 0227 domain vocabulary 9 to 7 + create-only 21 active capabilities seed + capabilities.portfolio"]:::w1
     CU2["C-U2 trace_link END_TYPES 10 to 18 (code only)"]:::w1

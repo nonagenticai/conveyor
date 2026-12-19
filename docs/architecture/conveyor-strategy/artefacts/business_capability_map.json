@@ -6,8 +6,8 @@
   "model": "models/business_hld.archimate.json",
   "view": "view-business-capability-map",
   "title": "Conveyor — business capability map",
-  "purpose": "Capability map of the 21 active canonical capabilities C-01..C-10, C-12..C-22 (C-11 deferred) with their realizing business functions and services (PROPOSED Phase B draft).",
-  "scope": "CONVEYOR-STRATEGY Phase B DRAFT (PROPOSED; owner sign-off pending; not published)",
+  "purpose": "Capability map of the 21 active canonical capabilities C-01..C-10, C-12..C-22 (C-11 deferred) with their realizing business functions and services (Phase B, owner-decided 2026-12-19; model offline draft).",
+  "scope": "CONVEYOR-STRATEGY Phase B draft (owner-decided 2026-12-19; not published)",
   "stakeholders": [
     "Owner / sponsoring group",
     "Architecture Board",

@@ -2,9 +2,9 @@
 
 **Status:** DRAFT machine-readable input to delivery unit **C-U9** ("Publish programme
 Motivation/Strategy model core", Wave 2). It is **not a published artefact**: no `content_hash`, no
-`model_id`, no `view_id`, no `graph_hash`, no `render_sha256`, no database row. The parent package's
-decisions are complete but **owner sign-off is pending** (`../INDEX.md`) — this directory must
-not be published or loaded until the owner decisions are signed and C-U9 picks it up.
+`model_id`, no `view_id`, no `graph_hash`, no `render_sha256`, no database row. The owner signed all
+package decisions on 2026-12-19 (decision date and adoption date 2026-12-19; `../DECISION-REGISTER.md`);
+this directory stays an offline draft until C-U9 picks it up and publishes the programme model.
 
 ## Files
 
@@ -140,12 +140,15 @@ legality only", never "ArchiMate conformance certified".
    `out-10` and marked `meta.catalogue_status="label from documented chain only; OUT catalogue
    absent from inventory"`. All other OUT ids (OUT-01…OUT-03, OUT-06, OUT-08, OUT-09, OUT-11…)
    are **undefined and excluded**; the full OUT catalogue must be authored/reconciled before C-U9
-   publishes (and the inventory wording for OUT-04/05/07/10 must be confirmed).
+   publishes (and the inventory wording for OUT-04/05/07/10 must be confirmed). **Owner decision
+   2026-12-19:** author the full OUT catalogue from sources now before C-U9 publishes; four labels
+   confirmed; undefined ids stay explicit GAP.
 2. **OUT-04 → GO-01 vs GO-04 conflict.** Chain 1 realizes `OUT-04` to `GO-01`; chain 3
    realizes `OUT-04` to `GO-04`; `00-decisions/02-capability-catalogue-decision.md` §3b (C-21) marks
    the conflict unresolved and assigns reconciliation to CU7. **Both conflicting edges are
-   omitted** from the model; only `vs-01 -[realization]-> out-04` is present. `out-04` therefore
-   has no goal edge until C-U7 decides.
+   omitted** from the model; only `vs-01 -[realization]-> out-04` is present. **Owner decision
+   2026-12-19:** keep both edges — `OUT-04 → GO-01` and `OUT-04 → GO-04`; `out-04` carries no goal
+   edge in this file until the follow-up unit re-authors the model.
 3. **Disconnected element families / elements** (present as elements, no relationship edge because
    the sources state no specific pair; the pinned edge *kind* alone is not an edge):
    - **Stakeholders SH-01…SH-08 (8)** — no stakeholder edge in the sources;
@@ -165,14 +168,17 @@ legality only", never "ArchiMate conformance certified".
    - Every capability (21 active) is connected via `serving`; every principle (20), value stream
      (3), stage (14), goal except GO-09 (11), requirement except RQ-04/RQ-11 (12), outcome (4) have
      at least one relationship edge.
+   - **Owner decision 2026-12-19:** source-grounded follow-up pass — author edges only from stated
+     sources; no invented edges; the rest stays GAP.
 4. **Business layer moved to a separate Phase B draft (this file stays Motivation/Strategy).**
    The package's inventory in *this* model still defines only Motivation (7 kinds) and Strategy
    (4 kinds) elements; no Business-layer element is added here. The Phase B Business-layer draft is
    in `../BUSINESS-ARCHITECTURE.md` and `docs/architecture/conveyor-strategy/` (162-element model
    with `business_actor`, `business_role`, `business_process`, `business_function`,
-   `business_service`, `business_object`; 5 views; DRAFT/PROPOSED, not published, no
-   `content_hash`; owner sign-off pending `P-BA-01…`). The Application and Technology layers remain
-   an open gap in both drafts.
+   `business_service`, `business_object`; 5 views; decided by the owner 2026-12-19
+   (`P-BA-01…P-BA-08`: adopt the Business layer, extend C-U9/C-U6; separate Phase B draft; 3
+   `artifact_type` rows via DB/migration); not published in this package, no `content_hash`). The
+   Application and Technology layers remain an open gap in both drafts.
 5. **C-11 excluded.** C-11 Sales is DEFERRED (merqi ruling 26; owner decision O-11) and is not
    seeded active until M3 opens; it is excluded from the model and all views (22 defined / 21
    active capabilities). Adding it to the model requires M3 opening plus the owner decision.
@@ -187,7 +193,10 @@ legality only", never "ArchiMate conformance certified".
    skill categories tables+actions exist, but AS-06 is CLAIMED and P0 baseline documents are only
    proposed — deck slides 19–23); Phase D/E facilitation is thin (D = C-02 + C-08
    `technology_standards`; E = C-20 + C-21 + C-02 artefacts; no dedicated capability/unit/artefact
-   chain — deck slides 5–6).
+   chain — deck slides 5–6). **Owner decisions 2026-12-19:** Board charter, Design Board, the six
+   compliance categories with waiver/PDCA cycle, the full contract chain, RCDA, the 9-dimension
+   maturity model and the 7-category Skills Framework are adopted as follow-ups (`P-BA-06`,
+   `P-BA-07`, Table B #2/#3/#4/#5).
 8. **Stages and constraints are not kinds.** ST-01…ST-14 are `value_stream` elements tagged
    `meta.type="stage"` (with `meta.key="st-xx"`); CON-01…CON-08 are `requirement` elements tagged
    `meta.type="constraint"`. No `stage`, `constraint`, `restricts` or `serves` string is used.
@@ -195,6 +204,12 @@ legality only", never "ArchiMate conformance certified".
    benefit_profile, governed_asset principle/requirement and SAFe `value_stream` row bindings in
    `00-decisions/03-...` §3.1/§3.3 are not applied here (C-U6/C-U2); this model has no
    `meta.governed_asset_id`, `meta.stakeholder_profile_id` or `trace_link` rows.
+10. **Other owner decisions 2026-12-19 (framework):** Table B #6 (TOGAF taxonomy + mandatory
+   metadata standard), Table B #7 (extend the profile with the `plateau` kind and transition /
+   Implementation & Migration elements), and Table C (Business Model Canvas, three-horizon + SWOT /
+   Balanced Scorecard, Enterprise Continuum + industry templates) adopted; rp-05/rp-07 uncited
+   principles remain a follow-up. `OUT-04`, OUT catalogue and disconnected-family follow-ups as
+   items 1–3 above.
 
 ## Provenance
 

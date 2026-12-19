@@ -1,15 +1,20 @@
-# Change log — enhancement pass, 2026-12-19
+# Change log — enhancement passes and owner decision record, 2026-12-19
 
-Baseline: branch `issue/3100-archimate-architecture-docs` at `1dac035a6e` (package commit).
-Evidence re-checked against `origin/main` `719bff5352`. **Decision substance is unchanged; owner sign-off
-remains pending.** Every new recommendation is labelled `PROPOSED` or `GAP`; nothing here signs a decision.
+**Status:** historical change log. Statements about sign-off pending in the earlier pass sections record
+the state at those passes (before sign-off). The owner signed every decision on 2026-12-19 — see the
+final section "Owner decision record (2026-12-19)".
+
+Baseline of the enhancement pass: branch `issue/3100-archimate-architecture-docs` at `1dac035a6e` (package commit).
+Evidence re-checked against `origin/main` `719bff5352`. **Decision substance was unchanged at that pass;
+owner sign-off remained pending then (signed 2026-12-19, see the final section).** Every new recommendation
+in the earlier pass is labelled `PROPOSED` or `GAP`; nothing there signs a decision.
 
 ## Added
 
 | File | What it adds |
 |---|---|
 | `ARCHITECTURE-VISION.md` | TOGAF Phase-A-style vision: scope, stakeholders, baseline → target, principles, capabilities, data architecture, ADM coverage and gaps, roadmap, benefits, risks, adoption path (13 sections, 4 diagrams). |
-| `DECISION-REGISTER.md` | The 17 canonical owner decisions (`R-01…R-17`, all sign-off pending) with recommendations, blocked units, legacy `O-*`/`D-*` crosswalk, blank sign-off record. |
+| `DECISION-REGISTER.md` | The 17 canonical owner decisions (`R-01…R-17`; signed by the owner 2026-12-19 — see the Owner decision record below) with recommendations, blocked units, legacy `O-*`/`D-*` crosswalk, sign-off record. |
 | `UNITS.md` | The 14 canonical delivery units with aliases, dependencies, waves, migrations, source sections, contract-gap codes; explicit C-U8/C-U9 acceptance sources. |
 | `TRACEABILITY.md` | Derived matrices AP↔C, C→domain/VS/GO/OUT/AP/consumer, VS→ST→OUT, COA, element↔row bindings, decision→unit; explicit GAP rows for disconnected families. |
 | `GLOSSARY.md` | Canonical ID formats, term definitions, do-not-confuse pairs, undefined-in-package flags. |
@@ -82,3 +87,44 @@ categories/waiver cycle, contract chain, RCDA process and Business Model Canvas 
 GAP/PROPOSED; RACI R/C/I seats and most target accountable seats for C-18…C-22 are unassigned;
 Live `models.*` publish/render/approval is not performed (draft only); source conflicts carried in
 `BUSINESS-ARCHITECTURE.md` §14 (campaign/lead presence, W1, `ops.host_*`, OUT-04 edge).
+
+## Owner decision record (2026-12-19)
+
+Owner decision interview, 2026-12-19; **decision date and adoption date 2026-12-19** for every
+decision recorded. No new element, model or publication was added in this pass.
+
+- **`DECISION-REGISTER.md`** — §1 statuses → `signed 2026-12-19`; new §1a records the owner outcome
+  for `R-01…R-17` (deviations: R-02 fold `DP-1…DP-13` into v5; R-03 no waiver, refactor reports to
+  GitHub issues; R-04 adopt full with a GitHub issue; R-05 SAFe vs ArchiMate value stream distinct;
+  R-06 TOGAF capability-based planning operating model; R-12/R-14 no seed import — DB is truth;
+  R-15 drop and refactor; R-17 add the trace meta column); §2a `P-BA-01…P-BA-08` → owner-decided
+  with outcomes; new §2b framework and carried-gap decisions (Table B #2/#3/#6/#7, Table C,
+  GAP-06, GAP-08, disconnected families, source conflicts); §3 sign-off record filled
+  (`Owner`, `2026-12-19`, `2026-12-19`).
+- **`BUSINESS-ARCHITECTURE.md`** — status banner `DECIDED — owner, 2026-12-19`; §3/§3.3 RACI
+  adoption and seat assignment (derive and create new roles and RACI in the conveyor development
+  programme); §6–§9 catalogues decided; §10/§11/§12 statuses; §13 rewritten as the owner decisions
+  on `P-BA-01…P-BA-08` plus directions and remaining gaps; §14 publication route (separate Phase B
+  draft; 3 `artifact_type` rows via DB/migration) and source-conflict direction.
+- **`03-sources/06-framework-application.md`** — Table A rows updated; Table B owner dispositions
+  (all ten adopted; #6 taxonomy + metadata; #7 extend profile with `plateau`; #1 RCDA; #2
+  maturity; #3 Skills Framework; #4/#5 governance/compliance/contract chain; #8/#9 KPI/heat map;
+  #10 Business layer); Table C dispositions (BMC, three-horizon, SWOT/Balanced Scorecard,
+  Enterprise Continuum, industry templates, strategic-workshop sequence adopted).
+- **`ARCHITECTURE-VISION.md`** — status owner-signed; §5 trace meta column (R-17); §8 ADM table
+  rows for the decided follow-ups; §12 rewritten as the recorded decisions and adoption path.
+- **`TRACEABILITY.md`** — GAP-06 (author OUT catalogue now), GAP-08 (both `OUT-04` goal edges),
+  GAP-12/13 and disconnected-family dispositions recorded; (h) heading owner-decided.
+- **`GLOSSARY.md`**, **`05-model/README.md`**, **`05-model/BUSINESS-VIEWPOINTS.md`**,
+  **`INDEX.md`**, **`UNITS.md`**, **`docs/architecture/conveyor-strategy/README.md`** — statuses
+  and terms updated (BMC, capability-based planning, plateau, continuous vs non-continuous
+  organisation, trace meta column).
+
+### Open after this pass
+
+Follow-up unit issues approved by the owner (Business-layer extension of C-U9/C-U6 with new roles
+and RACI; RCDA; maturity + Skills Framework; taxonomy + metadata standard; plateau profile
+extension; Table C artefacts; DB-not-seed refactor and drops; governance integration; OUT
+catalogue and graph edges; R-03 refactor issues; R-17 trace meta column; R-02 DP fold; R-04 full
+adoption issue). Live `models.*` publish/render/approval is not performed (model stays an offline
+draft).

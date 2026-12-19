@@ -1,11 +1,14 @@
 # Business Architecture — conveyor (TOGAF Phase B)
 
 **Package:** `docs/conveyor-strategy-architecture-2026-12-19/` · **Issue:** #3100 ·
-**Status:** **DRAFT / PROPOSED** business architecture authored on top of the decided package; the
-17 decisions in `DECISION-REGISTER.md` still carry **owner sign-off pending**, and the Business
-layer, its catalogues and the `P-BA-01…` positions below are **PROPOSED** input to the owner/Board.
-This page changes no decided position, publishes nothing live (no `content_hash`, model_id, view_id,
-render or database row), and is not an ArchiMate certification or full TOGAF conformance claim.
+**Status:** **DECIDED — owner, 2026-12-19.** The owner signed the 17 canonical decisions and
+decided the Phase B positions (`P-BA-01…P-BA-08`) on 2026-12-19 (decision date and adoption date
+2026-12-19; `DECISION-REGISTER.md` §1a, §2a, §2b). The Business-layer content, its catalogues and
+matrices are adopted as the Phase B baseline. The ArchiMate model stays an offline draft (no
+`content_hash`, model_id, view_id, render, database row or live
+`models.*`/`architecture.artifacts_*` apply) until the C-U9/C-U6 extension and the DB-created
+`artifact_type` rows land; this page is not an ArchiMate certification or full TOGAF conformance
+claim.
 
 **Shorthand used in this page.** `01`–`06` = `00-decisions/01-principles-authoritative.md` …
 `00-decisions/06-final-review-readiness.md`; `prior` = `01-prior/02-strategy-motivation-analysis.md`;
@@ -16,7 +19,8 @@ render or database row), and is not an ArchiMate certification or full TOGAF con
 `03-sources/01-deck-togaf-adm-non-agentic.md` (same slide numbering as `02-deck-…`);
 `articles §N` = `03-sources/03-articles-digest.md`. Tags: **`[S]`** = sourced from a decided doc or
 verified repository evidence; **`[N]`** = new framing or synthesis authored for this Phase B page;
-**PROPOSED** = new architecture position awaiting owner/Board sign-off; **GAP** = not evidenced in
+**DECIDED 2026-12-19** = position decided by the owner on 2026-12-19 (decision and adoption date 2026-12-19);
+**PROPOSED** = still-open proposal awaiting an owner decision; **GAP** = not evidenced in
 the sources; **UNVERIFIED** = named but not measurable offline.
 
 **Reading companion.** The profile-legal ArchiMate 3.2 Phase B model and its three bound views are
@@ -34,7 +38,7 @@ actors, roles, capabilities, value streams and stages, business services, functi
 business objects, contracts and measures that the enterprise uses to deliver strategy → completed
 work package, in the ArchiMate 3.2 Business layer, with every element traceable to a source.
 
-| In scope (this page, all Business-layer content PROPOSED) | Source |
+| In scope (this page; Business-layer content adopted 2026-12-19) | Source |
 |---|---|
 | Business model / operating model, boundaries and consumers | `SPEC V2 §0.1–§0.4`, `§0.6`; `02 §3d` |
 | Business actors `BA-nn`, roles `BR-nn`, assignment and RACI accountability | `prior §3.1`; `SPEC V2 §0.1`, `§4.7`, `§6`, `§8.1`, `§8.3`; `02 §3a`; `capability-model §3.4` |
@@ -70,7 +74,8 @@ work package, in the ArchiMate 3.2 Business layer, with every element traceable 
   processes/components in later layers (not modelled here beyond the action-family reference).
 - **Status discipline.** A business service is called served only where the cited action family
   exists in the repository evidence; built state is the coverage record's, never this page. Every
-  `PROPOSED` item names the owner decision it needs. Where the sources are silent the row says
+  `PROPOSED` item names the owner decision it needs; positions decided 2026-12-19 are recorded in
+  §13 and `DECISION-REGISTER.md` §2a. Where the sources are silent the row says
   `GAP` or `UNVERIFIED` rather than filling it.
 
 ---
@@ -105,7 +110,7 @@ record (`SPEC V2 §0.1`, `§0.5`, `§8.1`, `§8.3`).
 
 ---
 
-## 3. Business actors, roles and accountability `[PROPOSED]`
+## 3. Business actors, roles and accountability `[DECIDED 2026-12-19]`
 
 **Distinction used.** A **business actor** is an organisation, unit or party that can perform
 behaviour (tenant, governance body, programme office, delivery team, owner). A **business role** is
@@ -190,7 +195,7 @@ BR-36, BR-37; BA-10 → BR-10, BR-23, BR-35; BA-11 → BR-26…BR-30. The model 
 `board` are governance-only with no executor; `benefits_manager` job vs `bcm` role split duties.
 These are recorded, not resolved.
 
-### 3.3 RACI accountability matrix `[PROPOSED]`
+### 3.3 RACI accountability matrix `[DECIDED 2026-12-19]`
 
 **Reading rule.** No input seeds a live `raci_assignment` row per capability, and an owner role in
 `02 §3a` is **not** a RACI `A` cell (`SPEC V2 §4.7`; `02 §3d` business accountability is
@@ -199,6 +204,12 @@ These are recorded, not resolved.
 for C-01…C-17 only; C-18…C-22 have no target row. **R and C/I are `not stated in source` for every
 capability** — no per-capability `R`/`C`/`I` seat is named; by `SPEC V2 §4.7` every subject needs
 ≥1 `R`, so each blank is a real GAP to assign, not an implicit value.
+
+**Owner decision (2026-12-19, P-BA-04).** Adopt the RACI matrix and assign the seats now: derive
+and create new roles and RACI as part of the business architecture of the conveyor development
+programme — fill the R/C/I cells and the C-18…C-22 target accountable seats from the existing
+owner roles and new roles where needed. The cells below remain the as-authored baseline until
+that follow-up unit lands.
 
 | Capability | Owner role (`02 §3a`) | Target accountable seat `[T, not live]` (`future-state §2.2`) | R | C / I |
 |---|---|---|---|---|
@@ -350,7 +361,7 @@ GAP (now supplied as PROPOSED from the existing text, not a new trace).
 
 ---
 
-## 6. Business services `BS-nn` (PROPOSED catalogue)
+## 6. Business services `BS-nn` (DECIDED catalogue, 2026-12-19)
 
 A business service is what a seat or job invokes to get a capability outcome; it is realized by
 application services/actions and never calls a technology service directly (`service-catalogue §1`,
@@ -393,7 +404,7 @@ technology service is reached only through an application service or broker.
 
 ---
 
-## 7. Business functions `BF-nn` (PROPOSED catalogue)
+## 7. Business functions `BF-nn` (DECIDED catalogue, 2026-12-19)
 
 A **business function** groups behaviour by capability or expertise (articles §2, §6) and realizes
 the capability it serves (`function -[realization]-> capability`, BIZBOK mapping articles §6). The
@@ -419,7 +430,7 @@ functions below are a PROPOSED grouping of the canonical 7 capability domains an
 
 ---
 
-## 8. Business processes `BP-nn` (PROPOSED catalogue)
+## 8. Business processes `BP-nn` (DECIDED catalogue, 2026-12-19)
 
 Each process is grounded in an existing row/action family or decision text; where a step is
 `CLAIMED` or `ABSENT` the row says so. Full step sources are the cited sections, not restated here.
@@ -468,7 +479,7 @@ Each process is grounded in an existing row/action family or decision text; wher
 
 ---
 
-## 9. Business objects `BO-nn` (PROPOSED catalogue)
+## 9. Business objects `BO-nn` (DECIDED catalogue, 2026-12-19)
 
 A **business object** is the passive business information that behaviour reads or changes
 (articles §2: passive structure). Each row names the authoritative record/table family the business
@@ -511,7 +522,7 @@ exist; the **delivery contract** is the Phase-G/design-gate compliance subject, 
 |---|---|---|---|
 | `statement_of_architecture_work` | Phase A | Assignment, scope, responsibilities and acceptance criteria; a live SoAW alone does not open the design gate | `SPEC V2 §8.1`; `programme-architect` skill |
 | `delivery_contract` | After Phase F | Delivery commitments and compliance method; the live contract opens the design gate and is the compliance-review subject | `SPEC V2 §8.1`; `02 §4B` |
-| `statement_of_intent` (business usage agreement) | At completion | Usage agreement / intent at hand-over; **not wired as a documented chain — GAP/PROPOSED** | `03-sources/06-framework-application.md` Table B #5 |
+| `statement_of_intent` (business usage agreement) | At completion | Usage agreement / intent at hand-over; **not wired as a documented chain — owner decided 2026-12-19 to adopt the full contract chain (P-BA-06)** | `03-sources/06-framework-application.md` Table B #5 |
 | `request_for_architecture` | Phase H | Change request when the architecture no longer meets its purpose | `SPEC V2 §8.1`; `02 §4B` Phase H |
 
 **Other business contracts/records.** Benefit profile (six mandatory field groups: identification
@@ -531,16 +542,16 @@ approvals as task input requests).
 **Measures and KPIs.** Grounded measures present today are the benefit-profile measurements, the
 coverage/evidence rows, compliance-review coverage (G-07: 100 of 151 live contracts lack a
 review, measured 2026-12-16), refusal counts and metering/billing rows (`02 §4B`; `02 §3b` C-19;
-`SPEC V2 §8.3`). A complete **architecture KPI set / indicator catalogue with frequency, method and
-target** is **GAP/PROPOSED** (`03-sources/06-framework-application.md` Table B #8); no KPI target is
-invented here. Capability heat-map criteria (cost/importance/maturity) are likewise **PROPOSED**
-(Table B #9).
+`SPEC V2 §8.3`). The owner decided on 2026-12-19 to author the architecture KPI set / indicator
+catalogue (frequency, method, target) and the capability heat-map criteria as follow-ups under
+C-07/C-19/C-20 (P-BA-05); no KPI target is invented here.
 
 **Escalation and governance.** Decisions follow `AP-01` (rule → laya → generation → human), gates
 enforce dual control (`AP-03`), an unmet authority resolves through the position chain
 (`SPEC V2 §4.7`), and a deviation becomes a change request or a kata — never a silent fork
-(`SPEC V2 §8.3`; `AP-17`). Board charter, commissioning authority/decision limits, the six
-compliance categories and the waiver/PDCA cycle remain **GAP/PROPOSED** (Table B #4/#5).
+(`SPEC V2 §8.3`; `AP-17`). The owner decided on 2026-12-19 to adopt the Board charter, Design
+Board, the six compliance categories, the waiver/PDCA cycle and the full contract chain in
+C-19/C-02/C-U3 (P-BA-06).
 
 ---
 
@@ -548,17 +559,17 @@ compliance categories and the waiver/PDCA cycle remain **GAP/PROPOSED** (Table B
 
 The owner decks name seven Phase B deliverables for establishing the architecture capability
 (`deck 1 slide 4`, `slide 41`; `deck 1 slide 42`). Status here is what this package contains today;
-`PROPOSED` items remain owner decisions.
+the owner decided the PROPOSED items on 2026-12-19 (see §13).
 
 | Deck deliverable | Status in this package | Where |
 |---|---|---|
 | Architecture terminology and definitions | Covered as a vocabulary (package glossary + business terms) | `GLOSSARY.md`; §1 and §3–§10 below |
-| Architecture process: adapted ADM and RCDA | ADM process represented (BP-02, BP-03); **RCDA is GAP/PROPOSED** (not described in `00-decisions/`) | §8; `03-sources/06-framework-application.md` Table B #1 |
+| Architecture process: adapted ADM and RCDA | ADM process represented (BP-02, BP-03); RCDA **DECIDED 2026-12-19** — adopt under C-02/C-19 (follow-up; unit and procedure map to be named) | §8; `03-sources/06-framework-application.md` Table B #1 |
 | Stakeholder viewpoints and views | Business-layer Mermaid views + model views supplied as DRAFT; stakeholder-map edges remain GAP | §14; `05-model/BUSINESS-VIEWPOINTS.md`; `docs/architecture/conveyor-strategy/` |
-| Architecture framework: adapted TOGAF and RCDA | TOGAF ADM applied (Phase A–H map in `ARCHITECTURE-VISION.md` §8); RCDA **GAP/PROPOSED** | `ARCHITECTURE-VISION.md` §8; `03-sources/06-framework-application.md` |
-| RACI accountability matrix | Supplied as PROPOSED from existing owner seats/roles; unknown cells GAP | §3 |
-| Architecture performance metrics and KPIs | Existing measures named in §10; a full architecture KPI set is **GAP/PROPOSED** (Table B #8) | §10; `03-sources/06-framework-application.md` Table B #8 |
-| Governance framework incl. governance and escalation processes | Mechanisms exist (decision ladder AP-01, Board, compliance review, waiver, position-chain escalation); Board charter, compliance categories/waiver cycle and contract chain are **GAP/PROPOSED** | §8; `ARCHITECTURE-VISION.md` §8; `03-sources/06-framework-application.md` Table B #4/#5 |
+| Architecture framework: adapted TOGAF and RCDA | TOGAF ADM applied (Phase A–H map in `ARCHITECTURE-VISION.md` §8); RCDA **DECIDED 2026-12-19** — adopt under C-02/C-19 | `ARCHITECTURE-VISION.md` §8; `03-sources/06-framework-application.md` |
+| RACI accountability matrix | Supplied from existing owner seats/roles; **DECIDED 2026-12-19** — adopt and derive/create new roles and RACI in the conveyor development programme; unknown cells filled by the follow-up | §3 |
+| Architecture performance metrics and KPIs | Existing measures named in §10; KPI set **DECIDED 2026-12-19** — author as follow-up under C-07/C-19/C-20 (P-BA-05) | §10; `03-sources/06-framework-application.md` Table B #8 |
+| Governance framework incl. governance and escalation processes | Mechanisms exist (decision ladder AP-01, Board, compliance review, waiver, position-chain escalation); Board charter, compliance categories/waiver cycle and contract chain **DECIDED 2026-12-19** — adopt all in C-19/C-02/C-U3 (P-BA-06) | §8; `ARCHITECTURE-VISION.md` §8; `03-sources/06-framework-application.md` Table B #4/#5 |
 
 ---
 
@@ -570,29 +581,29 @@ no invented artefact.
 
 | Group | Artefact | Status here | Where / note |
 |---|---|---|---|
-| Catalog | Organization/Actor | Covered (PROPOSED) | §3 `BA-nn` |
-| Catalog | Role | Covered (PROPOSED) | §3 `BR-nn` |
-| Catalog | Business Service/Function | Covered (PROPOSED) | §6 `BS-nn`, §7 `BF-nn` |
+| Catalog | Organization/Actor | Covered (decided 2026-12-19) | §3 `BA-nn` |
+| Catalog | Role | Covered (decided 2026-12-19) | §3 `BR-nn` |
+| Catalog | Business Service/Function | Covered (decided 2026-12-19) | §6 `BS-nn`, §7 `BF-nn` |
 | Catalog | Location | **GAP** — no locations named in the business sources; profile has `location` only as a Composite kind | not invented |
 | Catalog | Process/Event/Control/Product | Processes and controls covered (§8); **Event** and **Product** kinds are deferred / not adopted | events expressed by `triggering`/`flow`; product catalogue GAP |
 | Catalog | Value Stream | Covered | §5 `VS-01…VS-03` |
 | Catalog | Business Capabilities | Covered | §4 `C-01…C-22` |
 | Catalog | Value Stream Stages | Covered | §5 `ST-01…ST-14` |
 | Catalog | Driver/Goal/Objective | Covered in the package | `ARCHITECTURE-VISION.md` §2, §4; `05-model/conveyor-target.archimate.json` |
-| Catalog | Contract/Measure | Partial (PROPOSED) | §10; KPI set GAP |
+| Catalog | Contract/Measure | Partial (decided 2026-12-19; KPI set follow-up) | §10 |
 | Matrix | Business Interaction | Partial | process↔actor interactions in §8/§14 views; no separate interaction kind |
-| Matrix | Actor/Role | Covered (PROPOSED) | §3; model view `view-actor-role-process` |
+| Matrix | Actor/Role | Covered (decided 2026-12-19) | §3; model view `view-actor-role-process` |
 | Matrix | Value Stream/Capability | Covered | §5 capability × stage matrix |
 | Matrix | Strategy/Capability | Covered in the package | `TRACEABILITY.md` (a)–(b); target model |
-| Matrix | Capability/Organization | Partial (PROPOSED) | owner roles mapped in §4; department-level mapping GAP |
-| Diagram | Business Footprint | Covered as DRAFT model view (unbound) | `view-business-footprint` in `docs/architecture/conveyor-strategy/`; `BUSINESS-VIEWPOINTS.md`; Phase B `business_footprint` artifact_type not yet in seeded standard (P-BA-08) |
-| Diagram | Business Service/Information | Partial (PROPOSED) | service→object coupling shown by process access in §8/§9 and `view-business-footprint`; no dedicated service-information view authored |
-| Diagram | Functional Decomposition | Covered as DRAFT model view (unbound) | `view-functional-decomposition`; §7; Phase B `functional_decomposition` artifact_type not yet in seeded standard (P-BA-08) |
+| Matrix | Capability/Organization | Partial (decided 2026-12-19) | owner roles mapped in §4; department-level mapping GAP |
+| Diagram | Business Footprint | Covered as DRAFT model view; **DECIDED 2026-12-19** — `artifact_type` row via DB/migration (P-BA-08), then view bound | `view-business-footprint` in `docs/architecture/conveyor-strategy/`; `BUSINESS-VIEWPOINTS.md` |
+| Diagram | Business Service/Information | Partial (decided 2026-12-19) | service→object coupling shown by process access in §8/§9 and `view-business-footprint`; no dedicated service-information view authored |
+| Diagram | Functional Decomposition | Covered as DRAFT model view; **DECIDED 2026-12-19** — `artifact_type` row via DB/migration (P-BA-08), then view bound | `view-functional-decomposition`; §7 |
 | Diagram | Product Lifecycle | **GAP** — no lifecycle states for products in sources; not invented | — |
-| Diagram | Business Model (Canvas) | **GAP** — considered, not adopted (Table C: workshop tool, no owner decision) | `03-sources/06-framework-application.md` Table C |
+| Diagram | Business Model (Canvas) | **DECIDED 2026-12-19** — adopted (Table C flip); author as follow-up | `03-sources/06-framework-application.md` Table C |
 | Diagram | Business Capability Map | Covered as DRAFT model view (bound) | `business_capability_map` binding; §4 |
 | Diagram | Value Stream Map | Covered as DRAFT view | §5; model view `view-value-stream-process` (viewpoint "Value Stream") |
-| Diagram | Goal/Objective/Service | **GAP/PROPOSED** — goals exist in package; service metric per goal not authored | — |
+| Diagram | Goal/Objective/Service | **DECIDED 2026-12-19** — adopt as follow-up (P-BA-05); service metric per goal not yet authored | — |
 | Diagram | Business Use Case | **Not adopted** — UML subject (`business_use_case` is a UML key), outside this ArchiMate Phase B | `archimate-modeller` skill |
 | Diagram | Organization Decomposition / Organization maps | Partial | §3 actor/role; department structure from `seed/organisation.json` only (as-is measurement `current-state §2.1`) |
 | Diagram | Process Flow | Partial — Mermaid process map in §8/§14; no BPMN process flow authored | — |
@@ -600,31 +611,49 @@ no invented artefact.
 
 ---
 
-## 13. Gaps and PROPOSED decisions
+## 13. Phase B positions — owner decisions (2026-12-19)
 
-Every item below is **PROPOSED** and awaits the owner/Architecture Board; none changes a decided
-row in `DECISION-REGISTER.md` or `00-decisions/01–03`.
+All eight positions were PROPOSED in this draft; the owner decided them on 2026-12-19 (decision
+date and adoption date 2026-12-19; `DECISION-REGISTER.md` §2a). Nothing decided in
+`00-decisions/01–03` is changed.
 
-| ID | PROPOSED position / decision needed | Recommendation | Blocks / affects | Source |
+| ID | Position | Owner decision (2026-12-19) | Follow-up / affects | Source |
 |---|---|---|---|---|
-| **P-BA-01** | Adopt the Business layer in the programme architecture (extend C-U9/C-U6 scope with Business-layer elements, or raise a separate Phase B unit) | Adopt; keep this Phase B model as the draft input until signed | C-U9, C-U6; model split (256 KiB cap) | `03-sources/06-framework-application.md` Table B #10; `02` addendum B; §14 |
-| **P-BA-02** | Adopt business-service catalogue `BS-01…BS-22`, including new `BS-18…BS-22` for canonical `C-18…C-22` and `BS-11` DEFERRED | Adopt active 21; keep `BS-11` deferred with `C-11` | C-18…C-22; service-catalogue draft | `service-catalogue §2`; `02 §3a`; §6 |
-| **P-BA-03** | Adopt the actor/role/function/process/object catalogues (`BA`, `BR`, `BF`, `BP`, `BO`) as Phase B baseline | Adopt as PROPOSED baseline; confirm each owner seat name | C-06, C-19; §3, §7–§9 | §3–§9 |
-| **P-BA-04** | Adopt the RACI accountability matrix and the capability × value-stream stage matrix | Adopt the sourced cells; leave unknown cells GAP until assigned | C-06, C-20; §3, §5 | `02 §3b`; `SPEC V2 §4.7` |
-| **P-BA-05** | Author a KPI/measure set and capability heat-map criteria; author Goal/Objective/Service view | PROPOSED follow-up, no invented targets; requires owner definition of measures | C-07, C-19, C-20 | Table B #8/#9; §10 |
-| **P-BA-06** | Board charter, compliance categories + waiver cycle, contract chain (SoAW → delivery contract → usage agreement/Statement of Intent → Request for Architecture Work) | PROPOSED follow-up under C-19/C-02; do not invent charter text | C-19; `ARCHITECTURE-VISION.md` §8 | Table B #4/#5; `deck 1 slide 11, 13, 14–16` |
-| **P-BA-07** | RCDA solution-architecture decision cycle and runway | PROPOSED: adopt under C-02/C-19 or declare out of scope | C-02, C-19 | Table B #1; `deck 1 slide 4, 32–35` |
-| **P-BA-08** | Publication route for the Business-layer model (single programme model vs separate Phase B model), ownership of bindings, and seeding the missing Phase B `artifact_type` rows (`business_footprint`, `functional_decomposition`, `value_stream_stages`) | PROPOSED: keep separate Phase B draft model now with one binding (`business_capability_map`); extend standard/seed and reconcile at C-U9/C-U6 with published `content_hash` only after sign-off | C-U9, C-U6; model 256 KiB cap; `artifact_type` standard | `03 §3.1`; `archimate-modeller` skill; `crates/store/src/architecture.rs` |
+| **P-BA-01** | Adopt the Business layer in the programme architecture | **DECIDED** — adopt the Business layer; extend C-U9 and C-U6 scopes with Business-layer elements | C-U9, C-U6; model split (256 KiB cap) | `03-sources/06-framework-application.md` Table B #10; `02` addendum B; §14 |
+| **P-BA-02** | Adopt business-service catalogue `BS-01…BS-22` | **DECIDED** — adopt 21 active; `BS-11` deferred with `C-11`; BS-18…BS-22 included | C-18…C-22; service-catalogue draft | `service-catalogue §2`; `02 §3a`; §6 |
+| **P-BA-03** | Adopt actor/role/function/process/object catalogues | **DECIDED** — adopt all five catalogues (BA, BR, BF, BP, BO) as baseline; owner-seat names confirmed | C-06, C-19; §3, §7–§9 | §3–§9 |
+| **P-BA-04** | Adopt the RACI matrix and capability × stage matrix | **DECIDED** — adopt both and assign seats now: derive and create new roles and RACI as part of the business architecture of the conveyor development programme (fill R/C/I and C-18…C-22 accountable seats) | C-06, C-20; §3, §5 | `02 §3b`; `SPEC V2 §4.7` |
+| **P-BA-05** | KPI/measure set, capability heat-map criteria, Goal/Objective/Service view | **DECIDED** — adopt all three as follow-ups under C-07/C-19/C-20; no invented targets | C-07, C-19, C-20 | Table B #8/#9; §10 |
+| **P-BA-06** | Board charter, compliance categories + waiver cycle, contract chain | **DECIDED** — adopt all in C-19/C-02/C-U3 | C-19; `ARCHITECTURE-VISION.md` §8 | Table B #4/#5; `deck 1 slide 11, 13, 14–16` |
+| **P-BA-07** | RCDA solution-architecture decision cycle and runway | **DECIDED** — adopt under C-02/C-19; name the unit and procedure map | C-02, C-19 | Table B #1; `deck 1 slide 4, 32–35` |
+| **P-BA-08** | Publication route, binding ownership, missing Phase B `artifact_type` rows | **DECIDED** — keep the separate Phase B draft; create the 3 `artifact_type` rows (`business_footprint`, `functional_decomposition`, `value_stream_stages`) via DB/migration, not a seed file; bind the 4 other views; no live publish/hash until C-U9/C-U6 | C-U9, C-U6; model 256 KiB cap; `artifact_type` standard | `03 §3.1`; `archimate-modeller` skill; `crates/store/src/architecture.rs` |
 
-**Carried GAPS from the decided package that touch this Business architecture** (not resolved here):
-`C-11`/`BS-11` and `ST-14` deferred; benefit baselines mostly unmeasured (G-06); 100 of 151 live
-contracts lack a compliance review (G-07); `SH-01…SH-08` have no graph influence edges
-(`TRACEABILITY.md` GAP-01); `RES-01…RES-14` have no assignment edges (GAP-02); `OUT` catalogue is
-absent (GAP-06); `GO/OUT` conflict unresolved (`OUT-04` → GO-01 vs GO-04); Business-layer elements
-have no decided binding; no KPI set, Board charter, compliance categories/waiver cycle, RCDA
-process, or Business Model Canvas (Tables B/C in `03-sources/06-framework-application.md`).
+**Other decisions and directions recorded 2026-12-19.**
 
----
+- **Value streams (R-05, R-10):** the SAFe `value_stream` row is the value stream inside a project;
+  the ArchiMate `value_stream` element is the enterprise/domain value stream related to the
+  Business Model Canvas. They are distinct concepts, not a one-to-one duplicate.
+- **Capability-based planning (R-06):** architecture decides the enterprise capabilities; the
+  architecture capability uses TOGAF capability-based planning (assessment / roadmapping /
+  plateaus); process = Strategy (BMC/GTM etc.) + strategic architecture → TOGAF ADM phases A–E →
+  project start request → MSP programme with SAFe projects; MSP/SAFe cover TOGAF Phase F/G and are
+  multi-disciplinary (customer, product-owner, PM, developer, tester, analyst, architect roles).
+- **No seed import (R-12, R-14):** architecture lives in the database (roles, capabilities,
+  processes, procedures, SAFe); the per-tenant catalogue seed import is dropped; the trace meta
+  column is added (R-17).
+- **Carried gaps decided 2026-12-19:** OUT catalogue authored from sources now (GAP-06); both
+  `OUT-04 → GO-01` and `OUT-04 → GO-04` edges kept (GAP-08); disconnected families get a
+  source-grounded pass (GAP-01…05, 09…11); carried source conflicts (C-10 campaign/lead, W1,
+  `ops.host_*`) are resolved under the architecture reshape — the new architecture reshapes parts
+  of the implemented programme and surfaces issues for the programme; architecture governance
+  becomes part of the governance & compliance capability developed 2026-12-18, alongside risk
+  management.
+
+**Remaining carried gaps.** `C-11`/`BS-11` and `ST-14` deferred; benefit baselines mostly
+unmeasured (G-06); 100 of 151 live contracts lack a compliance review (G-07); the Business-layer
+model is not yet published (no `content_hash`; bindings and views after the DB-created
+`artifact_type` rows and the C-U9/C-U6 extension); department-level capability→organisation
+mapping, Product Lifecycle, Event/Product kinds and Business Use Case remain GAP/not adopted.
 
 ## 14. Phase B model, views and verification
 
@@ -643,8 +672,9 @@ process, or Business Model Canvas (Tables B/C in `03-sources/06-framework-applic
   Decomposition), `view-actor-role-process` (Business Footprint), `view-value-stream-process`
   (Value Stream). One binding is declared: `business_capability_map` (`entries_from_view: true`);
   the other four views are unbound draft views because the seeded `artifact_type` standard has
-  only `business_capability_map` for Phase B (adding `business_footprint`,
-  `functional_decomposition` and `value_stream_stages` rows is part of P-BA-08).
+  only `business_capability_map` for Phase B (creating the `business_footprint`,
+  `functional_decomposition` and `value_stream_stages` rows is part of P-BA-08, owner-decided
+  2026-12-19: via DB/migration, not a seed file).
 - **Mermaid companion:** `05-model/BUSINESS-VIEWPOINTS.md` — 8 diagrams mirroring the model
   (capability map by 7 domains, service→capability, actor→role, functional decomposition,
   value stream→process, process→object access, role→process, service→consumer).
@@ -655,15 +685,12 @@ process, or Business Model Canvas (Tables B/C in `03-sources/06-framework-applic
   `python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`.
 - **Not claimed:** no live `models.validate`/`models.publish`/`models.render`, no
   `architecture.artifacts_*` row, no `content_hash`/`model_id`/`view_id`/`graph_hash`/
-  `render_sha256`, no DB row. The model is a draft for owner/Board sign-off (`P-BA-01`, `P-BA-08`);
-  profile legality only, not full ArchiMate/TOGAF certification.
+  `render_sha256`, no database row. The Phase B positions are owner-decided 2026-12-19 (`P-BA-01`,
+  `P-BA-08`); the model stays an offline draft until the C-U9/C-U6 extension and the DB-created
+  `artifact_type` rows land; profile legality only, not full ArchiMate/TOGAF certification.
 
-**Carried source conflicts (do not silently resolve).** Campaign/lead service presence: canonical
-`02 §3a` says C-10 PARTIAL (`campaign.create`, `lead.*`, `strategy.*`), while the older
-`current-state §2.3`/draft `service-catalogue §2` say no `campaign.*`/`lead.*` family (measured at
-different dates; reconcile in C-U3/C-U6). `W1` is `partial` pending acceptance receipt
-(`V2-ROADMAP` vs `current-state`). `ops.host_*` availability conflicts with T7's status
-(`SPEC V2 §10.4.1` vs `prior` SH-07). `OUT-04` goal edge conflict is carried from
-`TRACEABILITY.md` GAP-08.
-
----
+**Carried source conflicts (owner direction 2026-12-19).** Campaign/lead service presence,
+`W1` acceptance status and `ops.host_*` availability are not resolved as paper edits: the new
+architecture will reshape parts of the already-implemented programme and surface issues to be
+resolved in the programme; architecture governance becomes part of the governance & compliance
+capability developed 2026-12-18, alongside risk management.
