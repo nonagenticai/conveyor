@@ -878,7 +878,7 @@ pub async fn transition_run_tx(
         .map(Run::try_from)
         .transpose()?
         .ok_or(RunStoreError::NotFound)?;
-    record_run_memory(conn, tenant, &run, is_root).await?;
+    Box::pin(record_run_memory(conn, tenant, &run, is_root)).await?;
     Ok(run)
 }
 
@@ -997,7 +997,7 @@ pub(crate) async fn record_run_memory_for_id_tx(
     };
     let is_root = row.parent_run_id.is_none();
     let run: Run = row.try_into()?;
-    record_run_memory(conn, tenant, &run, is_root).await
+    Box::pin(record_run_memory(conn, tenant, &run, is_root)).await
 }
 
 /// The one-line body of a run's attempt row: what the next run on the card needs to know.
@@ -1075,7 +1075,7 @@ pub async fn fail_run_tx(
         // for, and the root's own queued steps would read as "still to do" forever.
         crate::process::skip_queued_run_steps_tx(conn, tenant, run.id).await?;
         cancel_descendants_tx(conn, tenant, run.id).await?;
-        record_run_memory(conn, tenant, run, is_root).await?;
+        Box::pin(record_run_memory(conn, tenant, run, is_root)).await?;
     }
     Ok(run)
 }
@@ -2502,7 +2502,7 @@ pub async fn cancel_run_tx(
     // terminal path goes through `transition_run_tx`/`fail_run_tx`, which write the row; this
     // function writes its own status, so it owes the same row in the same transaction.
     if let Some(run) = &cancelled {
-        record_run_memory(conn, tenant, run, is_root).await?;
+        Box::pin(record_run_memory(conn, tenant, run, is_root)).await?;
     }
     // The run tree is one unit of work: an expired gate (or any caller of this store function)
     // must not leave a live child holding `uq_run_child_live` on a cancelled parent.
