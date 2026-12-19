@@ -470,7 +470,7 @@ async fn a_tool_free_shadow_row_records_the_laya_answer_and_keeps_the_choice() {
     assert_eq!(shadow["tenant_id"], CALLER_TENANT);
     // The join key: the shadow row's fingerprint is the ledger row's own.
     assert_eq!(shadow["request_sha256"], row["request_sha256"]);
-    assert_eq!(shadow["called_laya"], true);
+    assert_eq!(shadow["called_laya"], Value::Bool(true));
     assert_eq!(shadow["traffic_class"], "tool_free_short");
 
     assert_eq!(handle.hits(), 1);
@@ -541,11 +541,11 @@ async fn a_tool_bearing_request_sends_tool_context_and_records_truncation() {
     assert_eq!(rows.len(), 1);
     let shadow = &rows[0];
     assert_eq!(shadow["laya_error"], Value::Null);
-    assert_eq!(shadow["called_laya"], true);
+    assert_eq!(shadow["called_laya"], Value::Bool(true));
     assert_eq!(shadow["traffic_class"], "tool_bearing");
     assert_eq!(shadow["tool_count"], 2);
     assert_eq!(shadow["tool_names"], json!(["lookup", "fetch"]));
-    assert_eq!(shadow["truncated"], false);
+    assert_eq!(shadow["truncated"], Value::Bool(false));
     let state_text = shadow["state_text"].as_str().expect("state stored");
     assert!(state_text.contains("tool lookup"));
     assert!(state_text.contains("Look up one stored record"));
@@ -584,7 +584,7 @@ async fn an_oversized_state_records_truncation_and_the_exact_state() {
 
     let rows = wait_for_shadow_rows(&db.pool, 1).await;
     let shadow = &rows[0];
-    assert_eq!(shadow["truncated"], true);
+    assert_eq!(shadow["truncated"], Value::Bool(true));
     assert!(
         shadow["state_tokens_dropped"].as_i64().unwrap_or(0) > 0,
         "dropped tokens must be recorded: {shadow}"

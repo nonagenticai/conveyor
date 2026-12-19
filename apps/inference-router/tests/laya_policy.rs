@@ -166,7 +166,7 @@ async fn the_policy_updater_writes_audited_versions_and_backs_off_on_quality_flo
     let backed_off = derive_policy(tenant(), TrafficClass::ToolFreeShort, &backoff_evidence);
     assert_eq!(backed_off.mode, PolicyMode::Off);
     assert!(!backed_off.enabled);
-    assert_eq!(backed_off.evidence["backoff"], true);
+    assert!(backed_off.evidence["backoff"].as_bool().unwrap());
     assert_eq!(backed_off.evidence["reason"], "quality_floor_breach");
     store_policy(&db.pool, &backed_off)
         .await
@@ -196,13 +196,13 @@ async fn the_holdout_is_deterministic_and_quality_samples_store_judge_fields() {
         }
     }
     let selected = selected.expect("a bucket below 2 exists");
-    assert_eq!(quality::holdout_selected(&selected, 2.0), true);
-    assert_eq!(quality::holdout_selected(&selected, 2.0), true);
-    assert_eq!(quality::holdout_selected(&selected, 0.0), false);
-    assert_eq!(quality::holdout_selected(&selected, 100.0), true);
+    assert!(quality::holdout_selected(&selected, 2.0));
+    assert!(quality::holdout_selected(&selected, 2.0));
+    assert!(!quality::holdout_selected(&selected, 0.0));
+    assert!(quality::holdout_selected(&selected, 100.0));
     let unselected = format!("{:064x}", 0i64);
     if quality::holdout_bucket(&unselected) >= 2 {
-        assert_eq!(quality::holdout_selected(&unselected, 2.0), false);
+        assert!(!quality::holdout_selected(&unselected, 2.0));
     }
 
     let db = migrated().await;
