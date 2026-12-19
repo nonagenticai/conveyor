@@ -111,6 +111,7 @@ ALLOW: dict[str, str] = {
     # and the tenant provider validation store's URL parse; the router is the declared egress
     # for model traffic.
     "apps/inference-router/src/provider/anthropic.rs": "declared transport: BYO Anthropic Messages provider adapter",
+    "apps/inference-router/src/provider/mod.rs": "declared transport: BYO provider HTTP client (TLS, redirect disabled, public-only DNS resolver)",
     "apps/inference-router/src/tenant_provider.rs": "declared transport: BYO provider registration and URL validation",
     # Not the executor: a bounded, cached, fixed-repo read (10 s timeout, quota-capped sweep).
     "crates/api/src/issues.rs": "declared transport: API GitHub read cache (issue registry and queue)",
