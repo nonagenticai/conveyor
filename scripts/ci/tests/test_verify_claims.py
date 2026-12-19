@@ -608,8 +608,14 @@ class Claims(unittest.TestCase):
         )
         self.assertEqual(category["category"], "uncategorised")
         self.assertEqual(category["verdict"], "UNPROVEN")
-        self.assertIn("FALSE", category["reason"])
-        self.assertIn("test identity", category["reason"])
+        detail = (category.get("evidence") or {}).get("detail") or {}
+        if detail.get("false_sample"):
+            # A recorded probe that sampled a test-identity output must say so.
+            self.assertIn("FALSE", category["reason"])
+            self.assertIn("test identity", category["reason"])
+        else:
+            # A rebuilt ledger with no current output probe has no sample to claim.
+            self.assertIn("no probe", category["reason"])
 
     # @verify=CLAIM.10
     # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit

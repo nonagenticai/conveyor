@@ -573,7 +573,8 @@ for phrase in expected_phrases:
         problems.append(f"dossier misses snapshot-derived phrase {phrase!r}")
 if msp:
     deps = len(msp.get("project_dependencies") or [])
-    if f"{deps} project dependency rows" not in text:
+    plain = text.replace("**", "")
+    if f"{deps} project dependency rows" not in plain:
         problems.append(f"dossier misses {deps} project dependency rows")
     edges = (msp.get("dependencies") or {}).get("counts") or {}
     typed = sum(int(v or 0) for k, v in edges.items() if k != "untyped")

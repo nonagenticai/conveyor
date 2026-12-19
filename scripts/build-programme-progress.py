@@ -420,11 +420,51 @@ def main() -> int:
     p0_class = next(
         (row for row in standard.get("classes") or [] if row.get("name") == "p0"), {}
     )
-    definition_categories = list(p0_class.get("now") or [])
-    closure_categories = list(p0_class.get("closure") or [])
-    all_categories = definition_categories + closure_categories
+    p0_live = next(
+        (p for p in projects if str(p.get("key") or "") == "P0"), {}
+    )
+    p0_meta = p0_live.get("meta") or {}
+    definition_categories = list(
+        p0_meta.get("expected_outputs") or p0_class.get("now") or []
+    )
+    closure_categories = list(
+        p0_meta.get("closure_outputs") or p0_class.get("closure") or []
+    )
+    # The studio's programme-definition filter (docs/design/v2.js mspDefinition) adds the
+    # programme-definition categories the live P0 rows carry beyond the 36 expected categories.
+    extra_definition_categories = [
+        "vision",
+        "mandate",
+        "programme-brief",
+        "refined-vision",
+        "adr-register",
+        "programme-strategies",
+        "programme-baselines",
+        "programme-risk-register",
+        "benefits-registry",
+        "decision",
+        "project-dossier",
+        "requirements-catalog",
+        "safe-portfolio",
+        "safe-cadence",
+        "communications-plan",
+        "information-plan",
+        "quality-plan",
+        "resource-plan",
+        "statement-of-intent",
+        "candidate-solutions",
+        "gap-analysis",
+        "benefits-diagram",
+        "project-context-diagram",
+        "architecture-artifact-instance",
+    ]
+    definition_set = set(
+        definition_categories
+        + closure_categories
+        + extra_definition_categories
+    )
     definition_outputs = [
-        o for o in p0_outputs if str(o.get("category") or "") in definition_categories
+        o for o in p0_outputs if str(o.get("category") or "") in definition_set
     ]
     published_categories = {
         str(o.get("category") or "") for o in definition_outputs
@@ -432,9 +472,9 @@ def main() -> int:
     add(
         f"The P0 class in `seed/output-standard.json` names **{len(definition_categories)} expected output "
         f"categories** (plus closure `{'`, `'.join(closure_categories)}`). In the {date} snapshot "
-        f"**{len(published_categories)} of {len(definition_categories)} categories have at least one "
-        f"published P0 output**: {len(definition_outputs)} P0 definition outputs across those "
-        f"{len(definition_categories)} categories, within {len(p0_outputs)} P0 outputs in all. Every "
+        f"**{len(published_categories)} of {len(definition_categories)} expected categories have at least one "
+        f"published P0 output**: {len(definition_outputs)} P0 definition artefacts across those "
+        f"{len(published_categories)} categories, within {len(p0_outputs)} P0 outputs in all. Every "
         "definition artefact below carries its published output id, its title and its rendered page "
         "`docs/output-<id>.html`."
     )
@@ -442,7 +482,7 @@ def main() -> int:
     add("| Category | Output id | Title | Rendered page |")
     add("|---|---|---|---|")
     for o in sorted(
-        p0_outputs,
+        definition_outputs,
         key=lambda item: (str(item.get("category") or ""), str(item.get("id") or "")),
     ):
         title = str(o.get("title") or "").replace("|", "\\|")
