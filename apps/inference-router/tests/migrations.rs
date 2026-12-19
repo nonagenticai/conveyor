@@ -331,7 +331,7 @@ async fn the_laya_enabler_schema_drops_legacy_rows_and_is_tenant_scoped_indexed(
         .expect("disable seqscan");
     let plan: Vec<String> = sqlx::query_scalar(
         "EXPLAIN SELECT id FROM inference_call
-          WHERE request_sha256 = repeat('a', 64)
+          WHERE request_sha256 = repeat('a', 64)::char(64)
             AND tenant_id = '018f3d5e-0000-7000-8000-000000000001'::uuid
             AND created_at BETWEEN now() - interval '30 minutes' AND now() + interval '6 hours'",
     )
