@@ -9,6 +9,10 @@
 #   # @verify=REG.2 — every open issue that existed when the registry was generated is an OPEN
 #                  row of the registry (issues opened after its stamp are the next refresh's).
 #   # @verify=REG.3 — every workflow named in fetch-issues.sh / delivery.yml headers exists.
+#   # @verify=REG.4 — the refresh workflow uses the workflow token and asks the ci-bot App only
+#                    for granted permissions (never permission-issues / permission-pull-requests).
+#   # @verify=REG.5 — the refresh workflow approves the parked action_required pull_request
+#                    run(s) on its generated head so the PR's required checks associate.
 #
 # Run: bash scripts/ci/tests/issue_registry_fresh.sh
 set -uo pipefail
@@ -20,6 +24,61 @@ pass=0
 fail=0
 ok() { pass=$((pass + 1)); echo "ok: $*"; }
 bad() { fail=$((fail + 1)); echo "FAIL: $*" >&2; }
+
+workflow_auth_check() { # <workflow>
+  python3 -I - "$1" <<'PY'
+import re
+import sys
+
+path = sys.argv[1]
+try:
+    text = open(path, encoding="utf-8").read()
+except OSError as error:
+    print(f"unreadable workflow: {error}")
+    sys.exit(1)
+problems = []
+if re.search(r"^\s*permission-issues\s*:", text, re.M):
+    problems.append("requests ungranted App permission permission-issues")
+if re.search(r"^\s*permission-pull-requests\s*:", text, re.M):
+    problems.append("requests ungranted App permission permission-pull-requests")
+if "${{ github.token }}" not in text and "secrets.GITHUB_TOKEN" not in text:
+    problems.append("does not authenticate with the automatic workflow token")
+for grant in ("contents: write", "issues: read", "pull-requests: write", "actions: write"):
+    if not re.search(rf"^\s+{re.escape(grant)}\s*$", text, re.M):
+        problems.append(f"job does not grant {grant}")
+if problems:
+    print("; ".join(problems))
+    sys.exit(1)
+print("uses the workflow token with contents/issues/pull-requests/actions grants and no ungranted App permission")
+PY
+}
+
+parked_run_check() { # <workflow>
+  python3 -I - "$1" <<'PY'
+import re
+import sys
+
+path = sys.argv[1]
+try:
+    text = open(path, encoding="utf-8").read()
+except OSError as error:
+    print(f"unreadable workflow: {error}")
+    sys.exit(1)
+problems = []
+if not re.search(r"actions/runs\?", text):
+    problems.append("does not query Actions runs")
+if not re.search(r"event=pull_request", text):
+    problems.append("does not filter runs to event=pull_request")
+if not re.search(r'conclusion\s*==\s*"action_required"', text):
+    problems.append("does not select runs concluded action_required")
+if not re.search(r"actions/runs/[^\s]*approve", text):
+    problems.append("does not POST approve for the parked run")
+if problems:
+    print("; ".join(problems))
+    sys.exit(1)
+print("approves the parked action_required pull_request runs on the generated head")
+PY
+}
 
 age_check() { # <registry.json> <max-hours>
   python3 -I - "$1" "$2" <<'PY'
@@ -170,6 +229,46 @@ for file in scripts/fetch-issues.sh .github/workflows/delivery.yml; do
 done
 if [ "$found" -eq 0 ]; then
   bad "REG.3 no workflow reference was read from the headers"
+fi
+
+# ── REG.4 — the refresh uses the workflow token and only granted App permissions ─────────────
+if out="$(workflow_auth_check "$wf")"; then
+  ok "REG.4 $out"
+else
+  bad "REG.4 $out"
+fi
+cat >"$tmp/ungranted.yml" <<'YML'
+jobs:
+  refresh:
+    steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          permission-contents: write
+          permission-issues: read
+          permission-pull-requests: write
+YML
+if workflow_auth_check "$tmp/ungranted.yml" >/dev/null; then
+  bad "REG.4 the auth check accepted an ungranted App permission request"
+else
+  ok "REG.4 the auth check refuses an ungranted App permission request"
+fi
+
+# ── REG.5 — the job approves the parked pull_request run so the PR's checks associate ────────
+if out="$(parked_run_check "$wf")"; then
+  ok "REG.5 $out"
+else
+  bad "REG.5 $out"
+fi
+cat >"$tmp/no-approve.yml" <<'YML'
+jobs:
+  refresh:
+    steps:
+      - run: gh pr merge "$NUMBER" --auto
+YML
+if parked_run_check "$tmp/no-approve.yml" >/dev/null; then
+  bad "REG.5 the parked-run check accepted a workflow that never approves"
+else
+  ok "REG.5 the parked-run check refuses a workflow that never approves"
 fi
 
 echo "issue_registry_fresh: $pass passed, $fail failed"

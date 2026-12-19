@@ -11,8 +11,18 @@
 # reopen, label). Main's classic protection requires a pull request, so the refresh lands as ONE
 # narrow pull request from a fresh `automation/issue-registry-*` branch with auto-merge armed:
 # required approvals are 0 and the merge queue proves the head, so no human is in the loop, and
-# `delete_branch_on_merge` removes the branch. The ci-bot App token creates the branch and the
-# PR, so its `pull_request` workflows run without a parked-run approval.
+# `delete_branch_on_merge` removes the branch.
+#
+# ⛔ TOKEN PERMISSIONS. The ci-bot App installation (131166751) grants actions, administration,
+# checks, contents, metadata, runners and secrets — NOT `issues` or `pull_requests`. Asking
+# `actions/create-github-app-token` for `permission-issues: read` or
+# `permission-pull-requests: write` fails HTTP 422 "The permissions requested are not granted to
+# this installation." (measured 2026-12-19, run 50481889683). The refresh therefore uses the
+# automatic `github.token` with job permissions `contents: write`, `issues: read`,
+# `pull-requests: write` and `actions: write` (the zero-secret path of
+# docs/decisions/0003-public-ci.md). GitHub parks a workflow-token PR's `pull_request` runs at
+# `action_required` until a job approves them (#253), so the job approves the parked run(s) on
+# its new head; otherwise no required context reports and auto-merge cannot queue the PR.
 #
 # ⛔ NO TIMESTAMP-ONLY CHURN. `fetch-issues.sh` stamps `provenance.generated_at` on every run, so
 # a refresh PR opens only when the registry content changed (every field but `generated_at`) or
@@ -48,33 +58,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write
+      issues: read
+      pull-requests: write
+      actions: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 1
 
-      - name: mint the ci-bot App token (branch push, pull request, auto-merge)
-        id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
-          # secrets by design (no environment holds them); the publish jobs and queue-alarm are
-          # their other consumers.
-          app-id: ${{ secrets.CI_BOT_APP_ID }}
-          # zizmor: ignore[secrets-outside-env] — same credential, same reason as `app-id` above.
-          private-key: ${{ secrets.CI_BOT_APP_PRIVATE_KEY }}
-          # Scoped to this one refresh: list issues, push the refresh branch, open and arm its
-          # pull request. The token never inherits the app's blanket installation permissions.
-          permission-contents: write
-          permission-issues: read
-          permission-pull-requests: write
-
       - name: regenerate the registry and open one auto-merged refresh PR
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -130,9 +126,9 @@ jobs:
           git add docs/design/data/issues.json
           git -c user.name="issue registry" -c user.email="issue-registry@nonagentic.ai" \
             commit --signoff -m "registry: refresh the published issue registry (${stamp})"
-          # URL form of the App token: `git push` never consults a stored credential helper.
+          # URL form of the workflow token: `git push` never consults a stored credential helper.
           git push \
-            "https://x-access-token:${GITHUB_TOKEN}@github.com/${REPO}.git" \
+            "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" \
             "HEAD:refs/heads/${branch}"
           body="Automated registry refresh (${decision}): \`scripts/fetch-issues.sh\` regenerated
           \`docs/design/data/issues.json\` from GitHub. The table below is the workflow run; the
@@ -144,4 +140,23 @@ jobs:
           # Required approvals on main are 0: auto-merge puts the head in the merge queue with no
           # human in the loop.
           gh pr merge "$number" --repo "$REPO" --auto
-          echo "issue-registry: opened and armed PR #${number} (${decision})"
+          # A pull_request opened with the workflow token gets its pull_request runs parked at
+          # `action_required`; their jobs never start, so no required context would report.
+          # Approve every parked run on this new head so the checks associate with the PR.
+          head_sha="$(git rev-parse HEAD)"
+          approved=0
+          for _ in $(seq 1 12); do
+            parked="$(gh api \
+              "repos/${REPO}/actions/runs?head_sha=${head_sha}&event=pull_request&per_page=100" \
+              --jq '.workflow_runs[] | select(.conclusion == "action_required") | .id')"
+            if [ -n "$parked" ]; then
+              while IFS= read -r run; do
+                [ -n "$run" ] || continue
+                gh api -X POST "repos/${REPO}/actions/runs/${run}/approve" >/dev/null
+                approved=$((approved + 1))
+              done <<< "$parked"
+              break
+            fi
+            sleep 5
+          done
+          echo "issue-registry: opened and armed PR #${number} (${decision}); approved ${approved} parked run(s)"
