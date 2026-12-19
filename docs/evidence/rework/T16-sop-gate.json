@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T16",
   "gate": "sop",
-  "commit": "1a855df4a4dfc2028ae53ab31b0546364499a953",
+  "commit": "c933919079bbd0552a04af64fb8d0d3b5e199024",
   "commands": [
     [
       "cargo",
@@ -106,6 +106,6 @@
     "crates/actions/src/capability/capabilities.rs": "sha256:bb1bcbe2f31ef2a450bb4d36fb045f1b985e07c59233ae217d9ea02e968a36a5",
     "crates/store/src/procedure.rs": "sha256:4433baae3e79f51b6824ae1d0ac37ff66580d1e658a77265528fa74d2308dacb"
   },
-  "output_digest": "sha256:a13d36543b866e404ab304641b1bd94e820d525c25bdc55335afaa130ed54d4f",
-  "ran_at": "2026-12-19T14:11:07.038972+00:00"
+  "output_digest": "sha256:cb215c90e023b6d44cdd96ab788aded7aa140533db09cd03507e91a4b199ff33",
+  "ran_at": "2026-12-19T10:40:04.001435+00:00"
 }
