@@ -282,7 +282,10 @@ async fn snapshot(pool: &Option<PgPool>) -> Option<Snapshot> {
         ("token", token_coverage_sql()),
         ("license", LICENSE_COVERAGE_SQL.to_owned()),
     ] {
-        let row = sqlx::query(&sql).fetch_one(pool).await.ok()?;
+        let row = sqlx::query(sqlx::AssertSqlSafe(sql))
+            .fetch_one(pool)
+            .await
+            .ok()?;
         let total: i64 = row.get("total");
         let with_expiry: i64 = row.get("with_expiry");
         snap.coverage
