@@ -473,7 +473,10 @@ async fn governed_project(h: &Harness) -> Governed {
             "objective": "Deliver the governed loop",
             "size_estimate": "m",
             "complexity": "moderate",
-            "autonomy": "approval",
+            // The loop's own process steps (documents.compose, exercises, …) are ordinary
+            // governed writes; `automatic` lets them proceed within their grants while the
+            // upgrade gate still applies where the test drives it explicitly.
+            "autonomy": "automatic",
             "outputs": ["Governed loop"],
             "stage": "proposed",
         }),
