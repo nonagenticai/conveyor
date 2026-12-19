@@ -17,6 +17,36 @@ function text(row, key) {
 }
 
 /**
+ * The complete intake sent before `project_requests.approve`.
+ *
+ * Mirrors `apps/web/src/screens/project_types.rs`: approve takes only the id, so the
+ * destination first puts the request at `stage = "proposed"` through
+ * `project_requests.update`. Existing intake values are kept; a bare bridge draft takes the
+ * vocabulary's conservative defaults (`m` / `unknown` / `off`) with its payload title (else
+ * its external ref) as the objective and output.
+ * @param {any} row
+ * @returns {any}
+ */
+function approvalIntake(row) {
+  const textOf = (value) => (typeof value === "string" && value.trim() !== "" ? value.trim() : undefined);
+  const field = (key) => textOf(row?.[key]);
+  const payload = row?.payload;
+  const payloadField = (key) => textOf(payload?.[key]);
+  const objective =
+    field("objective") ?? payloadField("title") ?? payloadField("name") ?? field("external_ref") ?? "Project request";
+  const outputs = Array.isArray(row?.outputs) && row.outputs.length > 0 ? row.outputs : [objective];
+  return {
+    id: row?.id,
+    objective,
+    size_estimate: field("size_estimate") ?? "m",
+    complexity: field("complexity") ?? "unknown",
+    autonomy: field("autonomy") ?? "off",
+    outputs,
+    stage: "proposed",
+  };
+}
+
+/**
  * @param {any} ctx
  * @returns {Promise<{element: HTMLElement, title: string}>}
  */
@@ -95,12 +125,22 @@ export async function render(ctx) {
             class: "button ghost",
             type: "button",
             text: "Approve",
-            onClick: () =>
+            onClick: async () => {
+              try {
+                await ctx.api.invoke("project_requests.update", approvalIntake(row), {
+                  ifMatch: row?.version,
+                });
+                await load();
+              } catch (error) {
+                body.append(ctx.shell.problemPanel(error));
+                return;
+              }
               ctx.shell.openAction("project_requests.approve", {
                 title: "Approve project request",
                 initial: { id },
                 onDone: load,
-              }),
+              });
+            },
           }),
         );
       }

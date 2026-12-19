@@ -601,6 +601,25 @@ async fn workflow_runs_cancel(
     // A pending gate on a cancelled run will never be answered; withdraw it so it does not hold
     // `uq_appr_pending` and the expiry sweep.
     crate::control::runs::void_run_approvals(&mut *tx, &ctx, cancelled.id).await?;
+    // S7.2: an ask-linked run cancelled here gets its terminal failure answer in the same
+    // transaction as the cancel and its event.
+    crate::executor::write_back_ask_failure_tx(
+        &mut *tx,
+        ctx.tenant,
+        cancelled.id,
+        "run.cancelled",
+        &reason,
+    )
+    .await
+    .map_err(|failure| {
+        tracing::error!(
+            run = %cancelled.id,
+            error = %failure.detail,
+            retryable = failure.retryable,
+            "write back the cancelled-workflow-run failure answer"
+        );
+        ActionError::internal()
+    })?;
     let record = read_record(tx, &ctx, cancelled.id, action).await?;
     let out = run_out(&record);
     emit_run_event(

@@ -71,6 +71,15 @@ pub enum PromptError {
     /// The recipe produced no text.
     #[error("prompt {0:?} rendered no section")]
     Empty(String),
+    /// A seat resolves no prompt recipe: neither the release anatomy's `prompt_recipe` nor the
+    /// bound agent's `prompt_ref` names one. A seat turn never falls back to the generic copilot.
+    #[error(
+        "seat position {position_id} resolves no prompt recipe (neither the release nor the agent names one)"
+    )]
+    SeatNoPromptRef {
+        /// The seat's position.
+        position_id: Uuid,
+    },
     /// A section (or the whole prompt) exceeded its recipe budget. Refused, never truncated.
     #[error("prompt {reference:?}: {measured} chars over a {limit}-char budget")]
     BudgetExceeded {
@@ -218,6 +227,129 @@ pub async fn compile_for_run_with_manifest(
     let record = resolve(&mut tx, tenant, &key, version, reference).await?;
     let memory_selector = memory_selector_of(&record.definition)?;
     let knowledge_selector = knowledge_selector_of(&record.definition)?;
+    let (facts, selection) = store::prompt::facts_for_run_with_selection_tx(
+        &mut tx,
+        tenant,
+        run_id,
+        run_step_id,
+        memory_selector.as_ref(),
+        release,
+    )
+    .await?;
+    // Resolve the knowledge targets in the transaction; retrieve after it commits, so no
+    // network call is ever made while a database transaction is open (S21 §4, ADR 0009).
+    let targets =
+        resolve_knowledge_targets(&mut tx, tenant, knowledge_selector.as_ref(), &facts).await?;
+    tx.commit()
+        .await
+        .map_err(store::prompt::PromptStoreError::Db)?;
+    finish_compile(
+        pool,
+        tenant,
+        record,
+        reference,
+        memory_selector,
+        knowledge_selector,
+        facts,
+        selection,
+        targets,
+        release,
+    )
+    .await
+}
+
+/// Compile a seat-bound conversation's prompt from the seat's release.
+///
+/// The seat counterpart of [`compile_for_run_with_manifest`], reusing the same resolver,
+/// knowledge retrieval, manifest shape and renderer — only the facts source differs: a seat
+/// conversation has no `run` row, so facts come from the conversation's subject rows and the
+/// resolved seat ([`store::prompt::facts_for_conversation_seat_with_selection_tx`]).
+///
+/// The recipe is `seat.effective_prompt_ref()` (the release's `prompt_recipe`, else the bound
+/// agent's `prompt_ref`); a seat resolving no recipe is [`PromptError::SeatNoPromptRef`], never a
+/// fallback to the generic copilot. The release anatomy pins the model and ceilings — the caller
+/// passes `seat.effective_model_ref()` as the model call's `CompletionIn.model` — and supplies
+/// the Request facts rendered in the `process` section.
+pub async fn compile_for_seat(
+    pool: &sqlx::PgPool,
+    tenant: TenantId,
+    conversation_id: Uuid,
+    seat: &store::copilot::ConversationSeat,
+) -> Result<CompiledWithManifest, PromptError> {
+    let reference = seat
+        .effective_prompt_ref()
+        .ok_or(PromptError::SeatNoPromptRef {
+            position_id: seat.position_id,
+        })?;
+    let (key, version) = parse_ref(reference)?;
+    let mut tx = store::begin_scoped(pool, tenant)
+        .await
+        .map_err(store::prompt::PromptStoreError::Db)?;
+    let record = resolve(&mut tx, tenant, &key, version, reference).await?;
+    let memory_selector = memory_selector_of(&record.definition)?;
+    let knowledge_selector = knowledge_selector_of(&record.definition)?;
+    let (facts, selection) = store::prompt::facts_for_conversation_seat_with_selection_tx(
+        &mut tx,
+        tenant,
+        conversation_id,
+        seat,
+        memory_selector.as_ref(),
+    )
+    .await?;
+    let targets =
+        resolve_knowledge_targets(&mut tx, tenant, knowledge_selector.as_ref(), &facts).await?;
+    tx.commit()
+        .await
+        .map_err(store::prompt::PromptStoreError::Db)?;
+    finish_compile(
+        pool,
+        tenant,
+        record,
+        reference,
+        memory_selector,
+        knowledge_selector,
+        facts,
+        selection,
+        targets,
+        Some(&seat.release_anatomy),
+    )
+    .await
+}
+
+/// Resolve the knowledge targets inside the compile transaction; retrieval itself runs after
+/// the commit (S21 §4, ADR 0009).
+async fn resolve_knowledge_targets(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    knowledge_selector: Option<&KnowledgeSelector>,
+    facts: &PromptFacts,
+) -> Result<Option<retrieval::RetrievalTargets>, PromptError> {
+    match (knowledge_selector, facts.capability.as_ref()) {
+        (Some(_), Some(capability)) => Ok(Some(
+            retrieval::resolve_targets_tx(&mut *conn, tenant, capability.id, "agent.run")
+                .await
+                .map_err(PromptError::Knowledge)?,
+        )),
+        _ => Ok(None),
+    }
+}
+
+/// The shared tail of every compile: knowledge retrieval/admission, policy and budget echo,
+/// manifest and render. `release` is the anatomy the caller pinned (a run's release or a seat's
+/// release), echoed into the manifest policy.
+#[allow(clippy::too_many_arguments)]
+async fn finish_compile(
+    pool: &sqlx::PgPool,
+    tenant: TenantId,
+    record: store::prompt::PromptRecord,
+    reference: &str,
+    memory_selector: Option<MemorySelector>,
+    knowledge_selector: Option<KnowledgeSelector>,
+    mut facts: PromptFacts,
+    selection: store::prompt::PromptSelection,
+    targets: Option<retrieval::RetrievalTargets>,
+    release: Option<&ReleaseAnatomy>,
+) -> Result<CompiledWithManifest, PromptError> {
     let knowledge_top_k = knowledge_selector.as_ref().map(|selector| selector.top_k);
     let prompt_key = record.definition.key.clone();
     let recipe_version = record.definition.version;
@@ -236,29 +368,6 @@ pub async fn compile_for_run_with_manifest(
             })
         })
         .collect();
-    let (mut facts, selection) = store::prompt::facts_for_run_with_selection_tx(
-        &mut tx,
-        tenant,
-        run_id,
-        run_step_id,
-        memory_selector.as_ref(),
-        release,
-    )
-    .await?;
-    // Resolve the knowledge targets in the transaction; retrieve after it commits, so no
-    // network call is ever made while a database transaction is open (S21 §4, ADR 0009).
-    let targets = match (&knowledge_selector, facts.capability.as_ref()) {
-        (Some(_), Some(capability)) => Some(
-            retrieval::resolve_targets_tx(&mut tx, tenant, capability.id, "agent.run")
-                .await
-                .map_err(PromptError::Knowledge)?,
-        ),
-        _ => None,
-    };
-    tx.commit()
-        .await
-        .map_err(store::prompt::PromptStoreError::Db)?;
-
     let mut knowledge_entries: Vec<Value> = Vec::new();
     let mut missing: Vec<String> = Vec::new();
     if let (Some(selector), Some(targets)) = (knowledge_selector, targets)

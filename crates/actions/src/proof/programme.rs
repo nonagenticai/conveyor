@@ -81,8 +81,10 @@ use super::render;
 /// `coding_jobs.artifacts` read action. Re-pinned again for #3061: §11.3 now names the
 /// `coding.duplication/6` exhaustive profile (mode/budget/cursor, discovery/delivery),
 /// `documents.store_artifact` verified evidence storage and the `coding_jobs.artifacts` tool
-/// summary; the model is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "51c8eb3e11bfc6fe99cd8f5f206f20d9af4736efb18edde3fb95dfb4f6cdaed9";
+/// summary; and re-pinned for the conversation-surface lane: §6.9 the conversation surface and
+/// the canvas, the §10.5 canvas and chat rail row and shell rules, and §15.1 D88–D99; the model
+/// is unchanged, so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "0d3390adc937d4988b6d0b187c3da8e1e0f11def52b0a780c5437a02a6a54e8e";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

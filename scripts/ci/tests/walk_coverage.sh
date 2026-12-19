@@ -53,10 +53,11 @@ fresh=$(mktemp -d "${TMPDIR:-/tmp}/walk-census.XXXXXX")
 git archive HEAD -- \
   apps/web/src/app.rs \
   apps/walk/e2e \
-  apps/walk/src/router/routes \
+  apps/walk/src \
   crates/actions/src \
   crates/proof-core/src \
   docs/design/data/actions.json \
+  docs/evidence/walk-exemptions.json \
   scripts/build-v2-coverage.py \
   scripts/build-walk-coverage.py \
   | tar -x -C "$fresh"

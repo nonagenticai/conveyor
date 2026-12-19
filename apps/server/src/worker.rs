@@ -1409,14 +1409,14 @@ async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
     let reaped = store::run::reap_dead_runs_tx(&mut tx, tenant)
         .await
         .map_err(run_failure)?;
-    for (run_id, _dead_job_id) in reaped {
-        let attempt = match store::run::get_run_tx(&mut tx, tenant, run_id)
+    for (run_id, dead_job_id) in reaped {
+        let Some(run) = store::run::get_run_tx(&mut tx, tenant, run_id)
             .await
             .map_err(run_failure)?
-        {
-            Some(run) => run.attempt,
-            None => continue,
+        else {
+            continue;
         };
+        let attempt = run.attempt;
         emit_event(
             &mut tx,
             tenant,
@@ -1436,6 +1436,29 @@ async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
         store::run::enqueue_run_failed_trigger_tx(&mut tx, tenant, run_id)
             .await
             .map_err(retryable)?;
+        // S7.2 (CD-5.3): an ask-bound run whose driving job died gets its terminal failure
+        // answer in the same reap transaction, so the question is never left hanging.
+        let detail = run
+            .error_message
+            .clone()
+            .unwrap_or_else(|| format!("the job {dead_job_id} died"));
+        conveyor_actions::executor::write_back_ask_failure_tx(
+            &mut tx,
+            tenant,
+            run_id,
+            "run.crashed",
+            &detail,
+        )
+        .await
+        .map_err(|failure| {
+            tracing::error!(
+                run = %run_id,
+                error = %failure.detail,
+                retryable = failure.retryable,
+                "run.reap: write back the crashed-run failure answer"
+            );
+            ask_write_back_failure(failure)
+        })?;
     }
 
     // conveyor#2359 P6: a run-level sweep, distinct from the dead-job reap above. A `running`
@@ -1447,13 +1470,14 @@ async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
         .await
         .map_err(run_failure)?;
     for run in overdue {
-        let attempt = match store::run::get_run_tx(&mut tx, tenant, run.run_id)
+        let Some(run_row) = store::run::get_run_tx(&mut tx, tenant, run.run_id)
             .await
             .map_err(run_failure)?
-        {
-            Some(run) => run.attempt,
-            None => continue,
+        else {
+            continue;
         };
+        let attempt = run_row.attempt;
+        let detail = run.error_message;
         emit_event(
             &mut tx,
             tenant,
@@ -1464,7 +1488,7 @@ async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
             serde_json::json!({
                 "run_id": run.run_id,
                 "error_class": "overdue",
-                "error_message": run.error_message,
+                "error_message": detail.as_str(),
                 "attempt": attempt,
             }),
         )
@@ -1472,6 +1496,24 @@ async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
         store::run::enqueue_run_failed_trigger_tx(&mut tx, tenant, run.run_id)
             .await
             .map_err(retryable)?;
+        // S7.2 (CD-5.3): an ask-bound overdue run gets its terminal failure answer too.
+        conveyor_actions::executor::write_back_ask_failure_tx(
+            &mut tx,
+            tenant,
+            run.run_id,
+            "run.overdue",
+            &detail,
+        )
+        .await
+        .map_err(|failure| {
+            tracing::error!(
+                run = %run.run_id,
+                error = %failure.detail,
+                retryable = failure.retryable,
+                "run.reap: write back the overdue-run failure answer"
+            );
+            ask_write_back_failure(failure)
+        })?;
     }
 
     // S11 step 8: a process run is driven by `process.step` jobs, never by `run.execute`, so
@@ -1520,6 +1562,42 @@ async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
         store::run::enqueue_run_failed_trigger_tx(&mut tx, tenant, reaped.run_id)
             .await
             .map_err(retryable)?;
+        // S7.2 (CD-5.3): an ask-bound process run reaped as failed still answers its question.
+        let run_row = store::run::get_run_tx(&mut tx, tenant, reaped.run_id)
+            .await
+            .map_err(run_failure)?;
+        let (error_class, detail) = match run_row {
+            Some(row) => {
+                let class = if row.error_class.as_deref() == Some("timeout") {
+                    "run.timeout"
+                } else {
+                    "run.crashed"
+                };
+                (
+                    class,
+                    row.error_message
+                        .unwrap_or_else(|| "the process.step job died".to_owned()),
+                )
+            }
+            None => ("run.crashed", "the process.step job died".to_owned()),
+        };
+        conveyor_actions::executor::write_back_ask_failure_tx(
+            &mut tx,
+            tenant,
+            reaped.run_id,
+            error_class,
+            &detail,
+        )
+        .await
+        .map_err(|failure| {
+            tracing::error!(
+                run = %reaped.run_id,
+                error = %failure.detail,
+                retryable = failure.retryable,
+                "run.reap: write back the failed-process-run failure answer"
+            );
+            ask_write_back_failure(failure)
+        })?;
     }
     tx.commit().await.map_err(retryable)?;
     Ok(())
@@ -1915,6 +1993,31 @@ async fn approval_expire(pool: &PgPool, tenant: TenantId, app_key: &str) -> Resu
                     serde_json::json!({ "run_id": run_id, "reason": "approval_expired" }),
                 )
                 .await?;
+                // S7.2: an ask-bound run cancelled by its gate's expiry gets its terminal failure
+                // answer in the same transaction, so the asking conversation is not left with a
+                // notice and no answer.
+                conveyor_actions::executor::write_back_ask_failure_tx(
+                    &mut tx,
+                    tenant,
+                    run_id,
+                    "approval.expired",
+                    &format!("approval {approval_id} expired"),
+                )
+                .await
+                .map_err(|failure| {
+                    tracing::error!(
+                        run = %run_id,
+                        %approval_id,
+                        error = %failure.detail,
+                        retryable = failure.retryable,
+                        "approval.expire: write back the failure answer"
+                    );
+                    if failure.retryable {
+                        JobFailure::retryable(failure.detail)
+                    } else {
+                        JobFailure::permanent(failure.detail)
+                    }
+                })?;
             }
             Ok(None) => {}
             Err(error) => return Err(run_failure(error)),
@@ -3012,6 +3115,16 @@ fn process_gate_failure(failure: conveyor_actions::process::step::StepFailure) -
     }
 }
 
+/// An ask write-back failure: preserve the executor's retryable/permanent split so a transient
+/// database fault retries the whole sweep and a permanent one dead-letters it.
+fn ask_write_back_failure(failure: conveyor_actions::executor::ExecutorFailure) -> JobFailure {
+    if failure.retryable {
+        JobFailure::retryable(failure.detail)
+    } else {
+        JobFailure::permanent(failure.detail)
+    }
+}
+
 /// A run-store failure: a database error is retryable, a refused state transition is not.
 fn run_failure(error: store::run::RunStoreError) -> JobFailure {
     match error {
@@ -3912,5 +4025,356 @@ mod tick_claim_tests {
             MAX_IN_FLIGHT_JOBS,
             "the whole budget came back"
         );
+    }
+}
+
+// S7.2 / CD-5.3: the reap sweeps and the approval-expiry worker are terminal failure paths too;
+// an ask-bound run closed by either must answer the asking conversation in the same transaction.
+#[cfg(test)]
+mod ask_terminal_tests {
+    use super::tick_test_db as common;
+    use super::*;
+    use serde_json::{Value, json};
+
+    struct AskFixture {
+        db: common::TestDb,
+        tenant: TenantId,
+        card: Uuid,
+        conversation: Uuid,
+        run: Uuid,
+    }
+
+    /// A minimal card-scoped run with an asking conversation and its `meta.asks` link.
+    async fn ask_fixture() -> AskFixture {
+        let db = common::TestDb::fresh().await;
+        let suffix = Uuid::now_v7().simple().to_string();
+        let tenant_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO tenant (slug, name) VALUES ($1, 'Ask terminal') RETURNING id",
+        )
+        .bind(format!("ask-{}", &suffix[..8]))
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed the tenant");
+        let tenant = TenantId::from_uuid(tenant_id).expect("a non-nil tenant");
+        let project: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name)
+             VALUES ($1, $2, 'Ask terminal') RETURNING id",
+        )
+        .bind(tenant_id)
+        .bind(format!("ask-{}", &suffix[..8]))
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed the project");
+        let board: Uuid = sqlx::query_scalar(
+            "INSERT INTO board (tenant_id, project_id, name) VALUES ($1, $2, 'Board') RETURNING id",
+        )
+        .bind(tenant_id)
+        .bind(project)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed the board");
+        let lane: Uuid = sqlx::query_scalar(
+            "INSERT INTO list (tenant_id, board_id, name, position, kind)
+             VALUES ($1, $2, 'Active', 0, 'active') RETURNING id",
+        )
+        .bind(tenant_id)
+        .bind(board)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed the lane");
+        let card_type: Uuid = sqlx::query_scalar(
+            "INSERT INTO card_type (tenant_id, code, label)
+             VALUES ($1, 'feature', 'Feature') RETURNING id",
+        )
+        .bind(tenant_id)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed the card type");
+        let card: Uuid = sqlx::query_scalar(
+            "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
+             VALUES ($1, $2, $3, $4, 'Ask work', 0) RETURNING id",
+        )
+        .bind(tenant_id)
+        .bind(board)
+        .bind(lane)
+        .bind(card_type)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed the card");
+
+        let mut tx = store::begin_scoped(&db.runtime, tenant)
+            .await
+            .expect("scope the fixture");
+        let run = store::run::insert_run_tx(
+            &mut tx,
+            tenant,
+            &store::run::NewRun::new(project, Some(card)),
+        )
+        .await
+        .expect("insert the run")
+        .id;
+        let conversation = store::copilot::insert_conversation_tx(
+            &mut tx,
+            tenant,
+            &store::copilot::NewConversation {
+                user_id: None,
+                project_id: Some(project),
+                subject_kind: None,
+                subject_id: None,
+                position_id: None,
+                title: "Ask terminal".to_owned(),
+            },
+        )
+        .await
+        .expect("insert the conversation")
+        .id;
+        store::copilot::record_ask_link_tx(
+            &mut tx,
+            tenant,
+            conversation,
+            card,
+            run,
+            Uuid::now_v7(),
+        )
+        .await
+        .expect("record the ask link");
+        tx.commit().await.expect("commit the fixture");
+
+        AskFixture {
+            db,
+            tenant,
+            card,
+            conversation,
+            run,
+        }
+    }
+
+    async fn turns(fx: &AskFixture) -> Vec<(String, String, Value)> {
+        sqlx::query_as(
+            "SELECT role, body, meta FROM conversation_turn
+              WHERE tenant_id = $1 AND conversation_id = $2 ORDER BY seq",
+        )
+        .bind(fx.tenant.as_uuid())
+        .bind(fx.conversation)
+        .fetch_all(&fx.db.super_pool)
+        .await
+        .expect("read the conversation turns")
+    }
+
+    async fn conversation_events(fx: &AskFixture) -> Vec<(String, Value)> {
+        sqlx::query_as(
+            "SELECT type, payload FROM event
+              WHERE tenant_id = $1 AND topic = $2 ORDER BY seq",
+        )
+        .bind(fx.tenant.as_uuid())
+        .bind(format!("conversation:{}", fx.conversation))
+        .fetch_all(&fx.db.super_pool)
+        .await
+        .expect("read the conversation events")
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_reaped_dead_ask_run_writes_its_failure_answer_once() {
+        let fx = ask_fixture().await;
+        sqlx::query(
+            "INSERT INTO job (tenant_id, kind, dedupe_key, status, payload)
+             VALUES ($1, 'run.execute', $2, 'dead', $3)",
+        )
+        .bind(fx.tenant.as_uuid())
+        .bind(format!("run:{}", fx.run))
+        .bind(json!({"run_id": fx.run}))
+        .execute(&fx.db.super_pool)
+        .await
+        .expect("insert the dead driving job");
+
+        run_reap(&fx.db.runtime, fx.tenant)
+            .await
+            .expect("the reap sweep runs");
+
+        let (status, error_class, error_message): (String, Option<String>, Option<String>) =
+            sqlx::query_as(
+                "SELECT status, error_class, error_message FROM run
+                  WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(fx.tenant.as_uuid())
+            .bind(fx.run)
+            .fetch_one(&fx.db.super_pool)
+            .await
+            .expect("read the reaped run");
+        assert_eq!(status, "failed");
+        assert_eq!(error_class.as_deref(), Some("crashed"));
+        let detail = error_message.expect("the run records its crash detail");
+        assert_eq!(detail, "the run.execute job died");
+
+        let recorded = turns(&fx).await;
+        assert_eq!(recorded.len(), 1, "one failure answer: {recorded:?}");
+        assert_eq!(recorded[0].0, "assistant");
+        assert_eq!(
+            recorded[0].1,
+            format!("The agent could not answer: run.crashed: {detail}")
+        );
+        assert_eq!(
+            recorded[0].2,
+            json!({"card_id": fx.card.to_string(), "run_id": fx.run.to_string()}),
+            "the failure answer names its card and run"
+        );
+        let events = conversation_events(&fx).await;
+        assert_eq!(events.len(), 1, "{events:?}");
+        assert_eq!(events[0].0, "conversation_turn.created");
+        assert_eq!(events[0].1["card_id"], json!(fx.card));
+        assert_eq!(events[0].1["run_id"], json!(fx.run));
+
+        // A second sweep finds nothing and writes no duplicate answer or event.
+        run_reap(&fx.db.runtime, fx.tenant)
+            .await
+            .expect("the second reap sweep runs");
+        assert_eq!(turns(&fx).await.len(), 1);
+        assert_eq!(conversation_events(&fx).await.len(), 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_reaped_overdue_ask_run_writes_its_failure_answer_once() {
+        let fx = ask_fixture().await;
+        sqlx::query(
+            "UPDATE run SET status = 'running', progress_at = now() - interval '1 hour'
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(fx.tenant.as_uuid())
+        .bind(fx.run)
+        .execute(&fx.db.super_pool)
+        .await
+        .expect("make the run live and stale");
+
+        run_reap(&fx.db.runtime, fx.tenant)
+            .await
+            .expect("the reap sweep runs");
+
+        let (status, error_class, error_message): (String, Option<String>, Option<String>) =
+            sqlx::query_as(
+                "SELECT status, error_class, error_message FROM run
+                  WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(fx.tenant.as_uuid())
+            .bind(fx.run)
+            .fetch_one(&fx.db.super_pool)
+            .await
+            .expect("read the overdue run");
+        assert_eq!(status, "failed");
+        assert_eq!(error_class.as_deref(), Some("overdue"));
+        let detail = error_message.expect("the run records its overdue detail");
+        assert!(
+            detail.starts_with("overdue: no agent-loop progress since "),
+            "{detail}"
+        );
+        assert!(detail.contains("cap 300s"), "{detail}");
+
+        let recorded = turns(&fx).await;
+        assert_eq!(recorded.len(), 1, "one failure answer: {recorded:?}");
+        assert_eq!(recorded[0].0, "assistant");
+        assert_eq!(
+            recorded[0].1,
+            format!("The agent could not answer: run.overdue: {detail}")
+        );
+        assert_eq!(
+            recorded[0].2,
+            json!({"card_id": fx.card.to_string(), "run_id": fx.run.to_string()}),
+            "the failure answer names its card and run"
+        );
+        let events = conversation_events(&fx).await;
+        assert_eq!(events.len(), 1, "{events:?}");
+        assert_eq!(events[0].0, "conversation_turn.created");
+
+        run_reap(&fx.db.runtime, fx.tenant)
+            .await
+            .expect("the second reap sweep runs");
+        assert_eq!(turns(&fx).await.len(), 1);
+        assert_eq!(conversation_events(&fx).await.len(), 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_expired_gate_on_an_ask_run_writes_its_failure_answer_once() {
+        let fx = ask_fixture().await;
+        let approval_id = {
+            let mut tx = store::begin_scoped(&fx.db.runtime, fx.tenant)
+                .await
+                .expect("scope the gate seed");
+            store::run::transition_run_tx(&mut tx, fx.tenant, fx.run, RunStatus::Running)
+                .await
+                .expect("start the run");
+            let approval = store::approval::open_gate_tx(
+                &mut tx,
+                fx.tenant,
+                fx.run,
+                "review",
+                "gate",
+                1,
+                Some(chrono::Utc::now() - chrono::Duration::minutes(5)),
+                None,
+            )
+            .await
+            .expect("open the due gate");
+            // The escalation notice written when the run parked (CD-5.4) keeps its approval id;
+            // the terminal failure answer must still land after it.
+            store::copilot::append_turn_tx(
+                &mut tx,
+                fx.tenant,
+                &store::copilot::NewTurn {
+                    conversation_id: fx.conversation,
+                    role: "assistant".to_owned(),
+                    body: format!(
+                        "The agent needs a decision before it can answer: approval {} is waiting for review.",
+                        approval.id
+                    ),
+                    meta: json!({
+                        "card_id": fx.card.to_string(),
+                        "run_id": fx.run.to_string(),
+                        "approval_id": approval.id.to_string(),
+                    }),
+                    trace_id: None,
+                },
+            )
+            .await
+            .expect("append the parked notice turn");
+            tx.commit().await.expect("commit the gate seed");
+            approval.id
+        };
+
+        approval_expire(&fx.db.runtime, fx.tenant, "conveyor")
+            .await
+            .expect("approval.expire runs");
+
+        let (status, error_class): (String, Option<String>) =
+            sqlx::query_as("SELECT status, error_class FROM run WHERE tenant_id = $1 AND id = $2")
+                .bind(fx.tenant.as_uuid())
+                .bind(fx.run)
+                .fetch_one(&fx.db.super_pool)
+                .await
+                .expect("read the expired run");
+        assert_eq!(status, "cancelled");
+        assert_eq!(error_class.as_deref(), Some("approval_expired"));
+
+        let recorded = turns(&fx).await;
+        assert_eq!(recorded.len(), 2, "notice + failure answer: {recorded:?}");
+        assert_eq!(recorded[1].0, "assistant");
+        assert_eq!(
+            recorded[1].1,
+            format!("The agent could not answer: approval.expired: approval {approval_id} expired")
+        );
+        assert_eq!(
+            recorded[1].2,
+            json!({"card_id": fx.card.to_string(), "run_id": fx.run.to_string()}),
+            "the failure answer names its card and run (not the approval)"
+        );
+        let events = conversation_events(&fx).await;
+        assert_eq!(events.len(), 1, "{events:?}");
+        assert_eq!(events[0].0, "conversation_turn.created");
+        assert_eq!(events[0].1["card_id"], json!(fx.card));
+        assert_eq!(events[0].1["run_id"], json!(fx.run));
+
+        approval_expire(&fx.db.runtime, fx.tenant, "conveyor")
+            .await
+            .expect("a second approval.expire is a no-op");
+        assert_eq!(turns(&fx).await.len(), 2);
+        assert_eq!(conversation_events(&fx).await.len(), 1);
     }
 }
