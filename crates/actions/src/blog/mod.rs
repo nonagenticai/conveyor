@@ -742,7 +742,7 @@ async fn store_slice(
 pub struct Capture {
     /// The stored captured evidence document, read through the documents store.
     pub document_id: Uuid,
-    /// The captured page URL, when known; it must match the URL recorded on the document.
+    /// The captured page URL, when known; when the document records a URL it must match this one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
 }

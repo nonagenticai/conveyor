@@ -145,13 +145,22 @@ async fn dossier_documents(pg: &support::Pg, tenant: Uuid) -> i64 {
     .expect("count the blog-dossier documents")
 }
 
+async fn claim_rows(pg: &support::Pg, tenant: Uuid) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM blog_claim WHERE tenant_id = $1")
+        .bind(tenant)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the blog claim rows")
+}
+
 /// @verify=URLCAP.1 — a typed research reference whose capture names only a url is refused at
 /// `blog.dossier_merge` with the typed invalid-input error naming the required `document_id`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn url_only_capture_refused_at_dossier_merge() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-urlcap-1", "alice", "Alice").await;
-    let before = dossier_documents(&pg, seeded.tenant_id).await;
+    let before_documents = dossier_documents(&pg, seeded.tenant_id).await;
+    let before_claims = claim_rows(&pg, seeded.tenant_id).await;
 
     let refused = invoke(
         &pg.runtime,
@@ -189,8 +198,13 @@ async fn url_only_capture_refused_at_dossier_merge() {
     );
     assert_eq!(
         dossier_documents(&pg, seeded.tenant_id).await,
-        before,
+        before_documents,
         "a refused merge stores no blog-dossier document"
+    );
+    assert_eq!(
+        claim_rows(&pg, seeded.tenant_id).await,
+        before_claims,
+        "a refused merge stores no blog_claim evidence row"
     );
 }
 
