@@ -14,6 +14,7 @@ use uuid::Uuid;
 
 const PNG_1X1: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const SLUG: &str = "lineage-article";
+const KNOWLEDGE_TENANT_ID: &str = "22222222-2222-4222-8222-222222222222";
 
 async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
     repository_with_credential(pg, seeded, b"test-github-write-token", None).await
@@ -808,10 +809,11 @@ async fn second_publish_adopts_pr() {
     assert_eq!(github.count("POST", "/pulls"), 1, "no second PR");
 }
 
-/// @verify=P4.7 / @verify=VR.4 — the verify entry refuses a non-UUID source id before any remote
-/// call, reads the publish PR: an open PR with unfinished checks is `pending` (never success) and
-/// starts no verify; a PR with no merged SHA is refused; once merged with finished checks it
-/// starts `blog.verify_retrieval` pinned to the merge SHA.
+/// @verify=P4.7 / @verify=VR.4 / @verify=BVT.3 — the verify entry refuses a non-UUID source id or
+/// knowledge tenant id before any remote call, reads the publish PR: an open PR with unfinished
+/// checks is `pending` (never success) and starts no verify; a PR with no merged SHA is refused;
+/// once merged with finished checks it starts `blog.verify_retrieval` pinned to the merge SHA and
+/// forwards the knowledge tenant into the resync header.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn verify_requires_a_merge_sha() {
     let pg = support::Pg::fresh().await;
@@ -841,6 +843,7 @@ async fn verify_requires_a_merge_sha() {
             "slug": SLUG,
             "page_url": page_url,
             "knowledge_source_id": "11111111-1111-4111-8111-111111111111",
+            "knowledge_tenant_id": KNOWLEDGE_TENANT_ID,
             "site_base": site.base,
             "bearer_secret": "site.token",
         })
@@ -885,6 +888,79 @@ async fn verify_requires_a_merge_sha() {
         "no GitHub call for a bad source id"
     );
     assert!(site.calls().is_empty(), "no site call for a bad source id");
+
+    // (a0b) A non-UUID, nil or non-bare knowledge tenant id is refused before any remote call.
+    for bad in [
+        "",
+        "site-blog",
+        "00000000-0000-0000-0000-000000000000",
+        "22222222222242228222222222222222",
+    ] {
+        let mut bad_tenant = input(7);
+        bad_tenant["knowledge_tenant_id"] = json!(bad);
+        let refused = invoke_verify(bad_tenant)
+            .await
+            .expect_err("a bad knowledge tenant is refused");
+        assert_eq!(refused.status, 422, "{refused:?}");
+        assert_eq!(refused.code, "action-invalid-input", "{refused:?}");
+        assert!(
+            refused.errors.iter().any(|error| {
+                error.field == "knowledge_tenant_id" && error.code == "invalid_tenant_id"
+            }),
+            "{:?}",
+            refused.errors
+        );
+        assert!(github.calls().is_empty(), "no GitHub call for a bad tenant");
+        assert!(site.calls().is_empty(), "no site call for a bad tenant");
+    }
+
+    // (a0b2) The conveyor's own tenant is refused as the care-bus knowledge tenant.
+    let mut same_tenant = input(7);
+    same_tenant["knowledge_tenant_id"] = json!(seeded.tenant_id.to_string());
+    let refused = invoke_verify(same_tenant)
+        .await
+        .expect_err("the conveyor tenant is refused as the knowledge tenant");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "action-invalid-input", "{refused:?}");
+    assert!(
+        refused.errors.iter().any(|error| {
+            error.field == "knowledge_tenant_id"
+                && error.code == "invalid_tenant_id"
+                && error.detail.contains("distinct")
+        }),
+        "{:?}",
+        refused.errors
+    );
+    assert!(
+        github.calls().is_empty(),
+        "no GitHub call when the knowledge tenant equals conveyor's"
+    );
+    assert!(
+        site.calls().is_empty(),
+        "no site call when the knowledge tenant equals conveyor's"
+    );
+
+    // (a0c) A shared input guard refuses an unlisted secret or endpoint before any GitHub call.
+    for (field, bad) in [
+        ("bearer_secret", "other.secret"),
+        ("site_base", "https://evil.example.com"),
+        ("site_base", "http://cust.nonagentic.ai"),
+    ] {
+        let mut bad_input = input(7);
+        bad_input[field] = json!(bad);
+        let refused = invoke_verify(bad_input)
+            .await
+            .expect_err("a refused shared input");
+        assert_eq!(refused.status, 422, "{field}={bad}: {refused:?}");
+        assert_eq!(refused.code, "action-invalid-input", "{refused:?}");
+        assert!(
+            refused.errors.iter().any(|error| error.field == field),
+            "{field}={bad}: {:?}",
+            refused.errors
+        );
+        assert!(github.calls().is_empty(), "{field}={bad}: no GitHub call");
+        assert!(site.calls().is_empty(), "{field}={bad}: no site call");
+    }
 
     // (a) An open publish PR whose checks are unfinished: the verdict is pending, not success,
     // and no verify starts.
@@ -977,6 +1053,29 @@ async fn verify_requires_a_merge_sha() {
         site.count("POST", "/resync"),
         1,
         "the verify fired its resync"
+    );
+    let resync_path = "/api/internal/knowledge/sources/11111111-1111-4111-8111-111111111111/resync";
+    let resync = site
+        .calls()
+        .into_iter()
+        .find(|call| call.method == "POST" && call.path == resync_path)
+        .expect("the started resync call");
+    assert_eq!(
+        resync.header("authorization"),
+        Some("Bearer test-site-bearer")
+    );
+    assert_eq!(
+        resync.header("x-active-tenant-id"),
+        Some(KNOWLEDGE_TENANT_ID)
+    );
+    let conveyor_tenant = seeded.tenant_id.to_string();
+    assert_ne!(KNOWLEDGE_TENANT_ID, conveyor_tenant);
+    assert!(
+        site.calls()
+            .iter()
+            .all(|call| call.header("x-active-tenant-id") != Some(conveyor_tenant.as_str())),
+        "conveyor's tenant is never sent as X-Active-Tenant-Id: {:?}",
+        site.calls()
     );
     assert!(
         github
