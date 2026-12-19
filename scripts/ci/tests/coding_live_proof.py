@@ -2224,14 +2224,20 @@ class Proof:
             project, _proj, boards, _tranche = self.resolve_project(args.project_key)
             board = self.ok("boards.get", {"id": boards[0]["id"]})
             lists = [entry["list"] for entry in board.get("lists", [])]
-            intake = next((lst for lst in lists if lst.get("kind") == "intake"), None) or lists[0]
+            # The DOING process finishes with cards.move -> waiting, which the project-type matrix
+            # permits from the active lane (not from intake); create the card in active.
+            landing = next((lst for lst in lists if lst.get("kind") == "active"), None)
+            if landing is None:
+                landing = next(
+                    (lst for lst in lists if lst.get("kind") == "intake"), None
+                ) or lists[0]
             meta = self._duplication_card_meta()
             card = self.unwrap(
                 self.ok(
                     "cards.create",
                     {
                         "board_id": boards[0]["id"],
-                        "list_id": intake["id"],
+                        "list_id": landing["id"],
                         "name": f"duplication rollout {self.run_token}",
                         "description": "conveyor#3061 CODDUP6.ROLLOUT live duplication card",
                         "card_type_code": "code_duplication_analysis",
