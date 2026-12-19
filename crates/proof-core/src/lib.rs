@@ -613,6 +613,8 @@ pub enum Scope {
     NotificationsRead,
     NotificationsWrite,
     ChannelsWrite,
+    /// Read a conversation and subscribe to its live event stream (S1 1.4, D94).
+    ConversationsRead,
     // S07 — the requirements lifecycle (`governance:*`), the read-only catalogue vocabulary
     // (`catalogues:*`), the CP→conveyor intake bridge (`requests:*`) and ranked search.
     /// Read requirements, principles, decisions and their revisions.
@@ -783,7 +785,7 @@ impl Scope {
     }
 
     /// Every scope this build knows.
-    pub const ALL: [Scope; 83] = [
+    pub const ALL: [Scope; 84] = [
         Scope::ActionsRead,
         Scope::ActionsWrite,
         Scope::MeRead,
@@ -818,6 +820,7 @@ impl Scope {
         Scope::NotificationsRead,
         Scope::NotificationsWrite,
         Scope::ChannelsWrite,
+        Scope::ConversationsRead,
         Scope::GovernanceRead,
         Scope::GovernanceWrite,
         Scope::CataloguesRead,
@@ -906,6 +909,7 @@ impl Scope {
             Self::NotificationsRead => "notifications:read",
             Self::NotificationsWrite => "notifications:write",
             Self::ChannelsWrite => "channels:write",
+            Self::ConversationsRead => "conversations:read",
             Self::GovernanceRead => "governance:read",
             Self::GovernanceWrite => "governance:write",
             Self::CataloguesRead => "catalogues:read",
@@ -1002,6 +1006,7 @@ impl Scope {
             | Self::RunsRead
             | Self::ApprovalsRead
             | Self::AndonRead
+            | Self::ConversationsRead
             | Self::NotificationsRead
             | Self::GovernanceRead
             | Self::CataloguesRead

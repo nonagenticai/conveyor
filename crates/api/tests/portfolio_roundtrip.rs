@@ -347,6 +347,7 @@ fn s08_owns_no_principles_or_decisions_action() {
     // cord's state/history read; the pull and release stay `andon:write`); #1308 added two
     // (`coach:read`, `lessons:read` — the coach queue and the lesson reads); #1388 added one
     // (`ops:read` — the incident queue and the runbook set); #1749 (M5V W1) added three
-    // (`studio:read|write|propose` — the video-editing studio).
-    assert_eq!(conveyor_actions::Scope::ALL.len(), 83);
+    // (`studio:read|write|propose` — the video-editing studio); S1 1.4 added one
+    // (`conversations:read` — the conversation surface's live stream).
+    assert_eq!(conveyor_actions::Scope::ALL.len(), 84);
 }

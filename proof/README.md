@@ -166,7 +166,7 @@ def Effect.rank (self : Effect) : Result U8
 def ceiling_permits (ceiling requested : Effect) : Result Bool
 
 inductive Role where | Admin | Member | Viewer | KataExecutor
-inductive Scope where  -- 83 constructors
+inductive Scope where  -- 84 constructors
 def Scope.granted_to (self : Scope) (role : Role) : Result Bool
 
 inductive WipLimit where | Unlimited | Capped (U32)
@@ -194,7 +194,7 @@ elaborate against the pinned Aeneas Lean library:
   those items removes the reference; the trait impls (`FromStr`, `Debug`, `Display`, `Clone`,
   `Copy`, `Hash`, `Eq`, `Ord`) and the two `parse` helpers are consequently **not** translated.
   `Effect::parse` and `Scope::as_str` are likewise not started (the theorem does not need them).
-- The wave-2 `Scope::granted_to` match is translated in full: all 83 `Scope` constructors and
+- The wave-2 `Scope::granted_to` match is translated in full: all 84 `Scope` constructors and
   the four `Role` constructors are finite case splits, which is what lets the theorem quantify
   over every pair.
 - No axioms or `opaque` definitions remain in the committed `ProofCore.lean`;
