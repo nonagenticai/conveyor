@@ -153,6 +153,18 @@ pub struct Config {
     /// `INFERENCE_ROUTER_LAYA_MAX_STATE_CHARS` — the last user message is truncated to this
     /// many characters before it is sent as the Jev `state`.
     pub laya_max_state_chars: usize,
+    /// `INFERENCE_ROUTER_LAYA_MAX_STATE_TOKENS` — the Laya context budget; the state builder keeps
+    /// the smaller of this × 4 characters and `max_state_chars` and records truncation.
+    pub laya_max_state_tokens: usize,
+    /// `INFERENCE_ROUTER_LAYA_HOLDOUT_PERCENT` — deterministic control arm share for quality
+    /// sampling (0..=100, default 2).
+    pub laya_holdout_percent: f64,
+    /// `INFERENCE_ROUTER_LAYA_BREAKER_FAILURES` — consecutive failures before the breaker opens.
+    pub laya_breaker_failures: u32,
+    /// `INFERENCE_ROUTER_LAYA_BREAKER_COOLDOWN_MS` — open-breaker cooldown before one probe.
+    pub laya_breaker_cooldown_ms: u64,
+    /// `INFERENCE_ROUTER_LAYA_RETENTION_DAYS` — shadow/quality retention window.
+    pub laya_retention_days: u32,
     /// `INFERENCE_ROUTER_LAYA_MIN_TOP_PROBABILITY` — shadow abstain threshold on the top class
     /// probability (`0` records the argmax as before).
     pub laya_min_top_probability: f64,
@@ -421,6 +433,16 @@ pub enum ConfigError {
     InvalidLayaProbability(String),
     #[error("INFERENCE_ROUTER_LAYA_MIN_MARGIN is not a probability in [0, 1]: {0}")]
     InvalidLayaMargin(String),
+    #[error("INFERENCE_ROUTER_LAYA_MAX_STATE_TOKENS must be at least 1: {0}")]
+    InvalidLayaMaxStateTokens(String),
+    #[error("INFERENCE_ROUTER_LAYA_HOLDOUT_PERCENT is not 0..=100: {0}")]
+    InvalidLayaHoldoutPercent(String),
+    #[error("INFERENCE_ROUTER_LAYA_BREAKER_FAILURES must be at least 1: {0}")]
+    InvalidLayaBreakerFailures(String),
+    #[error("INFERENCE_ROUTER_LAYA_BREAKER_COOLDOWN_MS must be at least 1: {0}")]
+    InvalidLayaBreakerCooldown(String),
+    #[error("INFERENCE_ROUTER_LAYA_RETENTION_DAYS must be at least 1: {0}")]
+    InvalidLayaRetentionDays(String),
 }
 
 impl Config {
@@ -842,6 +864,70 @@ impl Config {
                 }
                 None => 4000,
             };
+        let laya_max_state_tokens: usize =
+            match non_empty(lookup("INFERENCE_ROUTER_LAYA_MAX_STATE_TOKENS")) {
+                Some(raw) => {
+                    let value: usize = raw
+                        .parse()
+                        .map_err(|_| ConfigError::InvalidLayaMaxStateTokens(raw.clone()))?;
+                    if value == 0 {
+                        return Err(ConfigError::InvalidLayaMaxStateTokens(raw));
+                    }
+                    value
+                }
+                None => 512,
+            };
+        let laya_holdout_percent: f64 =
+            match non_empty(lookup("INFERENCE_ROUTER_LAYA_HOLDOUT_PERCENT")) {
+                Some(raw) => raw
+                    .parse()
+                    .map_err(|_| ConfigError::InvalidLayaHoldoutPercent(raw.clone()))?,
+                None => 2.0,
+            };
+        if !laya_holdout_percent.is_finite() || !(0.0..=100.0).contains(&laya_holdout_percent) {
+            return Err(ConfigError::InvalidLayaHoldoutPercent(
+                laya_holdout_percent.to_string(),
+            ));
+        }
+        let laya_breaker_failures: u32 =
+            match non_empty(lookup("INFERENCE_ROUTER_LAYA_BREAKER_FAILURES")) {
+                Some(raw) => {
+                    let value: u32 = raw
+                        .parse()
+                        .map_err(|_| ConfigError::InvalidLayaBreakerFailures(raw.clone()))?;
+                    if value == 0 {
+                        return Err(ConfigError::InvalidLayaBreakerFailures(raw));
+                    }
+                    value
+                }
+                None => 5,
+            };
+        let laya_breaker_cooldown_ms: u64 =
+            match non_empty(lookup("INFERENCE_ROUTER_LAYA_BREAKER_COOLDOWN_MS")) {
+                Some(raw) => {
+                    let value: u64 = raw
+                        .parse()
+                        .map_err(|_| ConfigError::InvalidLayaBreakerCooldown(raw.clone()))?;
+                    if value == 0 {
+                        return Err(ConfigError::InvalidLayaBreakerCooldown(raw));
+                    }
+                    value
+                }
+                None => 30000,
+            };
+        let laya_retention_days: u32 =
+            match non_empty(lookup("INFERENCE_ROUTER_LAYA_RETENTION_DAYS")) {
+                Some(raw) => {
+                    let value: u32 = raw
+                        .parse()
+                        .map_err(|_| ConfigError::InvalidLayaRetentionDays(raw.clone()))?;
+                    if value == 0 {
+                        return Err(ConfigError::InvalidLayaRetentionDays(raw));
+                    }
+                    value
+                }
+                None => 90,
+            };
         let laya_min_top_probability: f64 =
             match non_empty(lookup("INFERENCE_ROUTER_LAYA_MIN_TOP_PROBABILITY")) {
                 Some(raw) => raw
@@ -955,6 +1041,11 @@ impl Config {
             laya_sample_percent,
             laya_max_concurrency,
             laya_max_state_chars,
+            laya_max_state_tokens,
+            laya_holdout_percent,
+            laya_breaker_failures,
+            laya_breaker_cooldown_ms,
+            laya_retention_days,
             laya_min_top_probability,
             laya_min_margin,
             laya_licence_token,
