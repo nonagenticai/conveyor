@@ -31,7 +31,7 @@ from an older baseline.
 | Projects | **76 published snapshot projects of 75 seed rows** (75 seed rows + 1 snapshot-only key(s) BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING; 0 seed/coverage-only key(s)) | `programme.json`, `seed/programme.json` |
 | Tranches | **17** (0–16): 1 `authorised` · 15 `closed` · 1 `planned` | `msp.json` |
 | Published outputs | **2,203** (`outputs.js`; 2,203 rendered `output-<id>.html` pages in the pack) | `outputs.js` |
-| Standards artefacts | **2,694**: 2,234 evidenced · 224 partial · 236 absent (standard version 7, scope through tranche 8, 65 findings) | generated standards record |
+| Standards artefacts | **2,694**: 2,234 evidenced · 230 partial · 230 absent (standard version 7, scope through tranche 8, 65 findings) | generated standards record |
 | Benefits | **13 registered benefit profiles** — `B1`, `B2`, `B3`, `B4`, `B5`, `B6`, `B7`, `B8`, `B9`, `B10`, `B11`, `B12`, `B-LOOP` (4 active · 6 draft · 3 realized) · **31 measurements** (19 baseline · 3 interim · 9 post) · **13 transitions** · **13 realisation rows** (5 baselined · 4 realised · 4 transitioned) | `msp.json`, `programme_health` |
 | Typed dependencies | **203** project dependency rows · **175 typed dependencies** (`needs` edges) · **28** untyped edges · 0 cycles | `msp.json` |
 | Closure debt | **133 closure reviews / 155 open items** (149 carried by issue, 6 historical, 0 by decision) | `docs/evidence/closure-open-items.json` |
@@ -43,7 +43,7 @@ from an older baseline.
 
 The seed `seed/programme.json` carries 75 project rows; the 2026-12-18 live snapshot publishes all 75 shared rows plus 1 snapshot-only row(s) (76 rows in all), and the live work record records 713 register items, 141 project baselines, 138 WBS nodes, 60 cadences and 35 lessons.
 
-**In short:** 76 live snapshot projects (75 seed rows plus 1 snapshot-only), 17 tranches, 2,203 published outputs, 2,694 standards artefacts (2,234 evidenced / 224 partial / 236 absent), 13 benefit profiles with 31 measurements and 13 transitions, 203 dependency rows (175 typed `needs` edges), 133 closure reviews / 155 open items, and a 3,565-row claims ledger.
+**In short:** 76 live snapshot projects (75 seed rows plus 1 snapshot-only), 17 tranches, 2,203 published outputs, 2,694 standards artefacts (2,234 evidenced / 230 partial / 230 absent), 13 benefit profiles with 31 measurements and 13 transitions, 203 dependency rows (175 typed `needs` edges), 133 closure reviews / 155 open items, and a 3,565-row claims ledger.
 
 ## 2. Definition set map (P0)
 
@@ -358,21 +358,21 @@ All **76 live snapshot projects** from `programme.json`, with status, phase/tran
 
 ## 6. Standards and architecture
 
-**Standards artefacts: 2,694 — 2,234 evidenced, 224 partial, 236 absent** (standard version 7; 65 findings; mandatory 2,365; due 2,043 of which 1,927 evidenced, 109 partial, 7 due-absent; 651 scheduled).
+**Standards artefacts: 2,694 — 2,234 evidenced, 230 partial, 230 absent** (standard version 7; 65 findings; mandatory 2,365; due 2,043 of which 1,927 evidenced, 115 partial, 1 due-absent; 651 scheduled).
 
 | Body | Artefacts | Evidenced | Partial | Absent |
 |---|---|---|---|---|
 | Delivery | 404 | 274 | 130 | 0 |
-| MSP | 78 | 63 | 9 | 6 |
+| MSP | 78 | 63 | 15 | 0 |
 | PMP | 500 | 372 | 7 | 121 |
 | SAFe | 67 | 42 | 2 | 23 |
 | SPEC | 339 | 339 | 0 | 0 |
 | TOGAF | 1,306 | 1,144 | 76 | 86 |
-| **Total** | **2,694** | **2,234** | **224** | **236** |
+| **Total** | **2,694** | **2,234** | **230** | **230** |
 
-**Partial classes (224):** Delivery `acceptance-criteria` 71; TOGAF `compliance-review` 51; Delivery `definition-of-done` 17; Delivery `definition-of-ready` 17; Delivery `user-stories` 17; TOGAF `architecture-artifact` 17; Delivery `work-package-spec` 8; PMP `project-registers` 7; TOGAF `phase-g` 7; MSP `benefit-evaluation` 6; MSP `blueprint` 1; MSP `business-case` 1; MSP `programme-brief` 1; SAFe `pi-objectives` 1; SAFe `safe-portfolio` 1; TOGAF `architecture-governance-log` 1.
+**Partial classes (230):** Delivery `acceptance-criteria` 71; TOGAF `compliance-review` 51; Delivery `definition-of-done` 17; Delivery `definition-of-ready` 17; Delivery `user-stories` 17; TOGAF `architecture-artifact` 17; Delivery `work-package-spec` 8; PMP `project-registers` 7; TOGAF `phase-g` 7; MSP `benefit-evaluation` 6; MSP `benefit-profile` 6; MSP `blueprint` 1; MSP `business-case` 1; MSP `programme-brief` 1; SAFe `pi-objectives` 1; SAFe `safe-portfolio` 1; TOGAF `architecture-governance-log` 1.
 
-**Absent classes (236):** SAFe `epic` 23; PMP `closure-review` 21; PMP `change-control` 20; PMP `project-baseline` 20; PMP `project-registers` 20; TOGAF `compliance-review` 20; TOGAF `delivery-contract` 18; PMP `inception-analysis` 17; PMP `project-brief` 17; TOGAF `architecture-analysis` 17; TOGAF `architecture-design` 17; TOGAF `statement-of-intent` 12; MSP `benefit-profile` 6; PMP `project-wbs` 6; TOGAF `waiver` 2.
+**Absent classes (230):** SAFe `epic` 23; PMP `closure-review` 21; PMP `change-control` 20; PMP `project-baseline` 20; PMP `project-registers` 20; TOGAF `compliance-review` 20; TOGAF `delivery-contract` 18; PMP `inception-analysis` 17; PMP `project-brief` 17; TOGAF `architecture-analysis` 17; TOGAF `architecture-design` 17; TOGAF `statement-of-intent` 12; PMP `project-wbs` 6; TOGAF `waiver` 2.
 
 **ADR register: 118 governed-asset rows of kind `adr`** in `docs/design/data/artefacts.json`; statuses: 106 approved, 7 archived, 4 draft, 1 superseded.
 

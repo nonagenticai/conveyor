@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# @verify=T0-REC.1 @verify=T0-REC.2 @verify=T0-REC.3
 """Acceptance for T0-REC.1..3 — the regenerated records and their generators (#3130).
 
     python3 -I scripts/ci/tests/test_record_generators.py [T0-REC.1|T0-REC.2|T0-REC.3]

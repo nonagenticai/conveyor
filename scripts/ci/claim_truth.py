@@ -40,8 +40,7 @@ import importlib.util
 import json
 import pathlib
 import re
-from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any, Callable, NamedTuple
 
 
 # --------------------------------------------------------------------------- closure-open-items
@@ -327,8 +326,7 @@ def collect_closure_reviews(
 # --------------------------------------------------------------------------- closure gate
 
 
-@dataclass(frozen=True)
-class ClosureGateResult:
+class ClosureGateResult(NamedTuple):
     ok: bool
     problem: str | None = None
     gate_id: str | None = None

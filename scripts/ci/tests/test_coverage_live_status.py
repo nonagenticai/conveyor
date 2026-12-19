@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# @verify=T0-LIVE.1
 """Acceptance for T0-LIVE.1 — coverage follows the live programme status (#3130).
 
     python3 -I scripts/ci/tests/test_coverage_live_status.py [T0-LIVE.1]

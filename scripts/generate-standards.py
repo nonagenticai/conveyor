@@ -878,6 +878,38 @@ def source_evidences(source: dict[str, Any]) -> bool:
     return True
 
 
+def rows_withheld_for_status(
+    snapshot: dict[str, Any],
+    source: dict[str, Any],
+    subject: dict[str, Any],
+    category: str,
+    phase: str | None,
+) -> int:
+    """Rows that match the source but are excluded because they are not approved/current.
+
+    A draft or superseded row is not evidence, but its existence is a real partial state (the
+    record exists and is not yet approved), never an absence. The section resolver uses this
+    count to report partial instead of absent without counting the row as evidence.
+    """
+    document = snapshot.get(Path(source["file"]).stem)
+    if document is None:
+        return 0
+    value = pointer(document, source.get("pointer", "/"))
+    if isinstance(value, dict):
+        value = [value]
+    if not isinstance(value, list):
+        return 0
+    wanted = substitute(source.get("match") or {}, subject, category, phase)
+    required_status = source.get("status")
+    return sum(
+        1
+        for row in value
+        if isinstance(row, dict)
+        and matches(row, wanted)
+        and not status_allows(row, required_status)
+    )
+
+
 def rows_for(
     snapshot: dict[str, Any],
     source: dict[str, Any],
@@ -2077,6 +2109,16 @@ def resolve_section(
             kind = source["kind"]
             if kind == "rows":
                 rows = rows_for(snapshot, source, subject, category, subject.get("phase"))
+                withheld = rows_withheld_for_status(
+                    snapshot, source, subject, category, subject.get("phase")
+                )
+                if withheld and not rows:
+                    # The record exists but is draft/superseded: a partial section, not an
+                    # absence (the evidence ratchet's required-absent count must not grow for
+                    # a row whose only defect is that it is not yet approved).
+                    missing_headings.add(
+                        f"{heading} ({withheld} row(s) not approved/current)"
+                    )
                 entry = {
                     "kind": "rows", "file": source.get("file", ""),
                     "pointer": source.get("pointer", ""), "count": len(rows),

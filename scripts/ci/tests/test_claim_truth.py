@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# @verify=T0-CLAIM.1 @verify=T0-CLAIM.2
 """T0-CLAIM — no PROVEN project claim while acceptance or closure is open.
 
 Two acceptance scenarios are driven here, over pure rule fixtures and through the two

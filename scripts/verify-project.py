@@ -215,6 +215,9 @@ def load_claim_truth():
         if spec is None or spec.loader is None:  # pragma: no cover - defensive
             fail(f"cannot import {path}")
         module = importlib.util.module_from_spec(spec)
+        # Register before exec: Python 3.14 dataclasses/typing resolve cls.__module__ via
+        # sys.modules during class creation; an unregistered module raises AttributeError.
+        sys.modules[spec.name] = module
         spec.loader.exec_module(module)
         _CLAIM_TRUTH_MODULE = module
     return _CLAIM_TRUTH_MODULE

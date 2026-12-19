@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# @verify=T0-GATE.1 @verify=T0-GATE.2 @verify=T0-GATE.3
 """Acceptance gates certify only executable proof (issue #3130, T0-GATE.1–3).
 
 T0-GATE.1 — a gate refuses an ignored mapped test (Rust ``#[ignore]`` and JS/TS skips).
