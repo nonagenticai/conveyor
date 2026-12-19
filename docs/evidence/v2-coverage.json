@@ -14,8 +14,8 @@
     "new": "tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 75,
-    "extend": 5
+    "exists": 77,
+    "extend": 3
   },
   "rows": [
     {
@@ -26,7 +26,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE industry",
-        "migrations: ALTER TABLE industry (the V2 shape)"
+        "migrations: V2 shape present (9 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -37,7 +37,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE department",
-        "migrations: ALTER TABLE department (the V2 shape)"
+        "migrations: V2 shape present (11 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE department ADD COLUMN industry_id, ordinal, is_primary, archetype"
       ]
     },
     {
@@ -48,7 +49,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE job_catalogue",
-        "migrations: ALTER TABLE job_catalogue (the V2 shape)"
+        "migrations: V2 shape present (12 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -59,7 +60,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE job_release",
-        "migrations: ALTER TABLE job_release (the V2 shape)"
+        "migrations: V2 shape present (9 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -70,7 +71,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE job_binding",
-        "migrations: ALTER TABLE job_binding (the V2 shape)"
+        "migrations: V2 shape present (15 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -81,7 +82,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE approval_policy",
-        "migrations: ALTER TABLE approval_policy (the V2 shape)"
+        "migrations: V2 shape present (10 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE approval_policy ADD COLUMN approver_kind, conditions, expires_at, required_decisions, meta, version"
       ]
     },
     {
@@ -92,7 +94,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE wbs_node",
-        "migrations: ALTER TABLE wbs_node (the V2 shape)"
+        "migrations: V2 shape present (21 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE wbs_node ADD COLUMN planned_cadence_id"
       ]
     },
     {
@@ -103,7 +106,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE project_baseline",
-        "migrations: ALTER TABLE project_baseline (the V2 shape)"
+        "migrations: V2 shape present (12 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE project_baseline ADD COLUMN change_id"
       ]
     },
     {
@@ -114,7 +118,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE programme_cadence",
-        "migrations: ALTER TABLE programme_cadence (the V2 shape)"
+        "migrations: V2 shape present (14 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE programme_cadence ADD COLUMN meeting_type_key, tranche_id, starts_on, ends_on"
       ]
     },
     {
@@ -125,7 +130,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE programme_tranche",
-        "migrations: ALTER TABLE programme_tranche (the V2 shape)"
+        "migrations: V2 shape present (16 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE programme_tranche ADD COLUMN retired_reason, authorised_at, authorisation_review_id, name"
       ]
     },
     {
@@ -136,7 +142,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE programme_baseline",
-        "migrations: ALTER TABLE programme_baseline (the V2 shape)"
+        "migrations: V2 shape present (11 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -147,7 +153,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE project_register_item",
-        "migrations: ALTER TABLE project_register_item (the V2 shape)"
+        "migrations: V2 shape present (35 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE project_register_item ADD COLUMN programme_id, review_at, response, probability_after, impact_after, proximity_on, expected_value, response_category, residual_note, action_owner_job_id, raised_on, resolved_on, raised_by_job_id, category, change_item_id, resolution, lessons"
       ]
     },
     {
@@ -158,7 +165,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE benefit_profile",
-        "migrations: ALTER TABLE benefit_profile (the V2 shape)"
+        "migrations: V2 shape present (28 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE benefit_profile ADD COLUMN retired_reason, change_ref"
       ]
     },
     {
@@ -169,7 +177,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE benefit_link",
-        "migrations: ALTER TABLE benefit_link (the V2 shape)"
+        "migrations: V2 shape present (13 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -180,7 +188,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE benefit_transition",
-        "migrations: ALTER TABLE benefit_transition (the V2 shape)"
+        "migrations: V2 shape present (14 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE benefit_transition ADD COLUMN baseline_value, post_value"
       ]
     },
     {
@@ -191,7 +200,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE stakeholder_profile",
-        "migrations: ALTER TABLE stakeholder_profile (the V2 shape)"
+        "migrations: V2 shape present (19 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -202,7 +211,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE architecture_artifact",
-        "migrations: ALTER TABLE architecture_artifact (the V2 shape)"
+        "migrations: V2 shape present (26 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -213,7 +222,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE architecture_artifact_entry",
-        "migrations: ALTER TABLE architecture_artifact_entry (the V2 shape)"
+        "migrations: V2 shape present (10 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -224,7 +233,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE architecture_artifact_link",
-        "migrations: ALTER TABLE architecture_artifact_link (the V2 shape)"
+        "migrations: V2 shape present (8 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -235,7 +244,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE artifact_type",
-        "migrations: ALTER TABLE artifact_type (the V2 shape)"
+        "migrations: V2 shape present (12 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -246,7 +255,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE adm_profile",
-        "migrations: ALTER TABLE adm_profile (the V2 shape)"
+        "migrations: V2 shape present (13 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -257,7 +266,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE architecture_contract",
-        "migrations: ALTER TABLE architecture_contract (the V2 shape)"
+        "migrations: V2 shape present (22 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE architecture_contract ADD COLUMN requested_by, enacting_actions, terminal_reason, purpose, scope, review_date"
       ]
     },
     {
@@ -268,7 +278,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE architecture_compliance_review",
-        "migrations: ALTER TABLE architecture_compliance_review (the V2 shape)"
+        "migrations: V2 shape present (13 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -279,7 +289,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE architecture_waiver",
-        "migrations: ALTER TABLE architecture_waiver (the V2 shape)"
+        "migrations: V2 shape present (15 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE architecture_waiver ADD COLUMN closure_evidence, closed_by, closed_at"
       ]
     },
     {
@@ -290,7 +301,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE governance_body",
-        "migrations: ALTER TABLE governance_body (the V2 shape)"
+        "migrations: V2 shape present (14 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE governance_body ADD COLUMN meeting_type_key"
       ]
     },
     {
@@ -301,7 +313,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE meeting_type",
-        "migrations: ALTER TABLE meeting_type (the V2 shape)"
+        "migrations: V2 shape present (18 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE meeting_type ADD COLUMN meta"
       ]
     },
     {
@@ -312,7 +325,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE meeting",
-        "migrations: ALTER TABLE meeting (the V2 shape)"
+        "migrations: V2 shape present (15 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -323,7 +336,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE meeting_agenda_item",
-        "migrations: ALTER TABLE meeting_agenda_item (the V2 shape)"
+        "migrations: V2 shape present (16 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -334,7 +347,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE meeting_attendance",
-        "migrations: ALTER TABLE meeting_attendance (the V2 shape)"
+        "migrations: V2 shape present (13 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -345,7 +358,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE meeting_position",
-        "migrations: ALTER TABLE meeting_position (the V2 shape)"
+        "migrations: V2 shape present (16 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -356,7 +369,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE architecture_maturity",
-        "migrations: ALTER TABLE architecture_maturity (the V2 shape)"
+        "migrations: V2 shape present (11 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -367,7 +380,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE architecture_skill_assessment",
-        "migrations: ALTER TABLE architecture_skill_assessment (the V2 shape)"
+        "migrations: V2 shape present (12 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -378,7 +391,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE decision",
-        "migrations: ALTER TABLE decision (the V2 shape)"
+        "migrations: V2 shape present (36 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE decision ADD COLUMN rung, answer, option_set_version, policy_version, refinement_version, laya_config_version, actor_kind, actor_id, approval_id, laya_invocation_id, laya_request_hash, laya_response_hash, run_id, run_step_id, option_set_id, option_set_hash, option_refinement_hashes"
       ]
     },
     {
@@ -389,7 +403,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE decision_option",
-        "migrations: ALTER TABLE decision_option (the V2 shape)"
+        "migrations: V2 shape present (10 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE decision_option ADD COLUMN criteria, position"
       ]
     },
     {
@@ -400,7 +415,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE decision_policy",
-        "migrations: ALTER TABLE decision_policy (the V2 shape)"
+        "migrations: V2 shape present (12 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE decision_policy ADD COLUMN fire_when"
       ]
     },
     {
@@ -411,7 +427,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE lesson",
-        "migrations: ALTER TABLE lesson (the V2 shape)"
+        "migrations: V2 shape present (22 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE lesson ADD COLUMN fingerprint, proposer_id, proposer_kind, reviewed_by, reviewed_at, review_note, promoted_asset_id, promoted_at"
       ]
     },
     {
@@ -422,7 +439,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE project_dependency",
-        "migrations: ALTER TABLE project_dependency (the V2 shape)"
+        "migrations: V2 shape present (11 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -433,7 +450,8 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE decision_policy_refinement",
-        "migrations: ALTER TABLE decision_policy_refinement (the V2 shape)"
+        "migrations: V2 shape present (11 columns, primary key, tenant_id)",
+        "migrations: ALTER TABLE decision_policy_refinement ADD COLUMN base_hash"
       ]
     },
     {
@@ -444,7 +462,7 @@
       "verdict": "exists",
       "evidence": [
         "migrations: CREATE TABLE laya_inference_config",
-        "migrations: ALTER TABLE laya_inference_config (the V2 shape)"
+        "migrations: V2 shape present (8 columns, primary key, tenant_id)"
       ]
     },
     {
@@ -701,10 +719,9 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "production",
-      "verdict": "extend",
+      "verdict": "exists",
       "evidence": [
-        "actions: produce.* found (produce.brief, produce.script, produce.speech…)",
-        "actions: produce.* missing (produce.asset)"
+        "actions: produce.* found (produce.brief, produce.script, produce.asset…)"
       ]
     },
     {
@@ -722,14 +739,13 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "tools",
-      "verdict": "extend",
+      "verdict": "exists",
       "evidence": [
         "actions: tool_authoring.* found (tool_authoring.draft, tool_authoring.validate, tool_authoring.test…)",
         "actions: tool_bindings.* found (tool_bindings.create, tool_bindings.update, tool_bindings.retire)",
         "actions: tool_calls.* found (tool_calls.list)",
         "actions: toolkits.* found (toolkits.import_openapi, toolkits.publish, toolkits.list)",
-        "actions: tools.* found (tools.list, tools.get, tools.probe…)",
-        "actions: tools.* missing (tools.call)"
+        "actions: tools.* found (tools.list, tools.get, tools.probe…)"
       ]
     },
     {
