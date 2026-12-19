@@ -1,0 +1,171 @@
+---
+document: architecture/preliminary/governance-baseline
+version: 1
+status: adopted
+owner: programme-architect
+reviewer: Board
+review_date: 2027-01-15
+category: architecture-design
+related_project: T9, P0
+rationale: the Preliminary-phase architecture governance baseline adopted by the owner on 2026-12-19 (P-BA-06; Table B #4/#5) — the Architecture Board charter and Design Board hand-off, the six compliance categories mapped to the review level, the waiver/PDCA cycle, the full contract chain, and the integration of architecture governance and risk management in the governance & compliance capability.
+---
+
+# Governance baseline — Board, compliance, waivers, contracts
+
+**Adopted by the owner on 2026-12-19** (`P-BA-06`; `Table B #4` and `#5`,
+`DECISION-REGISTER.md` §2a/§2b on the #3100 package; decision date and adoption date 2026-12-19):
+architecture governance, the six compliance categories, the waiver/PDCA cycle and the full
+contract chain are adopted in `C-19 Architecture governance and compliance`, `C-02 Enterprise
+architecture design (ADM)` and unit `C-U3`, and architecture governance and risk management are
+integrated in the governance & compliance capability (#2983). No new table and no new action
+family is added; every object below names the existing row, action or receipt it rests on.
+
+## 1. Architecture Board charter
+
+The Board is recorded as a live `governance_body(kind='architecture_board')` row: key
+`conveyor-architecture-board`, id `01a1f2c0-b22a-7e27-a6cc-1a8e48db327e`, status `active`,
+version 2 (`docs/evidence/audit-2904/t4-board-decide.out`; schema
+`migrations/0054_architecture.sql:75-101`).
+
+| Charter field | Content |
+|---|---|
+| **Purpose and authority** | The board governs the conveyor programme's architecture. It supports the architecture roadmap and assesses proposed changes against it, and applies the architecture principles where the roadmap is incomplete (owner deck 1 slide 11). It adopts the principles catalogue and the tailored ADM profile, approves architecture contracts, and accepts or rejects waivers. It develops an approved change into a solution architecture and submits it to the **Design Board** before implementation. |
+| **Membership** | Chair: the programme owner. Positions: programme architect, domain architect, delivery lead — **positions, not persons**; the programme architect position is held by the maintainer sessions under the owner's authority. `SPEC_V2 §8.1` names the TOGAF membership profile: enterprise architects, the CIO, business-unit leaders. |
+| **Commissioning authority** | The programme owner (the sponsor and decision-maker; P0's governance row). |
+| **Decision limits** | Approves `principles_catalog`, `adm_profile`, `architecture_contract`, `architecture_waiver`. **Cannot** approve a gate it requested; **cannot** waive a deviation it owns. Quorum: the chair. Every decision is recorded with the evidence it was taken on. |
+| **Triggers** | Meets at each tranche review and on a contract request (live charter). Deck-typical triggers: a new CIO, cloud strategy, weak business–IT alignment, renewed enterprise architecture, or a complex organisation-wide solution (deck 1 slide 11). |
+
+**Mechanics (as built).** `architecture.board_open|get|list|decide|sit_open|sit_decide`
+(`crates/actions/src/architecture.rs`); `board_decide` closes one Board agenda item through
+`meetings.close_item` and adds no second decision path (`docs/plans/T9-architecture-capability.md`
+§4.2); a draft board can only decide about itself and its self-approval requires a non-empty
+charter, commissioning authority and members (`decide_board_tx`,
+`crates/store/src/architecture.rs`). Live decisions exist: contract board decision
+(`docs/evidence/audit-2904/contract-board-decision.md`) and the PF-1 principles approval
+(`docs/evidence/t9-live/pf1-20261211T114712Z.json`).
+
+## 2. Design Board hand-off
+
+The schema permits `governance_body.kind = 'design_board'` alongside `architecture_board` and
+`other` (`migrations/0054_architecture.sql:80`; `open_body_tx` validates the kind). The hand-off
+(owner deck 1 slides 11 and 16):
+
+- the Architecture Board develops an **approved change** into a solution architecture and
+  **submits it to the Design Board before implementation**;
+- a **Request for Architecture Work** is the business request with its Lean Canvas, **reviewed by
+  the Design Board** (§5, contract kind `request_for_architecture`);
+- the Design Board owns solution design and delivery commitments on the `delivery_contract`
+  (deck 1 slide 16).
+
+**As built — recorded GAP.** No Design Board `governance_body` row, charter or procedure exists in
+the seed or the live evidence; the kind is permitted and the hand-off above is authored, but the
+row is not created by this delivery (no invented charter text).
+
+## 3. Six compliance categories mapped to the review level
+
+The review records the Open Group relationship between the project and the architecture
+specification (`deck 1 slide 13`; vocabulary `crates/domain/src/architecture.rs`
+`COMPLIANCE_LEVELS`; schema CHECK `migrations/0054_architecture.sql:252-254`):
+
+| TOGAF compliance category | Definition (owner deck 1 slide 13) | `architecture_compliance_review.level` |
+|---|---|---|
+| **Irrelevant** | No features in common; the question of conformance does not arise. | `irrelevant` |
+| **Consistent** | Common features follow the specification; some specified features missing, extra features exist. | `consistent` |
+| **Compliant** | Some specified features missing, but all implemented features are covered by and in accordance with the specification. | `compliant` |
+| **Conformant** | All specified features implemented in accordance with the specification, but some more features are implemented not in accordance with it. | `conformant` |
+| **Fully Conformant** | Full correspondence; all specified features implemented in accordance, no uncovered features. | `fully_conformant` |
+| **Non-conformant** | Any of the above where some specified features are implemented not in accordance. | `non_conformant` |
+
+**Enforcement (as built).** `architecture_compliance_review`
+(`migrations/0054_architecture.sql:247-279`): one review per `(tenant, project, contract)` with a
+one-outcome partial index (`migrations/0107_architecture_integrity.sql:28-30`); the review action
+refuses a reviewer who is the contract requester; the Phase-G design gate `assert_phase_g_tx`
+(`crates/store/src/architecture.rs`) requires a **live `delivery_contract`**, its one review, and
+an **active unexpired waiver** when the level is `non_conformant` or `irrelevant`. Live: 23
+reviews applied (`docs/evidence/live-contract-reviews/20261204T180500Z/summary.json`, levels
+`compliant`/`consistent`); coverage gap **G-07**: 100 of 151 live contracts carry no review
+(measured 2026-12-16; PT-2).
+
+## 4. Waiver, risk acceptance and the PDCA cycle
+
+The waiver is `architecture_waiver` (`migrations/0054_architecture.sql:281-306`): accepting owner
+`owner_user_id NOT NULL`, `reason`, `cost_impact`, `risk_impact`, `reassessment_at NOT NULL`,
+`status active|expired|closed`. Actions: `architecture.reviews_waive`, `architecture.waivers_list`,
+`architecture.waivers_renew`, `architecture.waivers_close`. `reviews_waive` refuses the contract
+requester or the review's own reviewer as the accepting owner, requires a standing
+`delegation_ref` on the review, and requires an approved **Architecture Board** decision about
+the review when the risk is high or unknown (`approval_id`).
+
+**The PDCA governance cycle** (owner deck 1 slides 13 and 51):
+
+| Step | The practice |
+|---|---|
+| **Plan** | Identify the deviation from the architecture specification; decide the response: reject the proposed change, mitigate the deviation, or accept it for a defined period through a waiver; schedule the review calendar. |
+| **Do** | Record the compliance review with one level; record the waiver with its accepting asset owner, reason, cost and risk and reassessment date; the asset owner accepts the risks of the deviation (`deck 1 slide 51`). |
+| **Check** | Reassess the waiver at `reassessment_at`; the review calendar (example: six risk reviews a year, `deck 1 slide 51`) drives when each waiver and risk is reviewed. |
+| **Act** | Renew the waiver (`waivers_renew`) or close it (`waivers_close`); escalate to the Board where the decision limit applies; require remediation where the deviation is not accepted. |
+
+**Recorded GAPs.** No live `architecture_waiver` receipt exists (`docs/evidence/claims.json`
+marks `architecture.waivers_close` and `architecture.waivers_renew` UNPROVEN); no PDCA practice
+text existed before this page; the review-calendar schedule is not a stored row.
+
+## 5. The contract chain
+
+`architecture_contract` carries the four TOGAF contract kinds across the ADM
+(`migrations/0054_architecture.sql:103-142`; `crates/domain/src/architecture.rs` `CONTRACT_KINDS`;
+`SPEC_V2 §8.1`).
+
+| Contract kind | Phase / point | Responsibility (deck 1 slide 16) | Live profile mapping | Actions |
+|---|---|---|---|---|
+| `statement_of_architecture_work` — Statement of Architecture Work | Phase A | Review in the architecture forum — assignment, scope, responsibilities, acceptance criteria; a live SoAW alone does not open the design gate | `a` | `architecture.contracts_request\|get\|list\|approve\|supersede` |
+| `delivery_contract` — Delivery Contract | After Phase F | Solution design and delivery commitments — the compliance-review subject; opens the design gate | `f` | same |
+| `statement_of_intent` — Statement of Intent | At completion | Usage agreement with the asset owner — intended use and measures of effectiveness | `g` | same |
+| `request_for_architecture` — Request for Architecture Work | Phase H | Business request with its Lean Canvas, reviewed by the Design Board | `h` | same |
+
+**Chain mechanics (as built).** One live contract per `(tenant, project, kind)` (unique live
+index); a contract change is a new version via `contracts_supersede` and re-opens its gate; an
+approved contract body is immutable; `architecture.phases_advance` consults
+`adm_profile.contract_kinds[phase]` (live profile `conveyor-software-delivery` v3:
+`a→statement_of_architecture_work`, `f→delivery_contract`, `g→statement_of_intent`,
+`h→request_for_architecture`, `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json`).
+All four kinds appear live (`docs/evidence/asset-authoring/programme/20261204T144717Z/`).
+
+**Recorded GAPs.** There is no contract-to-contract edge: the chain is read through the shared
+`project_id`, `supersedes_id` and the artefact's `contract_id`, not a `trace_link`; the Phase-G
+gate enforces the live `delivery_contract` and never checks a `statement_of_intent`; T9 §4.3
+places the SoI "at completion" while the live profile maps it to phase `g`.
+
+## 6. Integration in the governance & compliance capability (#2983)
+
+The governance & compliance capability built on 2026-12-18 is the action family in
+`crates/actions/src/compliance.rs` and `crates/store/src/compliance.rs`: obligations, controls and
+their mapping, assessments and control tests, findings with CAPA actions, and time-boxed
+exceptions opened against an existing `approval` row (gate `compliance_exception`); governance
+lifecycle over `governance_body` (`governance.bodies_update`, `governance.dashboard`) and policy
+review metadata (`governance.policies_list|policies_set_review`). Risk management sits beside it:
+the programme risk register is `project_register_item(kind='risk')` scoped to a project **or** a
+programme with `review_at` and `response` (`migrations/0088_programme_risk_register.sql`),
+`pi_risk` (`migrations/0146_safe_cadence.sql`), and the actions `risks.dashboard` and
+`pi_risks.create|get|list|update`.
+
+| Architecture governance object | Governance & compliance / risk surface |
+|---|---|
+| Architecture Board (`governance_body` kind `architecture_board`) | `governance.bodies_update`; `governance.dashboard` lists boards and decisions |
+| Compliance review and waiver (`architecture_compliance_review`, `architecture_waiver`) | shown through the governance dashboard; a non-conformance finding can be recorded as a compliance finding/CAPA (`compliance.findings_*`, `compliance.capa_*`) |
+| Deviation risk (waiver `cost_impact` / `risk_impact`; high/unknown risk needs a Board approval) | the risk register (`project_register_item` kind `risk`, `review_at`) and `risks.dashboard`; the waiver's reassessment date is its review date |
+| Design Board / contract chain | `governance_body(kind='design_board')` kind permitted; `architecture_contract` kinds; the compliance-exception gate `compliance_exception` is an approval, distinct from an architecture waiver |
+
+The integration adopted here is this mapping: architecture governance objects are carried by the
+same governance & compliance capability (bodies, policies, findings, exceptions) and the same
+risk register; no parallel governance or risk store is created.
+
+## 7. Open gaps
+
+- No Design Board row or charter exists (kind permitted, hand-off authored).
+- No live waiver receipt; `waivers_close` and `waivers_renew` UNPROVEN; the review calendar is
+  not stored.
+- No contract-to-contract chain edge; the Phase-G gate does not check the SoI; T9 §4.3 and the
+  live profile disagree on the SoI's phase.
+- G-07: 100 of 151 live contracts carry no compliance review (PT-2).
+- No procedure in `docs/plans/procedures/architecture-and-pm-procedures.md` covers the compliance
+  review, waiver, phase advance or Board lifecycle (the eight drafts cover other procedures).
