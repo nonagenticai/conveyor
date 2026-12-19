@@ -738,6 +738,21 @@ pub async fn run_kind(
     dispatch(pool, config, licence, tenant, None, kind, payload).await
 }
 
+/// Box `memory.consolidate`'s future in a separate stack frame.
+///
+/// `memory_consolidate::run` grew into the largest arm of `dispatch`'s future. In a debug build
+/// the inline `Box::pin(run(..))` temporary stayed in `dispatch`'s poll frame and overflowed the
+/// 2 MiB test thread stack in `conveyor-server::process_step`; `#[inline(never)]` keeps the
+/// future's construction in this helper's frame and only the boxed pointer in `dispatch`.
+#[inline(never)]
+fn boxed_memory_consolidate<'a>(
+    pool: &'a PgPool,
+    tenant: TenantId,
+    payload: &'a serde_json::Value,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), JobFailure>> + Send + 'a>> {
+    Box::pin(crate::memory_consolidate::run(pool, tenant, payload))
+}
+
 async fn dispatch(
     pool: &PgPool,
     config: &Config,
@@ -911,7 +926,7 @@ async fn dispatch_group_2(
         }
         "run.reap" => run_reap(pool, tenant).await?,
         // S15: one digest per card, enqueued by the terminal run transition (no sweep).
-        "memory.consolidate" => crate::memory_consolidate::run(pool, tenant, payload).await?,
+        "memory.consolidate" => boxed_memory_consolidate(pool, tenant, payload).await?,
         // The eval transcript is the bulk of a run; 90 days (data-architecture §6).
         "eval.prune" => {
             let deleted = store::prune::eval_trace_prune(
