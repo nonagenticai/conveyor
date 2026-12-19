@@ -40,8 +40,18 @@ test-group = 'serial-redis-loss'
 [test-groups.serial-browser-cdp]
 max-threads = 1
 
+# The lib-test filter (`test(/browser/)`) matches a lib test's module path, but an
+# integration-test name does not include its file. Measured 2026-12-19 on the 8 GiB remote gate host: 3 of 6 rounds
+# with 3 concurrent headless Chrome launches and 3 of 3 rounds with 4 hung one launch past the
+# 25 s probe ceiling (8 concurrent: 1 hung), while 2 concurrent passed every round. The
+# `conveyor-media` browser integration binaries and the two `conveyor-actions` tests that launch
+# the media browser therefore share the serial-browser-cdp group.
 [[profile.default.overrides]]
-filter = 'package(conveyor-media) & test(/browser/)'
+filter = 'package(conveyor-media) & (test(/browser/) | binary(browser_e2e) | binary(browser_produce) | binary(browser_record) | binary(chrome_mock) | binary(gherkin_refusals) | binary(inspect) | binary(media_residuals) | binary(selector_probe) | binary(steps_poll))'
+test-group = 'serial-browser-cdp'
+
+[[profile.default.overrides]]
+filter = 'package(conveyor-actions) & (binary(browser_auth) | binary(media_selectors))'
 test-group = 'serial-browser-cdp'
 
 # The scenario attestation (#2472). `checks-shard` runs this profile so each of the four shards
