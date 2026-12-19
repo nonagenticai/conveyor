@@ -187,15 +187,10 @@ async fn the_policy_updater_writes_audited_versions_and_backs_off_on_quality_flo
 /// @verify=LAYAF-3.2
 #[tokio::test]
 async fn the_holdout_is_deterministic_and_quality_samples_store_judge_fields() {
-    let mut selected = None;
-    for index in 0..1000 {
-        let sha = format!("{index:064x}");
-        if quality::holdout_bucket(&sha) < 2 {
-            selected = Some(sha);
-            break;
-        }
-    }
-    let selected = selected.expect("a bucket below 2 exists");
+    let selected = (0..1000)
+        .map(|index| format!("{index:064x}"))
+        .find(|sha| quality::holdout_bucket(sha) < 2)
+        .expect("a bucket below 2 exists");
     assert!(quality::holdout_selected(&selected, 2.0));
     assert!(quality::holdout_selected(&selected, 2.0));
     assert!(!quality::holdout_selected(&selected, 0.0));
