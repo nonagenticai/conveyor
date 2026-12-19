@@ -23,9 +23,11 @@ for the artefact unit. No new table is added (`migrations/0054_architecture.sql`
 The standard is `artifact_type`, seeded per tenant from `crates/store/src/architecture.rs`
 (`seed_standard_tx`, 38 rows) and the seed migrations
 (`migrations/0102_phase_e_h_artifacts.sql`, `0117_phase_c_artifacts.sql`,
-`0118_phase_b_notation_artifacts.sql`, `0168_uml_class_sequence_artifacts.sql`); the live read is
-`docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` (`profile_get.standard`). Each row
-carries `key`, `name`, `artifact_kind`, `phase_code`, `plateau`, `mandatory`, `position`.
+`0118_phase_b_notation_artifacts.sql`, `0168_uml_class_sequence_artifacts.sql`). The 2026-12-10
+live receipt `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` (`profile_get.standard`)
+reads 36 rows because it predates `class_diagram`/`sequence_diagram` (migration 0168); the 38-row
+standard is `seed_standard_tx`. Each row carries `key`, `name`, `artifact_kind`, `phase_code`,
+`plateau`, `mandatory`, `position`.
 
 ### Catalogues (catalog | principles_catalog)
 
@@ -132,8 +134,10 @@ Derived from `SPEC_V2.md` §8.1 ("The artefact standard") and the schema
 **Proof tests (existing):** `crates/api/tests/architecture_artifacts.rs`
 (`a_catalog_is_queryable_rows`, `an_approved_artefact_is_immutable`,
 `a_diagram_without_a_viewpoint_is_refused`, the missing-document diagram refusal at `:342`, the
-empty-catalogue refusal at `:433`); `crates/actions/tests/architecture_artifact_type.rs`
-(`a_type_can_be_created`); `crates/store/tests/architecture_gates.rs` (seeded-type tests).
+empty-catalogue refusal at `:433`, and `a_type_can_be_created` at `:518`);
+`crates/actions/tests/architecture_artifact_type.rs` (`approve_requires_a_type` at `:30`,
+`approve_with_type_succeeds` at `:59`); `crates/store/tests/architecture_gates.rs` (seeded-type
+tests).
 
 ## 4. Adopted mandatory subset and recorded gaps
 
