@@ -715,6 +715,11 @@ const PIPELINE_CLAIM: &str = "The bounded queue sets the pace of the whole line.
 const PIPELINE_SOURCE_REF: &str = "0123456789abcdef0123456789abcdef01234567";
 const PIPELINE_PUBLISHED: &str = "2026-12-09";
 
+/// The 169-character description the live B-023 outline planner returned on 2026-12-19.
+const LIVE_MODEL_DESCRIPTION: &str = "Conveyor projects live AI run state onto boards with no separate presence table, but no measurement yet proves that visibility shortens feedback loops or reduces rework.";
+/// The deterministic 151-character contract value the boundary produces from that description.
+const LIVE_NORMALIZED_DESCRIPTION: &str = "Conveyor projects live AI run state onto boards with no separate presence table, but no measurement yet proves that visibility shortens feedback loops.";
+
 const HOMEPAGE_TAXONOMY: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../docs/blog/fixtures/homepage/taxonomy-pinned.json"
@@ -1248,6 +1253,49 @@ async fn pipeline_fixture(tag: &str) -> PipelineFixture {
     fixture
 }
 
+/// Fetch the pinned vocabulary through the fixture stub for a `blog.contract_build` test.
+async fn contract_vocabulary(fixture: &PipelineFixture) -> Value {
+    invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.vocabulary_fetch",
+            fixture.seeded.user_id,
+            json!({"repo": "nonagenticai/nonagentic_homepage", "reference": PIPELINE_SOURCE_REF}),
+        ),
+        Default::default(),
+        fixture.stub.sources(),
+    )
+    .await
+    .expect("vocabulary fetch")
+    .body["output"]
+        .clone()
+}
+
+/// A valid `blog.contract_build` input with the fixture brief and the given model description.
+fn contract_input(vocabulary: Value, description: &str) -> Value {
+    json!({
+        "vocabulary": vocabulary,
+        "manifest": {
+            "title": "A bounded queue sets the pace",
+            "description": description,
+            "roles": "principal-admin:primary",
+            "topics": "throughput, determinism",
+            "evidence": "measured",
+            "share_text": "A bounded queue sets the pace of the whole line and bounds the work in flight. #throughput"
+        },
+        "slug": "bounded-queue",
+        "claim": PIPELINE_CLAIM,
+        "series": "research",
+        "audience": "leader",
+        "rqs": ["RQ-1:supports"],
+        "sources": ["goldratt-goal"],
+        "published": "2026-12-09",
+        "updated": "2026-12-09",
+    })
+}
+
 fn brief(claim: &str, rqs: &[&str], sources: &[&str], artefacts: &[&str]) -> Value {
     json!({
         "claim": claim,
@@ -1733,6 +1781,215 @@ async fn contract_build_validates_and_emits_the_render_contract() {
             .iter()
             .any(|error| error.field == "manifest.roles" && error.code == "vocab_unknown_role"),
         "{refused:?}"
+    );
+}
+
+/// `@verify=BMD.1` — the live 169-character model description is normalized deterministically at
+/// the contract boundary into the 110–160-character range and the contract is emitted.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn contract_build_normalizes_model_manifest_prose() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("contract-description").await;
+    let vocabulary = contract_vocabulary(&fixture).await;
+    let outcome = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.contract_build",
+            fixture.seeded.user_id,
+            contract_input(vocabulary, LIVE_MODEL_DESCRIPTION),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("contract_build refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let description = outcome.body["output"]["description"]
+        .as_str()
+        .expect("the contract carries a description");
+    assert_eq!(
+        description, LIVE_NORMALIZED_DESCRIPTION,
+        "the over-cap model description is trimmed at a word boundary"
+    );
+    assert!(
+        (110..=160).contains(&description.chars().count()),
+        "description is {} chars: {description}",
+        description.chars().count()
+    );
+}
+
+/// `@verify=BMD.2` — 110- and 160-character descriptions pass unchanged, over-cap model title
+/// and share text are trimmed within their caps, and too-short/quoted descriptions plus invalid
+/// brief fields still refuse with their typed codes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn contract_build_keeps_bounds_and_refuses_unrepairable_input() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("contract-bounds").await;
+    let vocabulary = contract_vocabulary(&fixture).await;
+    for (label, description) in [("110", "a".repeat(110)), ("160", "b".repeat(160))] {
+        let outcome = invoke(
+            &fixture.pg.runtime,
+            registry(),
+            fixture.seeded.tenant,
+            blog_support::request(
+                "blog.contract_build",
+                fixture.seeded.user_id,
+                contract_input(vocabulary.clone(), &description),
+            ),
+        )
+        .await
+        .unwrap_or_else(|error| {
+            panic!(
+                "{label}-char description refused: {} — {}",
+                error.code, error.detail
+            )
+        });
+        assert_eq!(outcome.status, 200, "{}", outcome.body);
+        assert_eq!(
+            outcome.body["output"]["description"],
+            json!(description),
+            "{label}-character description stays byte-identical"
+        );
+    }
+
+    let long_title = format!("{} {}", "T".repeat(55), "u".repeat(9));
+    let long_share = format!("#tag {}", "share ".repeat(40).trim());
+    let mut over_cap = contract_input(vocabulary.clone(), &"c".repeat(160));
+    over_cap["manifest"]["title"] = json!(long_title);
+    over_cap["manifest"]["share_text"] = json!(long_share);
+    let outcome = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.contract_build", fixture.seeded.user_id, over_cap),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "over-cap model prose refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let title = outcome.body["output"]["title"]
+        .as_str()
+        .expect("the contract carries a title");
+    assert_eq!(
+        title,
+        "T".repeat(55),
+        "over-cap model title trims at a word boundary"
+    );
+    assert!((10..=60).contains(&title.chars().count()), "{title:?}");
+    let share = outcome.body["output"]["share_text"]
+        .as_str()
+        .expect("the contract carries share text");
+    assert!(
+        share.chars().count() <= 200 && share.contains("#tag") && !share.ends_with(' '),
+        "over-cap model share text trims within 200 chars: {} chars {share:?}",
+        share.chars().count()
+    );
+
+    for (description, code) in [
+        ("a".repeat(109), "description_out_of_range"),
+        (
+            format!("{} \"quoted\" {}", "x".repeat(55), "y".repeat(55)),
+            "description_invalid",
+        ),
+    ] {
+        expect_refusal(
+            &fixture.pg,
+            &fixture.seeded,
+            "blog.contract_build",
+            contract_input(vocabulary.clone(), &description),
+            code,
+        )
+        .await;
+    }
+
+    let mut bad_claim = contract_input(vocabulary.clone(), &"c".repeat(120));
+    bad_claim["claim"] = json!(format!("{} end.", "word ".repeat(40)));
+    expect_refusal(
+        &fixture.pg,
+        &fixture.seeded,
+        "blog.contract_build",
+        bad_claim,
+        "claim_too_long",
+    )
+    .await;
+    let mut bad_slug = contract_input(vocabulary, &"c".repeat(120));
+    bad_slug["slug"] = json!("bounded--queue");
+    expect_refusal(
+        &fixture.pg,
+        &fixture.seeded,
+        "blog.contract_build",
+        bad_slug,
+        "slug_kebab",
+    )
+    .await;
+}
+
+/// `@verify=BMD.3` — `blog.beat_slices` decodes the outline model manifest and returns its
+/// description normalized to 110–160 characters.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn beat_slices_normalizes_model_manifest_handoff() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-beat-manifest", "alice", "Alice").await;
+    let merged = merge(&pg, &seeded, DOSSIER).await;
+    let beat_claims = partition(&merged.claim_ids);
+    let mut result = outline_result(&beat_claims);
+    result["manifest"] = json!({
+        "title": "A bounded queue sets the pace",
+        "description": LIVE_MODEL_DESCRIPTION,
+        "roles": "principal-admin:primary",
+        "topics": "throughput, determinism",
+        "evidence": "measured",
+        "share_text": "A bounded queue sets the pace of the whole line and bounds the work in flight. #throughput"
+    });
+    let outcome = beat_slices(&pg, &seeded, &merged.document_id, result)
+        .await
+        .expect("the model manifest slices");
+    let description = outcome["output"]["manifest"]["description"]
+        .as_str()
+        .expect("the hand-off carries the normalized manifest description");
+    assert_eq!(description, LIVE_NORMALIZED_DESCRIPTION);
+    assert!(
+        (110..=160).contains(&description.chars().count()),
+        "description is {} chars: {description}",
+        description.chars().count()
+    );
+}
+
+/// `@verify=BMD.5` — the registered `blog.contract_build` schema documents that model-produced
+/// manifest descriptions are normalized to 110–160 characters.
+#[test]
+fn contract_build_schema_documents_manifest_normalization() {
+    fn find_description(value: &Value) -> Option<&str> {
+        match value {
+            Value::Object(map) => {
+                if let Some(text) = map.get("description").and_then(Value::as_str) {
+                    if text.contains("normalized from model prose to 110–160 characters") {
+                        return Some(text);
+                    }
+                }
+                map.values().find_map(find_description)
+            }
+            Value::Array(items) => items.iter().find_map(find_description),
+            _ => None,
+        }
+    }
+    let spec = registry()
+        .get("blog.contract_build")
+        .expect("blog.contract_build is registered");
+    let schema = spec.input_schema();
+    let text = find_description(&schema).unwrap_or_else(|| {
+        panic!(
+            "the manifest description schema text is missing: {}",
+            serde_json::to_string(&schema).unwrap_or_default()
+        )
+    });
+    assert!(
+        text.contains("normalized from model prose to 110–160 characters"),
+        "{text}"
     );
 }
 
