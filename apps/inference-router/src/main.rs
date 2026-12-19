@@ -282,6 +282,7 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         writer: Some(Arc::clone(&writer)),
     };
     let state = AppState::with_deps(config, router_service, deps);
+    let stream_tasks = state.stream_tasks();
     let listener = tokio::net::TcpListener::bind(state.config().bind).await?;
     // Connect info is what /api/whoami rate-limits on: the CLIENT HOST, never the token.
     axum::serve(
@@ -290,6 +291,16 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
     )
     .with_graceful_shutdown(shutdown_signal())
     .await?;
+    // Wait for in-flight stream ledger finalisation before the runtime exits: a stream can finish
+    // normally (HTTP 200, message_stop) while its detached finaliser is still inserting the row.
+    if stream_tasks.wait_idle(SHUTDOWN_DRAIN_TIMEOUT).await {
+        tracing::info!("stream finalisation drained on shutdown");
+    } else {
+        tracing::warn!(
+            pending = stream_tasks.pending(),
+            "stream finalisation drain timed out on shutdown"
+        );
+    }
     // Drain queued telemetry for a bounded window, then account for whatever could not be written.
     let report = writer.shutdown(SHUTDOWN_DRAIN_TIMEOUT).await;
     tracing::info!(

@@ -632,16 +632,14 @@
         "documents.get",
         "documents.list",
         "cards.get",
-        "cards.comment",
-        "tools.call"
+        "cards.comment"
       ],
       "declared_allowed_actions": [
         "documents.compose",
         "documents.get",
         "documents.list",
         "cards.get",
-        "cards.comment",
-        "tools.call"
+        "cards.comment"
       ],
       "source": "seed/processes/types/code_duplication_analysis.yaml"
     },
@@ -1874,12 +1872,10 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
-        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
         "jobs_files",
-        "jobs_get",
         "jobs_list",
         "workspace_apply",
         "workspace_architecture",

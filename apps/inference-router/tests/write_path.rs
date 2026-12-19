@@ -1465,6 +1465,62 @@ async fn a_stream_writes_one_completed_row_and_one_cost_event() {
     assert_eq!(events[0].served_model.as_deref(), Some("stub-model"));
 }
 
+/// @verify=IRD.5
+#[tokio::test]
+async fn stream_finalisation_is_awaited_before_shutdown_returns() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("the service's own migrations");
+    let address = stream_stub_provider().await;
+    let recorder = Arc::new(Recorder::default());
+    let state = streaming_state(db.pool.clone(), address, recorder.clone()).await;
+    let tasks = state.stream_tasks();
+
+    // Hold an exclusive lock so the finalising INSERT cannot complete while the drain is checked.
+    let mut lock = db.pool.begin().await.expect("begin lock transaction");
+    sqlx::query("LOCK TABLE inference_call IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *lock)
+        .await
+        .expect("lock inference_call");
+
+    let response = conveyor_inference_router::router::router(state)
+        .oneshot(
+            Request::post("/api/chat/completions")
+                .header("content-type", "application/json")
+                .header("x-tenant-id", "7d9c2b6e-0f3a-4a57-9c1e-2b6a1f0e4d55")
+                .body(stream_request())
+                .expect("request"),
+        )
+        .await
+        .expect("router answers");
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("body");
+    let text = String::from_utf8(bytes.to_vec()).expect("utf8");
+    assert!(text.ends_with("data: [DONE]\n\n"));
+
+    assert!(
+        tasks.pending() > 0,
+        "a completed stream registers its finaliser task"
+    );
+    assert!(
+        !tasks.wait_idle(Duration::from_millis(50)).await,
+        "the drain must not report idle while the ledger insert is blocked"
+    );
+
+    lock.commit().await.expect("release the ledger lock");
+    assert!(
+        tasks.wait_idle(Duration::from_secs(5)).await,
+        "the drain must wait for the streamed ledger row to be committed"
+    );
+    let row = one_row(&db.pool).await;
+    assert_eq!(row["streamed"], true);
+    assert_eq!(row["stream_status"], "completed");
+    assert_eq!(row["status"], "ok");
+}
+
 #[tokio::test]
 async fn an_aborted_stream_is_booked_as_a_client_disconnect() {
     use futures_util::StreamExt;
