@@ -293,6 +293,11 @@ DATA=(
   # #2755: the gate host pool — comma-separated host lists, a busy host falls through to the
   # next free lock, a verdict is not retried, 75 at pool exhaustion, 69 when none is reachable.
   "bash scripts/ci/tests/gate_remote_pool.sh"
+  # #3104: gate-pack cache hygiene — stale cargo build-hash pruning, symlinked debug/build
+  # refusal and the prune-before-gate order in both remote runners.
+  "bash scripts/ci/tests/gate_remote_cache.sh"
+  # #3104: remote wrappers push the current origin design-pack-live tip, never a stale local one.
+  "bash scripts/ci/tests/gate_remote_pack.sh"
   # #1708: the study freshness checker's parity/drift fixture, run beside the other gate fixtures.
   "bash scripts/ci/tests/check_study_freshness.sh"
   # #1755: the study re-measure acceptance — the three sections against the newest evidence and the page.
