@@ -36,13 +36,16 @@ version 2 (`docs/evidence/audit-2904/t4-board-decide.out`; schema
 | **Triggers** | Meets at each tranche review and on a contract request (live charter). Deck-typical triggers: a new CIO, cloud strategy, weak business–IT alignment, renewed enterprise architecture, or a complex organisation-wide solution (deck 1 slide 11). |
 
 **Mechanics (as built).** `architecture.board_open|get|list|decide|sit_open|sit_decide`
-(`crates/actions/src/architecture.rs`); `board_decide` closes one Board agenda item through
-`meetings.close_item` and adds no second decision path (`docs/plans/T9-architecture-capability.md`
-§4.2); a draft board can only decide about itself and its self-approval requires a non-empty
-charter, commissioning authority and members (`decide_board_tx`,
-`crates/store/src/architecture.rs`). Live decisions exist: contract board decision
-(`docs/evidence/audit-2904/contract-board-decision.md`) and the PF-1 principles approval
-(`docs/evidence/t9-live/pf1-20261211T114712Z.json`).
+(`crates/actions/src/architecture.rs`). `board_decide` records the decision through
+`decide_board_tx`, which writes the `approval` / `approval_decision` rows directly
+(`crates/store/src/architecture.rs`); the Board's standing sitting `board_sit_open` /
+`board_sit_decide` composes `meetings.open` / `meetings.close_item` (`decide_board_sitting_tx`).
+(`SPEC_V2 §8.1` describes `board_open|get|decide` as macros over `meetings`; the as-built
+`board_decide` uses the approval primitives directly and `board_sit_decide` the meeting — a
+recorded discrepancy.) A draft board can only decide about itself and its self-approval requires a
+non-empty charter, commissioning authority and members (`decide_board_tx`). Live decisions exist:
+contract board decision (`docs/evidence/audit-2904/contract-board-decision.md`) and the PF-1
+principles approval (`docs/evidence/t9-live/pf1-20261211T114712Z.json`).
 
 ## 2. Design Board hand-off
 
@@ -77,8 +80,9 @@ specification (`deck 1 slide 13`; vocabulary `crates/domain/src/architecture.rs`
 | **Non-conformant** | Any of the above where some specified features are implemented not in accordance. | `non_conformant` |
 
 **Enforcement (as built).** `architecture_compliance_review`
-(`migrations/0054_architecture.sql:247-279`): one review per `(tenant, project, contract)` with a
-one-outcome partial index (`migrations/0107_architecture_integrity.sql:28-30`); the review action
+(`migrations/0054_architecture.sql:247-279`): one review per `(tenant, project, contract)` (UNIQUE
+`migrations/0054_architecture.sql:270`) and a one-outcome partial index
+(`migrations/0107_architecture_integrity.sql:28-30`); the review action
 refuses a reviewer who is the contract requester; the Phase-G design gate `assert_phase_g_tx`
 (`crates/store/src/architecture.rs`) requires a **live `delivery_contract`**, its one review, and
 an **active unexpired waiver** when the level is `non_conformant` or `irrelevant`. Live: 23
@@ -122,8 +126,8 @@ text existed before this page; the review-calendar schedule is not a stored row.
 | `statement_of_intent` — Statement of Intent | At completion | Usage agreement with the asset owner — intended use and measures of effectiveness | `g` | same |
 | `request_for_architecture` — Request for Architecture Work | Phase H | Business request with its Lean Canvas, reviewed by the Design Board | `h` | same |
 
-**Chain mechanics (as built).** One live contract per `(tenant, project, kind)` (unique live
-index); a contract change is a new version via `contracts_supersede` and re-opens its gate; an
+**Chain mechanics (as built).** One live contract per `(tenant, project, kind, phase_code)
+(unique live index `architecture_contract_live_idx`, `migrations/0054_architecture.sql:134-136`); a contract change is a new version via `contracts_supersede` and re-opens its gate; an
 approved contract body is immutable; `architecture.phases_advance` consults
 `adm_profile.contract_kinds[phase]` (live profile `conveyor-software-delivery` v3:
 `a→statement_of_architecture_work`, `f→delivery_contract`, `g→statement_of_intent`,
