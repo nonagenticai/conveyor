@@ -29,8 +29,6 @@ async fn applied(pool: &sqlx::PgPool) -> i64 {
         .expect("read the migration ledger")
 }
 
-/// @verify=RIR.9
-
 async fn insert_test_shadow_row(
     pool: &sqlx::PgPool,
     tenant: &str,
@@ -52,6 +50,7 @@ async fn insert_test_shadow_row(
     .map(|_| ())
 }
 
+/// @verify=RIR.9
 #[tokio::test]
 async fn migrate_creates_the_python_schema() {
     let database = common::fresh().await;
