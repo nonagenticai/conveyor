@@ -422,7 +422,7 @@ async fn an_open_breaker_skips_laya_and_falls_back_to_pgx() {
         1000,
         1,
         4000,
-        Some(LicenceToken::new("test-token")),
+        Some(LicenceToken::new("test-token".to_owned())),
     )
     .with_breaker(1, Duration::from_secs(60));
     assert_eq!(client.classify("hello").await, Err(LayaError::Http(500)));
