@@ -3,8 +3,9 @@
 //! Ported from the Python reference's `services/expiry_metrics.py` (archived repository). Six
 //! families:
 //!
-//! * `nonagentic_license_token_expiry_timestamp_seconds` — one sample per non-revoked token with
-//!   an expiry, carrying the ABSOLUTE Unix expiry and the token's whole-lifetime class.
+//! * `nonagentic_license_token_expiry_timestamp_seconds` — one sample per non-revoked token on a
+//!   LIVE licence (`status = 'active'`, not revoked, not soft-deleted) with an expiry, carrying
+//!   the ABSOLUTE Unix expiry and the token's whole-lifetime class.
 //! * `nonagentic_license_expiry_timestamp_seconds` — one sample per ACTIVE licence with an expiry.
 //! * `nonagentic_license_expiry_coverage_rows` — live rows split by whether they carry an expiry.
 //! * `nonagentic_license_expired_rows` — exact counts of rows already past expiry, zero-seeded.
@@ -18,6 +19,11 @@
 //!
 //! ⚠️ Revoked rows are excluded from the expiry SERIES (a revoked credential is already dead and
 //! must not win the earliest-wins alert) but still counted in `expired_rows{revoked="true"}`.
+//! A token whose parent licence is revoked or soft-deleted is equally dead: it is absent from the
+//! token expiry series, from the live coverage denominator and from `expired_rows{kind="token"}`
+//! (measured 2026-12-19: 40 unrevoked tokens on revoked, soft-deleted licences made
+//! `LicenseTokenExpiringWithin60Days` fire while the earliest token on an active licence expired
+//! 168 days out).
 //!
 //! ⚠️ Per-class caps, not one shared cap. Hourly bundle tokens are re-minted constantly and sort
 //! first under `ORDER BY expires_at ASC`; a single cap would let a few hundred of them evict the
@@ -54,6 +60,12 @@ const LIFETIME_BUCKET_TOLERANCE_MINUTES: i64 = 5;
 /// Every token lifetime class. Licences are always `standard` (they have no short-lived class, and
 /// one metric name must have one label-name set).
 const LIFETIME_CLASSES: [&str; 5] = ["short", "lt7d", "lt30d", "lt60d", "standard"];
+
+/// The estate's "effectively active" licence predicate (the same three-part rule as
+/// `db/tenant_erase.rs:ACTIVE_LICENCE`). A token on a licence that is revoked, has `revoked_at`
+/// stamped, or was soft-deleted is already dead and must never reach an expiry series or counter.
+const LIVE_LICENSE_PREDICATE: &str =
+    "l.status = 'active' AND l.revoked_at IS NULL AND l.deleted_at IS NULL";
 
 /// The lifetime-class SQL, built from the constants above so the boundaries cannot drift from the
 /// numbers the docs and tests name. Every non-matching case — a NULL `created_at`, a zero or
@@ -94,11 +106,13 @@ fn token_rows_sql() -> String {
                   LEFT JOIN tenants tn ON tn.id = l.tenant_id \
                  WHERE t.revoked = false \
                    AND t.expires_at IS NOT NULL \
+                   AND {live} \
            ) c \
           WHERE c.lifetime_class = $2 \
           ORDER BY c.expires_at ASC \
           LIMIT $1",
-        case = lifetime_class_case()
+        case = lifetime_class_case(),
+        live = LIVE_LICENSE_PREDICATE
     )
 }
 
@@ -117,16 +131,25 @@ const LICENSE_ROWS_SQL: &str = "
      LIMIT $1";
 
 /// Coverage is measured over the LIVE scope only — the rows a lapse could actually hurt. Counting
-/// revoked/expired rows in the denominator would make the ratio drift with history.
-const TOKEN_COVERAGE_SQL: &str =
-    "SELECT count(*) AS total, count(expires_at) AS with_expiry FROM token WHERE revoked = false";
+/// revoked/expired rows, or tokens whose licence is dead, in the denominator would make the ratio
+/// drift with history.
+fn token_coverage_sql() -> String {
+    format!(
+        "SELECT count(*) AS total, count(t.expires_at) AS with_expiry \
+           FROM token t \
+           JOIN license l ON l.id = t.license_id \
+          WHERE t.revoked = false AND {LIVE_LICENSE_PREDICATE}"
+    )
+}
 const LICENSE_COVERAGE_SQL: &str = "SELECT count(*) AS total, count(expires_at) AS with_expiry FROM license WHERE status = 'active'";
 
 fn token_expired_sql() -> String {
     format!(
         "SELECT t.revoked AS revoked, {case} AS lifetime_class, count(*) AS n \
            FROM token t \
+           JOIN license l ON l.id = t.license_id \
           WHERE t.expires_at IS NOT NULL AND t.expires_at <= now() \
+            AND {LIVE_LICENSE_PREDICATE} \
           GROUP BY 1, 2",
         case = lifetime_class_case()
     )
@@ -256,10 +279,10 @@ async fn snapshot(pool: &Option<PgPool>) -> Option<Snapshot> {
     }
 
     for (kind, sql) in [
-        ("token", TOKEN_COVERAGE_SQL),
-        ("license", LICENSE_COVERAGE_SQL),
+        ("token", token_coverage_sql()),
+        ("license", LICENSE_COVERAGE_SQL.to_owned()),
     ] {
-        let row = sqlx::query(sql).fetch_one(pool).await.ok()?;
+        let row = sqlx::query(&sql).fetch_one(pool).await.ok()?;
         let total: i64 = row.get("total");
         let with_expiry: i64 = row.get("with_expiry");
         snap.coverage
@@ -301,7 +324,8 @@ async fn snapshot(pool: &Option<PgPool>) -> Option<Snapshot> {
     Some(snap)
 }
 
-const TOKEN_EXPIRY_HELP: &str = "Unix timestamp at which a non-revoked licence TOKEN expires. \
+const TOKEN_EXPIRY_HELP: &str = "Unix timestamp at which a non-revoked licence TOKEN on a LIVE \
+licence (status=active, not revoked, not soft-deleted) expires. \
 Absolute, never a countdown: the alert bands compute remaining time at query time. \
 lifetime_class short = whole lifetime <= 65 minutes (re-minted automatically); \
 lt7d/lt30d/lt60d = whole lifetime under 7/30/60 days; each reissue band excludes every class \
@@ -310,16 +334,17 @@ shorter than its own window.";
 const LICENSE_EXPIRY_HELP: &str = "Unix timestamp at which an ACTIVE licence expires. \
 A NULL expires_at means perpetual and is deliberately not represented here.";
 
-const COVERAGE_HELP: &str = "Live rows split by whether they carry an expiry at all. \
+const COVERAGE_HELP: &str = "Live rows split by whether they carry an expiry at all (tokens \
+restricted to live licences: status=active, not revoked, not soft-deleted). \
 has_expiry=\"false\" is the population every expiry alert is BLIND to (NULL expires_at = \
 perpetual); read it beside a quiet dashboard to tell \"nothing is due\" from \"we are not \
 looking\".";
 
 const EXPIRED_HELP: &str = "Rows whose expiry is already in the past, split by revoked. \
 revoked=\"false\" is actionable; revoked=\"true\" is benign history and is surfaced only so it \
-stays visible. For kind=\"token\", lifetime_class=\"short\" counts lapsed hourly tokens awaiting \
-the sweep (expected, not actionable); alert on lifetime_class!=\"short\". Licences are always \
-\"standard\".";
+stays visible. Tokens on revoked or soft-deleted licences are excluded from kind=\"token\" counts. \
+For kind=\"token\", lifetime_class=\"short\" counts lapsed hourly tokens awaiting the sweep \
+(expected, not actionable); alert on lifetime_class!=\"short\". Licences are always \"standard\".";
 
 const TRUNCATED_HELP: &str = "1 when a class's per-row series hit its own cap (2000; 200 for \
 kind=\"token\",lifetime_class=\"short\"; 500 for lt7d). Each class is capped separately and \
@@ -445,5 +470,18 @@ mod tests {
         assert!(sql.contains("WHERE c.lifetime_class = $2"));
         assert!(sql.contains("ORDER BY c.expires_at ASC"));
         assert!(sql.contains("LIMIT $1"));
+    }
+
+    #[test]
+    fn every_token_query_scopes_to_live_licences() {
+        // A token on a revoked or soft-deleted licence is already dead; it must not reach the
+        // expiry series, the live coverage denominator, or the expired-rows alert.
+        for sql in [token_rows_sql(), token_coverage_sql(), token_expired_sql()] {
+            assert!(sql.contains(LIVE_LICENSE_PREDICATE), "{sql}");
+            assert!(
+                sql.contains("JOIN license l ON l.id = t.license_id"),
+                "{sql}"
+            );
+        }
     }
 }

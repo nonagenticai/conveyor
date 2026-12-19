@@ -460,6 +460,114 @@ async fn expiry_families() {
 }
 
 #[tokio::test]
+async fn non_live_licence_tokens_are_not_expiry_rows() {
+    // Production 2026-12-19: 40 unrevoked tokens on revoked, soft-deleted licences won the
+    // earliest-wins alert. A token whose licence is revoked or soft-deleted is already dead
+    // and must be absent from the expiry series, the live coverage denominator, and the
+    // expired-row counts — while a token on an active licence stays fully visible.
+    let db = migrated().await;
+    let seed = seed_base(&db.pool).await;
+    let now = Utc::now();
+
+    let revoked = insert_license(&db.pool, &seed, "revoked", Some(now + Duration::days(20))).await;
+    let deleted = insert_license(&db.pool, &seed, "revoked", Some(now + Duration::days(20))).await;
+    sqlx::query("UPDATE license SET revoked_at = now() WHERE id = $1")
+        .bind(revoked)
+        .execute(&db.pool)
+        .await
+        .expect("revoke licence");
+    sqlx::query("UPDATE license SET revoked_at = now(), deleted_at = now() WHERE id = $1")
+        .bind(deleted)
+        .execute(&db.pool)
+        .await
+        .expect("soft-delete licence");
+    let active = insert_license(&db.pool, &seed, "active", Some(now + Duration::days(200))).await;
+
+    // Unrevoked standard tokens expiring inside the 60-day window on dead licences.
+    let revoked_expiring = insert_token(
+        &db.pool,
+        revoked,
+        Some(now - Duration::days(300)),
+        Some(now + Duration::days(50)),
+        false,
+    )
+    .await;
+    let deleted_expiring = insert_token(
+        &db.pool,
+        deleted,
+        Some(now - Duration::days(300)),
+        Some(now + Duration::days(50)),
+        false,
+    )
+    .await;
+    // Expired unrevoked standard token on a dead licence.
+    let revoked_expired = insert_token(
+        &db.pool,
+        revoked,
+        Some(now - Duration::days(400)),
+        Some(now - Duration::days(1)),
+        false,
+    )
+    .await;
+    // Live controls on the active licence: one expiring, one already expired.
+    let live_control = insert_token(
+        &db.pool,
+        active,
+        Some(now - Duration::days(300)),
+        Some(now + Duration::days(200)),
+        false,
+    )
+    .await;
+    let live_expired = insert_token(
+        &db.pool,
+        active,
+        Some(now - Duration::days(400)),
+        Some(now - Duration::days(1)),
+        false,
+    )
+    .await;
+
+    let text = scrape(router::router(state(db.pool.clone()))).await;
+
+    let token_lines = samples(&text, "nonagentic_license_token_expiry_timestamp_seconds");
+    for dead in [revoked_expiring, deleted_expiring, revoked_expired] {
+        assert!(
+            !token_lines
+                .iter()
+                .any(|line| line.contains(&format!("token_id=\"{dead}\""))),
+            "dead-licence token {dead} leaked into the expiry series:\n{text}"
+        );
+    }
+    assert!(
+        token_lines
+            .iter()
+            .any(|line| line.contains(&format!("token_id=\"{live_control}\""))),
+        "live control token missing from the expiry series:\n{text}"
+    );
+    assert!(
+        token_lines
+            .iter()
+            .any(|line| line.contains(&format!("token_id=\"{live_expired}\""))),
+        "expired live token must stay visible until reaped:\n{text}"
+    );
+
+    // Coverage is the live scope only: the two active-licence tokens, zero perpetual.
+    let coverage = samples(&text, "nonagentic_license_expiry_coverage_rows");
+    assert!(coverage.contains(
+        &"nonagentic_license_expiry_coverage_rows{has_expiry=\"false\",kind=\"token\"} 0"
+    ));
+    assert!(coverage.contains(
+        &"nonagentic_license_expiry_coverage_rows{has_expiry=\"true\",kind=\"token\"} 2"
+    ));
+
+    // Only the expired token on the active licence is counted for LicenseTokenAlreadyExpired.
+    let expired = samples(&text, "nonagentic_license_expired_rows");
+    assert!(expired.contains(
+        &"nonagentic_license_expired_rows{kind=\"token\",lifetime_class=\"standard\",revoked=\"false\"} 1"
+    ));
+}
+
+#[tokio::test]
 async fn short_cap_does_not_crowd_out_standard() {
     let db = migrated().await;
     let seed = seed_base(&db.pool).await;
