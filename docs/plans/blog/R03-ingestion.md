@@ -9,7 +9,7 @@ R03 owns the typed interface between research capture and the dossier. BLOG-SPEC
 ## Current state
 
 - `blog.dossier_merge` accepts a dossier as a document or inline TOML (`crates/actions/src/blog/mod.rs:222-263`); nothing builds a typed reference from a `research.*` result — the agent writes the TOML by hand.
-- The research evidence actions exist (`crates/actions/src/integrations/research_evidence.rs:4,16,73,87`): `research.web_capture`, `research.book_query`, `research.repo_read`, `research.repo_snapshot`.
+- The research evidence actions exist (`crates/actions/src/integrations/research_evidence.rs:4,16,73,87`): `research.web_capture`, `research.repo_read`, `research.repo_snapshot`; `research.book_query` stays registered but is retired and fails closed (owner ruling 2026-12-07).
 - The merge therefore accepts a citation whose captured source is missing, whose locator is missing, or whose book claim is not secondary, because nothing at the seam checks those §4 rules.
 
 ## Target design
