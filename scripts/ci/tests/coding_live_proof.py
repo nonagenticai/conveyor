@@ -1419,6 +1419,7 @@ class Proof:
             "engine": dup_engine,
             "mode": dup_report.get("mode"),
             "discovery": dup_discovery,
+            "sampling": dup_report.get("sampling"),
             "provenance": dup_provenance,
             "artifact": {
                 "job_id": duplication_job_id,
