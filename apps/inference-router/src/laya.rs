@@ -634,7 +634,6 @@ pub fn build_state(
         let separators = present.saturating_sub(1);
         let available = budget.saturating_sub(separators);
         let current_chars = current.chars().count();
-        let context_chars = context.chars().count();
         let tools_chars = tools.chars().count();
         let (current_budget, tools_budget, context_budget) = if tools_chars > 0 {
             let current_budget = current_chars.min((available / 2).max(1));

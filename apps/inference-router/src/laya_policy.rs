@@ -229,10 +229,9 @@ pub fn derive_policy(
                 && sample.margin >= previous.min_margin
                 && (!sample.truncated || previous.allow_truncated)
                 && net >= previous.min_net_saving_ms
+                && let Some(score) = sample.quality_score
             {
-                if let Some(score) = sample.quality_score {
-                    judged.push(score);
-                }
+                judged.push(score);
             }
         }
         if !judged.is_empty() {
