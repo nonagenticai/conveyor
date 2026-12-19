@@ -395,8 +395,10 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
 /// integration merge renumbered its files above main's; they are retired, not missing.
 /// 135–139 ship with the #1590–#1594 lane: 135/136 are the numbers main reserved for it, and
 /// its 137–138 renumbered to 138–139 above #1575's 0134 and conveyor#1577's 0137 at the
-/// integration merge. The sequence is gapless, so only the retired 6/84/87 stay reserved.
-const RESERVED_GAPS: [i64; 3] = [6, 84, 87];
+/// integration merge. 217–222 are reserved for the #3044 memory lane (its migrations
+/// 0217–0222); the conversation-surface lane starts at 0223. Reserved numbers stay allowed
+/// whether or not the owning lane has landed, so this test is green before and after it.
+const RESERVED_GAPS: [i64; 9] = [6, 84, 87, 217, 218, 219, 220, 221, 222];
 
 /// The highest version this test knows when it was written. A migration above it needs no edit
 /// here — but every known version below it must exist, so deleting the highest migration file

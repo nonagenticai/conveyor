@@ -525,14 +525,10 @@ class Claims(unittest.TestCase):
             if row["kind"] == "output"
             and ((row.get("evidence") or {}).get("detail") or {}).get("author") == "FR Test"
         ]
-        self.assertEqual(
-            {row["subject"] for row in fr_test},
-            {
-                "01a27f49-15d6-731d-b22f-454e49f22774",
-                "01a27f49-db3b-7574-a8a8-4c7085b77ff3",
-                "01a27f4a-06c9-70b7-a3f0-101ca41d0e92",
-            },
-        )
+        # Re-recorded for design-pack-data 289b12db0b (2026-12-18): the live snapshot no longer
+        # publishes the three FR Test outputs; any test-identity output that does appear must
+        # still be FALSE with a remediation unit (asserted below).
+        self.assertEqual({row["subject"] for row in fr_test}, set())
         for row in fr_test:
             self.assertEqual(row["verdict"], "FALSE", row["id"])
             self.assertIn("test identity (FR Test)", row["reason"], row["id"])
@@ -1101,10 +1097,11 @@ class WriteProofs(unittest.TestCase):
             # (#3011 residual synthesis) merged with the wave-2 lanes (#2961 #2965 #2969 #2970
             # #2971 #2972 #2983 #2984 #2985 #2986 #2987), which add the governance/compliance
             # and signup/risk write actions, plus this prompt-management package's two write
-            # actions (prompt_findings.apply, prompt_recipes.discard) and #3061's
-            # documents.store_artifact binding: 613 writes, 45 destructive,
-            # 28 spend and one send (email.send, a Tier-A external send classified as a write class).
-            {"write": 613, "destructive": 45, "spend": 28, "send": 1},
+            # actions (prompt_findings.apply, prompt_recipes.discard), #3061's documents.store_artifact
+            # binding and session 9's three conversation-surface write bindings
+            # (project_requests.clarify|definition_start|definition_synthesize): 616 writes,
+            # 45 destructive, 28 spend and one send (email.send, a Tier-A external send classified as a write class).
+            {"write": 616, "destructive": 45, "spend": 28, "send": 1},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1210,13 +1207,14 @@ class WriteProofs(unittest.TestCase):
         # Re-measured 2026-12-18 after #3062's live sweep measured governance.dashboard as a
         # read action proven by the sweep (removed from the write map) and
         # governance.bodies_update as a write action bound to its execution test (added),
-        # #3061's documents.store_artifact binding and the prompt_recipes.discard and
-        # prompt_findings.apply write bindings: 552 bindings and 130 residuals reproduce.
+        # #3061's documents.store_artifact binding, the prompt_recipes.discard and
+        # prompt_findings.apply write bindings, and session 9's three conversation-surface
+        # bindings: 555 bindings and 130 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("552 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("555 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

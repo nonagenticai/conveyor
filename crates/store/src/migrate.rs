@@ -922,6 +922,18 @@ mod tests {
                 // Prompt-management plan Unit 5: a prompt recipe version is an eval subject
                 // (0221_eval_prompt_subject.sql; renumbered from 0218 at the 2026-12-18 merge).
                 (221, "eval prompt subject".to_owned()),
+                // S1 conversation surface: the conversation's subject anchor (subject_kind +
+                // subject_id, set together or both NULL) and seat binding (position_id)
+                // (0223_conversation_surface.sql; renumbered from 0217 per conveyor#3044/#3045,
+                // whose memory lane takes 0217-0222).
+                (223, "conversation surface".to_owned()),
+                // S1 intake: project_request conversation link, requester, objective, size,
+                // complexity, autonomy, outputs, stage and promoted-scope columns
+                // (0224_project_request_intake.sql; renumbered from 0218).
+                (224, "project request intake".to_owned()),
+                // S1 D-C: the nullable autonomy ceiling on programme and project
+                // (0225_autonomy_ceiling.sql; renumbered from 0219).
+                (225, "autonomy ceiling".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

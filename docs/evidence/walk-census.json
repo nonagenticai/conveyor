@@ -11,15 +11,15 @@
   },
   "counts": {
     "routes": 79,
-    "actions": 1182,
-    "attrs": 1067,
+    "actions": 1186,
+    "attrs": 1071,
     "manual": 115
   },
   "provenance": {
-    "app_sha256": "ecb6b90cd8989a94d0fc5db7dfc32614f6bda3d68aa349a093035b4c9e1f21c9",
-    "actions_sha256": "3aae2de49c12bf31205d93c95038fa924379bd3b8305b8332da38ab0b4b57a5b",
-    "actions_json_sha256": "7a7ae6233aac05cbaf9a401a856f3d5cb8655c758b096450a2e3fbb45aaa6374",
-    "scope_map_entries": 83
+    "app_sha256": "e7cd927ff4fb67e6a280beedccafddc6e001ed7c95ac6dbac0f596573ccb6b19",
+    "actions_sha256": "d3a222c30591a1c644ee3072894e8e2434811be562f8e575c1f2de34913da97a",
+    "actions_json_sha256": "7785cd8b3f3ed6cb0bf8818d1434a84a847e43d47f9ec9c68cca7ee5258db067",
+    "scope_map_entries": 84
   },
   "routes": [
     {
@@ -13442,6 +13442,21 @@
       "status": "absent"
     },
     {
+      "name": "project_requests.clarify",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "requests:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "project_requests.create",
       "source": "attr",
       "kind": "internal",
@@ -13449,6 +13464,36 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "requests:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "project_requests.definition_start",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "requests:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "project_requests.definition_synthesize",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
       "timeout_ms": 30000,
       "scopes": [
         "requests:write"
@@ -16698,6 +16743,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "studio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "surfaces.show",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "conversations:read"
       ],
       "metadata_complete": true,
       "status": "absent"

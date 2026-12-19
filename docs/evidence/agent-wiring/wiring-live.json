@@ -1,7 +1,7 @@
 {
   "unit": "conveyor#1921",
   "tenant": "nonagentic",
-  "recorded_at": "2026-12-17T15:00:12Z",
+  "recorded_at": "2026-12-18T22:30:41Z",
   "roles": [
     {
       "key": "architect",
@@ -24,9 +24,19 @@
       "disposition": "governance-only"
     },
     {
+      "key": "business_owner",
+      "status": "draft",
+      "disposition": null
+    },
+    {
       "key": "data_engineer",
       "status": "active",
       "disposition": "standby"
+    },
+    {
+      "key": "epic_owner",
+      "status": "draft",
+      "disposition": null
     },
     {
       "key": "frontend_engineer",
@@ -46,7 +56,12 @@
     {
       "key": "kata_facilitator",
       "status": "active",
-      "disposition": "standby"
+      "disposition": "bound"
+    },
+    {
+      "key": "lace",
+      "status": "draft",
+      "disposition": null
     },
     {
       "key": "measurement_engineer",
@@ -79,6 +94,11 @@
       "disposition": "standby"
     },
     {
+      "key": "product_management",
+      "status": "draft",
+      "disposition": null
+    },
+    {
       "key": "product_owner",
       "status": "active",
       "disposition": "bound"
@@ -86,7 +106,12 @@
     {
       "key": "programme_manager",
       "status": "active",
-      "disposition": "standby"
+      "disposition": "bound"
+    },
+    {
+      "key": "project_manager",
+      "status": "active",
+      "disposition": "bound"
     },
     {
       "key": "qa_engineer",
@@ -102,6 +127,21 @@
       "key": "reviewer",
       "status": "active",
       "disposition": "bound"
+    },
+    {
+      "key": "rte",
+      "status": "draft",
+      "disposition": null
+    },
+    {
+      "key": "scm_coach",
+      "status": "draft",
+      "disposition": null
+    },
+    {
+      "key": "scrum_master",
+      "status": "draft",
+      "disposition": null
     },
     {
       "key": "security_reviewer",
@@ -122,6 +162,16 @@
       "key": "sro",
       "status": "active",
       "disposition": "governance-only"
+    },
+    {
+      "key": "system_architect",
+      "status": "draft",
+      "disposition": null
+    },
+    {
+      "key": "team_coach",
+      "status": "draft",
+      "disposition": null
     },
     {
       "key": "tech_lead",

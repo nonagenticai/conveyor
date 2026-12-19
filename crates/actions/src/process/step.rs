@@ -2925,6 +2925,23 @@ async fn fail_run_with(
             store::run::enqueue_run_failed_trigger_tx(conn, tenant, run.id)
                 .await
                 .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
+            // S7.2 (CD-6.1): an ask-linked run failed here still answers the asking conversation
+            // with the caller's error class and message, in the same finish transaction.
+            crate::executor::write_back_ask_failure_tx(
+                &mut *conn,
+                tenant,
+                run.id,
+                error_class,
+                message,
+            )
+            .await
+            .map_err(|failure| {
+                if failure.retryable {
+                    StepFailure::retryable(format!("ask write-back: {}", failure.detail))
+                } else {
+                    StepFailure::permanent(format!("ask write-back: {}", failure.detail))
+                }
+            })?;
             Ok(())
         }
         Ok(None) => Ok(()),
