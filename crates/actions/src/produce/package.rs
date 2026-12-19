@@ -534,6 +534,7 @@ async fn produce_package(
             content_type: "application/zip",
             kind: "export",
             project_id: None,
+            card_id: None,
             parent_document_id: None,
             category: Some("package-archive".to_owned()),
             unit: None,

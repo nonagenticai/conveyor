@@ -152,13 +152,19 @@ fn no_handler_calls_a_service_directly() {
     //     `harness_unavailable` refusal recorded against the bundle digest, and cannot be a
     //     `HandlerRef::External` passthrough because it writes the publish event in the same
     //     transaction. Same shape as `run_gate.rs`. Added 2026-12-15.
+    //   * `artifact_store.rs` — #3061's `documents.store_artifact`: fetches the coding artifact
+    //     bytes, verifies `sha256(bytes)` against the terminal result manifest before parsing or
+    //     storing them, and writes the unchanged JSON through `create_from_bytes` — a composition
+    //     no `HandlerRef::External` passthrough can express (re-serialising JSON changes the
+    //     digest). Bounded 60 s timeout, opens the sealed `coding.token` bearer, caps at 10 MiB.
+    //     Added 2026-12-18.
     //   * `github_app.rs` — #2971's GitHub App credential transport used by `github.rs` / `blog.publish`:
     //     the App JWT sign and installation-token mint (with its own bounded timeout, cache and
     //     fail-closed error mapping) cannot be an engine `HandlerRef::External` passthrough because
     //     the App key is a sealed repository credential and the token is minted per call. Same shape
     //     as `github.rs`. Added 2026-12-17.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 25] = [
+    const ALLOWED: [&str; 26] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -184,6 +190,7 @@ fn no_handler_calls_a_service_directly() {
         "email.rs",
         "environment.rs",
         "page_spec.rs",
+        "artifact_store.rs",
     ];
 
     let mut offenders = Vec::new();

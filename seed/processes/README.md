@@ -25,8 +25,35 @@ published processes, 0 prompt rows, every start refused.
 
 The files are *content*: the loader imports them into `process`, `process_step`, `procedure` (SOP)
 and `capability_agent`; nothing here is compiled into behaviour, and the database is the only
-runtime source of truth. A tenant's later edits through `processes.*` are never overwritten (the
-loader skips any published key).
+runtime source of truth. A tenant's later edits through `processes.*` are never overwritten by the
+install path (the loader skips any published key).
+
+### Reconciling changed seed definitions (`--reconcile-process-catalogue`)
+
+Because the install path skips published keys, a seed update (a new step input, a changed workflow
+definition) never reaches a tenant that already installed the catalogue. The explicit, per-tenant
+reconcile command publishes new versions of the seed-owned workflows and processes that differ:
+
+```bash
+conveyor migrate --reconcile-process-catalogue --tenant <slug>
+```
+
+It also installs missing rows, then for each published workflow or process compares the seed-owned
+definition with the published version using canonical JSON (object-key order and workflow edge
+order are ignored, and process steps are position-ordered). An unchanged key is untouched; a changed
+key gets one new published version and the prior version is retired; a second run creates nothing.
+A key with an unpublished draft is refused rather than overwritten, and the reconcile is
+tenant-scoped and never runs automatically. Like `--process-catalogue`, the flag requires an
+explicit `--tenant`.
+
+> ⚠️ **Intentional destructive seed-owned overwrite.** Reconcile compares the embedded seed
+> definition with the published version and has no way to distinguish a tenant edit to a seed key
+> from a stale seed. Any tenant customization of a seed key (a changed title, description, step
+> or input template, workflow definition, outputs, capability or list binding) makes the published
+> version differ from the seed and is therefore replaced by the seed definition in a new published
+> version, retiring the tenant-edited version. Tenant customization of seed keys is **not
+> preserved** — customize under a non-seed key, or do not run reconcile for that tenant. Only
+> unpublished drafts are protected (the run refuses them); published edits are not.
 
 ## Files
 
@@ -36,7 +63,7 @@ loader skips any published key).
 | `named.yaml` | the 51 `cap.<family>.<fn>` + `ask_fr` + `kata.open` processes |
 | `manifest.yaml` | the generated index: 292 entries, `key → {type file, list}` |
 | `maps.yaml` | the three `process_map` phase DAGs (`it`, `kata`, `py2rust`); applied by `apply_all` after `named.yaml` |
-| `workflows/<name>.yaml` | The reusable tool sequences, published as `workflow` rows a process `call` step resolves (process-first, workflow-second). `catalogue.yaml` ships three: `flow.card-brief`, `flow.card-note`, `flow.document-revise` — each a two-node `{schema: 1, nodes, edges}` document whose templates address `run.inputs.*`. **Scope:** the 348 old n8n flows are not being ported (owner audit 2026-11-10); a sequence earns a row here only when more than one process needs it as one step. The loader skips a key already published, so a tenant's later `workflows.*` edit survives a re-install (`v1-s13-1`). |
+| `workflows/<name>.yaml` | The reusable tool sequences, published as `workflow` rows a process `call` step resolves (process-first, workflow-second). `catalogue.yaml` ships three: `flow.card-brief`, `flow.card-note`, `flow.document-revise` — each a two-node `{schema: 1, nodes, edges}` document whose templates address `run.inputs.*`. **Scope:** the 348 old n8n flows are not being ported (owner audit 2026-11-10); a sequence earns a row here only when more than one process needs it as one step. The loader skips a key already published, so a tenant's later `workflows.*` edit survives a re-install (`v1-s13-1`); `--reconcile-process-catalogue` publishes a new version when a workflow's seed definition differs. |
 
 
 ## Coverage: which catalogue types have processes, and which do not

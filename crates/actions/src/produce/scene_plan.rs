@@ -342,6 +342,7 @@ async fn produce_scene_plan(
                 content_type: document.content_type,
                 kind: "export",
                 project_id,
+                card_id: None,
                 parent_document_id: None,
                 category: Some("evidence".to_owned()),
                 unit: None,

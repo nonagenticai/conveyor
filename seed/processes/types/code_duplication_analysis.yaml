@@ -2,18 +2,24 @@
 #
 # Content sources: seed/catalogue.json (outputs + acceptance), the owner plan
 # investigate-what-is-needed-steady-goose.md section 3 (conveyor — dispatch / provenance /
-# evidence only; never detect) and the frozen interface dup-v5-interface.md (engine
-# coding-duplication 5.0.0, contract coding.duplication/5). The card reports duplication
-# clusters and creates no cards; refactors are planned from the report later.
+# evidence only; never detect) and the frozen interface dup-v6-interface.md (engine
+# coding-duplication 6.0.0, contract coding.duplication/6; `/5` bounded behavior remains the
+# default). The card reports duplication clusters and creates no cards; refactors are planned from
+# the report later.
 #
-# DOING dispatches the Rust coding service as a tool (coding_jobs.create with kind analyze and a
-# git source pinned by card.meta.repository_url/git_ref, sending a reviewed input.analyze
-# duplication profile built from card.meta.scope), waits durably for the terminal result with the
-# `wait` step polling coding_jobs.get, has the agent write the evidence report from that terminal
-# result, fetches the complete report artifact with coding_jobs.artifacts into the run trace
-# (after the agent step, so the full cluster list never enters the agent context), then composes
-# the evidence document with provenance and quality meta. Conveyor stores evidence; it adds no
-# scanning or detection logic.
+# DOING dispatches the Rust coding service (coding_jobs.create with kind analyze and a git source
+# pinned by card.meta.repository_url/git_ref, sending the reviewed input.analyze duplication
+# profile with `mode: exhaustive` and scope from card.meta.scope), waits durably for the terminal
+# result with the `wait` step polling coding_jobs.get, has the report-only writer agent write the
+# evidence report from that terminal summary (the full cluster list never enters its context and
+# the agent holds no coding tools), then calls the process-level `documents.store_artifact`
+# action: it fetches the complete report artifact bytes, recomputes sha256 over the exact fetched
+# bytes and compares it with the terminal result's artifact manifest (fail closed on mismatch or
+# >10 MiB, never truncating), stores the unchanged JSON as an application/json evidence document
+# attached to the card outside agent context, and returns the document id/sha/bytes plus
+# normalised provenance, truncation and discovery completeness metadata. The process then
+# composes the prose evidence document with that verified metadata. Conveyor stores evidence; it
+# adds no scanning or detection logic.
 #
 # The scope contract is explicit in seed/catalogue.json's definition.inputs: repository_url,
 # git_ref and scope (a CodingAnalyzeScope object: path_prefix, include, exclude, languages). The
@@ -36,7 +42,7 @@ agent:
   model: local-llm
   max_iterations: 12
   timeout_secs: 300
-  allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment, tools.call]
+  allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]
 
 sops:
   - key: code_duplication_analysis.ready
@@ -51,32 +57,34 @@ sops:
   - key: code_duplication_analysis.doing
     title: Code duplication analysis — definition of doing
     definition_of_ready: {checks: [scope_paths_exist]}
-    definition_of_done: {checks: [cluster_shaped_findings, every_location_exists, self_overlap_excluded, coverage_and_truncation_disclosed, gate_comparability_stated, engine_identity_recorded, coding_job_recorded, artifact_sha_recorded]}
+    definition_of_done: {checks: [cluster_shaped_findings, every_location_exists, self_overlap_excluded, coverage_and_truncation_disclosed, discovery_and_budget_disclosed, gate_comparability_stated, engine_identity_recorded, coding_job_recorded, artifact_sha_recorded]}
     acceptance_criteria:
       - {name: cluster_shaped_findings, text: "Every duplication finding is a cluster-shaped finding: one cluster id with its kind (exact, normalized or near) and granularity (symbol or block), and all locations with each location's file, function (null at module level) and line span. A single-location finding or a cluster that lists only some of its member locations fails."}
       - {name: every_location_exists, text: "Every finding's location exists at the pinned commit the terminal result resolved, with its file, function (null at module level) and line span; a location that is absent or moved at that commit fails."}
       - {name: self_overlap_excluded, text: "Self-overlap and same-file clusters are excluded from actionable totals: the report may disclose them separately, but the actionable count and headline ratio never include same-file clusters or clusters whose overlap_lines is greater than zero."}
-      - {name: coverage_and_truncation_disclosed, text: "The report states the coverage partition (files_walked, files_eligible, files_outside_scope, files_analyzed and files_skipped), whether coverage.complete is true, the sampling object with exhaustive and the seeds totals, and the truncation disclosure: truncated, complete and every truncation_reasons entry. A report that hides a coverage gap, sampling or a truncation fails."}
+      - {name: coverage_and_truncation_disclosed, text: "The report states the coverage partition (files_walked, files_eligible, files_outside_scope, files_analyzed and files_skipped), whether coverage.complete is true, the sampling object with exhaustive and the seeds totals, and the truncation disclosure: truncated, complete, every truncation_reasons entry and every typed truncation_details entry (scope discovery or delivery). A report that hides a coverage gap, sampling or a truncation fails."}
+      - {name: discovery_and_budget_disclosed, text: "The report states the duplication discovery object: discovery.complete, discovery.budget_exhausted and discovery.cursor (plus the delivery retention block when present). A budget-exhausted or incomplete discovery is reported as incomplete with its resume cursor, never as complete or exhaustive."}
       - {name: gate_comparability_stated, text: "When the terminal result carries a gate verdict, the report reads it on its stated metric and kinds (the exact+normalized primary metric, with near advisory) and states comparable_to_jscpd: false and enforced: false; it never calls the verdict the repository's jscpd gate."}
-      - {name: engine_identity_recorded, text: "The report names the engine identity the terminal result reports: coding-duplication 5.0.0, contract coding.duplication/5."}
-      - {name: coding_job_recorded, text: "The report names the coding job id, the terminal job status, the resolved source commit from the result's provenance (or says the provenance is client_head with no resolved commit) and the complete report artifact's sha256; it never records a branch or tag ref as a resolved commit."}
-      - {name: artifact_sha_recorded, text: "The report names the complete report artifact's sha256, clusters and locations from the terminal result's artifact manifest and states that the full cluster list stays in the stored artifact outside the agent context."}
+      - {name: engine_identity_recorded, text: "The report names the engine identity the terminal result reports: coding-duplication 6.0.0, contract coding.duplication/6 (or the identity the terminal result reports for a legacy run)."}
+      - {name: coding_job_recorded, text: "The report names the coding job id, the terminal job status, the resolved source commit from the result's provenance (only a full commit SHA; otherwise null with commit_provenance client_head) and the complete report artifact's sha256; it never records a branch or tag ref as a resolved commit."}
+      - {name: artifact_sha_recorded, text: "The report names the complete report artifact's sha256, clusters and locations from the terminal result's artifact manifest and states that the complete report JSON was stored as a verified application/json evidence document outside the agent context."}
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: [report_artifact_id]
 
   - key: code_duplication_analysis.qa
     title: Code duplication analysis — definition of QA
     definition_of_ready: {checks: [every_location_exists]}
-    definition_of_done: {checks: [every_confirmed_location_exists, capability_acceptance_met, evidence_fields_present, cluster_shaped_findings, self_overlap_excluded, coverage_and_truncation_disclosed, gate_comparability_stated, engine_identity_recorded]}
+    definition_of_done: {checks: [every_confirmed_location_exists, capability_acceptance_met, evidence_fields_present, cluster_shaped_findings, self_overlap_excluded, coverage_and_truncation_disclosed, discovery_and_budget_disclosed, gate_comparability_stated, engine_identity_recorded]}
     acceptance_criteria:
       - {name: every_confirmed_location_exists, text: "Every location of every confirmed cluster still exists at the pinned commit the terminal result resolved when QA runs."}
       - {name: capability_acceptance_met, text: "Every acceptance statement the code_duplication_analysis card type carries is true of the report."}
-      - {name: evidence_fields_present, text: "The report names the coding job id, the resolved source commit (or client_head), the engine name/version/contract (coding-duplication 5.0.0, coding.duplication/5), the terminal status and the artifact sha256 from the coding job result."}
+      - {name: evidence_fields_present, text: "The report names the coding job id, the resolved source commit (only a full commit SHA or client_head/null), the engine name/version/contract (coding-duplication 6.0.0, coding.duplication/6), the terminal status, the artifact sha256 and the stored artifact document id from the coding job result and verified store action."}
       - {name: cluster_shaped_findings, text: "Every confirmed finding is a cluster-shaped finding with its kind (exact, normalized or near), its granularity (symbol or block), and all locations with file, function (null at module level) and line span."}
       - {name: self_overlap_excluded, text: "No confirmed actionable finding is a self-overlap or same-file cluster; same-file clusters are disclosed separately and excluded from the actionable totals."}
-      - {name: coverage_and_truncation_disclosed, text: "The confirmed report discloses the coverage partition, coverage.complete, the sampling object and every truncation reason; it never calls a truncated report complete."}
+      - {name: coverage_and_truncation_disclosed, text: "The confirmed report discloses the coverage partition, coverage.complete, the sampling object, every truncation reason and every truncation_details entry; it never calls a truncated or budget-exhausted report complete or exhaustive."}
+      - {name: discovery_and_budget_disclosed, text: "The confirmed report discloses discovery.complete, discovery.budget_exhausted and discovery.cursor; a budget-exhausted partial is never published as complete or exhaustive and its cursor is recorded."}
       - {name: gate_comparability_stated, text: "Any gate verdict is read on its stated metric and kinds with comparable_to_jscpd: false and enforced: false and is never described as the repository's jscpd gate."}
-      - {name: engine_identity_recorded, text: "The confirmed report carries the engine identity coding-duplication 5.0.0 and contract coding.duplication/5."}
+      - {name: engine_identity_recorded, text: "The confirmed report carries the engine identity coding-duplication 6.0.0 and contract coding.duplication/6 (or the terminal result's legacy identity)."}
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: []
 
@@ -130,13 +138,16 @@ processes:
     description: >
       Submit the card's pinned git source to coding_jobs.create as kind analyze with the reviewed
       duplication profile (families ["duplication"], scope from card.meta.scope, duplication
-      config repo, granularity both, report artifact, kinds exact/normalized/near; near threshold
-      left at the engine default). Wait for the terminal coding job document through
-      coding_jobs.get. Have the agent write the evidence report from that terminal result (the
-      full cluster list is never in its context), then fetch the complete duplication report with
-      coding_jobs.artifacts (kind duplication_report) into the run trace and compose the evidence
-      document from the agent's answer with provenance and quality meta. The process composes the
-      report artifact from your answer; do not poll the job yourself.
+      config repo, mode exhaustive, granularity both, report artifact, kinds
+      exact/normalized/near; near threshold left at the engine default). Wait for the terminal
+      coding job document through coding_jobs.get. Have the report-only agent write the evidence
+      report from that terminal summary (the full cluster list is never in its context and the
+      agent holds no coding tools), then call documents.store_artifact to fetch the complete
+      duplication report bytes, verify sha256 against the terminal result manifest, and store the
+      unchanged JSON as an application/json evidence document attached to the card outside agent
+      context. Compose the evidence document from the agent's answer with the verified provenance,
+      discovery and quality meta. The process composes the report artifact from your answer; do
+      not poll the job yourself.
     outputs: [report_artifact_id]
     steps:
       - position: 1
@@ -159,6 +170,7 @@ processes:
               scope: "{{card.meta.scope}}"
               duplication:
                 config: repo
+                mode: exhaustive
                 granularity: both
                 report: artifact
                 kinds: [exact, normalized, near]
@@ -195,17 +207,26 @@ processes:
             clusters: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.clusters}}"
             locations: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.locations}}"
             complete: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.complete}}"
+          mode: "{{steps.2.output.result.analysis.0.families.0.duplication.mode}}"
+          discovery: "{{steps.2.output.result.analysis.0.families.0.duplication.discovery}}"
+          sampling: "{{steps.2.output.result.analysis.0.families.0.duplication.sampling}}"
+          truncation_reasons: "{{steps.2.output.result.analysis.0.families.0.duplication.truncation_reasons}}"
+          truncation_details: "{{steps.2.output.result.analysis.0.families.0.duplication.truncation_details}}"
       - position: 4
         kind: computed
         actor: system
-        action: coding_jobs.artifacts
+        action: documents.store_artifact
         sop: code_duplication_analysis.system
         on_result: fail
         max_attempts: 1
-        outputs: [format, engine, complete, truncated, truncation_reasons, sampling, by_kind, by_kind_detail, coverage, options, gate]
+        outputs: [id, document_id, sha256, bytes, content_type, format, engine, mode, complete, artifact_complete, exhaustive, truncated, truncation_reasons, truncation_details, sampling, discovery, discovery_complete, discovery_budget_exhausted, discovery_cursor, delivery, coverage, options, by_kind, by_kind_detail, gate, clusters, locations, compressed_bytes, uncompressed_bytes, resolved_commit, commit_provenance]
         input_template:
-          id: "{{steps.2.output.id}}"
+          job_id: "{{steps.2.output.id}}"
           kind: duplication_report
+          title: "{{card.name}} — code duplication report artifact"
+          category: evidence
+          project_id: "{{run.project_id}}"
+          card_id: "{{card.id}}"
       - position: 5
         kind: computed
         actor: system
@@ -225,34 +246,41 @@ processes:
             coding_job_id: "{{steps.2.output.id}}"
             job_kind: analyze
             job_status: "{{steps.2.output.status}}"
-            resolved_commit: "{{steps.2.output.result.provenance.resolved_commit}}"
-            commit_provenance: "{{steps.2.output.result.provenance.commit_provenance}}"
+            resolved_commit: "{{steps.4.output.resolved_commit}}"
+            commit_provenance: "{{steps.4.output.commit_provenance}}"
             requested_ref: "{{card.meta.git_ref}}"
             repository_url: "{{card.meta.repository_url}}"
             source_scope: "{{card.meta.scope}}"
-            engine_name: "{{steps.4.output.engine.name}}"
-            engine_version: "{{steps.4.output.engine.version}}"
-            engine_contract: "{{steps.4.output.engine.contract}}"
+            engine: "{{steps.4.output.engine}}"
             artifact_format: "{{steps.4.output.format}}"
+            mode: "{{steps.4.output.mode}}"
             options: "{{steps.4.output.options}}"
             by_kind: "{{steps.4.output.by_kind}}"
             by_kind_detail: "{{steps.4.output.by_kind_detail}}"
             coverage: "{{steps.4.output.coverage}}"
-            coverage_complete: "{{steps.4.output.coverage.complete}}"
             truncated: "{{steps.4.output.truncated}}"
             truncation_reasons: "{{steps.4.output.truncation_reasons}}"
+            truncation_details: "{{steps.4.output.truncation_details}}"
             sampling: "{{steps.4.output.sampling}}"
+            discovery: "{{steps.4.output.discovery}}"
+            discovery_complete: "{{steps.4.output.discovery_complete}}"
+            discovery_budget_exhausted: "{{steps.4.output.discovery_budget_exhausted}}"
+            discovery_cursor: "{{steps.4.output.discovery_cursor}}"
+            complete: "{{steps.4.output.complete}}"
+            exhaustive: "{{steps.4.output.exhaustive}}"
             threshold_summary: "{{steps.4.output.gate}}"
-            artifact_sha256: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.sha256}}"
-            artifact_compressed_bytes: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.compressed_bytes}}"
-            artifact_uncompressed_bytes: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.uncompressed_bytes}}"
-            artifact_clusters: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.clusters}}"
-            artifact_locations: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.locations}}"
-            artifact_complete: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.complete}}"
+            artifact_sha256: "{{steps.4.output.sha256}}"
+            artifact_bytes: "{{steps.4.output.bytes}}"
+            artifact_document_id: "{{steps.4.output.document_id}}"
+            artifact_compressed_bytes: "{{steps.4.output.compressed_bytes}}"
+            artifact_uncompressed_bytes: "{{steps.4.output.uncompressed_bytes}}"
+            artifact_clusters: "{{steps.4.output.clusters}}"
+            artifact_locations: "{{steps.4.output.locations}}"
+            artifact_complete: "{{steps.4.output.artifact_complete}}"
             artifact_locator:
-              run_id: "{{run.id}}"
+              document_id: "{{steps.4.output.document_id}}"
               step_position: 4
-              action: coding_jobs.artifacts
+              action: documents.store_artifact
               job_id: "{{steps.2.output.id}}"
               kind: duplication_report
       - position: 6
