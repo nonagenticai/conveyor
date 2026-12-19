@@ -233,23 +233,66 @@ def assert_duplication_engine(duplication: dict, *, mode: str | None = "exhausti
     return engine
 
 
+def _result_source_kind(result: dict) -> str | None:
+    """Return the single source kind recorded on a terminal job result."""
+    source = result.get("source")
+    if isinstance(source, dict) and isinstance(source.get("kind"), str):
+        return source["kind"]
+    sources = result.get("sources")
+    if isinstance(sources, list) and len(sources) == 1:
+        only = sources[0]
+        if isinstance(only, dict) and isinstance(only.get("kind"), str):
+            return only["kind"]
+    return None
+
+
 def assert_provenance(job: dict) -> dict:
-    """Assert honest source provenance: a resolved SHA, or client_head with no commit."""
+    """Assert honest provenance by source kind.
+
+    A git source records the checked-out 40-hex commit with `job_result`; an uploaded source
+    records no commit and asserts `client_head`; inline and workspace sources carry no commit and
+    no commit provenance. A commit value is never a branch or tag name.
+    """
     result = _as_object(job.get("result")) or {}
     provenance = result.get("provenance") or {}
     if not isinstance(provenance, dict):
         raise RuntimeError(f"terminal job carries no provenance: {json.dumps(result)[:300]}")
+    kind = _result_source_kind(result)
     resolved = provenance.get("resolved_commit")
     commit_provenance = provenance.get("commit_provenance")
-    if resolved is None or resolved == "":
-        if commit_provenance != "client_head":
-            raise RuntimeError(
-                "provenance resolved_commit is absent but commit_provenance is "
-                f"{commit_provenance!r}, not client_head"
-            )
-    elif not isinstance(resolved, str) or not GIT_SHA_RE.fullmatch(resolved):
+    if resolved is not None and (
+        not isinstance(resolved, str) or not GIT_SHA_RE.fullmatch(resolved)
+    ):
         raise RuntimeError(
             f"provenance.resolved_commit {resolved!r} is not a 40-hex commit SHA"
+        )
+    if kind == "git":
+        if resolved is None:
+            raise RuntimeError("git job provenance records no resolved_commit")
+        if commit_provenance != "job_result":
+            raise RuntimeError(
+                "git job provenance commit_provenance is "
+                f"{commit_provenance!r}, not job_result"
+            )
+    elif kind == "upload":
+        if resolved is not None:
+            raise RuntimeError("uploaded source provenance invented a resolved_commit")
+        if commit_provenance != "client_head":
+            raise RuntimeError(
+                "upload provenance commit_provenance is "
+                f"{commit_provenance!r}, not client_head"
+            )
+    elif kind in ("inline", "workspace"):
+        if resolved is not None:
+            raise RuntimeError(f"{kind} source provenance invented a resolved_commit")
+        if commit_provenance is not None:
+            raise RuntimeError(
+                f"{kind} source provenance commit_provenance is "
+                f"{commit_provenance!r}, not None"
+            )
+    else:
+        raise RuntimeError(
+            f"terminal job has an unrecognised or missing source kind: {kind!r}"
         )
     engines = provenance.get("engines") or []
     if isinstance(engines, list):
@@ -1248,17 +1291,15 @@ class Proof:
         manifest = duplication_artifact_manifest(dup_report)
         manifest_sha = manifest["sha256"].lower()
 
+        fetch_payload = {"id": duplication_job_id, "kind": DUPLICATION_ARTIFACT_KIND}
         artifact = self.unwrap(
-            self.ok(
-                DUPLICATION_FETCH_ACTION,
-                {"id": duplication_job_id, "kind": DUPLICATION_ARTIFACT_KIND},
-            )
+            self.tool("duplication_artifact_fetch", "jobs_artifacts", fetch_payload)[0]
         )
         assert_duplication_artifact_document(artifact, manifest, expect_complete=True)
         self.record(
             "duplication_artifact_fetch",
-            DUPLICATION_FETCH_ACTION,
-            {"id": duplication_job_id, "kind": DUPLICATION_ARTIFACT_KIND},
+            "tools.call coding.jobs_artifacts",
+            fetch_payload,
             {
                 "format": artifact.get("format"),
                 "clusters_total": artifact.get("clusters_total"),
