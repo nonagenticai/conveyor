@@ -908,6 +908,7 @@ async fn book_asset_import(
                 content_type,
                 kind: "document",
                 project_id: None,
+                card_id: None,
                 parent_document_id: None,
                 category: None,
                 unit: None,
@@ -2942,6 +2943,9 @@ async fn ensure_coaching_conversation_tx(
         &store::copilot::NewConversation {
             user_id: None,
             project_id: None,
+            subject_kind: None,
+            subject_id: None,
+            position_id: None,
             title: format!("Book coaching {reader_ref}"),
         },
     )

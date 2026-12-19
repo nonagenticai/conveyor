@@ -296,20 +296,20 @@ PY
     ;;
 
   PROGDOC.9)
-    E="docs/evidence/study-snapshot-2026-12-16"
-    need "$E/figures.json" "the 2026-12-16 study figures exist"
-    need "$E/README.md" "the 2026-12-16 study README exists"
-    python3 -I - "$E/figures.json" <<'PY' && ok "the figures record 2,203 documents, 303 assets, 15/1/1 tranches, 17 reviews and 73 projects" || bad "the study figures disagree with the measured bundle"
+    E="docs/evidence/study-snapshot-2026-12-18"
+    need "$E/figures.json" "the 2026-12-18 study figures exist"
+    need "$E/README.md" "the 2026-12-18 study README exists"
+    python3 -I - "$E/figures.json" <<'PY' && ok "the figures record 2,203 documents, 310 assets, 15/1/1 tranches, 17 reviews and 76 projects" || bad "the study figures disagree with the measured bundle"
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 f = d["figures"]
 ok = (
     f["artefacts"]["documents"] == 2203
-    and f["artefacts"]["governed_assets"] == 303
+    and f["artefacts"]["governed_assets"] == 310
     and f["tranches"]["total"] == 17
     and f["tranches"]["states"] == {"closed": 15, "authorised": 1, "planned": 1}
     and f["tranches"]["reviews"] == {"total": 17, "continue": 14, "pause": 1, "stop": 1, "close": 1}
-    and f["projects"]["total"] == 73
+    and f["projects"]["total"] == 76
     and f["benefits"]["profiles"] == 13
     and f["benefits"]["measurements"] == 31
     and f["benefits"]["transitions"] == 13
@@ -319,13 +319,13 @@ sys.exit(0 if ok else 1)
 PY
     S="docs/design/Program_Architecture_and_Benefits_Realization.md"
     has "$S" "2,203" "the study §5 states 2,203 documents"
-    has "$S" "303" "the study §5 states 303 governed assets"
+    has "$S" "310" "the study §5 states 310 governed assets"
     has "$S" "15 closed / 1 authorised / 1 planned" "the study §5 states the tranche states"
     has "$S" "17 reviews (14 continue, 1 pause, 1 stop, 1 close)" "the study §5 states the review decisions"
     has "$S" "71 seed projects" "the study states 71 seed projects"
-    has "$S" "73 live projects" "the study states 73 live projects"
+    has "$S" "76 live projects" "the study states 76 live projects"
     has "$S" "13 benefit profiles in all" "the study §7 states the realization projection and 13 profiles"
-    has "$S" "2026-12-16" "the study §8 names the 2026-12-16 evidence"
+    has "$S" "2026-12-18" "the study §8 names the 2026-12-18 evidence"
     if [ "$have_bundle" = 1 ]; then
       if python3 -I - "$E/figures.json" <<'PY'
 import hashlib, json, pathlib, sys
@@ -348,7 +348,7 @@ PY
       then ok "figures.json source hashes bind the four installed projection files"; else
         bad "figures.json source hashes do not bind the installed projection files"; fi
       if python3 -I scripts/ci/check-study-freshness.py --snapshot docs/design/data/snapshot.js >/dev/null 2>&1; then
-        ok "check-study-freshness.py --snapshot exits 0 on the 2026-12-16 bundle"
+        ok "check-study-freshness.py --snapshot exits 0 on the 2026-12-18 bundle"
       else
         bad "check-study-freshness.py --snapshot failed"
       fi

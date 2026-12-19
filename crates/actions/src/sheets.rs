@@ -215,6 +215,7 @@ async fn export_document(
             content_type: XLSX_MEDIA_TYPE,
             kind: "export",
             project_id: None,
+            card_id: None,
             parent_document_id: None,
             category: None,
             unit: None,

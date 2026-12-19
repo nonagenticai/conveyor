@@ -16,16 +16,59 @@ struct RequestsData {
 async fn load(ctx: AppCtx) -> Result<RequestsData, ApiError> {
     let client = ctx.client();
     let requests = if ctx.has_action("project_requests.list") {
-        read_rows(
-            &client,
-            "project_requests.list",
-            json!({ "page": { "limit": 50 } }),
-        )
-        .await?
+        read_rows(&client, "project_requests.list", json!({ "limit": 50 })).await?
     } else {
         Vec::new()
     };
     Ok(RequestsData { requests })
+}
+
+/// The approval fields still missing on a request row, using the same names the approve action
+/// refuses with (`missing_for_approval` in the store). The screen checks these before writing so
+/// an incomplete draft never has its stage moved to `proposed` ahead of a refused approve.
+fn missing_for_approval(row: &Value) -> Vec<&'static str> {
+    let blank = |field: &str| {
+        row.get(field)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .is_none_or(str::is_empty)
+    };
+    let mut missing = Vec::new();
+    if blank("objective") {
+        missing.push("objective");
+    }
+    if row
+        .get("outputs")
+        .and_then(Value::as_array)
+        .is_none_or(|items| items.is_empty())
+    {
+        missing.push("outputs");
+    }
+    for field in ["size_estimate", "complexity", "autonomy"] {
+        if blank(field) {
+            missing.push(field);
+        }
+    }
+    missing
+}
+
+/// The stage transition sent before `project_requests.approve`, if the row is not yet proposed.
+///
+/// The approve action takes only the request id and checks the intake preconditions itself
+/// (`approve_project_request_tx`: non-blank objective, non-empty outputs, size, complexity,
+/// autonomy and `stage = "proposed"`). The screen therefore never fabricates intake defaults: it
+/// checks the request's own fields first (refusing an incomplete one with no write), and for a
+/// complete request only moves the row to `proposed`. A row already at `proposed` skips the
+/// update.
+fn proposed_stage(row: &Value) -> Option<Value> {
+    let stage = row.get("stage").and_then(Value::as_str).map(str::trim);
+    if stage == Some("proposed") {
+        return None;
+    }
+    Some(json!({
+        "id": row.get("id").cloned().unwrap_or(Value::Null),
+        "stage": "proposed",
+    }))
 }
 
 #[component]
@@ -38,9 +81,34 @@ pub fn ProjectTypesScreen() -> impl IntoView {
     let retry = Callback::new(move |_| data.refetch());
     let notice = RwSignal::new(Option::<String>::None);
 
-    let approve = Callback::new(move |id: String| {
+    let approve = Callback::new(move |row: Value| {
         let ctx = ctx;
         leptos::task::spawn_local(async move {
+            let missing = missing_for_approval(&row);
+            if !missing.is_empty() {
+                notice.set(Some(format!(
+                    "This request cannot be approved yet; missing: {}.",
+                    missing.join(", ")
+                )));
+                return;
+            }
+            let id = text(&row, "id");
+            let version = row.get("version").and_then(Value::as_i64);
+            if let Some(update) = proposed_stage(&row)
+                && let Err(error) = ctx
+                    .invoke(
+                        "project_requests.update",
+                        update,
+                        InvokeOptions {
+                            if_match: version,
+                            ..InvokeOptions::default()
+                        },
+                    )
+                    .await
+            {
+                notice.set(Some(error.to_string()));
+                return;
+            }
             match ctx
                 .invoke(
                     "project_requests.approve",
@@ -81,7 +149,7 @@ pub fn ProjectTypesScreen() -> impl IntoView {
 }
 
 #[component]
-fn RequestsBody(data: RequestsData, approve: Callback<String>) -> impl IntoView {
+fn RequestsBody(data: RequestsData, approve: Callback<Value>) -> impl IntoView {
     let requests = data.requests;
     view! {
         <div class="grid-3">
@@ -95,10 +163,9 @@ fn RequestsBody(data: RequestsData, approve: Callback<String>) -> impl IntoView 
                     <thead><tr><th>"External ref"</th><th>"Origin"</th><th>"Status"</th><th>"Repository"</th><th>"Project"</th><th></th></tr></thead>
                     <tbody>
                         {requests.into_iter().map(|row| {
-                            let id = text(&row, "id");
                             let status = text(&row, "status");
                             let can_approve = status == "draft";
-                            let approve_id = id.clone();
+                            let approve_row = row.clone();
                             view! {
                                 <tr>
                                     <td class="mono">{text(&row, "external_ref")}</td>
@@ -108,7 +175,7 @@ fn RequestsBody(data: RequestsData, approve: Callback<String>) -> impl IntoView 
                                     <td class="mono">{text(&row, "project_id")}</td>
                                     <td>
                                         {can_approve.then(|| view! {
-                                            <button class="btn small" on:click=move |_| approve.run(approve_id.clone())>
+                                            <button class="btn small" on:click=move |_| approve.run(approve_row.clone())>
                                                 "Approve"
                                             </button>
                                         })}

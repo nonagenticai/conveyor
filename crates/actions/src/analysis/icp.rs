@@ -85,6 +85,7 @@ async fn analyse_icp(
             content_type: "application/json",
             kind: "document",
             project_id: None,
+            card_id: None,
             parent_document_id: None,
             category: None,
             unit: None,

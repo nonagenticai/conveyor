@@ -916,6 +916,32 @@ enum CodingDuplicationReport {
     Artifact,
 }
 
+/// How much of the eligible unit universe the duplication engine discovers (`coding.duplication/6`):
+/// `bounded` keeps the exact `/5` behavior and caps (the default); `exhaustive` discovers every
+/// eligible unit and pair with no bounded caps and reports stage counters.
+#[derive(Default, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingDuplicationMode {
+    // snake_case wire values: bounded / exhaustive.
+    #[default]
+    Bounded,
+    Exhaustive,
+}
+
+/// Phase budget for exhaustive duplication discovery. Only verification is budgeted: when
+/// `max_pairs_verified` pairs have been verified the engine returns a deterministic partial
+/// result with `discovery.complete: false`, `discovery.budget_exhausted: true` and
+/// `discovery.cursor` for the next pair ordinal. Valid only with `mode: "exhaustive"`.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingDuplicationBudget {
+    /// Maximum verification pairs to check before returning a resumable partial result (min 1).
+    #[schemars(range(min = 1))]
+    max_pairs_verified: u64,
+}
+
 /// Unit granularity the duplication family extracts from the tree.
 #[derive(Default, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -946,6 +972,17 @@ struct CodingDuplicationSpec {
     /// Whether a tree-root `.jscpd.json` is read (default `off`).
     #[serde(default)]
     config: CodingDuplicationConfig,
+    /// Discovery mode: `bounded` (default, exact `/5` behavior) or `exhaustive` (complete
+    /// discovery, contract `coding.duplication/6`). Omitted/default is `bounded`.
+    #[serde(default)]
+    mode: CodingDuplicationMode,
+    /// Optional verification-pair budget for `mode: "exhaustive"` only; refused in `bounded`.
+    #[serde(default)]
+    budget: Option<CodingDuplicationBudget>,
+    /// Optional opaque resumable cursor from `discovery.cursor` (`pairs:<ordinal>`), valid only
+    /// with `mode: "exhaustive"`; a malformed cursor or one sent with `bounded` is refused.
+    #[serde(default)]
+    cursor: Option<String>,
     /// Minimum normalised token count for a unit (1..=100000; default 10).
     #[serde(default)]
     #[schemars(range(min = 1, max = 100_000))]
@@ -1072,7 +1109,7 @@ struct CodingJobFilesIn {
 #[serde(rename_all = "snake_case")]
 #[allow(dead_code)]
 enum CodingArtifactKind {
-    /// The complete duplication analyze report (`coding.duplication/5`, or a legacy `/2`–`/4`).
+    /// The complete duplication analyze report (`coding.duplication/6` or `/5`, or a legacy `/2`–`/4`).
     DuplicationReport,
 }
 

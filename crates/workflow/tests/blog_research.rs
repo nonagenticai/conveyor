@@ -6,13 +6,15 @@
 //! `definition_in_seed_matches_the_rust_builder` keeps it from drifting from the Rust builder.
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use conveyor_domain::template::{StepOutcome, TemplateCtx};
 use conveyor_workflow::blog_research::{
-    RESEARCH_ITEM_CAP, RESEARCH_TOOLS, ResearchPlanIn, ResearchPlanResult, WORKFLOW_KEY,
-    compose_research, definition, research_plan, research_tool_permitted,
+    RESEARCH_ITEM_CAP, RESEARCH_TOOLS, RESEARCHER_MAX_TOOL_CALLS, RESEARCHER_MAX_TURNS,
+    RESEARCHER_TIMEOUT_MS, ResearchPlanIn, ResearchPlanResult, WORKFLOW_KEY, compose_research,
+    definition, research_plan, research_tool_permitted,
 };
+use conveyor_workflow::definition::MAX_TIMEOUT_MS;
 use conveyor_workflow::scheduler::{HostResult, Plan, Positions};
 use conveyor_workflow::{Definition, Engine, RunStatus};
 use serde_json::{Value, json};
@@ -360,6 +362,98 @@ fn compose_flattens_iterations_in_order() {
     assert_eq!(refusal.index, 1, "the refusal names the iteration index");
 }
 
+/// `@verify=B023.3` — JSON inside a fenced code block tagged `json` or with no language composes.
+#[test]
+fn compose_accepts_fenced_json() {
+    let items = vec![
+        json!({
+            "output": r#"```json
+{"source_id":"src-01","kind":"secondary"}
+```"#
+        }),
+        json!({
+            "output": r#"```
+[{"source_id":"src-02"},{"source_id":"src-03"}]
+```"#
+        }),
+    ];
+    let research = compose_research(&items).expect("fenced JSON composes");
+    assert_eq!(research.len(), 3, "the array flattens in order");
+    assert_eq!(research[0]["source_id"], "src-01");
+    assert_eq!(research[1]["source_id"], "src-02");
+    assert_eq!(research[2]["source_id"], "src-03");
+}
+
+/// `@verify=B023.4` — prose around a fenced block or around one JSON object composes.
+#[test]
+fn compose_accepts_prose_wrapped_json() {
+    let prose_fenced = vec![json!({
+        "output": r#"Here is the research reference:
+```json
+{"source_id":"src-01","kind":"secondary"}
+```
+Let me know if you need anything else."#
+    })];
+    let research = compose_research(&prose_fenced).expect("prose + fenced JSON composes");
+    assert_eq!(research.len(), 1);
+    assert_eq!(research[0]["source_id"], "src-01");
+
+    let prose_object = vec![json!({
+        "output": "After reading the candidate source, the reference is {\"source_id\":\"src-02\",\"kind\":\"secondary\",\"claims\":[{\"text\":\"a claim\",\"locator\":\"ch. 1\"}]} and that is final."
+    })];
+    let research = compose_research(&prose_object).expect("prose around JSON composes");
+    assert_eq!(research.len(), 1);
+    assert_eq!(research[0]["source_id"], "src-02");
+
+    let citation = vec![json!({
+        "output": "As shown in [1], the reference is {\"source_id\":\"src-03\",\"kind\":\"secondary\"}."
+    })];
+    let research =
+        compose_research(&citation).expect("an incidental [1] citation does not mask the object");
+    assert_eq!(research.len(), 1);
+    assert_eq!(research[0]["source_id"], "src-03");
+}
+
+/// `@verify=B023.5` — unparseable prose, arrays of non-objects and scalars refuse
+/// `invalid_research_item` naming the iteration index.
+#[test]
+fn compose_refuses_unparseable_and_non_object() {
+    let unparseable = vec![
+        json!({"output": "{\"source_id\":\"src-01\"}"}),
+        json!({"output": "I could not find any usable evidence."}),
+    ];
+    let refusal = compose_research(&unparseable).expect_err("prose with no JSON refuses");
+    assert_eq!(refusal.code, "invalid_research_item");
+    assert_eq!(refusal.index, 1);
+
+    let non_object = vec![json!({
+        "output": r#"```json
+["just a string", 42]
+```"#
+    })];
+    let refusal = compose_research(&non_object).expect_err("an array of non-objects refuses");
+    assert_eq!(refusal.code, "invalid_research_item");
+    assert_eq!(refusal.index, 0);
+    assert!(
+        refusal.detail.contains("not a JSON object"),
+        "{}",
+        refusal.detail
+    );
+
+    let scalar = vec![json!({"output": "42"})];
+    let refusal = compose_research(&scalar).expect_err("a scalar refuses");
+    assert_eq!(refusal.code, "invalid_research_item");
+    assert_eq!(refusal.index, 0);
+
+    // Malformed outer JSON must not be recovered as a nested valid fragment.
+    let malformed_outer = vec![json!({
+        "output": "{\"broken\": {\"source_id\":\"src-09\"}"
+    })];
+    let refusal = compose_research(&malformed_outer).expect_err("malformed outer JSON refuses");
+    assert_eq!(refusal.code, "invalid_research_item");
+    assert_eq!(refusal.index, 0);
+}
+
 /// @verify=R07.7 — the engine resolves `merge`'s `research` from `research_compose`, so the
 /// merge input is a real `[ResearchRef]` of the expected length, not the raw loop outputs.
 #[test]
@@ -577,4 +671,116 @@ fn definition_in_seed_matches_the_rust_builder() {
         "node ids/kinds/actions/timeouts/input_templates/predicates/items drift"
     );
     assert_eq!(seeded.edges, rust.edges, "edges drift");
+}
+
+fn collect_seed_yaml(dir: &Path, files: &mut Vec<PathBuf>) {
+    for entry in std::fs::read_dir(dir).expect("read seed/processes") {
+        let path = entry.expect("seed dir entry").path();
+        if path.is_dir() {
+            collect_seed_yaml(&path, files);
+        } else if path.extension().and_then(|ext| ext.to_str()) == Some("yaml") {
+            files.push(path);
+        }
+    }
+}
+
+/// `@verify=B023.6` — every `timeout_ms` under `seed/processes/**` fits the scheduler's 600000 ms
+/// node cap.
+#[test]
+fn seeded_workflow_timeouts_stay_within_the_cap() {
+    let seed_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../seed/processes");
+    let mut files = Vec::new();
+    collect_seed_yaml(&seed_root, &mut files);
+    assert!(!files.is_empty(), "the seed tree carries YAML files");
+
+    let mut checked = 0usize;
+    for file in files {
+        let raw = std::fs::read_to_string(&file).expect("read a seed YAML file");
+        for (line_index, line) in raw.lines().enumerate() {
+            let Some((before, value)) = line.split_once("timeout_ms:") else {
+                continue;
+            };
+            // Match the key itself, not a suffix such as `other_timeout_ms:`, and accept both
+            // block style and flow-style (`{timeout_ms: 600000}`) values.
+            if !(before.is_empty()
+                || before
+                    .chars()
+                    .last()
+                    .is_some_and(|c| c.is_whitespace() || c == '{' || c == ','))
+            {
+                continue;
+            }
+            let digits: String = value
+                .trim_start()
+                .trim_start_matches('"')
+                .chars()
+                .take_while(|c| c.is_ascii_digit())
+                .collect();
+            let ms: i64 = digits.parse().unwrap_or_else(|_| {
+                panic!(
+                    "{}:{}: timeout_ms is not an integer: {}",
+                    file.display(),
+                    line_index + 1,
+                    line.trim()
+                )
+            });
+            assert!(
+                (1..=MAX_TIMEOUT_MS).contains(&ms),
+                "{}:{}: timeout_ms {ms} exceeds the {MAX_TIMEOUT_MS} ms cap",
+                file.display(),
+                line_index + 1
+            );
+            checked += 1;
+        }
+    }
+    assert!(checked >= 1, "the seed tree carries timeout_ms values");
+}
+
+/// `@verify=B023.7` — the seeded `blog.research` researcher and the Rust builder use the live
+/// working profile: 20 turns, 50 tool calls and 600000 ms.
+#[test]
+fn researcher_seed_and_builder_use_the_live_working_profile() {
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    let seeded = envelope
+        .workflows
+        .iter()
+        .find(|spec| spec.key == WORKFLOW_KEY)
+        .expect("blog.research is seeded")
+        .definition
+        .clone();
+    let rust = definition();
+
+    for (label, workflow) in [("seed", &seeded), ("builder", &rust)] {
+        let node = workflow
+            .node("researcher")
+            .unwrap_or_else(|| panic!("{label} declares the researcher node"));
+        assert_eq!(
+            node.timeout_ms,
+            Some(600_000),
+            "{label} researcher node timeout"
+        );
+        let input = node
+            .input_template
+            .as_ref()
+            .unwrap_or_else(|| panic!("{label} researcher input template"));
+        assert_eq!(input["max_turns"], json!(20), "{label} max_turns");
+        assert_eq!(input["max_tool_calls"], json!(50), "{label} max_tool_calls");
+        assert_eq!(input["timeout_ms"], json!(600_000), "{label} timeout_ms");
+    }
+    assert_eq!(RESEARCHER_MAX_TURNS, 20);
+    assert_eq!(RESEARCHER_MAX_TOOL_CALLS, 50);
+    assert_eq!(RESEARCHER_TIMEOUT_MS, 600_000);
 }

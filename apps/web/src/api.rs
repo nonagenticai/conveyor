@@ -58,7 +58,7 @@ pub struct Problem {
 }
 
 #[allow(dead_code)]
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 pub struct FieldError {
     #[serde(default)]
     pub field: String,
@@ -69,7 +69,7 @@ pub struct FieldError {
 }
 
 /// A failed call, already classified by the status the API returned.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum ApiError {
     Unauthenticated,
     Forbidden(String),
@@ -246,6 +246,38 @@ impl Client {
         parse_json(&raw.text)
     }
 
+    /// `POST path` keeping the whole RFC 9457 problem document on a refusal.
+    ///
+    /// `post` classifies a 422 as [`ApiError::Invalid`] and drops the problem's machine `type`
+    /// (the surface action codes `surface_mismatch`, `invalid_context`, `unknown_surface_action`
+    /// live there); the canvas host needs the code beside the server's sentence (§10.5.3).
+    pub async fn post_problem(
+        &self,
+        path: &str,
+        body: Value,
+    ) -> Result<Value, (ApiError, Problem)> {
+        let raw = match self
+            .send(
+                "POST",
+                path,
+                Some(body.to_string()),
+                &[("content-type", "application/json".to_owned())],
+            )
+            .await
+        {
+            Ok(raw) => raw,
+            Err(error) => return Err((error, Problem::default())),
+        };
+        if !(200..300).contains(&raw.status) {
+            let problem_doc: Problem = serde_json::from_str(&raw.text).unwrap_or_default();
+            return Err((problem(raw.status, &raw.text), problem_doc));
+        }
+        if raw.text.trim().is_empty() {
+            return Ok(Value::Null);
+        }
+        parse_json(&raw.text).map_err(|error| (error, Problem::default()))
+    }
+
     /// `GET /api/actions` — the role-filtered manifest.
     pub async fn manifest(&self) -> Result<Manifest, ApiError> {
         let raw = self.send("GET", "/api/actions", None, &[]).await?;
@@ -418,10 +450,10 @@ impl Client {
                 .clone()
                 .or_else(|| problem.title.clone())
                 .unwrap_or_else(|| format!("HTTP {}", raw.status));
-            if let Some(kind) = problem.kind.as_deref() {
-                if !detail.ends_with(kind) {
-                    detail.push_str(&format!(" [{kind}]"));
-                }
+            if let Some(kind) = problem.kind.as_deref()
+                && !detail.ends_with(kind)
+            {
+                detail.push_str(&format!(" [{kind}]"));
             }
             for error in &problem.errors {
                 detail.push_str(&format!(
