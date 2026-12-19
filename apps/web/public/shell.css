@@ -683,6 +683,9 @@ kbd {
 main.content {
   flex: 1;
   min-width: 0;
+  /* The middle column is narrower beside the chat rail; wide tables scroll inside the
+     canvas instead of painting under the rail and stealing their buttons' clicks. */
+  overflow-x: auto;
 }
 
 /* The page frame lives in the generated studio.css, scoped to `[data-ds="studio"].page`;

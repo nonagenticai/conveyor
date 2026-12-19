@@ -333,7 +333,26 @@ fn Canvas() -> impl IntoView {
         }
     });
 
+    // Keep `<DestinationRoutes/>` mounted at a stable position: the router completes a
+    // navigation (browser history update) from inside the flat routes view's rebuild, so
+    // remounting `<Routes>` from a pathname-reading closure drops that completion and the
+    // address bar stays on the old path even though the new screen renders. The surface is a
+    // sibling branch over the destination, which is hidden (not unmounted) while shown.
+    let surface_shown = move || {
+        if ctx.conversation.get().is_none() {
+            return false;
+        }
+        match surface_state.get() {
+            Some(Err(_)) => true,
+            Some(Ok(Some(info))) => dismissed.get().as_deref() != Some(info.surface_id.as_str()),
+            _ => false,
+        }
+    };
+
     view! {
+        <div class="canvas-destination" hidden=move || surface_shown()>
+            <DestinationRoutes/>
+        </div>
         {move || {
             let path = pathname.get();
             if ctx.conversation.get().is_some() {
@@ -452,7 +471,7 @@ fn Canvas() -> impl IntoView {
                     _ => {}
                 }
             }
-            view! { <DestinationRoutes/> }.into_any()
+            ().into_any()
         }}
     }
 }

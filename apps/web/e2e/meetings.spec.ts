@@ -334,7 +334,7 @@ test("@verify=S6.2 a live meeting frame refetches the room", async ({ page, requ
   });
   await page.goto(`/meetings/${meeting.id}`);
   await expect(page.getByRole("heading", { name: meeting.title })).toBeVisible();
-  await expect(page.getByText(`live frame ${tag}`)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(`live frame ${tag}`, { exact: true })).toBeVisible({ timeout: 15_000 });
   expect(getCalls).toBeGreaterThanOrEqual(2);
 });
 
