@@ -43,6 +43,7 @@ async fn fixture(catalogue: bool, processes: bool) -> Fixture {
             .expect("the blog_article processes publish");
     }
     let stub = blog_claim::BlogStub::start().await;
+    stub.set_taxonomy(TAXONOMY);
     Fixture { pg, seeded, stub }
 }
 
@@ -109,11 +110,22 @@ fn register_one_row(stub: &blog_claim::BlogStub) {
     )]));
 }
 
+fn start_brief() -> Value {
+    json!({
+        "claim": "Rework, not utilisation, predicts the week a card takes.",
+        "rqs": ["RQ-1:context"],
+        "sources": ["goldratt-goal"],
+        "audience": "leader",
+        "word_target": 1500
+    })
+}
+
 fn start_input() -> Value {
     json!({
         "backlog_row": ROW,
         "slug": SLUG,
         "series": "research",
+        "brief": start_brief(),
         "claim_batches": 1
     })
 }
@@ -550,6 +562,7 @@ async fn needs_split_without_run() {
             "backlog_row": ROW,
             "slug": SLUG,
             "series": "research",
+            "brief": start_brief(),
             "claim_batches": 9
         }),
     )
@@ -573,6 +586,7 @@ async fn needs_split_without_run() {
             "backlog_row": OTHER_ROW,
             "slug": OTHER_SLUG,
             "series": "research",
+            "brief": start_brief(),
             "shape": "two_beat",
             "claim_batches": 1
         }),
@@ -634,6 +648,7 @@ async fn source_ref_is_pinned_to_a_commit() {
             "backlog_row": ROW,
             "slug": SLUG,
             "series": "research",
+            "brief": start_brief(),
             "claim_batches": 1,
             "source_ref": branch
         }),

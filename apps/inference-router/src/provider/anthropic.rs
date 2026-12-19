@@ -53,6 +53,11 @@ impl AnthropicProvider {
         if trimmed.is_empty() {
             return Err(BuildError::MissingEndpoint { name });
         }
+        super::reject_blocked_literal_target(
+            &name,
+            &base_url,
+            super::loopback_targets_allowed_for_tests(),
+        )?;
         let endpoint = if trimmed.ends_with("/v1") {
             format!("{trimmed}/messages")
         } else {
@@ -63,10 +68,7 @@ impl AnthropicProvider {
             endpoint,
             model_id,
             api_key,
-            client: reqwest::Client::builder()
-                .redirect(reqwest::redirect::Policy::none())
-                .build()
-                .unwrap_or_else(|_| reqwest::Client::new()),
+            client: super::byo_http_client(),
             timeout,
             slot: max_concurrent.map(|slots| Arc::new(Semaphore::new(slots.max(1)))),
             slot_wait,

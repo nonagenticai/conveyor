@@ -218,6 +218,7 @@ async fn tenant_credentials(pool: &sqlx::PgPool, tenant: Uuid) -> Result<Credent
         Ok(rows) => Ok(rows
             .into_iter()
             .map(|row| {
+                let has_key = row.has_key();
                 (
                     row.id,
                     RegisteredCredential {
@@ -227,6 +228,7 @@ async fn tenant_credentials(pool: &sqlx::PgPool, tenant: Uuid) -> Result<Credent
                         default_model: row.default_model,
                         models: row.models,
                         enabled: row.enabled,
+                        has_key,
                     },
                 )
             })
