@@ -9,14 +9,17 @@
 #   @verify=DR.7               the published snapshot is the live store: every seed row is present
 #   @verify=DR.8               the checker reports no missing row and no content mismatch
 #   @verify=PACK.1             conveyor#1641: adr-0028's source resolves in this file's checks and
-#                              the register is the 39-source / 102-row pack (ADR 0029–0033 landed
+#                              the register is the 40-source / 108-row pack (ADR 0029–0033 landed
 #                              with #2178's accepted set, #2190; D80–D86 added the 7 spec rows,
 #                              conveyor#2450; ADR 0034–0039 added the six project decision
-#                              records, conveyor#2487; D87 (C2, #2787) adds the 63rd spec row);
+#                              records, conveyor#2487; D87 (C2, #2787) adds the 63rd spec row;
+#                              ADR 0040 records D88–D94, keeping 63 spec rows; D95–D97 (session 5
+#                              coordinator decisions) add 3 spec rows; D98–D99 (session 6
+#                              coordinator decisions) add 2 spec rows — 40 sources, 108 rows (40 adr + 68 spec));
 #                              the ledger's due filter is proved by its own --self-test under
 #                              gate-affected
 #   @verify=AGPRM.5.1          the per-role prompt decision (ADR 0028) is in the seed, the check
-#                              passes at 39 sources / 102 rows, and the published pack carries it
+#                              passes at 40 sources / 108 rows, and the published pack carries it
 #
 # #2190 — the estate repair's scenarios; the design-pack data list (which runs this file) witnesses
 # all six, and this file runs the register/ADR checks they name:
@@ -43,15 +46,15 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 
 # P3.1 — the offline check is clean at the measured register.
 check="$("$py" -I scripts/seed-adr-register.py --check)"
-printf '%s\n' "$check" | grep -q "ADR sources: 39 "
-printf '%s\n' "$check" | grep -q "rows: 102 (39 adr + 63 spec)"
+printf '%s\n' "$check" | grep -q "ADR sources: 40 "
+printf '%s\n' "$check" | grep -q "rows: 108 (40 adr + 68 spec)"
 printf '%s\n' "$check" | grep -q "check: OK"
 
 pack="${1:-docs/design/data}"
 
 # P4.1 — the published snapshot is a snapshot of the live store, so the live register must carry
 # at least the 111 adr rows the live design-pack-data bundle carries (measured 2026-12-15;
-# 102 seed rows plus the carried narrative rows #1481's to re-home).
+# 103 seed rows plus the carried narrative rows #1481's to re-home).
 "$py" - "$pack/artefacts.json" <<'PY'
 import json
 import sys
@@ -70,4 +73,4 @@ if printf '%s\n' "$reg" | grep -qE "adr_missing_row|adr_content_mismatch"; then
 fi
 printf '%s\n' "$reg" | grep -qE '"adr_rows": [0-9]+'
 
-echo "seed_adr_register: OK — 17 self-test checks, 102 seed rows, live adr rows >= 111, no missing/mismatch"
+echo "seed_adr_register: OK — 17 self-test checks, 103 seed rows, live adr rows >= 111, no missing/mismatch"

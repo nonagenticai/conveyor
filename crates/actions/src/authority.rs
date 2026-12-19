@@ -372,10 +372,12 @@ async fn authority_resolve(
 
 /// `authority.autonomy` — what the autonomy ladder resolves to for one capability scope.
 ///
-/// The order is the ladder (SPEC_V2 §4.7): an explicit meta-role deny wins (`prohibited`); then
-/// the stored ceiling for the programme, else the tenant, wins (`off` when unset); then, absent a
-/// grant above `write`, the ladder stops at `assist`; only a meta-role grant above `write` lets
-/// the ceiling's own `assist | approval | automatic` stand.
+/// The order is the ladder (SPEC_V2 §4.7, D91): an explicit meta-role deny wins (`prohibited`);
+/// then the effective ceiling — the strictest of the `capability_autonomy` ceiling (programme
+/// row else tenant default, when a row exists), `programme.autonomy_ceiling` and
+/// `project.autonomy_ceiling` (`off` when nothing is set anywhere) — wins; then, absent a grant
+/// above `write`, the ladder stops at `assist`; only a meta-role grant above `write` lets the
+/// ceiling's own `assist | approval | automatic` stand.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct AuthorityAutonomyIn {
     /// The capability whose scope is asked about.
@@ -383,6 +385,9 @@ pub struct AuthorityAutonomyIn {
     /// The programme whose ceiling overrides the tenant default, when named.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub programme_id: Option<Uuid>,
+    /// The project whose `autonomy_ceiling` (and programme's) narrows the result, when named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<Uuid>,
 }
 
 /// The resolved autonomy mode and why it resolved that way.
@@ -393,17 +398,43 @@ pub struct AuthorityAutonomyOut {
     /// The programme scope, when one was named.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub programme_id: Option<Uuid>,
+    /// The project scope, when one was named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<Uuid>,
     /// `prohibited | off | assist | approval | automatic`.
     pub mode: String,
     /// `deny | ceiling | grant`.
     pub decided_by: String,
-    /// The ceiling in force (`off` unless a stored ceiling stands).
+    /// The effective ceiling (`off` unless a stored or scope ceiling stands).
     pub ceiling: String,
 }
 
-/// The approval target for `authority.autonomy_set` (#2377): the capability whose dial moves.
+/// The approval target for `authority.autonomy_set` (#2377, S4.2): the dial whose ceiling moves —
+/// a capability (`capability/{id}/autonomy`) or a programme/project scope
+/// (`programme/{id}/autonomy`, `project/{id}/autonomy`). The two paths are mutually exclusive.
 fn target_autonomy_set(input: &AuthorityAutonomySetIn) -> Result<String, String> {
-    Ok(format!("capability/{}/autonomy", input.capability_id))
+    if input.scope_kind.is_some() || input.scope_id.is_some() {
+        if input.capability_id.is_some() {
+            return Err(
+                "name either capability_id or scope_kind with scope_id, not both".to_owned(),
+            );
+        }
+        let kind = input
+            .scope_kind
+            .as_deref()
+            .map(str::trim)
+            .ok_or_else(|| "scope_kind is required with scope_id".to_owned())?;
+        let scope = store::autonomy::AutonomyScope::parse(kind)
+            .ok_or_else(|| "scope_kind must be programme or project".to_owned())?;
+        let id = input
+            .scope_id
+            .ok_or_else(|| "scope_id is required with scope_kind".to_owned())?;
+        return Ok(format!("{}/{id}/autonomy", scope.as_str()));
+    }
+    let id = input
+        .capability_id
+        .ok_or_else(|| "capability_id or scope_kind with scope_id is required".to_owned())?;
+    Ok(format!("capability/{id}/autonomy"))
 }
 
 /// The approval target for `authority.halt_set` (#2377): the tenant's halt control.
@@ -411,29 +442,54 @@ fn target_halt_set(_input: &AuthorityHaltSetIn) -> Result<String, String> {
     Ok("tenant/halt".to_owned())
 }
 
-/// `authority.autonomy_set` — set one capability scope's autonomy ceiling.
+/// `authority.autonomy_set` — set a capability scope's ceiling, or a programme/project scope's
+/// ceiling (S4.2 / D91).
+///
+/// Exactly one path is named: the existing `capability_id` path writes `capability_autonomy`
+/// (with an optional `programme_id` override), while `scope_kind` + `scope_id` write the
+/// programme's or project's own `autonomy_ceiling` column. Naming neither or both is a `422`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct AuthorityAutonomySetIn {
-    /// The capability whose ceiling is being set.
-    pub capability_id: Uuid,
-    /// The programme scope, when the ceiling is a programme override.
+    /// The capability whose ceiling is being set. Mutually exclusive with `scope_kind`/`scope_id`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capability_id: Option<Uuid>,
+    /// The programme scope, when the ceiling is a programme override (capability path only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub programme_id: Option<Uuid>,
+    /// The scope whose own ceiling is set: `programme | project` (mutually exclusive with
+    /// `capability_id`; `scope_id` is then required).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_kind: Option<String>,
+    /// The programme or project the scope-level ceiling applies to (`scope_kind` path only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_id: Option<Uuid>,
     /// `off | assist | approval | automatic`.
     pub ceiling: String,
-    /// The version the caller read, for optimistic concurrency.
+    /// The version the caller read, for optimistic concurrency (the `capability_autonomy` row's
+    /// version on the capability path, the programme/project row's version on the scope path).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<i64>,
 }
 
 /// The stored ceiling, echoed.
+///
+/// The capability path keeps its original shape (`capability_id`, optional `programme_id`,
+/// `ceiling`, `version`); a scope write carries `scope_kind` + `scope_id` instead and omits
+/// `capability_id`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct AuthorityAutonomySetOut {
-    /// The capability.
-    pub capability_id: Uuid,
-    /// The programme scope, when the ceiling is a programme override.
+    /// The capability (capability path only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capability_id: Option<Uuid>,
+    /// The programme scope, when the ceiling is a programme override (capability path only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub programme_id: Option<Uuid>,
+    /// `programme | project` (scope path only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_kind: Option<String>,
+    /// The programme or project whose ceiling was written (scope path only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_id: Option<Uuid>,
     /// The stored ceiling.
     pub ceiling: String,
     /// The row's version after the write.
@@ -460,6 +516,35 @@ fn capability_error(error: store::capability::CapabilityStoreError, action: &str
         CapabilityStoreError::NotFound => ActionError::resource_not_found("such capability"),
         other => {
             tracing::error!(%other, action, "capability store failure");
+            ActionError::internal()
+        }
+    }
+}
+
+/// Map an autonomy-store failure on a programme/project scope write to the wire problem.
+fn scope_ceiling_error(
+    error: store::capability::CapabilityStoreError,
+    action: &str,
+    scope: store::autonomy::AutonomyScope,
+) -> ActionError {
+    use store::capability::CapabilityStoreError;
+    match error {
+        CapabilityStoreError::UnknownCeiling(_) => invalid(
+            "ceiling",
+            "invalid_value",
+            "must be off, assist, approval or automatic",
+        ),
+        CapabilityStoreError::VersionMismatch { .. } => ActionError::new(
+            412,
+            "precondition_failed",
+            "the ceiling moved on since the caller read it".to_owned(),
+        ),
+        CapabilityStoreError::NotFound => ActionError::resource_not_found(match scope {
+            store::autonomy::AutonomyScope::Programme => "such programme",
+            store::autonomy::AutonomyScope::Project => "such project",
+        }),
+        other => {
+            tracing::error!(%other, action, "autonomy scope store failure");
             ActionError::internal()
         }
     }
@@ -527,34 +612,34 @@ async fn authority_autonomy(
         return Ok(AuthorityAutonomyOut {
             capability_id: input.capability_id,
             programme_id: input.programme_id,
+            project_id: input.project_id,
             mode: "prohibited".to_owned(),
             decided_by: "deny".to_owned(),
             ceiling: "off".to_owned(),
         });
     }
 
-    // (c) the programme's ceiling first, else the tenant default; absent or `off` is `off`.
-    let mut stored = store::autonomy::get_ceiling_tx(
+    // (c) the effective ceiling: the strictest of the capability ceiling (programme row else
+    // tenant default, when a row exists), `programme.autonomy_ceiling` and
+    // `project.autonomy_ceiling`. A scope ceiling only narrows. Unset everywhere keeps today's
+    // `off` default.
+    let effective = store::autonomy::effective_ceiling_tx(
         &mut *tx,
         ctx.tenant,
-        input.capability_id,
+        Some(input.capability_id),
         input.programme_id,
+        input.project_id,
     )
     .await
     .map_err(|error| capability_error(error, action))?;
-    if stored.is_none() && input.programme_id.is_some() {
-        stored = store::autonomy::get_ceiling_tx(&mut *tx, ctx.tenant, input.capability_id, None)
-            .await
-            .map_err(|error| capability_error(error, action))?;
-    }
-    let ceiling = stored
-        .as_ref()
-        .map(|record| record.ceiling.clone())
+    let ceiling = effective
+        .map(|level| level.as_str().to_owned())
         .unwrap_or_else(|| "off".to_owned());
     if ceiling == "off" {
         return Ok(AuthorityAutonomyOut {
             capability_id: input.capability_id,
             programme_id: input.programme_id,
+            project_id: input.project_id,
             mode: "off".to_owned(),
             decided_by: "ceiling".to_owned(),
             ceiling,
@@ -575,6 +660,7 @@ async fn authority_autonomy(
         return Ok(AuthorityAutonomyOut {
             capability_id: input.capability_id,
             programme_id: input.programme_id,
+            project_id: input.project_id,
             mode: "assist".to_owned(),
             decided_by: "grant".to_owned(),
             ceiling,
@@ -599,6 +685,7 @@ async fn authority_autonomy(
         return Ok(AuthorityAutonomyOut {
             capability_id: input.capability_id,
             programme_id: input.programme_id,
+            project_id: input.project_id,
             mode: "approval".to_owned(),
             decided_by: "halt".to_owned(),
             ceiling,
@@ -607,13 +694,15 @@ async fn authority_autonomy(
     Ok(AuthorityAutonomyOut {
         capability_id: input.capability_id,
         programme_id: input.programme_id,
+        project_id: input.project_id,
         mode: mode.to_owned(),
         decided_by: "ceiling".to_owned(),
         ceiling,
     })
 }
 
-/// Set one capability scope's autonomy ceiling. Admin-only; the vocabulary is validated first.
+/// Set one capability scope's autonomy ceiling, or one programme/project scope's ceiling
+/// (S4.2 / D91). Admin-only; the vocabulary is validated first.
 #[crate::action(
     name = "authority.autonomy_set",
     version = 1,
@@ -647,10 +736,69 @@ async fn authority_autonomy_set(
             "must be off, assist, approval or automatic",
         ));
     }
+
+    // Exactly one path: a capability's ceiling or a programme/project scope's own ceiling.
+    let has_scope = input.scope_kind.is_some() || input.scope_id.is_some();
+    if has_scope {
+        if input.capability_id.is_some() {
+            return Err(invalid(
+                "scope_kind",
+                "invalid_value",
+                "name either capability_id or scope_kind with scope_id, not both",
+            ));
+        }
+        let kind = input.scope_kind.as_deref().map(str::trim).ok_or_else(|| {
+            invalid(
+                "scope_kind",
+                "required",
+                "scope_kind is required with scope_id",
+            )
+        })?;
+        let id = input.scope_id.ok_or_else(|| {
+            invalid(
+                "scope_id",
+                "required",
+                "scope_id is required with scope_kind",
+            )
+        })?;
+        let scope = store::autonomy::AutonomyScope::parse(kind).ok_or_else(|| {
+            invalid(
+                "scope_kind",
+                "invalid_value",
+                "must be programme or project",
+            )
+        })?;
+        let record = store::autonomy::set_scope_ceiling_tx(
+            &mut *tx,
+            ctx.tenant,
+            scope,
+            id,
+            &ceiling,
+            input.version,
+        )
+        .await
+        .map_err(|error| scope_ceiling_error(error, action, scope))?;
+        return Ok(AuthorityAutonomySetOut {
+            capability_id: None,
+            programme_id: None,
+            scope_kind: Some(record.scope_kind),
+            scope_id: Some(record.scope_id),
+            ceiling: record.ceiling,
+            version: record.version,
+        });
+    }
+
+    let capability_id = input.capability_id.ok_or_else(|| {
+        invalid(
+            "capability_id",
+            "required",
+            "name capability_id or scope_kind with scope_id",
+        )
+    })?;
     let record = store::autonomy::set_ceiling_tx(
         &mut *tx,
         ctx.tenant,
-        input.capability_id,
+        capability_id,
         input.programme_id,
         &ceiling,
         input.version,
@@ -658,8 +806,10 @@ async fn authority_autonomy_set(
     .await
     .map_err(|error| capability_error(error, action))?;
     Ok(AuthorityAutonomySetOut {
-        capability_id: record.capability_id,
+        capability_id: Some(record.capability_id),
         programme_id: record.programme_id,
+        scope_kind: None,
+        scope_id: None,
         ceiling: record.ceiling,
         version: record.version,
     })

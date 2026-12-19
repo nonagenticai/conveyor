@@ -187,6 +187,13 @@ fn copilot_error(error: store::copilot::CopilotStoreError, action: &str) -> Acti
             ActionError::internal()
         }
         E::Parent(error) => parent_error(error, action),
+        E::InvalidSubject { detail } => {
+            ActionError::new(422, "conversation_invalid_subject", detail)
+        }
+        E::SeatNotReceivable(error) => match error {
+            store::copilot::SeatError::Database(_) => ActionError::internal(),
+            other => ActionError::new(422, other.code(), other.to_string()),
+        },
         E::Database(error) => store_error(error, action),
     }
 }

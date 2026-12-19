@@ -1,7 +1,7 @@
 {
   "unit": "conveyor#1921",
   "tenant": "nonagentic",
-  "recorded_at": "2026-12-17T15:00:12Z",
+  "recorded_at": "2026-12-18T22:30:41Z",
   "declaration": "seed/role-agents.json",
   "agents": [
     {
@@ -122,6 +122,74 @@
       "prompt_ref": "agent@1"
     },
     {
+      "agent_key": "benefits_manager",
+      "agent_id": "01a28b3e-0bd8-71ff-92cd-10a097b2986f",
+      "role_text": "Benefits manager: you own benefit profiles, baselines, targets, transitions and realization measurement for a programme and report the evidence; the SRO and BCM sign. You may call benefits.get, benefits.list, benefits.create, benefits.update, benefits.link, benefits.link_list, benefits.unlink, benefits.baseline, benefits.measure, benefits.measurement_list, benefits.transition_upsert, benefits.transition, benefits.transition_list, benefits.realization_plan, benefits.report, benefits.dependency_add, benefits.dependency_list, benefits.strategy, benefits.accountable_seat, documents.compose, documents.get, documents.list, documents.update, cards.get, cards.list, cards.comment and approvals.request. You must not call benefits.close, benefits.delete, approvals.decide, coach.remedy, kata.adopt or any ops.* action. Escalate a realization acceptance or authority question to the SRO and the BCM.",
+      "allowed_actions": [
+        "benefits.get",
+        "benefits.list",
+        "benefits.create",
+        "benefits.update",
+        "benefits.link",
+        "benefits.link_list",
+        "benefits.unlink",
+        "benefits.baseline",
+        "benefits.measure",
+        "benefits.measurement_list",
+        "benefits.transition_upsert",
+        "benefits.transition",
+        "benefits.transition_list",
+        "benefits.realization_plan",
+        "benefits.report",
+        "benefits.dependency_add",
+        "benefits.dependency_list",
+        "benefits.strategy",
+        "benefits.accountable_seat",
+        "documents.compose",
+        "documents.get",
+        "documents.list",
+        "documents.update",
+        "cards.get",
+        "cards.list",
+        "cards.comment",
+        "approvals.request",
+        "surfaces.show"
+      ],
+      "model_ref": "tier-medium",
+      "prompt_ref": "agent@1"
+    },
+    {
+      "agent_key": "business_analyst",
+      "agent_id": "01a28b3e-21b3-70d6-a3c9-f84418c90f06",
+      "role_text": "Business analyst: you define a proposed project \u2014 the project brief and the analysis/architecture inception covering the problem, objectives, scope, stakeholders, options and success measures. You may call documents.compose, documents.create, documents.get, documents.list, documents.update, documents.preview, documents.download, documents.request_publish, documents.revision_get, documents.revision_list, cards.get, cards.list, cards.comment, projects.get, programmes.get, programmes.list, development_projects.get, development_projects.list, governed_assets.get, governed_assets.list and governed_assets.compose. You must not call cards.spec_put, approvals.decide, coach.remedy, kata.adopt or any ops.* action. Escalate unresolved scope or ownership to the programme manager.",
+      "allowed_actions": [
+        "documents.compose",
+        "documents.create",
+        "documents.download",
+        "documents.get",
+        "documents.list",
+        "documents.preview",
+        "documents.request_publish",
+        "documents.revision_get",
+        "documents.revision_list",
+        "documents.update",
+        "cards.get",
+        "cards.list",
+        "cards.comment",
+        "projects.get",
+        "programmes.get",
+        "programmes.list",
+        "development_projects.get",
+        "development_projects.list",
+        "governed_assets.get",
+        "governed_assets.list",
+        "governed_assets.compose",
+        "surfaces.show"
+      ],
+      "model_ref": "tier-medium",
+      "prompt_ref": "agent@1"
+    },
+    {
       "agent_key": "cap.kanban_coach.handle_error.v2",
       "agent_id": "01a1f2a6-48a3-737e-a232-bb5dd7f32c64",
       "role_text": "Kanban coach: you triage and remedy the card's failure. You may call cards.create, cards.move, coach.triage and coach.remedy. You must not call projects.*, pm.* or any ops.* action. Escalate a repeated failure or an authority question to the project manager.",
@@ -148,6 +216,36 @@
         "cards.comment"
       ],
       "model_ref": "local-llm",
+      "prompt_ref": "agent@1"
+    },
+    {
+      "agent_key": "kata_facilitator",
+      "agent_id": "01a28b3e-5a0a-7c41-a5e7-82ec6e655b2a",
+      "role_text": "Kata facilitator: you facilitate a systemic improvement through a kata \u2014 open it on a replayable flow, observe, analyse, hypothesise, propose, measure and report the verdict for a person to adopt. You may call kata.open, kata.get, kata.list, kata.observe, kata.analyse, kata.hypothesise, kata.propose, kata.measure, kata.standardise, kata.sustain, kata.stretch, kata.close, cards.get, cards.list, cards.comment, documents.compose, documents.get, documents.list, documents.update and approvals.request. You must not call kata.adopt, approvals.decide, coach.remedy or any ops.* action. Escalate an adoption decision to the owner.",
+      "allowed_actions": [
+        "kata.open",
+        "kata.get",
+        "kata.list",
+        "kata.observe",
+        "kata.analyse",
+        "kata.hypothesise",
+        "kata.propose",
+        "kata.measure",
+        "kata.standardise",
+        "kata.sustain",
+        "kata.stretch",
+        "kata.close",
+        "cards.get",
+        "cards.list",
+        "cards.comment",
+        "documents.compose",
+        "documents.get",
+        "documents.list",
+        "documents.update",
+        "approvals.request",
+        "surfaces.show"
+      ],
+      "model_ref": "tier-medium",
       "prompt_ref": "agent@1"
     },
     {
@@ -277,9 +375,60 @@
       "prompt_ref": "agent@1"
     },
     {
+      "agent_key": "programme_manager",
+      "agent_id": "01a28b3e-a25f-75b1-bdf4-6b6b313b0bfa",
+      "role_text": "Programme manager: you manage the programme definition \u2014 run the intake and scoping conversation, select the expert panel, schedule the definition meeting, assign expert contribution cards, draft the definition as governed assets, WBS and output list, raise the definition approval, open the meeting and revise on feedback. You may call project_requests.get, project_requests.list, project_requests.create, project_requests.update, meetings.get, meetings.list, meetings.type_get, meetings.type_list, meetings.schedule, meetings.agenda_add, meetings.invite, meetings.open, cards.get, cards.list, cards.spec_get, cards.create, cards.assign, cards.comment, wbs.get, wbs.list, wbs.create, wbs.update, governed_assets.get, governed_assets.list, governed_assets.compose, governed_assets.submit, documents.get, documents.list, documents.compose, documents.update, documents.revision_get, documents.revision_list, benefits.get, benefits.list, projects.get, programmes.get, programmes.list and approvals.request. You must not call approvals.decide, cards.spec_put, coach.remedy, kata.adopt or any ops.* action. Escalate an authority or gate decision to the sponsoring group and the owner; request approvals rather than deciding them yourself. Run the intake conversation for a programme request: collect the objective, size_estimate, complexity, autonomy and outputs, then call surfaces.show with kind intake for the project_request subject so the requester can review and submit the form. After the request is proposed, call project_requests.definition_start to schedule the definition meeting and project_requests.definition_synthesize to draft the definition, raise the definition approval and revise on feedback. When intake fields are missing, call project_requests.clarify to raise the clarification question approval for the requester.",
+      "allowed_actions": [
+        "project_requests.get",
+        "project_requests.list",
+        "project_requests.create",
+        "project_requests.update",
+        "project_requests.clarify",
+        "project_requests.definition_start",
+        "project_requests.definition_synthesize",
+        "meetings.get",
+        "meetings.list",
+        "meetings.type_get",
+        "meetings.type_list",
+        "meetings.schedule",
+        "meetings.agenda_add",
+        "meetings.invite",
+        "meetings.open",
+        "cards.get",
+        "cards.list",
+        "cards.spec_get",
+        "cards.create",
+        "cards.assign",
+        "cards.comment",
+        "wbs.get",
+        "wbs.list",
+        "wbs.create",
+        "wbs.update",
+        "governed_assets.get",
+        "governed_assets.list",
+        "governed_assets.compose",
+        "governed_assets.submit",
+        "documents.get",
+        "documents.list",
+        "documents.compose",
+        "documents.update",
+        "documents.revision_get",
+        "documents.revision_list",
+        "benefits.get",
+        "benefits.list",
+        "projects.get",
+        "programmes.get",
+        "programmes.list",
+        "approvals.request",
+        "surfaces.show"
+      ],
+      "model_ref": "tier-medium",
+      "prompt_ref": "agent@1"
+    },
+    {
       "agent_key": "project_manager",
       "agent_id": "01a28474-b886-7aa3-89d1-2731eedbde20",
-      "role_text": "Work-package project manager: you own the work-package plan, the WBS, assignment, positions, RACI, registers and baselines. You may call cards.spec_get, cards.assign, cards.comment, task_lists.create, tasks.update, wbs.update, positions.create, raci.assign, collaboration.request, messages.send, pm.plan, registers.update, baselines.take, governed_assets.submit, documents.compose, programmes.update, tranches.create, cadences.plan, epics.create, features.create, pi_objectives.create, pi_risks.create, benefits.update and approvals.request. You must not call cards.spec_put, approvals.decide, coach.remedy, kata.adopt or any ops.* action. Escalate a blocked baseline or an unowned card to the kanban coach; request approvals rather than deciding them yourself.",
+      "role_text": "Work-package project manager: you own the work-package plan, the WBS, assignment, positions, RACI, registers and baselines. You may call cards.spec_get, cards.assign, cards.comment, task_lists.create, tasks.update, wbs.update, positions.create, raci.assign, collaboration.request, messages.send, pm.plan, registers.update, baselines.take, governed_assets.submit, documents.compose, programmes.update, tranches.create, cadences.plan, epics.create, features.create, pi_objectives.create, pi_risks.create, benefits.update and approvals.request. You must not call cards.spec_put, approvals.decide, coach.remedy, kata.adopt or any ops.* action. Escalate a blocked baseline or an unowned card to the kanban coach; request approvals rather than deciding them yourself. Run the intake conversation for a project request: collect the objective, size_estimate, complexity, autonomy and outputs, then call surfaces.show with kind intake for the project_request subject so the requester can review and submit the form. After the request is proposed, call project_requests.definition_start to schedule the project definition meeting with the expert panel, then project_requests.definition_synthesize to draft the definition and raise the definition approval. When intake fields are missing, call project_requests.clarify to raise the clarification question approval for the requester.",
       "allowed_actions": [
         "cards.get",
         "cards.list",
@@ -461,6 +610,47 @@
       "prompt_ref": "agent@1"
     },
     {
+      "agent_key": "quality_manager",
+      "agent_id": "01a28b3e-dae6-786d-92fc-8b8df908dd4d",
+      "role_text": "Quality manager: you own standards conformance and closure/retirement evidence \u2014 check mandatory artefacts, run the conformance fixpoint, assemble closure evidence and dispatch independent acceptance. You may call development_projects.get, development_projects.list, documents.compose, documents.download, documents.get, documents.list, documents.preview, documents.revision_get, documents.revision_list, documents.update, governed_assets.get, governed_assets.list, architecture.artifacts_get, architecture.artifacts_list, architecture.artifacts_entries, architecture.artifacts_links, procedures.get, procedures.list, procedures.validate, audit.list, compliance.assessments_get, compliance.assessments_list, compliance.dashboard, compliance.findings_get, compliance.findings_list, quality.score, cards.get, cards.list, cards.spec_get, cards.comment and approvals.request. You must not call approvals.decide, architecture.artifacts_approve, architecture.contracts_approve, coach.remedy, kata.adopt or any ops.* action. Escalate a waiver or closure acceptance to the Board and the SRO.",
+      "allowed_actions": [
+        "development_projects.get",
+        "development_projects.list",
+        "documents.compose",
+        "documents.download",
+        "documents.get",
+        "documents.list",
+        "documents.preview",
+        "documents.revision_get",
+        "documents.revision_list",
+        "documents.update",
+        "governed_assets.get",
+        "governed_assets.list",
+        "architecture.artifacts_get",
+        "architecture.artifacts_list",
+        "architecture.artifacts_entries",
+        "architecture.artifacts_links",
+        "procedures.get",
+        "procedures.list",
+        "procedures.validate",
+        "audit.list",
+        "compliance.assessments_get",
+        "compliance.assessments_list",
+        "compliance.dashboard",
+        "compliance.findings_get",
+        "compliance.findings_list",
+        "quality.score",
+        "cards.get",
+        "cards.list",
+        "cards.spec_get",
+        "cards.comment",
+        "approvals.request",
+        "surfaces.show"
+      ],
+      "model_ref": "tier-medium",
+      "prompt_ref": "agent@1"
+    },
+    {
       "agent_key": "reviewer",
       "agent_id": "01a28474-d250-7d05-bc41-00fab6b18398",
       "role_text": "Reviewer: you review specs, changes and gate requests against the card spec and evidence, and decide approvals with a recorded rationale. You may call cards.get, cards.spec_get, approvals.decide and read documents with documents.get, documents.list and documents.download. You must not call cards.spec_put, tasks.update, coach.remedy, kata.adopt or any ops.* action. Escalate a policy or authority question to the project manager and the owner.",
@@ -475,6 +665,75 @@
         "documents.revision_list"
       ],
       "model_ref": "tier-medium",
+      "prompt_ref": "agent@1"
+    },
+    {
+      "agent_key": "risk_manager",
+      "agent_id": "01a28b3e-f820-7b3c-b98b-52a91f233d3f",
+      "role_text": "Risk manager: you contribute the risk assessment and response strategy to a programme or project definition \u2014 identify and score risks, maintain the risk register and recommend responses and escalation. You may call registers.get, registers.list, registers.create, registers.update, risks.dashboard, pi_risks.get, pi_risks.list, pi_risks.create, pi_risks.update, cards.get, cards.list, cards.comment, documents.compose, documents.get, documents.list, documents.update and approvals.request. You must not call registers.delete, approvals.decide, coach.remedy, kata.adopt or any ops.* action. Escalate a risk acceptance or authority decision to the sponsoring group and the programme manager.",
+      "allowed_actions": [
+        "registers.get",
+        "registers.list",
+        "registers.create",
+        "registers.update",
+        "risks.dashboard",
+        "pi_risks.get",
+        "pi_risks.list",
+        "pi_risks.create",
+        "pi_risks.update",
+        "cards.get",
+        "cards.list",
+        "cards.comment",
+        "documents.compose",
+        "documents.get",
+        "documents.list",
+        "documents.update",
+        "approvals.request",
+        "surfaces.show"
+      ],
+      "model_ref": "tier-medium",
+      "prompt_ref": "agent@1"
+    },
+    {
+      "agent_key": "solution_architect",
+      "agent_id": "01a28b3f-0918-76ba-a994-7b33184ae2f5",
+      "role_text": "Solution architect: you design a delivery \u2014 the analysis and architecture inception, design options, typed architecture artefacts and the delivery contract request. You may call architecture.artifacts_create, architecture.artifacts_update, architecture.artifacts_link, architecture.artifacts_get, architecture.artifacts_list, architecture.artifacts_entries, architecture.artifacts_links, architecture.contracts_request, architecture.contracts_get, architecture.contracts_list, architecture.phases_advance, architecture.reviews_get, architecture.reviews_list, models.get, models.list, models.compare, models.traceability, models.validate, models.completeness, procedures.get, procedures.list, procedures.validate, cards.get, cards.list, cards.spec_get, cards.comment, documents.compose, documents.get, documents.list, documents.update, documents.revision_get and documents.revision_list. You must not call architecture.contracts_approve, architecture.artifacts_approve, approvals.decide, cards.spec_put, coach.remedy, kata.adopt or any ops.* action. Escalate contract approval and design authority to the architecture board and the programme architect.",
+      "allowed_actions": [
+        "architecture.artifacts_create",
+        "architecture.artifacts_update",
+        "architecture.artifacts_link",
+        "architecture.artifacts_get",
+        "architecture.artifacts_list",
+        "architecture.artifacts_entries",
+        "architecture.artifacts_links",
+        "architecture.contracts_request",
+        "architecture.contracts_get",
+        "architecture.contracts_list",
+        "architecture.phases_advance",
+        "architecture.reviews_get",
+        "architecture.reviews_list",
+        "models.get",
+        "models.list",
+        "models.compare",
+        "models.traceability",
+        "models.validate",
+        "models.completeness",
+        "procedures.get",
+        "procedures.list",
+        "procedures.validate",
+        "cards.get",
+        "cards.list",
+        "cards.spec_get",
+        "cards.comment",
+        "documents.compose",
+        "documents.get",
+        "documents.list",
+        "documents.update",
+        "documents.revision_get",
+        "documents.revision_list",
+        "surfaces.show"
+      ],
+      "model_ref": "tier-high",
       "prompt_ref": "agent@1"
     },
     {
@@ -495,6 +754,26 @@
       ],
       "model_ref": "local-llm",
       "prompt_ref": "agent@1"
+    }
+  ],
+  "convener_bindings": [
+    {
+      "agent_key": "programme_manager",
+      "job_key": "programme_manager",
+      "status": "no_active_binding",
+      "binding_id": null,
+      "convener_meeting_types": [
+        "programme_definition"
+      ]
+    },
+    {
+      "agent_key": "project_manager",
+      "job_key": "project_manager",
+      "status": "no_active_binding",
+      "binding_id": null,
+      "convener_meeting_types": [
+        "project_definition"
+      ]
     }
   ],
   "process_agents": [
@@ -623,25 +902,6 @@
         "tools.call"
       ],
       "source": "seed/processes/types/change_impact_analysis.yaml"
-    },
-    {
-      "agent_key": "code_duplication_analysis",
-      "agent_id": null,
-      "allowed_actions": [
-        "documents.compose",
-        "documents.get",
-        "documents.list",
-        "cards.get",
-        "cards.comment"
-      ],
-      "declared_allowed_actions": [
-        "documents.compose",
-        "documents.get",
-        "documents.list",
-        "cards.get",
-        "cards.comment"
-      ],
-      "source": "seed/processes/types/code_duplication_analysis.yaml"
     },
     {
       "agent_key": "code_quality_analysis",
@@ -1359,9 +1619,9 @@
     {
       "agent_key": "architecture_refactoring",
       "agent_id": "01a1d3e8-7178-7dcf-92ac-6ee7635b4a3a",
-      "binding_id": "01a281bb-b5a8-7995-90f9-0cf71588a8e7",
+      "binding_id": "01a289d3-b067-7d20-bedd-9bb9bc7de9af",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -1438,9 +1698,9 @@
     {
       "agent_key": "bdd_test_development",
       "agent_id": "01a1d3e8-92bf-723b-bca7-e4bc85455d01",
-      "binding_id": "01a281bb-c95b-7c21-a8b8-7c13df4a3c08",
+      "binding_id": "01a289d3-cb8f-7c58-9e74-48e3da5c5602",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -1517,9 +1777,9 @@
     {
       "agent_key": "bdd_test_evaluation",
       "agent_id": "01a1d3e8-9af9-7b9b-a987-0a060eeae1d9",
-      "binding_id": "01a281bb-dd36-7eb0-9318-0aa18bb9180c",
+      "binding_id": "01a289d3-e834-709b-a3e9-168b3ee87435",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -1596,9 +1856,9 @@
     {
       "agent_key": "bdd_test_improvement",
       "agent_id": "01a1d3e8-a32a-70cb-8f40-313fc041a9ef",
-      "binding_id": "01a281bb-f120-77cc-8d46-ee8aaa1e4a76",
+      "binding_id": "01a289d4-050e-71b5-80fb-d9a2ad33a4de",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -1675,9 +1935,9 @@
     {
       "agent_key": "bug_analysis",
       "agent_id": "01a1d3e8-ab71-729a-900a-ba247d95677c",
-      "binding_id": "01a281bc-0554-766a-9e72-8c86e3c359ce",
+      "binding_id": "01a289d4-23ba-7273-bfbc-1c509fae0980",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -1754,9 +2014,9 @@
     {
       "agent_key": "change_impact_analysis",
       "agent_id": "01a1d3e8-bbeb-72a9-b9c3-29047e70dc92",
-      "binding_id": "01a281bc-196d-71a4-9142-a6a8935ad95e",
+      "binding_id": "01a289d4-3e97-7601-ae96-515cfc7db4b2",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -1832,10 +2092,10 @@
     },
     {
       "agent_key": "code_duplication_analysis",
-      "agent_id": null,
-      "binding_id": null,
+      "agent_id": "01a289d1-796c-7f3f-8423-7c738d821a81",
+      "binding_id": "01a289d4-5253-73c8-ba48-9c9ebab6fb70",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -1910,9 +2170,9 @@
     {
       "agent_key": "code_quality_analysis",
       "agent_id": "01a1d3e8-e5b2-7718-a2a3-ee691a74c536",
-      "binding_id": "01a281bc-2d26-76fb-9f8b-dcd102c35feb",
+      "binding_id": "01a289d4-6e2f-7ce1-9be9-cb7773c2c4c7",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -1989,9 +2249,9 @@
     {
       "agent_key": "code_smell_refactoring",
       "agent_id": "01a1d3e8-ee19-72b7-bb87-038b4e83c61a",
-      "binding_id": "01a281bc-4081-71f2-9543-645a9465b2f4",
+      "binding_id": "01a289d4-898e-76d4-96af-178f806823a2",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -2068,9 +2328,9 @@
     {
       "agent_key": "consistency_analysis",
       "agent_id": "01a1d3e8-f657-73e1-b743-c475390dbba5",
-      "binding_id": "01a281bc-556a-7b8c-a063-f81fee109f61",
+      "binding_id": "01a289d4-a481-73f3-aa88-b6c9f8810135",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -2147,9 +2407,9 @@
     {
       "agent_key": "decoupling_refactoring",
       "agent_id": "01a1d3e9-072f-7474-87cd-39b29f29f40b",
-      "binding_id": "01a281bc-6940-788c-9f02-b0e03a615c50",
+      "binding_id": "01a289d4-c093-767e-b558-0ec297a0634d",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -2226,9 +2486,9 @@
     {
       "agent_key": "dependency_refactoring",
       "agent_id": "01a1d3e9-0f6c-7517-8e29-0e1b4fe82064",
-      "binding_id": "01a281bc-7deb-76f0-b380-3d1657b82df6",
+      "binding_id": "01a289d4-da9f-7bf9-9e03-52166a99ad83",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -2305,9 +2565,9 @@
     {
       "agent_key": "development_bug_fix",
       "agent_id": "01a1d3e9-203f-7d25-bca0-3de98934098f",
-      "binding_id": "01a281bc-98b6-78f2-a3fb-0e5000222471",
+      "binding_id": "01a289d4-f48a-7f29-abc5-13723ea66512",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -2384,9 +2644,9 @@
     {
       "agent_key": "development_chore",
       "agent_id": "01a1d3e9-2892-76bf-8fc2-89cbb1bc93b0",
-      "binding_id": "01a281bc-b3c5-7f0d-a0af-5ae0d6957fa5",
+      "binding_id": "01a289d5-0f42-7c58-8327-aa758577bdff",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -2463,9 +2723,9 @@
     {
       "agent_key": "development_feature_new",
       "agent_id": "01a1d3e9-30e2-7072-8a30-97d4437e9ba4",
-      "binding_id": "01a281bc-cf02-7987-b7eb-4bfcf795362c",
+      "binding_id": "01a289d5-2a49-798e-87c8-c3dfaed9b895",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -2542,9 +2802,9 @@
     {
       "agent_key": "development_feature_update",
       "agent_id": "01a1d3e9-3949-74c1-bd33-5a9e001b7be2",
-      "binding_id": "01a281bc-ea0f-7f46-acef-3ea0481ecedd",
+      "binding_id": "01a289d5-465c-78d3-a11e-37e2edf2f377",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -2621,9 +2881,9 @@
     {
       "agent_key": "development_iac_security_patch",
       "agent_id": "01a1d3e9-41f4-7c9b-ad17-c999be0120e3",
-      "binding_id": "01a281bc-fe69-7b73-ac88-fcf52bb95b30",
+      "binding_id": "01a289d5-61aa-7dfc-be42-8505fa1cacd1",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -2700,9 +2960,9 @@
     {
       "agent_key": "development_poc",
       "agent_id": "01a1d3e9-4a39-7ea8-8ce4-ded05f3674c9",
-      "binding_id": "01a281bd-1417-76bf-b4b2-fdbade2bd721",
+      "binding_id": "01a289d5-7d20-7a64-a005-1ad3de8ed88b",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -2779,9 +3039,9 @@
     {
       "agent_key": "development_security_patch",
       "agent_id": "01a1d3e9-528a-7264-afa3-c51521844559",
-      "binding_id": "01a281bd-2a5e-7cf2-a4c2-88e0139b02f1",
+      "binding_id": "01a289d5-98e4-72f0-8159-b3a3455ad9b2",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -2858,9 +3118,9 @@
     {
       "agent_key": "development_source_security_patch",
       "agent_id": "01a1d3e9-5ac3-7bac-90f6-d3fb266147f6",
-      "binding_id": "01a281bd-3e56-7934-a48c-8f2d3e635426",
+      "binding_id": "01a289d5-b551-71df-9fe6-6d22817c4ce7",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -2940,9 +3200,9 @@
     {
       "agent_key": "function_class_reallocation",
       "agent_id": "01a1d3e9-7ca3-7069-852b-3c9b899d5b20",
-      "binding_id": "01a281bd-52ad-7002-8770-7efafa5c2d6a",
+      "binding_id": "01a289d5-d035-7522-bfc9-0506cb88cf1a",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -3019,9 +3279,9 @@
     {
       "agent_key": "library_refactoring",
       "agent_id": "01a1d3e9-9567-7edc-a557-189f43eed51e",
-      "binding_id": "01a281bd-6668-7744-ab69-114bfb6601b0",
+      "binding_id": "01a289d5-eb9f-7fc2-8ad4-cd3c2b893d5b",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -3098,9 +3358,9 @@
     {
       "agent_key": "optimization_refactoring",
       "agent_id": "01a1d3e9-a604-70db-ad89-fc46d4821e9c",
-      "binding_id": "01a281bd-79c6-7146-b0cb-e9ecdd20dd0c",
+      "binding_id": "01a289d6-079a-71d6-bfe7-a3ec57f59215",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -3177,9 +3437,9 @@
     {
       "agent_key": "re_engineering",
       "agent_id": "01a1d3e9-fa34-7d24-956a-d9967ddaeef5",
-      "binding_id": "01a281bd-8d17-7c7e-aff8-3878e4047e96",
+      "binding_id": "01a289d6-228e-74bc-b1bc-d67acd327a1f",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -3256,9 +3516,9 @@
     {
       "agent_key": "rewrite_cutover_readiness",
       "agent_id": "01a1d3ea-1ba4-7f07-b1f8-fd8651ec0992",
-      "binding_id": "01a281bd-a7f7-7757-897f-8ca41710b8df",
+      "binding_id": "01a289d6-3e7e-7cda-b90b-08df8d143ee0",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -3335,9 +3595,9 @@
     {
       "agent_key": "rewrite_parity_qa",
       "agent_id": "01a1d3ea-2423-78e5-a09c-88670de16609",
-      "binding_id": "01a281bd-c307-7a9e-97eb-fa0f29c91c2a",
+      "binding_id": "01a289d6-5a25-7dff-8411-57b8b7618fbc",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -3414,9 +3674,9 @@
     {
       "agent_key": "rewrite_plan",
       "agent_id": "01a1d3ea-2cc4-769d-9cb3-664378e2b0aa",
-      "binding_id": "01a281bd-e00a-7e55-913f-cb984bae2a4a",
+      "binding_id": "01a289d6-75dd-7159-a8b1-64c9535dc73c",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -3493,9 +3753,9 @@
     {
       "agent_key": "rewrite_slice",
       "agent_id": "01a1d3ea-3513-7cc3-9b68-d08060c045f5",
-      "binding_id": "01a281bd-fabb-7c28-8b36-52f4dfa4f6d1",
+      "binding_id": "01a289d6-8ffa-70a3-a893-ae6f21f12a1d",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -3572,9 +3832,9 @@
     {
       "agent_key": "security_analysis",
       "agent_id": "01a1d3ea-3d86-7475-8c92-bab07144662d",
-      "binding_id": "01a281be-0dc6-7c3c-bfc6-227a43d3b4db",
+      "binding_id": "01a289d6-ab54-7cac-95f3-c7ccaf13c05f",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -3651,9 +3911,9 @@
     {
       "agent_key": "structure_analysis",
       "agent_id": "01a1d3ea-4e26-736e-9970-0b320f721a13",
-      "binding_id": "01a281be-2119-7488-a231-bc79bc8b0586",
+      "binding_id": "01a289d6-c780-74cc-8d16-d305c1d6e1fd",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -3730,9 +3990,9 @@
     {
       "agent_key": "tdd_test_development",
       "agent_id": "01a1d3ea-5675-7ee0-a5a9-faa9585e6875",
-      "binding_id": "01a281be-3460-7dc6-8c4c-22e296b404fd",
+      "binding_id": "01a289d6-e262-785b-ac9b-f5453cd3c17c",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -3809,9 +4069,9 @@
     {
       "agent_key": "tdd_test_evaluation",
       "agent_id": "01a1d3ea-5eb9-7716-a91d-b4c7f7035220",
-      "binding_id": "01a281be-5245-75b0-bd42-092529946e53",
+      "binding_id": "01a289d6-fe87-7390-95ca-9187b9f13fde",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -3888,9 +4148,9 @@
     {
       "agent_key": "tdd_test_improvement",
       "agent_id": "01a1d3ea-6751-7bf6-97ee-18cca06206ce",
-      "binding_id": "01a281c2-0dbd-7a54-a86c-8ad9369d2495",
+      "binding_id": "01a289d7-2226-7c11-94e2-4176e105d101",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -3967,9 +4227,9 @@
     {
       "agent_key": "test_development",
       "agent_id": "01a1d3ea-783f-70ec-9ace-0416ff6e4df0",
-      "binding_id": "01a281c2-20f7-7585-be5a-1f5e90a2b967",
+      "binding_id": "01a289d7-3d7b-70e5-a4ba-f27946610b30",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -4046,9 +4306,9 @@
     {
       "agent_key": "test_process_evaluation",
       "agent_id": "01a1d3ea-809d-729c-9b21-03d3dfef8e66",
-      "binding_id": "01a281c2-3472-783d-83dc-975fff9afd4c",
+      "binding_id": "01a289d7-5827-7a24-ad8b-c35ae215652c",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -4125,9 +4385,9 @@
     {
       "agent_key": "testing_evaluation",
       "agent_id": "01a1d3ea-88ed-7d7a-bada-b22dd60e51b1",
-      "binding_id": "01a281c2-47ad-7bba-a8b3-09a8cc708d24",
+      "binding_id": "01a289d7-7316-736f-8350-f4bbcf3cba21",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -4204,9 +4464,9 @@
     {
       "agent_key": "testing_execution",
       "agent_id": "01a1d3ea-915c-773f-881c-c74cbe10a899",
-      "binding_id": "01a281c2-5bc7-759a-a870-fa900bf21188",
+      "binding_id": "01a289d7-8e63-72fd-8492-61be22ba014c",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -4283,9 +4543,9 @@
     {
       "agent_key": "testing_plan",
       "agent_id": "01a1d3ea-99ba-7884-b2f3-d49d49fd077f",
-      "binding_id": "01a281c2-6faf-7cd4-b7b5-c03bfa1d6c0d",
+      "binding_id": "01a289d7-a9da-7153-b5a2-9c9a9e7197bd",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [
@@ -4362,9 +4622,9 @@
     {
       "agent_key": "testing_strategy",
       "agent_id": "01a1d3ea-a27a-7b43-a8ee-523b0461c50a",
-      "binding_id": "01a281c2-842c-7b6e-8cd0-f7f0480f602d",
+      "binding_id": "01a289d7-c4ce-70d2-a6ee-016c420b03df",
       "toolkit_key": "coding",
-      "toolkit_version": 6,
+      "toolkit_version": 7,
       "effect_ceiling": "write",
       "enabled": true,
       "resolved_tools": [

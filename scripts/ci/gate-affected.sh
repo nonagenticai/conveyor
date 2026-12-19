@@ -697,9 +697,35 @@ if [ -f scripts/ci/no-private-refs.sh ]; then
   echo "check 5: no private references"; bash scripts/ci/no-private-refs.sh || failed=1
 fi
 if [ -f scripts/check-evidence-ratchet.py ] && [ -f docs/design/data/standards.js ]; then
-  if git cat-file -e "$BASE:docs/design/data/standards.js" 2>/dev/null \
-     || git cat-file -e "refs/heads/design-pack-live:docs/design/data/standards.js" 2>/dev/null; then
-    echo "check 5: evidence ratchet"; python3 scripts/check-evidence-ratchet.py --base "$BASE" || failed=1
+  RATCHET_BASE="$BASE"
+  if ! git cat-file -e "$BASE:docs/design/data/standards.js" 2>/dev/null \
+     && git cat-file -e "refs/heads/design-pack-live:docs/design/data/standards.js" 2>/dev/null; then
+    # CI parity (#2414, ci-public.yml evidence-ratchet): the base commit carries no committed
+    # scorecard, so rebuild it from BASE source with the snapshot installed in check 1b. A
+    # snapshot-only data change is therefore not charged as this PR's artefact growth; a
+    # source/template change that raises the gap still differs from BASE.
+    rb_tmp="$(mktemp -d "${TMPDIR:-/tmp}/ratchet-base.XXXXXX")"
+    rb_wt="$rb_tmp/wt"
+    if git worktree add --detach "$rb_wt" "$BASE" >/dev/null 2>&1 \
+       && cp -R docs/design/data/. "$rb_wt/docs/design/data/" \
+       && mkdir -p "$rb_wt/docs/design/docs" \
+       && cp -R docs/design/docs/. "$rb_wt/docs/design/docs/" \
+       && git -C "$rb_wt" checkout -- docs/design/data/actions.json docs/design/data/issues.json \
+       && (cd "$rb_wt" && PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh >/dev/null) \
+       && git -C "$rb_wt" add -f docs/design/data/standards.js \
+       && git -C "$rb_wt" -c user.name="evidence ratchet base" \
+            -c user.email="ratchet-base@nonagenticai.invalid" \
+            commit -q --no-verify -s -m "evidence ratchet base: scorecard from base source and current snapshot"; then
+      RATCHET_BASE="$(git -C "$rb_wt" rev-parse HEAD)"
+    else
+      echo "check 5: evidence ratchet base rebuild failed" >&2
+      failed=1
+    fi
+    git worktree remove --force "$rb_wt" >/dev/null 2>&1 || true
+    rm -rf "$rb_tmp"
+  fi
+  if git cat-file -e "$RATCHET_BASE:docs/design/data/standards.js" 2>/dev/null; then
+    echo "check 5: evidence ratchet"; python3 scripts/check-evidence-ratchet.py --base "$RATCHET_BASE" || failed=1
   else
     echo "check 5: evidence ratchet — skipped (no standards record at $BASE or refs/heads/design-pack-live)"
   fi

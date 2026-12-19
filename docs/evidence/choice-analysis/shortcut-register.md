@@ -4,8 +4,8 @@ Every measured shortcut has exactly one disposition: an issue (with an executabl
 
 ## Metrics
 
-- projects: 73
-- projects_by_status: {'active': 57, 'archived': 1, 'closed': 11, 'draft': 2, 'paused': 2}
+- projects: 76
+- projects_by_status: {'active': 60, 'archived': 1, 'closed': 11, 'draft': 2, 'paused': 2}
 - tranches: 17
 - tranche_reviews: 17
 - compliance_reviews: 173
