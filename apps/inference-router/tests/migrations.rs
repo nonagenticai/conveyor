@@ -41,7 +41,7 @@ async fn insert_test_shadow_row(
         "INSERT INTO inference_laya_shadow
             (tenant_id, request_sha256, traffic_class, rubric_version, prompt_version,
              laya_model, laya_answer, laya_latency_ms)
-         VALUES ($1::uuid, $2, 'tool_free_short', $3, 'laya_state_v2', 'jev-latest',
+         VALUES ($1::text::uuid, $2, 'tool_free_short', $3, 'laya_state_v2', 'jev-latest',
                  '{}'::jsonb, 1)",
     )
     .bind(tenant)
