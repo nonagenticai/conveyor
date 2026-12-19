@@ -397,6 +397,7 @@ fn prompt_compile_failure(error: PromptError) -> (FailureClass, String) {
         PromptError::BudgetExceeded { .. } => "prompt_over_budget",
         PromptError::Store(_) => "prompt_store_error",
         PromptError::Knowledge(_) => "prompt_knowledge_error",
+        PromptError::SeatNoPromptRef { .. } => "prompt_seat_no_prompt_ref",
     };
     let class = if matches!(&error, PromptError::Store(_)) {
         FailureClass::Serving
