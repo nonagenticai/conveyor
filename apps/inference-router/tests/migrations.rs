@@ -36,7 +36,7 @@ async fn insert_test_shadow_row(
     tenant: &str,
     sha: &str,
     rubric_version: &str,
-) -> Result<sqlx::postgres::PgQueryResult, sqlx::Error> {
+) -> Result<(), sqlx::Error> {
     sqlx::query(
         "INSERT INTO inference_laya_shadow
             (tenant_id, request_sha256, traffic_class, rubric_version, prompt_version,
@@ -49,6 +49,7 @@ async fn insert_test_shadow_row(
     .bind(rubric_version)
     .execute(pool)
     .await
+    .map(|_| ())
 }
 
 #[tokio::test]
@@ -324,8 +325,9 @@ async fn the_laya_enabler_schema_drops_legacy_rows_and_is_tenant_scoped_indexed(
     .expect("read indexes");
     assert_eq!(index_exists, 1, "the ledger join index exists");
 
-    sqlx::query("SET enable_seqscan = off")
-        .execute(&database.pool)
+    let mut tx = database.pool.begin().await.expect("begin explain tx");
+    sqlx::query("SET LOCAL enable_seqscan = off")
+        .execute(&mut *tx)
         .await
         .expect("disable seqscan");
     let plan: Vec<String> = sqlx::query_scalar(
@@ -334,9 +336,10 @@ async fn the_laya_enabler_schema_drops_legacy_rows_and_is_tenant_scoped_indexed(
             AND tenant_id = '018f3d5e-0000-7000-8000-000000000001'::uuid
             AND created_at BETWEEN now() - interval '30 minutes' AND now() + interval '6 hours'",
     )
-    .fetch_all(&database.pool)
+    .fetch_all(&mut *tx)
     .await
     .expect("explain");
+    tx.rollback().await.expect("rollback explain tx");
     let plan_text = plan.join("\n");
     assert!(
         plan_text.contains("ix_inference_call_request_lookup"),
