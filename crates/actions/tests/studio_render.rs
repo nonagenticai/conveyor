@@ -1014,10 +1014,12 @@ async fn unsupported_effects_keyframes_and_styles_are_refused_and_transitions_re
         json!({
             "document_id": timeline_id,
             "expected_version": 1,
+            // An empty captions array is omitted by serialization (skip_serializing_if), so the
+            // first cue adds the whole captions member rather than appending to it.
             "patch": [{
                 "op": "add",
-                "path": format!("/tracks/{caption_track_index}/captions/-"),
-                "value": custom_cue,
+                "path": format!("/tracks/{caption_track_index}/captions"),
+                "value": [custom_cue],
             }],
         }),
     )
@@ -1061,10 +1063,12 @@ async fn unsupported_effects_keyframes_and_styles_are_refused_and_transitions_re
             "patch": [
                 {"op": "add", "path": "/tracks/0/clips/-", "value": first_clip},
                 {"op": "add", "path": "/tracks/0/clips/-", "value": second_clip},
+                // The empty captions member is omitted by serialization, so the first cue
+                // adds the whole array.
                 {
                     "op": "add",
-                    "path": format!("/tracks/{caption_track_index}/captions/-"),
-                    "value": standard_cue,
+                    "path": format!("/tracks/{caption_track_index}/captions"),
+                    "value": [standard_cue],
                 }
             ],
         }),
