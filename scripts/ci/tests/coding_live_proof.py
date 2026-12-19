@@ -2240,10 +2240,21 @@ class Proof:
                 )
             )
             card_id = card["id"]
+            budget = args.duplication_cost_budget_usd
+            if not isinstance(budget, (int, float)) or not 0 < budget < 1_000_000_000:
+                raise RuntimeError(
+                    "--duplication-cost-budget-usd must be a finite positive number: "
+                    f"{budget!r}"
+                )
+            run_inputs = {"limits": {"cost_budget_usd": budget}}
             started = self.unwrap(
                 self.ok(
                     "process_runs.start",
-                    {"card_id": card_id, "process_key": process_key},
+                    {
+                        "card_id": card_id,
+                        "process_key": process_key,
+                        "inputs": run_inputs,
+                    },
                 )
             )
             run_id = started["id"]
@@ -2252,12 +2263,17 @@ class Proof:
                 {
                     "project": {"id": project["id"], "key": project.get("key")},
                     "card_meta": meta,
+                    "run_inputs": run_inputs,
                 }
             )
             self.record(
                 "card_run_create",
                 "process_runs.start",
-                {"card_id": card_id, "process_key": process_key},
+                {
+                    "card_id": card_id,
+                    "process_key": process_key,
+                    "inputs": run_inputs,
+                },
                 started,
             )
             detail = self.wait_run(run_id, args.rollout_timeout)
@@ -2533,6 +2549,12 @@ def main() -> int:
     parser.add_argument("--duplication-repo-url", default=os.environ.get("DUPLICATION_REPO_URL"))
     parser.add_argument("--duplication-ref", default=os.environ.get("DUPLICATION_REF"))
     parser.add_argument("--duplication-scope", default=os.environ.get("DUPLICATION_SCOPE_JSON"))
+    parser.add_argument(
+        "--duplication-cost-budget-usd",
+        type=float,
+        default=float(os.environ.get("DUPLICATION_COST_BUDGET_USD", "1.0")),
+        help="spend ceiling declared on the live duplication card run (default 1.0 USD)",
+    )
     parser.add_argument("--rollout-timeout", type=int, default=1800)
     parser.add_argument(
         "--check-evidence",
