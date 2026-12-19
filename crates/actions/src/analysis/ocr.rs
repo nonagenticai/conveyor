@@ -1,18 +1,21 @@
 #![forbid(unsafe_code)]
 //! `analyse.ocr` — text and block extraction over a stored image or PDF document (#2484).
 //!
-//! **Declared, not implemented.** The engine's `invoke_external` owns the destination
+//! **Engine-dispatched, provider-shaped.** The engine's `invoke_external` owns the destination
 //! resolution (the tenant's `ocr` row → `CONVEYOR_EXTERNAL_OCR_URL` → a typed `unconfigured`
 //! 503, never a default host), the bearer (the run's `credential_alias`, then the tenant's
 //! sealed `ocr.token`, then the action's declared `auth`), the timeout, the breaker, the audit
 //! row and the usage ledger. A direct `reqwest` call here would bypass all of them and fails
 //! `crates/api/tests/externals_declared.rs`.
 //!
-//! **The destination is the tenant's own provider.** No platform host is verified for `ocr`
-//! (the tool-estate spec §2 records `/ocr/health` 404), so a tenant registers its endpoint
-//! through `service_endpoint.set` and seals `ocr.token`. The request body is the action's input
-//! unchanged — `{document_id}` — and the provider's answer (text and block structure) is
-//! returned unchanged, as the passthrough document `analyse.inspect` returns.
+//! **The destination is the tenant's own provider.** No platform host is verified for `ocr`,
+//! so a tenant registers its endpoint through `service_endpoint.set` and seals `ocr.token`.
+//!
+//! **The path is the Mistral document-OCR contract.** `POST {base}/v1/ocr` expects `{model,
+//! document}` where `document` carries a data URI: `document_url` for a PDF and `image_url` for
+//! an image. The engine reads the stored document under the caller's tenant, encodes its
+//! verified bytes, and returns the provider's answer unchanged. The model is the registration's
+//! `settings.model` when present, otherwise [`DEFAULT_MODEL`].
 //!
 //! **The existing `media.ocr` executor kind is unchanged.** That internal action dispatches a
 //! runner job for the legacy pipeline; this named action consumes the tenant's registered
@@ -20,14 +23,56 @@
 
 use std::borrow::Cow;
 
+use serde_json::{Value, json};
+
+use crate::invoke::ActionError;
 use crate::registry::ActionRegistration;
 use crate::spec::{
-    ActionKind, ActionSpec, AgentHints, AgentTier, Confirm, Effect, HandlerRef, Schema, SchemaRef,
-    Scope, Tenancy,
+    ActionKind, ActionSpec, AgentHints, AgentTier, Confirm, Effect, FieldError, HandlerRef, Schema,
+    SchemaRef, Scope, Tenancy,
 };
 
 /// The service key: the tenant's `ocr` row and the sealed `ocr.token`.
 pub const SERVICE: &str = "ocr";
+
+/// The model the live OCR host serves by default; a tenant registration may override it through
+/// its closed `settings.model`.
+pub const DEFAULT_MODEL: &str = "mlx-community/PaddleOCR-VL-1.5-bf16";
+
+/// The document media types the OCR contract accepts.
+pub const ACCEPTED_MEDIA_TYPES: [&str; 5] = [
+    "application/pdf",
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "image/tiff",
+];
+
+/// Translate a stored image or PDF document into the provider's document-OCR request.
+pub fn request_body(
+    content_type: &str,
+    bytes: &[u8],
+    settings: Option<&Value>,
+) -> Result<Value, ActionError> {
+    if !ACCEPTED_MEDIA_TYPES.contains(&content_type) {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "document_id".to_owned(),
+            code: "unsupported_content_type".to_owned(),
+            detail: format!(
+                "the OCR document is {content_type}; accepted types are [{}]",
+                ACCEPTED_MEDIA_TYPES.join(", ")
+            ),
+        }]));
+    }
+    let model = crate::analysis::provider_model(SERVICE, DEFAULT_MODEL, settings)?;
+    let data = crate::analysis::document_data_uri(content_type, bytes);
+    let document = if content_type == "application/pdf" {
+        json!({"type": "document_url", "document_url": data})
+    } else {
+        json!({"type": "image_url", "image_url": data})
+    };
+    Ok(json!({"model": model, "document": document}))
+}
 
 /// The OCR provider's document, passed through unchanged (text and blocks).
 fn passthrough_output() -> Schema {
