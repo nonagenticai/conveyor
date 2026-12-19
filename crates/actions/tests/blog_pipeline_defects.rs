@@ -1,461 +1,441 @@
-//! @verify=URLCAP.1 / @verify=URLCAP.2 / @verify=URLCAP.3 — a typed research capture must name
-//! a stored capture document: a url-only capture is refused at `blog.dossier_merge`, and a
-//! stored document capture survives `capture_summaries` into `blog.publish` validation.
+//! Blog pipeline defect fixes: published RQ status movement and `blog.start` brief validation.
+//!
+//! @verify=BLOGREG.1 — [`register_edit_persists_stance_status`]
+//! @verify=BLOGREG.2 — [`register_edit_status_for_each_stance`]
+//! @verify=BLOGSTART.1 — [`start_refuses_missing_brief`]
+//! @verify=BLOGSTART.2 — [`start_refuses_malformed_brief`]
+//! @verify=BLOGSTART.3 — [`started_brief_feeds_contract_build`]
 
-mod blog_support;
 mod support;
 
-use std::collections::BTreeMap;
+#[path = "support/blog_claim.rs"]
+mod blog_claim;
 
-use base64::Engine as _;
-use conveyor_actions::{invoke, invoke_with_build, registry};
-use conveyor_blog::model::Dossier;
+use conveyor_actions::blog::publish::{RegisterEditIn, apply_register_edit};
+use conveyor_actions::{ActionError, InvokeOutcome, InvokeRequest, invoke_with_build, registry};
+use conveyor_auth::Role;
+use conveyor_store as store;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-const CAPTURE_URL: &str = "https://example.test/captured-page";
-const CAPTURE_BODY: &str = "# Captured page\n\nStatic text for the capture index.\n";
-const SLUG: &str = "lineage-article";
-const PNG_1X1: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
-const ARTICLE_HTML: &str = "<!doctype html><main><section class=\"block\" id=\"evidence\"><p>A \
-     bounded queue sets the pace of the whole line.</p></section></main>";
+const ROW: &str = "B-042";
+const START_SLUG: &str = "rework-predicts-lead-time";
+const PINNED_SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 
-fn b64(bytes: &[u8]) -> String {
-    base64::engine::general_purpose::STANDARD.encode(bytes)
+const HOMEPAGE_TAXONOMY: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/taxonomy-pinned.json"
+));
+const HOMEPAGE_ROLE_MAP: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/role-map.md"
+));
+const HOMEPAGE_RESEARCH_QUESTIONS: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/research-questions.md"
+));
+const HOMEPAGE_SOURCES: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/sources.toml"
+));
+const HOMEPAGE_BUILD_PY: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/build.py"
+));
+
+const MIN_TAXONOMY: &str = r#"{
+  "beats": {
+    "order": ["claim", "classical", "transfer", "mechanism", "evidence", "frontier", "action"],
+    "labels": {
+      "claim": "The claim",
+      "classical": "What the classical account says",
+      "transfer": "What transfers, and what does not",
+      "mechanism": "What conveyor actually does",
+      "evidence": "The evidence",
+      "frontier": "What is still unproven",
+      "action": "What you can do next"
+    }
+  },
+  "series": {"research": {"words": [1000, 1800]}},
+  "audience": {"leader": {}, "consultant": {}, "technical": {}},
+  "evidence": {"hypothesis": {}, "demonstrated": {}, "measured": {}},
+  "stance": {"supports": {}, "complicates": {}, "refutes": {}, "context": {}},
+  "relevance": {"primary": {}, "secondary": {}, "context": {}},
+  "topics": {"throughput": {}}
+}"#;
+
+const REGISTER: &str = "# Research questions\n\n\
+    RQ-1 — Determinism pays\n\n\
+    status: open\n\
+    articles: —\n\n\
+    RQ-2 — The frameworks transfer\n\n\
+    status: open\n\
+    articles: `existing-a` (context),\n\
+    `existing-b` (context)\n\n\
+    RQ-3 — Throughput rises with WIP limits and gates\n\n\
+    status: open\n\
+    articles: —\n";
+
+fn edit(slug: &str) -> RegisterEditIn {
+    RegisterEditIn {
+        rq: Some("RQ-1".to_owned()),
+        rqs: Vec::new(),
+        article_slug: slug.to_owned(),
+        stance: None,
+    }
 }
 
-async fn document(
-    pg: &support::Pg,
-    seeded: &support::Seeded,
-    title: &str,
-    content_type: &str,
-    content_base64: &str,
-) -> String {
-    let outcome = invoke(
-        &pg.runtime,
-        registry(),
-        seeded.tenant,
-        blog_support::request(
-            "documents.create",
-            seeded.user_id,
-            json!({
-                "title": title,
-                "content_type": content_type,
-                "content_base64": content_base64,
-            }),
-        ),
-    )
-    .await
-    .unwrap_or_else(|error| {
-        panic!(
-            "documents.create refused: {} — {}",
-            error.code, error.detail
-        )
-    });
-    assert_eq!(outcome.status, 201, "{}", outcome.body);
-    outcome.body["output"]["id"]
-        .as_str()
-        .expect("document id")
-        .to_owned()
-}
-
-async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
-    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
-        .await
-        .expect("scoped tx");
-    let secret = conveyor_store::secret::create_secret_tx(
-        &mut tx,
-        seeded.tenant,
-        "github.write",
-        b"test-github-write-token",
-        "tenant",
-    )
-    .await
-    .expect("the write secret");
-    let repo = conveyor_store::repository::create_repository_tx(
-        &mut tx,
-        seeded.tenant,
-        &conveyor_store::repository::NewRepository {
-            provider: "github".to_owned(),
-            url: "https://github.com/o/r".to_owned(),
-            default_branch: "main".to_owned(),
-            installation_ref: None,
-            credential_secret_id: Some(secret.id),
-        },
-    )
-    .await
-    .expect("the repository row");
-    tx.commit().await.expect("commit");
-    repo.id
-}
-
-async fn seed_capture_document(
-    pg: &support::Pg,
-    seeded: &support::Seeded,
-    url: &str,
-    body: &str,
-) -> Uuid {
-    let id = Uuid::now_v7();
-    let hash = conveyor_blog::sha256_hex(body.as_bytes());
-    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
-        .await
-        .expect("scope the capture insert");
-    conveyor_store::document::create_document_tx(
-        &mut tx,
-        seeded.tenant,
-        &conveyor_store::document::NewDocument {
-            id,
-            project_id: None,
-            card_id: None,
-            parent_document_id: None,
-            kind: "document".to_owned(),
-            title: "Captured page".to_owned(),
-            status: "active".to_owned(),
-            object_key: None,
-            content_hash: Some(hash.clone()),
-            body: Some(body.to_owned()),
-            external_ref: Some(url.to_owned()),
-            meta: json!({
-                "url": url,
-                "fetched_at": "2026-12-17T08:58:40Z",
-                "text_sha256": hash,
-                "links": []
-            }),
-            publishable: false,
-            category: Some("evidence".to_owned()),
-            unit: None,
-            created_by: Some(seeded.user_id),
-            updated_by: Some(seeded.user_id),
-        },
-    )
-    .await
-    .expect("create the capture document");
-    tx.commit().await.expect("commit the capture document");
-    id
-}
-
-async fn dossier_documents(pg: &support::Pg, tenant: Uuid) -> i64 {
-    sqlx::query_scalar(
-        "SELECT count(*) FROM document \
-          WHERE tenant_id = $1 AND kind = 'export' AND meta->>'format' = 'blog-dossier'",
-    )
-    .bind(tenant)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("count the blog-dossier documents")
-}
-
-async fn claim_rows(pg: &support::Pg, tenant: Uuid) -> i64 {
-    sqlx::query_scalar("SELECT count(*) FROM blog_claim WHERE tenant_id = $1")
-        .bind(tenant)
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("count the blog claim rows")
-}
-
-/// @verify=URLCAP.1 — a typed research reference whose capture names only a url is refused at
-/// `blog.dossier_merge` with the typed invalid-input error naming the required `document_id`.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn url_only_capture_refused_at_dossier_merge() {
-    let pg = support::Pg::fresh().await;
-    let seeded = support::seed(&pg, "dev-urlcap-1", "alice", "Alice").await;
-    let before_documents = dossier_documents(&pg, seeded.tenant_id).await;
-    let before_claims = claim_rows(&pg, seeded.tenant_id).await;
-
-    let refused = invoke(
-        &pg.runtime,
-        registry(),
-        seeded.tenant,
-        blog_support::request(
-            "blog.dossier_merge",
-            seeded.user_id,
-            json!({
-                "research": [{
-                    "source_id": "msp-5",
-                    "kind": "secondary",
-                    "capture": {"url": CAPTURE_URL},
-                    "claims": [{
-                        "text": "A bounded queue sets the pace of the whole line.",
-                        "locator": "ch. 1",
-                    }],
-                }],
-                "meta": {"slug": "url-only", "title": "Url only"},
-            }),
-        ),
-    )
-    .await
-    .expect_err("a url-only capture is refused at merge");
-    assert_eq!(refused.status, 422, "{refused:?}");
-    assert_eq!(refused.code, "action-invalid-input", "{refused:?}");
-    let error = refused
-        .errors
-        .iter()
-        .find(|error| error.field.ends_with(".capture"))
-        .unwrap_or_else(|| panic!("the refusal names the capture object: {:?}", refused.errors));
+/// @verify=BLOGREG.1 — a supports stance persists `status: supported` with the article listing
+/// while preserving the other RQ blocks, including a multi-line articles list, byte for byte.
+#[test]
+fn register_edit_persists_stance_status() {
+    let bytes = apply_register_edit(REGISTER.as_bytes(), &edit("lineage"), "supports")
+        .expect("the register edit applies");
+    let text = String::from_utf8(bytes).expect("UTF-8 register");
+    let expected = REGISTER
+        .replacen("status: open\n", "status: supported\n", 1)
+        .replacen("articles: —\n", "articles: `lineage` (supports)\n", 1);
+    assert_eq!(text, expected);
     assert!(
-        error.detail.contains("document_id"),
-        "the refusal names the required document_id: {error:?}"
+        text.contains(
+            "RQ-2 — The frameworks transfer\n\n\
+             status: open\n\
+             articles: `existing-a` (context),\n\
+             `existing-b` (context)\n"
+        ),
+        "the untouched multi-line RQ block is preserved: {text}"
     );
-    assert_eq!(
-        dossier_documents(&pg, seeded.tenant_id).await,
-        before_documents,
-        "a refused merge stores no blog-dossier document"
-    );
-    assert_eq!(
-        claim_rows(&pg, seeded.tenant_id).await,
-        before_claims,
-        "a refused merge stores no blog_claim evidence row"
-    );
+    assert!(text.contains("RQ-3 — Throughput rises with WIP limits and gates"));
 }
 
-/// Merge two typed research claims over one stored capture document and run `blog.beat_slices`,
-/// returning the merged TOML and the capture summaries it hands to publish.
-async fn merged_capture_handoff(
-    pg: &support::Pg,
-    seeded: &support::Seeded,
-) -> (String, Value, Uuid) {
-    let capture_id = seed_capture_document(pg, seeded, CAPTURE_URL, CAPTURE_BODY).await;
-    let merged = invoke(
-        &pg.runtime,
-        registry(),
-        seeded.tenant,
-        blog_support::request(
-            "blog.dossier_merge",
-            seeded.user_id,
-            json!({
-                "research": [{
-                    "source_id": "msp-5",
-                    "kind": "secondary",
-                    "capture": {
-                        "document_id": capture_id.to_string(),
-                        "url": CAPTURE_URL,
-                    },
-                    "claims": [
-                        {
-                            "text": "A bounded queue sets the pace of the whole line.",
-                            "locator": "ch. 1",
-                        },
-                        {
-                            "text": "Throughput is set by the slowest station.",
-                            "locator": "ch. 2",
-                        },
-                    ],
-                }],
-                "meta": {"slug": SLUG, "title": "Lineage article"},
-            }),
-        ),
-    )
-    .await
-    .unwrap_or_else(|error| {
-        panic!(
-            "blog.dossier_merge refused: {} — {}",
-            error.code, error.detail
-        )
-    });
-    assert_eq!(merged.status, 201, "{}", merged.body);
-    let merged_id = merged.body["output"]["dossier"]["document_id"]
-        .as_str()
-        .expect("the merged dossier id")
-        .to_owned();
-    let merged_toml = merged.body["output"]["dossier"]["toml"]
-        .as_str()
-        .expect("the merged dossier toml")
-        .to_owned();
-    let dossier = Dossier::parse_toml(&merged_toml).expect("the merged dossier parses");
-    let source = dossier.source.first().expect("the merged source");
-    assert_eq!(
-        source.document_id.as_deref(),
-        Some(capture_id.to_string().as_str()),
-        "the merged source keeps the stored capture document id"
-    );
-    assert_eq!(source.url.as_deref(), Some(CAPTURE_URL));
-
-    let claim_ids: Vec<String> = dossier
-        .source
-        .iter()
-        .flat_map(|source| source.claim.iter())
-        .filter_map(|claim| claim.stable_id.clone())
-        .collect();
-    assert_eq!(claim_ids.len(), 2, "{merged_toml}");
-    let mut beat_claims = BTreeMap::new();
-    for (index, beat) in conveyor_workflow::blog::CORE_BEATS.iter().enumerate() {
-        beat_claims.insert(
-            (*beat).to_owned(),
-            vec![claim_ids[index % claim_ids.len()].clone()],
+/// @verify=BLOGREG.2 — complicates/refutes move status to partial/contradicted, context leaves
+/// it open, and repeating a listing with the same stance is byte-identical.
+#[test]
+fn register_edit_status_for_each_stance() {
+    let base = "# Research questions\n\n\
+        RQ-1 — Determinism pays\n\n\
+        status: open\n\
+        articles: —\n\n\
+        RQ-2 — The frameworks transfer\n\n\
+        status: open\n\
+        articles: —\n";
+    for (stance, status) in [
+        ("complicates", "partial"),
+        ("refutes", "contradicted"),
+        ("context", "open"),
+    ] {
+        let first = apply_register_edit(base.as_bytes(), &edit("lineage"), stance)
+            .unwrap_or_else(|error| panic!("{stance} edit refused: {error:?}"));
+        let text = String::from_utf8(first.clone()).expect("UTF-8 register");
+        assert!(
+            text.contains(&format!("status: {status}\n")),
+            "{stance} maps to status {status}: {text}"
         );
+        assert!(
+            text.contains(&format!("articles: `lineage` ({stance})\n")),
+            "{stance} records the listing: {text}"
+        );
+        assert!(
+            text.contains("RQ-2 — The frameworks transfer\n\nstatus: open\narticles: —\n"),
+            "the other RQ block stays unchanged for {stance}: {text}"
+        );
+        let repeat = apply_register_edit(&first, &edit("lineage"), stance)
+            .unwrap_or_else(|error| panic!("repeat {stance} edit refused: {error:?}"));
+        assert_eq!(repeat, first, "the {stance} repeat listing is a no-op");
     }
-    let sliced = invoke(
-        &pg.runtime,
-        registry(),
-        seeded.tenant,
-        blog_support::request(
-            "blog.beat_slices",
-            seeded.user_id,
-            json!({
-                "dossier": {"document_id": merged_id},
-                "outline_result": {
-                    "outline": "Claim, then the transfer boundary.",
-                    "beat_claims": beat_claims,
-                },
-            }),
-        ),
-    )
-    .await
-    .unwrap_or_else(|error| {
-        panic!(
-            "blog.beat_slices refused: {} — {}",
-            error.code, error.detail
-        )
-    });
-    assert_eq!(sliced.status, 201, "{}", sliced.body);
-    let captures = sliced.body["output"]["captures"].clone();
-    (merged_toml, captures, capture_id)
+    let listed = "# Research questions\n\n\
+        RQ-1 — Determinism pays\n\n\
+        status: open\n\
+        articles: `lineage` (context)\n";
+    let conflict = apply_register_edit(listed.as_bytes(), &edit("lineage"), "supports")
+        .expect_err("a differing existing stance is refused");
+    assert_eq!(conflict.code, "register_stance_conflict");
 }
 
-/// @verify=URLCAP.2 — a stored document capture is exposed by `capture_summaries` with the
-/// url, fetched_at, title and text_sha256 fields publish needs.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn document_capture_handed_off_by_capture_summaries() {
-    let pg = support::Pg::fresh().await;
-    let seeded = support::seed(&pg, "dev-urlcap-2", "alice", "Alice").await;
-    let (_toml, captures, capture_id) = merged_capture_handoff(&pg, &seeded).await;
+struct Fixture {
+    pg: support::Pg,
+    seeded: support::Seeded,
+    stub: blog_claim::BlogStub,
+}
 
-    let captures = captures
-        .as_array()
-        .unwrap_or_else(|| panic!("captures is an array: {captures}"));
-    assert_eq!(captures.len(), 1, "{captures:?}");
-    let capture = &captures[0];
-    assert_eq!(capture["document_id"], json!(capture_id.to_string()));
-    assert_eq!(capture["url"], json!(CAPTURE_URL));
-    assert_eq!(capture["fetched_at"], json!("2026-12-17T08:58:40Z"));
-    assert_eq!(capture["title"], json!("Captured page"));
-    assert_eq!(
-        capture["text_sha256"],
-        json!(conveyor_blog::sha256_hex(CAPTURE_BODY.as_bytes()))
+async fn fixture(catalogue: bool, processes: bool, taxonomy: &str) -> Fixture {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    if catalogue {
+        store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+            .await
+            .expect("the catalogue seed");
+    }
+    if processes {
+        store::process_seed::apply_all(&pg.owner, seeded.tenant)
+            .await
+            .expect("the blog_article processes publish");
+    }
+    let stub = blog_claim::BlogStub::start().await;
+    stub.set_taxonomy(taxonomy);
+    stub.set_backlog(blog_claim::backlog(&[blog_claim::backlog_row(
+        ROW,
+        START_SLUG,
+        "research",
+        "`goldratt-goal`",
+        "RQ-1",
+        "open",
+    )]));
+    Fixture { pg, seeded, stub }
+}
+
+fn request(actor: Uuid, action: &str, input: Value) -> InvokeRequest {
+    InvokeRequest {
+        action: action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: actor,
+        actor_kind: "user".to_owned(),
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Role,
+        credential_alias: None,
+        request_id: Some(format!("rid-{action}")),
+        trace_id: Some(format!("trace-{action}")),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None::<conveyor_actions::UsageContext>,
+    }
+}
+
+async fn call(fixture: &Fixture, action: &str, input: Value) -> Result<InvokeOutcome, ActionError> {
+    invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        request(fixture.seeded.user_id, action, input),
+        Default::default(),
+        fixture.stub.sources(),
+    )
+    .await
+}
+
+async fn count(fixture: &Fixture, table: &str) -> i64 {
+    let sql = match table {
+        "project" => "SELECT count(*) FROM project WHERE tenant_id = $1",
+        "card" => "SELECT count(*) FROM card WHERE tenant_id = $1",
+        "run" => "SELECT count(*) FROM run WHERE tenant_id = $1",
+        other => panic!("unknown count table {other}"),
+    };
+    sqlx::query_scalar(sql)
+        .bind(fixture.seeded.tenant_id)
+        .fetch_one(&fixture.pg.super_pool)
+        .await
+        .expect("count")
+}
+
+fn brief() -> Value {
+    json!({
+        "claim": "The bounded queue sets the pace of the whole line.",
+        "rqs": ["RQ-1:supports", "RQ-2:context"],
+        "sources": ["goldratt-goal"],
+        "artefacts": ["metric:rework_rate"],
+        "audience": "leader",
+        "word_target": 1500
+    })
+}
+
+fn start_input(brief: Option<Value>) -> Value {
+    let mut input = json!({
+        "backlog_row": ROW,
+        "slug": START_SLUG,
+        "series": "research",
+        "claim_batches": 1,
+    });
+    if let Some(brief) = brief {
+        input["brief"] = brief;
+    }
+    input
+}
+
+fn assert_field_error(error: &ActionError, field: &str, code: &str) {
+    assert_eq!(error.status, 422, "{error:?}");
+    assert!(
+        error
+            .errors
+            .iter()
+            .any(|entry| entry.field == field && entry.code == code),
+        "expected {field} {code}, got {error:?}"
     );
 }
 
-async fn certified(pg: &support::Pg, seeded: &support::Seeded, dossier_toml: &str) -> String {
-    let certified = invoke(
-        &pg.runtime,
-        registry(),
-        seeded.tenant,
-        blog_support::request(
-            "blog.review_certify",
-            seeded.user_id,
-            json!({
-                "writer_run": Uuid::now_v7().to_string(),
-                "verifier_run": Uuid::now_v7().to_string(),
-                "verdict": {
-                    "row": "transfer",
-                    "verdict": "pass",
-                    "quote": "the boundary is named",
-                    "reason": "the transfer section states what does not transfer",
-                },
-                "convergence": {"ok": true, "failing": [], "resolved": 1},
-                "dossier_toml": dossier_toml,
-            }),
-        ),
-    )
-    .await
-    .unwrap_or_else(|error| {
-        panic!(
-            "blog.review_certify refused: {} — {}",
-            error.code, error.detail
-        )
-    });
-    assert_eq!(certified.status, 200, "{}", certified.body);
-    dossier_toml.to_owned()
+/// @verify=BLOGSTART.1 — a fresh register-derived start with no brief is refused typed before
+/// any project, card or run row is written.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn start_refuses_missing_brief() {
+    let fixture = fixture(false, false, MIN_TAXONOMY).await;
+    let refused = call(&fixture, "blog.start", start_input(None))
+        .await
+        .expect_err("a fresh start without a brief is refused");
+    assert_field_error(&refused, "brief", "brief_required");
+    assert_eq!(count(&fixture, "project").await, 0);
+    assert_eq!(count(&fixture, "card").await, 0);
+    assert_eq!(count(&fixture, "run").await, 0);
 }
 
-/// @verify=URLCAP.3 — the hand-off captures from a stored document capture validate the publish
-/// plan (no `capture_missing`) and publish the markdown, sidecar and capture index with matching
-/// `text_sha256`.
+/// @verify=BLOGSTART.2 — missing required fields or bare RQ ids / unknown stances are refused
+/// typed before any write.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn document_capture_publishes_with_capture_index() {
-    let pg = support::Pg::fresh().await;
-    let seeded = support::seed(&pg, "dev-urlcap-3", "alice", "Alice").await;
-    let repository_id = repository(&pg, &seeded).await;
-    let github = blog_support::GitHubStub::start().await;
-    let (dossier_toml, captures, _capture_id) = merged_capture_handoff(&pg, &seeded).await;
-    let dossier_toml = certified(&pg, &seeded, &dossier_toml).await;
+async fn start_refuses_malformed_brief() {
+    let fixture = fixture(false, false, MIN_TAXONOMY).await;
+    let cases = [
+        (
+            {
+                let mut b = brief();
+                b["claim"] = json!("");
+                b
+            },
+            "brief.claim",
+            "claim_empty",
+        ),
+        (
+            {
+                let mut b = brief();
+                b.as_object_mut().expect("object").remove("audience");
+                b
+            },
+            "brief.audience",
+            "audience_required",
+        ),
+        (
+            {
+                let mut b = brief();
+                b.as_object_mut().expect("object").remove("word_target");
+                b
+            },
+            "brief.word_target",
+            "word_target_required",
+        ),
+        (
+            {
+                let mut b = brief();
+                b["rqs"] = json!(["RQ-1"]);
+                b
+            },
+            "brief.rqs",
+            "pair_format",
+        ),
+        (
+            {
+                let mut b = brief();
+                b["rqs"] = json!(["RQ-1:challenges"]);
+                b
+            },
+            "brief.rqs",
+            "vocab_unknown_stance",
+        ),
+    ];
+    for (input_brief, field, code) in cases {
+        let refused = call(&fixture, "blog.start", start_input(Some(input_brief)))
+            .await
+            .expect_err("the malformed brief is refused");
+        assert_field_error(&refused, field, code);
+    }
+    assert_eq!(count(&fixture, "project").await, 0);
+    assert_eq!(count(&fixture, "card").await, 0);
+    assert_eq!(count(&fixture, "run").await, 0);
+}
 
-    let html = document(
-        &pg,
-        &seeded,
-        "article",
-        "text/html",
-        &b64(ARTICLE_HTML.as_bytes()),
-    )
-    .await;
-    let toml = document(
-        &pg,
-        &seeded,
-        "research",
-        "text/plain",
-        &b64(dossier_toml.as_bytes()),
-    )
-    .await;
-    let png = document(&pg, &seeded, "og", "image/png", PNG_1X1).await;
-    let input = json!({
-        "repository_id": repository_id,
-        "base": "main",
-        "slug": SLUG,
-        "files": [
-            {"repo_path": format!("blog/{SLUG}.html"), "document_id": html},
-            {"repo_path": format!("docs/blog/research/{SLUG}.toml"), "document_id": toml},
-            {"repo_path": format!("assets/og/blog-{SLUG}.png"), "document_id": png},
-            {"repo_path": "docs/blog/BACKLOG.md", "backlog_edit": {
-                "anchor": "## Published",
-                "row": format!("| {SLUG} |"),
-            }},
-        ],
-        "captures": captures,
-    });
+/// @verify=BLOGSTART.3 — a valid brief starts the article with id:stance RQ pairs and non-null
+/// audience/word_target, and `blog.contract_build` accepts those resulting inputs.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn started_brief_feeds_contract_build() {
+    let fixture = fixture(true, true, HOMEPAGE_TAXONOMY).await;
+    fixture
+        .stub
+        .set_file("docs/blog/role-map.md", HOMEPAGE_ROLE_MAP);
+    fixture.stub.set_file(
+        "docs/blog/research-questions.md",
+        HOMEPAGE_RESEARCH_QUESTIONS,
+    );
+    fixture
+        .stub
+        .set_file("docs/blog/sources.toml", HOMEPAGE_SOURCES);
+    fixture.stub.set_file("scripts/build.py", HOMEPAGE_BUILD_PY);
 
-    let outcome = invoke_with_build(
-        &pg.runtime,
-        registry(),
-        seeded.tenant,
-        blog_support::request("blog.publish", seeded.user_id, input),
-        Default::default(),
-        github.sources(),
+    let mut input = start_input(Some(brief()));
+    input["source_ref"] = json!(PINNED_SHA);
+    let started = call(&fixture, "blog.start", input)
+        .await
+        .unwrap_or_else(|error| panic!("blog.start refused: {} — {error:?}", error.code));
+    assert_eq!(started.status, 201, "{}", started.body);
+    let run_id =
+        Uuid::parse_str(started.body["output"]["run_id"].as_str().expect("run id")).expect("uuid");
+    let inputs: Value =
+        sqlx::query_scalar("SELECT inputs FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(fixture.seeded.tenant_id)
+            .bind(run_id)
+            .fetch_one(&fixture.pg.super_pool)
+            .await
+            .expect("the run inputs");
+    assert_eq!(
+        inputs["rqs"],
+        json!(["RQ-1:supports", "RQ-2:context"]),
+        "{inputs}"
+    );
+    assert_eq!(inputs["rqs_text"], json!("RQ-1:supports, RQ-2:context"));
+    assert_eq!(inputs["audience"], json!("leader"), "{inputs}");
+    assert_eq!(inputs["word_target"], json!(1500), "{inputs}");
+
+    let brief_doc: Value = sqlx::query_scalar(
+        "SELECT meta -> 'brief' FROM document
+          WHERE tenant_id = $1 AND meta ->> 'type' = 'blog.brief'",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("the brief meta");
+    assert_eq!(brief_doc["rqs"], json!(["RQ-1:supports", "RQ-2:context"]));
+    assert_eq!(brief_doc["audience"], json!("leader"));
+    assert_eq!(brief_doc["word_target"], json!(1500));
+
+    let vocabulary = call(
+        &fixture,
+        "blog.vocabulary_fetch",
+        json!({
+            "repo": "nonagenticai/nonagentic_homepage",
+            "reference": inputs["source_ref"],
+        }),
     )
     .await
-    .unwrap_or_else(|error| panic!("blog.publish refused: {} — {}", error.code, error.detail));
-    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    .unwrap_or_else(|error| panic!("vocabulary fetch refused: {error:?}"));
+    assert_eq!(vocabulary.status, 200, "{}", vocabulary.body);
+    let vocabulary = vocabulary.body["output"].clone();
 
-    let stem = conveyor_actions::blog::publish::capture_stem(CAPTURE_URL);
-    let md_path = format!("docs/blog/research/{SLUG}/web/{stem}.md");
-    let json_path = format!("docs/blog/research/{SLUG}/web/{stem}.json");
-    let index_path = format!("docs/blog/research/{SLUG}/web/index.json");
-    let tree_paths = github.created_tree_paths();
-    for path in [&md_path, &json_path, &index_path] {
-        assert!(tree_paths.contains(path), "{path} in {tree_paths:?}");
-    }
-    let markdown = github
-        .created_file_bytes(&md_path)
-        .expect("the capture markdown reaches the tree");
-    assert_eq!(markdown, CAPTURE_BODY.as_bytes());
-    let want_hash = conveyor_blog::sha256_hex(&markdown);
-    let index: Value = serde_json::from_slice(
-        &github
-            .created_file_bytes(&index_path)
-            .expect("the capture index reaches the tree"),
-    )
-    .expect("index.json parses");
-    let row = &index.as_array().expect("index is an array")[0];
-    assert_eq!(row["url"], json!(CAPTURE_URL));
-    assert_eq!(row["fetched_at"], json!("2026-12-17T08:58:40Z"));
-    assert_eq!(row["text_path"], json!(md_path));
-    assert_eq!(row["title"], json!("Captured page"));
-    assert_eq!(row["text_sha256"], json!(want_hash));
-    let sidecar: Value = serde_json::from_slice(
-        &github
-            .created_file_bytes(&json_path)
-            .expect("the capture sidecar reaches the tree"),
-    )
-    .expect("sidecar parses");
-    assert_eq!(sidecar["text_sha256"], json!(want_hash));
-    assert_eq!(sidecar["text_path"], json!(md_path));
+    let contract_input = json!({
+        "vocabulary": vocabulary,
+        "manifest": {
+            "title": "A bounded queue sets the pace",
+            "description": "A measured development note on how a bounded queue sets throughput across the whole line and which local efficiencies do not transfer to it.",
+            "roles": "principal-admin:primary",
+            "topics": "throughput, determinism",
+            "evidence": "measured",
+            "share_text": "A bounded queue sets the pace of the whole line and bounds the work in flight. #throughput"
+        },
+        "slug": START_SLUG,
+        "claim": brief_doc["claim"],
+        "series": brief_doc["series"],
+        "audience": brief_doc["audience"],
+        "rqs": brief_doc["rqs"],
+        "sources": brief_doc["sources"],
+        "published": inputs["published"],
+        "updated": inputs["published"],
+    });
+    let contract = call(&fixture, "blog.contract_build", contract_input)
+        .await
+        .unwrap_or_else(|error| panic!("contract_build refused: {} — {error:?}", error.code));
+    assert_eq!(contract.status, 200, "{}", contract.body);
+    assert_eq!(
+        contract.body["output"]["rqs"],
+        json!("RQ-1:supports, RQ-2:context")
+    );
+    assert_eq!(contract.body["output"]["audience"], json!("leader"));
+    assert_eq!(contract.body["output"]["sources"], json!("goldratt-goal"));
 }

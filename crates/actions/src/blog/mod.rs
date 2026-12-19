@@ -437,16 +437,26 @@ fn bad(code: &'static str, message: String) -> ActionError {
 /// A production authoring or review definition passes `{{nodes.<agent>.output.output}}`, which is
 /// `AgentRunOut.output` — the model's final text, i.e. a JSON **string**, not the object it decodes
 /// to. A hand-fed caller (the B05/B06 tests, or an earlier action's object output) passes the
-/// object directly. Both are accepted: a string is parsed with `serde_json::from_str`, anything else
-/// with `serde_json::from_value`. A value that is neither is a typed `invalid_input` naming `field`,
-/// so the typed check is enforced in the handler rather than relaxed.
+/// object directly. Both are accepted: model text goes through the shared strict extractor
+/// (`conveyor_blog::model_output::extract_json_object`: pure JSON, fenced `json`/unlabelled blocks,
+/// or prose around one object with incidental citations ignored), anything else with
+/// `serde_json::from_value`. A typed unit variant such as `Attempt::Passed` serialises as a JSON
+/// scalar (`"Passed"`), so pure JSON that deserialises to `T` stays accepted; prose never does. A
+/// value that fits neither is a typed `invalid_input` naming `field`, so the typed check is
+/// enforced in the handler rather than relaxed.
 pub(crate) fn parse_object_or_text<T>(value: &Value, field: &str) -> Result<T, ActionError>
 where
     T: serde::de::DeserializeOwned,
 {
-    let parsed: Result<T, serde_json::Error> = match value {
-        Value::String(text) => serde_json::from_str(text),
-        other => serde_json::from_value(other.clone()),
+    let parsed: Result<T, String> = match value {
+        Value::String(text) => match conveyor_blog::model_output::extract_json_object(text) {
+            Ok(value) => serde_json::from_value(value).map_err(|error| error.to_string()),
+            Err(extract_error) => match conveyor_blog::model_output::parse_pure_json::<T>(text) {
+                Some(typed) => Ok(typed),
+                None => Err(extract_error.to_string()),
+            },
+        },
+        other => serde_json::from_value(other.clone()).map_err(|error| error.to_string()),
     };
     parsed.map_err(|error| {
         ActionError::invalid_input(vec![FieldError {
@@ -2111,16 +2121,19 @@ async fn blog_check_merge_plan(
 }
 
 /// One loop iteration's terminal output is `{"output": "<model text>"}`, where the model text is
-/// JSON. Accept that wrapper (parsing the text with `from_str`) or a bare argument core / object
-/// (`from_value`), so the merge guard and the composer see the cores whether or not a caller
-/// pre-unwrapped them. A deserialization failure is `invalid_core`.
+/// JSON, possibly fenced or surrounded by prose. Accept that wrapper (extracting the object with
+/// the shared strict extractor) or a bare argument core / object (`from_value`), so the merge
+/// guard and the composer see the cores whether or not a caller pre-unwrapped them. A
+/// deserialization failure is `invalid_core`.
 fn unwrap_core(
     value: &serde_json::Value,
 ) -> Result<conveyor_workflow::blog::ArgumentCore, ActionError> {
     let inner = value.get("output").unwrap_or(value);
-    let parsed = match inner {
-        serde_json::Value::String(text) => serde_json::from_str(text),
-        other => serde_json::from_value(other.clone()),
+    let parsed: Result<conveyor_workflow::blog::ArgumentCore, String> = match inner {
+        serde_json::Value::String(text) => conveyor_blog::model_output::extract_json_object(text)
+            .map_err(|error| error.to_string())
+            .and_then(|value| serde_json::from_value(value).map_err(|error| error.to_string())),
+        other => serde_json::from_value(other.clone()).map_err(|error| error.to_string()),
     };
     parsed.map_err(|error| {
         ActionError::invalid_input(vec![FieldError {
@@ -4433,8 +4446,113 @@ async fn blog_contract_build(
 
 #[cfg(test)]
 mod tests {
-    use super::unwrap_core;
+    use super::{parse_object_or_text, unwrap_core};
+    use serde::Deserialize;
     use serde_json::json;
+
+    #[derive(Debug, Deserialize, PartialEq)]
+    struct Probe {
+        verdict: String,
+    }
+
+    #[derive(Debug, Deserialize, PartialEq)]
+    enum LegacyUnit {
+        Passed,
+    }
+
+    /// @verify=BLR.3 — blog model-output parsers use the shared strict extractor: pure JSON,
+    /// fenced `json`/unlabelled blocks and prose-wrapped objects with citations parse; malformed,
+    /// non-object and scalar text still refuse as typed action errors.
+    #[test]
+    fn model_output_parser_accepts_fenced_and_prose_json() {
+        assert_eq!(
+            parse_object_or_text::<Probe>(&json!("{\"verdict\":\"pass\"}"), "verdict")
+                .expect("pure JSON parses"),
+            Probe {
+                verdict: "pass".to_owned()
+            }
+        );
+        assert_eq!(
+            parse_object_or_text::<Probe>(
+                &json!("```json\n{\"verdict\":\"pass\"}\n```"),
+                "verdict"
+            )
+            .expect("fenced json parses"),
+            Probe {
+                verdict: "pass".to_owned()
+            }
+        );
+        assert_eq!(
+            parse_object_or_text::<Probe>(
+                &json!("Result:\n```\n{\"verdict\":\"fail\"}\n```\nDone"),
+                "verdict"
+            )
+            .expect("prose plus unlabelled fence parses"),
+            Probe {
+                verdict: "fail".to_owned()
+            }
+        );
+        assert_eq!(
+            parse_object_or_text::<Probe>(
+                &json!("As shown in [1], the verdict is {\"verdict\":\"pass\"}."),
+                "verdict"
+            )
+            .expect("prose around an object with a citation parses"),
+            Probe {
+                verdict: "pass".to_owned()
+            }
+        );
+
+        for bad in [
+            json!("the verdict agent returned prose"),
+            json!("```json\n{\"verdict\": }\n```"),
+            json!("[\"not\", \"an\", \"object\"]"),
+            json!("42"),
+            json!("[{\"verdict\":\"pass\"}]"),
+        ] {
+            let refusal = parse_object_or_text::<Probe>(&bad, "verdict")
+                .expect_err("invalid or non-object text refuses");
+            assert_eq!(refusal.errors[0].code, "invalid_input", "{bad}");
+            assert_eq!(refusal.errors[0].field, "verdict");
+        }
+
+        // A typed unit variant serialises as a JSON scalar (the legacy Attempt::Passed shape).
+        assert_eq!(
+            parse_object_or_text::<LegacyUnit>(&json!("\"Passed\""), "attempt")
+                .expect("pure JSON scalar deserialising to T stays accepted"),
+            LegacyUnit::Passed
+        );
+        let prose_scalar = parse_object_or_text::<LegacyUnit>(&json!("is \"Passed\""), "attempt")
+            .expect_err("prose around a scalar stays refused");
+        assert_eq!(prose_scalar.errors[0].code, "invalid_input");
+
+        let core = json!({
+            "slot": "A",
+            "framing": "constraint-first",
+            "sections": [
+                {"id": "claim", "text": "The goal is throughput."},
+                {"id": "transfer", "text": "The queue bound does not transfer."},
+                {"id": "mechanism", "text": "A bounded queue sets the pace."},
+                {"id": "frontier", "text": "Disproved if queue time stops tracking."}
+            ]
+        });
+        let core_text = serde_json::to_string(&core).expect("core serialises");
+        let wrapped = json!({"output": format!("Here is the core:\n```json\n{core_text}\n```")});
+        assert_eq!(
+            unwrap_core(&wrapped)
+                .expect("fenced core output parses")
+                .slot,
+            "A"
+        );
+        let prose = json!({"output": format!("See [1]: {core_text}")});
+        assert_eq!(
+            unwrap_core(&prose).expect("prose-wrapped core parses").slot,
+            "A"
+        );
+        let refusal =
+            unwrap_core(&json!({"output": "[\"not a core\"]"})).expect_err("non-object refuses");
+        assert_eq!(refusal.errors[0].code, "invalid_core");
+    }
 
     /// @verify=R07.8 — the real collected core is `{"output": "<JSON text>"}`, not `{"output": <object>}`.
     #[test]

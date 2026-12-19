@@ -627,6 +627,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "research.book_query": {
+      "class": "unclassified",
+      "reason": "book_query retired: the registered action fails closed with typed unavailable (owner ruling 2026-12-07); no book shelf probe is made",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "risks.dashboard": {
       "class": "unclassified",
       "reason": "input schema has no satisfiable branch",

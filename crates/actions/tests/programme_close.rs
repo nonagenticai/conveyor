@@ -913,6 +913,47 @@ async fn close_request_refuses_open_item() {
     assert_eq!(gates, 0, "a refused request opens no closure gate");
 }
 
+/// CLO.3 — the closure gate gets past the open-items assertion once the item is delivered: the
+/// published review body is updated to `## Open items\n\nNone.` as admin, and the close then
+/// succeeds with the project status `closed`. The fixture's own clean review sits beside the
+/// edited one, so this proves the gate reads every active published closure-review row.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn closure_open_item_delivered_by_clean_review_closes_project() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let (document, version) = publish_closure_review_document(
+        &pg,
+        seeded.tenant,
+        &running,
+        &project,
+        "1. the sandbox proof has no receipt",
+    )
+    .await;
+
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_open_items_present", "{body}");
+    assert_eq!(project_status(&running, &project).await, "active");
+
+    let clean = "# Closure review\n\n## Outcome vs acceptance\n\nMet.\n\n## Evidence\n\n\
+                 The fixture.\n\n## Open items\n\nNone.\n\n## Decision\n\nClose.\n";
+    let (status, body) = running
+        .invoke(
+            "documents.update",
+            TOKEN,
+            json!({"id": document, "body": clean}),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "documents.update: {body}");
+
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
+}
+
 /// @verify=OPEN.4 — this gate is about open items only: a project with no published closure review
 /// is not refused by it (the existing published-output and artefact checks still decide).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

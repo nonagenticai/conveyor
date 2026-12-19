@@ -17,6 +17,26 @@ use uuid::Uuid;
 
 const ROW: &str = "B-042";
 const SLUG: &str = "rework-is-the-only-measure-that-matters";
+const TAXONOMY: &str = r#"{
+  "beats": {
+    "order": ["claim", "classical", "transfer", "mechanism", "evidence", "frontier", "action"],
+    "labels": {
+      "claim": "The claim",
+      "classical": "What the classical account says",
+      "transfer": "What transfers, and what does not",
+      "mechanism": "What conveyor actually does",
+      "evidence": "The evidence",
+      "frontier": "What is still unproven",
+      "action": "What you can do next"
+    }
+  },
+  "series": {"research": {"words": [1000, 1800]}},
+  "audience": {"leader": {}, "consultant": {}, "technical": {}},
+  "evidence": {"hypothesis": {}, "demonstrated": {}, "measured": {}},
+  "stance": {"supports": {}, "complicates": {}, "refutes": {}, "context": {}},
+  "relevance": {"primary": {}, "secondary": {}, "context": {}},
+  "topics": {"throughput": {}}
+}"#;
 
 struct Fixture {
     pg: support::Pg,
@@ -38,6 +58,7 @@ async fn fixture(full: bool) -> Fixture {
             .expect("the blog_article processes publish");
     }
     let stub = blog_claim::BlogStub::start().await;
+    stub.set_taxonomy(TAXONOMY);
     Fixture { pg, seeded, stub }
 }
 
@@ -158,7 +179,9 @@ async fn unclaimed_row_starts() {
                 "sources": ["goldratt-goal"],
                 "artefacts": ["conveyor/pull/1", "metric:rework_rate"],
                 "dependency": "the first ledger reading",
-                "why_now": "the reading landed this tranche"
+                "why_now": "the reading landed this tranche",
+                "audience": "leader",
+                "word_target": 1500
             },
             "claim_batches": 1
         }),

@@ -317,6 +317,54 @@ async fn beat_slices_accepts_the_agent_json_string() {
     );
 }
 
+/// `@verify=BLR.3` — the action model-output parsers use the shared strict extractor: fenced
+/// `json`/unlabelled outline blocks and prose around an object with an incidental citation parse
+/// exactly as the object does; malformed and non-object text still refuses `outline_unreadable`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn model_output_parsers_accept_fenced_and_prose_json() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-beat-model-output", "alice", "Alice").await;
+    let merged = merge(&pg, &seeded, DOSSIER).await;
+    let beat_claims = partition(&merged.claim_ids);
+    let object = beat_slices(
+        &pg,
+        &seeded,
+        &merged.document_id,
+        outline_result(&beat_claims),
+    )
+    .await
+    .expect("the object form slices");
+    let text = serde_json::to_string(&outline_result(&beat_claims)).expect("outline JSON");
+
+    for wrapped in [
+        format!("```json\n{text}\n```"),
+        format!("Here is the outline:\n```\n{text}\n```\nDone."),
+        format!("As shown in [1], the outline is {text}."),
+    ] {
+        let parsed = beat_slices(&pg, &seeded, &merged.document_id, json!(wrapped))
+            .await
+            .unwrap_or_else(|error| panic!("wrapped outline refused: {error:?}"));
+        assert_eq!(
+            parsed["output"], object["output"],
+            "wrapped form produces the same hand-off: {wrapped}"
+        );
+    }
+
+    for bad in [
+        json!("the outline agent returned prose, not JSON"),
+        json!("```json\n[\"not\", \"an\", \"object\"]\n```"),
+        json!("42"),
+    ] {
+        let refused = beat_slices(&pg, &seeded, &merged.document_id, bad.clone())
+            .await
+            .expect_err("invalid or non-object outline text refuses");
+        assert_eq!(
+            refused.code, "outline_unreadable",
+            "bad outline {bad}: {refused:?}"
+        );
+    }
+}
+
 /// `@verify=P4.2` — a value that is neither the outline object nor JSON text for it is refused
 /// `outline_unreadable` with the parse error in the detail.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -2739,6 +2787,7 @@ async fn full_run_reaches_the_validated_publish_plan() {
     // The register edit was applied deterministically to the base bytes: one entry per manifest
     // RQ with that RQ's own stance.
     let expected_register = register_base
+        .replacen("status: open\n", "status: supported\n", 1)
         .replacen(
             "articles: —\n",
             &format!("articles: `{slug}` (supports)\n"),

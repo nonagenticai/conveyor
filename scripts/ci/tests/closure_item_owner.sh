@@ -1,0 +1,404 @@
+#!/usr/bin/env bash
+# closure_item_owner.sh — every open closure-review item has an OPEN owner (#3042).
+#
+#   bash scripts/ci/tests/closure_item_owner.sh
+#   bash scripts/ci/tests/closure_item_owner.sh CLO.1
+#   bash scripts/ci/tests/closure_item_owner.sh CLO.2
+#   bash scripts/ci/tests/closure_item_owner.sh CLO.3
+#
+# #3042: a closure-review item pointed at a CLOSED issue has no route to delivery. The carrier
+# ledger (`docs/evidence/closure-open-items.json`) is checked against the offline issue registry
+# (`docs/design/data/issues.json`) first and the offline owners supplement
+# (`docs/evidence/closure-open-owners.json`, for owner units newer than the registry snapshot)
+# second: every `issue:<n>` carrier must resolve OPEN; the 16 distinct P1 items are carried by
+# five distinct OPEN unit issues; and the server-side close gate's delivery path is witnessed
+# statically in the Rust close test (the compile verdict is preflight). A carrier CLOSED in the
+# registry or absent from both sources is refused.
+#
+# @verify=CLO.1 — no open item is carried by a closed issue: the ledger check exits 0 on the real
+#                 ledger + registry, every issue:<n> carrier resolves OPEN, and a temp ledger
+#                 carrying a CLOSED issue is refused (exit 1), naming it.
+# @verify=CLO.2 — each P1 grouping is owned by an open unit: the 16 exact (P1) item texts each
+#                 resolve to one of five distinct OPEN unit issues, none to a closed carrier.
+# @verify=CLO.3 — the closure gate gets past the open-items assertion: a new Rust test in
+#                 crates/actions/tests/programme_close.rs proves the refusal then the clean
+#                 close, and assert_project_can_close calls the open-items assertion.
+set -uo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+cd "$root"
+
+ledger="docs/evidence/closure-open-items.json"
+registry="docs/design/data/issues.json"
+owners="docs/evidence/closure-open-owners.json"
+close_test="crates/actions/tests/programme_close.rs"
+programme="crates/actions/src/programme.rs"
+
+want="${1:-all}"
+case "$want" in
+  all|CLO.1|CLO.2|CLO.3) ;;
+  *)
+    echo "usage: bash scripts/ci/tests/closure_item_owner.sh [CLO.1|CLO.2|CLO.3]" >&2
+    exit 2
+    ;;
+esac
+
+fail=0
+ok() { echo "ok: $1"; }
+bad() { echo "FAIL: $1" >&2; fail=1; }
+
+clo1() {
+  local tmp rc out info review closed
+  if [ ! -s "$ledger" ]; then
+    bad "CLO.1 the carrier ledger $ledger is missing or empty"
+    return
+  fi
+  if [ ! -s "$registry" ]; then
+    bad "CLO.1 the issue registry $registry is missing or empty"
+    return
+  fi
+  if [ ! -s "$owners" ]; then
+    bad "CLO.1 the owners supplement $owners is missing or empty"
+    return
+  fi
+
+  rc=0
+  out="$(python3 -I scripts/closure-open-items.py --check 2>&1)" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    bad "CLO.1 closure-open-items.py --check exited $rc"
+    printf '%s\n' "$out" >&2
+    return
+  fi
+
+  # Independent assertion: do not trust the generator's own state reading; resolve every
+  # issue:<n> carrier against the raw registry first and the owners supplement second.
+  if ! python3 -I - "$ledger" "$registry" "$owners" <<'PY'
+import json
+import sys
+
+ledger = json.load(open(sys.argv[1], encoding="utf-8"))
+registry = json.load(open(sys.argv[2], encoding="utf-8"))
+owners = json.load(open(sys.argv[3], encoding="utf-8"))
+registry_states = {row["number"]: row.get("state") for row in registry["issues"]}
+owner_states = {row["number"]: row.get("state") for row in owners["issues"]}
+
+def resolve(number):
+    if number in registry_states:
+        return registry_states[number], "registry"
+    if number in owner_states:
+        return owner_states[number], "owners supplement"
+    return None, None
+
+problems = []
+carriers = set()
+for row in ledger.get("reviews", []):
+    for item in row.get("items", []):
+        carrier = item.get("carrier", "")
+        if isinstance(carrier, str) and carrier.startswith("issue:"):
+            number = int(carrier.split(":", 1)[1])
+            carriers.add(number)
+            state, source = resolve(number)
+            if state is None:
+                problems.append(
+                    f"{row['review']} :: {carrier} absent from registry and owners supplement"
+                )
+            elif str(state).strip().upper() != "OPEN":
+                problems.append(
+                    f"{row['review']} :: {carrier} is {state} in the {source}, not OPEN"
+                )
+if not carriers:
+    problems.append("the ledger carries no issue:<n> carrier; the check would be vacuous")
+if problems:
+    print("\n".join(problems[:20]))
+    raise SystemExit(1)
+print(f"{len(carriers)} distinct issue carrier(s) all resolve OPEN")
+PY
+  then
+    bad "CLO.1 an issue:<n> carrier in the ledger does not resolve OPEN in the registry or owners supplement"
+    return
+  fi
+
+  # Negative fixture: a temp ledger whose first issue carrier is re-pointed at a CLOSED issue
+  # must make --check exit 1 and name that carrier.
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/closure-owner-clo1.XXXXXX")"
+  if ! python3 -I - "$ledger" "$registry" "$tmp/closed.json" "$tmp/info" <<'PY'
+import json
+import sys
+
+seed = json.load(open(sys.argv[1], encoding="utf-8"))
+registry = json.load(open(sys.argv[2], encoding="utf-8"))
+closed = next(
+    (row["number"] for row in registry["issues"]
+     if str(row.get("state") or "").strip().upper() != "OPEN"),
+    None,
+)
+if closed is None:
+    raise SystemExit("no non-OPEN issue in the registry for the negative fixture")
+entry = next(
+    (item, row["review"])
+    for row in seed["reviews"]
+    for item in row["items"]
+    if isinstance(item.get("carrier"), str) and item["carrier"].startswith("issue:")
+)
+item, review = entry
+item["carrier"] = f"issue:{closed}"
+with open(sys.argv[3], "w", encoding="utf-8") as handle:
+    json.dump(seed, handle)
+with open(sys.argv[4], "w", encoding="utf-8") as handle:
+    handle.write(f"{review}\nissue:{closed}\n")
+PY
+  then
+    rm -rf "$tmp"
+    bad "CLO.1 could not build the CLOSED-carrier negative fixture"
+    return
+  fi
+  review="$(sed -n 1p "$tmp/info")"
+  closed="$(sed -n 2p "$tmp/info")"
+  rc=0
+  out="$(python3 -I scripts/closure-open-items.py --check \
+    --seed "$tmp/closed.json" --outputs "$tmp/no-outputs" \
+    --registry "$registry" --owners "$owners" 2>&1)" || rc=$?
+  rm -rf "$tmp"
+  if [ "$rc" -ne 1 ]; then
+    bad "CLO.1 a temp ledger with the CLOSED carrier $closed exited $rc, not 1"
+  elif ! grep -qF "$closed" <<<"$out" || ! grep -qF "$review" <<<"$out"; then
+    bad "CLO.1 the CLOSED-carrier refusal did not name $review and $closed"
+    printf '%s\n' "$out" >&2
+  else
+    ok "CLO.1 every issue carrier resolves OPEN (the ledger check exits 0) and a CLOSED carrier $closed is refused"
+  fi
+}
+
+clo2() {
+  # The 16 exact `(P1)` item texts must each be carried by one of 5 distinct OPEN unit issues in
+  # the registry (or the owners supplement for units newer than the registry snapshot), and none
+  # by a closed carrier.
+  if python3 -I - "$ledger" "$registry" "$owners" <<'PY'
+import json
+import sys
+
+ledger = json.load(open(sys.argv[1], encoding="utf-8"))
+registry = json.load(open(sys.argv[2], encoding="utf-8"))
+owners = json.load(open(sys.argv[3], encoding="utf-8"))
+rows = {row["number"]: row for row in registry["issues"]}
+for row in owners["issues"]:
+    rows.setdefault(row["number"], row)
+
+def labels_of(row):
+    names = set()
+    for label in row.get("labels", []) or []:
+        if isinstance(label, str):
+            names.add(label)
+        elif isinstance(label, dict) and label.get("name"):
+            names.add(label["name"])
+    return names
+
+groups = {
+    "T10": ["v1-p83-1", "v1-p83-2", "v1-p83-3", "v1-p83-4", "v1-p83-5"],
+    "T2": ["v1-t2-3", "v1-t2-6"],
+    "T4": ["v1-p6-2", "v1-p6-4", "v1-p6-5"],
+    "T9": ["v1-p81-4", "v1-p81-5", "v1-w2a-3", "v1-w2a-4"],
+    "S07": ["Artefact standard (P1)", "Lessons (P1)"],
+}
+p1_texts = {}
+for row in ledger.get("reviews", []):
+    for item in row.get("items", []):
+        text = item.get("text", "")
+        if "(P1)" in text:
+            p1_texts.setdefault(text, set()).add(item.get("carrier"))
+problems = []
+if len(p1_texts) != 16:
+    problems.append(f"expected 16 distinct exact (P1) item texts, found {len(p1_texts)}")
+
+closed_numbers = {
+    number for number, row in rows.items()
+    if str(row.get("state") or "").strip().upper() != "OPEN"
+}
+
+def carrier_unit(text, carrier):
+    if not isinstance(carrier, str) or not carrier.startswith("issue:"):
+        problems.append(f"{text[:40]!r}: carrier {carrier!r} is not issue:<n>")
+        return None
+    number = int(carrier.split(":", 1)[1])
+    row = rows.get(number)
+    if row is None:
+        problems.append(
+            f"#{number} ({text[:40]!r}) is absent from the registry and owners supplement"
+        )
+        return None
+    if str(row.get("state") or "").strip().upper() != "OPEN":
+        problems.append(f"#{number} ({text[:40]!r}) is {row.get('state')}, not OPEN")
+        return None
+    if "unit" not in labels_of(row):
+        problems.append(f"#{number} ({text[:40]!r}) is not a unit issue")
+        return None
+    if number in closed_numbers:
+        problems.append(f"#{number} is a closed carrier")
+    return number
+
+group_numbers = {}
+for group, tokens in groups.items():
+    matched = [t for t in p1_texts if any(tok in t for tok in tokens)]
+    if len(matched) != len(tokens):
+        problems.append(f"{group}: expected {len(tokens)} item(s), matched {len(matched)}")
+    numbers = set()
+    for text in matched:
+        for carrier in p1_texts[text]:
+            number = carrier_unit(text, carrier)
+            if number is not None:
+                numbers.add(number)
+    if len(numbers) != 1:
+        problems.append(f"{group}: expected one open unit carrier, got {sorted(numbers)}")
+    else:
+        group_numbers[group] = next(iter(numbers))
+if len(set(group_numbers.values())) != 5:
+    problems.append(f"expected 5 distinct OPEN unit carriers, got {sorted(set(group_numbers.values()))}")
+
+# The strict `(P1,` package item is owned by the catch-all open unit.
+s03_texts = {}
+for row in ledger.get("reviews", []):
+    for item in row.get("items", []):
+        text = item.get("text", "")
+        if "(P1," in text:
+            s03_texts.setdefault(text, set()).add(item.get("carrier"))
+if len(s03_texts) != 1:
+    problems.append(f"expected 1 distinct strict (P1,) item, found {len(s03_texts)}")
+for text, carriers in s03_texts.items():
+    for carrier in carriers:
+        number = carrier_unit(text, carrier)
+        if number is not None and number in set(group_numbers.values()):
+            problems.append(
+                f"strict (P1,) item carried by a P1 group unit #{number}, not the catch-all"
+            )
+
+if problems:
+    print("\n".join(problems[:20]))
+    raise SystemExit(1)
+print(f"5 distinct OPEN unit carriers: {group_numbers}")
+PY
+  then
+    ok "CLO.2 the 16 exact P1 item texts are carried by 5 distinct OPEN unit issues (and none by a closed carrier)"
+  else
+    bad "CLO.2 the P1 item texts are not carried by 5 distinct OPEN unit issues"
+  fi
+}
+
+clo3() {
+  local tmp rc out
+  if [ ! -s "$close_test" ] || [ ! -s "$programme" ]; then
+    bad "CLO.3 the Rust close test or programme module is missing"
+    return
+  fi
+  witness_check() { # path-to-close-test
+    python3 -I - "$1" "$programme" <<'PY'
+import re
+import sys
+
+
+def function_body(source, name):
+    idx = source.find("fn " + name)
+    if idx < 0:
+        return None
+    brace = source.find("{", idx)
+    if brace < 0:
+        return None
+    depth = 0
+    for pos in range(brace, len(source)):
+        char = source[pos]
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return source[brace : pos + 1]
+    return None
+
+
+close_source = open(sys.argv[1], encoding="utf-8").read()
+programme_source = open(sys.argv[2], encoding="utf-8").read()
+problems = []
+body = function_body(
+    close_source, "closure_open_item_delivered_by_clean_review_closes_project"
+)
+if body is None:
+    problems.append("the CLO.3 Rust test function is absent")
+else:
+    if "closure_open_items_present" not in body:
+        problems.append("the CLO.3 Rust test has no closure_open_items_present refusal assertion")
+    if not re.search(r'"closed"', body):
+        problems.append('the CLO.3 Rust test has no "closed" success assertion')
+    if "documents.update" not in body:
+        problems.append("the CLO.3 Rust test does not deliver via documents.update")
+programme_body = function_body(programme_source, "assert_project_can_close")
+if programme_body is None:
+    problems.append("assert_project_can_close is absent from programme.rs")
+elif "assert_closure_reviews_carry_no_open_items" not in programme_body:
+    problems.append(
+        "assert_project_can_close does not call assert_closure_reviews_carry_no_open_items"
+    )
+if problems:
+    print("; ".join(problems))
+    raise SystemExit(1)
+PY
+  }
+
+  rc=0
+  out="$(witness_check "$close_test" 2>&1)" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    bad "CLO.3 the Rust close-gate witness failed: $out"
+    return
+  fi
+
+  # Fail-closed negative arm: a mutated temp copy without the refusal or success assertion
+  # must be refused by the same witness.
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/closure-owner-clo3.XXXXXX")"
+  python3 -I - "$close_test" "$tmp/refusal.rs" "$tmp/success.rs" <<'PY'
+import sys
+
+source = open(sys.argv[1], encoding="utf-8").read()
+start = source.find("fn closure_open_item_delivered_by_clean_review_closes_project")
+if start < 0:
+    raise SystemExit("missing test")
+brace = source.find("{", start)
+depth = 0
+end = None
+for pos in range(brace, len(source)):
+    if source[pos] == "{":
+        depth += 1
+    elif source[pos] == "}":
+        depth -= 1
+        if depth == 0:
+            end = pos + 1
+            break
+if end is None:
+    raise SystemExit("unbalanced test body")
+body = source[brace:end]
+mutated_refusal = body.replace("closure_open_items_present", "closure_open_items_removed", 1)
+mutated_success = body.replace('"closed"', '"open"', 1)
+if mutated_refusal == body or mutated_success == body:
+    raise SystemExit("mutation did not change the test body")
+open(sys.argv[2], "w", encoding="utf-8").write(
+    source[:brace] + mutated_refusal + source[end:]
+)
+open(sys.argv[3], "w", encoding="utf-8").write(
+    source[:brace] + mutated_success + source[end:]
+)
+PY
+  for arm in refusal success; do
+    rc=0
+    out="$(witness_check "$tmp/$arm.rs" 2>&1)" || rc=$?
+    if [ "$rc" -eq 0 ]; then
+      bad "CLO.3 the negative mutated-temp-copy arm ($arm) was accepted"
+      rm -rf "$tmp"
+      return
+    fi
+  done
+  rm -rf "$tmp"
+  ok "CLO.3 the Rust close-gate test proves the closure_open_items_present refusal then the closed success; the mutated copies are refused"
+}
+
+[ "$want" = "all" ] || [ "$want" = "CLO.1" ] && clo1
+[ "$want" = "all" ] || [ "$want" = "CLO.2" ] && clo2
+[ "$want" = "all" ] || [ "$want" = "CLO.3" ] && clo3
+
+exit "$fail"
