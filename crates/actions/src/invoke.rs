@@ -3529,6 +3529,41 @@ fn external_body(call: &ExternalCall<'_>, input: &Value) -> Option<Value> {
     }
 }
 
+/// Load the stored document an external analysis action translates into its provider request.
+///
+/// The bytes are read under the caller's tenant through the same hash-verified `fetch_bytes` a
+/// document download uses; neither the document id nor a store credential reaches the provider.
+async fn external_document(
+    pool: &PgPool,
+    ctx: &CallContext,
+    input: &Value,
+    action: &str,
+) -> Result<crate::documents::actions::LoadedDocument, ActionError> {
+    let raw = input
+        .get("document_id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| {
+            ActionError::invalid_input(vec![FieldError {
+                field: "document_id".to_owned(),
+                code: "required".to_owned(),
+                detail: "the document to send is required".to_owned(),
+            }])
+        })?;
+    let id: Uuid = raw.parse().map_err(|_| {
+        ActionError::invalid_input(vec![FieldError {
+            field: "document_id".to_owned(),
+            code: "invalid_value".to_owned(),
+            detail: "the document to send must be a document id".to_owned(),
+        }])
+    })?;
+    let mut tx = store::begin_scoped(pool, ctx.tenant)
+        .await
+        .map_err(|_| ActionError::internal())?;
+    let loaded = crate::documents::actions::fetch_bytes(&mut tx, ctx.tenant, id, action).await?;
+    let _ = tx.rollback().await;
+    Ok(loaded)
+}
+
 /// A path/query member's text: strings verbatim, scalars as their JSON text.
 fn scalar_text(value: &Value) -> String {
     match value {
@@ -3879,6 +3914,30 @@ async fn invoke_external(
                     }
                     Err(_) => external_body(call, &input),
                 }
+            } else if call.name == "analyse.vision" || call.name == "analyse.ocr" {
+                let loaded = external_document(pool, ctx, &input, call.name).await?;
+                let settings = tenant_service_settings(pool, ctx.tenant, service).await;
+                Some(if call.name == "analyse.vision" {
+                    let prompt = input.get("prompt").and_then(Value::as_str).ok_or_else(|| {
+                        ActionError::invalid_input(vec![FieldError {
+                            field: "prompt".to_owned(),
+                            code: "required".to_owned(),
+                            detail: "the prompt is required".to_owned(),
+                        }])
+                    })?;
+                    crate::analysis::vision::request_body(
+                        prompt,
+                        &loaded.content_type,
+                        &loaded.bytes,
+                        settings.as_ref(),
+                    )?
+                } else {
+                    crate::analysis::ocr::request_body(
+                        &loaded.content_type,
+                        &loaded.bytes,
+                        settings.as_ref(),
+                    )?
+                })
             } else {
                 external_body(call, &input)
             };

@@ -9,7 +9,11 @@
 //! configured sample percent (default 0) and a deterministic hash bucket. Everything outside
 //! that guard is routed exactly as `shadow`/`off`.
 //!
-//! The vocabulary is the per-tenant policy's (`tier-small` / `tier-medium` / `tier-high`).
+//! The hint tier labels recorded on the ledger are `tier-small` / `tier-medium` / `tier-high`
+//! (the DB check constraint's vocabulary). They are distinct from catalog model aliases
+//! (`local-llm`, `small`, `medium`, `large`, `tier-low`, `tier-flash`, `tier-medium`,
+//! `tier-high`) and from the per-tenant policy document's tier keys (`small` / `medium` /
+//! `high`).
 
 use std::time::Duration;
 
@@ -18,7 +22,9 @@ use crate::contract::schemas::ChatCompletionRequest;
 use crate::router::completions::estimate_tokens;
 use crate::routing::{LOCAL_MODEL, router_picks};
 
+/// The ledger's small hint-tier label (migrations 0017/0018); not a catalog model alias.
 pub const TIER_SMALL: &str = "tier-small";
+/// The ledger's medium hint-tier label.
 pub const TIER_MEDIUM: &str = "tier-medium";
 
 /// Default canary tenant identifier (the plan's `svc-strata-rag`). The deployment overrides the
