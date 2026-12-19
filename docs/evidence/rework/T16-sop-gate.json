@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T16",
   "gate": "sop",
-  "commit": "08d52d24e065ab7f59ffb6b346429e2728273ea6",
+  "commit": "024d87eedd95e7411608e06753c283bbe1fead2a",
   "commands": [
     [
       "cargo",
@@ -98,14 +98,14 @@
     "crates/actions/src/process/mod.rs": "sha256:560074b36484bfc8ea93caeb776bd8ceb3956591d8713aea610675ee5471f7f1",
     "crates/actions/src/process/processes.rs": "sha256:f11abe9f5ca7aa5052191f62ae543c0abf7593e7e2300ad108eddbb84eb00501",
     "crates/actions/src/process/runs.rs": "sha256:01a397a763a28ee1cc7213d5e4afe7279be4bd2e10d33e619de7bc03a27122b0",
-    "crates/actions/src/process/step.rs": "sha256:d93cd971c82f669cb858eb416ba0268f756bc6f6445ffc5b7064b22c1cb36b84",
+    "crates/actions/src/process/step.rs": "sha256:778d68e56123bb21f3eca62a9b8495f44ee3b5c4782d7a88a405705b27bbe6aa",
     "crates/actions/src/process/trace.rs": "sha256:f0ca5cd8bd2ac5d743ef79f9b439618b519ab3154eaedd3464fae33cfa66a4ca",
     "crates/actions/src/process/views.rs": "sha256:9c4a461cc2952f6eb8c7fc9aa9480dde174c717e396edf4e58930731f4f37a4c",
-    "crates/actions/src/invoke.rs": "sha256:c1bc4ac70a763d14730e3804765b5df754038c01d581155b6271107a5883a582",
+    "crates/actions/src/invoke.rs": "sha256:eb90d91749f377cbd9806870b025e4fc441f77097dfaa814432f3c44f421595d",
     "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
     "crates/actions/src/capability/capabilities.rs": "sha256:bb1bcbe2f31ef2a450bb4d36fb045f1b985e07c59233ae217d9ea02e968a36a5",
-    "crates/store/src/procedure.rs": "sha256:4433baae3e79f51b6824ae1d0ac37ff66580d1e658a77265528fa74d2308dacb"
+    "crates/store/src/procedure.rs": "sha256:6749a977a5027301eb737910d8d0c3c1f54acdebe73107143672884ba3221f8d"
   },
-  "output_digest": "sha256:7656d29ec560bc4e304df10c10e891cb7db2e72592aafaf89488702178149495",
-  "ran_at": "2026-12-18T22:39:29.090860+00:00"
+  "output_digest": "sha256:aadd97a70ede08b1bfe2b38e5c9ec91b071d25121e6b94c5d181d8af11a64e55",
+  "ran_at": "2026-12-19T07:46:17.995539+00:00"
 }
