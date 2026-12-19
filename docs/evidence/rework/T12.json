@@ -1,12 +1,21 @@
 {
   "checks": [
     {
+      "check": null,
+      "description": "the acceptance manifest declares no open acceptance items",
+      "detail": "the acceptance manifest declares open acceptance: P7's live half was not exercised (owner ruling 2026-11-24)",
+      "id": "acceptance-open",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
       "check": "project",
       "description": "T12's live project row is recorded; it is closed only when the measured acceptance is green",
-      "detail": "project T12 is closed",
+      "detail": "the published closure review lists an open item: Four items are open and carried, not resolved. First, P7's live half was not exercised (owner ruling 2026-11-24). Second, the rollback exercise was not run. Third, the budget binding is an open question \u2014 tenant, programme or job binding, with tenant defaults and per-binding defaults \u2014 and the observed refusal is the inference router's `429 budget_exceeded`, not a conveyor-side spend gate. Fourth, no live benefit delta is claimed; `architecture_and_benefits_acceptance` is a harness test.",
       "id": "T12-project",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -155,16 +164,30 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T12-project, T12-baseline, T12-charter, T12-contract, T12-review, T12-waivers, T12-pi-cadence, T12-pi-plan, T12-pi-objectives, T12-wsjf, T12-demo-credits, T12-lessons, T12-product, T12-artefact-standard, T12-rework, T12-loop-gate",
+      "detail": "the gate check 'T12-project' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "acceptance-open (P0): the acceptance manifest declares open acceptance: P7's live half was not exercised (owner ruling 2026-11-24)",
+    "T12-project (P0): the published closure review lists an open item: Four items are open and carried, not resolved. First, P7's live half was not exercised (owner ruling 2026-11-24). Second, the rollback exercise was not run. Third, the budget binding is an open question \u2014 tenant, programme or job binding, with tenant defaults and per-binding defaults \u2014 and the observed refusal is the inference router's `429 budget_exceeded`, not a conveyor-side spend gate. Fourth, no live benefit delta is claimed; `architecture_and_benefits_acceptance` is a harness test.",
+    "gate (P0): the gate check 'T12-project' did not pass",
+    "closed-on-red (P0): the project is closed while its manifest is red"
+  ],
   "gate": "T12 is built and measured built: the acceptance harness `apps/server/tests/organisation_loop.rs` (12 scenarios, PR #670, merge `64f3d6e`) drives request \u2192 PM \u2192 delivery jobs \u2192 coach interruption \u2192 kata \u2192 development project \u2192 deploy \u2192 operations incident \u2192 lesson through the registered actions. Its acceptance \u2014 `SPEC_V2` \u00a712: 'one tenant runs request \u2192 PM \u2192 delivery jobs \u2192 coach interruption \u2192 kata \u2192 development project \u2192 deploy \u2192 operations incident \u2192 lesson, all audited, within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area' \u2014 remains open on four recorded items: P7's live half was not exercised (owner ruling 2026-11-24), the rollback exercise was not run, the budget refusal observed is the inference router's rather than a conveyor-side spend gate, and no live benefit delta is claimed. This text states the delivered capability and the open acceptance; it does not claim the acceptance met.",
-  "generated_at": "2026-12-16T22:32:18.811817+00:00",
+  "generated_at": "2026-12-19T15:58:01.067105+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T12.toml",
   "name": "One organisation loop",
@@ -175,6 +198,6 @@
     "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

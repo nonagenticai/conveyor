@@ -115,6 +115,76 @@ severity = "P0"
         "verdict": verdict,
     }
     path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    # The truthful closure evidence the claim rule also requires: a closed row, a published
+    # closure review whose Open items is None., and a distinct-approver closure gate.
+    data = root / "docs" / "design" / "data"
+    data.mkdir(parents=True, exist_ok=True)
+    (data / "programme.json").write_text(
+        json.dumps(
+            {
+                "projects": [
+                    {
+                        "key": key,
+                        "id": f"pid-{key}",
+                        "status": "closed",
+                        "meta": {"measured_status": "built"},
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    (data / "work.json").write_text(
+        json.dumps(
+            {
+                "approvals": [
+                    {
+                        "id": f"gate-{key}",
+                        "project_id": f"pid-{key}",
+                        "gate": "closure",
+                        "status": "approved",
+                        "requested_by": "requester-1",
+                        "created_at": "2026-12-01T00:00:00+00:00",
+                    }
+                ],
+                "approval_decisions": [
+                    {
+                        "approval_id": f"gate-{key}",
+                        "decision": "approve",
+                        "approver_id": "approver-1",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    docs = root / "docs" / "design" / "docs"
+    docs.mkdir(parents=True, exist_ok=True)
+    (docs / "outputs.js").write_text(
+        "window.CONVEYOR_OUTPUTS = "
+        + json.dumps(
+            {
+                "outputs": [
+                    {
+                        "id": f"review-{key}",
+                        "category": "closure-review",
+                        "project_key": key,
+                        "project_id": f"pid-{key}",
+                        "title": f"{key} closure review",
+                        "published_at": "2026-12-02T00:00:00+00:00",
+                        "path": f"docs/output-{key}-review.html",
+                    }
+                ]
+            }
+        )
+        + ";\n",
+        encoding="utf-8",
+    )
+    (docs / f"output-{key}-review.html").write_text(
+        '<main><h2>Open items</h2><p>None.</p>'
+        "<h2>Decision</h2><p>Close on the recorded evidence.</p></main>",
+        encoding="utf-8",
+    )
     return path
 
 
@@ -1673,10 +1743,13 @@ class ProjectProbe(unittest.TestCase):
             Snapshot("active"), "S04", {"status": "active"}
         )
         self.assertTrue(passed, "a consistent active pin failed")
-        passed, _detail = module.check_project(
+        # A consistent `closed` pin proves row status only: a snapshot with no closure
+        # evidence cannot carry a closed claim (claim_truth.py / T0-CLAIM.2).
+        passed, detail = module.check_project(
             Snapshot("closed"), "S05", {"status": "closed"}
         )
-        self.assertTrue(passed, "a consistent closed pin failed")
+        self.assertFalse(passed, "a closed pin passed without closure evidence")
+        self.assertIn("closure", detail.lower())
 
 
 class ReadProof(unittest.TestCase):

@@ -187,6 +187,65 @@ class Snapshot:
 # ── the shared check registry ────────────────────────────────────────────────────────
 
 
+_CLAIM_TRUTH_MODULE = None
+
+
+def load_claim_truth():
+    """The shared pure claim-truth rules (also used by `scripts/verify-claims.py`)."""
+    global _CLAIM_TRUTH_MODULE
+    if _CLAIM_TRUTH_MODULE is None:
+        import importlib.util
+
+        path = ROOT / "scripts" / "ci" / "claim_truth.py"
+        spec = importlib.util.spec_from_file_location("claim_truth_verify_project", path)
+        if spec is None or spec.loader is None:  # pragma: no cover - defensive
+            fail(f"cannot import {path}")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _CLAIM_TRUTH_MODULE = module
+    return _CLAIM_TRUTH_MODULE
+
+
+def closure_reviews_for_snapshot(
+    snapshot: Snapshot, key: str, row: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """The project's closure-review records from the snapshot's output index."""
+    claim_truth = load_claim_truth()
+    snapshot_path = getattr(snapshot, "path", None)
+    base = Path(snapshot_path).parent if snapshot_path is not None else None
+
+    def load_page(path: str) -> str | None:
+        if not path or base is None:
+            return None
+        candidate = Path(path)
+        for option in (base / candidate, base / "docs" / candidate.name):
+            if option.is_file():
+                try:
+                    return option.read_text(encoding="utf-8")
+                except OSError:
+                    return None
+        return None
+
+    return claim_truth.collect_closure_reviews(
+        getattr(snapshot, "outputs", None) or [], key, row.get("id"), load_page
+    )
+
+
+def closure_truth_problems(
+    snapshot: Snapshot, key: str, row: dict[str, Any]
+) -> list[str]:
+    """Why a closed project row lacks truthful closure evidence (row, review, closure gate)."""
+    claim_truth = load_claim_truth()
+    work = getattr(snapshot, "work", None) or {}
+    return claim_truth.closure_truth_problems(
+        project_row=row,
+        closure_reviews=closure_reviews_for_snapshot(snapshot, key, row),
+        approvals=work.get("approvals") or [],
+        decisions=work.get("approval_decisions") or [],
+        project_id=str(row.get("id")) if row.get("id") else None,
+    )
+
+
 def check_project(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
@@ -196,6 +255,10 @@ def check_project(
     against a `closed` row, a `closed` pin against an `active` row, or any other mismatch —
     fails unless an active, evidenced `architecture_waiver` attached to the project's
     architecture review records the deviation.
+
+    A `status = "closed"` pin (or a closed row with no pin) proves the row status only; it
+    cannot by itself carry a closed claim. The closure review must list no open items and the
+    closure gate must be decided by a distinct approver (`scripts/ci/claim_truth.py`).
     """
     row = snapshot.project(key)
     actual = row.get("status")
@@ -212,6 +275,11 @@ def check_project(
             f"measured row and no active evidenced architecture_waiver records the deviation "
             f"for project {key}"
         )
+    claim_closed = expected == "closed" or (not expected and actual == "closed")
+    if claim_closed:
+        problems = closure_truth_problems(snapshot, key, row)
+        if problems:
+            return False, "; ".join(problems)
     return True, f"project {key} is {actual}"
 
 
@@ -430,34 +498,15 @@ def check_closure_gate(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
     row = snapshot.project(key)
-    gates = [
-        gate
-        for gate in snapshot.approvals(row["id"], "closure")
-        if gate.get("status") == "approved"
-    ]
-    if not gates:
-        return False, "no approved closure gate for the project"
-    gate = max(gates, key=lambda gate_row: _timestamp(gate_row.get("created_at")))
-    distinct = [
-        decision
-        for decision in snapshot.decisions(str(gate["id"]))
-        if decision.get("decision") == "approve"
-        and decision.get("approver_id")
-        and decision.get("approver_id") != gate.get("requested_by")
-    ]
-    if not distinct:
-        return False, (
-            f"the latest approved closure gate {gate.get('id')} carries no approve "
-            "decision by an approver other than its requester"
-        )
-    # The gate must authorise THIS project's close, not another row's. The action computes the
-    # target; the projection now carries meta, so the claim is checkable.
-    target = (gate.get("meta") or {}).get("target")
-    if target and str(target) != f"project/{row['id']}/close":
-        return False, (
-            f"the latest approved closure gate {gate.get('id')} targets {target}, not this project"
-        )
-    return True, f"latest closure gate {gate.get('id')} decided by a distinct approver"
+    work = getattr(snapshot, "work", None) or {}
+    result = load_claim_truth().closure_gate_result(
+        str(row.get("id") or ""),
+        work.get("approvals") or [],
+        work.get("approval_decisions") or [],
+    )
+    if not result.ok:
+        return False, result.problem or "no approved closure gate for the project"
+    return True, result.detail
 
 
 def check_waivers(
@@ -1279,6 +1328,27 @@ def run_project(
         failures.append(f"allow (P0): {detail}")
         if not quiet:
             print(f"FAIL  allow  {detail}")
+    # An acceptance manifest that records open acceptance items cannot certify acceptance met:
+    # the structured `[project].acceptance_open` declaration (when present) or legacy gate text
+    # naming open items is a P0 finding, never a pass.
+    claim_truth = load_claim_truth()
+    open_acceptance = claim_truth.manifest_open_acceptance(manifest)
+    if open_acceptance:
+        detail = f"the acceptance manifest declares open acceptance: {open_acceptance[0]}"
+        checks.append(
+            {
+                "id": "acceptance-open",
+                "check": None,
+                "kind": "manifest",
+                "severity": "P0",
+                "description": "the acceptance manifest declares no open acceptance items",
+                "result": "fail",
+                "detail": detail,
+            }
+        )
+        failures.append(f"acceptance-open (P0): {detail}")
+        if not quiet:
+            print(f"FAIL  acceptance-open  {detail}")
     # An active project cannot gate on closure: the rework factory records no closure for a
     # project it keeps active, so such a manifest is unsatisfiable by construction (measured
     # 2026-11-24: 16 manifests, 15 red). A project that truly closes declares status = "closed".
@@ -1295,6 +1365,35 @@ def run_project(
         ),
         "",
     )
+    # A closed project row must carry closure evidence: a published closure review with no
+    # open items and a distinct-approver closure gate, and no planned/proposed measured status.
+    # Manifests that declare a `project` check enforce the same rule inside `check_project`.
+    closure_relevant = declared_status == "closed" or any(
+        str(check.get("check") or "") in {"project", "closure_gate", "closure_outputs"}
+        for check in manifest.get("check", [])
+    )
+    has_project_check = any(
+        str(check.get("check") or "") == "project"
+        for check in manifest.get("check", [])
+    )
+    if row.get("status") == "closed" and closure_relevant and not has_project_check:
+        closure_problems = closure_truth_problems(snapshot, key, row)
+        if closure_problems:
+            detail = "; ".join(closure_problems)
+            checks.append(
+                {
+                    "id": "closure-truth",
+                    "check": None,
+                    "kind": "snapshot",
+                    "severity": "P0",
+                    "description": "a closed project row needs a clean closure review and a distinct-approver closure gate",
+                    "result": "fail",
+                    "detail": detail,
+                }
+            )
+            failures.append(f"closure-truth (P0): {detail}")
+            if not quiet:
+                print(f"FAIL  closure-truth  {detail}")
     if declared_status == "active" and closure_gated:
         detail = (
             "the manifest declares an active project but gates on "
@@ -1448,7 +1547,12 @@ def self_test() -> int:
         (base / "data" / "programme.json").write_text(
             json.dumps(
                 {"projects": [
-                    {"key": "TEST", "id": "project-1", "status": status, "meta": {}}
+                    {
+                        "key": "TEST",
+                        "id": "project-1",
+                        "status": status,
+                        "meta": {"measured_status": "built"},
+                    }
                 ]}
             )
         )
@@ -1463,12 +1567,57 @@ def self_test() -> int:
                 }
             )
         )
-        (base / "data" / "work.json").write_text(json.dumps({}))
+        # Clean closure evidence: the status pin proves status only, so a consistent `closed`
+        # pin needs a published no-open-items closure review and a distinct-approver gate.
+        (base / "data" / "work.json").write_text(
+            json.dumps(
+                {
+                    "approvals": [
+                        {
+                            "id": "gate-close",
+                            "project_id": "project-1",
+                            "gate": "closure",
+                            "status": "approved",
+                            "requested_by": "u-requester",
+                            "created_at": "2026-11-01T00:00:00+00:00",
+                        }
+                    ],
+                    "approval_decisions": [
+                        {
+                            "approval_id": "gate-close",
+                            "decision": "approve",
+                            "approver_id": "u-approver",
+                        }
+                    ],
+                }
+            )
+        )
         (base / "data" / "msp.json").write_text(json.dumps({}))
         (base / "data" / "artefacts.json").write_text(json.dumps({"documents": []}))
         (base / "data" / "manifest.json").write_text(json.dumps({"git_sha": "self-test"}))
         (base / "docs" / "outputs.js").write_text(
-            'window.CONVEYOR_OUTPUTS = {"outputs": []};\n'
+            "window.CONVEYOR_OUTPUTS = "
+            + json.dumps(
+                {
+                    "outputs": [
+                        {
+                            "id": "out-review",
+                            "category": "closure-review",
+                            "project_key": "TEST",
+                            "project_id": "project-1",
+                            "title": "Closure review",
+                            "published_at": "2026-11-02T00:00:00+00:00",
+                            "path": "docs/output-review.html",
+                        }
+                    ]
+                }
+            )
+            + ";\n"
+        )
+        (base / "docs" / "output-review.html").write_text(
+            '<main><h2>Open items</h2><p>None.</p>'
+            "<h2>Decision</h2><p>Close the project.</p></main>",
+            encoding="utf-8",
         )
         return Snapshot(base / "data")
 
@@ -2090,7 +2239,12 @@ severity = "P0"
     hard_outputs = copy.deepcopy(base_outputs) + [
         {"id": "o-review", "project_key": "P0", "category": "closure-review",
          "title": "close review", "unit": "tranche-4",
-         "published_at": "2026-11-01T00:00:00+00:00"}
+         "published_at": "2026-11-01T00:00:00+00:00"},
+        # The closed TEST row's clean closure review (status alone does not prove closure).
+        {"id": "o-close-review", "project_key": "TEST", "project_id": "project-1",
+         "category": "closure-review", "title": "TEST closure review", "unit": "tranche-4",
+         "published_at": "2026-11-01T00:00:00+00:00",
+         "path": "docs/output-o-close-review.html"},
     ]
 
     def hardening_case(name: str, change, expect_green: bool) -> None:
@@ -2111,6 +2265,11 @@ severity = "P0"
             "window.CONVEYOR_OUTPUTS = "
             + json.dumps({"schema": "v1", "outputs": outputs})
             + ";\n"
+        )
+        (case / "docs" / "output-o-close-review.html").write_text(
+            '<main><h2>Open items</h2><p>None.</p>'
+            "<h2>Decision</h2><p>Close on the recorded evidence.</p></main>",
+            encoding="utf-8",
         )
         result = run_project(
             "TEST", case / "data", hardening_manifest,
