@@ -405,6 +405,7 @@ async fn invoke_as_manager_in_run(
                 prompt_ref: None,
                 prompt_version: None,
                 prompt_sha256: None,
+                call_role: None,
                 correlation_id: None,
                 benchmark_case_id: None,
             }),

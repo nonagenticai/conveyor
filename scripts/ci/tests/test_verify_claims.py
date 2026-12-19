@@ -494,6 +494,19 @@ class Claims(unittest.TestCase):
         }
         self.assertEqual(module.missing_published_outputs(ledger(), complete), [])
 
+        # #3043: a published id superseded by a PROVEN re-authored successor is carried, not
+        # missing; a non-PROVEN successor does not account for its source.
+        source = "01a27f49-15d6-731d-b22f-454e49f22774"
+        stale = {"outputs": [{"id": source, "category": "programme-plan"}]}
+        self.assertEqual(module.missing_published_outputs(ledger(), stale), [])
+        mutated = json.loads(json.dumps(ledger()))
+        for row in mutated["rows"]:
+            if (row.get("reauth") or {}).get("source_document_id") == source:
+                row["verdict"] = "UNPROVEN"
+        self.assertEqual(
+            module.missing_published_outputs(mutated, stale), [f"output:{source}"]
+        )
+
     # @verify=CLAIMS27.1
     def test_every_published_output_has_a_ledger_row(self) -> None:
         # The published index is built by the design pack; a checkout that does not carry it
@@ -508,7 +521,22 @@ class Claims(unittest.TestCase):
         output_rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         recorded = [row["subject"] for row in output_rows]
         self.assertEqual(len(recorded), len(set(recorded)), "the ledger repeats an output row")
-        self.assertEqual(set(recorded), set(published))
+        # #3043: the published pack may predate a governed re-author — a source it still lists is
+        # superseded by the PROVEN successor carrying reauth.source_document_id, and that
+        # successor is the only recorded row allowed to be absent from the stale index.
+        superseded = {
+            source.removeprefix("output:") for source in module.reauth_source_ids(ledger())
+        }
+        successors = {row["subject"] for row in output_rows if row.get("reauth")}
+        self.assertTrue(
+            set(published) - superseded <= set(recorded),
+            "a published output has no ledger row",
+        )
+        self.assertTrue(set(recorded) - set(published) <= successors)
+        self.assertTrue(set(published) - set(recorded) <= superseded)
+        for row in output_rows:
+            if row["subject"] in successors:
+                self.assertEqual(row.get("verdict"), "PROVEN", row["id"])
         categories = {item.get("category") or "uncategorised" for item in index["outputs"]}
         category_rows = [row for row in ledger()["rows"] if row["kind"] == "output-category"]
         self.assertEqual({row["subject"] for row in category_rows}, categories)
@@ -516,30 +544,47 @@ class Claims(unittest.TestCase):
         result = run(sys.executable, "-I", "scripts/verify-claims.py", "--check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    # @verify=CLAIMS-SNAP.2 — the FR Test outputs are FALSE and uncategorised is UNPROVEN
-    def test_claims_snapshot_fr_test_outputs_are_false(self) -> None:
+    # @verify=CLAIMS-SNAP.2 — the three FR Test outputs are re-authored PROVEN successors and uncategorised is PROVEN
+    def test_claims_snapshot_fr_test_outputs_are_reauthored(self) -> None:
         rows = ledger()["rows"]
+        self.assertEqual(
+            [row["id"] for row in rows if row.get("verdict") == "FALSE"],
+            [],
+            "no claim row carries verdict FALSE",
+        )
         fr_test = [
             row
             for row in rows
             if row["kind"] == "output"
             and ((row.get("evidence") or {}).get("detail") or {}).get("author") == "FR Test"
         ]
-        # Re-recorded for design-pack-data 289b12db0b (2026-12-18): the live snapshot no longer
-        # publishes the three FR Test outputs; any test-identity output that does appear must
-        # still be FALSE with a remediation unit (asserted below).
-        self.assertEqual({row["subject"] for row in fr_test}, set())
-        for row in fr_test:
-            self.assertEqual(row["verdict"], "FALSE", row["id"])
-            self.assertIn("test identity (FR Test)", row["reason"], row["id"])
-            self.assertRegex(str(row.get("remediation_issue")), r"^#\d+$", row["id"])
+        self.assertEqual(fr_test, [], "an output is still authored by FR Test")
+        former = {
+            "01a27f49-15d6-731d-b22f-454e49f22774": "output:01a28a20-d6ab-71bf-922b-80320ec9c2f1",
+            "01a27f49-db3b-7574-a8a8-4c7085b77ff3": "output:01a28a21-4056-719d-b6bc-165f02dd2e65",
+            "01a27f4a-06c9-70b7-a3f0-101ca41d0e92": "output:01a28a21-72d7-7696-aee6-23ee94aaad24",
+        }
+        by_source = {
+            (row.get("reauth") or {}).get("source_document_id"): row
+            for row in rows
+            if row["kind"] == "output" and row.get("reauth")
+        }
+        for source, successor in former.items():
+            row = by_source.get(source)
+            self.assertIsNotNone(row, f"{source}: no successor row carries reauth")
+            self.assertEqual(row["id"], successor)
+            self.assertEqual(row["verdict"], "PROVEN", row["id"])
+            self.assertIsNone(row.get("remediation_issue"), row["id"])
+            detail = (row.get("evidence") or {}).get("detail") or {}
+            self.assertIs(detail.get("gate_resolved"), True, row["id"])
+            self.assertNotIn(
+                detail.get("author"), (None, "FR Test", "conveyor-e2e"), row["id"]
+            )
         category = next(
             row for row in rows if row["id"] == "output-category:uncategorised"
         )
         self.assertEqual(category["category"], "uncategorised")
-        self.assertEqual(category["verdict"], "UNPROVEN")
-        self.assertIn("FALSE", category["reason"])
-        self.assertIn("test identity", category["reason"])
+        self.assertEqual(category["verdict"], "PROVEN")
 
     # @verify=CLAIM.10
     # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit
@@ -950,7 +995,7 @@ class ProjectAcceptance(unittest.TestCase):
             self.assertEqual(unproven, 1)
             self.assertEqual(red_row["verdict"], "UNPROVEN")
             self.assertIn("FIXTURE-project", red_row["reason"])
-            self.assertEqual(red_row["remediation_issue"], "#2497")
+            self.assertEqual(red_row["remediation_issue"], "#2997")
             self.assertNotIn("receipt", red_row)
             self.assertNotIn("execution", red_row)
             # An absent receipt is refused with the path named.
@@ -960,7 +1005,7 @@ class ProjectAcceptance(unittest.TestCase):
             self.assertEqual(unproven, 1)
             self.assertEqual(absent["rows"][0]["verdict"], "UNPROVEN")
             self.assertIn("no acceptance receipt", absent["rows"][0]["reason"])
-            self.assertEqual(absent["rows"][0]["remediation_issue"], "#2497")
+            self.assertEqual(absent["rows"][0]["remediation_issue"], "#2997")
 
     # @verify=PRJ.P3.1
     def test_the_ledger_uses_the_manifest_not_the_plans_prose(self) -> None:
@@ -992,7 +1037,7 @@ class ProjectAcceptance(unittest.TestCase):
             self.assertIn(f"acceptance/programme/{key}.toml", row["reason"], key)
             self.assertIn("output:", row["reason"], key)
             self.assertIn("gate:", row["reason"], key)
-            self.assertEqual(row["remediation_issue"], "#2497", key)
+            self.assertEqual(row["remediation_issue"], "#2997", key)
         # GEMBA-WALK gained a manifest and a green receipt.
         self.assertTrue((ROOT / "acceptance" / "programme" / "GEMBA-WALK.toml").is_file())
         self.assertTrue((ROOT / "docs" / "evidence" / "rework" / "GEMBA-WALK.json").is_file())
@@ -1003,7 +1048,7 @@ class ProjectAcceptance(unittest.TestCase):
         rows = [row for row in ledger()["rows"] if row["kind"] == "project"]
         for row in rows:
             if row["verdict"] == "UNPROVEN":
-                self.assertEqual(row["remediation_issue"], "#2497", row["id"])
+                self.assertEqual(row["remediation_issue"], "#2997", row["id"])
             if row["verdict"] in ("UNPROVEN", "HONEST-EMPTY"):
                 self.assertTrue(row.get("reason"), row["id"])
             if row["verdict"] == "PROVEN":
@@ -1020,7 +1065,7 @@ class ProjectAcceptance(unittest.TestCase):
             }
             module.probe_projects(fixture, root, now=NOW)
         self.assertEqual(fixture["rows"][0]["verdict"], "UNPROVEN")
-        self.assertEqual(fixture["rows"][0]["remediation_issue"], "#2497")
+        self.assertEqual(fixture["rows"][0]["remediation_issue"], "#2997")
 
 
 class WriteProofs(unittest.TestCase):
@@ -1096,12 +1141,12 @@ class WriteProofs(unittest.TestCase):
             # Re-measured 2026-12-17 from the live actions sweep on the deployed manifest
             # (#3011 residual synthesis) merged with the wave-2 lanes (#2961 #2965 #2969 #2970
             # #2971 #2972 #2983 #2984 #2985 #2986 #2987), which add the governance/compliance
-            # and signup/risk write actions: 610 writes, 45 destructive, 28 spend and one send
-            # (email.send, a Tier-A external send classified as a write class).
-            # Re-measured 2026-12-18 after #3059 bound the four YouTube media write actions,
-            # #3061 bound documents.store_artifact, and the conversation surface adds
-            # project_requests.clarify|definition_start|definition_synthesize: 618 writes.
-            {"write": 618, "destructive": 45, "spend": 28, "send": 1},
+            # and signup/risk write actions, plus the prompt-management package's two write
+            # actions (prompt_findings.apply, prompt_recipes.discard), #3059's four YouTube
+            # media write actions, #3061's documents.store_artifact and session 9's three
+            # conversation-surface write bindings: 620 writes, 45 destructive, 28 spend and
+            # one send (email.send, a Tier-A external send classified as a write class).
+            {"write": 620, "destructive": 45, "spend": 28, "send": 1},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1205,13 +1250,14 @@ class WriteProofs(unittest.TestCase):
         # (write, destructive, spend, send) and named the previously unowned rows, on the
         # wave-2 consolidation tree (its 20 new governance/compliance/signup write bindings):
         # Re-measured 2026-12-18 after #3059's four YouTube write bindings, #3061's
-        # documents.store_artifact and the conversation surface's three project_requests write
-        # bindings: 557 bindings and 130 residuals reproduce.
+        # documents.store_artifact, the prompt-management package's two write bindings
+        # (prompt_findings.apply, prompt_recipes.discard) and the conversation surface's
+        # three project_requests write bindings: 559 bindings and 130 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("557 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("559 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

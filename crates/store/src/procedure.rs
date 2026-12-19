@@ -363,7 +363,10 @@ pub async fn list_sops_tx(
         .bind(status)
         .bind(created_at)
         .bind(id)
-        .bind(limit.clamp(1, 200))
+        // The action clamps the caller's limit to MAX_LIMIT and asks for one extra row to
+        // decide whether a next page exists (as `processes.list` does); clamping again here
+        // would swallow the probe and wrongly return no cursor at exactly 200 rows.
+        .bind(limit.max(1))
         .fetch_all(&mut *conn)
         .await?;
     Ok(rows.into_iter().map(Into::into).collect())
@@ -397,7 +400,10 @@ pub async fn list_runbooks_tx(
         .bind(tenant.as_uuid())
         .bind(created_at)
         .bind(id)
-        .bind(limit.clamp(1, 200))
+        // The action clamps the caller's limit to MAX_LIMIT and asks for one extra row to
+        // decide whether a next page exists (as `processes.list` does); clamping again here
+        // would swallow the probe and wrongly return no cursor at exactly 200 rows.
+        .bind(limit.max(1))
         .fetch_all(&mut *conn)
         .await?;
     Ok(rows.into_iter().map(Into::into).collect())

@@ -182,7 +182,6 @@ pub async fn execute_node(
         card_id: context.card_id,
         depth,
         steps: index_steps(&rows),
-        workflow_key: workflow.key.clone(),
         capability_agent_id: context.capability_agent_id,
     };
     let plan =
@@ -550,7 +549,6 @@ struct Host<'a> {
     card_id: Option<Uuid>,
     depth: u8,
     steps: BTreeMap<(String, u32), RunStepRow>,
-    workflow_key: String,
     /// The `capability_agent` an `agent.run` node resolves its step input from (S13 step 8).
     capability_agent_id: Option<Uuid>,
 }
@@ -732,9 +730,12 @@ impl Host<'_> {
                 run_step_id: Some(row_id),
                 conversation_turn_id: None,
                 eval_run_id: None,
-                prompt_ref: Some(format!("workflow:{}", self.workflow_key)),
-                prompt_version: Some(format!("{}:{}", self.workflow_key, request.node_id)),
+                // The node dispatch compiles no recipe: prompt identity stays empty, and the
+                // attempt role names what the call was.
+                prompt_ref: None,
+                prompt_version: None,
                 prompt_sha256: None,
+                call_role: Some("attempt".to_owned()),
                 correlation_id: Some(format!(
                     "run:{}:{}:{}",
                     self.run_id, request.position, request.attempt

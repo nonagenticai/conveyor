@@ -191,6 +191,7 @@ fn call<'a>(
         prompt_ref: None,
         prompt_version: None,
         prompt_sha256: None,
+        call_role: None,
         model,
         served_model: None,
         usage,

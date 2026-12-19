@@ -148,6 +148,16 @@ pub async fn record_call_tx(
         }
     }
 
+    // Serialize the next `call_index` per run: two concurrent compiled calls in one run both
+    // read `MAX(call_index) + 1` before either inserts and collide on
+    // `run_context_call_index_unique` (23505 -> 500). The transaction-scoped advisory lock
+    // releases at commit or rollback and never leaks; it is keyed by tenant and run so runs in
+    // different tenants cannot block each other.
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))")
+        .bind(format!("run_context_manifest:{}", tenant.as_uuid()))
+        .bind(run_id.to_string())
+        .execute(&mut *conn)
+        .await?;
     let manifest_id: Uuid = sqlx::query_scalar(
         "INSERT INTO run_context_manifest (tenant_id, run_id)
          VALUES ($1, $2)
@@ -195,6 +205,140 @@ pub async fn record_call_tx(
     .fetch_one(&mut *conn)
     .await?;
     Ok(id)
+}
+
+/// One compiled-prompt identity's aggregated budget and cache record (`prompt_budgets.report`).
+#[derive(Clone, Debug, FromRow)]
+pub struct PromptBudgetReportRow {
+    /// The compiled prompt pin (`<key>@<version>`).
+    pub prompt_ref: String,
+    /// The resolved recipe version.
+    pub prompt_version: String,
+    /// SHA-256 of the compiled prompt text.
+    pub prompt_sha256: String,
+    /// The most recent manifest `budget` document for this identity.
+    pub budget: Value,
+    /// Number of manifest call rows grouped into this identity.
+    pub calls: i64,
+    /// The recipe's compiled-prompt character ceiling, when the manifest recorded one.
+    pub budget_ceiling_chars: Option<i64>,
+    /// Rendered characters of the compiled prompt, when the manifest recorded them.
+    pub rendered_chars: Option<i64>,
+    /// Mean first-turn `prompt_tokens` across the matched run steps.
+    pub first_turn_prompt_tokens: Option<i64>,
+    /// Total model turns recorded for the matched run steps.
+    pub turn_count: i64,
+    /// `cache_read_input_tokens / prompt_tokens` over the first model calls.
+    pub cache_ratio: Option<f64>,
+}
+
+/// The `prompt_budgets.report` read: group the recorded compiled calls by
+/// `(prompt_ref, prompt_version, prompt_sha256)` and join each **distinct**
+/// `(run_id, run_step_id, prompt_sha256)` manifest call to the **first** `inference_call` of that
+/// step (ordered by `created_at`), plus the turn count of that step. A retried step records two
+/// manifest calls for one `(run_id, run_step_id, prompt_sha256)`; the step metrics are joined once
+/// per distinct call so they are never multiplied, while `calls` still counts every manifest call
+/// row and `budget` is the latest manifest budget for the identity. Audit calls
+/// (`call_role = 'audit'`) are excluded.
+pub async fn budget_report_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    prompt_ref: Option<&str>,
+) -> Result<Vec<PromptBudgetReportRow>, sqlx::Error> {
+    let rows: Vec<PromptBudgetReportRow> = sqlx::query_as(
+        "WITH manifest_calls AS (
+             SELECT c.id, c.prompt_ref, c.prompt_version, c.prompt_sha256, c.budget,
+                    c.created_at, m.run_id, c.run_step_id
+               FROM run_context_call c
+               JOIN run_context_manifest m
+                 ON m.id = c.manifest_id AND m.tenant_id = c.tenant_id
+              WHERE c.tenant_id = $1
+                AND ($2::text IS NULL OR c.prompt_ref = $2)
+         ),
+         distinct_calls AS (
+             SELECT DISTINCT ON (run_id, run_step_id, prompt_sha256, prompt_ref, prompt_version)
+                    run_id, run_step_id, prompt_sha256, prompt_ref, prompt_version
+               FROM manifest_calls
+              ORDER BY run_id, run_step_id, prompt_sha256, prompt_ref, prompt_version,
+                       created_at ASC, id ASC
+         ),
+         identity_stats AS (
+             SELECT prompt_ref, prompt_version, prompt_sha256,
+                    (array_agg(budget ORDER BY created_at DESC, id DESC))[1] AS budget,
+                    count(*)::bigint AS calls,
+                    (array_agg((budget->>'prompt_budget_chars')::bigint
+                               ORDER BY created_at DESC, id DESC))[1] AS budget_ceiling_chars,
+                    (array_agg((budget->>'rendered_chars')::bigint
+                               ORDER BY created_at DESC, id DESC))[1] AS rendered_chars
+               FROM manifest_calls
+              GROUP BY prompt_ref, prompt_version, prompt_sha256
+         ),
+         first_calls AS (
+             SELECT DISTINCT ON (i.run_id, i.run_step_id, i.prompt_sha256)
+                    i.run_id, i.run_step_id, i.prompt_sha256,
+                    i.prompt_tokens, i.cache_read_input_tokens
+               FROM inference_call i
+              WHERE i.tenant_id = $1
+                AND i.prompt_sha256 IS NOT NULL
+                AND i.call_role IS DISTINCT FROM 'audit'
+              ORDER BY i.run_id, i.run_step_id, i.prompt_sha256, i.created_at ASC, i.id ASC
+         ),
+         step_turns AS (
+             SELECT i.run_id, i.run_step_id, i.prompt_sha256,
+                    count(*)::bigint AS turn_count
+               FROM inference_call i
+              WHERE i.tenant_id = $1
+                AND i.prompt_sha256 IS NOT NULL
+                AND i.call_role IS DISTINCT FROM 'audit'
+              GROUP BY i.run_id, i.run_step_id, i.prompt_sha256
+         ),
+         joined AS (
+             SELECT dc.prompt_ref, dc.prompt_version, dc.prompt_sha256,
+                    fc.prompt_tokens, fc.cache_read_input_tokens,
+                    coalesce(st.turn_count, 0)::bigint AS turn_count
+               FROM distinct_calls dc
+               LEFT JOIN first_calls fc
+                 ON fc.run_id = dc.run_id
+                AND fc.run_step_id IS NOT DISTINCT FROM dc.run_step_id
+                AND fc.prompt_sha256 = dc.prompt_sha256
+               LEFT JOIN step_turns st
+                 ON st.run_id = dc.run_id
+                AND st.run_step_id IS NOT DISTINCT FROM dc.run_step_id
+                AND st.prompt_sha256 = dc.prompt_sha256
+         ),
+         metrics AS (
+             SELECT prompt_ref,
+                    prompt_version,
+                    prompt_sha256,
+                    round(avg(prompt_tokens))::bigint AS first_turn_prompt_tokens,
+                    coalesce(sum(turn_count), 0)::bigint AS turn_count,
+                    (sum(cache_read_input_tokens)::float8
+                     / nullif(sum(prompt_tokens), 0)::float8) AS cache_ratio
+               FROM joined
+              GROUP BY prompt_ref, prompt_version, prompt_sha256
+         )
+         SELECT s.prompt_ref,
+                s.prompt_version,
+                s.prompt_sha256,
+                s.budget,
+                s.calls,
+                s.budget_ceiling_chars,
+                s.rendered_chars,
+                m.first_turn_prompt_tokens,
+                coalesce(m.turn_count, 0)::bigint AS turn_count,
+                m.cache_ratio
+           FROM identity_stats s
+           LEFT JOIN metrics m
+             ON m.prompt_ref = s.prompt_ref
+            AND m.prompt_version = s.prompt_version
+            AND m.prompt_sha256 = s.prompt_sha256
+          ORDER BY s.prompt_ref, s.prompt_version, s.prompt_sha256",
+    )
+    .bind(tenant.as_uuid())
+    .bind(prompt_ref)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows)
 }
 
 /// Read one run's manifest and calls; `None` when the run has no recorded manifest.

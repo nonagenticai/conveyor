@@ -866,8 +866,7 @@ pub fn record_laya_abstain(reason: &str, model: &str) {
     .increment(1);
 }
 
-/// Count one tool-bearing shadow observation by bounded tool-count bucket (no Laya call: the
-/// request is recorded as a structured abstain row instead).
+/// Count one tool-bearing shadow observation by bounded tool-count bucket.
 pub fn record_laya_tools(count: usize, model: &str) {
     counter!(
         "inference_router_laya_shadow_tools_total",
@@ -877,4 +876,103 @@ pub fn record_laya_tools(count: usize, model: &str) {
         "version" => laya_version_label().to_owned()
     )
     .increment(1);
+}
+
+/// Count one Laya gate decision, keyed by the closed decision/reason vocabulary and class.
+pub fn record_laya_gate_decision(decision: &str, reason: &str, traffic_class: &str) {
+    counter!(
+        "inference_router_laya_gate_decisions_total",
+        "decision" => decision.to_owned(),
+        "reason" => reason.to_owned(),
+        "traffic_class" => traffic_class.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count a Laya breaker state transition (`open`, `half_open`, `closed`).
+pub fn record_laya_breaker(state: &str) {
+    counter!(
+        "inference_router_laya_breaker_transitions_total",
+        "state" => state.to_owned()
+    )
+    .increment(1);
+}
+
+/// Publish whether the Laya breaker currently blocks synchronous calls.
+pub fn set_laya_breaker_open(open: bool) {
+    gauge!("inference_router_laya_breaker_open").set(if open { 1.0 } else { 0.0 });
+}
+
+/// Publish one policy version and its primary thresholds for a traffic class.
+pub fn set_laya_policy(
+    traffic_class: &str,
+    version: i64,
+    small_safe_threshold: f64,
+    corroborating_threshold: f64,
+) {
+    gauge!(
+        "inference_router_laya_policy_version",
+        "traffic_class" => traffic_class.to_owned()
+    )
+    .set(version as f64);
+    gauge!(
+        "inference_router_laya_policy_threshold",
+        "traffic_class" => traffic_class.to_owned(),
+        "question" => "small_safe".to_owned()
+    )
+    .set(small_safe_threshold);
+    gauge!(
+        "inference_router_laya_policy_threshold",
+        "traffic_class" => traffic_class.to_owned(),
+        "question" => "corroborating".to_owned()
+    )
+    .set(corroborating_threshold);
+}
+
+/// Count one shadow state by truncation flag and traffic class.
+pub fn record_laya_state_truncated(traffic_class: &str, truncated: bool) {
+    counter!(
+        "inference_router_laya_state_truncated_total",
+        "traffic_class" => traffic_class.to_owned(),
+        "truncated" => if truncated { "true" } else { "false" }.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one quality sample by arm (`candidate` or `control`).
+pub fn record_laya_quality_sample(arm: &str) {
+    counter!(
+        "inference_router_laya_quality_samples_total",
+        "arm" => arm.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one asynchronous judge outcome (`ok` or `error`).
+pub fn record_laya_judge(outcome: &str) {
+    counter!(
+        "inference_router_laya_judge_total",
+        "outcome" => outcome.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one quality-floor backoff by traffic class.
+pub fn record_laya_quality_floor_breach(traffic_class: &str) {
+    counter!(
+        "inference_router_laya_quality_floor_breaches_total",
+        "traffic_class" => traffic_class.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count retention-purged rows by table (`shadow` or `quality`).
+pub fn record_laya_purged(table: &str, count: u64) {
+    if count > 0 {
+        counter!(
+            "inference_router_laya_purged_rows_total",
+            "table" => table.to_owned()
+        )
+        .increment(count);
+    }
 }

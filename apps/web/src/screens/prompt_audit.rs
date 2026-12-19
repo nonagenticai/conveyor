@@ -27,11 +27,12 @@ use crate::models::{
 use crate::screens::walk_reads::WalkReads;
 use crate::state::AppCtx;
 
-/// The three surfaces, with the spelling the action accepts.
-const SURFACES: [(&str, &str); 3] = [
+/// The four surfaces, with the spelling the action accepts.
+const SURFACES: [(&str, &str); 4] = [
     ("processes", "Process steps"),
     ("actions", "Action descriptions"),
     ("copilot", "Copilot system prompt"),
+    ("recipe", "Recipe templates"),
 ];
 
 #[derive(Clone, Debug)]
@@ -512,6 +513,7 @@ fn RunForm(
     let ctx = expect_context::<AppCtx>();
     let surface_processes = RwSignal::new(true);
     let surface_copilot = RwSignal::new(true);
+    let surface_recipe = RwSignal::new(false);
     let process = RwSignal::new(String::new());
     let default_model = models.first().cloned().unwrap_or_default();
     let model = RwSignal::new(default_model);
@@ -526,6 +528,9 @@ fn RunForm(
         }
         if surface_copilot.get_untracked() {
             surfaces.push("copilot");
+        }
+        if surface_recipe.get_untracked() {
+            surfaces.push("recipe");
         }
         if surfaces.is_empty() {
             notice.set(Some("Choose at least one surface to audit.".into()));
@@ -556,7 +561,11 @@ fn RunForm(
                 .invoke(
                     "prompt_audits.start",
                     json!({
-                        "scope": {"surfaces": surfaces, "process_ids": process_ids},
+                        "scope": {
+                            "surfaces": surfaces,
+                            "process_ids": process_ids,
+                            "prompt_refs": [],
+                        },
                         "target_model": target,
                     }),
                     InvokeOptions::default(),
@@ -601,6 +610,16 @@ fn RunForm(
                         }
                     />
                     <span>"Copilot system prompt"</span>
+                </label>
+                <label class="filter">
+                    <input
+                        type="checkbox"
+                        prop:checked=move || surface_recipe.get()
+                        on:change=move |event| {
+                            surface_recipe.set(checked(event));
+                        }
+                    />
+                    <span>"Recipe templates"</span>
                 </label>
             </div>
             <label class="filter" style="margin-top:8px">

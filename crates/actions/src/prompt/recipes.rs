@@ -1,9 +1,11 @@
 #![forbid(unsafe_code)]
-//! `prompt_recipes.create` · `.get` · `.list` · `.activate` · `.retire` (S21 step 3, #15).
+//! `prompt_recipes.create` · `.get` · `.list` · `.activate` · `.retire` · `.discard` · `.diff`
+//! (S21 step 3, #15).
 //!
 //! A recipe version is immutable. `create` is the only way a version appears and it always
-//! produces a `draft`; `activate` retires the key's current active row and activates the target
-//! in one transaction; `retire` stops new runs pinning a version without deleting its history.
+//! produces a `draft`; `activate` runs the deterministic prompt-audit gate, retires the key's
+//! current active row and activates the target in one transaction; `retire` stops new runs
+//! pinning a version without deleting its history; `discard` deletes a draft and nothing else.
 //! A run resolves only an `active` row (`crate::prompt::resolve`), so the lifecycle is the gate.
 //!
 //! Every mutation is authorized by `prompts:write` and audited by the ordinary
@@ -18,8 +20,9 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 
 use conveyor_domain::prompt::{KnowledgeSelector, MemorySelector, PromptSource};
+use conveyor_domain::prompt_diff::{PromptDiff, diff_definitions};
 use conveyor_store as store;
-use conveyor_store::prompt::PromptStoreError;
+use conveyor_store::prompt::{PromptRecord, PromptStoreError};
 
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::{FieldError, HandlerOutput};
@@ -84,13 +87,37 @@ pub struct PromptListIn {
     pub page: PageIn,
 }
 
-/// `prompt_recipes.activate` and `.retire`'s input.
+/// `prompt_recipes.retire` and `.discard`'s input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct PromptVersionIn {
     /// The recipe key.
     pub key: String,
     /// The exact version.
     pub version: i32,
+}
+
+/// `prompt_recipes.activate`'s input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PromptActivateIn {
+    /// The recipe key.
+    pub key: String,
+    /// The exact version.
+    pub version: i32,
+    /// Activate despite high-confidence prompt-audit findings. When a blocking finding is
+    /// overridden, the acknowledgement is recorded in an `audit_event`.
+    #[serde(default)]
+    pub acknowledge_findings: bool,
+}
+
+/// `prompt_recipes.diff`'s input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PromptDiffIn {
+    /// The recipe key.
+    pub key: String,
+    /// The left-hand version.
+    pub from_version: i32,
+    /// The right-hand version.
+    pub to_version: i32,
 }
 
 /// One section in a response.
@@ -185,6 +212,16 @@ async fn prompt_recipes_create(
             "budget_chars",
             "invalid_value",
             "a character ceiling must be at least 1",
+        ));
+    }
+    if input
+        .budget_chars
+        .is_some_and(|budget| budget > i32::MAX as u32)
+    {
+        return Err(invalid(
+            "budget_chars",
+            "invalid_value",
+            "a character ceiling must be at most 2147483647",
         ));
     }
     let mut seen = std::collections::BTreeSet::new();
@@ -285,7 +322,19 @@ async fn prompt_recipes_list(
     })
 }
 
+/// The most overridden findings embedded in one acknowledgement `audit_event`.
+///
+/// The event details are capped at [`store::audit::MAX_DETAILS_BYTES`] (8 KiB); every finding
+/// embeds a 64-character digest and a location, so ~55+ findings overflow the cap and would turn
+/// a valid activation into a 500. The event carries the first 20 findings plus the total and the
+/// omitted count, and stops early when the serialized details approach the cap.
+const ACKNOWLEDGED_FINDINGS_LIMIT: usize = 20;
+
 /// Activate one version, retiring the key's current active version in the same transaction.
+///
+/// The deterministic prompt-audit gate runs over the exact target version first. A high
+/// confidence finding refuses with `422 prompt_audit_findings` unless `acknowledge_findings`
+/// is true; an overridden block writes an `audit_event` naming the findings it overrode.
 #[crate::action(
     name = "prompt_recipes.activate",
     version = 1,
@@ -300,8 +349,92 @@ async fn prompt_recipes_list(
 async fn prompt_recipes_activate(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
-    input: PromptVersionIn,
+    input: PromptActivateIn,
 ) -> Result<HandlerOutput<PromptOut>, ActionError> {
+    let target = store::prompt::get_prompt_tx(&mut *tx, ctx.tenant, &input.key, input.version)
+        .await
+        .map_err(|error| recipe_error(error, "prompt_recipes.activate"))?
+        .ok_or_else(not_found)?;
+    if target.status == "active" {
+        return Err(recipe_error(
+            PromptStoreError::AlreadyActive,
+            "prompt_recipes.activate",
+        ));
+    }
+    let check = crate::prompt_audit::audits::recipe_check(&target);
+    let blocking: Vec<_> = check
+        .findings
+        .iter()
+        .filter(|finding| finding.confidence == "high")
+        .collect();
+    if check.blocking && !input.acknowledge_findings {
+        let errors = blocking
+            .iter()
+            .map(|finding| FieldError {
+                field: section_field(&target, &finding.location),
+                code: finding.pattern.clone(),
+                detail: format!("{}: {}", finding.location, finding.why_obsolete),
+            })
+            .collect();
+        let locations: Vec<&str> = blocking
+            .iter()
+            .map(|finding| finding.location.as_str())
+            .collect();
+        return Err(ActionError::new(
+            422,
+            "prompt_audit_findings",
+            format!(
+                "the recipe has high-confidence prompt-audit findings at {}; fix them, or activate with acknowledge_findings=true",
+                locations.join(", ")
+            ),
+        )
+        .with_errors(errors));
+    }
+    if check.blocking && input.acknowledge_findings {
+        let total = blocking.len();
+        let mut findings: Vec<Value> = Vec::new();
+        for finding in blocking.iter().take(ACKNOWLEDGED_FINDINGS_LIMIT) {
+            findings.push(json!({
+                "location": finding.location,
+                "pattern": finding.pattern,
+                "confidence": finding.confidence,
+                "section_sha256": section_sha_for(&target, &finding.location).unwrap_or_default(),
+            }));
+            let candidate = json!({
+                "key": input.key,
+                "version": input.version,
+                "findings_total": total,
+                "findings_omitted": total - findings.len(),
+                "findings": &findings,
+            });
+            if serde_json::to_vec(&candidate)
+                .is_ok_and(|bytes| bytes.len() > store::audit::MAX_DETAILS_BYTES)
+            {
+                findings.pop();
+                break;
+            }
+        }
+        let omitted = total - findings.len();
+        let mut entry = store::AuditEntry::service("prompt_recipes.activate", "ok");
+        entry.actor_id = Some(ctx.actor_id);
+        entry.actor_kind = ctx.actor_kind.clone();
+        entry.request_id = ctx.request_id.clone();
+        entry.resource_type = Some("prompt".to_owned());
+        entry.resource_id = Some(target.id);
+        entry.details = json!({
+            "key": input.key,
+            "version": input.version,
+            "findings_total": total,
+            "findings_omitted": omitted,
+            "findings": findings,
+        });
+        store::audit::record(&mut *tx, ctx.tenant, &entry)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "record the prompt-audit acknowledgement");
+                ActionError::internal()
+            })?;
+    }
     let record = store::prompt::activate_prompt_tx(&mut *tx, ctx.tenant, &input.key, input.version)
         .await
         .map_err(|error| recipe_error(error, "prompt_recipes.activate"))?;
@@ -329,6 +462,57 @@ async fn prompt_recipes_retire(
         .await
         .map_err(|error| recipe_error(error, "prompt_recipes.retire"))?;
     Ok(HandlerOutput::ok(prompt_out(&record)))
+}
+
+/// Delete a `draft` version. Active and retired versions are refused with `409`.
+#[crate::action(
+    name = "prompt_recipes.discard",
+    version = 1,
+    kind = "internal",
+    scopes = ["prompts:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn prompt_recipes_discard(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: PromptVersionIn,
+) -> Result<HandlerOutput<PromptOut>, ActionError> {
+    let record = store::prompt::discard_prompt_tx(&mut *tx, ctx.tenant, &input.key, input.version)
+        .await
+        .map_err(|error| recipe_error(error, "prompt_recipes.discard"))?;
+    Ok(HandlerOutput::ok(prompt_out(&record)))
+}
+
+/// Compare two versions of one recipe.
+#[crate::action(
+    name = "prompt_recipes.diff",
+    version = 1,
+    kind = "internal",
+    scopes = ["prompts:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn prompt_recipes_diff(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: PromptDiffIn,
+) -> Result<PromptDiff, ActionError> {
+    let from = store::prompt::get_prompt_tx(&mut *tx, ctx.tenant, &input.key, input.from_version)
+        .await
+        .map_err(|error| recipe_error(error, "prompt_recipes.diff"))?
+        .ok_or_else(not_found)?;
+    let to = store::prompt::get_prompt_tx(&mut *tx, ctx.tenant, &input.key, input.to_version)
+        .await
+        .map_err(|error| recipe_error(error, "prompt_recipes.diff"))?
+        .ok_or_else(not_found)?;
+    Ok(diff_definitions(&from.definition, &to.definition))
 }
 
 fn valid_key(key: &str) -> bool {
@@ -401,6 +585,16 @@ fn section_of(
             "a budget must be greater than 0",
         ));
     }
+    if section
+        .budget_chars
+        .is_some_and(|budget| budget > i32::MAX as u32)
+    {
+        return Err(invalid(
+            &field("budget_chars"),
+            "invalid_value",
+            "a budget must be at most 2147483647",
+        ));
+    }
     Ok(store::prompt::NewPromptSection {
         position: section.position,
         source,
@@ -409,6 +603,31 @@ fn section_of(
         selector,
         budget_chars: section.budget_chars,
     })
+}
+
+/// The 0-based index into `sections` of the section named by a `recipe:` finding location.
+fn section_index(record: &PromptRecord, location: &str) -> Option<usize> {
+    let position = location.rsplit_once('#')?.1.parse::<i32>().ok()?;
+    record
+        .definition
+        .sections
+        .iter()
+        .position(|section| section.position == position)
+}
+
+fn section_field(record: &PromptRecord, location: &str) -> String {
+    match section_index(record, location) {
+        Some(index) => format!("sections[{index}]"),
+        None => "sections".to_owned(),
+    }
+}
+
+fn section_sha_for(record: &PromptRecord, location: &str) -> Option<String> {
+    let section = record
+        .definition
+        .sections
+        .get(section_index(record, location)?)?;
+    Some(crate::spec::sha256_hex(section.template.as_bytes()))
 }
 
 fn prompt_out(record: &store::prompt::PromptRecord) -> PromptOut {
@@ -472,6 +691,18 @@ fn recipe_error(error: PromptStoreError, action: &str) -> ActionError {
             "prompt.already_retired",
             "the version is already retired",
         ),
+        PromptStoreError::DraftExists { key, version } => ActionError::new(
+            409,
+            "prompt.draft_exists",
+            format!(
+                "{key} already has a draft at version {version}; activate or discard it before creating the next version"
+            ),
+        ),
+        PromptStoreError::NotDraft(status) => ActionError::new(
+            409,
+            "prompt.not_draft",
+            format!("only a draft version can be discarded; this version is {status}"),
+        ),
         PromptStoreError::Conflict => ActionError::new(
             409,
             "prompt.conflict",
@@ -480,6 +711,16 @@ fn recipe_error(error: PromptStoreError, action: &str) -> ActionError {
         PromptStoreError::Selector(error) => {
             invalid("selector", "invalid_value", error.to_string())
         }
+        PromptStoreError::BudgetOutOfRange { .. } => invalid(
+            "budget_chars",
+            "invalid_value",
+            "a character ceiling must be at most 2147483647",
+        ),
+        PromptStoreError::DuplicateSection { kind, position } => invalid(
+            "sections",
+            "duplicate",
+            format!("section {position} repeats a {kind} section; a recipe may carry at most one"),
+        ),
         PromptStoreError::UnknownSource { .. } | PromptStoreError::Memory(_) => {
             ActionError::internal()
         }

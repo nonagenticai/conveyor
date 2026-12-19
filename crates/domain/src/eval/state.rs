@@ -3,7 +3,8 @@
 //! SPEC D25/D26, CONTRACT §20).
 //!
 //! - [`SubjectKind`] — what an eval measures: a completion, a copilot turn, a process, an
-//!   external endpoint, or an agent run (declared, not yet runnable).
+//!   external endpoint, a pinned prompt recipe version, or an agent run (declared, not yet
+//!   runnable).
 //! - [`EvalStatus`] — `draft → running ⇄ climbing`, with `retired` terminal. **There is no
 //!   `ready`**: readiness is a computed predicate ([`Readiness`]), never a stored state, so a
 //!   decided sign-off cannot go stale in a status column (data-arch §2.19).
@@ -84,18 +85,22 @@ pub enum SubjectKind {
     Process,
     /// An external endpoint, called over HTTP.
     External,
+    /// A pinned prompt recipe version (`eval.prompt_ref` = `<key>@<version>`), compiled by the
+    /// one prompt compiler and executed through `completions.create`.
+    Prompt,
     /// An agent run. Declared so the vocabulary is stable; not runnable yet (Part B).
     AgentRun,
 }
 
 impl SubjectKind {
     /// Every subject kind.
-    pub const ALL: [SubjectKind; 5] = [
+    pub const ALL: [SubjectKind; 6] = [
         SubjectKind::Completions,
         SubjectKind::Copilot,
         SubjectKind::Process,
         SubjectKind::External,
         SubjectKind::AgentRun,
+        SubjectKind::Prompt,
     ];
 
     /// The stored `eval.subject_kind`.
@@ -105,6 +110,7 @@ impl SubjectKind {
             SubjectKind::Copilot => "copilot",
             SubjectKind::Process => "process",
             SubjectKind::External => "external",
+            SubjectKind::Prompt => "prompt",
             SubjectKind::AgentRun => "agent_run",
         }
     }
@@ -800,7 +806,7 @@ mod tests {
 
     #[test]
     fn eval_subject_kind_vocabulary_and_runnability() {
-        assert_eq!(SubjectKind::ALL.len(), 5);
+        assert_eq!(SubjectKind::ALL.len(), 6);
         for kind in SubjectKind::ALL {
             assert_eq!(kind.as_str().parse::<SubjectKind>(), Ok(kind));
             assert_eq!(
@@ -809,6 +815,7 @@ mod tests {
                 "{kind} runnability"
             );
         }
+        assert_eq!(SubjectKind::Prompt.as_str(), "prompt");
         assert_eq!(SubjectKind::AgentRun.as_str(), "agent_run");
         assert_eq!(
             "agent-run".parse::<SubjectKind>(),

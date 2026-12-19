@@ -556,7 +556,7 @@ so a second emission would double-count.
 - **Two triggers, one policy.** A tenant configures *after N executions* in `tenant.settings.prompt_audit`
   (`{enabled, after_executions, surfaces, target_model}`) through the existing `tenants.update_settings`. The policy
   is enforced **at capture time**: after the engine writes an `inference_call`, it counts the tenant's rows since
-  the last audit (excluding the audit's own `prompt_audit@1` call) and, when the threshold is reached, inserts the
+  the last audit (excluding the audit's own `call_role='audit'` call) and, when the threshold is reached, inserts the
   queued audit and its one job inside the same transaction — **the ledger is the counter**, so the trigger cannot
   drift from the thing it counts. `target_model` is required for an event-created audit (the row's `target_model`
   is NOT NULL); an enabled policy without one is not armed and the capture seam logs and skips, never guesses.
