@@ -9,6 +9,9 @@
 #   # @verify=REG.2 — every open issue that existed when the registry was generated is an OPEN
 #                  row of the registry (issues opened after its stamp are the next refresh's).
 #   # @verify=REG.3 — every workflow named in fetch-issues.sh / delivery.yml headers exists.
+#   # @verify=REGC.1 — the refresh workflow runs verify-claims.py --projects and stages
+#   #                  docs/evidence/claims.json with the registry in one commit (#3125).
+#   # @verify=REGC.2 — a workflow copy without the claims refresh is refused (#3125).
 #
 # Run: bash scripts/ci/tests/issue_registry_fresh.sh
 set -uo pipefail
