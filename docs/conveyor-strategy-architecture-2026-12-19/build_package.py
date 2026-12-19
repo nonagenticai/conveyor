@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent
 
 TOP = [
     "ARCHITECTURE-VISION.md",
+    "BUSINESS-ARCHITECTURE.md",
     "DECISION-REGISTER.md",
     "UNITS.md",
     "TRACEABILITY.md",
@@ -140,6 +141,7 @@ def write_filepaths() -> None:
         "- The current repository baseline is `origin/main`; verify a cited path with "
         "`git show origin/main:<path>` rather than a local checkout.",
         "- Repo paths named by the decisions are listed in `INDEX.md` and `03-sources/05-repo-evidence.md`.",
+        "- Phase B business model source of record (conveyor-tool layout, offline draft): `docs/architecture/conveyor-strategy/` (`manifest.json`, `models/business_hld.archimate.json`, `artefacts/`).",
         "",
     ]
     (ROOT / "FILEPATHS.md").write_text("\n".join(lines))

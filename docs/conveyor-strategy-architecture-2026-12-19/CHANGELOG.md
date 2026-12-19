@@ -41,3 +41,44 @@ Skills Framework, compliance categories/waiver cycle, contract chain and Board c
 
 `python3 check_package.py` · `python3 05-model/check_model.py` · corpus scripts re-run after every
 content change; results are in the issue #3100 comment for this commit.
+
+
+## Business architecture pass (2026-12-19, Phase B DRAFT/PROPOSED)
+
+Baseline on the branch: `f52a94c9f9`. **The 17 decided positions are unchanged; owner sign-off
+remains pending.** New content is PROPOSED and carries `P-BA-01…P-BA-08`.
+
+- **Added `BUSINESS-ARCHITECTURE.md`** — TOGAF Phase B business architecture: method/scope and
+  BIZBOK→ArchiMate mapping; business model/operating model; business actors `BA-01…BA-11`, roles
+  `BR-01…BR-38` and RACI accountability matrix (target cells marked, R/C/I gaps explicit);
+  capability catalogue crosswalk; value streams/stages plus the **capability × stage matrix**
+  (closes the earlier gap from `02 §3b` text); business services `BS-01…BS-22` (21 active,
+  `BS-11` deferred; new `BS-18…BS-22` for `C-18…C-22`); functions `BF-01…BF-14`; processes
+  `BP-01…BP-19`; objects `BO-01…BO-21`; contracts/measures; architecture-capability Phase B
+  deliverables; TOGAF Phase B artefact coverage; `P-BA-01…P-BA-08`; verified model/views.
+- **Added `docs/architecture/conveyor-strategy/`** — conveyor ArchiMate tool project:
+  `manifest.json`, `models/business_hld.archimate.json` (DRAFT Phase B: 162 elements, 314
+  relationships, 5 `archimate_view` objects; profile-legal under `conveyor-archimate-3.2-v1`;
+  `C-11`/`BS-11` and `ST-14` excluded from active edges), one binding
+  (`business_capability_map`) plus four unbound draft views (`view-business-footprint`,
+  `view-functional-decomposition`, `view-actor-role-process`, `view-value-stream-process`;
+  the seeded `artifact_type` standard lacks `business_footprint`, `functional_decomposition` and `value_stream_stages` — P-BA-08), `README.md`.
+  Checked offline by `python3 scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY`.
+- **Added `05-model/BUSINESS-VIEWPOINTS.md`** (8 Mermaid diagrams) and
+  **`05-model/check_business_model.py`** (business family/C-11/endpoint/relationship/source
+  checks).
+- **Updated** `ARCHITECTURE-VISION.md` §6/§8, `TRACEABILITY.md` (h.1–h.5 and GAP-12/13 notes),
+  `GLOSSARY.md` (business ID families/terms), `DECISION-REGISTER.md` §2a (PROPOSED positions
+  only), `03-sources/06-framework-application.md` (row 10 and Table A), `05-model/README.md`,
+  `INDEX.md`, `UNITS.md` (no new canonical unit), `build_package.py` (reading order + outside path).
+- **Verification:** `python3 scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY` → 0;
+  `bash scripts/ci/tests/architecture_sources.sh` → 0; `05-model/check_business_model.py` → 0;
+  `05-model/check_model.py` → 0; `build_package.py` then `check_package.py` → 0.
+
+### Open after this pass
+
+Owner sign-off on the 17 decisions and on `P-BA-01…P-BA-08`; KPI set, Board charter, compliance
+categories/waiver cycle, contract chain, RCDA process and Business Model Canvas remain
+GAP/PROPOSED; RACI R/C/I seats and most target accountable seats for C-18…C-22 are unassigned;
+Live `models.*` publish/render/approval is not performed (draft only); source conflicts carried in
+`BUSINESS-ARCHITECTURE.md` §14 (campaign/lead presence, W1, `ops.host_*`, OUT-04 edge).

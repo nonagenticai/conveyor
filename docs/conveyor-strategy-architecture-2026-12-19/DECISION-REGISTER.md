@@ -39,6 +39,23 @@ These two prior-report decisions (`01-prior/01` §10, report decision numbers 9 
 | Report decision 9 (profile legality) | Keep the profile permissive (same-layer structural rule only) and `constraint`/`meaning`/`value`/junctions/`plateau` deferred; do not invest in the full 30×11 validity matrix. | **answered/deferred — not blocking** (recommended: keep permissive; `06 §3` note) | none | `01-prior/01 §10` item 9; `06 §3` note; `04 §6` |
 | Report decision 10 (content provenance) | Defer whether `site.plan`, `blog.start`, `produce.brief` accept `campaign_id`; card→campaign metadata is enough for now. | **answered/deferred — not blocking** (recommended: defer; revisit later) | none | `01-prior/01 §10` item 10; `06 §3` note |
 
+## 2a. PROPOSED business architecture positions (not owner decisions; no sign-off yet)
+
+These eight rows are the Phase B positions in `BUSINESS-ARCHITECTURE.md` §13. They do **not**
+alter the 17 canonical owner decisions or their sign-off state; each needs an owner/Board decision
+before any unit or published artefact depends on it.
+
+| ID | PROPOSED position | Recommendation | Status | Source |
+|---|---|---|---|---|
+| P-BA-01 | Adopt the Business layer in the programme architecture (extend C-U9/C-U6 or a separate Phase B unit) | Adopt; keep this draft as input until signed | PROPOSED | `BUSINESS-ARCHITECTURE.md` §13; `03-sources/06-framework-application.md` Table B #10 |
+| P-BA-02 | Adopt business-service catalogue `BS-01…BS-22` (21 active; `BS-11` deferred with C-11); new BS-18…BS-22 | Adopt active 21; keep BS-11 deferred | PROPOSED | `BUSINESS-ARCHITECTURE.md` §6 |
+| P-BA-03 | Adopt actor/role/function/process/object catalogues (`BA`, `BR`, `BF`, `BP`, `BO`) | Adopt baseline; confirm owner-seat names | PROPOSED | `BUSINESS-ARCHITECTURE.md` §3, §7–§9 |
+| P-BA-04 | Adopt the RACI accountability matrix and capability × value-stream stage matrix | Adopt sourced cells; leave unknown cells GAP | PROPOSED | `BUSINESS-ARCHITECTURE.md` §3.3, §5 |
+| P-BA-05 | Author KPI/measure set and capability heat-map criteria; Goal/Objective/Service view | Follow-up; no invented targets | PROPOSED | Table B #8/#9; §10 |
+| P-BA-06 | Board charter, compliance categories/waiver cycle, contract chain | Follow-up under C-19/C-02; do not invent charter text | PROPOSED | Table B #4/#5 |
+| P-BA-07 | RCDA solution-architecture decision cycle and runway | Adopt under C-02/C-19 or declare out of scope | PROPOSED | Table B #1 |
+| P-BA-08 | Publication route for the Business-layer model (single programme model vs separate Phase B model), binding ownership, and seeding the missing Phase B `artifact_type` rows (`business_footprint`, `functional_decomposition`, `value_stream_stages`) | Keep separate Phase B draft now with one binding (`business_capability_map`); extend standard/seed and reconcile at C-U9/C-U6 after sign-off | PROPOSED | `BUSINESS-ARCHITECTURE.md` §13–§14; `crates/store/src/architecture.rs` |
+
 ## 3. Sign-off record (to be completed by the owner / Architecture Board)
 
 Every field below is blank (`—`); no decision, decision date or adoption date has been recorded. Authority: the Architecture Board approves the artefact under `SPEC_V2 §8.1`; the owner signs the decision record (next `D#` in `docs/SPEC_V2.md`) and the adoption date; sessions prepare evidence and recommendation only and never write `approved_by`/`owner` rows (`01 §3`). Sign in the order of the minimal checklist in `ARCHITECTURE-VISION.md` §12 (`06 §3`).

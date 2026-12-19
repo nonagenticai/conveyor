@@ -15,6 +15,8 @@ not be published or loaded until the owner decisions are signed and C-U9 picks i
 | `VIEWPOINTS.md` | 6 Mermaid viewpoints with legend and source lines: (a) Motivation overview, (b) Strategy capability map by the 7 domains, (c) value streams and stages, (d) outcome/benefit chain GO/OUT, (e) roadmap waves 1–4, (f) TOGAF ADM governance cycle with GAPs |
 | `README.md` | This scope, verification, non-goals, gaps and provenance statement |
 
+**Phase B business model companion (separate source of record):** `docs/architecture/conveyor-strategy/` (manifest, `models/business_hld.archimate.json`, one artefact binding `business_capability_map` plus four unbound draft views, README) and the Mermaid viewpoints in `BUSINESS-VIEWPOINTS.md`. It is checked by `scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY` and `05-model/check_business_model.py`.
+
 ## Scope and model contents
 
 One DRAFT Motivation + Strategy graph for the **conveyor programme**, using only the
@@ -163,12 +165,14 @@ legality only", never "ArchiMate conformance certified".
    - Every capability (21 active) is connected via `serving`; every principle (20), value stream
      (3), stage (14), goal except GO-09 (11), requirement except RQ-04/RQ-11 (12), outcome (4) have
      at least one relationship edge.
-4. **No Business layer (and no Application/Technology layer).** The package's inventory defines
-   only Motivation (7 kinds) and Strategy (4 kinds) elements. No `business_actor`,
-   `business_role`, `business_process`, `business_function`, `business_service`, `business_object`
-   (nor application/technology elements) is defined or invented; the profile supports them, but
-   adding any would be inventing source truth. A Business-layer architecture (services, processes,
-   roles) remains an open gap, and the Business-layer elements are absent from the views.
+4. **Business layer moved to a separate Phase B draft (this file stays Motivation/Strategy).**
+   The package's inventory in *this* model still defines only Motivation (7 kinds) and Strategy
+   (4 kinds) elements; no Business-layer element is added here. The Phase B Business-layer draft is
+   in `../BUSINESS-ARCHITECTURE.md` and `docs/architecture/conveyor-strategy/` (162-element model
+   with `business_actor`, `business_role`, `business_process`, `business_function`,
+   `business_service`, `business_object`; 5 views; DRAFT/PROPOSED, not published, no
+   `content_hash`; owner sign-off pending `P-BA-01…`). The Application and Technology layers remain
+   an open gap in both drafts.
 5. **C-11 excluded.** C-11 Sales is DEFERRED (merqi ruling 26; owner decision O-11) and is not
    seeded active until M3 opens; it is excluded from the model and all views (22 defined / 21
    active capabilities). Adding it to the model requires M3 opening plus the owner decision.

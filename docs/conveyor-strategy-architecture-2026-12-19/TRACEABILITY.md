@@ -133,6 +133,151 @@ These are measured observations recorded in the authoring method review of this 
 | GAP-09 | Drivers/assessments partly orphaned | Only `DR-02`, `DR-04`, `DR-05`, `DR-07` and `AS-04`, `AS-08` appear in chains; `DR-01`, `DR-03`, `DR-06`, `DR-08`, `DR-09`, `DR-10` and `AS-01`, `AS-02`, `AS-03`, `AS-05`, `AS-06`, `AS-07` have no influence edge (method gap 6) | `01-prior/02 §3.2–§3.3`, `§4` |
 | GAP-10 | Requirements `RQ-04`, `RQ-05`, `RQ-07`, `RQ-08`, `RQ-10`, `RQ-11`, `RQ-12` | No edge in any chain; only `RQ-01`, `RQ-02`, `RQ-03`, `RQ-06`, `RQ-09`, `RQ-13`, `RQ-14` appear (method gap 8) | `01-prior/02 §3.6`, `§4` |
 | GAP-11 | Principles in the new namespace | Chains use only four SPEC principles as `PR-03`, `PR-04`, `PR-05`, `PR-07`; the other 16 `AP-01…AP-20` entries (including all `AP-11…AP-20`) have no chain edge; `01` requires all 20 derived (B1–B6) and realized (method gap 10) | `01-prior/02 §4`; `01 §2b`, `§5` P-U3 |
-| GAP-12 | Business layer | No Business-layer elements (`business_service`, `business_process`, `business_function`, `business_actor`/role) or edges in the proposed programme model; prior `capability-model.md` had 17 business services / 44 application services (method gap 11) | `03 §3.1`; `02 §6` C-U9; `02 §2` |
-| GAP-13 | Per-capability realisation and cross-map | Coarse edges (`CAPS -->\|realization\| RQ01 & RQ02`; chain 4 `CAPS -->\|realization\| RQ14 & RQ13`) group capabilities; no capability↔requirement, capability↔COA or capability↔stage cross-map exists; `02 §4B` claims a capability↔stage matrix but no matrix content is in this package (method gap 12) | `01-prior/02 §4`; `02 §4B` |
+| GAP-12 | Business layer | No Business-layer elements in the **decided** programme model; the Phase B DRAFT/PROPOSED model now exists in `docs/architecture/conveyor-strategy/` and `BUSINESS-ARCHITECTURE.md` (see (h); `P-BA-01`/`P-BA-08`) — owner sign-off pending | `03 §3.1`; `02 §6` C-U9; `02 §2`; `BUSINESS-ARCHITECTURE.md` §14 |
+| GAP-13 | Per-capability realisation and cross-map | Coarse edges group capabilities; the capability↔stage matrix is now supplied as PROPOSED from `02 §3b` text (`BUSINESS-ARCHITECTURE.md` §5; h.1–h.3); capability↔requirement / capability↔COA edges remain as in the Motivation/Strategy model (method gap 12) | `01-prior/02 §4`; `02 §4B`; `BUSINESS-ARCHITECTURE.md` §5 |
 | GAP-14 | Old namespace throughout chains | Chains cite `PR-##`, `CAP-##`, `COA-N1…COA-N6`; translate via `01 §4a` (SPEC `P#`→`AP-##`; prior `PR-##` = the SPEC `P#` series) and `01-prior/02 §3.9` (CAP-##→C-##, not one-to-one for CAP-05/11/12); every chain must be re-keyed to `C-##`/`AP-##` before publication (method gap 13 / I1) | `01-prior/02 §3.5`, `§3.11`, `§4`; `01 §4a` |
+
+
+## (h) Business architecture trace matrices (DRAFT/PROPOSED; `BUSINESS-ARCHITECTURE.md`; `docs/architecture/conveyor-strategy/`)
+
+Derived only from the Phase B business model (`models/business_hld.archimate.json`: 162 elements, 314 relationships, 5 views). These matrices are PROPOSED, not decided; owner sign-off is `P-BA-01…P-BA-08` in `BUSINESS-ARCHITECTURE.md` §13. `C-11`/`BS-11` and `ST-14` are deferred and absent.
+
+### (h.1) Business service `BS-nn` ↔ capability `C-nn` (realization; 21 active)
+
+| BS | Business service | Capability |
+|---|---|---|
+| BS-01 | Portfolio and programme management | C-01 |
+| BS-02 | Enterprise architecture design (ADM) | C-02 |
+| BS-03 | Project delivery | C-03 |
+| BS-04 | Work-package completion | C-04 |
+| BS-05 | Decision forums | C-05 |
+| BS-06 | Accountability assignment (RACI) | C-06 |
+| BS-07 | Measurement and improvement | C-07 |
+| BS-08 | Tool governance | C-08 |
+| BS-09 | Software delivery and operations | C-09 |
+| BS-10 | Marketing | C-10 |
+| BS-12 | Content production | C-12 |
+| BS-13 | Content analysis | C-13 |
+| BS-14 | Website review and redesign | C-14 |
+| BS-15 | Web presence | C-15 |
+| BS-16 | Knowledge and memory | C-16 |
+| BS-17 | Agent integration | C-17 |
+| BS-18 | Strategy and motivation modelling | C-18 |
+| BS-19 | Architecture governance and compliance | C-19 |
+| BS-20 | Capability-based planning | C-20 |
+| BS-21 | Benefits realisation management | C-21 |
+| BS-22 | Data architecture and ownership | C-22 |
+
+### (h.2) Business function `BF-nn` ↔ capability `C-nn` (realization; 14 functions)
+
+| BF | Function | Capabilities |
+|---|---|---|
+| BF-01 | Strategy and architecture design | C-02, C-18 |
+| BF-02 | Architecture governance and compliance | C-19 |
+| BF-03 | Programme, portfolio and capability planning | C-01, C-20 |
+| BF-04 | Benefits realisation management | C-21 |
+| BF-05 | Project delivery management | C-03 |
+| BF-06 | Work-package delivery | C-04 |
+| BF-07 | Decision and accountability management | C-05, C-06 |
+| BF-08 | Measurement and improvement | C-07 |
+| BF-09 | Tool governance | C-08 |
+| BF-10 | Software delivery and operations | C-09 |
+| BF-11 | Marketing and market content | C-10, C-12, C-13, C-14, C-15 |
+| BF-12 | Knowledge and memory | C-16 |
+| BF-13 | Agent integration | C-17 |
+| BF-14 | Data architecture and ownership | C-22 |
+
+### (h.3) Business process `BP-nn` ↔ value-stream stage `ST-nn` and service `BS-nn` (realization; 19 processes)
+
+| BP | Process | Stages | Services |
+|---|---|---|---|
+| BP-01 | Strategy, portfolio and tranche definition | ST-01 | BS-01, BS-20, BS-21 |
+| BP-02 | Architecture development (ADM) cycle | ST-02 | BS-02, BS-18 |
+| BP-03 | Architecture governance, compliance and waiver | ST-02 | BS-19 |
+| BP-04 | Capability-based planning and portfolio review | ST-01, ST-02 | BS-20, BS-01 |
+| BP-05 | Project chartering, baseline and closure | ST-03 | BS-03 |
+| BP-06 | Delivery-item completion | ST-04 | BS-04 |
+| BP-07 | Software delivery, release and rollback | ST-04, ST-07 | BS-09 |
+| BP-08 | Decision forum sitting | ST-03 | BS-05 |
+| BP-09 | Position, authority and RACI assignment | ST-03 | BS-06 |
+| BP-10 | Tranche review and continuation decision | ST-01 | BS-01, BS-21 |
+| BP-11 | Benefits baseline, transition and realisation | ST-01, ST-04 | BS-21 |
+| BP-12 | Measurement, coach and kata improvement loop | ST-05, ST-06, ST-07, ST-08 | BS-07 |
+| BP-13 | Tool governance and broker invocation | ST-04 | BS-08 |
+| BP-14 | Knowledge query, lesson and memory promotion | ST-04, ST-06 | BS-16 |
+| BP-15 | Strategy and brand set authoring and approval | ST-09 | BS-10, BS-18 |
+| BP-16 | Campaign, content, publication and lead qualification | ST-09, ST-10, ST-11, ST-12, ST-13 | BS-10, BS-12, BS-13, BS-14, BS-15 |
+| BP-17 | Incident, runbook and postmortem response | ST-07 | BS-09 |
+| BP-18 | Agent task execution through MCP | ST-04 | BS-17 |
+| BP-19 | Data architecture and ownership governance | ST-02, ST-08 | BS-22 |
+
+### (h.4) Business object `BO-nn` ← accessed by process `BP-nn` (access, reversed index)
+
+| BO | Object | Accessed by processes |
+|---|---|---|
+| BO-01 | Portfolio, programme and tranche | BP-01, BP-04, BP-05, BP-10 |
+| BO-02 | WBS, baseline, register and dependency | BP-05, BP-10 |
+| BO-03 | Benefit profile, link and transition | BP-01, BP-04, BP-10, BP-11 |
+| BO-04 | Work-package specification and card | BP-06, BP-07 |
+| BO-05 | Run, step and approval | BP-06, BP-07, BP-18 |
+| BO-06 | Evidence and proof | BP-06, BP-07, BP-12, BP-13, BP-17, BP-18 |
+| BO-07 | Architecture artifact | BP-02, BP-03 |
+| BO-08 | Architecture contract, compliance review and waiver | BP-02, BP-03 |
+| BO-09 | Model, element, relationship and view | BP-02 |
+| BO-10 | Governance body, meeting and decision | BP-03, BP-08 |
+| BO-11 | Position, authority, delegation and RACI | BP-08, BP-09 |
+| BO-12 | Capability, domain and value-stream catalogue | BP-01, BP-02, BP-04 |
+| BO-13 | Strategy set, claim and brand identity | BP-15, BP-16 |
+| BO-14 | Campaign, lead and sales transition | BP-16 |
+| BO-15 | Tool, toolkit, binding and tool call | BP-13 |
+| BO-16 | Procedure, knowledge pack and lesson | BP-14 |
+| BO-17 | Document and content asset | BP-14, BP-16 |
+| BO-18 | Data entity catalogue and ownership record | BP-02, BP-19 |
+| BO-19 | Governed programme definition document | BP-01, BP-11 |
+| BO-20 | Incident and runbook record | BP-17 |
+| BO-21 | Metric, eval and benchmark record | BP-11, BP-12 |
+
+### (h.5) Role `BR-nn` → process `BP-nn` and actor `BA-nn` → role `BR-nn` (assignment)
+
+| Role | Processes |
+|---|---|
+| BR-01 | BP-01, BP-10 |
+| BR-02 | BP-11, BP-10, BP-01 |
+| BR-03 | BP-01, BP-04, BP-10 |
+| BR-04 | BP-02, BP-03, BP-04, BP-15, BP-19 |
+| BR-05 | BP-02 |
+| BR-06 | BP-12 |
+| BR-07 | BP-05 |
+| BR-08 | BP-12 |
+| BR-09 | BP-12 |
+| BR-10 | BP-17, BP-07 |
+| BR-11 | BP-06 |
+| BR-12 | BP-09, BP-08 |
+| BR-13 | BP-09 |
+| BR-14 | BP-03, BP-06 |
+| BR-15 | BP-08 |
+| BR-16 | BP-03, BP-08 |
+| BR-17 | BP-03, BP-08 |
+| BR-18 | BP-11 |
+| BR-19 | BP-19 |
+| BR-20 | BP-13 |
+| BR-21 | BP-14 |
+| BR-22 | BP-18 |
+| BR-23 | BP-07 |
+| BR-24 | BP-07 |
+| BR-25 | BP-02, BP-15 |
+| BR-26 | BP-15, BP-16 |
+| BR-27 | BP-16 |
+| BR-28 | BP-16 |
+| BR-29 | BP-16 |
+| BR-30 | BP-16 |
+| BR-31 | BP-01, BP-10 |
+| BR-32 | BP-01, BP-10 |
+| BR-33 | BP-05 |
+| BR-34 | BP-03 |
+| BR-35 | BP-17 |
+| BR-36 | BP-02 |
+| BR-37 | BP-01, BP-02 |
+| BR-38 | BP-01, BP-10 |
+
+Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edges).

@@ -7,6 +7,7 @@
 ## Documents (reading order)
 
 - `docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md`
+- `docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/UNITS.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md`
@@ -29,6 +30,7 @@
 - `docs/conveyor-strategy-architecture-2026-12-19/03-sources/04-gemini-model-ideas.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/03-sources/05-repo-evidence.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/03-sources/06-framework-application.md`
+- `docs/conveyor-strategy-architecture-2026-12-19/05-model/BUSINESS-VIEWPOINTS.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/README.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/VIEWPOINTS.md`
 
@@ -40,6 +42,7 @@
 
 - `docs/conveyor-strategy-architecture-2026-12-19/04-originals/ADM-Applied-on-Architecture-Capability.pptx`
 - `docs/conveyor-strategy-architecture-2026-12-19/04-originals/TOGAF-ADM-Non-Agentic-English-Reviewed.pptx`
+- `docs/conveyor-strategy-architecture-2026-12-19/05-model/check_business_model.py`
 - `docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`
 - `docs/conveyor-strategy-architecture-2026-12-19/ALL-DOCUMENTS.md`
 - `docs/conveyor-strategy-architecture-2026-12-19/FILEPATHS.md`
@@ -52,3 +55,4 @@
 
 - The current repository baseline is `origin/main`; verify a cited path with `git show origin/main:<path>` rather than a local checkout.
 - Repo paths named by the decisions are listed in `INDEX.md` and `03-sources/05-repo-evidence.md`.
+- Phase B business model source of record (conveyor-tool layout, offline draft): `docs/architecture/conveyor-strategy/` (`manifest.json`, `models/business_hld.archimate.json`, `artefacts/`).
