@@ -293,7 +293,7 @@ async function stubCopilot(page: Page, options: StubOptions) {
 async function stubEmptyApprovals(page: Page) {
   for (const action of ["approvals.list", "documents.list"]) {
     await page.route(
-      new RegExp(`/api/actions/${action.replace(/\./g, "\\.")}/invocations`),
+      (url) => url.pathname === `/api/actions/${action}/invocations`,
       (route) =>
         route.fulfill({
           status: 200,

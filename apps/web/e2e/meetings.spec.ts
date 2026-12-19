@@ -428,7 +428,7 @@ test("@verify=S6.5 the room's invite, RSVP, agenda, position, minutes and lifecy
     "meetings.close",
   ]) {
     await page.route(
-      new RegExp(`/api/actions/${action.replace(/\./g, "\\.")}/invocations`),
+      (url) => url.pathname === `/api/actions/${action}/invocations`,
       (route) => route.fulfill(reply),
     );
   }
