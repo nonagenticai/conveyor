@@ -1120,8 +1120,9 @@ fn criteria_are_actionable_route_bands() {
         .as_object()
         .expect("task_fit criteria");
     let corr_text = serde_json::to_string(corroborating).expect("corroborating text");
-    assert!(corr_text.contains("external data"));
-    assert!(corr_text.contains("tools"));
+    assert!(corr_text.contains("current facts"));
+    assert!(corr_text.contains("tool"));
+    assert!(corr_text.contains("multi-step reasoning"));
 }
 
 /// @verify=LAYA-CTX-2.2

@@ -1097,8 +1097,9 @@ mod tests {
         assert!(small.contains("code"));
         let corr = serde_json::to_string(&body["questions"][CORROBORATING_QUESTION_ID]["criteria"])
             .expect("criteria");
-        assert!(corr.contains("external data"));
-        assert!(corr.contains("tools"));
+        assert!(corr.contains("current facts"));
+        assert!(corr.contains("tool"));
+        assert!(corr.contains("multi-step reasoning"));
     }
 
     #[test]
