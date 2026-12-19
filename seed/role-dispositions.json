@@ -18,7 +18,14 @@
     "architect": ["architect"],
     "backend_engineer": ["backend_engineer"],
     "qa_engineer": ["qa_engineer"],
-    "reviewer": ["reviewer"]
+    "reviewer": ["reviewer"],
+    "programme_manager": ["programme_manager"],
+    "kata_facilitator": ["kata_facilitator"],
+    "business_analyst": ["business_analyst"],
+    "solution_architect": ["solution_architect"],
+    "benefits_manager": ["benefits_manager"],
+    "risk_manager": ["risk_manager"],
+    "quality_manager": ["quality_manager"]
   },
   "roles": {
     "pm": {
@@ -74,8 +81,28 @@
       "reason": "catalogue identity; no published executor process; no binding is invented"
     },
     "kata_facilitator": {
-      "disposition": "standby",
-      "reason": "catalogue identity; no published executor process; no binding is invented"
+      "disposition": "bound",
+      "reason": "kata facilitator role agent declared in seed/role-agents.json (S2 2.3); internal_agent, bound for askable seat conversations"
+    },
+    "business_analyst": {
+      "disposition": "bound",
+      "reason": "expert role agent declared in seed/role-agents.json (S2 2.3); internal_agent"
+    },
+    "solution_architect": {
+      "disposition": "bound",
+      "reason": "expert role agent declared in seed/role-agents.json (S2 2.3); internal_agent"
+    },
+    "benefits_manager": {
+      "disposition": "bound",
+      "reason": "expert role agent declared in seed/role-agents.json (S2 2.3); internal_agent"
+    },
+    "risk_manager": {
+      "disposition": "bound",
+      "reason": "expert role agent declared in seed/role-agents.json (S2 2.3); internal_agent"
+    },
+    "quality_manager": {
+      "disposition": "bound",
+      "reason": "expert role agent declared in seed/role-agents.json (S2 2.3); internal_agent"
     },
     "measurement_engineer": {
       "disposition": "standby",
@@ -102,8 +129,8 @@
       "reason": "work-package role agent declared in seed/role-agents.json (#2679); internal_agent"
     },
     "programme_manager": {
-      "disposition": "standby",
-      "reason": "catalogue identity; no published executor process; no binding is invented"
+      "disposition": "bound",
+      "reason": "programme definition role agent declared in seed/role-agents.json (S2 2.3); internal_agent, bound for askable seat conversations"
     },
     "qa_engineer": {
       "disposition": "bound",

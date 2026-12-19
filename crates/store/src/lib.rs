@@ -258,6 +258,9 @@ pub mod test_tenant;
 // #1804: the tenant-scoped, versioned storyboard panel board, its per-panel compare-and-swap
 // and its byte-exact voice-over lines.
 pub mod storyboard;
+// S2 2.2: the conversation surface's live-row readers (pointer on the turn, document hydrated
+// from the subject's rows at request time).
+pub mod surface;
 pub mod task;
 // #2692: whether one tenant is provisioned and schedulable, separate from the process readiness.
 pub mod tenant_readiness;

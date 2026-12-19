@@ -408,6 +408,25 @@ async fn runs_finish(
             serde_json::to_value(&out).unwrap_or(serde_json::Value::Null),
         )
         .await?;
+        // S7.2 (CD-5.3 / CD-6.2): an ask-linked run finished succeeded here answers the asking
+        // conversation, using its last succeeded step output's `body` (the same source
+        // `executor::finish_succeeded` reads). A run with no string `body` still answers with
+        // the fixed fallback text; an unlinked run is a no-op inside the write-back helper.
+        let last_output = store::run::last_step_output_tx(&mut *tx, ctx.tenant, run.id)
+            .await
+            .map_err(|error| store_error(error, action))?;
+        let answer = crate::executor::succeeded_answer(last_output.as_ref());
+        crate::executor::write_back_ask_answer_tx(&mut *tx, ctx.tenant, run.id, answer)
+            .await
+            .map_err(|failure| {
+                tracing::error!(
+                    run = %run.id,
+                    error = %failure.detail,
+                    retryable = failure.retryable,
+                    "write back the finished-run answer"
+                );
+                ActionError::internal()
+            })?;
         (run, out)
     } else {
         let run = store::run::fail_run_tx(
@@ -428,6 +447,10 @@ async fn runs_finish(
         })?;
         let record = read_record(tx, &ctx, run.id, action).await?;
         let out = run_out(&record);
+        let error_class = run
+            .error_class
+            .clone()
+            .unwrap_or_else(|| "failed".to_owned());
         emit_run_event(
             &mut *tx,
             &ctx,
@@ -435,7 +458,7 @@ async fn runs_finish(
             "run.failed",
             serde_json::json!({
                 "run_id": run.id,
-                "error_class": run.error_class.clone().unwrap_or_else(|| "failed".to_owned()),
+                "error_class": error_class.clone(),
                 "attempt": run.attempt,
             }),
             serde_json::to_value(&out).unwrap_or(serde_json::Value::Null),
@@ -445,6 +468,29 @@ async fn runs_finish(
         store::run::enqueue_run_failed_trigger_tx(&mut *tx, ctx.tenant, run.id)
             .await
             .map_err(|error| crate::control::store_error(error, action))?;
+        // S7.2 (CD-5.3): an ask-linked run failed through this action still answers the asking
+        // conversation with its failure detail, in the same transaction.
+        let detail = run
+            .error_message
+            .clone()
+            .unwrap_or_else(|| "the run failed".to_owned());
+        crate::executor::write_back_ask_failure_tx(
+            &mut *tx,
+            ctx.tenant,
+            run.id,
+            &error_class,
+            &detail,
+        )
+        .await
+        .map_err(|failure| {
+            tracing::error!(
+                run = %run.id,
+                error = %failure.detail,
+                retryable = failure.retryable,
+                "write back the failed-run failure answer"
+            );
+            ActionError::internal()
+        })?;
         (run, out)
     };
 
@@ -549,6 +595,13 @@ async fn runs_cancel(
 
     let record = read_record(tx, &ctx, cancelled.id, action).await?;
     let out = run_out(&record);
+    let cancel_detail = input
+        .reason
+        .as_deref()
+        .map(str::trim)
+        .filter(|reason| !reason.is_empty())
+        .unwrap_or("the run was cancelled")
+        .to_owned();
     emit_run_event(
         &mut *tx,
         &ctx,
@@ -558,6 +611,25 @@ async fn runs_cancel(
         serde_json::to_value(&out).unwrap_or(serde_json::Value::Null),
     )
     .await?;
+    // S7.2: an ask-linked run cancelled by the caller (or by `tasks/cancel`, which composes this
+    // action) gets its terminal failure answer in the same transaction as the cancel and event.
+    crate::executor::write_back_ask_failure_tx(
+        &mut *tx,
+        ctx.tenant,
+        cancelled.id,
+        "run.cancelled",
+        &cancel_detail,
+    )
+    .await
+    .map_err(|failure| {
+        tracing::error!(
+            run = %cancelled.id,
+            error = %failure.detail,
+            retryable = failure.retryable,
+            "write back the cancelled-run failure answer"
+        );
+        ActionError::internal()
+    })?;
 
     Ok(HandlerOutput::ok(out).with_etag(cancelled.version.etag()))
 }

@@ -470,6 +470,15 @@ async fn governed_project(h: &Harness) -> Governed {
             "external_ref": format!("REQ-{}", Uuid::now_v7().simple()),
             "external_origin": "tenant",
             "payload": {"ask": "deliver the governed loop"},
+            "objective": "Deliver the governed loop",
+            "size_estimate": "m",
+            "complexity": "moderate",
+            // The loop's own process steps (documents.compose, exercises, …) are ordinary
+            // governed writes; `automatic` lets them proceed within their grants while the
+            // upgrade gate still applies where the test drives it explicitly.
+            "autonomy": "automatic",
+            "outputs": ["Governed loop"],
+            "stage": "proposed",
         }),
     )
     .await;

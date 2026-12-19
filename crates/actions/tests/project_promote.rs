@@ -35,15 +35,21 @@ async fn promoted_project_carries_start_card() {
         let mut tx = begin_scoped(&pg.owner, seeded.tenant)
             .await
             .expect("scoped transaction");
+        let mut intake = conveyor_store::project_request::NewProjectRequest::new(
+            format!("UF31-{}", Uuid::now_v7().simple()),
+            "control-plane",
+        );
+        intake.payload = json!({"title": "Promoted start"});
+        intake.objective = Some("Promote the start request".to_owned());
+        intake.size_estimate = Some("s".to_owned());
+        intake.complexity = Some("low".to_owned());
+        intake.autonomy = Some("approval".to_owned());
+        intake.outputs = json!(["Output one"]);
+        intake.stage = "proposed".to_owned();
         let request = conveyor_store::project_request::create_project_request_tx(
             &mut tx,
             seeded.tenant,
-            &conveyor_store::project_request::NewProjectRequest {
-                external_ref: format!("UF31-{}", Uuid::now_v7().simple()),
-                external_origin: "control-plane".to_owned(),
-                payload: json!({"title": "Promoted start"}),
-                repository_url: None,
-            },
+            &intake,
         )
         .await
         .expect("create the project request");
