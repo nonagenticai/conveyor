@@ -440,6 +440,7 @@ async fn store_generated_media_tx(
             content_type: generated.content_type,
             kind: "document",
             project_id,
+            card_id: None,
             parent_document_id: None,
             category: None,
             unit: None,

@@ -1121,23 +1121,24 @@ fn open_graceful(this: &mut GracefulStream, outcome: StreamOutcome) {
             let status = refusal.status;
             let attempts = outcome.attempts;
             let frame = stream_error_frame(&refusal);
-            if let Ok(handle) = tokio::runtime::Handle::try_current() {
-                let state = this.state.clone();
-                let request = this.request.clone();
-                let reservation_id = this.gate.reservation_id.clone();
-                let started = this.started;
-                handle.spawn(async move {
-                    record_unopened_stream(
-                        &state,
-                        context,
-                        &request,
-                        &attempts,
-                        status,
-                        reservation_id.as_deref(),
-                        started,
-                    )
-                    .await;
-                });
+            let tasks = this.state.stream_tasks();
+            let state = this.state.clone();
+            let request = this.request.clone();
+            let reservation_id = this.gate.reservation_id.clone();
+            let started = this.started;
+            if !tasks.spawn(async move {
+                record_unopened_stream(
+                    &state,
+                    context,
+                    &request,
+                    &attempts,
+                    status,
+                    reservation_id.as_deref(),
+                    started,
+                )
+                .await;
+            }) {
+                tracing::warn!("stream ledger write skipped: no runtime at open refusal");
             }
             this.stage = Stage::Frames(VecDeque::from([
                 frame,
@@ -1180,10 +1181,7 @@ impl Drop for GracefulStream {
         if !matches!(self.stage, Stage::Pending) {
             return;
         }
-        let Ok(handle) = tokio::runtime::Handle::try_current() else {
-            tracing::warn!("stream ledger write skipped: no runtime at disconnect");
-            return;
-        };
+        let tasks = self.state.stream_tasks();
         let context = stream_context(
             &self.state,
             &self.headers,
@@ -1197,7 +1195,7 @@ impl Drop for GracefulStream {
         let request = self.request.clone();
         let reservation_id = self.gate.reservation_id.clone();
         let started = self.started;
-        handle.spawn(async move {
+        if !tasks.spawn(async move {
             finalise_stream(
                 state,
                 context,
@@ -1209,7 +1207,9 @@ impl Drop for GracefulStream {
                 STREAM_CLIENT_DISCONNECT,
             )
             .await;
-        });
+        }) {
+            tracing::warn!("stream ledger write skipped: no runtime at disconnect");
+        }
     }
 }
 
@@ -1275,17 +1275,14 @@ impl RelayStream {
         let Some(attempts) = self.attempts.take() else {
             return;
         };
-        let Ok(handle) = tokio::runtime::Handle::try_current() else {
-            tracing::warn!("stream ledger write skipped: no runtime at finalise");
-            return;
-        };
+        let tasks = self.state.stream_tasks();
         let state = self.state.clone();
         let context = self.context.clone();
         let request = self.request.clone();
         let reservation_id = self.reservation_id.clone();
         let started = self.started;
         let capture = std::mem::take(&mut self.capture);
-        handle.spawn(async move {
+        if !tasks.spawn(async move {
             finalise_stream(
                 state,
                 context,
@@ -1297,7 +1294,9 @@ impl RelayStream {
                 status,
             )
             .await;
-        });
+        }) {
+            tracing::warn!("stream ledger write skipped: no runtime at finalise");
+        }
     }
 }
 

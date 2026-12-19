@@ -951,21 +951,39 @@ fn normalise_messages(messages: &[ChatMessage]) -> Value {
 /// template that reads one treats the other as an undefined variable and drops it, which is how a
 /// request for "no reasoning" reached Inkling-2-Mini as effort 0.9. `high` is that model's own
 /// default (0.9), so opting IN keeps the behaviour it has had since the swap.
-fn chat_template_kwargs(
+///
+/// `reasoning_effort` providers accept only `xhigh`/`high`/`low`/`off` (measured 400 on
+/// `medium`: `expected one of ('xhigh', 'high', 'low', 'off')`), so every incoming level is
+/// mapped onto that closed set: `medium` rounds up to `high` and an explicit off maps to `off`.
+pub(crate) fn chat_template_kwargs(
     dialect: ReasoningDialect,
     enable_reasoning: bool,
     effort: Option<&str>,
 ) -> Value {
-    let effort = effort.filter(|value| !value.is_empty());
-    let enabled = enable_reasoning && effort != Some("none");
-    let level = if enabled {
-        effort.filter(|value| *value != "none").unwrap_or("high")
-    } else {
-        "none"
-    };
+    let effort = effort.map(str::trim).filter(|value| !value.is_empty());
+    let explicit_off = matches!(
+        effort.map(|value| value.to_ascii_lowercase()).as_deref(),
+        Some("none" | "off" | "disabled")
+    );
+    let enabled = enable_reasoning && !explicit_off;
     match dialect {
         ReasoningDialect::EnableThinking => json!({"enable_thinking": enabled}),
-        ReasoningDialect::ReasoningEffort => json!({"reasoning_effort": level}),
+        ReasoningDialect::ReasoningEffort => json!({
+            "reasoning_effort": reasoning_effort_value(effort, enabled)
+        }),
+    }
+}
+
+/// Map a requested level onto the `reasoning_effort` dialect's accepted vocabulary.
+fn reasoning_effort_value(effort: Option<&str>, enabled: bool) -> &'static str {
+    if !enabled {
+        return "off";
+    }
+    match effort.map(|value| value.to_ascii_lowercase()).as_deref() {
+        Some("xhigh") => "xhigh",
+        Some("low" | "minimal") => "low",
+        // `high` is the dialect's default; `medium`/`max` are unsupported and round up to it.
+        _ => "high",
     }
 }
 
@@ -1542,7 +1560,7 @@ mod tests {
     }
 
     #[test]
-    fn the_reasoning_effort_dialect_spells_off_as_none() {
+    fn the_reasoning_effort_dialect_spells_off_as_off() {
         let payload = chat_payload(
             &request("m"),
             "m",
@@ -1551,7 +1569,7 @@ mod tests {
         );
         assert_eq!(
             payload["chat_template_kwargs"],
-            json!({"reasoning_effort": "none"})
+            json!({"reasoning_effort": "off"})
         );
     }
 
@@ -1617,8 +1635,42 @@ mod tests {
         let payload = chat_payload(&request, "m", false, &options);
         assert_eq!(
             payload["chat_template_kwargs"],
-            json!({"reasoning_effort": "medium"})
+            json!({"reasoning_effort": "high"}),
+            "medium is outside the provider vocabulary and must map onto a supported level"
         );
+    }
+
+    #[test]
+    fn every_effort_maps_into_the_reasoning_effort_dialect_vocabulary() {
+        for (effort, expected) in [
+            ("minimal", "low"),
+            ("low", "low"),
+            ("medium", "high"),
+            ("high", "high"),
+            ("max", "high"),
+            ("xhigh", "xhigh"),
+            ("none", "off"),
+            ("off", "off"),
+            ("disabled", "off"),
+        ] {
+            let mut request = request("m");
+            request.enable_reasoning = true;
+            request.reasoning_effort = Some(effort.to_owned());
+            let payload = chat_payload(
+                &request,
+                "m",
+                false,
+                &render(ReasoningDialect::ReasoningEffort, None),
+            );
+            let value = payload["chat_template_kwargs"]["reasoning_effort"]
+                .as_str()
+                .expect("the dialect carries a string effort");
+            assert_eq!(value, expected, "effort {effort} mapped to {value}");
+            assert!(
+                ["xhigh", "high", "low", "off"].contains(&value),
+                "effort {effort} produced an unsupported provider value {value}"
+            );
+        }
     }
 
     #[test]
