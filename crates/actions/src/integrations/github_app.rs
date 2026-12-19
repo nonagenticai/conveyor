@@ -20,9 +20,10 @@
 //!   mismatch is refused so a repository cannot be pointed at another installation by accident.
 //! * The private key is parsed into a signer and never logged, never returned and never put in
 //!   an error. [`AppCredential`]'s `Debug` redacts it.
-//! * A minted installation token is cached for 50 minutes (GitHub issues them for one hour); the
-//!   cache lock is never held across the network request, so a hung mint cannot block other
-//!   callers.
+//! * A minted installation token is cached for 50 minutes (GitHub issues them for one hour); a
+//!   token GitHub rejects with 401 is invalidated and re-minted once before the request is
+//!   retried; the cache lock is never held across the network request, so a hung mint cannot
+//!   block other callers.
 
 use std::fmt;
 use std::sync::Arc;
@@ -287,6 +288,41 @@ impl GitHubApp {
         let token = self.mint().await?;
         *self.cached.lock().await = Some((token.clone(), Instant::now()));
         Ok(token)
+    }
+
+    /// Replace a cached installation token GitHub rejected with a fresh one.
+    ///
+    /// If another caller already cached a different, unexpired token after the rejection, that
+    /// token is returned instead of minting again. The cache lock is not held across the mint,
+    /// so a hung token request still cannot block other callers.
+    ///
+    /// # Errors
+    ///
+    /// The mint failed, was refused, or answered an unreadable or empty token.
+    pub async fn refresh_token(&self, stale: &str) -> Result<String, GitHubError> {
+        {
+            let mut cached = self.cached.lock().await;
+            if let Some((token, minted)) = cached.as_ref()
+                && token != stale
+                && minted.elapsed() < TOKEN_TTL
+            {
+                return Ok(token.clone());
+            }
+            if cached.as_ref().is_some_and(|(token, _)| token == stale) {
+                *cached = None;
+            }
+        }
+        let token = self.mint().await?;
+        *self.cached.lock().await = Some((token.clone(), Instant::now()));
+        Ok(token)
+    }
+
+    /// Drop the cached token when it is still `stale`; a newer cached token is left intact.
+    pub async fn invalidate_token(&self, stale: &str) {
+        let mut cached = self.cached.lock().await;
+        if cached.as_ref().is_some_and(|(token, _)| token == stale) {
+            *cached = None;
+        }
     }
 
     /// Exchange a fresh App JWT for an installation token.

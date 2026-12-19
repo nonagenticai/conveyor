@@ -416,6 +416,7 @@
     "documents.revision_get",
     "documents.revision_list",
     "documents.revision_restore",
+    "documents.store_artifact",
     "documents.update",
     "email.send",
     "epics.create",

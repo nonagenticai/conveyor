@@ -148,6 +148,9 @@ pub enum SeedError {
     /// The explicit agent-model reconciliation failed.
     #[error("agent model reconciliation: {0}")]
     Reconcile(String),
+    /// The explicit process-catalogue reconciliation failed.
+    #[error("process catalogue reconciliation: {0}")]
+    ProcessReconcile(String),
 }
 
 /// Insert the development tenants, users, memberships and licence rows. Refused by the

@@ -573,7 +573,8 @@ fn the_create_schema_mirrors_the_coding_contract() {
 
 /// @verify=COD-DUP4-SCHEMA — the create schema mirrors the coding analyze duplication
 /// contract: the `duplication` family, `analyze.scope`, and the closed `analyze.duplication`
-/// options including `granularity` symbol|block|both and the bounded block thresholds. The
+/// options including `granularity` symbol|block|both and the bounded block thresholds, plus the
+/// additive `coding.duplication/6` fields `mode`, `budget.max_pairs_verified` and `cursor`. The
 /// broker validates valid bodies and refuses unknown fields and out-of-range values before any
 /// backend call.
 #[test]
@@ -632,6 +633,9 @@ fn the_create_schema_mirrors_the_analyze_duplication_contract() {
         .expect("duplication properties");
     for field in [
         "config",
+        "mode",
+        "budget",
+        "cursor",
         "min_tokens",
         "min_lines",
         "min_similarity_bp",
@@ -659,6 +663,34 @@ fn the_create_schema_mirrors_the_analyze_duplication_contract() {
         granularities,
         vec!["symbol", "block", "both"],
         "granularity enum: {granularity}"
+    );
+    let mode = deref(&schema, &dup_props["mode"]);
+    let modes: Vec<&str> = mode["enum"]
+        .as_array()
+        .expect("mode enum")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert_eq!(modes, vec!["bounded", "exhaustive"], "mode enum: {mode}");
+    let budget = deref(&schema, non_null(&schema, &dup_props["budget"]));
+    let budget_props = budget["properties"].as_object().expect("budget properties");
+    assert!(
+        budget_props.contains_key("max_pairs_verified"),
+        "budget.max_pairs_verified missing from {budget}"
+    );
+    assert_eq!(
+        budget_props["max_pairs_verified"]["minimum"].as_u64(),
+        Some(1),
+        "max_pairs_verified minimum: {budget}"
+    );
+    assert_eq!(
+        budget["additionalProperties"],
+        json!(false),
+        "budget is a closed schema: {budget}"
+    );
+    assert!(
+        dup_props.contains_key("cursor"),
+        "input.analyze.duplication.cursor missing from {duplication}"
     );
     for (field, minimum, maximum) in [
         ("block_min_tokens", 1, 10_000),
@@ -695,6 +727,9 @@ fn the_create_schema_mirrors_the_analyze_duplication_contract() {
                 },
                 "duplication": {
                     "config": "repo",
+                    "mode": "exhaustive",
+                    "budget": {"max_pairs_verified": 1000},
+                    "cursor": "pairs:0",
                     "min_tokens": 10,
                     "min_lines": 1,
                     "min_similarity_bp": 6500,
@@ -721,6 +756,16 @@ fn the_create_schema_mirrors_the_analyze_duplication_contract() {
         ("input.analyze.duplication.block_min_tokens", json!(10_001)),
         ("input.analyze.duplication.block_min_lines", json!(0)),
         ("input.analyze.duplication.block_min_lines", json!(1_001)),
+        ("input.analyze.duplication.mode", json!("full")),
+        (
+            "input.analyze.duplication.budget.max_pairs_verified",
+            json!(0),
+        ),
+        (
+            "input.analyze.duplication.budget.unknown_option",
+            json!(true),
+        ),
+        ("input.analyze.duplication.cursor", json!(7)),
         ("input.analyze.duplication.unknown_option", json!(true)),
         ("input.analyze.unknown_option", json!(true)),
     ] {
