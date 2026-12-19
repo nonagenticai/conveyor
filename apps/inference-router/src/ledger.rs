@@ -581,75 +581,162 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
     .map(|_| ())
 }
 
-/// One Laya shadow observation, shaped for `inference_laya_shadow` (migrations 0018 and 0022).
+/// One Laya shadow observation shaped for `inference_laya_shadow` (migration 0023).
 ///
-/// `laya_error` XOR `laya_level` (the table's CHECK): a row is either an answer or a recorded
-/// failure/abstain. It is written by a detached task, after the request it observed was answered,
-/// and nothing reads it in the request path. The tool columns are populated only for a
-/// tool-bearing abstain row (`laya_error = 'abstain_tools'`).
-#[derive(Debug, Clone)]
+/// The identity is `(tenant_id, request_sha256, rubric_version, prompt_version, laya_model)`, so
+/// two tenants with the same request body never overwrite each other and a new rubric/model
+/// version appends history. A row is written by a detached task; nothing reads it on the request
+/// path. `laya_error` carries either a call failure or a legacy threshold-abstain reason while
+/// `laya_answer` keeps the probabilities for offline sweeps.
+#[derive(Debug, Clone, Default)]
 pub struct ShadowRow {
     /// The ledger's canonical request fingerprint — the join key to `inference_call`.
     pub request_sha256: String,
-    /// The effective tenant, when the caller had one.
-    pub tenant_id: Option<Uuid>,
-    /// The deterministic hint recorded on the ledger row beside it.
+    /// Effective tenant; unattributed requests use the nil UUID, never NULL.
+    pub tenant_id: Uuid,
+    pub traffic_class: String,
     pub route_hint: Option<String>,
     pub route_hint_reason: Option<String>,
-    pub laya_level: Option<i16>,
+    pub rubric_version: String,
+    pub prompt_version: String,
+    pub laya_model: String,
+    /// Full projected answer (both binary questions and metadata), when Laya answered.
+    pub laya_answer: Option<Value>,
     pub laya_probabilities: Option<Value>,
+    pub small_safe_choice: Option<String>,
+    pub small_safe_probability: Option<f64>,
+    pub small_safe_margin: Option<f64>,
+    pub corroborating_choice: Option<String>,
+    pub corroborating_probability: Option<f64>,
+    pub corroborating_margin: Option<f64>,
     pub laya_confidence: Option<f64>,
     pub laya_latency_ms: i32,
     pub laya_error: Option<String>,
-    pub laya_model: String,
-    /// Number of declared tools for a tool-bearing abstain row; NULL for a tool-free row.
-    pub tool_count: Option<i32>,
-    /// The declared tool names (JSON array of strings) for a tool-bearing abstain row.
+    pub called_laya: bool,
+    pub skip_reason: Option<String>,
+    pub tool_count: i32,
     pub tool_names: Option<Value>,
+    pub prompt_tokens_estimate: Option<i32>,
+    pub streamed: bool,
+    pub endpoint: Option<String>,
+    pub state_text: Option<String>,
+    pub state_chars: Option<i32>,
+    pub state_tokens: Option<i32>,
+    pub state_tokens_dropped: Option<i32>,
+    pub truncated: bool,
 }
 
-/// Insert one shadow row, latest-wins by `request_sha256`.
-///
-/// The unique index on `request_sha256` (migration 0022) makes the row for a fingerprint the
-/// latest observation: a repeat UPSERTs the whole row in place (`created_at = now()` too, so the
-/// calibration join against `inference_call` re-anchors to the newest call). A write failure is
-/// logged by the caller, never surfaced.
+/// Insert one shadow row. Same tenant + fingerprint + rubric/prompt/model version updates in place;
+/// any version change inserts a new history row. A write failure is logged by the caller, never
+/// surfaced.
 pub async fn insert_shadow(pool: &PgPool, row: &ShadowRow) -> Result<(), sqlx::Error> {
     sqlx::query(
         "INSERT INTO inference_laya_shadow (
-            request_sha256, tenant_id, route_hint, route_hint_reason,
-            laya_level, laya_probabilities, laya_confidence,
-            laya_latency_ms, laya_error, laya_model, tool_count, tool_names
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-         ON CONFLICT (request_sha256) DO UPDATE SET
+            request_sha256, tenant_id, traffic_class, route_hint, route_hint_reason,
+            rubric_version, prompt_version, laya_model, laya_answer, laya_probabilities,
+            small_safe_choice, small_safe_probability, small_safe_margin,
+            corroborating_choice, corroborating_probability, corroborating_margin,
+            laya_confidence, laya_latency_ms, laya_error, called_laya, skip_reason,
+            tool_count, tool_names, prompt_tokens_estimate, streamed, endpoint,
+            state_text, state_chars, state_tokens, state_tokens_dropped, truncated
+         ) VALUES (
+            $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,
+            $22,$23,$24,$25,$26,$27,$28,$29,$30,$31
+         )
+         ON CONFLICT (tenant_id, request_sha256, rubric_version, prompt_version, laya_model)
+         DO UPDATE SET
             created_at = now(),
-            tenant_id = EXCLUDED.tenant_id,
+            traffic_class = EXCLUDED.traffic_class,
             route_hint = EXCLUDED.route_hint,
             route_hint_reason = EXCLUDED.route_hint_reason,
-            laya_level = EXCLUDED.laya_level,
+            laya_answer = EXCLUDED.laya_answer,
             laya_probabilities = EXCLUDED.laya_probabilities,
+            small_safe_choice = EXCLUDED.small_safe_choice,
+            small_safe_probability = EXCLUDED.small_safe_probability,
+            small_safe_margin = EXCLUDED.small_safe_margin,
+            corroborating_choice = EXCLUDED.corroborating_choice,
+            corroborating_probability = EXCLUDED.corroborating_probability,
+            corroborating_margin = EXCLUDED.corroborating_margin,
             laya_confidence = EXCLUDED.laya_confidence,
             laya_latency_ms = EXCLUDED.laya_latency_ms,
             laya_error = EXCLUDED.laya_error,
-            laya_model = EXCLUDED.laya_model,
+            called_laya = EXCLUDED.called_laya,
+            skip_reason = EXCLUDED.skip_reason,
             tool_count = EXCLUDED.tool_count,
-            tool_names = EXCLUDED.tool_names",
+            tool_names = EXCLUDED.tool_names,
+            prompt_tokens_estimate = EXCLUDED.prompt_tokens_estimate,
+            streamed = EXCLUDED.streamed,
+            endpoint = EXCLUDED.endpoint,
+            state_text = EXCLUDED.state_text,
+            state_chars = EXCLUDED.state_chars,
+            state_tokens = EXCLUDED.state_tokens,
+            state_tokens_dropped = EXCLUDED.state_tokens_dropped,
+            truncated = EXCLUDED.truncated",
     )
     .bind(&row.request_sha256)
     .bind(row.tenant_id)
+    .bind(&row.traffic_class)
     .bind(&row.route_hint)
     .bind(&row.route_hint_reason)
-    .bind(row.laya_level)
+    .bind(&row.rubric_version)
+    .bind(&row.prompt_version)
+    .bind(&row.laya_model)
+    .bind(&row.laya_answer)
     .bind(&row.laya_probabilities)
+    .bind(&row.small_safe_choice)
+    .bind(row.small_safe_probability)
+    .bind(row.small_safe_margin)
+    .bind(&row.corroborating_choice)
+    .bind(row.corroborating_probability)
+    .bind(row.corroborating_margin)
     .bind(row.laya_confidence)
     .bind(row.laya_latency_ms)
     .bind(&row.laya_error)
-    .bind(&row.laya_model)
+    .bind(row.called_laya)
+    .bind(&row.skip_reason)
     .bind(row.tool_count)
     .bind(&row.tool_names)
+    .bind(row.prompt_tokens_estimate)
+    .bind(row.streamed)
+    .bind(&row.endpoint)
+    .bind(&row.state_text)
+    .bind(row.state_chars)
+    .bind(row.state_tokens)
+    .bind(row.state_tokens_dropped)
+    .bind(row.truncated)
     .execute(pool)
     .await
     .map(|_| ())
+}
+
+/// Delete shadow and quality rows older than `retention_days`; policy history is kept. Returns
+/// `(shadow_deleted, quality_deleted)` and records the purge counters.
+pub async fn purge_laya_retention(
+    pool: &PgPool,
+    retention_days: u32,
+) -> Result<(u64, u64), sqlx::Error> {
+    let days = i32::try_from(retention_days).unwrap_or(i32::MAX);
+    let (shadow, quality): (i64, i64) = sqlx::query_as(
+        "WITH deleted_shadow AS (
+            DELETE FROM inference_laya_shadow
+             WHERE created_at < now() - make_interval(days => $1)
+             RETURNING 1
+         ), deleted_quality AS (
+            DELETE FROM inference_quality_sample
+             WHERE created_at < now() - make_interval(days => $1)
+             RETURNING 1
+         )
+         SELECT (SELECT count(*) FROM deleted_shadow),
+                (SELECT count(*) FROM deleted_quality)",
+    )
+    .bind(days)
+    .fetch_one(pool)
+    .await?;
+    let shadow = u64::try_from(shadow).unwrap_or(0);
+    let quality = u64::try_from(quality).unwrap_or(0);
+    crate::metrics::record_laya_purged("shadow", shadow);
+    crate::metrics::record_laya_purged("quality", quality);
+    Ok((shadow, quality))
 }
 
 #[cfg(test)]

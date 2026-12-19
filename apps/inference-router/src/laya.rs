@@ -1,27 +1,18 @@
-//! The Laya (Jev) shadow classifier: a detached observation of the tool-free requests the router
-//! would route, recorded beside the deterministic route hint.
+//! The Laya (Jev) classifier contract and detached shadow observation.
 //!
-//! SHADOW ONLY. The handler never awaits this module: [`record_shadow`] decides synchronously
-//! (mode, token, sample, a free permit or the deterministic overflow bucket) and then spawns one
-//! task that calls Laya and UPSERTs one latest-wins `inference_laya_shadow` row per
-//! `request_sha256`. Nothing in `routing.rs` reads it, and there is no `enforce` path — a failure,
-//! a timeout or a saturated permit can only lose an observation, never change or delay a
-//! completion.
+//! The router asks two versioned binary choice questions (`small_safe` and a corroborating
+//! `task_fit` question). Both answers, their probabilities and canonical margins are stored on
+//! `inference_laya_shadow` together with the exact state Laya saw and its truncation facts.
 //!
-//! Tool-bearing requests are never sent to Laya: the `/v1/systemone` wire contract carries only
-//! `model`, `state` and `questions` (there is no tools field), so they record a structured abstain
-//! row instead (`laya_error = 'abstain_tools'`, `tool_count`, `tool_names`) and the deterministic
-//! tools rule keeps owning them. A future enforcement pass can never misroute one on this signal.
+//! Tool-bearing requests are classified too: the Jev contract has no tools field, so the request's
+//! declared tools (names, descriptions and parameter schemas) are rendered into the bounded state.
+//! Laya's context window is small, so an oversized state is compacted deterministically and
+//! records `state_chars`, `state_tokens`, `state_tokens_dropped` and `truncated`; nothing is
+//! silently discarded.
 //!
-//! When every classify permit is busy, admission is decided by a stable second hash bucket of
-//! `request_sha256`: the selected overflow subset waits for a permit (bounded by one classify
-//! timeout) and the rest are deterministically skipped, so coverage is a function of the request
-//! fingerprint instead of instantaneous load.
-//!
-//! The endpoint is the licence-gated gateway (`https://api.nonagentic.ai/laya`, app `laya`),
-//! the same path the agent API uses — no pod can dial the pgx bridge directly. The request is the
-//! Jev System-1 contract: `POST /v1/systemone` with `model`, `state` (bounded conversation
-//! context) and one fixed `score` question.
+//! The shadow call is detached: a failure, timeout, saturated permit or open breaker can only
+//! lose an observation, never change or delay a completion. A synchronous gate that reads the
+//! policy and answer lives in `laya_policy`; this module only observes.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -32,34 +23,107 @@ use uuid::Uuid;
 
 use crate::config::LicenceToken;
 use crate::contract::schemas::{ChatCompletionRequest, Role};
+use crate::laya_policy::CircuitBreaker;
 use crate::ledger::{self, ShadowRow};
 use crate::route_hint::RouteHint;
 use crate::state::AppState;
 
-/// The fixed question id, mirrored in every stored `laya_probabilities` map.
-const QUESTION_ID: &str = "complexity";
+/// Version stamped on every row under this binary rubric.
+pub const RUBRIC_VERSION: &str = "small_safe_corroborated_v1";
+/// Version stamped on every row for the state construction contract.
+pub const PROMPT_VERSION: &str = "laya_state_v2";
 
-/// The answer bands map to routing actions: level 1 is small-model-safe, level 2 needs the
-/// primary reasoning engine, and level 3 needs external data or tools. The examples are part of
-/// the question so the classifier judges the task, not just its length.
-const INSTRUCTIONS: &str = "Which model capability does answering the final user message require? Judge the task and conversation context, not wording or length.";
-const CRITERIA: [&str; 3] = [
-    "level 1 - small model: a direct answer needing no multi-step reasoning or code; e.g. extraction, rewriting, translation, a short summary, or a basic fact from general knowledge",
-    "level 2 - primary reasoning model: writing or debugging code, maths, multi-step planning or analysis, or a task where a subtle mistake matters; no external data needed",
-    "level 3 - external data or tools: current facts, live data, private documents, or an action outside the model's knowledge; e.g. checking today's status or looking up a record",
+/// The two question ids mirrored in the answer maps and stored rows.
+pub const SMALL_SAFE_QUESTION_ID: &str = "small_safe";
+pub const CORROBORATING_QUESTION_ID: &str = "task_fit";
+
+/// The affirmative choices for the binary rubric.
+pub const SMALL_CHOICE: &str = "small";
+pub const CORROBORATING_SAFE_CHOICE: &str = "no_external_or_tools";
+
+const SMALL_SAFE_INSTRUCTIONS: &str = "Which capability does answering the final user message require? Judge the task and conversation context, not wording or length.";
+const SMALL_SAFE_CRITERIA: [(&str, &str); 2] = [
+    (
+        "small",
+        "a small local model can answer this correctly with no external data, tools, or multi-step reasoning; e.g. extraction, rewriting, translation, a short summary, or a basic fact from general knowledge",
+    ),
+    (
+        "not_small",
+        "the task needs a primary reasoning model, external data, tools, or multi-step analysis; e.g. writing or debugging code, maths, planning, live status, or private documents",
+    ),
+];
+
+const CORROBORATING_INSTRUCTIONS: &str = "Does answering the final user message require external data, tools, live state, private documents, or multi-step work?";
+const CORROBORATING_CRITERIA: [(&str, &str); 2] = [
+    (
+        "no_external_or_tools",
+        "no: the answer needs none of these; general knowledge and direct language work are enough",
+    ),
+    (
+        "needs_external_or_tools",
+        "yes: the answer needs current facts, live data, private documents, a tool/action, code execution, or multi-step reasoning",
+    ),
 ];
 
 /// The Jev endpoint below the configured base URL.
 pub const SYSTEMONE_PATH: &str = "/v1/systemone";
 
-/// One accepted answer. `level` is 1-based (Jev's `score` is 0-based).
+/// The traffic class a shadow observation belongs to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TrafficClass {
+    ToolFreeShort,
+    ToolFreeLong,
+    ToolBearing,
+}
+
+impl TrafficClass {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::ToolFreeShort => "tool_free_short",
+            Self::ToolFreeLong => "tool_free_long",
+            Self::ToolBearing => "tool_bearing",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "tool_free_short" => Some(Self::ToolFreeShort),
+            "tool_free_long" => Some(Self::ToolFreeLong),
+            "tool_bearing" => Some(Self::ToolBearing),
+            _ => None,
+        }
+    }
+}
+
+/// One parsed choice answer: the winning option, raw probability map, top probability, margin and
+/// canonical confidence computed from its own probabilities.
+#[derive(Clone, Debug, PartialEq)]
+pub struct QuestionAnswer {
+    pub choice: String,
+    pub probabilities: Value,
+    pub probability: f64,
+    pub margin: f64,
+    pub confidence: f64,
+}
+
+/// The projected Laya answer for the two-question rubric.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LayaAnswer {
-    pub level: i16,
-    pub probabilities: Value,
-    pub confidence: f64,
+    pub small_safe: QuestionAnswer,
+    pub corroborating: QuestionAnswer,
     /// The model Laya routed to, as the bridge reported it.
     pub model: String,
+    pub state_tokens: Option<i64>,
+    pub state_tokens_dropped: Option<i64>,
+    pub truncated: bool,
+}
+
+impl LayaAnswer {
+    /// Whether both questions independently say the request is small-safe.
+    pub fn agrees_small(&self) -> bool {
+        self.small_safe.choice == SMALL_CHOICE
+            && self.corroborating.choice == CORROBORATING_SAFE_CHOICE
+    }
 }
 
 /// Why an observation produced no answer. `describe` is the only form a row or a log ever sees;
@@ -76,8 +140,10 @@ pub enum LayaError {
     Http(u16),
     /// A 2xx body that is not the Jev answer shape.
     InvalidBody,
-    /// A `score` outside the three declared levels.
-    InvalidLevel,
+    /// A `choice` outside the declared options.
+    InvalidChoice,
+    /// The circuit breaker is open; the call was not dialled.
+    BreakerOpen,
 }
 
 impl LayaError {
@@ -89,7 +155,8 @@ impl LayaError {
             Self::Connect => "connect".to_owned(),
             Self::Http(code) => format!("http_{code}"),
             Self::InvalidBody => "invalid_body".to_owned(),
-            Self::InvalidLevel => "invalid_level".to_owned(),
+            Self::InvalidChoice => "invalid_choice".to_owned(),
+            Self::BreakerOpen => "breaker_open".to_owned(),
         }
     }
 
@@ -104,7 +171,8 @@ impl LayaError {
             Self::Http(code) if (500..600).contains(code) => "http_5xx",
             Self::Http(_) => "http_other",
             Self::InvalidBody => "invalid_body",
-            Self::InvalidLevel => "invalid_level",
+            Self::InvalidChoice => "invalid_choice",
+            Self::BreakerOpen => "breaker_open",
         }
     }
 }
@@ -116,6 +184,7 @@ pub struct LayaClient {
     url: String,
     model: String,
     max_state_chars: usize,
+    max_state_tokens: usize,
     token: Option<LicenceToken>,
     permits: Arc<Semaphore>,
     /// Upper bound on how long a deterministically selected overflow request waits for a permit
@@ -126,6 +195,7 @@ pub struct LayaClient {
     extra_ca_loaded: bool,
     min_top_probability: f64,
     min_margin: f64,
+    breaker: CircuitBreaker,
 }
 
 /// Build the Laya HTTP client: no redirects (the gateway route must stay licensed) and the
@@ -164,14 +234,31 @@ impl LayaClient {
             config.laya_max_state_chars,
             config.laya_licence_token.clone(),
         )
+        .with_state_tokens(config.laya_max_state_tokens)
         .with_extra_ca_cert(config.laya_extra_ca_cert.as_deref())
         .with_abstain(config.laya_min_top_probability, config.laya_min_margin)
+        .with_breaker(
+            config.laya_breaker_failures,
+            Duration::from_millis(config.laya_breaker_cooldown_ms),
+        )
     }
 
-    /// Configure the shadow-only abstain thresholds (`0` records the argmax as before).
+    /// Configure the shadow-only legacy abstain thresholds (`0` records the argmax as before).
     pub fn with_abstain(mut self, min_top_probability: f64, min_margin: f64) -> Self {
         self.min_top_probability = min_top_probability;
         self.min_margin = min_margin;
+        self
+    }
+
+    /// Configure the state token budget.
+    pub fn with_state_tokens(mut self, max_state_tokens: usize) -> Self {
+        self.max_state_tokens = max_state_tokens.max(1);
+        self
+    }
+
+    /// Configure the circuit breaker threshold and cooldown.
+    pub fn with_breaker(mut self, failure_threshold: u32, cooldown: Duration) -> Self {
+        self.breaker = CircuitBreaker::new(failure_threshold, cooldown);
         self
     }
 
@@ -218,12 +305,14 @@ impl LayaClient {
             url: format!("{}{SYSTEMONE_PATH}", base_url.trim_end_matches('/')),
             model,
             max_state_chars,
+            max_state_tokens: 512,
             token,
             permits: Arc::new(Semaphore::new(max_concurrency.max(1))),
             wait_timeout: timeout,
             extra_ca_loaded: false,
             min_top_probability: 0.0,
             min_margin: 0.0,
+            breaker: CircuitBreaker::new(5, Duration::from_secs(30)),
         }
     }
 
@@ -248,21 +337,49 @@ impl LayaClient {
         self.max_state_chars
     }
 
+    pub fn max_state_tokens(&self) -> usize {
+        self.max_state_tokens
+    }
+
     /// The configured Laya model name (the bounded fallback model label for a drop or an error).
     pub fn model(&self) -> &str {
         &self.model
     }
 
-    /// One classify call. The caller holds a permit; every failure maps to [`LayaError`].
-    /// The bounded reason this answer abstains, or `None` when it clears both thresholds.
+    /// Whether the breaker currently blocks a synchronous call.
+    pub fn breaker_open(&self) -> bool {
+        self.breaker.is_open()
+    }
+
+    /// The bounded reason this answer abstains under the legacy config thresholds, or `None` when
+    /// it clears both (or both thresholds are zero). Dynamic routing uses the policy table instead.
     fn abstain_reason(&self, answer: &LayaAnswer) -> Option<&'static str> {
         abstain_reason(answer, self.min_top_probability, self.min_margin)
     }
 
+    /// One classify call. Every failure maps to [`LayaError`]; the breaker records success or
+    /// failure without ever surfacing its own state as a routing change.
     pub async fn classify(&self, state: &str) -> Result<LayaAnswer, LayaError> {
         let Some(token) = self.token.as_ref() else {
             return Err(LayaError::NoToken);
         };
+        if !self.breaker.allow() {
+            return Err(LayaError::BreakerOpen);
+        }
+        let result = self.classify_inner(token, state).await;
+        match &result {
+            Ok(_) => self.breaker.record_success(),
+            Err(error) if !matches!(error, LayaError::NoToken) => self.breaker.record_failure(),
+            Err(_) => {}
+        }
+        result
+    }
+
+    async fn classify_inner(
+        &self,
+        token: &LicenceToken,
+        state: &str,
+    ) -> Result<LayaAnswer, LayaError> {
         let body = request_body(&self.model, state);
         let response = self
             .http
@@ -299,23 +416,36 @@ impl LayaClient {
     }
 }
 
-/// The Jev request body: one score question with the three declared levels.
+/// The Jev request body: two versioned binary choice questions.
 pub fn request_body(model: &str, state: &str) -> Value {
+    let mut small_criteria = serde_json::Map::new();
+    for (key, value) in SMALL_SAFE_CRITERIA {
+        small_criteria.insert(key.to_owned(), json!(value));
+    }
+    let mut corr_criteria = serde_json::Map::new();
+    for (key, value) in CORROBORATING_CRITERIA {
+        corr_criteria.insert(key.to_owned(), json!(value));
+    }
     json!({
         "model": model,
         "state": state,
         "questions": {
-            QUESTION_ID: {
-                "type": "score",
-                "instructions": INSTRUCTIONS,
-                "criteria": CRITERIA,
+            SMALL_SAFE_QUESTION_ID: {
+                "type": "choice",
+                "instructions": SMALL_SAFE_INSTRUCTIONS,
+                "criteria": Value::Object(small_criteria),
+            },
+            CORROBORATING_QUESTION_ID: {
+                "type": "choice",
+                "instructions": CORROBORATING_INSTRUCTIONS,
+                "criteria": Value::Object(corr_criteria),
             }
         }
     })
 }
 
 /// Shadow-only abstain decision: the bounded reason `top_probability` or `margin` when the
-/// answer does not clear the thresholds, `None` when it does (or both thresholds are zero).
+/// `small_safe` answer does not clear the legacy thresholds, `None` when it does.
 pub fn abstain_reason(
     answer: &LayaAnswer,
     min_top_probability: f64,
@@ -324,92 +454,141 @@ pub fn abstain_reason(
     if min_top_probability <= 0.0 && min_margin <= 0.0 {
         return None;
     }
-    let mut probabilities: Vec<f64> = answer
-        .probabilities
-        .as_object()
-        .map(|map| map.values().filter_map(Value::as_f64).collect())
-        .unwrap_or_default();
-    probabilities.sort_by(|a, b| b.total_cmp(a));
-    let top = probabilities.first().copied().unwrap_or(answer.confidence);
-    let second = probabilities.get(1).copied().unwrap_or(0.0);
-    let margin = (top - second).max(0.0);
-    if top < min_top_probability {
+    if answer.small_safe.probability < min_top_probability {
         return Some("top_probability");
     }
-    if margin < min_margin {
+    if answer.small_safe.margin < min_margin {
         return Some("margin");
     }
     None
 }
 
-/// Parse the bridge's projected answer. `score` is 0-based over the three criteria.
-/// ⚠️ Measured live 2026-12-04: laya-serve's `score` is a FLOAT on the 0..=2 level scale (e.g.
-/// `0.5987` with probabilities `{0: 0.596, 1: 0.209, 2: 0.195}`), not the integer index the
-/// first cut assumed. The discrete level is therefore the ARGMAX of `probabilities` (the model's
-/// own level distribution); `round(score)` is only the fallback when no probabilities are sent.
-/// Both raw forms are stored, so a threshold can be re-tuned offline.
+/// Parse the bridge's projected answers. Both `small_safe` and `task_fit` are required choice
+/// answers; the argmax of each answer's probabilities is the discrete choice.
 pub fn parse_answer(value: &Value) -> Result<LayaAnswer, LayaError> {
-    let answer = value
-        .get("answers")
-        .and_then(|answers| answers.get(QUESTION_ID))
-        .ok_or(LayaError::InvalidBody)?;
-    if answer.get("type").and_then(Value::as_str) != Some("score") {
-        return Err(LayaError::InvalidBody);
-    }
-    let probabilities = answer.get("probabilities").cloned().unwrap_or(Value::Null);
-    let confidence = answer
-        .get("confidence")
-        .and_then(Value::as_f64)
-        .ok_or(LayaError::InvalidBody)?;
-    let score_level = level_from_probabilities(&probabilities).or_else(|| {
-        answer
-            .get("score")
-            .and_then(Value::as_f64)
-            .map(|score| score.round() as i64)
-    });
-    let Some(level) = score_level else {
-        return Err(LayaError::InvalidBody);
-    };
-    if !(0..=2).contains(&level) {
-        return Err(LayaError::InvalidLevel);
-    }
+    let small_safe = parse_choice_answer(value, SMALL_SAFE_QUESTION_ID, &["small", "not_small"])?;
+    let corroborating = parse_choice_answer(
+        value,
+        CORROBORATING_QUESTION_ID,
+        &["no_external_or_tools", "needs_external_or_tools"],
+    )?;
+    let usage = value.get("usage");
+    let state_tokens = usage
+        .and_then(|usage| usage.get("state_tokens"))
+        .and_then(Value::as_i64)
+        .or_else(|| value.get("state_tokens").and_then(Value::as_i64));
+    let state_tokens_dropped = usage
+        .and_then(|usage| usage.get("state_tokens_dropped"))
+        .and_then(Value::as_i64)
+        .or_else(|| value.get("state_tokens_dropped").and_then(Value::as_i64));
+    let truncated = value
+        .get("truncated")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+        || usage
+            .and_then(|usage| usage.get("truncated"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+        || state_tokens_dropped.is_some_and(|dropped| dropped > 0);
     Ok(LayaAnswer {
-        level: (level + 1) as i16,
-        probabilities,
-        confidence,
+        small_safe,
+        corroborating,
         model: value
             .get("model")
             .and_then(Value::as_str)
             .unwrap_or_default()
             .to_owned(),
+        state_tokens,
+        state_tokens_dropped,
+        truncated,
     })
 }
 
-/// The 0-based level with the highest probability in `{"0": p0, "1": p1, "2": p2}`.
-fn level_from_probabilities(probabilities: &Value) -> Option<i64> {
-    let map = probabilities.as_object()?;
-    let mut best: Option<(f64, i64)> = None;
-    for (key, value) in map {
-        let Ok(level) = key.parse::<i64>() else {
-            continue;
-        };
-        if !(0..=2).contains(&level) {
-            continue;
-        }
-        let probability = value.as_f64()?;
-        if best.is_none_or(|(best_probability, _)| probability > best_probability) {
-            best = Some((probability, level));
-        }
+fn parse_choice_answer(
+    value: &Value,
+    question_id: &str,
+    allowed: &[&str],
+) -> Result<QuestionAnswer, LayaError> {
+    let answer = value
+        .get("answers")
+        .and_then(|answers| answers.get(question_id))
+        .ok_or(LayaError::InvalidBody)?;
+    if answer.get("type").and_then(Value::as_str) != Some("choice") {
+        return Err(LayaError::InvalidBody);
     }
-    best.map(|(_, level)| level)
+    let probabilities = answer.get("probabilities").cloned().unwrap_or(Value::Null);
+    let map = probabilities.as_object();
+    let mut ranked: Vec<(String, f64)> = map
+        .map(|map| {
+            map.iter()
+                .filter_map(|(key, value)| value.as_f64().map(|v| (key.clone(), v)))
+                .filter(|(_, value)| value.is_finite())
+                .collect()
+        })
+        .unwrap_or_default();
+    ranked.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let (choice, probability, margin, confidence) = if let Some((top_key, top)) = ranked.first() {
+        let second = ranked.get(1).map(|(_, v)| *v).unwrap_or(0.0);
+        let confidence = choice_confidence(map);
+        (top_key.clone(), *top, (top - second).max(0.0), confidence)
+    } else if let Some(choice) = answer.get("choice").and_then(Value::as_str) {
+        (choice.to_owned(), 1.0, 1.0, 1.0)
+    } else {
+        return Err(LayaError::InvalidBody);
+    };
+    if !allowed.contains(&choice.as_str()) {
+        return Err(LayaError::InvalidChoice);
+    }
+    Ok(QuestionAnswer {
+        choice,
+        probabilities,
+        probability,
+        margin,
+        confidence,
+    })
 }
 
-/// Bounded conversation context for the classifier: system instructions, recent prior turns and
-/// the last usable user message, all within `max_chars` characters. The current message keeps
-/// both ends on overflow, so a pasted file followed by the actual question does not hide the
-/// question. `None` when no user text exists.
-pub fn state_text(request: &ChatCompletionRequest, max_chars: usize) -> Option<String> {
-    if max_chars == 0 {
+fn choice_confidence(map: Option<&serde_json::Map<String, Value>>) -> f64 {
+    let Some(map) = map else {
+        return 1.0;
+    };
+    let values: Vec<f64> = map
+        .values()
+        .filter_map(Value::as_f64)
+        .filter(|value| value.is_finite())
+        .collect();
+    let n = values.len();
+    if n <= 1 {
+        return 1.0;
+    }
+    let total: f64 = values.iter().sum();
+    if total <= 0.0 {
+        return 0.0;
+    }
+    let top = values.iter().copied().fold(0.0_f64, f64::max) / total;
+    ((n as f64 * top - 1.0) / (n as f64 - 1.0)).clamp(0.0, 1.0)
+}
+
+/// The bounded state actually sent to Laya, with its truncation facts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BuiltState {
+    pub text: String,
+    pub chars: usize,
+    pub tokens: usize,
+    pub dropped_tokens: usize,
+    pub truncated: bool,
+}
+
+/// Bounded conversation context and tool declarations for the classifier. The current user
+/// message keeps both ends on overflow; tool-bearing requests get a structured tool section; every
+/// dropped character/token is reported in [`BuiltState`]. `None` when no user text exists.
+pub fn build_state(
+    request: &ChatCompletionRequest,
+    max_chars: usize,
+    max_tokens: usize,
+) -> Option<BuiltState> {
+    let budget = max_chars.min(max_tokens.saturating_mul(4));
+    if budget == 0 {
         return None;
     }
     let last_user = request.messages.iter().rposition(|message| {
@@ -428,21 +607,102 @@ pub fn state_text(request: &ChatCompletionRequest, max_chars: usize) -> Option<S
             context_lines.push(format!("{}: {text}", role_name(&message.role)));
         }
     }
+    let context = context_lines.join("\n");
+    let tools = tools_section(request);
 
-    if context_lines.is_empty() || max_chars < 16 {
-        return Some(head_tail(&current, max_chars));
+    let full = join_sections(&context, &tools, &current);
+    let full_chars = full.chars().count();
+    if full_chars <= budget {
+        let tokens = token_estimate(full_chars);
+        return Some(BuiltState {
+            text: full,
+            chars: full_chars,
+            tokens,
+            dropped_tokens: 0,
+            truncated: false,
+        });
     }
 
-    let current_need = current.chars().count();
-    let current_budget = current_need.min((max_chars * 2 / 3).max(1));
-    let context_budget = max_chars.saturating_sub(current_budget + 1);
-    if context_budget == 0 {
-        return Some(head_tail(&current, max_chars));
-    }
-    let context = head_tail(&context_lines.join("\n"), context_budget);
-    let remaining = max_chars.saturating_sub(context.chars().count() + 1);
-    let current = head_tail(&current, remaining);
-    Some(format!("{context}\n{current}"))
+    let text = if context.is_empty() && tools.is_empty() {
+        head_tail(&current, budget)
+    } else {
+        let present = [&context, &tools]
+            .iter()
+            .filter(|part| !part.is_empty())
+            .count()
+            + 1;
+        let separators = present.saturating_sub(1);
+        let available = budget.saturating_sub(separators);
+        let current_chars = current.chars().count();
+        let tools_chars = tools.chars().count();
+        let (current_budget, tools_budget, context_budget) = if tools_chars > 0 {
+            let current_budget = current_chars.min((available / 2).max(1));
+            let remaining = available.saturating_sub(current_budget);
+            let tools_budget = tools_chars.min(remaining / 2);
+            let context_budget = remaining.saturating_sub(tools_budget);
+            (current_budget, tools_budget, context_budget)
+        } else {
+            let current_budget = current_chars.min((available * 2 / 3).max(1));
+            let context_budget = available.saturating_sub(current_budget);
+            (current_budget, 0, context_budget)
+        };
+        let kept_context = head_tail(&context, context_budget);
+        let kept_tools = head_tail(&tools, tools_budget);
+        let kept_current = head_tail(&current, current_budget);
+        let joined = join_sections(&kept_context, &kept_tools, &kept_current);
+        if joined.chars().count() > budget {
+            head_tail(&joined, budget)
+        } else {
+            joined
+        }
+    };
+    let chars = text.chars().count();
+    let dropped_chars = full_chars.saturating_sub(chars);
+    Some(BuiltState {
+        text,
+        chars,
+        tokens: token_estimate(chars),
+        dropped_tokens: token_estimate(dropped_chars),
+        truncated: dropped_chars > 0,
+    })
+}
+
+fn join_sections(context: &str, tools: &str, current: &str) -> String {
+    [context, tools, current]
+        .into_iter()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn token_estimate(chars: usize) -> usize {
+    chars.div_ceil(4)
+}
+
+fn tools_section(request: &ChatCompletionRequest) -> String {
+    request
+        .tools
+        .as_deref()
+        .unwrap_or(&[])
+        .iter()
+        .map(|tool| {
+            let function = &tool.function;
+            let parameters = serde_json::to_string(&function.parameters).unwrap_or_default();
+            format!(
+                "tool {}: {}; parameters={}",
+                function.name,
+                function.description.clone().unwrap_or_default(),
+                parameters
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Compatibility wrapper returning only the text. New code should use [`build_state`] so the
+/// truncation facts are recorded.
+pub fn state_text(request: &ChatCompletionRequest, max_chars: usize) -> Option<String> {
+    build_state(request, max_chars, usize::MAX).map(|state| state.text)
 }
 
 /// The text parts of one message, whitespace-trimmed; arrays join their text parts with a
@@ -500,9 +760,7 @@ pub fn request_sha(request: &ChatCompletionRequest) -> String {
 }
 
 /// Percentage of overflow observations (a request that found every classify permit busy) whose
-/// stable hash bucket lets them wait for a permit instead of being skipped. Bounds the waiting
-/// set to a deterministic, load-independent share of traffic while the semaphore keeps the Laya
-/// concurrency cap unchanged.
+/// stable hash bucket lets them wait for a permit instead of being skipped.
 pub const SATURATION_WAIT_PERCENT: u16 = 25;
 
 /// The primary sampling bucket (`0..100`): the first four hex characters of `request_sha256`.
@@ -510,8 +768,7 @@ pub fn sampling_bucket(request_sha256: &str) -> u16 {
     bucket(request_sha256, 0)
 }
 
-/// The independent overflow bucket (`0..100`): hex characters 4..8 of `request_sha256`, used only
-/// when every permit is busy so the waiting subset is stable per request fingerprint.
+/// The independent overflow bucket (`0..100`): hex characters 4..8 of `request_sha256`.
 pub fn saturation_bucket(request_sha256: &str) -> u16 {
     bucket(request_sha256, 4)
 }
@@ -532,12 +789,40 @@ fn declared_tool_names(request: &ChatCompletionRequest) -> Vec<String> {
         .collect()
 }
 
+/// Classify the request's traffic shape. Tool-bearing always wins; tool-free requests split at the
+/// deterministic hint's prompt-token threshold.
+pub fn traffic_class(request: &ChatCompletionRequest, small_max_tokens: u32) -> TrafficClass {
+    if request
+        .tools
+        .as_ref()
+        .is_some_and(|tools| !tools.is_empty())
+    {
+        return TrafficClass::ToolBearing;
+    }
+    if estimate_prompt_tokens(request) <= i64::from(small_max_tokens) {
+        TrafficClass::ToolFreeShort
+    } else {
+        TrafficClass::ToolFreeLong
+    }
+}
+
+/// A cheap token estimate for routing class and row metadata (roughly four characters per token).
+fn estimate_prompt_tokens(request: &ChatCompletionRequest) -> i64 {
+    let mut chars = 0usize;
+    for message in &request.messages {
+        if let Some(text) = message_text(&message.content) {
+            chars += text.chars().count();
+        }
+    }
+    chars += tools_section(request).chars().count();
+    i64::try_from(chars.div_ceil(4)).unwrap_or(i64::MAX)
+}
+
 /// Observe `request` if the shadow is armed and this request is in the population.
 ///
 /// Synchronous and cheap: every skip (mode off, no token, outside the sample, no user text, no
 /// ledger, no free permit and no overflow-bucket slot) returns before anything is spawned. The
-/// detached task owns its permit and can only write a latest-wins row. A tool-bearing request
-/// never calls Laya; it records a structured abstain row instead.
+/// detached task owns its permit and writes one tenant-scoped, versioned row.
 pub fn record_shadow(
     state: &AppState,
     tenant_id: Option<&str>,
@@ -560,54 +845,31 @@ pub fn record_shadow(
         crate::metrics::record_laya_shadow("sampled_out", &model);
         return;
     }
-    let tenant = tenant_id.and_then(|value| Uuid::parse_str(value.trim()).ok());
+    let tenant = tenant_id
+        .and_then(|value| Uuid::parse_str(value.trim()).ok())
+        .unwrap_or_else(Uuid::nil);
     let route_hint = hint.map(|hint| hint.tier.to_owned());
     let route_hint_reason = hint.map(|hint| hint.reason.to_owned());
-
-    // The deterministic tools rule owns every tool-bearing request, and `/v1/systemone` has no
-    // tools input to classify one. Record the tool path as a structured abstain instead of
-    // inventing a rubric: tool count and names, `abstain_tools`, the `tools` route hint.
-    if request
-        .tools
-        .as_ref()
-        .is_some_and(|tools| !tools.is_empty())
-    {
-        let names = declared_tool_names(request);
-        crate::metrics::record_laya_shadow("tools", &model);
-        crate::metrics::record_laya_abstain("tools", &model);
-        crate::metrics::record_laya_tools(names.len(), &model);
-        let Some(pool) = state.deps().ledger.clone() else {
-            crate::metrics::record_laya_shadow("no_ledger", &model);
-            return;
-        };
-        let row = ShadowRow {
-            request_sha256: sha,
-            tenant_id: tenant,
-            route_hint,
-            route_hint_reason,
-            laya_level: None,
-            laya_probabilities: None,
-            laya_confidence: None,
-            laya_latency_ms: 0,
-            laya_error: Some("abstain_tools".to_owned()),
-            laya_model: model.clone(),
-            tool_count: Some(i32::try_from(names.len()).unwrap_or(i32::MAX)),
-            tool_names: Some(json!(names)),
-        };
-        tokio::spawn(async move {
-            if let Err(error) = ledger::insert_shadow(&pool, &row).await {
-                crate::metrics::record_laya_shadow("write_failed", &model);
-                tracing::warn!(%error, "laya shadow row write failed");
-            }
-        });
-        return;
-    }
-
-    let Some(text) = state_text(request, client.max_state_chars()) else {
+    let traffic = traffic_class(request, state.config().route_hint_small_max_tokens);
+    let names = declared_tool_names(request);
+    let tool_count_usize = names.len();
+    let tool_count = i32::try_from(tool_count_usize).unwrap_or(i32::MAX);
+    let tool_names = if names.is_empty() {
+        None
+    } else {
+        Some(json!(names))
+    };
+    let prompt_tokens_estimate = i32::try_from(estimate_prompt_tokens(request)).unwrap_or(i32::MAX);
+    let Some(built) = build_state(request, client.max_state_chars(), client.max_state_tokens())
+    else {
         crate::metrics::record_laya_shadow("no_text", &model);
         return;
     };
+    if traffic == TrafficClass::ToolBearing {
+        crate::metrics::record_laya_tools(tool_count_usize, &model);
+    }
     crate::metrics::record_laya_shadow("sampled", &model);
+    crate::metrics::record_laya_state_truncated(traffic.as_str(), built.truncated);
     let Some(pool) = state.deps().ledger.clone() else {
         crate::metrics::record_laya_shadow("no_ledger", &model);
         return;
@@ -626,6 +888,8 @@ pub fn record_shadow(
             None
         }
     };
+    let streamed = request.stream;
+    let traffic_class_value = traffic.as_str().to_owned();
     tokio::spawn(async move {
         let _permit = match immediate_permit {
             Some(permit) => permit,
@@ -644,7 +908,7 @@ pub fn record_shadow(
         };
         crate::metrics::record_laya_shadow("started", client.model());
         let started = Instant::now();
-        let result = client.classify(&text).await;
+        let result = client.classify(&built.text).await;
         let elapsed = started.elapsed();
         let latency_ms = i32::try_from(elapsed.as_millis()).unwrap_or(i32::MAX);
         let answer_model = result
@@ -671,48 +935,112 @@ pub fn record_shadow(
                 crate::metrics::record_laya_shadow_latency("error", elapsed, &answer_model);
             }
         }
+        let state_chars = i32::try_from(built.chars).ok();
+        let built_tokens = i32::try_from(built.tokens).ok();
+        let built_dropped = i32::try_from(built.dropped_tokens).ok();
         let row = match result {
-            Ok(answer) if abstain.is_none() => ShadowRow {
-                request_sha256: sha,
-                tenant_id: tenant,
-                route_hint,
-                route_hint_reason,
-                laya_level: Some(answer.level),
-                laya_probabilities: Some(answer.probabilities),
-                laya_confidence: Some(answer.confidence),
-                laya_latency_ms: latency_ms,
-                laya_error: None,
-                laya_model: answer.model,
-                tool_count: None,
-                tool_names: None,
-            },
-            Ok(answer) => ShadowRow {
-                request_sha256: sha,
-                tenant_id: tenant,
-                route_hint,
-                route_hint_reason,
-                laya_level: None,
-                laya_probabilities: Some(answer.probabilities),
-                laya_confidence: Some(answer.confidence),
-                laya_latency_ms: latency_ms,
-                laya_error: Some(format!("abstain_{}", abstain.unwrap_or("top_probability"))),
-                laya_model: answer.model,
-                tool_count: None,
-                tool_names: None,
-            },
+            Ok(answer) => {
+                let state_tokens = answer
+                    .state_tokens
+                    .and_then(|value| i32::try_from(value).ok())
+                    .or(built_tokens);
+                let state_tokens_dropped = answer
+                    .state_tokens_dropped
+                    .and_then(|value| i32::try_from(value).ok())
+                    .or(built_dropped);
+                let truncated = built.truncated || answer.truncated;
+                let small = answer.small_safe.clone();
+                let corr = answer.corroborating.clone();
+                let answer_json = json!({
+                    "small_safe": {
+                        "choice": &small.choice,
+                        "probabilities": &small.probabilities,
+                        "probability": small.probability,
+                        "margin": small.margin,
+                        "confidence": small.confidence,
+                    },
+                    "corroborating": {
+                        "choice": &corr.choice,
+                        "probabilities": &corr.probabilities,
+                        "probability": corr.probability,
+                        "margin": corr.margin,
+                        "confidence": corr.confidence,
+                    },
+                    "model": &answer.model,
+                    "state_tokens": state_tokens,
+                    "state_tokens_dropped": state_tokens_dropped,
+                    "truncated": truncated,
+                });
+                let probabilities = json!({
+                    "small_safe": &small.probabilities,
+                    "corroborating": &corr.probabilities,
+                });
+                ShadowRow {
+                    request_sha256: sha,
+                    tenant_id: tenant,
+                    traffic_class: traffic_class_value,
+                    route_hint,
+                    route_hint_reason,
+                    rubric_version: RUBRIC_VERSION.to_owned(),
+                    prompt_version: PROMPT_VERSION.to_owned(),
+                    laya_model: answer.model,
+                    laya_answer: Some(answer_json),
+                    laya_probabilities: Some(probabilities),
+                    small_safe_choice: Some(small.choice),
+                    small_safe_probability: Some(small.probability),
+                    small_safe_margin: Some(small.margin),
+                    corroborating_choice: Some(corr.choice),
+                    corroborating_probability: Some(corr.probability),
+                    corroborating_margin: Some(corr.margin),
+                    laya_confidence: Some(small.confidence),
+                    laya_latency_ms: latency_ms,
+                    laya_error: abstain.map(|reason| format!("abstain_{reason}")),
+                    called_laya: true,
+                    skip_reason: None,
+                    tool_count,
+                    tool_names: tool_names.clone(),
+                    prompt_tokens_estimate: Some(prompt_tokens_estimate),
+                    streamed,
+                    endpoint: None,
+                    state_text: Some(built.text.clone()),
+                    state_chars,
+                    state_tokens,
+                    state_tokens_dropped,
+                    truncated,
+                }
+            }
             Err(error) => ShadowRow {
                 request_sha256: sha,
                 tenant_id: tenant,
+                traffic_class: traffic_class_value,
                 route_hint,
                 route_hint_reason,
-                laya_level: None,
+                rubric_version: RUBRIC_VERSION.to_owned(),
+                prompt_version: PROMPT_VERSION.to_owned(),
+                laya_model: client.model.clone(),
+                laya_answer: None,
                 laya_probabilities: None,
+                small_safe_choice: None,
+                small_safe_probability: None,
+                small_safe_margin: None,
+                corroborating_choice: None,
+                corroborating_probability: None,
+                corroborating_margin: None,
                 laya_confidence: None,
                 laya_latency_ms: latency_ms,
                 laya_error: Some(error.describe()),
-                laya_model: client.model.clone(),
-                tool_count: None,
-                tool_names: None,
+                called_laya: true,
+                skip_reason: None,
+                tool_count,
+                tool_names: tool_names.clone(),
+                prompt_tokens_estimate: Some(prompt_tokens_estimate),
+                streamed,
+                endpoint: None,
+                state_text: Some(built.text.clone()),
+                state_chars,
+                state_tokens: built_tokens,
+                state_tokens_dropped: built_dropped,
+                truncated: built.truncated,
             },
         };
         if let Err(error) = ledger::insert_shadow(&pool, &row).await {
@@ -734,94 +1062,106 @@ mod tests {
     }
 
     #[test]
-    fn the_body_carries_the_fixed_score_question() {
+    fn the_body_carries_the_two_binary_choice_questions() {
         let body = request_body("jev-latest", "hello");
         assert_eq!(body["model"], "jev-latest");
         assert_eq!(body["state"], "hello");
-        assert_eq!(body["questions"][QUESTION_ID]["type"], "score");
+        assert_eq!(body["questions"][SMALL_SAFE_QUESTION_ID]["type"], "choice");
         assert_eq!(
-            body["questions"][QUESTION_ID]["criteria"]
-                .as_array()
-                .expect("criteria")
+            body["questions"][SMALL_SAFE_QUESTION_ID]["criteria"]
+                .as_object()
+                .expect("small_safe criteria")
                 .len(),
-            3
+            2
+        );
+        assert_eq!(
+            body["questions"][CORROBORATING_QUESTION_ID]["type"],
+            "choice"
+        );
+        assert_eq!(
+            body["questions"][CORROBORATING_QUESTION_ID]["criteria"]
+                .as_object()
+                .expect("corroborating criteria")
+                .len(),
+            2
         );
     }
 
-    /// @verify=LAYA-CTX-2.1
     #[test]
     fn criteria_are_actionable_route_bands() {
         let body = request_body("jev-latest", "hello");
-        let criteria = body["questions"][QUESTION_ID]["criteria"]
-            .as_array()
+        let small = serde_json::to_string(&body["questions"][SMALL_SAFE_QUESTION_ID]["criteria"])
             .expect("criteria");
-        let text = criteria
-            .iter()
-            .filter_map(Value::as_str)
-            .collect::<Vec<_>>()
-            .join(" | ");
-        assert!(text.contains("small model"));
-        assert!(text.contains("primary reasoning model"));
-        assert!(text.contains("external data"));
-        assert!(text.contains("code"));
-        assert!(text.contains("e.g."));
+        assert!(small.contains("small local model"));
+        assert!(small.contains("external data"));
+        assert!(small.contains("code"));
+        let corr = serde_json::to_string(&body["questions"][CORROBORATING_QUESTION_ID]["criteria"])
+            .expect("criteria");
+        assert!(corr.contains("external data"));
+        assert!(corr.contains("tools"));
     }
 
-    /// @verify=LAYA-CTX-2.2
     #[test]
-    fn a_live_float_score_uses_the_probability_argmax_for_the_level() {
-        // The live bridge's exact shape (measured 2026-12-04): a FLOAT expected-level score,
-        // the legend, and the level distribution. The argmax is the discrete decision.
+    fn the_binary_answers_use_probabilities_and_margins() {
         let answer = parse_answer(&json!({
             "model": "laya-english-0.4.2",
             "answers": {
-                "complexity": {
-                    "type": "score",
-                    "score": 0.5987,
-                    "legend": {"0": "simple", "1": "reasoning", "2": "external"},
-                    "probabilities": {"0": 0.5959, "1": 0.2094, "2": 0.1946},
-                    "confidence": 0.102
+                "small_safe": {
+                    "type": "choice",
+                    "choice": "small",
+                    "probabilities": {"small": 0.82, "not_small": 0.18},
+                    "confidence": 0.64
+                },
+                "task_fit": {
+                    "type": "choice",
+                    "choice": "no_external_or_tools",
+                    "probabilities": {"no_external_or_tools": 0.7, "needs_external_or_tools": 0.3}
                 }
-            }
+            },
+            "usage": {"state_tokens": 400, "state_tokens_dropped": 12}
         }))
         .expect("parses");
-        assert_eq!(answer.level, 1);
-        assert_eq!(answer.confidence, 0.102);
+        assert_eq!(answer.small_safe.choice, "small");
+        assert!((answer.small_safe.probability - 0.82).abs() < 1e-9);
+        assert!((answer.small_safe.margin - 0.64).abs() < 1e-9);
+        assert!((answer.small_safe.confidence - 0.64).abs() < 1e-9);
+        assert_eq!(answer.corroborating.choice, "no_external_or_tools");
+        assert!((answer.corroborating.probability - 0.7).abs() < 1e-9);
         assert_eq!(answer.model, "laya-english-0.4.2");
-        assert_eq!(answer.probabilities["0"], 0.5959);
-
-        let reasoning = parse_answer(&json!({
-            "answers": {"complexity": {
-                "type": "score",
-                "score": 1.2,
-                "probabilities": {"0": 0.1, "1": 0.8, "2": 0.1},
-                "confidence": 0.7
-            }}
-        }))
-        .expect("parses");
-        assert_eq!(reasoning.level, 2);
-
-        // No probabilities at all: the rounded float score is the fallback.
-        let fallback = parse_answer(&json!({
-            "answers": {"complexity": {"type": "score", "score": 1.6, "confidence": 0.5}}
-        }))
-        .expect("parses");
-        assert_eq!(fallback.level, 3);
+        assert!(answer.agrees_small());
+        assert_eq!(answer.state_tokens, Some(400));
+        assert_eq!(answer.state_tokens_dropped, Some(12));
+        assert!(answer.truncated);
     }
 
     #[test]
-    fn an_out_of_range_score_and_a_broken_body_are_distinct_errors() {
-        let out_of_range = parse_answer(&json!({
-            "answers": {"complexity": {"type": "score", "score": 3, "confidence": 0.5}}
+    fn an_unknown_choice_and_a_broken_body_are_distinct_errors() {
+        let invalid = parse_answer(&json!({
+            "answers": {
+                "small_safe": {
+                    "type": "choice",
+                    "probabilities": {"huge": 0.9, "not_small": 0.1}
+                },
+                "task_fit": {
+                    "type": "choice",
+                    "probabilities": {"no_external_or_tools": 0.9, "needs_external_or_tools": 0.1}
+                }
+            }
         }));
-        assert_eq!(out_of_range, Err(LayaError::InvalidLevel));
+        assert_eq!(invalid, Err(LayaError::InvalidChoice));
         assert_eq!(
             parse_answer(&json!({"answers": {}})),
             Err(LayaError::InvalidBody)
         );
         assert_eq!(
             parse_answer(&json!({
-                "answers": {"complexity": {"type": "choice", "score": 1, "confidence": 0.5}}
+                "answers": {
+                    "small_safe": {"type": "score", "score": 1, "confidence": 0.5},
+                    "task_fit": {
+                        "type": "choice",
+                        "probabilities": {"no_external_or_tools": 0.9, "needs_external_or_tools": 0.1}
+                    }
+                }
             })),
             Err(LayaError::InvalidBody)
         );
@@ -834,6 +1174,7 @@ mod tests {
         assert_eq!(LayaError::Connect.describe(), "connect");
         assert_eq!(LayaError::NoToken.describe(), "no_token");
         assert_eq!(LayaError::InvalidBody.describe(), "invalid_body");
+        assert_eq!(LayaError::BreakerOpen.describe(), "breaker_open");
     }
 
     #[test]
@@ -853,7 +1194,6 @@ mod tests {
         assert!(state.ends_with("second"));
     }
 
-    /// @verify=LAYA-CTX-1.1
     #[test]
     fn state_text_keeps_context_and_both_ends_of_the_current_message() {
         let long = format!("{}TAIL_QUESTION", "x".repeat(500));
@@ -885,7 +1225,6 @@ mod tests {
         assert_eq!(state_text(&request, 5).as_deref(), Some("hé…ld"));
     }
 
-    /// @verify=LAYA-CTX-1.2
     #[test]
     fn no_user_text_is_no_observation() {
         let system_only = request(json!({
@@ -896,5 +1235,30 @@ mod tests {
             "messages": [{"role": "user", "content": "   "}]
         }));
         assert_eq!(state_text(&blank, 4000), None);
+    }
+
+    #[test]
+    fn a_tool_bearing_state_carries_the_tool_and_records_truncation() {
+        let request = request(json!({
+            "messages": [{"role": "user", "content": "look up the record"}],
+            "tools": [{
+                "type": "function",
+                "function": {
+                    "name": "lookup_record",
+                    "description": "Fetch one record by id",
+                    "parameters": {"type": "object", "properties": {"id": {"type": "string"}}}
+                }
+            }]
+        }));
+        let built = build_state(&request, 4000, 512).expect("state");
+        assert!(built.text.contains("tool lookup_record"));
+        assert!(built.text.contains("Fetch one record by id"));
+        assert!(built.text.contains("parameters="));
+        assert!(!built.truncated);
+
+        let tiny = build_state(&request, 80, 512).expect("state");
+        assert!(tiny.truncated);
+        assert!(tiny.dropped_tokens > 0);
+        assert!(tiny.chars <= 80);
     }
 }
