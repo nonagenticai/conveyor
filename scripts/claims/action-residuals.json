@@ -825,6 +825,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "surfaces.show": {
+      "class": "intake",
+      "reason": "no live invocation yet: the action is new on this branch and not yet served by the deployed manifest",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "teams.get": {
       "class": "fixture",
       "reason": "input fixture absent (id): teams.list returned no rows",

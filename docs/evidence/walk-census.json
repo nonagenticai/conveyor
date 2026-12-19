@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-18",
-    "git_sha": "d1e3b869511441b15a6bb189d49c0da1f2ccc898",
+    "date": "2026-12-19",
+    "git_sha": "12ce8da82f15dd3f1929b3ccac7b800b71eb467a",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,15 +11,15 @@
   },
   "counts": {
     "routes": 79,
-    "actions": 1183,
-    "attrs": 1068,
+    "actions": 1187,
+    "attrs": 1072,
     "manual": 115
   },
   "provenance": {
-    "app_sha256": "ecb6b90cd8989a94d0fc5db7dfc32614f6bda3d68aa349a093035b4c9e1f21c9",
-    "actions_sha256": "77088ed0aa5008a6aaa94b8166282b94337055d6f7558d485b8008f6b72dc6a1",
-    "actions_json_sha256": "e81db3d1f855fec65659977f6f951b12cfb2db30d6f7ab1fcdda3b68c32aad01",
-    "scope_map_entries": 83
+    "app_sha256": "e7cd927ff4fb67e6a280beedccafddc6e001ed7c95ac6dbac0f596573ccb6b19",
+    "actions_sha256": "4eeb42253d63ae458e9fd60344e1d623497b1888de21771e97cc53b478206321",
+    "actions_json_sha256": "f28c2057f4b810655d039e4a66cafc380fe07099f7fbeb685a0bafc345bd4018",
+    "scope_map_entries": 84
   },
   "routes": [
     {
@@ -13442,6 +13442,21 @@
       "status": "absent"
     },
     {
+      "name": "project_requests.clarify",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "requests:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "project_requests.create",
       "source": "attr",
       "kind": "internal",
@@ -13449,6 +13464,36 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "requests:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "project_requests.definition_start",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "requests:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "project_requests.definition_synthesize",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
       "timeout_ms": 30000,
       "scopes": [
         "requests:write"
@@ -16638,6 +16683,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "studio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "surfaces.show",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "conversations:read"
       ],
       "metadata_complete": true,
       "status": "absent"

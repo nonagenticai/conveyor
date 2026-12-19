@@ -1049,18 +1049,18 @@ async fn seed_project_request(pg: &support::Pg, ctx: &Ctx, approve: bool) -> Uui
     let external_ref = format!("parity-{}", Uuid::now_v7().simple());
     let title = format!("Parity intake {}", Uuid::now_v7().simple());
     scoped(pg, ctx, async |conn| {
-        let request = store::project_request::create_project_request_tx(
-            conn,
-            ctx.tenant,
-            &store::project_request::NewProjectRequest {
-                external_ref,
-                external_origin: "control-plane".to_owned(),
-                payload: json!({ "title": title }),
-                repository_url: None,
-            },
-        )
-        .await
-        .expect("prepared project request");
+        let mut intake =
+            store::project_request::NewProjectRequest::new(external_ref, "control-plane");
+        intake.payload = json!({ "title": title });
+        intake.objective = Some("Prepare the parity request".to_owned());
+        intake.size_estimate = Some("s".to_owned());
+        intake.complexity = Some("low".to_owned());
+        intake.autonomy = Some("approval".to_owned());
+        intake.outputs = json!(["Parity output"]);
+        intake.stage = "proposed".to_owned();
+        let request = store::project_request::create_project_request_tx(conn, ctx.tenant, &intake)
+            .await
+            .expect("prepared project request");
         if approve {
             store::project_request::approve_project_request_tx(conn, ctx.tenant, request.id)
                 .await
@@ -5320,6 +5320,19 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("youtube.video_status", json!({}), None),
         plain("youtube.video_update", json!({}), None),
         // END registry-gen
+        // Session 9: the four conversation-surface actions assert their refusal status on
+        // empty input (the schema requires `id`/`kind`/`subject_kind`/`subject_id`), so two
+        // identical 422s cannot pass as parity without the declared status.
+        expecting(plain("project_requests.clarify", json!({}), None), 422),
+        expecting(
+            plain("project_requests.definition_start", json!({}), None),
+            422,
+        ),
+        expecting(
+            plain("project_requests.definition_synthesize", json!({}), None),
+            422,
+        ),
+        expecting(plain("surfaces.show", json!({}), None), 422),
         // #1725 P7 (S8): the compose family. The stub reads the JSON user turn and answers a
         // complete brief / one frame per shot id, so both transports exercise the local floor
         // (the brief's required fields, the storyboard's binding) rather than the 502 path.

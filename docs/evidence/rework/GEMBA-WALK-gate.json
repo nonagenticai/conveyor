@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "GEMBA-WALK",
   "gate": "walk",
-  "commit": "9acc15fa4b6a2436a6b2d7111562414906cc8e45",
+  "commit": "08d52d24e065ab7f59ffb6b346429e2728273ea6",
   "filters": [
     "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
@@ -119,7 +119,7 @@
     "apps/walk/src/world/index.test.js::the engine config carries the seed and the census rows"
   ],
   "test_files": {
-    "scripts/ci/tests/walk_coverage.sh": "sha256:764ea2a31a2ef4cdc4d9aa09b2328e3d0c37f254b6b01b80c04c3201223731a7",
+    "scripts/ci/tests/walk_coverage.sh": "sha256:35da241487b4223a0f0e37c375cf846de2e2cb45dcce8f8f0b1b68128eac1479",
     "scripts/ci/tests/walk_grounding.sh": "sha256:74c6cfb0b095538c834d945087814a353f319df3915d5f01171833eb5877a8b0",
     "apps/walk/e2e/portfolio/portfolio.spec.ts": "sha256:2e2172f5020970a7d59a7d791305870363caee62ead1b848b81fcc2958f95f2f",
     "apps/walk/e2e/v1/board.spec.ts": "sha256:7025049d3b3d9d8fd26b6aef32fe3cd482fda9f362579e74546e116916143d9b",
@@ -194,7 +194,7 @@
     "apps/walk/src/destinations/process-map.js": "sha256:20c4e57b70efab7fe5a346e5272e35eeddd8b1f0fed9d0aa2d953c2b3d8a27ee",
     "apps/walk/src/destinations/processes.js": "sha256:55ea8915e51fa4d73eb522bfd1e95679c5cc078e6b339fe1c88fd3b17caf0f37",
     "apps/walk/src/destinations/programme.js": "sha256:e21ed1bfcc8f1a12a019511a0d3de536a0740b107cfad2e4e116e87b6636da81",
-    "apps/walk/src/destinations/project-types.js": "sha256:2b873d8084cc140771c09c7b28492db2fc5d74b102555f508dd9cae6782a6725",
+    "apps/walk/src/destinations/project-types.js": "sha256:988c07f1f44736df0f2ee1444d5cc993ce7bdb8f47f797300f9cd180de927213",
     "apps/walk/src/destinations/projects.js": "sha256:35d17fc47345f147e1dd7f7e4f8a3c6d29c5fed88db507f33e5e7d370ca288d2",
     "apps/walk/src/destinations/prompt-audit.js": "sha256:682c9a772feb12322d856e8b0598b780cad6d4a3a3f708b396e4940b0c527a30",
     "apps/walk/src/destinations/proofs.js": "sha256:65329e49f8db80c48c8e609274a334e182fccceb609787b7512796735fd452e8",
@@ -236,7 +236,7 @@
     "apps/walk/src/world/index.js": "sha256:d3ad3ab091e57b27d0437628e0ab09b626851fd6cc968536f523545c56281864",
     "apps/walk/src/world/port.js": "sha256:05d9fcb7c35d845c0457303482733d8a445dc99beaf11e14dbd1f293ba4abc1a",
     "apps/walk/style.css": "sha256:53006aeb32e131a77110ddad9e0cbcafa4e3f45948db71fc74fc4b4241ccbf00",
-    "docs/evidence/walk-census.json": "sha256:a0a04131d97ec131faa3adaec9dc8c3467e279cc8f001281eee6d48451b24542",
+    "docs/evidence/walk-census.json": "sha256:d853da267916282ad3add491136df635c3ecd5b955648517adeec4b9517a0121",
     "scripts/build-v2-coverage.py": "sha256:fcfdb7caa03ebb583c93b537e2f607a73a81d7d5c83a4abf26dd7eacd5a23623",
     "scripts/build-walk-coverage.py": "sha256:e7eb439e04ae43e1abb05ddfb35054c344677606c4bda198ae2a7473474d4d85",
     "scripts/ci/walk-grounding-check.py": "sha256:b95fc2d4c7637b45fbfdfedf8395db4f60e716fe74d154da4eb8eb7576b083c2"
@@ -329,7 +329,7 @@
         "apps/walk/src/world/index.test.js": 0
       },
       "exit": 0,
-      "output_digest": "sha256:61e07ede29baf338dc955083fc1be15d5d67289006aa4217e857111dee821ba0"
+      "output_digest": "sha256:233b4cf0a24ae9632c87fc51c5b9659f611f8d418c3e366d66d2976af1cb6fa5"
     },
     "playwright": {
       "command": [
@@ -338,10 +338,10 @@
         "test"
       ],
       "exit": 0,
-      "output_digest": "sha256:a124c7dc4f81a3154ccf856434d702f95e205fe5b0a9b095b86c338cf252d006",
-      "report_digest": "sha256:8e8baaa146efd7d0fda6de52bcf2fb98206d055c3e02cbb8448781bc2ad8ca86"
+      "output_digest": "sha256:4cac0e2ef4fed1ff4b97571d8466192885ca0b6339fca9aa1ad9130cdb318f59",
+      "report_digest": "sha256:eba924483f5e0f6351abd32adf65e785e92089fbb7051492ae1cb7e01a32f933"
     }
   },
-  "output_digest": "sha256:abb7f9de0458a553d52693104c142bbe1d195fcbf5b9360b7c495570c64c9c3c",
-  "ran_at": "2026-12-18T23:17:07.185582+00:00"
+  "output_digest": "sha256:60e9cdc9ee9ddc5157f2a8e420f08bf068bb4d0316e9d85da13cfd8de7b01a12",
+  "ran_at": "2026-12-18T22:56:36.774845+00:00"
 }

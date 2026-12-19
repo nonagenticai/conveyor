@@ -19,20 +19,26 @@
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
+use conveyor_domain::executor::INTERNAL_AGENT;
+use conveyor_domain::organisation::{ReleaseAnatomy, parse_release_anatomy};
 use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::parent::{Parent, ParentError, ensure_optional_parent_tx};
+use crate::organisation::{
+    BindingRow, OrganisationStoreError, job_binding_get_tx, job_bindings_list_tx,
+};
+use crate::parent::{Parent, ParentError, ensure_optional_parent_tx, ensure_parent_tx};
 
 /// The columns every `Turn` row carries.
 pub const TURN_COLUMNS: &str = "id, tenant_id, conversation_id, seq, role, body, meta, trace_id, \
                                 created_at, updated_at";
 
 /// The columns every `Conversation` row carries.
-pub const CONVERSATION_COLUMNS: &str = "id, tenant_id, user_id, project_id, title, status, \
-                                        external_id, channel, external_customer_ref, meta, \
-                                        created_at, updated_at";
+pub const CONVERSATION_COLUMNS: &str = "id, tenant_id, user_id, project_id, subject_kind, \
+                                        subject_id, position_id, title, status, external_id, \
+                                        channel, external_customer_ref, meta, created_at, \
+                                        updated_at";
 
 /// One `conversation` row.
 #[derive(Clone, Debug, sqlx::FromRow)]
@@ -45,6 +51,13 @@ pub struct Conversation {
     pub user_id: Option<Uuid>,
     /// The project it discusses, when there is one.
     pub project_id: Option<Uuid>,
+    /// The kind of row the conversation is anchored to, when it has a subject
+    /// (`project`, `programme`, `portfolio`, `card`, `approval`, `meeting`, `project_request`).
+    pub subject_kind: Option<String>,
+    /// The subject row id; set exactly when `subject_kind` is set.
+    pub subject_id: Option<Uuid>,
+    /// The seat the conversation is bound to; `None` uses the generic copilot path.
+    pub position_id: Option<Uuid>,
     /// Display title; `''` until something sets it.
     pub title: String,
     /// `active` or `archived`.
@@ -95,16 +108,26 @@ pub struct NewConversation {
     pub user_id: Option<Uuid>,
     /// The project it discusses.
     pub project_id: Option<Uuid>,
+    /// The kind of subject row the conversation is anchored to, set only with `subject_id`.
+    pub subject_kind: Option<String>,
+    /// The subject row id, set only with `subject_kind`.
+    pub subject_id: Option<Uuid>,
+    /// The seat the conversation is bound to; refused unless it resolves as a conversational
+    /// seat.
+    pub position_id: Option<Uuid>,
     /// Display title.
     pub title: String,
 }
 
 impl NewConversation {
-    /// A conversation with no project and no title.
+    /// A conversation with no project, no subject, no seat and no title.
     pub fn new(user_id: Option<Uuid>) -> Self {
         Self {
             user_id,
             project_id: None,
+            subject_kind: None,
+            subject_id: None,
+            position_id: None,
             title: String::new(),
         }
     }
@@ -168,6 +191,217 @@ pub struct NewTurn {
     pub trace_id: Option<String>,
 }
 
+/// The closed vocabulary of conversation subject kinds (migration 0223).
+pub const SUBJECT_KINDS: [&str; 7] = [
+    "project",
+    "programme",
+    "portfolio",
+    "card",
+    "approval",
+    "meeting",
+    "project_request",
+];
+
+/// True when `kind` is one of the seven conversation subject kinds.
+pub fn is_valid_subject_kind(kind: &str) -> bool {
+    SUBJECT_KINDS.contains(&kind)
+}
+
+/// The `Parent` whitelist variant for a subject kind that has one.
+fn subject_parent(kind: &str) -> Option<Parent> {
+    match kind {
+        "project" => Some(Parent::Project),
+        "programme" => Some(Parent::Programme),
+        "card" => Some(Parent::Card),
+        "approval" => Some(Parent::Approval),
+        _ => None,
+    }
+}
+
+/// The static table name for a subject kind the `Parent` whitelist does not carry.
+fn subject_table(kind: &str) -> Option<&'static str> {
+    match kind {
+        "portfolio" => Some("portfolio"),
+        "meeting" => Some("meeting"),
+        "project_request" => Some("project_request"),
+        _ => None,
+    }
+}
+
+/// The scope a seat serves: the position row's `scope_kind` and its typed scope row.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConversationScope {
+    /// `tenant | department | portfolio | value_stream | programme | tranche | project | team |
+    /// work_package | capability`.
+    pub kind: String,
+    /// The scope row id; `None` for a tenant seat.
+    pub id: Option<Uuid>,
+}
+
+/// One askable agent: an active position holding a conversational binding.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConversationAgent {
+    /// The position (seat) id.
+    pub position_id: Uuid,
+    /// The position's display title.
+    pub title: String,
+    /// The job catalogue key the binding's job carries.
+    pub job_key: String,
+    /// The scope the position serves.
+    pub scope: ConversationScope,
+}
+
+/// Why a position cannot serve as a conversation seat.
+#[derive(Debug, thiserror::Error)]
+pub enum SeatError {
+    /// No such position exists in this tenant (`seat_not_found`).
+    #[error("seat_not_found: no position {position_id} exists in this tenant")]
+    NotFound {
+        /// The requested position.
+        position_id: Uuid,
+    },
+    /// The position exists but is not `open` or `active` (closed), has no active binding, its
+    /// release anatomy is unusable, or its capability agent is missing or not active
+    /// (`seat_not_bound`).
+    #[error(
+        "seat_not_bound: position {position_id} has no active conversational job binding: {detail}"
+    )]
+    NotBound {
+        /// The position.
+        position_id: Uuid,
+        /// What was missing or unusable.
+        detail: String,
+    },
+    /// The bound executor is not a conversational internal agent (`seat_not_conversational`).
+    #[error(
+        "seat_not_conversational: position {position_id} is bound to executor kind \
+         {executor_kind:?}, not an internal_agent"
+    )]
+    NotConversational {
+        /// The position.
+        position_id: Uuid,
+        /// The executor kind the binding declares.
+        executor_kind: String,
+    },
+    /// More than one active binding names the seat's job; the seat cannot pick one
+    /// (`seat_ambiguous`).
+    #[error("seat_ambiguous: position {position_id} has more than one active job binding")]
+    Ambiguous {
+        /// The position.
+        position_id: Uuid,
+    },
+    /// The database refused the lookup.
+    #[error(transparent)]
+    Database(#[from] sqlx::Error),
+}
+
+impl SeatError {
+    /// The stable refusal code the API layer maps (`seat_not_found`, `seat_not_bound`, …).
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::NotFound { .. } => "seat_not_found",
+            Self::NotBound { .. } => "seat_not_bound",
+            Self::NotConversational { .. } => "seat_not_conversational",
+            Self::Ambiguous { .. } => "seat_ambiguous",
+            Self::Database(_) => "database_error",
+        }
+    }
+}
+
+/// A resolved conversational seat: the position, its active binding and release pin, the agent
+/// configuration and the parsed release anatomy — everything the seat turn compiler needs.
+#[derive(Clone, Debug)]
+pub struct ConversationSeat {
+    /// The seat's position id.
+    pub position_id: Uuid,
+    /// The position's display title.
+    pub position_title: String,
+    /// The bound job's catalogue key.
+    pub job_key: String,
+    /// The scope the position serves.
+    pub scope: ConversationScope,
+    /// The active binding id.
+    pub binding_id: Uuid,
+    /// The release row the binding pins.
+    pub release_id: Uuid,
+    /// The release hash the binding pins.
+    pub release_hash: String,
+    /// The parsed release anatomy (model/recipe pins, grants, limits, charter, authority).
+    pub release_anatomy: ReleaseAnatomy,
+    /// The binding's executor kind; a conversational seat is always `internal_agent`.
+    pub executor_kind: String,
+    /// The capability the binding narrows, when it names one.
+    pub capability_id: Option<Uuid>,
+    /// The bound capability agent id.
+    pub capability_agent_id: Uuid,
+    /// The agent's capability row id.
+    pub agent_capability_id: Uuid,
+    /// The agent's key (`capability_agent.key`).
+    pub agent_key: String,
+    /// The agent's configured model reference.
+    pub agent_model_ref: String,
+    /// The agent's configured prompt reference, when it has one.
+    pub agent_prompt_ref: Option<String>,
+    /// `capability_agent.params.role`, the agent's role perspective, when present.
+    pub agent_role: Option<String>,
+    /// The agent's full configuration params.
+    pub agent_params: Value,
+    /// The actions the agent allows.
+    pub allowed_actions: Vec<String>,
+    /// The agent's iteration cap.
+    pub max_iterations: i32,
+    /// The agent's timeout cap in seconds.
+    pub timeout_secs: i32,
+}
+
+impl ConversationSeat {
+    /// The prompt the turn compiles: the release's recipe when pinned, else the agent's row.
+    pub fn effective_prompt_ref(&self) -> Option<&str> {
+        self.release_anatomy
+            .effective_prompt_ref(self.agent_prompt_ref.as_deref())
+    }
+
+    /// The model the turn calls: the release's pin when present, else the agent's row.
+    pub fn effective_model_ref(&self) -> &str {
+        self.release_anatomy
+            .effective_model_ref(self.agent_model_ref.as_str())
+    }
+}
+
+/// The default page size for [`list_conversations_tx`].
+pub const DEFAULT_CONVERSATION_LIMIT: i64 = 50;
+
+/// The largest page [`list_conversations_tx`] returns.
+pub const MAX_CONVERSATION_LIMIT: i64 = 200;
+
+/// Keyset cursor for [`list_conversations_tx`]: the last `(updated_at, id)` of the previous
+/// page, ordered newest first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ConversationCursor {
+    /// The row's last activity.
+    pub updated_at: DateTime<Utc>,
+    /// The row id (the tie-breaker).
+    pub id: Uuid,
+}
+
+/// What [`list_conversations_tx`] should match.
+#[derive(Clone, Debug, Default)]
+pub struct ConversationFilter<'a> {
+    /// Only conversations anchored to this subject kind.
+    pub subject_kind: Option<&'a str>,
+    /// Only conversations anchored to this subject row id.
+    pub subject_id: Option<Uuid>,
+    /// Only conversations bound to this seat position.
+    pub position_id: Option<Uuid>,
+    /// Only conversations belonging to this user.
+    pub user_id: Option<Uuid>,
+    /// Only conversations strictly older than this cursor.
+    pub before: Option<ConversationCursor>,
+    /// Page size; `None` uses [`DEFAULT_CONVERSATION_LIMIT`], clamped to
+    /// `1..=MAX_CONVERSATION_LIMIT`.
+    pub limit: Option<i64>,
+}
+
 /// Why a conversation/turn operation failed.
 #[derive(Debug, thiserror::Error)]
 pub enum CopilotStoreError {
@@ -197,15 +431,38 @@ pub enum CopilotStoreError {
     /// A referenced parent (`user_id`, `project_id`) does not exist in this tenant.
     #[error(transparent)]
     Parent(#[from] ParentError),
+    /// A conversation subject is incomplete, unknown, or does not resolve in this tenant
+    /// (`conversation_invalid_subject`).
+    #[error("conversation_invalid_subject: {detail}")]
+    InvalidSubject {
+        /// Why the subject was refused.
+        detail: String,
+    },
+    /// A conversation's seat is not receivable: the position is missing, unbound or not a
+    /// conversational internal agent (`seat_not_found`, `seat_not_bound`,
+    /// `seat_not_conversational`, `seat_ambiguous`).
+    #[error(transparent)]
+    SeatNotReceivable(SeatError),
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
 }
 
+impl From<SeatError> for CopilotStoreError {
+    fn from(error: SeatError) -> Self {
+        match error {
+            SeatError::Database(error) => Self::Database(error),
+            other => Self::SeatNotReceivable(other),
+        }
+    }
+}
+
 /// Insert a conversation inside the caller's scoped transaction.
 ///
 /// Both optional parents are resolved in the caller's tenant first (CONTRACT §2): a cross-tenant
-/// `project_id` is a store error, not an FK acceptance.
+/// `project_id` is a store error, not an FK acceptance. A subject (`subject_kind` + `subject_id`)
+/// is a closed-kind pair that must resolve in the caller's tenant; a `position_id` must resolve
+/// as a conversational seat, so an unbound or procedure seat is refused at create time.
 pub async fn insert_conversation_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -213,19 +470,102 @@ pub async fn insert_conversation_tx(
 ) -> Result<Conversation, CopilotStoreError> {
     ensure_optional_parent_tx(conn, tenant, Parent::AppUser, input.user_id).await?;
     ensure_optional_parent_tx(conn, tenant, Parent::Project, input.project_id).await?;
+    ensure_subject_pair_tx(
+        conn,
+        tenant,
+        input.subject_kind.as_deref(),
+        input.subject_id,
+    )
+    .await?;
+    if let Some(position_id) = input.position_id {
+        resolve_conversation_seat_tx(&mut *conn, tenant, position_id).await?;
+    }
     let sql = format!(
-        "INSERT INTO conversation (tenant_id, user_id, project_id, title)
-         VALUES ($1, $2, $3, $4)
+        "INSERT INTO conversation
+             (tenant_id, user_id, project_id, subject_kind, subject_id, position_id, title)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING {CONVERSATION_COLUMNS}"
     );
     let row: Conversation = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(input.user_id)
         .bind(input.project_id)
+        .bind(input.subject_kind.as_deref())
+        .bind(input.subject_id)
+        .bind(input.position_id)
         .bind(&input.title)
         .fetch_one(&mut *conn)
         .await?;
     Ok(row)
+}
+
+/// Validate the optional `(subject_kind, subject_id)` pair and resolve the subject row.
+async fn ensure_subject_pair_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    subject_kind: Option<&str>,
+    subject_id: Option<Uuid>,
+) -> Result<(), CopilotStoreError> {
+    match (subject_kind, subject_id) {
+        (None, None) => Ok(()),
+        (Some(kind), Some(id)) => ensure_subject_tx(conn, tenant, kind, id).await,
+        (Some(_), None) => Err(CopilotStoreError::InvalidSubject {
+            detail: "subject_kind requires subject_id".to_owned(),
+        }),
+        (None, Some(_)) => Err(CopilotStoreError::InvalidSubject {
+            detail: "subject_id requires subject_kind".to_owned(),
+        }),
+    }
+}
+
+/// A subject kind is in the closed vocabulary and its row exists in the caller's tenant.
+///
+/// The subject is polymorphic (no FK), so this is the same polymorphic-resolve rule
+/// `message_thread` follows: reuse the `Parent` whitelist where it carries the table, and
+/// verify the remaining three tables with an explicit tenant predicate.
+async fn ensure_subject_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    kind: &str,
+    id: Uuid,
+) -> Result<(), CopilotStoreError> {
+    if !is_valid_subject_kind(kind) {
+        return Err(CopilotStoreError::InvalidSubject {
+            detail: format!(
+                "subject_kind {kind:?} is not one of {}",
+                SUBJECT_KINDS.join(", ")
+            ),
+        });
+    }
+    if let Some(parent) = subject_parent(kind) {
+        return match ensure_parent_tx(conn, tenant, parent, id).await {
+            Ok(()) => Ok(()),
+            Err(ParentError::NotFound { .. }) => Err(subject_missing(kind, id)),
+            Err(ParentError::Database(error)) => Err(CopilotStoreError::Database(error)),
+        };
+    }
+    let Some(table) = subject_table(kind) else {
+        return Err(CopilotStoreError::InvalidSubject {
+            detail: format!("subject_kind {kind:?} has no resolvable table"),
+        });
+    };
+    let sql = format!("SELECT EXISTS (SELECT 1 FROM {table} WHERE tenant_id = $1 AND id = $2)");
+    let exists: bool = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_one(&mut *conn)
+        .await?;
+    if exists {
+        Ok(())
+    } else {
+        Err(subject_missing(kind, id))
+    }
+}
+
+fn subject_missing(kind: &str, id: Uuid) -> CopilotStoreError {
+    CopilotStoreError::InvalidSubject {
+        detail: format!("the subject {kind} {id} does not exist in this tenant"),
+    }
 }
 
 /// Create or update an externally sourced conversation by `(tenant_id, external_id)`.
@@ -432,6 +772,305 @@ pub async fn conversation(
         .fetch_optional(&mut *conn)
         .await?;
     Ok(row)
+}
+
+/// List conversations newest first (`updated_at DESC, id DESC`), optionally filtered by subject,
+/// seat and owner.
+///
+/// Page size defaults to [`DEFAULT_CONVERSATION_LIMIT`] and is clamped to
+/// `1..=MAX_CONVERSATION_LIMIT`; pass the last row's `(updated_at, id)` as
+/// [`ConversationFilter::before`] for the next page.
+pub async fn list_conversations_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    filter: &ConversationFilter<'_>,
+) -> Result<Vec<Conversation>, CopilotStoreError> {
+    let limit = filter
+        .limit
+        .unwrap_or(DEFAULT_CONVERSATION_LIMIT)
+        .clamp(1, MAX_CONVERSATION_LIMIT);
+    let sql = format!(
+        "SELECT {CONVERSATION_COLUMNS} FROM conversation
+          WHERE tenant_id = $1
+            AND ($2::text IS NULL OR subject_kind = $2)
+            AND ($3::uuid IS NULL OR subject_id = $3)
+            AND ($4::uuid IS NULL OR position_id = $4)
+            AND ($5::uuid IS NULL OR user_id = $5)
+            AND ($6::timestamptz IS NULL
+                 OR (updated_at, id) < ($6::timestamptz, $7::uuid))
+          ORDER BY updated_at DESC, id DESC
+          LIMIT $8"
+    );
+    let rows: Vec<Conversation> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(filter.subject_kind)
+        .bind(filter.subject_id)
+        .bind(filter.position_id)
+        .bind(filter.user_id)
+        .bind(filter.before.map(|cursor| cursor.updated_at))
+        .bind(filter.before.map(|cursor| cursor.id))
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows)
+}
+
+/// The `capability_agent` columns a conversational seat carries to the turn compiler.
+#[derive(sqlx::FromRow)]
+struct SeatAgentRow {
+    id: Uuid,
+    capability_id: Uuid,
+    key: String,
+    status: String,
+    model_ref: String,
+    prompt_ref: Option<String>,
+    params: Value,
+    allowed_actions: Vec<String>,
+    max_iterations: i32,
+    timeout_secs: i32,
+}
+
+/// Resolve a position into a conversational seat: its active binding, pinned release anatomy and
+/// capability agent.
+///
+/// Refusals are distinct: [`SeatError::NotFound`] when the position is absent from the tenant,
+/// [`SeatError::NotBound`] when its status is not `open` or `active` (a closed position is
+/// refused — the detail names the position id and its status), it has no active binding, its
+/// release anatomy is unusable, its capability agent is missing or its `capability_agent.status`
+/// is not `active` (draft or retired — the detail names the agent id and status),
+/// [`SeatError::NotConversational`] when the binding's executor is not an `internal_agent`, and
+/// [`SeatError::Ambiguous`] when the seat names only a job and more than one active binding
+/// exists for it. `None` is never used to mean both "no seat" and "ambiguous".
+pub async fn resolve_conversation_seat_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Uuid,
+) -> Result<ConversationSeat, SeatError> {
+    let position = match crate::positions::position_get_tx(&mut *conn, tenant, position_id).await {
+        Ok(row) => row,
+        Err(crate::positions::PositionStoreError::NotFound(_)) => {
+            return Err(SeatError::NotFound { position_id });
+        }
+        Err(crate::positions::PositionStoreError::Database(error)) => {
+            return Err(SeatError::Database(error));
+        }
+        Err(other) => {
+            return Err(SeatError::NotBound {
+                position_id,
+                detail: other.to_string(),
+            });
+        }
+    };
+    if position.status != "open" && position.status != "active" {
+        return Err(SeatError::NotBound {
+            position_id,
+            detail: format!(
+                "position {position_id} is {}, not open or active",
+                position.status
+            ),
+        });
+    }
+
+    let binding =
+        active_binding_for_position_tx(&mut *conn, tenant, &position, position_id).await?;
+
+    if binding.executor_kind != INTERNAL_AGENT {
+        return Err(SeatError::NotConversational {
+            position_id,
+            executor_kind: binding.executor_kind,
+        });
+    }
+    let release_anatomy =
+        parse_release_anatomy(&binding.release_snapshot).map_err(|error| SeatError::NotBound {
+            position_id,
+            detail: format!("the binding's release anatomy is unusable: {error}"),
+        })?;
+    if let Some(declared) = release_anatomy.executor_kind.as_ref()
+        && declared.as_str() != INTERNAL_AGENT
+    {
+        return Err(SeatError::NotConversational {
+            position_id,
+            executor_kind: declared.as_str().to_owned(),
+        });
+    }
+
+    let job_key: Option<String> =
+        sqlx::query_scalar("SELECT job_key FROM job_catalogue WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(binding.job_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let Some(job_key) = job_key else {
+        return Err(SeatError::NotBound {
+            position_id,
+            detail: format!(
+                "the binding's job {} does not exist in this tenant",
+                binding.job_id
+            ),
+        });
+    };
+
+    let Some(agent_id) = binding.capability_agent_id else {
+        return Err(SeatError::NotBound {
+            position_id,
+            detail: "the internal_agent binding names no capability agent".to_owned(),
+        });
+    };
+    let agent: Option<SeatAgentRow> = sqlx::query_as(
+        "SELECT id, capability_id, key, status, model_ref, prompt_ref, params, allowed_actions, \
+                max_iterations, timeout_secs
+           FROM capability_agent
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(agent_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(agent) = agent else {
+        return Err(SeatError::NotBound {
+            position_id,
+            detail: format!("capability agent {agent_id} does not exist in this tenant"),
+        });
+    };
+    if agent.status != "active" {
+        return Err(SeatError::NotBound {
+            position_id,
+            detail: format!(
+                "capability agent {} is {}, not active",
+                agent.id, agent.status
+            ),
+        });
+    }
+
+    let scope = ConversationScope {
+        kind: position.scope_kind.clone(),
+        id: position.scope_id(),
+    };
+    let agent_role = agent
+        .params
+        .get("role")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    Ok(ConversationSeat {
+        position_id,
+        position_title: position.title,
+        job_key,
+        scope,
+        binding_id: binding.id,
+        release_id: binding.release_id,
+        release_hash: binding.release_hash,
+        release_anatomy,
+        executor_kind: binding.executor_kind,
+        capability_id: binding.capability_id,
+        capability_agent_id: agent.id,
+        agent_capability_id: agent.capability_id,
+        agent_key: agent.key,
+        agent_model_ref: agent.model_ref,
+        agent_prompt_ref: agent.prompt_ref,
+        agent_role,
+        agent_params: agent.params,
+        allowed_actions: agent.allowed_actions,
+        max_iterations: agent.max_iterations,
+        timeout_secs: agent.timeout_secs,
+    })
+}
+
+/// The active binding that serves a position.
+///
+/// A position's `binding_id` is authoritative when set (and must be `active`). A position that
+/// names only a `job_id` resolves its job's single active binding; zero is `seat_not_bound`, more
+/// than one is `seat_ambiguous`.
+async fn active_binding_for_position_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position: &crate::positions::PositionRow,
+    position_id: Uuid,
+) -> Result<BindingRow, SeatError> {
+    if let Some(binding_id) = position.binding_id {
+        return match job_binding_get_tx(&mut *conn, tenant, binding_id).await {
+            Ok(binding) if binding.status == "active" => Ok(binding),
+            Ok(binding) => {
+                let status = binding.status;
+                Err(SeatError::NotBound {
+                    position_id,
+                    detail: format!("binding {binding_id} is {status}"),
+                })
+            }
+            Err(OrganisationStoreError::NotFound(_)) => Err(SeatError::NotBound {
+                position_id,
+                detail: format!("binding {binding_id} does not exist in this tenant"),
+            }),
+            Err(OrganisationStoreError::Database(error)) => Err(SeatError::Database(error)),
+            Err(other) => Err(SeatError::NotBound {
+                position_id,
+                detail: format!("binding {binding_id} could not be read: {other}"),
+            }),
+        };
+    }
+    let Some(job_id) = position.job_id else {
+        return Err(SeatError::NotBound {
+            position_id,
+            detail: "the position names no binding or job".to_owned(),
+        });
+    };
+    let bindings = job_bindings_list_tx(&mut *conn, tenant, job_id)
+        .await
+        .map_err(SeatError::Database)?;
+    let mut active = bindings
+        .into_iter()
+        .filter(|binding| binding.status == "active");
+    let Some(binding) = active.next() else {
+        return Err(SeatError::NotBound {
+            position_id,
+            detail: format!("the position's job {job_id} has no active binding"),
+        });
+    };
+    if active.next().is_some() {
+        return Err(SeatError::Ambiguous { position_id });
+    }
+    Ok(binding)
+}
+
+/// The tenant's askable agents: live positions (`open` or `active`) that hold a conversational
+/// binding.
+///
+/// The candidate query narrows to positions naming a binding or job; the seat resolver is the
+/// authoritative predicate, so the roster never lists a seat the resolver would refuse (a
+/// procedure binding, a draft/retired binding, a draft/retired capability agent or an unusable
+/// anatomy is skipped).
+pub async fn conversational_positions_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<ConversationAgent>, SeatError> {
+    let ids: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT p.id FROM position p
+          WHERE p.tenant_id = $1
+            AND p.status IN ('open', 'active')
+            AND (p.binding_id IS NOT NULL OR p.job_id IS NOT NULL)
+          ORDER BY p.created_at, p.id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut agents = Vec::new();
+    for position_id in ids {
+        match resolve_conversation_seat_tx(&mut *conn, tenant, position_id).await {
+            Ok(seat) => agents.push(ConversationAgent {
+                position_id: seat.position_id,
+                title: seat.position_title,
+                job_key: seat.job_key,
+                scope: seat.scope,
+            }),
+            Err(
+                SeatError::NotFound { .. }
+                | SeatError::NotBound { .. }
+                | SeatError::NotConversational { .. }
+                | SeatError::Ambiguous { .. },
+            ) => {}
+            Err(error @ SeatError::Database(_)) => return Err(error),
+        }
+    }
+    Ok(agents)
 }
 
 /// Append one turn, allocating `seq` under the conversation row's lock.
@@ -807,4 +1446,691 @@ pub async fn reap_streaming_tx(
         .fetch_all(&mut *conn)
         .await?;
     Ok(rows)
+}
+
+// ── S7.2: the asynchronous board question ───────────────────────────────────────────────
+
+/// The standard card type a board question card is born as: the catalogue's `meeting_action`
+/// type, the same card type the definition meeting uses for board-async agent work.
+pub const ASK_CARD_TYPE_CODE: &str = "meeting_action";
+
+/// The maximum characters a board question body may carry.
+///
+/// The handoff note (`cards.assign`) is a `work_package_memory` body, whose store rule caps it at
+/// [`conveyor_domain::memory::MAX_BODY_CHARS`]. The route refuses an over-long body before any
+/// write rather than failing mid-transaction.
+pub const ASK_BODY_MAX_CHARS: usize = conveyor_domain::memory::MAX_BODY_CHARS;
+
+/// Where a board question card is born: the resolved board, lane and owning project.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AskLane {
+    /// The board the card is created on.
+    pub board_id: Uuid,
+    /// The live lane (never the archive lane) the card is born in.
+    pub list_id: Uuid,
+    /// The project that owns the board (validated by `cards.create` and `cards.assign`).
+    pub project_id: Uuid,
+}
+
+/// Why a board question could not resolve a lane or its standard card type.
+#[derive(Debug, thiserror::Error)]
+pub enum AskLaneError {
+    /// The given `list_id` is not a row in this tenant.
+    #[error("lane {0} does not exist in this tenant")]
+    LaneNotFound(Uuid),
+    /// The given `list_id` is an archive lane; a card is never born in the archive.
+    #[error("lane {0} is the archive lane; a question card is born in a live lane")]
+    LaneArchived(Uuid),
+    /// The given `list_id` is not on the given `board_id`.
+    #[error("lane {list_id} is not on board {board_id}")]
+    LaneBoardMismatch {
+        /// The lane that was named.
+        list_id: Uuid,
+        /// The board that was named.
+        board_id: Uuid,
+    },
+    /// The given `board_id` is not a board in this tenant.
+    #[error("board {0} does not exist in this tenant")]
+    BoardNotFound(Uuid),
+    /// The board has no lane a card can be born in.
+    #[error("board {0} has no live lane to hold the question card")]
+    BoardEmpty(Uuid),
+    /// The tenant has no existing live lane at all; the caller must name one.
+    #[error(
+        "no existing board lane in this tenant can hold the question card; pass list_id or \
+         board_id"
+    )]
+    NoTenantLane,
+    /// The standard question card type is not installed and the catalogue cannot supply it.
+    #[error("the board question card type is unavailable: {0}")]
+    CardTypeUnavailable(String),
+    /// The database refused a lookup.
+    #[error(transparent)]
+    Database(#[from] sqlx::Error),
+}
+
+/// The conversation↔card/run link a board question recorded.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AskLink {
+    /// The asking conversation.
+    pub conversation_id: Uuid,
+    /// The question card created for it.
+    pub card_id: Uuid,
+    /// The seat the question was addressed to, when recorded.
+    pub position_id: Option<Uuid>,
+}
+
+/// Ensure the standard board-question card type (`meeting_action`) is installed in this tenant.
+///
+/// A tenant seeded by the full catalogue already holds it; a tenant seeded only with the dev
+/// catalogue gets the exact row from the embedded `seed/catalogue.json`, exactly as
+/// `ensure_video_project_card_type_tx` installs `video_project`.
+pub async fn ensure_ask_card_type_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<(), AskLaneError> {
+    let exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM card_type WHERE tenant_id = $1 AND code = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(ASK_CARD_TYPE_CODE)
+    .fetch_one(&mut *conn)
+    .await?;
+    if exists {
+        return Ok(());
+    }
+    let export = crate::seed::catalogue_export()
+        .map_err(|error| AskLaneError::CardTypeUnavailable(error.to_string()))?;
+    let card_type = export
+        .card_types
+        .into_iter()
+        .find(|card_type| card_type.code == ASK_CARD_TYPE_CODE)
+        .ok_or_else(|| {
+            AskLaneError::CardTypeUnavailable(format!(
+                "`{ASK_CARD_TYPE_CODE}` is not in seed/catalogue.json"
+            ))
+        })?;
+    let code = conveyor_domain::Code::parse(&card_type.code)
+        .map_err(|error| AskLaneError::CardTypeUnavailable(error.to_string()))?;
+    crate::board::ensure_card_type_tx(
+        &mut *conn,
+        tenant,
+        &crate::board::NewCardType {
+            code,
+            label: card_type.label,
+            definition: card_type.definition,
+            is_active: card_type.is_active,
+        },
+    )
+    .await
+    .map_err(|error| match error {
+        crate::board::BoardStoreError::Database(error) => AskLaneError::Database(error),
+        other => AskLaneError::CardTypeUnavailable(other.to_string()),
+    })?;
+    Ok(())
+}
+
+/// The board that holds a project's boards — the named default when present, else the first.
+async fn project_board_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    let boards = crate::board::list_boards_tx(&mut *conn, tenant, project_id).await?;
+    if let Some(board) = boards
+        .iter()
+        .find(|board| board.name == crate::board::DEFAULT_BOARD_NAME)
+    {
+        return Ok(Some(board.id));
+    }
+    Ok(boards.first().map(|board| board.id))
+}
+
+/// The live lane on one board: its intake lane when it has one, else its first live lane.
+async fn live_lane_on_board_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    board_id: Uuid,
+) -> Result<Option<AskLane>, sqlx::Error> {
+    let row: Option<(Uuid, Uuid, Uuid)> = sqlx::query_as(
+        "SELECT l.id, l.board_id, b.project_id
+           FROM list l
+           JOIN board b ON b.id = l.board_id AND b.tenant_id = l.tenant_id
+          WHERE l.tenant_id = $1 AND l.board_id = $2 AND l.kind <> 'archive'
+          ORDER BY (l.kind = 'intake') DESC, l.position, l.id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(board_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row.map(|(list_id, board_id, project_id)| AskLane {
+        board_id,
+        list_id,
+        project_id,
+    }))
+}
+
+/// The first board of a programme's projects (deterministic: project key, board position).
+async fn programme_board_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT b.id
+           FROM board b
+           JOIN project p ON p.id = b.project_id AND p.tenant_id = b.tenant_id
+          WHERE b.tenant_id = $1 AND p.programme_id = $2
+          ORDER BY p.created_at, p.id, b.position, b.id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme_id)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
+/// The board a card sits on.
+async fn card_board_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar("SELECT board_id FROM card WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(card_id)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// The board the conversation's subject (or its project) points at, when it names one.
+async fn conversation_subject_board_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation: &Conversation,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    if let Some(project_id) = conversation.project_id
+        && let Some(board_id) = project_board_tx(&mut *conn, tenant, project_id).await?
+    {
+        return Ok(Some(board_id));
+    }
+    let (Some(kind), Some(subject_id)) = (
+        conversation.subject_kind.as_deref(),
+        conversation.subject_id,
+    ) else {
+        return Ok(None);
+    };
+    match kind {
+        "project" => project_board_tx(&mut *conn, tenant, subject_id).await,
+        "card" => card_board_tx(&mut *conn, tenant, subject_id).await,
+        "meeting" => {
+            let card_id: Option<Uuid> =
+                sqlx::query_scalar("SELECT card_id FROM meeting WHERE tenant_id = $1 AND id = $2")
+                    .bind(tenant.as_uuid())
+                    .bind(subject_id)
+                    .fetch_optional(&mut *conn)
+                    .await?;
+            match card_id {
+                Some(card_id) => card_board_tx(&mut *conn, tenant, card_id).await,
+                None => Ok(None),
+            }
+        }
+        "approval" => {
+            let row: Option<(Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+                "SELECT project_id, card_id FROM approval WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(subject_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            let Some((project_id, card_id)) = row else {
+                return Ok(None);
+            };
+            if let Some(project_id) = project_id
+                && let Some(board_id) = project_board_tx(&mut *conn, tenant, project_id).await?
+            {
+                return Ok(Some(board_id));
+            }
+            match card_id {
+                Some(card_id) => card_board_tx(&mut *conn, tenant, card_id).await,
+                None => Ok(None),
+            }
+        }
+        "project_request" => {
+            let row: Option<(Option<Uuid>, Option<String>, Option<Uuid>)> = sqlx::query_as(
+                "SELECT project_id, scope_kind, scope_id
+                   FROM project_request WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(subject_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            let Some((project_id, scope_kind, scope_id)) = row else {
+                return Ok(None);
+            };
+            if let Some(project_id) = project_id
+                && let Some(board_id) = project_board_tx(&mut *conn, tenant, project_id).await?
+            {
+                return Ok(Some(board_id));
+            }
+            match (scope_kind.as_deref(), scope_id) {
+                (Some("project"), Some(project_id)) => {
+                    project_board_tx(&mut *conn, tenant, project_id).await
+                }
+                (Some("programme"), Some(programme_id)) => {
+                    programme_board_tx(&mut *conn, tenant, programme_id).await
+                }
+                _ => Ok(None),
+            }
+        }
+        "programme" => programme_board_tx(&mut *conn, tenant, subject_id).await,
+        "portfolio" => {
+            sqlx::query_scalar(
+                "SELECT b.id
+                   FROM board b
+                   JOIN project p ON p.id = b.project_id AND p.tenant_id = b.tenant_id
+                  WHERE b.tenant_id = $1 AND p.portfolio_id = $2
+                  ORDER BY p.created_at, p.id, b.position, b.id
+                  LIMIT 1",
+            )
+            .bind(tenant.as_uuid())
+            .bind(subject_id)
+            .fetch_optional(&mut *conn)
+            .await
+        }
+        _ => Ok(None),
+    }
+}
+
+/// Resolve the board lane a board question card is born in.
+///
+/// The caller's explicit `list_id` wins (validated on the given `board_id` and never the archive
+/// lane); then `board_id` (its intake lane, else its first live lane); then the conversation's
+/// subject project's board; then the tenant's first existing live lane (deterministic: earliest
+/// board, its intake lane, else its first lane). This never creates a board or a lane.
+pub async fn resolve_ask_lane_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation: &Conversation,
+    list_id: Option<Uuid>,
+    board_id: Option<Uuid>,
+) -> Result<AskLane, AskLaneError> {
+    if let Some(list_id) = list_id {
+        let row: Option<(Uuid, String)> =
+            sqlx::query_as("SELECT board_id, kind FROM list WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(list_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        let Some((lane_board, kind)) = row else {
+            return Err(AskLaneError::LaneNotFound(list_id));
+        };
+        if let Some(given) = board_id
+            && given != lane_board
+        {
+            return Err(AskLaneError::LaneBoardMismatch {
+                list_id,
+                board_id: given,
+            });
+        }
+        if kind == "archive" {
+            return Err(AskLaneError::LaneArchived(list_id));
+        }
+        let project_id: Option<Uuid> =
+            sqlx::query_scalar("SELECT project_id FROM board WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(lane_board)
+                .fetch_optional(&mut *conn)
+                .await?;
+        let Some(project_id) = project_id else {
+            return Err(AskLaneError::BoardNotFound(lane_board));
+        };
+        return Ok(AskLane {
+            board_id: lane_board,
+            list_id,
+            project_id,
+        });
+    }
+    if let Some(board_id) = board_id {
+        let project_id: Option<Uuid> =
+            sqlx::query_scalar("SELECT project_id FROM board WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(board_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        if project_id.is_none() {
+            return Err(AskLaneError::BoardNotFound(board_id));
+        }
+        return live_lane_on_board_tx(&mut *conn, tenant, board_id)
+            .await?
+            .ok_or(AskLaneError::BoardEmpty(board_id));
+    }
+    if let Some(subject_board) =
+        conversation_subject_board_tx(&mut *conn, tenant, conversation).await?
+        && let Some(lane) = live_lane_on_board_tx(&mut *conn, tenant, subject_board).await?
+    {
+        return Ok(lane);
+    }
+    let fallback: Option<(Uuid, Uuid, Uuid)> = sqlx::query_as(
+        "SELECT l.id, l.board_id, b.project_id
+           FROM list l
+           JOIN board b ON b.id = l.board_id AND b.tenant_id = l.tenant_id
+          WHERE l.tenant_id = $1 AND l.kind <> 'archive'
+          ORDER BY b.created_at, b.id, (l.kind = 'intake') DESC, l.position, l.id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_optional(&mut *conn)
+    .await?;
+    fallback
+        .map(|(list_id, board_id, project_id)| AskLane {
+            board_id,
+            list_id,
+            project_id,
+        })
+        .ok_or(AskLaneError::NoTenantLane)
+}
+
+/// Record the conversation↔card/run link for one board question.
+///
+/// The conversation's `meta.asks` object is keyed by the run id (`{run_id: {card_id,
+/// position_id}}`), so a completion can find the asking conversation from the run alone; the card
+/// meta also carries the same link under `meta.ask` so the board shows who asked.
+pub async fn record_ask_link_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation_id: Uuid,
+    card_id: Uuid,
+    run_id: Uuid,
+    position_id: Uuid,
+) -> Result<(), CopilotStoreError> {
+    let run_key = run_id.to_string();
+    sqlx::query(
+        "UPDATE conversation
+            SET meta = jsonb_set(
+                    coalesce(meta, '{}'::jsonb),
+                    '{asks}',
+                    coalesce(meta->'asks', '{}'::jsonb)
+                      || jsonb_build_object(
+                             $3::text,
+                             jsonb_build_object(
+                                 'card_id', $4::text,
+                                 'position_id', $5::text)),
+                    true)
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(conversation_id)
+    .bind(&run_key)
+    .bind(card_id.to_string())
+    .bind(position_id.to_string())
+    .execute(&mut *conn)
+    .await?;
+    if let Some(record) = crate::card::get_card_record_tx(&mut *conn, tenant, card_id).await? {
+        let mut map = match record.meta {
+            Value::Object(map) => map,
+            _ => serde_json::Map::new(),
+        };
+        map.insert(
+            "ask".to_owned(),
+            serde_json::json!({
+                "conversation_id": conversation_id.to_string(),
+                "run_id": run_key,
+                "position_id": position_id.to_string(),
+            }),
+        );
+        let meta = Value::Object(map);
+        // A concurrent card edit loses the optimistic guard; the conversation link above is the
+        // authority for the answer write-back, so a stale card meta is not fatal.
+        let _ =
+            crate::card::set_card_meta_tx(&mut *conn, tenant, card_id, &meta, record.card.version)
+                .await?;
+    }
+    Ok(())
+}
+
+/// The asking conversation recorded for a run, if the run answers a board question.
+///
+/// The conversation's `meta.asks` map is the authority; the run's card `meta.ask` (or
+/// `meta.conversation_id`) is the fallback, so a completion racing the route's link write still
+/// finds the conversation.
+pub async fn ask_link_for_run_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Option<AskLink>, CopilotStoreError> {
+    let run_key = run_id.to_string();
+    let row: Option<(Uuid, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT id,
+                meta->'asks'->$2->>'card_id',
+                meta->'asks'->$2->>'position_id'
+           FROM conversation
+          WHERE tenant_id = $1
+            AND jsonb_exists(coalesce(meta->'asks', '{}'::jsonb), $2)
+          ORDER BY updated_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(&run_key)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some((conversation_id, card_id, position_id)) = row {
+        let card_id = card_id
+            .as_deref()
+            .and_then(|raw| Uuid::parse_str(raw).ok())
+            .ok_or_else(|| CopilotStoreError::Vocabulary {
+                what: "conversation.meta.asks.card_id",
+                value: card_id.clone().unwrap_or_default(),
+            })?;
+        let position_id = position_id
+            .as_deref()
+            .and_then(|raw| Uuid::parse_str(raw).ok());
+        return Ok(Some(AskLink {
+            conversation_id,
+            card_id,
+            position_id,
+        }));
+    }
+    // Fallback: the run's card carries the conversation link written at card creation.
+    let card_row: Option<(Option<Uuid>,)> =
+        sqlx::query_as("SELECT card_id FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(run_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let Some((Some(card_id),)) = card_row else {
+        return Ok(None);
+    };
+    let Some(record) = crate::card::get_card_record_tx(&mut *conn, tenant, card_id).await? else {
+        return Ok(None);
+    };
+    let ask = record.meta.get("ask");
+    let conversation_id = ask
+        .and_then(|value| value.get("conversation_id"))
+        .and_then(Value::as_str)
+        .or_else(|| record.meta.get("conversation_id").and_then(Value::as_str))
+        .and_then(|raw| Uuid::parse_str(raw).ok());
+    let position_id = ask
+        .and_then(|value| value.get("position_id"))
+        .and_then(Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok());
+    // A later run on the same card is not the addressed ask's run.
+    let linked_run = ask
+        .and_then(|value| value.get("run_id"))
+        .and_then(Value::as_str);
+    let Some(conversation_id) = conversation_id else {
+        return Ok(None);
+    };
+    if linked_run.is_some_and(|linked| linked != run_key.as_str()) {
+        return Ok(None);
+    }
+    Ok(Some(AskLink {
+        conversation_id,
+        card_id,
+        position_id,
+    }))
+}
+
+/// Append the user turn of a board question, at most once per run id.
+///
+/// The final ask transaction writes the user turn, the ask link and the event together; when
+/// that commit is retried after an ambiguous error it must not append the same user turn twice.
+/// The turn is keyed by `meta.ask_run_id = run_id`, so an existing turn for this ask returns
+/// `Ok(None)` and the caller skips the link/event writes as well. The conversation row is
+/// locked so two concurrent finalisations serialise. Missing and archived conversations are the
+/// same refusals as [`append_turn_tx`].
+pub async fn append_ask_user_turn_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation_id: Uuid,
+    run_id: Uuid,
+    body: &str,
+) -> Result<Option<Turn>, CopilotStoreError> {
+    let status: Option<String> = sqlx::query_scalar(
+        "SELECT status FROM conversation
+          WHERE tenant_id = $1 AND id = $2
+          FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(conversation_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(status) = status else {
+        return Err(CopilotStoreError::ConversationNotFound);
+    };
+    if status == "archived" {
+        return Err(CopilotStoreError::Archived(conversation_id));
+    }
+    let run_key = run_id.to_string();
+    let exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM conversation_turn
+              WHERE tenant_id = $1 AND conversation_id = $2
+                AND role = 'user' AND meta->>'ask_run_id' = $3
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(conversation_id)
+    .bind(&run_key)
+    .fetch_one(&mut *conn)
+    .await?;
+    if exists {
+        return Ok(None);
+    }
+    let turn = append_turn_tx(
+        &mut *conn,
+        tenant,
+        &NewTurn {
+            conversation_id,
+            role: "user".to_owned(),
+            body: body.to_owned(),
+            meta: serde_json::json!({ "ask_run_id": run_key }),
+            trace_id: None,
+        },
+    )
+    .await?;
+    Ok(Some(turn))
+}
+
+/// The `conversation_turn.created` outbox event for one turn on `conversation:{id}`.
+///
+/// The topic and payload shape match the turn runner's event (`turns.rs`), so the rail refetches
+/// its turns on the same frame; the board question adds the `card_id` and `run_id` it links.
+pub fn conversation_turn_event(
+    turn: &Turn,
+    card_id: Option<Uuid>,
+    run_id: Option<Uuid>,
+) -> crate::outbox::NewEvent {
+    let conversation_id = turn.conversation_id;
+    crate::outbox::NewEvent {
+        topic: format!("conversation:{conversation_id}"),
+        event_type: "conversation_turn.created".to_owned(),
+        aggregate_type: "conversation_turn".to_owned(),
+        aggregate_id: turn.id,
+        payload: serde_json::json!({
+            "conversation_id": turn.conversation_id,
+            "turn": {
+                "id": turn.id,
+                "conversation_id": turn.conversation_id,
+                "seq": turn.seq,
+                "role": turn.role,
+                "body": turn.body,
+                "meta": turn.meta,
+                "trace_id": turn.trace_id,
+                "created_at": turn.created_at,
+            },
+            "card_id": card_id,
+            "run_id": run_id,
+            "proposal_id": Value::Null,
+        }),
+        correlation_id: None,
+        causation_id: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_subject_vocabulary_is_the_migration_0223_set() {
+        assert_eq!(
+            SUBJECT_KINDS,
+            [
+                "project",
+                "programme",
+                "portfolio",
+                "card",
+                "approval",
+                "meeting",
+                "project_request",
+            ]
+        );
+        for kind in SUBJECT_KINDS {
+            assert!(is_valid_subject_kind(kind), "{kind} is valid");
+            assert!(
+                subject_parent(kind).is_some() || subject_table(kind).is_some(),
+                "{kind} resolves to a table"
+            );
+        }
+        assert!(!is_valid_subject_kind("thread"));
+        assert!(!is_valid_subject_kind(""));
+        assert!(subject_parent("thread").is_none());
+        assert!(subject_table("thread").is_none());
+    }
+
+    #[test]
+    fn seat_refusal_codes_are_stable() {
+        assert_eq!(
+            SeatError::NotFound {
+                position_id: Uuid::nil()
+            }
+            .code(),
+            "seat_not_found"
+        );
+        assert_eq!(
+            SeatError::NotBound {
+                position_id: Uuid::nil(),
+                detail: "x".to_owned()
+            }
+            .code(),
+            "seat_not_bound"
+        );
+        assert_eq!(
+            SeatError::NotConversational {
+                position_id: Uuid::nil(),
+                executor_kind: "procedure".to_owned()
+            }
+            .code(),
+            "seat_not_conversational"
+        );
+        assert_eq!(
+            SeatError::Ambiguous {
+                position_id: Uuid::nil()
+            }
+            .code(),
+            "seat_ambiguous"
+        );
+    }
 }

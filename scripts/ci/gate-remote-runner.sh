@@ -112,6 +112,9 @@ git checkout -f --quiet --detach "$HEAD_SHA" || { echo "gate-remote: cannot chec
 git clean -fdq
 # A stamp from a previous run must never be visible to this run's guard fixtures.
 rm -f "$GATE_DIR/.git/conveyor-gate-ok"
+# Prune stale cargo build-hash directories under the lock before the gate compiles (best effort;
+# without this the shared target grew to hundreds of GB and filled the host disk).
+bash "$GATE_DIR/scripts/ci/gate-remote-prune.sh" "$GATE_DIR/target/claude" || true
 
 PGDIR=$(mktemp -d /tmp/gate-pg.XXXXXX)
 RLOG=$(mktemp -d /tmp/gate-redis.XXXXXX)
@@ -131,6 +134,10 @@ export CARGO_GUARD_JOBS="${CARGO_GUARD_JOBS:-2}"
 export CARGO_GUARD_MAX_PARALLEL="${CARGO_GUARD_MAX_PARALLEL:-1}"
 export CARGO_GUARD_TIMEOUT="${CARGO_GUARD_TIMEOUT:-600}"
 export CARGO_GUARD_MIN_FREE_GB="${CARGO_GUARD_MIN_FREE_GB:-30}"
+# CI parity: ci-public.yml and gate-evidence.yml build with full debug info off. Without this the
+# gate host's shared target bloats past the disk and the link step fails with errno=28.
+export CARGO_PROFILE_DEV_DEBUG="${CARGO_PROFILE_DEV_DEBUG:-0}"
+export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
 
 LOG="$LOG_DIR/${REPO_NAME}-${HEAD_SHA:0:12}-$(date +%s).log"
 echo "gate-remote: host=$(hostname) head=${HEAD_SHA:0:12} base=${BASE_SHA:0:12} log=$LOG"

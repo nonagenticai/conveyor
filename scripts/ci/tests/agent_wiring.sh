@@ -257,9 +257,11 @@ def live1_errors(evidence: Path) -> list[str]:
                 f"LIVE.1: role-text.json: {key} role text differs from seed/role-agents.json"
             )
     process_agents = role_text.get("process_agents") or []
-    if len(process_agents) != 39:
+    # #3061: the report-only code_duplication_analysis writer declares no tools.call, so the
+    # process agents reconciled by apply-agent-wiring are 38 (39 minus that writer).
+    if len(process_agents) != 38:
         errors.append(
-            f"LIVE.1: role-text.json records {len(process_agents)} process agents, expected 39"
+            f"LIVE.1: role-text.json records {len(process_agents)} process agents, expected 38"
         )
 
     # The declaration is the source of the grant counts: the applied grants (coding bindings and
@@ -378,9 +380,9 @@ def live1_errors(evidence: Path) -> list[str]:
     if not tools:
         errors.append("LIVE.1: seed/toolkits/coding.json declares no tools")
     for row in coding:
-        if row.get("toolkit_version") != 6 or row.get("enabled") is not True:
+        if row.get("toolkit_version") != 7 or row.get("enabled") is not True:
             errors.append(
-                f"LIVE.1: grant {row.get('agent_key')} is not an enabled coding toolkit v6 binding"
+                f"LIVE.1: grant {row.get('agent_key')} is not an enabled coding toolkit v7 binding"
             )
         if sorted(row.get("resolved_tools") or []) != tools:
             errors.append(
@@ -443,7 +445,7 @@ ops = [row for row in applied if row.get("toolkit_key") == "ops"]
 print(
     f"ok: LIVE.1 the live wiring receipts record {len(role_text.get('agents') or [])} role "
     f"texts, {len(role_text.get('process_agents') or [])} process agents and "
-    f"{len(grants)} grants ({len(applied)} applied: {len(coding)} coding toolkit v6 bindings, "
+    f"{len(grants)} grants ({len(applied)} applied: {len(coding)} coding toolkit v7 bindings, "
     f"{len(ops)} ops; {len(pending)} pending_live)"
 )
 if os.environ.get("SELFTEST") == "1":

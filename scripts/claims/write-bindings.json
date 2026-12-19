@@ -1573,9 +1573,21 @@
       "class": "write",
       "target": "crates/api/tests/project_request.rs::expiry_is_visible_terminal_and_idempotent_at_the_action_surface"
     },
+    "project_requests.clarify": {
+      "class": "write",
+      "target": "crates/actions/tests/project_request_intake.rs::clarify_action_opens_the_question_approval_and_its_answer_updates_the_request"
+    },
     "project_requests.create": {
       "class": "write",
       "target": "crates/api/tests/project_request.rs::expiry_is_visible_terminal_and_idempotent_at_the_action_surface"
+    },
+    "project_requests.definition_start": {
+      "class": "write",
+      "target": "crates/actions/tests/definition_meeting.rs::definition_meeting_flows_from_request_to_promoted_project"
+    },
+    "project_requests.definition_synthesize": {
+      "class": "write",
+      "target": "crates/actions/tests/definition_meeting.rs::definition_approval_gates_approve_promote_and_decided_synthesis"
     },
     "project_requests.promote": {
       "class": "write",
