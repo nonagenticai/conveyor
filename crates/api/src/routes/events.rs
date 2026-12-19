@@ -227,8 +227,9 @@ fn parse_topics(raw: Option<&str>) -> Result<ParsedTopics, ApiError> {
     Ok(parsed)
 }
 
-/// The scope a topic's frames expose. `None` falls back to `events:read`, which every role holds
-/// by default and which a tenant may still revoke.
+/// The scope a topic's frames expose. `None` means the aggregate is not mapped; the caller
+/// (`ensure_topics_permitted`) then requires `events:read`, which every role holds by default
+/// and which a tenant may still revoke.
 ///
 /// This is the stream half of the RBAC promise: without it a viewer denied `runs:read` would
 /// still receive run frames, and the screen's refusal would be false.
@@ -248,11 +249,21 @@ fn topic_scope(aggregate: &str) -> Option<conveyor_actions::Scope> {
         // #1308 (U10): a kata's own topic. The read scope is open to every role, the same
         // predicate the kata actions use.
         "kata" => Scope::KataRead,
+        // S1 1.4 (D94): the conversation surface's live stream has its own open read scope.
+        "conversation" => Scope::ConversationsRead,
+        // S1 1.4 (D94): meetings and projects expose `projects:read`; inbound project requests
+        // expose `requests:read`, the read scope of their owning surface.
+        "meeting" | "project" => Scope::ProjectsRead,
+        "project_request" => Scope::RequestsRead,
         _ => return None,
     })
 }
 
 /// Refuse a subscription naming a topic whose scope the caller's policy denies.
+///
+/// Every topic is gated: a mapped aggregate needs its mapped scope, and an unmapped aggregate
+/// falls back to `events:read` — it is never admitted silently, and a tenant may still revoke
+/// that scope.
 ///
 /// `card:{id}` is resolved to a board topic plus an aggregate filter, so it is gated on
 /// `cards:read` here, before the resolution query runs.
@@ -268,9 +279,7 @@ fn ensure_topics_permitted(
     }
     for topic in &parsed.topics {
         let aggregate = topic.split(':').next().unwrap_or(topic);
-        let Some(scope) = topic_scope(aggregate) else {
-            continue;
-        };
+        let scope = topic_scope(aggregate).unwrap_or(conveyor_actions::Scope::EventsRead);
         if !permitted(scope) {
             return Err(scope_denied(scope.as_str()));
         }
@@ -582,6 +591,168 @@ mod tests {
             topic_scope("kata"),
             Some(conveyor_actions::Scope::KataRead),
             "a kata subscription is gated on kata:read"
+        );
+    }
+
+    /// A session with the compiled role defaults plus optional stored scope overrides.
+    fn session_with(
+        role: conveyor_auth::Role,
+        overrides: &[(&str, bool)],
+    ) -> conveyor_auth::Session {
+        let tenant = conveyor_domain::TenantId::new();
+        conveyor_auth::Session {
+            principal: conveyor_auth::Principal {
+                user_id: conveyor_domain::Id::new(),
+                subject: "dev:test".to_owned(),
+                display_name: "Test".to_owned(),
+                email: None,
+                kind: conveyor_auth::PrincipalKind::Human,
+            },
+            tenant,
+            tenant_slug: "test".to_owned(),
+            tenant_name: "Test".to_owned(),
+            role,
+            memberships: vec![conveyor_auth::Membership {
+                tenant_id: tenant,
+                slug: "test".to_owned(),
+                name: "Test".to_owned(),
+                role,
+            }],
+            is_super_admin: false,
+            policy: conveyor_auth::ScopePolicy::new(
+                overrides
+                    .iter()
+                    .map(|(scope, allowed)| ((*scope).to_owned(), *allowed))
+                    .collect(),
+            ),
+            channel: None,
+        }
+    }
+
+    #[test]
+    fn the_conversation_surface_topics_map_to_their_read_scopes() {
+        use conveyor_actions::Scope;
+        assert_eq!(
+            Scope::ConversationsRead.as_str(),
+            "conversations:read",
+            "the conversation stream's wire scope"
+        );
+        assert_eq!(
+            topic_scope("conversation"),
+            Some(Scope::ConversationsRead),
+            "a conversation subscription is gated on conversations:read"
+        );
+        assert_eq!(
+            topic_scope("meeting"),
+            Some(Scope::ProjectsRead),
+            "a meeting subscription is gated on projects:read"
+        );
+        assert_eq!(
+            topic_scope("project_request"),
+            Some(Scope::RequestsRead),
+            "a project_request subscription is gated on requests:read"
+        );
+        assert_eq!(
+            topic_scope("project"),
+            Some(Scope::ProjectsRead),
+            "a project subscription is gated on projects:read"
+        );
+        // An aggregate the map does not know still needs a gate; `ensure_topics_permitted`
+        // falls back to `events:read` rather than admitting it silently.
+        assert_eq!(topic_scope("mystery"), None);
+    }
+
+    #[test]
+    fn a_mapped_topic_denial_names_the_mapped_scope() {
+        let id = "0195f48b-d000-7000-8000-000000000099";
+        let cases = [
+            ("conversation", "conversations:read"),
+            ("meeting", "projects:read"),
+            ("project_request", "requests:read"),
+            ("project", "projects:read"),
+        ];
+        for (aggregate, scope) in cases {
+            let parsed = parse_topics(Some(&format!("{aggregate}:{id}"))).unwrap();
+            let denied = ensure_topics_permitted(
+                &session_with(conveyor_auth::Role::Member, &[(scope, false)]),
+                &parsed,
+            )
+            .expect_err("a revoked mapped scope must deny the subscription");
+            assert_eq!(
+                denied.status(),
+                axum::http::StatusCode::FORBIDDEN,
+                "{aggregate}: {denied:?}"
+            );
+            assert_eq!(denied.code(), "scope_denied", "{aggregate}");
+            assert!(
+                denied.detail().contains(scope),
+                "{aggregate}: the refusal must name {scope}, got {:?}",
+                denied.detail()
+            );
+            // The same subscriber with the scope intact is admitted.
+            assert!(
+                ensure_topics_permitted(&session_with(conveyor_auth::Role::Member, &[]), &parsed,)
+                    .is_ok(),
+                "{aggregate} is open to a member by default"
+            );
+        }
+    }
+
+    #[test]
+    fn an_unmapped_topic_requires_events_read() {
+        let id = "0195f48b-d000-7000-8000-000000000099";
+        let parsed = parse_topics(Some(&format!("mystery:{id}"))).unwrap();
+        assert!(
+            ensure_topics_permitted(&session_with(conveyor_auth::Role::Member, &[]), &parsed)
+                .is_ok(),
+            "events:read is open to a member by default"
+        );
+        assert!(
+            ensure_topics_permitted(&session_with(conveyor_auth::Role::Viewer, &[]), &parsed)
+                .is_ok(),
+            "events:read is open to a viewer by default"
+        );
+        let denied = ensure_topics_permitted(
+            &session_with(conveyor_auth::Role::Member, &[("events:read", false)]),
+            &parsed,
+        )
+        .expect_err("an unmapped topic must not bypass a revoked events:read");
+        assert_eq!(denied.status(), axum::http::StatusCode::FORBIDDEN);
+        assert_eq!(denied.code(), "scope_denied");
+        assert!(
+            denied.detail().contains("events:read"),
+            "the refusal must name events:read, got {:?}",
+            denied.detail()
+        );
+    }
+
+    #[test]
+    fn admitted_topics_pass_for_a_session_holding_their_scopes() {
+        let id = "0195f48b-d000-7000-8000-000000000099";
+        let topics = [
+            format!("conversation:{id}"),
+            format!("meeting:{id}"),
+            format!("project_request:{id}"),
+            format!("project:{id}"),
+            format!("mystery:{id}"),
+        ];
+        let parsed = parse_topics(Some(&topics.join(","))).unwrap();
+        for role in [conveyor_auth::Role::Member, conveyor_auth::Role::Viewer] {
+            assert!(
+                ensure_topics_permitted(&session_with(role, &[]), &parsed).is_ok(),
+                "{role:?} holds the open read scopes"
+            );
+        }
+        // Revoking one topic's scope refuses the subscription and names that scope.
+        let denied = ensure_topics_permitted(
+            &session_with(conveyor_auth::Role::Member, &[("requests:read", false)]),
+            &parsed,
+        )
+        .expect_err("the project_request topic needs requests:read");
+        assert!(
+            denied.detail().contains("requests:read"),
+            "{}",
+            denied.detail()
         );
     }
 

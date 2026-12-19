@@ -235,6 +235,7 @@ def documentedScopeClass : Scope → DocumentedScopeClass
   | Scope.RunsRead => .openRead
   | Scope.ApprovalsRead => .openRead
   | Scope.AndonRead => .openRead
+  | Scope.ConversationsRead => .openRead
   | Scope.NotificationsRead => .openRead
   | Scope.GovernanceRead => .openRead
   | Scope.CataloguesRead => .openRead
