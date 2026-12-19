@@ -88,7 +88,7 @@ test("@verify=UI.12 [four-state][happy] the Meetings destination lists the forum
   await expect(page.getByRole("heading", { name: "Participants" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Positions" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Outcome instruments" })).toBeVisible();
-  await expect(page.getByText("chair", { exact: false })).toBeVisible();
+  await expect(page.getByText("chair · app_user")).toBeVisible();
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
@@ -196,4 +196,390 @@ test("@verify=D4.1 the meeting's card thread and its note render in the room", a
   await panel.getByRole("button", { name: "Notes" }).first().click();
   await expect(page.getByTestId("thread-notes")).toContainText(`thread note ${tag}`);
   await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+// S6.1 — the destination schedules a meeting through the form: the real action creates the
+// meeting's card in the named list and, for a new type key, its forum policy at version 1.
+test("@verify=S6.1 the destination schedules a meeting from the form", async ({ page, request }) => {
+  const tag = Date.now();
+  const title = `Scheduled from the form ${tag}`;
+  const board = await createBoardCard(request, `Schedule form ${tag}`);
+  const me = await getJson<{ principal: { id: string } }>(request, "/api/me");
+  await page.goto("/meetings");
+  const form = page.getByTestId("meetings-schedule-form");
+  await expect(form).toBeVisible();
+  await form.getByTestId("schedule-title").fill(title);
+  await form.getByTestId("schedule-list-id").fill(board.intake.id);
+  await form.getByTestId("schedule-type-key").fill(`form_type_${tag}`);
+  await form.getByTestId("schedule-convener-id").fill(me.principal.id);
+  await form.getByTestId("schedule-new-policy").check();
+  await form.getByTestId("schedule-policy-name").fill("Form board");
+  await form.getByTestId("schedule-policy-rule").selectOption("majority");
+  await form.getByTestId("schedule-policy-quorum").fill("1");
+  await form.getByTestId("schedule-submit").click();
+  await expect(page.getByTestId("meetings-notice")).toContainText("meetings.schedule: done");
+  await expect(page.getByRole("link", { name: title })).toBeVisible();
+});
+
+// S6.11 — the schedule submit carries a busy guard: a second submit while the first is in flight
+// is dropped and the button is disabled until the action answers, so rapid repeats cannot
+// create duplicate meetings.
+test("@verify=S6.11 rapid schedule submits send one meetings.schedule invocation", async ({
+  page,
+}) => {
+  let submits = 0;
+  let release!: () => void;
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/api\/actions\/meetings\.schedule\/invocations/, async (route) => {
+    submits += 1;
+    await hold;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: { id: "00000000-0000-0000-0000-000000000001" },
+      }),
+    });
+  });
+  await page.goto("/meetings");
+  const form = page.getByTestId("meetings-schedule-form");
+  await expect(form).toBeVisible();
+  await form.getByTestId("schedule-title").fill(`Rapid schedule ${Date.now()}`);
+  const submit = form.getByTestId("schedule-submit");
+
+  // Two submits in the same tick: the busy guard must drop the second before either answers.
+  await form.evaluate((node) => {
+    const formNode = node as HTMLFormElement;
+    formNode.requestSubmit();
+    formNode.requestSubmit();
+  });
+  await expect.poll(() => submits).toBe(1);
+  await expect(submit).toBeDisabled();
+  await expect(submit).toHaveText("Scheduling…");
+
+  release();
+  await expect(page.getByTestId("meetings-notice")).toContainText("meetings.schedule: done");
+  await expect(submit).toBeEnabled();
+  await expect(submit).toHaveText("Schedule meeting");
+  expect(submits).toBe(1);
+});
+
+// S6.2 — a live `meeting:{id}` frame makes the room read `meetings.get` again and render the
+// server's new rows, not a cached snapshot. The event stream and the second read are doubled;
+// the room, the read route and the renderer are real.
+test("@verify=S6.2 a live meeting frame refetches the room", async ({ page, request }) => {
+  const tag = Date.now();
+  const meeting = await seedMeeting(request, `Playwright live frame ${tag}`);
+  let frameDelivered = false;
+  let getCalls = 0;
+  let resolvedFirstGet = false;
+  let resolveFirstGet!: () => void;
+  const firstGetSeen = new Promise<void>((resolve) => {
+    resolveFirstGet = resolve;
+  });
+  await page.route(/\/api\/actions\/meetings\.get\/invocations/, async (route) => {
+    getCalls += 1;
+    const response = await route.fetch();
+    const body = (await response.json()) as { output: { positions: unknown[] } };
+    if (!resolvedFirstGet) {
+      resolvedFirstGet = true;
+      resolveFirstGet();
+    }
+    if (!frameDelivered) {
+      await route.fulfill({ response });
+      return;
+    }
+    body.output.positions = [
+      {
+        id: "00000000-0000-0000-0000-0000000000a1",
+        meeting_id: meeting.id,
+        agenda_item_id: "00000000-0000-0000-0000-0000000000a2",
+        participant_kind: "app_user",
+        participant_id: "00000000-0000-0000-0000-0000000000a3",
+        stance: "reject",
+        rationale: `live frame ${tag}`,
+        conditions: [],
+        commitment: null,
+        surface: "web",
+        recorded_at: "2026-12-18T00:00:00Z",
+        version: 1,
+      },
+    ];
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(body),
+    });
+  });
+  let framesSent = 0;
+  await page.route("**/api/events*", async (route) => {
+    const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
+    if (!topics.includes(`meeting:${meeting.id}`) || framesSent >= 2) {
+      return route.fallback();
+    }
+    framesSent += 1;
+    await firstGetSeen;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    frameDelivered = true;
+    return route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body: `id: 1\nevent: meeting_position.recorded\ndata: ${JSON.stringify({
+        meeting_id: meeting.id,
+        stance: "reject",
+      })}\n\n`,
+    });
+  });
+  await page.goto(`/meetings/${meeting.id}`);
+  await expect(page.getByRole("heading", { name: meeting.title })).toBeVisible();
+  await expect(page.getByText(`live frame ${tag}`, { exact: true })).toBeVisible({ timeout: 15_000 });
+  expect(getCalls).toBeGreaterThanOrEqual(2);
+});
+
+// S6.3 — an action refusal is rendered in the room, not dropped on the floor.
+test("@verify=S6.3 [four-state][refusal] a refused room action is shown in the room", async ({
+  page,
+  request,
+}) => {
+  const meeting = await seedMeeting(request, `Playwright room refusal ${Date.now()}`);
+  await page.route(/\/api\/actions\/meetings\.close_item\/invocations/, (route) =>
+    route.fulfill({
+      status: 403,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "meeting_not_permitted",
+        title: "Forbidden",
+        status: 403,
+        detail: "only the chair may close an item",
+      }),
+    }),
+  );
+  await page.goto(`/meetings/${meeting.id}`);
+  await page.getByRole("button", { name: "Close item" }).click();
+  const notice = page.getByTestId("meeting-notice");
+  await expect(notice).toContainText("Refused");
+  await expect(notice).toContainText("only the chair may close an item");
+  await expect(notice).toContainText("meeting_not_permitted");
+});
+
+// S6.4 — a refused meeting stream (403) is a refusal: it is shown and the retry loop stops.
+test("@verify=S6.4 [four-state][refusal] a refused meeting stream stops retrying and says so", async ({
+  page,
+  request,
+}) => {
+  const meeting = await seedMeeting(request, `Playwright stream refusal ${Date.now()}`);
+  let streamRequests = 0;
+  await page.route("**/api/events*", (route) => {
+    const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
+    if (topics.includes(`meeting:${meeting.id}`)) streamRequests += 1;
+    return route.fulfill({
+      status: 403,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "scope_denied",
+        title: "Forbidden",
+        status: 403,
+        detail: "the principal is not granted projects:read",
+      }),
+    });
+  });
+  await page.goto(`/meetings/${meeting.id}`);
+  const refusal = page.getByTestId("meeting-stream-refusal");
+  await expect(refusal).toContainText("Live updates refused");
+  await expect(refusal).toContainText("the principal is not granted projects:read");
+  await expect(refusal).toContainText("scope_denied");
+  await expect(page.getByTestId("meeting-stream-state")).toHaveAttribute("data-stream", "stale");
+  await expect.poll(() => streamRequests).toBeGreaterThanOrEqual(1);
+  await page.waitForTimeout(600);
+  const settled = streamRequests;
+  await page.waitForTimeout(2500);
+  expect(streamRequests).toBe(settled);
+});
+
+// S6.5 — the room's new controls post the exact action inputs: invite, RSVP, agenda add,
+// a per-item position (stance, rationale, conditions, commitment), minutes publish, and the
+// agenda item/meeting lifecycle controls (close_item, defer, close).
+test("@verify=S6.5 the room's invite, RSVP, agenda, position, minutes and lifecycle controls post their actions", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const meeting = await seedMeeting(request, `Playwright controls ${tag}`);
+  const detail = await invoke<{ agenda: { id: string }[] }>(request, "meetings.get", {
+    meeting_id: meeting.id,
+  });
+  const agendaItemId = detail.agenda[0].id;
+  const me = await getJson<{ principal: { id: string } }>(request, "/api/me");
+  const reply = {
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ output: { id: "00000000-0000-0000-0000-000000000099" } }),
+  };
+  for (const action of [
+    "meetings.invite",
+    "meetings.respond",
+    "meetings.agenda_add",
+    "meetings.position",
+    "meetings.minutes_publish",
+    "meetings.close_item",
+    "meetings.defer",
+    "meetings.close",
+  ]) {
+    await page.route(
+      (url) => url.pathname === `/api/actions/${action}/invocations`,
+      (route) => route.fulfill(reply),
+    );
+  }
+  await page.goto(`/meetings/${meeting.id}`);
+  await expect(page.getByRole("heading", { name: meeting.title })).toBeVisible();
+
+  const expectInput = async (
+    action: string,
+    act: () => Promise<void>,
+  ): Promise<Record<string, unknown>> => {
+    const posted = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" && request.url().includes(`/api/actions/${action}/invocations`),
+    );
+    await act();
+    const body = (await posted).postDataJSON() as { input: Record<string, unknown> };
+    await expect(page.getByTestId("meeting-notice")).toContainText(`${action}: done`);
+    return body.input;
+  };
+
+  await page.getByTestId("invite-participant-id").fill(me.principal.id);
+  await page.getByTestId("invite-seat").selectOption("observer");
+  const invite = await expectInput("meetings.invite", () =>
+    page.getByTestId("invite-submit").click(),
+  );
+  expect(invite).toMatchObject({
+    meeting_id: meeting.id,
+    participant_kind: "app_user",
+    participant_id: me.principal.id,
+    seat: "observer",
+  });
+
+  await page.getByTestId("respond-response").selectOption("tentative");
+  const respond = await expectInput("meetings.respond", () =>
+    page.getByTestId("respond-submit").click(),
+  );
+  expect(respond).toMatchObject({ meeting_id: meeting.id, response: "tentative" });
+
+  await page.getByTestId("agenda-add-kind").selectOption("approval");
+  await page.getByTestId("agenda-add-id").fill("00000000-0000-0000-0000-0000000000b1");
+  const agenda = await expectInput("meetings.agenda_add", () =>
+    page.getByTestId("agenda-add-submit").click(),
+  );
+  expect(agenda).toMatchObject({
+    meeting_id: meeting.id,
+    resolved_kind: "approval",
+    resolved_id: "00000000-0000-0000-0000-0000000000b1",
+    evidence_refs: [],
+  });
+
+  await page.getByTestId("position-item").selectOption(agendaItemId);
+  await page.getByTestId("position-stance").selectOption("approve_with_conditions");
+  await page.getByTestId("position-rationale").fill("Needs a mitigation");
+  await page.getByTestId("position-conditions").fill("Add a rollback plan\nName an owner");
+  await page.getByTestId("position-commitment-owner").fill("delivery lead");
+  await page.getByTestId("position-commitment-due").fill("2027-01-15");
+  const position = await expectInput("meetings.position", () =>
+    page.getByTestId("position-submit").click(),
+  );
+  expect(position).toMatchObject({
+    meeting_id: meeting.id,
+    agenda_item_id: agendaItemId,
+    stance: "approve_with_conditions",
+    rationale: "Needs a mitigation",
+    conditions: ["Add a rollback plan", "Name an owner"],
+    commitment: { owner: "delivery lead", by: "2027-01-15" },
+    surface: "web",
+  });
+
+  await page.getByTestId("minutes-approval-id").fill("00000000-0000-0000-0000-0000000000c1");
+  await page.getByTestId("minutes-title").fill(`Minutes ${tag}`);
+  await page.getByTestId("minutes-lines").fill(`${agendaItemId}: approved with conditions`);
+  const minutes = await expectInput("meetings.minutes_publish", () =>
+    page.getByTestId("minutes-submit").click(),
+  );
+  expect(minutes).toMatchObject({
+    meeting_id: meeting.id,
+    approval_id: "00000000-0000-0000-0000-0000000000c1",
+    title: `Minutes ${tag}`,
+    lines: [{ agenda_item_id: agendaItemId, text: "approved with conditions" }],
+  });
+
+  const closeItem = await expectInput("meetings.close_item", () =>
+    page.getByRole("button", { name: "Close item" }).click(),
+  );
+  expect(closeItem).toMatchObject({
+    meeting_id: meeting.id,
+    agenda_item_id: agendaItemId,
+  });
+
+  const defer = await expectInput("meetings.defer", () =>
+    page.getByRole("button", { name: "Defer" }).click(),
+  );
+  expect(defer).toMatchObject({
+    meeting_id: meeting.id,
+    agenda_item_id: agendaItemId,
+    reason: "deferred from the room",
+  });
+
+  const close = await expectInput("meetings.close", () =>
+    page.getByRole("button", { name: "Close meeting" }).click(),
+  );
+  expect(close).toMatchObject({ meeting_id: meeting.id });
+});
+
+// S6.6 — a transient stream failure (a 503, not a refusal) may show its notice while the
+// stream is stale; once the backoff loop reconnects and the stream is live (or a frame lands)
+// that transient refusal text is cleared, and the stream reads live again.
+test("@verify=S6.6 [four-state][happy] a transient meeting stream failure recovers live and clears the refusal text", async ({
+  page,
+  request,
+}) => {
+  const meeting = await seedMeeting(request, `Playwright transient stream ${Date.now()}`);
+  let attempts = 0;
+  let fallbacks = 0;
+  let recovered = false;
+  await page.route("**/api/events*", async (route) => {
+    const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
+    if (!topics.includes(`meeting:${meeting.id}`)) return route.fallback();
+    attempts += 1;
+    // The meeting room owns the single `meeting:{id}` subscription (the rail does not open a
+    // second one on the meeting subject). While the transient failure is in effect the
+    // request is refused; once recovered, the room's retry falls back to the real event stream.
+    if (!recovered) {
+      return route.fulfill({
+        status: 503,
+        contentType: "application/problem+json",
+        body: JSON.stringify({
+          type: "overloaded",
+          title: "Service Unavailable",
+          status: 503,
+          detail: "temporarily unavailable",
+        }),
+      });
+    }
+    fallbacks += 1;
+    return route.fallback();
+  });
+  await page.goto(`/meetings/${meeting.id}`);
+  await expect(page.getByRole("heading", { name: meeting.title })).toBeVisible();
+  const refusal = page.getByTestId("meeting-stream-refusal");
+  await expect(refusal).toContainText("temporarily unavailable");
+  await expect(page.getByTestId("meeting-stream-state")).toHaveAttribute("data-stream", "stale");
+
+  recovered = true;
+  await expect(page.getByTestId("meeting-stream-state")).toHaveAttribute("data-stream", "live", {
+    timeout: 20_000,
+  });
+  await expect(refusal).toHaveCount(0);
+  expect(attempts).toBeGreaterThanOrEqual(2);
+  // One subscription on `meeting:{id}`: only the room's stream reconnects to the real server.
+  // A second (rail) subscription would reconnect as well and fall back a second time.
+  expect(fallbacks).toBe(1);
 });

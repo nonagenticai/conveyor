@@ -57,6 +57,51 @@ fn actor(ctx: &HandlerCtx) -> MeetingActor<'static> {
     }
 }
 
+/// A seat/agent actor (`actor_kind = "agent"`) may only record its own position and its own
+/// attendance response; a human caller keeps the pre-existing scope-only behaviour.
+///
+/// A seat turn (and an agent run) acts as the seat agent's own `app_user` principal, and
+/// `HandlerCtx` carries no separate position id — so the agent's own seats are resolved from
+/// `ctx.actor_id` in the store ([`store::meetings::agent_owns_participant_tx`]): the agent's own
+/// `app_user`, its open/active seats' job bindings, and the job bindings whose capability agent
+/// is the actor. A named participant outside that set is refused `403 not_seat_holder`, the same
+/// refusal `positions.delegate` uses for a seat the caller does not hold.
+///
+/// A human (`actor_kind = "user"`) and an engine service caller (`actor_kind = "service"`, which
+/// includes a pre-backfill seat turn that fell back to the tenant service actor and therefore
+/// carries no seat identity at all) take the existing path unchanged.
+async fn ensure_agent_own_participant(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    participant_kind: &str,
+    participant_id: Uuid,
+) -> Result<(), ActionError> {
+    if ctx.actor_kind != "agent" {
+        return Ok(());
+    }
+    let owned = store::meetings::agent_owns_participant_tx(
+        &mut *conn,
+        ctx.tenant,
+        ctx.actor_id,
+        participant_kind,
+        participant_id,
+    )
+    .await
+    .map_err(|error| meeting_error(error, ctx.action))?;
+    if owned {
+        return Ok(());
+    }
+    Err(ActionError::new(
+        403,
+        "not_seat_holder",
+        format!(
+            "an agent seat may only record its own position or response: \
+             {participant_kind}:{participant_id} is not held by actor {}",
+            ctx.actor_id
+        ),
+    ))
+}
+
 // ── policy input ───────────────────────────────────────────────────────────────────────
 
 fn default_quorum() -> i32 {
@@ -604,6 +649,7 @@ async fn meetings_respond(
         .participant_kind
         .unwrap_or_else(|| "app_user".to_owned());
     let participant_id = input.participant_id.unwrap_or(ctx.actor_id);
+    ensure_agent_own_participant(&mut *tx, &ctx, &participant_kind, participant_id).await?;
     let record = store::meetings::respond_tx(
         &mut *tx,
         ctx.tenant,
@@ -735,6 +781,7 @@ async fn meetings_position(
             ));
         }
     };
+    ensure_agent_own_participant(&mut *tx, &ctx, &participant_kind, participant_id).await?;
     let record = store::meetings::position_tx(
         &mut *tx,
         ctx.tenant,

@@ -24,16 +24,16 @@ use uuid::Uuid;
 
 use conveyor_actions::agent_surface;
 use conveyor_actions::integrations::inference::{ChatMessage, CompletionIn};
-use conveyor_actions::spec::ActionSpec;
+use conveyor_actions::spec::{ActionSpec, Effect};
 use conveyor_actions::{
     ActionError, Authority, InvokeRequest, enforce_usage_quota_for, invoke, registry,
 };
 use conveyor_auth::{ChannelAuthority, PrincipalKind, Role, ScopePolicy};
 use conveyor_domain::copilot::{
-    MAX_ROUNDS, ModelRun, QueuedTurn, ToolCallRecord, TurnError, TurnMeta, TurnStatus,
+    MAX_ROUNDS, ModelRun, QueuedTurn, SurfaceRef, ToolCallRecord, TurnError, TurnMeta, TurnStatus,
 };
 use conveyor_store::TenantId;
-use conveyor_store::copilot::{self, NewTurn};
+use conveyor_store::copilot::{self, ConversationSeat, NewTurn, SeatError};
 use conveyor_store::outbox::{self, NewEvent};
 
 use crate::error::ApiError;
@@ -170,6 +170,60 @@ pub async fn create(
         return Err(ApiError::bad_request("body: must not be empty"));
     }
     let queued = mode.is_async()?;
+    let accepted = append_user_turn(&state, &caller, conversation_id, &input.body, queued).await?;
+    if queued {
+        return Ok((
+            StatusCode::ACCEPTED,
+            Json(json!({
+                "conversation": conversation_id,
+                "turn_id": accepted.turn_id,
+                "status": TurnStatus::Streaming.as_str(),
+            })),
+        ));
+    }
+    let finished = run_accepted_turn(&state, &caller, conversation_id, &accepted).await?;
+    // A failed turn is durable AND reported: the row records the failure, and the response is the
+    // RFC 9457 problem the same failure would produce anywhere else (S10 §7 f).
+    if let Some((code, status, detail)) = finished.failure {
+        let status = StatusCode::from_u16(status).unwrap_or(StatusCode::SERVICE_UNAVAILABLE);
+        return Err(ApiError::new(
+            status,
+            code,
+            format!("{detail} (turn {} recorded as failed)", accepted.turn_id),
+        ));
+    }
+    Ok((
+        StatusCode::CREATED,
+        Json(json!({
+            "conversation": conversation_id,
+            "turn": turn_out(&finished.turn),
+            "proposal_id": finished.proposal_id,
+        })),
+    ))
+}
+
+/// One turn accepted into a conversation: the streaming assistant row its runner finishes.
+pub(crate) struct AcceptedTurn {
+    pub(crate) turn_id: Uuid,
+    pub(crate) project_id: Option<Uuid>,
+}
+
+/// Append a user turn and its streaming assistant twin (and, when `queued`, the drain job) in
+/// one transaction, after the quota and ownership checks.
+///
+/// Shared by `POST /api/copilot/conversations/{id}/turns` and the surface action transport
+/// (`POST …/surface/actions` for `submit`/`feedback`), so a surface-driven message is accepted
+/// exactly like a written one and the model can answer it as usual.
+pub(crate) async fn append_user_turn(
+    state: &AppState,
+    caller: &Caller,
+    conversation_id: Uuid,
+    body: &str,
+    queued: bool,
+) -> Result<AcceptedTurn, ApiError> {
+    if body.trim().is_empty() {
+        return Err(ApiError::bad_request("body: must not be empty"));
+    }
     let tenant = caller.tenant;
 
     // #2443 P2: the tenant-wide `turn` cap must hold BEFORE `conversation_turn` append, which
@@ -193,120 +247,108 @@ pub async fn create(
 
     // One transaction: the user turn, the assistant turn and — in async mode — the drain job.
     // A conversation is per user; another user's id is answered exactly like an absent one.
-    let (turn_id, project_id) = {
-        let mut tx = begin(&state, tenant).await?;
-        let conversation = copilot::conversation(&mut tx, tenant, conversation_id)
-            .await?
-            .filter(|conversation| {
-                conversation.user_id.is_none()
-                    || conversation.user_id == Some(caller.principal.user_id.as_uuid())
-            })
-            .ok_or_else(|| ApiError::not_found("no such conversation in this tenant"))?;
-        copilot::append_turn_tx(
-            &mut tx,
-            tenant,
-            &NewTurn {
-                conversation_id,
-                role: "user".to_owned(),
-                body: input.body.clone(),
-                meta: json!({}),
-                trace_id: None,
-            },
-        )
-        .await?;
-        // An async turn stores the actor it will run as, so the sweep can re-enqueue it without a
-        // second table. The authority itself is never stored: the drain re-reads the tenant's
-        // current policy and channel grants.
-        let meta = if queued {
-            TurnMeta {
-                status: TurnStatus::Streaming,
-                queue: Some(QueuedTurn {
-                    actor_id: caller.principal.user_id.as_uuid(),
-                    actor_kind: caller.principal.kind.as_str().to_owned(),
-                    role: caller.role.as_str().to_owned(),
-                    project_id: conversation.project_id,
-                    redriven: false,
-                }),
-                ..TurnMeta::default()
-            }
-        } else {
-            TurnMeta::streaming()
-        };
-        let assistant = copilot::append_turn_tx(
-            &mut tx,
-            tenant,
-            &NewTurn {
-                conversation_id,
-                role: "assistant".to_owned(),
-                body: String::new(),
-                meta: meta.to_value(),
-                trace_id: None,
-            },
-        )
-        .await?;
-        if queued {
-            conveyor_store::jobs::enqueue_tx(
-                &mut tx,
-                tenant,
-                "copilot.turn.drain",
-                &format!("copilot.turn:{}", assistant.id),
-                json!({
-                    "conversation_id": conversation_id,
-                    "turn_id": assistant.id,
-                    "project_id": conversation.project_id,
-                }),
-                None,
-                3,
-            )
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "enqueueing the copilot turn drain");
-                ApiError::internal("the turn could not be queued")
-            })?;
+    let mut tx = begin(state, tenant).await?;
+    let conversation = copilot::conversation(&mut tx, tenant, conversation_id)
+        .await?
+        .filter(|conversation| {
+            conversation.user_id.is_none()
+                || conversation.user_id == Some(caller.principal.user_id.as_uuid())
+        })
+        .ok_or_else(|| ApiError::not_found("no such conversation in this tenant"))?;
+    copilot::append_turn_tx(
+        &mut tx,
+        tenant,
+        &NewTurn {
+            conversation_id,
+            role: "user".to_owned(),
+            body: body.to_owned(),
+            meta: json!({}),
+            trace_id: None,
+        },
+    )
+    .await?;
+    // An async turn stores the actor it will run as, so the sweep can re-enqueue it without a
+    // second table. The authority itself is never stored: the drain re-reads the tenant's
+    // current policy and channel grants.
+    let meta = if queued {
+        TurnMeta {
+            status: TurnStatus::Streaming,
+            queue: Some(QueuedTurn {
+                actor_id: caller.principal.user_id.as_uuid(),
+                actor_kind: caller.principal.kind.as_str().to_owned(),
+                role: caller.role.as_str().to_owned(),
+                project_id: conversation.project_id,
+                redriven: false,
+            }),
+            ..TurnMeta::default()
         }
-        tx.commit().await?;
-        (assistant.id, conversation.project_id)
+    } else {
+        TurnMeta::streaming()
     };
-
+    let assistant = copilot::append_turn_tx(
+        &mut tx,
+        tenant,
+        &NewTurn {
+            conversation_id,
+            role: "assistant".to_owned(),
+            body: String::new(),
+            meta: meta.to_value(),
+            trace_id: None,
+        },
+    )
+    .await?;
     if queued {
-        return Ok((
-            StatusCode::ACCEPTED,
-            Json(json!({
-                "conversation": conversation_id,
-                "turn_id": turn_id,
-                "status": TurnStatus::Streaming.as_str(),
-            })),
-        ));
+        conveyor_store::jobs::enqueue_tx(
+            &mut tx,
+            tenant,
+            "copilot.turn.drain",
+            &format!("copilot.turn:{}", assistant.id),
+            json!({
+                "conversation_id": conversation_id,
+                "turn_id": assistant.id,
+                "project_id": conversation.project_id,
+            }),
+            None,
+            3,
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "enqueueing the copilot turn drain");
+            ApiError::internal("the turn could not be queued")
+        })?;
     }
+    tx.commit().await?;
+    Ok(AcceptedTurn {
+        turn_id: assistant.id,
+        project_id: conversation.project_id,
+    })
+}
 
-    let ctx = TurnContext::from_caller(&state, &caller);
-    let end = run(&ctx, conversation_id, turn_id, project_id).await;
-    let finished = finish_turn(&ctx, conversation_id, turn_id, project_id, end).await?;
-    // A failed turn is durable AND reported: the row records the failure, and the response is the
-    // RFC 9457 problem the same failure would produce anywhere else (S10 §7 f).
-    if let Some((code, status, detail)) = finished.failure {
-        let status = StatusCode::from_u16(status).unwrap_or(StatusCode::SERVICE_UNAVAILABLE);
-        return Err(ApiError::new(
-            status,
-            code,
-            format!("{detail} (turn {turn_id} recorded as failed)"),
-        ));
-    }
-    Ok((
-        StatusCode::CREATED,
-        Json(json!({
-            "conversation": conversation_id,
-            "turn": turn_out(&finished.turn),
-            "proposal_id": finished.proposal_id,
-        })),
-    ))
+/// Run an accepted turn to its terminal state and record it (the sync half shared by the turns
+/// route and the surface action transport).
+pub(crate) async fn run_accepted_turn(
+    state: &AppState,
+    caller: &Caller,
+    conversation_id: Uuid,
+    accepted: &AcceptedTurn,
+) -> Result<Finished, ApiError> {
+    let ctx = TurnContext::from_caller(state, caller);
+    let end = run(&ctx, conversation_id, accepted.turn_id, accepted.project_id).await;
+    finish_turn(
+        &ctx,
+        conversation_id,
+        accepted.turn_id,
+        accepted.project_id,
+        end,
+    )
+    .await
 }
 
 /// The terminal outcome of one turn, before it is reported.
-struct Finished {
-    turn: copilot::Turn,
-    proposal_id: Option<Uuid>,
-    failure: Option<(&'static str, u16, String)>,
+pub(crate) struct Finished {
+    pub(crate) turn: copilot::Turn,
+    pub(crate) proposal_id: Option<Uuid>,
+    pub(crate) failure: Option<(&'static str, u16, String)>,
 }
 
 /// Record a turn's terminal outcome: the terminal meta, the proposal (when there is one) and the
@@ -361,6 +403,16 @@ async fn finish_turn(
         })?;
         meta.approval_id = Some(approval.id);
         proposal_id = Some(approval.id);
+    }
+    // §6.9: the assistant turn is attributed to the conversation's position seat, when it has one.
+    let position_id: Option<Option<Uuid>> =
+        sqlx::query_scalar("SELECT position_id FROM conversation WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(conversation_id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    if let Some(Some(position_id)) = position_id {
+        meta.position_id = Some(position_id);
     }
     let meta_value = meta.to_value();
     let Some(turn) = copilot::finish_turn_tx(&mut tx, tenant, turn_id, &body, &meta_value).await?
@@ -556,17 +608,20 @@ enum End {
         body: String,
         model: ModelRun,
         tool_calls: Vec<ToolCallRecord>,
+        surface: Option<SurfaceRef>,
     },
     Proposed {
         body: String,
         model: ModelRun,
         tool_calls: Vec<ToolCallRecord>,
         draft: Draft,
+        surface: Option<SurfaceRef>,
     },
     Refused {
         detail: String,
         model: Option<ModelRun>,
         tool_calls: Vec<ToolCallRecord>,
+        surface: Option<SurfaceRef>,
     },
     Failed {
         code: &'static str,
@@ -574,6 +629,7 @@ enum End {
         detail: String,
         model: Option<ModelRun>,
         tool_calls: Vec<ToolCallRecord>,
+        surface: Option<SurfaceRef>,
     },
 }
 
@@ -584,6 +640,7 @@ impl End {
                 body,
                 model,
                 tool_calls,
+                surface,
             } => (
                 TurnMeta {
                     status: TurnStatus::Completed,
@@ -591,6 +648,8 @@ impl End {
                     tool_calls,
                     error: None,
                     approval_id: None,
+                    surface,
+                    position_id: None,
                     queue: None,
                 },
                 body,
@@ -601,6 +660,7 @@ impl End {
                 model,
                 tool_calls,
                 draft,
+                surface,
             } => (
                 TurnMeta {
                     status: TurnStatus::Proposed,
@@ -608,6 +668,8 @@ impl End {
                     tool_calls,
                     error: None,
                     approval_id: None,
+                    surface,
+                    position_id: None,
                     queue: None,
                 },
                 body,
@@ -617,6 +679,7 @@ impl End {
                 detail,
                 model,
                 tool_calls,
+                surface,
             } => (
                 TurnMeta {
                     status: TurnStatus::Refused,
@@ -628,6 +691,8 @@ impl End {
                         detail: detail.clone(),
                     }),
                     approval_id: None,
+                    surface,
+                    position_id: None,
                     queue: None,
                 },
                 detail,
@@ -639,6 +704,7 @@ impl End {
                 detail,
                 model,
                 tool_calls,
+                surface,
             } => (
                 TurnMeta {
                     status: TurnStatus::Failed,
@@ -650,6 +716,8 @@ impl End {
                         detail: detail.clone(),
                     }),
                     approval_id: None,
+                    surface,
+                    position_id: None,
                     queue: None,
                 },
                 detail,
@@ -657,6 +725,219 @@ impl End {
             ),
         }
     }
+}
+
+/// The principal a seat turn's invocations act as: the seat agent's own `app_user` (or the
+/// tenant actor when the agent row predates its minted principal), resolved exactly as
+/// `workflow/agent.rs::drive` resolves an agent run's actor. The caller's role and scope policy
+/// remain the authorization floor; the invocation lane is `Authority::Internal` because the actor
+/// is a machine principal, never the human's credential.
+#[derive(Clone, Copy, Debug)]
+struct SeatActor {
+    actor_id: Uuid,
+    actor_kind: &'static str,
+}
+
+/// Everything a seat-bound conversation turn adds to the loop: the resolved seat, the acting
+/// principal and the action surface offered to the model (the intersection).
+struct SeatTurn {
+    seat: ConversationSeat,
+    actor: SeatActor,
+    surface: Vec<&'static ActionSpec>,
+}
+
+/// Why a seat turn's acting principal could not be resolved: a database failure is a server
+/// fault (`500 internal`), while a tenant with no active member is a typed seat refusal
+/// (`422 seat_no_actor`).
+enum SeatActorError {
+    Database(String),
+    NoActiveMember,
+}
+
+/// Resolve the seat's agent principal (`app_user` of kind `agent`, else the tenant actor).
+async fn resolve_seat_actor(
+    pool: &PgPool,
+    tenant: TenantId,
+    seat: &ConversationSeat,
+) -> Result<SeatActor, SeatActorError> {
+    let agent_actor = conveyor_store::identity::agent_actor(pool, tenant, seat.capability_agent_id)
+        .await
+        .map_err(|error| {
+            SeatActorError::Database(format!(
+                "the seat's agent principal could not be read: {error}"
+            ))
+        })?;
+    if let Some(actor_id) = agent_actor {
+        return Ok(SeatActor {
+            actor_id,
+            actor_kind: "agent",
+        });
+    }
+    let tenant_actor = conveyor_store::identity::tenant_actor(pool, tenant)
+        .await
+        .map_err(|error| {
+            SeatActorError::Database(format!("the tenant actor could not be read: {error}"))
+        })?
+        .ok_or(SeatActorError::NoActiveMember)?;
+    Ok(SeatActor {
+        actor_id: tenant_actor,
+        actor_kind: "service",
+    })
+}
+
+/// The tools a seat turn may offer to the model and run: the **intersection**, never a union:
+///
+/// 1. the caller's authenticated surface (`agent_surface::surface` for the human/channel caller)
+///    — the caller's role and channel scope checks stay the floor;
+/// 2. the seat agent's `allowed_actions` (an empty allowlist means no tools; `tools.call` is
+///    excluded because a seat conversation has no run for the broker);
+/// 3. the seat release's `grants` — an enabled grant naming the action whose `max_side_effect`
+///    admits the action's effect; a release that declares no grants allows none;
+/// 4. job authority — the binding's `meta.authority` narrowing, the binding's meta-role (or its
+///    job family) through `job_authority::effective`, and the position's job family;
+/// 5. position authority — the position's `position_authority` row: a withheld row or a vacant
+///    seat excludes the tool, a grant's `max_effect` ceiling below the action's effect excludes
+///    it, and no explicit row falls through to the job meta-role default exactly as `invoke`'s
+///    seat step does.
+///
+/// A tool outside this set is absent from the model's declaration list and refused by the
+/// existing out-of-surface check (`End::Refused`); it is never invoked.
+async fn seat_surface(
+    pool: &PgPool,
+    tenant: TenantId,
+    ctx: &TurnContext,
+    seat: &ConversationSeat,
+) -> Result<Vec<&'static ActionSpec>, String> {
+    let mut tx = conveyor_store::begin_scoped_read_only(pool, tenant)
+        .await
+        .map_err(|error| format!("the seat authority could not be read: {error}"))?;
+    let binding: Option<(Value, Option<String>)> = sqlx::query_as(
+        "SELECT b.meta, j.family
+           FROM job_binding b
+           LEFT JOIN job_catalogue j ON j.id = b.job_id AND j.tenant_id = b.tenant_id
+          WHERE b.tenant_id = $1 AND b.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(seat.binding_id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| format!("the seat binding could not be read: {error}"))?;
+    let Some((binding_meta, binding_family)) = binding else {
+        return Err(format!(
+            "seat binding {} is not in this tenant",
+            seat.binding_id
+        ));
+    };
+    let position_family =
+        conveyor_store::positions::position_job_family_tx(&mut tx, tenant, seat.position_id)
+            .await
+            .map_err(|error| format!("the seat's job family could not be read: {error}"))?;
+    let binding_role = binding_meta
+        .get("meta_role")
+        .and_then(Value::as_str)
+        .filter(|role| !role.is_empty())
+        .map(str::to_owned)
+        .or(binding_family)
+        .unwrap_or_default();
+    let binding_authority = binding_meta.get("authority").cloned();
+
+    let mut permitted = Vec::new();
+    for spec in agent_surface::surface(registry(), ctx.actor_kind, ctx.role, ctx.channel.as_ref()) {
+        if spec.name.as_ref() == conveyor_actions::tools::TOOLS_CALL
+            || !seat
+                .allowed_actions
+                .iter()
+                .any(|allowed| allowed.as_str() == spec.name.as_ref())
+        {
+            continue;
+        }
+        let Some(grant) = seat
+            .release_anatomy
+            .grants
+            .iter()
+            .find(|grant| grant.enabled && grant.op.as_str() == spec.name.as_ref())
+        else {
+            continue;
+        };
+        if !conveyor_actions::spec::admitted_by(spec.effect, grant.max_side_effect) {
+            continue;
+        }
+        if let Some(authority) = &binding_authority {
+            let names_action = match authority {
+                Value::String(value) => value == "*" || value.as_str() == spec.name.as_ref(),
+                Value::Array(items) => items
+                    .iter()
+                    .any(|item| item.as_str() == Some(spec.name.as_ref())),
+                _ => true,
+            };
+            if !names_action {
+                continue;
+            }
+        }
+        match conveyor_store::positions::position_decision_grant_tx(
+            &mut tx,
+            tenant,
+            seat.position_id,
+            spec.name.as_ref(),
+            spec.effect.as_str(),
+        )
+        .await
+        {
+            Ok(decision) => match decision.decision {
+                conveyor_store::positions::PositionDecision::Withheld => continue,
+                conveyor_store::positions::PositionDecision::Granted { .. } => {
+                    if let Some(ceiling) = decision.max_effect.as_deref() {
+                        let Some(ceiling) = Effect::parse(ceiling) else {
+                            return Err(format!(
+                                "seat {}'s grant for {} names an unknown effect ceiling {ceiling}",
+                                seat.position_id, spec.name
+                            ));
+                        };
+                        if spec.effect.rank() > ceiling.rank() {
+                            continue;
+                        }
+                    }
+                }
+                conveyor_store::positions::PositionDecision::NoGrant => {}
+            },
+            Err(conveyor_store::positions::PositionStoreError::Vacant) => continue,
+            Err(error) => {
+                return Err(format!(
+                    "the seat's position authority could not be read: {error}"
+                ));
+            }
+        }
+        let above_write = spec.effect.rank() > Effect::Write.rank();
+        let binding_ok = conveyor_store::job_authority::effective(
+            &mut tx,
+            tenant,
+            &binding_role,
+            spec.name.as_ref(),
+            above_write,
+        )
+        .await
+        .map_err(|error| format!("the seat's job authority could not be read: {error}"))?;
+        if !binding_ok {
+            continue;
+        }
+        if let Some(family) = position_family.as_deref() {
+            let position_ok = conveyor_store::job_authority::effective(
+                &mut tx,
+                tenant,
+                family,
+                spec.name.as_ref(),
+                above_write,
+            )
+            .await
+            .map_err(|error| format!("the seat's job authority could not be read: {error}"))?;
+            if !position_ok {
+                continue;
+            }
+        }
+        permitted.push(spec);
+    }
+    let _ = tx.rollback().await;
+    Ok(permitted)
 }
 
 /// Run the model loop.
@@ -667,8 +948,195 @@ async fn run(
     _project_id: Option<Uuid>,
 ) -> End {
     let tenant = ctx.tenant;
-    let surface =
-        agent_surface::surface(registry(), ctx.actor_kind, ctx.role, ctx.channel.as_ref());
+    // Read the conversation row: its subject and seat decide the compile and the action surface.
+    // The queued drain path re-reads the same row, so the seat is never carried in `QueuedTurn`.
+    let conversation = {
+        let mut tx = match begin_with(&ctx.pool, tenant).await {
+            Ok(tx) => tx,
+            Err(_) => {
+                return End::Failed {
+                    code: "internal",
+                    status: 500,
+                    detail: "the conversation could not be read".to_owned(),
+                    model: None,
+                    tool_calls: Vec::new(),
+                    surface: None,
+                };
+            }
+        };
+        let row = match copilot::conversation(&mut tx, tenant, conversation_id).await {
+            Ok(row) => row,
+            Err(_) => {
+                return End::Failed {
+                    code: "internal",
+                    status: 500,
+                    detail: "the conversation could not be read".to_owned(),
+                    model: None,
+                    tool_calls: Vec::new(),
+                    surface: None,
+                };
+            }
+        };
+        if tx.commit().await.is_err() {
+            return End::Failed {
+                code: "internal",
+                status: 500,
+                detail: "the conversation could not be read".to_owned(),
+                model: None,
+                tool_calls: Vec::new(),
+                surface: None,
+            };
+        }
+        row
+    };
+    let Some(conversation) = conversation else {
+        return End::Failed {
+            code: "not_found",
+            status: 404,
+            detail: "no such conversation in this tenant".to_owned(),
+            model: None,
+            tool_calls: Vec::new(),
+            surface: None,
+        };
+    };
+
+    // A conversation bound to a seat resolves that seat on every turn. An unbound, ambiguous or
+    // non-conversational seat fails the turn with its distinct refusal code before any compile
+    // or model call — it is never answered by the generic copilot.
+    let seat_turn: Option<SeatTurn> = match conversation.position_id {
+        None => None,
+        Some(position_id) => {
+            let seat = {
+                let mut tx = match begin_with(&ctx.pool, tenant).await {
+                    Ok(tx) => tx,
+                    Err(_) => {
+                        return End::Failed {
+                            code: "internal",
+                            status: 500,
+                            detail: "the seat could not be read".to_owned(),
+                            model: None,
+                            tool_calls: Vec::new(),
+                            surface: None,
+                        };
+                    }
+                };
+                let seat = match conveyor_store::copilot::resolve_conversation_seat_tx(
+                    &mut tx,
+                    tenant,
+                    position_id,
+                )
+                .await
+                {
+                    Ok(seat) => seat,
+                    Err(error) => {
+                        let _ = tx.rollback().await;
+                        let (code, status) = match &error {
+                            SeatError::NotFound { .. } => (error.code(), 404),
+                            SeatError::NotConversational { .. } => (error.code(), 422),
+                            SeatError::NotBound { .. } | SeatError::Ambiguous { .. } => {
+                                (error.code(), 409)
+                            }
+                            SeatError::Database(_) => {
+                                tracing::error!(%error, %position_id, "copilot seat: resolve the conversation seat");
+                                ("internal", 500)
+                            }
+                        };
+                        return End::Failed {
+                            code,
+                            status,
+                            detail: error.to_string(),
+                            model: None,
+                            tool_calls: Vec::new(),
+                            surface: None,
+                        };
+                    }
+                };
+                if tx.commit().await.is_err() {
+                    return End::Failed {
+                        code: "internal",
+                        status: 500,
+                        detail: "the seat could not be read".to_owned(),
+                        model: None,
+                        tool_calls: Vec::new(),
+                        surface: None,
+                    };
+                }
+                seat
+            };
+            let actor = match resolve_seat_actor(&ctx.pool, tenant, &seat).await {
+                Ok(actor) => actor,
+                Err(SeatActorError::Database(detail)) => {
+                    tracing::error!(%detail, %position_id, "copilot seat: resolve the seat actor");
+                    return End::Failed {
+                        code: "internal",
+                        status: 500,
+                        detail,
+                        model: None,
+                        tool_calls: Vec::new(),
+                        surface: None,
+                    };
+                }
+                Err(SeatActorError::NoActiveMember) => {
+                    return End::Failed {
+                        code: "seat_no_actor",
+                        status: 422,
+                        detail: "the tenant has no active member for a seat turn to act as"
+                            .to_owned(),
+                        model: None,
+                        tool_calls: Vec::new(),
+                        surface: None,
+                    };
+                }
+            };
+            let surface = match seat_surface(&ctx.pool, tenant, ctx, &seat).await {
+                Ok(surface) => surface,
+                Err(detail) => {
+                    tracing::error!(%detail, %position_id, "copilot seat: resolve the seat action surface");
+                    return End::Failed {
+                        code: "internal",
+                        status: 500,
+                        detail,
+                        model: None,
+                        tool_calls: Vec::new(),
+                        surface: None,
+                    };
+                }
+            };
+            Some(SeatTurn {
+                seat,
+                actor,
+                surface,
+            })
+        }
+    };
+    let surface = match &seat_turn {
+        Some(seat_turn) => seat_turn.surface.clone(),
+        None => agent_surface::surface(registry(), ctx.actor_kind, ctx.role, ctx.channel.as_ref()),
+    };
+    // D91 / S4.2: the conversation scope's effective autonomy ceiling. Under `assist` or
+    // `approval` a write tool call becomes a proposal through the existing proposal path; under
+    // `automatic` (or when no ceiling is set anywhere) the loop runs as before; under `off` the
+    // invoke gate refuses the write (reads stay open). A read failure fails the turn closed.
+    let autonomy_ceiling = match conveyor_actions::invoke::effective_ceiling_for_conversation(
+        &ctx.pool,
+        tenant,
+        conversation_id,
+    )
+    .await
+    {
+        Ok(ceiling) => ceiling,
+        Err(error) => {
+            tracing::error!(%error, "copilot: read the conversation's autonomy ceiling");
+            return End::Failed {
+                code: error.code,
+                status: error.status,
+                detail: error.detail,
+                model: None,
+                tool_calls: Vec::new(),
+                surface: None,
+            };
+        }
+    };
     let history = {
         let mut tx = match begin_with(&ctx.pool, tenant).await {
             Ok(tx) => tx,
@@ -679,6 +1147,7 @@ async fn run(
                     detail: "the conversation could not be read".to_owned(),
                     model: None,
                     tool_calls: Vec::new(),
+                    surface: None,
                 };
             }
         };
@@ -694,23 +1163,38 @@ async fn run(
                     detail: "the conversation could not be read".to_owned(),
                     model: None,
                     tool_calls: Vec::new(),
+                    surface: None,
                 };
             }
         }
     };
 
     // SPEC D27: the copilot's system message is compiled from the tenant's catalogue, not read
-    // from a constant. A tenant without the row (or with it retired) is a configuration error
-    // that fails the turn before a model call with the typed refusal — never an empty system
-    // message and never a generic 500 (S16 W7).
-    let compiled = match conveyor_actions::prompt::compile_for_copilot(
-        &ctx.pool,
-        tenant,
-        conversation_id,
-        SYSTEM_PROMPT_REF,
-    )
-    .await
-    {
+    // from a constant. A seat conversation compiles from the seat's release (`compile_for_seat`);
+    // a seat-less conversation keeps `compile_for_copilot`. A conversation with a seat never
+    // falls back to the generic recipe. A tenant without the row (or with it retired) is a
+    // configuration error that fails the turn before a model call with the typed refusal — never
+    // an empty system message and never a generic 500 (S16 W7).
+    let compiled = match &seat_turn {
+        Some(seat_turn) => conveyor_actions::prompt::compile_for_seat(
+            &ctx.pool,
+            tenant,
+            conversation_id,
+            &seat_turn.seat,
+        )
+        .await
+        .map(|compiled| compiled.prompt),
+        None => {
+            conveyor_actions::prompt::compile_for_copilot(
+                &ctx.pool,
+                tenant,
+                conversation_id,
+                SYSTEM_PROMPT_REF,
+            )
+            .await
+        }
+    };
+    let compiled = match compiled {
         Ok(compiled) => compiled,
         Err(error) => {
             let error = error.into_action_error("copilot.turn");
@@ -721,10 +1205,16 @@ async fn run(
                 detail: error.detail,
                 model: None,
                 tool_calls: Vec::new(),
+                surface: None,
             };
         }
     };
     let system_prompt = compiled.text.clone();
+    // A seat turn passes the seat's model pin (release anatomy, else the agent row) to the model
+    // call; the generic copilot keeps sending no model, as before.
+    let model_ref = seat_turn
+        .as_ref()
+        .map(|seat_turn| seat_turn.seat.effective_model_ref());
 
     let mut messages: Vec<ChatMessage> = Vec::with_capacity(history.len() + 1);
     messages.push(ChatMessage {
@@ -750,9 +1240,23 @@ async fn run(
 
     let mut tool_calls: Vec<ToolCallRecord> = Vec::new();
     let mut last_model: Option<ModelRun> = None;
+    // The last surface the turn showed: the pointer from the last successful `surfaces.show`
+    // tool call. Only the pointer is recorded on the terminal meta — never the document.
+    let mut last_surface: Option<SurfaceRef> = None;
 
     for round in 0..MAX_ROUNDS {
-        let answer = match call_model(ctx, turn_id, round, &messages, &tools, &compiled).await {
+        let answer = match call_model(
+            ctx,
+            seat_turn.as_ref(),
+            turn_id,
+            round,
+            &messages,
+            &tools,
+            &compiled,
+            model_ref,
+        )
+        .await
+        {
             Ok(answer) => answer,
             Err(error) => {
                 return End::Failed {
@@ -761,6 +1265,7 @@ async fn run(
                     detail: error.detail.clone(),
                     model: last_model,
                     tool_calls,
+                    surface: last_surface.clone(),
                 };
             }
         };
@@ -771,6 +1276,7 @@ async fn run(
                 body: answer.content,
                 model: answer.model,
                 tool_calls,
+                surface: last_surface.clone(),
             };
         }
 
@@ -795,6 +1301,7 @@ async fn run(
                     ),
                     model: last_model,
                     tool_calls,
+                    surface: last_surface.clone(),
                 };
             };
             let Ok(input) = serde_json::from_str::<Value>(&call.arguments) else {
@@ -802,6 +1309,7 @@ async fn run(
                     detail: format!("the model's arguments for {} are not JSON", spec.name),
                     model: last_model,
                     tool_calls,
+                    surface: last_surface.clone(),
                 };
             };
             // Schema-validate before anything is invoked or proposed. `_version` is lifted to the
@@ -821,9 +1329,18 @@ async fn run(
                     ),
                     model: last_model,
                     tool_calls,
+                    surface: last_surface.clone(),
                 };
             }
-            if proposal::required(spec) {
+            let ceiling_requires_proposal = matches!(
+                autonomy_ceiling,
+                Some(
+                    conveyor_store::autonomy::AutonomyCeiling::Assist
+                        | conveyor_store::autonomy::AutonomyCeiling::Approval
+                )
+            ) && spec.effect.rank() > Effect::Read.rank()
+                && !conveyor_actions::invoke::autonomy_exempt_action(spec.name.as_ref());
+            if proposal::required(spec) || ceiling_requires_proposal {
                 let summary = if answer.content.trim().is_empty() {
                     format!("Run {}", spec.name)
                 } else {
@@ -838,11 +1355,13 @@ async fn run(
                         input,
                         summary,
                     },
+                    surface: last_surface.clone(),
                 };
             }
             let key = call.id.clone().unwrap_or_else(|| format!("call-{index}"));
             match invoke_action(
                 ctx,
+                seat_turn.as_ref(),
                 turn_id,
                 spec,
                 &input,
@@ -852,6 +1371,31 @@ async fn run(
             {
                 Ok((record, result)) => {
                     tool_calls.push(record);
+                    // The last successful `surfaces.show` of the turn becomes the terminal
+                    // `TurnMeta.surface`: the pointer only, never the hydrated document.
+                    if spec.name.as_ref() == "surfaces.show" {
+                        if let Ok(shown) = serde_json::from_value::<SurfaceRef>(result.clone()) {
+                            last_surface = Some(shown);
+                        } else if let (Some(kind), Some(subject_kind), Some(subject_id)) = (
+                            input.get("kind").and_then(Value::as_str),
+                            input.get("subject_kind").and_then(Value::as_str),
+                            input
+                                .get("subject_id")
+                                .and_then(Value::as_str)
+                                .and_then(|raw| Uuid::parse_str(raw).ok()),
+                        ) {
+                            last_surface = Some(SurfaceRef {
+                                surface_id: conveyor_store::surface::surface_id(
+                                    kind,
+                                    subject_kind,
+                                    subject_id,
+                                ),
+                                kind: kind.to_owned(),
+                                subject_kind: subject_kind.to_owned(),
+                                subject_id,
+                            });
+                        }
+                    }
                     messages.push(ChatMessage {
                         role: "tool".to_owned(),
                         content: truncate(&result.to_string(), TOOL_RESULT_CHARS),
@@ -884,6 +1428,7 @@ async fn run(
         detail: format!("the turn exceeded its {MAX_ROUNDS} tool rounds"),
         model: last_model,
         tool_calls,
+        surface: last_surface.clone(),
     }
 }
 
@@ -897,22 +1442,37 @@ async fn run(
 /// than replaying a stale refusal.
 const MODEL_ATTEMPTS: u32 = 3;
 
+#[allow(clippy::too_many_arguments)]
 async fn call_model(
     ctx: &TurnContext,
+    seat: Option<&SeatTurn>,
     turn_id: Uuid,
     round: u8,
     messages: &[ChatMessage],
     tools: &[Value],
     compiled: &conveyor_domain::prompt::CompiledPrompt,
+    model_ref: Option<&str>,
 ) -> Result<Answer, ActionError> {
     let input = CompletionIn {
-        model: None,
+        model: model_ref.map(str::to_owned),
         messages: messages.to_vec(),
         tools: tools.to_vec(),
         tool_choice: None,
         temperature: None,
         max_tokens: Some(1024),
         response_format: None,
+    };
+    let (actor_id, actor_kind, authority) = match seat {
+        Some(seat) => (
+            seat.actor.actor_id,
+            seat.actor.actor_kind.to_owned(),
+            Authority::Internal,
+        ),
+        None => (
+            ctx.actor_id,
+            ctx.actor_kind.as_actor_kind().to_owned(),
+            ctx.authority(),
+        ),
     };
     let request = InvokeRequest {
         credential_alias: None,
@@ -921,11 +1481,11 @@ async fn call_model(
         precondition: None,
         idempotency_key: Some(format!("turn:{turn_id}:{round}")),
         approval_id: None,
-        actor_id: ctx.actor_id,
-        actor_kind: ctx.actor_kind.as_actor_kind().to_owned(),
+        actor_id,
+        actor_kind,
         role: ctx.role,
         policy: ctx.policy.clone(),
-        authority: ctx.authority(),
+        authority,
         request_id: None,
         trace_id: None,
         depth: 0,
@@ -1056,14 +1616,28 @@ fn parse_answer(body: &Value) -> Result<Answer, ActionError> {
     })
 }
 
-/// Invoke one action as the caller, returning its record and its output.
+/// Invoke one action as the caller (a seat turn acts as the seat's agent principal), returning
+/// its record and its output.
 async fn invoke_action(
     ctx: &TurnContext,
+    seat: Option<&SeatTurn>,
     turn_id: Uuid,
     spec: &ActionSpec,
     input: &Value,
     idempotency_key: &str,
 ) -> Result<(ToolCallRecord, Value), ActionError> {
+    let (actor_id, actor_kind, authority) = match seat {
+        Some(seat) => (
+            seat.actor.actor_id,
+            seat.actor.actor_kind.to_owned(),
+            Authority::Internal,
+        ),
+        None => (
+            ctx.actor_id,
+            ctx.actor_kind.as_actor_kind().to_owned(),
+            ctx.authority(),
+        ),
+    };
     let outcome = invoke(
         &ctx.pool,
         registry(),
@@ -1075,11 +1649,11 @@ async fn invoke_action(
             precondition: None,
             idempotency_key: Some(idempotency_key.to_owned()),
             approval_id: None,
-            actor_id: ctx.actor_id,
-            actor_kind: ctx.actor_kind.as_actor_kind().to_owned(),
+            actor_id,
+            actor_kind,
             role: ctx.role,
             policy: ctx.policy.clone(),
-            authority: ctx.authority(),
+            authority,
             request_id: None,
             trace_id: None,
             depth: 0,
