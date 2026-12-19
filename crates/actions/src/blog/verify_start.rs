@@ -21,8 +21,8 @@ use crate::spec::HandlerOutput;
 
 use super::pr_status::{BlogPrStatusIn, PrCheckOut, read_pr_status};
 use super::verify::{
-    ChatCheckIn, VerifyRetrievalIn, VerifyRetrievalOut, validate_verify_fields,
-    verify_retrieval_core,
+    ChatCheckIn, VerifyRetrievalIn, VerifyRetrievalOut, preflight_verify_endpoints,
+    validate_verify_fields, verify_retrieval_core,
 };
 
 /// `blog.verify_start` input: the publish PR plus the retrieval-verification fields forwarded to
@@ -40,9 +40,14 @@ pub struct VerifyStartIn {
     pub page_url: String,
     /// The care-bus knowledge source id (a UUID).
     pub knowledge_source_id: String,
-    /// The knowledge service base URL.
+    /// The care-bus tenant the knowledge source lives in (the site's `KNOWLEDGE_TENANT_ID`),
+    /// sent as `X-Active-Tenant-Id`; a bare non-nil UUID distinct from conveyor's tenant.
+    pub knowledge_tenant_id: String,
+    /// The care-bus knowledge service base URL; must be https on the allowed site origin
+    /// (`https://cust.nonagentic.ai`).
     pub site_base: String,
-    /// The sealed tenant secret (by name) whose value is the service bearer.
+    /// The sealed tenant secret (by name) whose value is the care-bus knowledge refresh key
+    /// (`Authorization: Bearer`); must name an allowed site secret (`site.token`).
     pub bearer_secret: String,
     /// The site chat check; without it verification records `UNVERIFIED` rather than success.
     #[serde(default)]
@@ -60,6 +65,7 @@ impl VerifyStartIn {
             slug: self.slug,
             page_url: self.page_url,
             knowledge_source_id: self.knowledge_source_id,
+            knowledge_tenant_id: self.knowledge_tenant_id,
             site_base: self.site_base,
             bearer_secret: self.bearer_secret,
             chat: self.chat,
@@ -106,7 +112,15 @@ async fn blog_verify_start(
     ctx: HandlerCtx,
     input: VerifyStartIn,
 ) -> Result<HandlerOutput<VerifyStartOut>, ActionError> {
-    validate_verify_fields(&input.slug, &input.knowledge_source_id, &input.page_url)?;
+    validate_verify_fields(
+        &input.slug,
+        &input.knowledge_source_id,
+        &input.knowledge_tenant_id,
+        &input.page_url,
+        &input.bearer_secret,
+        ctx.tenant.as_uuid(),
+    )?;
+    let _ = preflight_verify_endpoints(&input.site_base, input.chat.as_ref()).await?;
 
     let status = read_pr_status(
         &mut *tx,
