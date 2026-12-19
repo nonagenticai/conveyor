@@ -181,7 +181,14 @@ refspecs=(
   "+$BASE_SHA:refs/gate/base"
   "+$MAIN_SHA:refs/gate/main"
 )
-DPL="$(git rev-parse --verify --quiet refs/heads/design-pack-live^{commit} 2>/dev/null || git rev-parse --verify --quiet refs/remotes/origin/design-pack-live^{commit} 2>/dev/null || true)"
+# The gate host's design-pack check (check 1b) reads refs/heads/design-pack-live. A shared
+# checkout's local branch can be stale (built from an old main), so refresh the origin
+# remote-tracking ref best-effort and prefer it: the origin tip is what the design pack is
+# published from. A stale local branch must never win over origin; fall back to it only when
+# origin has no design-pack-live ref, and push no pack ref at all when neither resolves.
+# The fetch is best-effort and quiet: offline or no origin must never fail the wrapper.
+git fetch -q origin "+refs/heads/design-pack-live:refs/remotes/origin/design-pack-live" 2>/dev/null || true
+DPL="$(git rev-parse --verify --quiet refs/remotes/origin/design-pack-live^{commit} 2>/dev/null || git rev-parse --verify --quiet refs/heads/design-pack-live^{commit} 2>/dev/null || true)"
 if [ -n "$DPL" ]; then
   refspecs+=("+$DPL:refs/heads/design-pack-live")
 fi
