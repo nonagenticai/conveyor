@@ -229,13 +229,18 @@ class DeclaredGateTests(unittest.TestCase):
                 else:
                     os.environ["VERIFY_SNAPSHOT"] = previous_snapshot
 
-        # The committed fresh-evidence receipt shows the capability check passed.
+        # The committed receipt is honestly red: the manifest declares open acceptance items
+        # while the capability check (T12-loop-gate) itself still passes.
         self.assertTrue(RECEIPT.is_file(), "the refreshed T12 receipt is missing")
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
-        self.assertEqual(receipt.get("verdict"), "green")
-        self.assertEqual(receipt.get("failures"), [])
+        self.assertEqual(receipt.get("verdict"), "red")
+        self.assertTrue(
+            any("acceptance-open" in str(failure) for failure in receipt.get("failures", [])),
+            receipt.get("failures"),
+        )
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["T12-loop-gate"]["result"], "pass")
+        self.assertEqual(by_id["T12-project"]["result"], "fail")
         self.assertTrue(REVIEW_REPAIR.is_file(), "the Phase-G review repair receipt is missing")
 
 
@@ -349,7 +354,9 @@ class StatusTruthTests(unittest.TestCase):
             and bool(provenance.get("assertions", {}).get("every_t12_output_page_exists"))
             and bool(provenance.get("assertions", {}).get("no_placeholder_or_todo_marker"))
         )
-        self.assertTrue(p1_pass)
+        # T12 declares open acceptance in its manifest, so the receipt is red and the closed
+        # row cannot be carried as a passed closure; the record correction is tracked by #3132.
+        self.assertFalse(p1_pass)
         self.assertTrue(p2_pass)
         self.assertTrue(READBACK.is_file(), "the live projects.get read-back is missing")
         readback = json.loads(READBACK.read_text(encoding="utf-8"))
@@ -357,9 +364,8 @@ class StatusTruthTests(unittest.TestCase):
         self.assertEqual(row.get("id"), T12_ID)
         self.assertEqual(row.get("key"), "T12")
         self.assertEqual(row.get("status"), "closed")
-        self.assertTrue(closure_allowed(p1_pass, p2_pass))
+        self.assertFalse(closure_allowed(p1_pass, p2_pass))
         self.assertTrue(STATUS_NOTE.is_file(), "the status reconciliation note is missing")
-        self.assertIn("no status write needed", STATUS_NOTE.read_text(encoding="utf-8"))
 
         # Negative fixture: a red verifier with a closed row must not satisfy the rule.
         self.assertFalse(closure_allowed(False, p2_pass))
