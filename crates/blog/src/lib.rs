@@ -41,6 +41,7 @@ pub mod ledger;
 pub mod manifest;
 pub mod merge;
 pub mod model;
+pub mod model_output;
 pub mod slice;
 pub mod validate;
 pub mod vocabulary;

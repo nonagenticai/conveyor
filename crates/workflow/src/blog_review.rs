@@ -284,12 +284,19 @@ fn verdict_passes(verdict: &str) -> bool {
     )
 }
 
-/// Parse one collected verdict: `{"output": "<JSON text>"}` or a bare verdict object.
+/// Parse one collected verdict: `{"output": "<model text>"}` or a bare verdict object.
+///
+/// Model text goes through the shared strict extractor (`conveyor_blog::model_output`), so a
+/// fenced `json`/unlabelled block or a verdict object wrapped in prose (with citations ignored)
+/// parses; malformed, ambiguous and non-object output still fail the sentence.
 fn parse_verifier_verdict(value: &Value) -> Result<VerifierVerdict, String> {
     let inner = value.get("output").unwrap_or(value);
-    let parsed = match inner {
-        Value::String(text) => serde_json::from_str::<VerifierVerdict>(text),
-        other => serde_json::from_value::<VerifierVerdict>(other.clone()),
+    let parsed: Result<VerifierVerdict, String> = match inner {
+        Value::String(text) => conveyor_blog::model_output::extract_json_object(text)
+            .map_err(|error| error.to_string())
+            .and_then(|value| serde_json::from_value(value).map_err(|error| error.to_string())),
+        other => serde_json::from_value::<VerifierVerdict>(other.clone())
+            .map_err(|error| error.to_string()),
     };
     parsed.map_err(|error| format!("the verifier verdict did not parse: {error}"))
 }

@@ -8934,7 +8934,7 @@
       "owner": "strata-owner",
       "boundary": "The shared strata knowledge store (strata_rag/strata_ingest): documents, chunks, stores, packs and embeddings; conveyor stores only pins and ledgers (capability_knowledge, procedure.knowledge_pack_ref, process.knowledge_pack_ref, document.external_ref, knowledge_retrieval, work_package_memory) and never copies strata rows.",
       "retention_class": "external-policy",
-      "access_path": "crates/actions/src/integrations/strata.rs: knowledge.query, capabilities.bind_knowledge, memory.consolidate, memory.recall, documents.ingest, procedures.ingest_* and research.book_query."
+      "access_path": "crates/actions/src/integrations/strata.rs: knowledge.query, capabilities.bind_knowledge, memory.consolidate, memory.recall, documents.ingest and procedures.ingest_*."
     },
     {
       "store": "minio",
