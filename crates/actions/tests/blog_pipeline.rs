@@ -2739,6 +2739,7 @@ async fn full_run_reaches_the_validated_publish_plan() {
     // The register edit was applied deterministically to the base bytes: one entry per manifest
     // RQ with that RQ's own stance.
     let expected_register = register_base
+        .replacen("status: open\n", "status: supported\n", 1)
         .replacen(
             "articles: —\n",
             &format!("articles: `{slug}` (supports)\n"),
