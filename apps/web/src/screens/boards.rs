@@ -1467,6 +1467,7 @@ fn FieldsPanel(board: BoardCtx) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let resource = board.resource;
     let cards = board.cards;
+    let dialog_open = board.archive_open;
     let board_id = board.board_id.clone();
     let field_list = board.fields.clone();
     let field_rows = board.fields;
@@ -1550,6 +1551,7 @@ fn FieldsPanel(board: BoardCtx) -> impl IntoView {
                                 card_name=card.name
                                 fields=field_rows.clone()
                                 resource=resource
+                                dialog_open=dialog_open
                             />
                         }).collect_view()}
                     </div>
@@ -1565,6 +1567,7 @@ fn FieldRow(
     card_name: String,
     fields: Vec<FieldBrief>,
     resource: LocalResource<Result<BoardData, ApiError>>,
+    dialog_open: RwSignal<bool>,
 ) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let pick = RwSignal::new(String::new());
@@ -1609,6 +1612,7 @@ fn FieldRow(
         // #285: clearing a value is destructive — the previous value is gone — so it takes the
         // approval path like every other destructive call, armed through the evidence dialog.
         pending_clear.set(Some(field_id));
+        dialog_open.set(true);
     };
 
     view! {
@@ -1645,6 +1649,7 @@ fn FieldRow(
                         on_confirm=Callback::new(move |evidence: GateEvidence| {
                             let ctx = ctx_now;
                             pending_clear.set(None);
+                            dialog_open.set(false);
                             let card_id = card_id.clone();
                             let field_id = field_id.clone();
                             run_destructive(
@@ -1657,7 +1662,10 @@ fn FieldRow(
                                 || {},
                             );
                         })
-                        on_cancel=Callback::new(move |_: ()| pending_clear.set(None))
+                        on_cancel=Callback::new(move |_: ()| {
+                            pending_clear.set(None);
+                            dialog_open.set(false);
+                        })
                     />
                 }
             })}
