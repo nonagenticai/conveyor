@@ -738,6 +738,21 @@ pub async fn run_kind(
     dispatch(pool, config, licence, tenant, None, kind, payload).await
 }
 
+/// Box `memory.consolidate`'s future in a separate stack frame.
+///
+/// `memory_consolidate::run` grew into the largest arm of `dispatch`'s future. In a debug build
+/// the inline `Box::pin(run(..))` temporary stayed in `dispatch`'s poll frame and overflowed the
+/// 2 MiB test thread stack in `conveyor-server::process_step`; `#[inline(never)]` keeps the
+/// future's construction in this helper's frame and only the boxed pointer in `dispatch`.
+#[inline(never)]
+fn boxed_memory_consolidate<'a>(
+    pool: &'a PgPool,
+    tenant: TenantId,
+    payload: &'a serde_json::Value,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), JobFailure>> + Send + 'a>> {
+    Box::pin(crate::memory_consolidate::run(pool, tenant, payload))
+}
+
 async fn dispatch(
     pool: &PgPool,
     config: &Config,
@@ -1111,12 +1126,10 @@ async fn dispatch(
             crate::prompt_audit_run::run(pool, tenant, &config.app_key, payload).await?
         }
         // S15: one digest per card, enqueued by the terminal run transition (no sweep).
-        // Boxed: its state is the largest arm of `dispatch`'s future; unboxed it pushed the
-        // `process.step` worker test past the test thread stack (SIGABRT stack overflow). Boxing
-        // keeps the dispatch frame bounded for every job kind.
-        "memory.consolidate" => {
-            Box::pin(crate::memory_consolidate::run(pool, tenant, payload)).await?
-        }
+        // Boxed through a helper: an inline `Box::pin(run(..))` still constructs the large future
+        // temporary in `dispatch`'s poll frame, which pushed the `process.step` worker test past
+        // tokio's test-thread stack (SIGABRT stack overflow). The helper owns that frame instead.
+        "memory.consolidate" => boxed_memory_consolidate(pool, tenant, payload).await?,
         // S19 Part B: one `(case, rep)` of one eval run, and the two supervisors that finalise
         // and abandon it. The driver writes the slot or an `eval_attempt_error`, never both.
         "eval.case.run" => {
