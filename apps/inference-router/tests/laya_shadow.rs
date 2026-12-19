@@ -463,7 +463,7 @@ async fn a_tool_free_shadow_row_records_the_laya_answer_and_keeps_the_choice() {
     assert_eq!(shadow["small_safe_choice"], "not_small");
     assert_eq!(shadow["corroborating_choice"], "needs_external_or_tools");
     assert_eq!(shadow["laya_error"], Value::Null);
-    assert_eq!(shadow["laya_confidence"], 0.8);
+    assert!((shadow["laya_confidence"].as_f64().unwrap() - 0.8).abs() < 1e-9);
     assert_eq!(shadow["laya_model"], "laya-english-0.4.2");
     assert_eq!(shadow["route_hint"], "tier-small");
     assert_eq!(shadow["route_hint_reason"], "short_prompt");
@@ -503,10 +503,10 @@ async fn the_binary_rubric_answers_and_probabilities_are_persisted() {
     assert_eq!(shadow["small_safe_choice"], "small");
     assert_eq!(shadow["corroborating_choice"], "no_external_or_tools");
     assert_eq!(shadow["small_safe_probability"], 0.9);
-    assert_eq!(shadow["small_safe_margin"], 0.8);
+    assert!((shadow["small_safe_margin"].as_f64().unwrap() - 0.8).abs() < 1e-9);
     assert_eq!(shadow["corroborating_probability"], 0.9);
-    assert_eq!(shadow["corroborating_margin"], 0.8);
-    assert_eq!(shadow["laya_confidence"], 0.8);
+    assert!((shadow["corroborating_margin"].as_f64().unwrap() - 0.8).abs() < 1e-9);
+    assert!((shadow["laya_confidence"].as_f64().unwrap() - 0.8).abs() < 1e-9);
     assert_eq!(shadow["rubric_version"], RUBRIC_VERSION);
     assert_eq!(shadow["prompt_version"], PROMPT_VERSION);
     assert_eq!(shadow["laya_probabilities"]["small_safe"]["small"], 0.9);

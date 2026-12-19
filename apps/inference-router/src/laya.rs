@@ -852,7 +852,8 @@ pub fn record_shadow(
     let route_hint_reason = hint.map(|hint| hint.reason.to_owned());
     let traffic = traffic_class(request, state.config().route_hint_small_max_tokens);
     let names = declared_tool_names(request);
-    let tool_count = i32::try_from(names.len()).unwrap_or(i32::MAX);
+    let tool_count_usize = names.len();
+    let tool_count = i32::try_from(tool_count_usize).unwrap_or(i32::MAX);
     let tool_names = if names.is_empty() {
         None
     } else {
@@ -865,7 +866,7 @@ pub fn record_shadow(
         return;
     };
     if traffic == TrafficClass::ToolBearing {
-        crate::metrics::record_laya_tools(names.len(), &model);
+        crate::metrics::record_laya_tools(tool_count_usize, &model);
     }
     crate::metrics::record_laya_shadow("sampled", &model);
     crate::metrics::record_laya_state_truncated(traffic.as_str(), built.truncated);
