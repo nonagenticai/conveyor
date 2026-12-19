@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import importlib.util
 import json
 import os
 import re
@@ -58,6 +59,19 @@ from typing import Any, Callable, NoReturn
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from rework_register import RegisterError, build as build_rework_register  # noqa: E402
+
+
+def _load_gate_evidence():
+    spec = importlib.util.spec_from_file_location(
+        "gate_evidence", ROOT / "scripts" / "ci" / "gate_evidence.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    spec.loader.exec_module(module)
+    return module
+
+
+gate_evidence = _load_gate_evidence()
 
 DEFAULT_SNAPSHOT = ROOT / "docs" / "design" / "data"
 MANIFEST_DIR = ROOT / "acceptance" / "programme"
@@ -1342,6 +1356,19 @@ def run_project(
             record.update(
                 {"command": command, "exit": exit_code, "stdout": stdout, "stderr": stderr}
             )
+            snapshot_manifest = snapshot.manifest if isinstance(snapshot.manifest, dict) else {}
+            content = gate_evidence.content_block_for_command(
+                ROOT,
+                command,
+                snapshot_revision=snapshot_manifest.get("git_sha"),
+                snapshot_generated_at=snapshot_manifest.get("generated_at"),
+                exit_code=exit_code,
+                stdout=stdout,
+                stderr=stderr,
+                passed=ok,
+            )
+            if content is not None:
+                record["content"] = content
         else:
             if kind != "snapshot":
                 fail(f"{identifier}: kind must be snapshot, command or probe")

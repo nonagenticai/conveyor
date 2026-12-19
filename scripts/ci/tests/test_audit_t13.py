@@ -163,11 +163,29 @@ class DeclaredGateTests(unittest.TestCase):
             capture_output=True,
             text=True,
         )
-        self.assertEqual(completed.returncode, 0, completed.stderr)
-        self.assertIn("5 clauses and 15 tests are mapped and bound", completed.stdout)
+        # The mapped end-to-end S3 tests are #[ignore]d: the gate is honestly red.
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("crates/actions/tests/tool_job_storage.rs", completed.stderr)
+        self.assertIn("a_job_storage_round_trip_survives_a_new_process", completed.stderr)
+        self.assertIn("crates/actions/tests/s3_wire.rs", completed.stderr)
+        self.assertIn(
+            "the_job_storage_adapter_round_trips_under_the_tenant_prefix",
+            completed.stderr,
+        )
 
         module = load_by_path("check_t13_tool_platform_gate", ROOT / "scripts" / "check-t13-tool-platform-gate.py")
-        self.assertEqual(module.mapping_problems(), [])
+        problems = module.mapping_problems()
+        self.assertTrue(
+            any("a_job_storage_round_trip_survives_a_new_process" in problem for problem in problems),
+            problems,
+        )
+        self.assertTrue(
+            any(
+                "the_job_storage_adapter_round_trips_under_the_tenant_prefix" in problem
+                for problem in problems
+            ),
+            problems,
+        )
         self.assertEqual(module.binding_problems(), [])
         self.assertEqual(module.source_problems(), [])
 

@@ -1,7 +1,7 @@
 [project]
 key = "T0"
 name = "Model and contracts"
-gate = "The A–D set is approved; the project re-closes through the one gate."
+gate = "a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses `409 job_binding_stale`; no concept has two stores; a test-only third executor kind registers without editing the run path"
 gate_checks = ["T0-project", "T0-baseline", "T0-charter", "T0-contract", "T0-review", "T0-waivers", "T0-pi-cadence", "T0-wsjf", "T0-demo-credits", "T0-product", "T0-artefact-standard", "T0-rework", "T0-ad-gate"]
 [[check]]
 id = "T0-project"
@@ -93,5 +93,5 @@ description = "no unresolved P0/P1 rework package remains for the project"
 id = "T0-ad-gate"
 kind = "command"
 severity = "P0"
-description = "the named tests and snapshot record prove the declared gate clause by clause: the A–D set is approved; the project re-closes through the one gate."
+description = "a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses `409 job_binding_stale`; no concept has two stores; a test-only third executor kind registers without editing the run path"
 command = "python3 -I scripts/check-t0-ad-gate.py --self-test"
