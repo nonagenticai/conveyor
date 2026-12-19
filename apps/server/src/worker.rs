@@ -1111,7 +1111,12 @@ async fn dispatch(
             crate::prompt_audit_run::run(pool, tenant, &config.app_key, payload).await?
         }
         // S15: one digest per card, enqueued by the terminal run transition (no sweep).
-        "memory.consolidate" => crate::memory_consolidate::run(pool, tenant, payload).await?,
+        // Boxed: its state is the largest arm of `dispatch`'s future; unboxed it pushed the
+        // `process.step` worker test past the test thread stack (SIGABRT stack overflow). Boxing
+        // keeps the dispatch frame bounded for every job kind.
+        "memory.consolidate" => {
+            Box::pin(crate::memory_consolidate::run(pool, tenant, payload)).await?
+        }
         // S19 Part B: one `(case, rep)` of one eval run, and the two supervisors that finalise
         // and abandon it. The driver writes the slot or an `eval_attempt_error`, never both.
         "eval.case.run" => {
