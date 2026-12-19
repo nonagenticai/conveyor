@@ -244,26 +244,27 @@ async fn the_holdout_is_deterministic_and_quality_samples_store_judge_fields() {
     quality::record_judge_result(&db.pool, id, "judge-model", "judge-v1", Ok(0.9))
         .await
         .expect("record judge");
-    let (score, judge_model, judge_rubric, prompt, completion, ttft, latency): (
-        Option<f64>,
-        Option<String>,
-        Option<String>,
-        Option<i32>,
-        Option<i32>,
-        Option<i32>,
-        Option<i32>,
-    ) = sqlx::query_as(
-        "SELECT judge_score, judge_model, judge_rubric_version,
-                prompt_tokens, completion_tokens, ttft_ms, latency_ms
-           FROM inference_quality_sample WHERE id = $1",
-    )
-    .bind(id)
-    .fetch_one(&db.pool)
-    .await
-    .expect("read judged sample");
+    let (score, judge_model, judge_rubric): (Option<f64>, Option<String>, Option<String>) =
+        sqlx::query_as(
+            "SELECT judge_score, judge_model, judge_rubric_version
+               FROM inference_quality_sample WHERE id = $1",
+        )
+        .bind(id)
+        .fetch_one(&db.pool)
+        .await
+        .expect("read judged sample");
     assert_eq!(score, Some(0.9));
     assert_eq!(judge_model.as_deref(), Some("judge-model"));
     assert_eq!(judge_rubric.as_deref(), Some("judge-v1"));
+    let (prompt, completion, ttft, latency): (Option<i32>, Option<i32>, Option<i32>, Option<i32>) =
+        sqlx::query_as(
+            "SELECT prompt_tokens, completion_tokens, ttft_ms, latency_ms
+               FROM inference_quality_sample WHERE id = $1",
+        )
+        .bind(id)
+        .fetch_one(&db.pool)
+        .await
+        .expect("read sampled token fields");
     assert_eq!(
         (prompt, completion, ttft, latency),
         (Some(120), Some(40), Some(85), Some(420))
