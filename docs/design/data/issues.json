@@ -3,15 +3,499 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-19T11:19:07Z"
+    "generated_at": "2026-12-19T11:55:30Z"
   },
   "issues": [
+    {
+      "number": 3106,
+      "title": "fix: issue-registry refresh mints only granted permissions and approves its parked PR run",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3106",
+      "updatedAt": "2026-12-19T11:53:52Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor maintainer, I want the issue-registry refresh workflow to authenticate with only permissions the repository actually grants and to approve the parked `pull_request` run of the pull request it opens, so that scheduled, push and issue-event refreshes complete without a 422 at token mint and the committed issue registry stays fresh for the merge queue.",
+        "scenarios": [
+          {
+            "key": "REG.4",
+            "name": "The refresh workflow uses the workflow token and asks the App only for granted permissions",
+            "part": "P1",
+            "given": [
+              ".github/workflows/issue-registry.yml and scripts/ci/tests/issue_registry_fresh.sh"
+            ],
+            "when": [
+              "the acceptance harness checks the workflow's token grants"
+            ],
+            "then": [
+              "the workflow never requests permission-issues or permission-pull-requests from create-github-app-token",
+              "the refresh job grants the automatic workflow token contents: write, issues: read, pull-requests: write and actions: write",
+              "the harness refuses a fixture that requests an ungranted App permission"
+            ]
+          },
+          {
+            "key": "REG.5",
+            "name": "The refresh workflow approves its parked pull_request run",
+            "part": "P2",
+            "given": [
+              "a refresh pull request opened with the automatic workflow token"
+            ],
+            "when": [
+              "the refresh job polls the Actions runs for its new head with event=pull_request"
+            ],
+            "then": [
+              "it POSTs approve for each run whose conclusion is action_required",
+              "the harness refuses a fixture that does not approve the parked run"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches only `.github/workflows/issue-registry.yml` and `scripts/ci/tests/issue_registry_fresh.sh`; no `blocked-by` and file-disjoint from PR #3092.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (workflow uses granted permissions and approves parked runs so refreshes land); polling interval and API query shape are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the measured 422 `The permissions requested are not granted to this installation.` failure that stops every refresh and leaves `docs/design/data/issues.json` older than 24 h so REG.1b fails every merge group.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@c22141cb45` measured 2026-12-19; the failing run 50481889683, installation 131166751 permissions, workflow file, `scripts/fetch-issues.sh` and harness are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one workflow and its test harness: one issue, one branch, one PR, no product code changes.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "two scenarios `REG.4` and `REG.5`, each with a unique `@verify` id and Verify `bash scripts/ci/tests/issue_registry_fresh.sh`, which tags both ids.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "REG.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/issue_registry_fresh.sh"
+          },
+          {
+            "scenario": "REG.5",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/issue_registry_fresh.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "REG.4",
+            "route": "harness"
+          },
+          {
+            "id": "REG.5",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `REG.4` has no evidence",
+          "the DoD row for `REG.5` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3105,
+      "title": "feat(inference-router): wire the Laya gate, policy updater, quality loop, judge worker and retention into serving",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3105",
+      "updatedAt": "2026-12-19T11:29:23Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:blocked",
+          "color": "D93F0B"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As an inference-router operator, I want the Laya binary gate, quality loop, policy updater, judge worker and retention wired into the live serving path and driven by the audited policy table, so that per-class Laya routing can be enabled and rolled back from policy rows with measured quality and zero routing change while every policy is `shadow`.",
+        "scenarios": [
+          {
+            "key": "LAYAB-1.1",
+            "name": "an enforce policy routes small only when both binary answers agree and thresholds clear",
+            "part": "P1",
+            "given": [
+              "a tenant and traffic class whose policy mode is enforce and whose thresholds are cleared by both Laya answers"
+            ],
+            "when": [
+              "an eligible request is served"
+            ],
+            "then": [
+              "the request is dispatched to the small tier and the decision is logged with policy_version and reason both_agree_above_threshold",
+              "a request whose answers disagree or fall below a threshold stays on the normal route with a bounded reason"
+            ]
+          },
+          {
+            "key": "LAYAB-1.2",
+            "name": "a Laya error, timeout or open breaker falls back to the normal route immediately",
+            "part": "P1",
+            "given": [
+              "Laya returns an error or exceeds the configured timeout, or the breaker is open"
+            ],
+            "when": [
+              "an eligible request is served"
+            ],
+            "then": [
+              "the request is dispatched on the normal route with a bounded reason",
+              "the breaker records the failure and exposes its state via metrics"
+            ]
+          },
+          {
+            "key": "LAYAB-1.3",
+            "name": "off and shadow modes leave routing unchanged and off never dials Laya",
+            "part": "P1",
+            "given": [
+              "the router mode is shadow or off"
+            ],
+            "when": [
+              "an eligible request is served"
+            ],
+            "then": [
+              "the provider selection is identical to the pre-gate router",
+              "in off mode no synchronous Laya call is made"
+            ]
+          },
+          {
+            "key": "LAYAB-2.1",
+            "name": "the updater derives, stores and backs off audited policy versions",
+            "part": "P2",
+            "given": [
+              "shadow and judged quality evidence for a tenant and traffic class"
+            ],
+            "when": [
+              "the updater runs under the lease"
+            ],
+            "then": [
+              "a new policy version and history row are stored and the cached policy and metrics reflect it",
+              "a quality-floor breach raises thresholds or disables the class with a recorded backoff",
+              "a second run without new evidence stores no new version"
+            ]
+          },
+          {
+            "key": "LAYAB-3.1",
+            "name": "a holdout control request skips Laya and both arms are captured for judging",
+            "part": "P3",
+            "given": [
+              "an enforce policy with a non-zero holdout percent"
+            ],
+            "when": [
+              "an eligible request falls in the holdout bucket and another does not"
+            ],
+            "then": [
+              "the holdout request takes the control arm without calling Laya and stays on the normal route",
+              "candidate and control responses are stored with tokens, TTFT, latency and outcome flags",
+              "no judge call is made on either request path"
+            ]
+          },
+          {
+            "key": "LAYAB-4.1",
+            "name": "the judge worker scores pending samples and records failures",
+            "part": "P4",
+            "given": [
+              "pending quality samples and a gpu-1 vLLM judge endpoint"
+            ],
+            "when": [
+              "the judge worker runs"
+            ],
+            "then": [
+              "each pending sample receives a judge model, rubric version and score",
+              "a failing judge call stores judge_error and increments the judge error metric without touching routing"
+            ]
+          },
+          {
+            "key": "LAYAB-5.1",
+            "name": "the retention task purges expired rows and exposes the counter",
+            "part": "P5",
+            "given": [
+              "shadow and quality rows older and newer than the configured window and an old policy history row"
+            ],
+            "when": [
+              "the retention task runs"
+            ],
+            "then": [
+              "expired shadow and quality rows are deleted, newer rows and policy history remain",
+              "the purge counter reports the deleted counts per table"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "blocked by #3099 until PR #3101 merges; after that it touches the serving path, new worker module, config and tests and lands without further unit dependencies.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcomes are fixed (gate, updater, holdout, judge, retention); worker intervals, judge prompt and batch sizes are settled from evidence at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "makes the enablers live so per-class Laya routing can be enabled and rolled back from policy rows with measured quality.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@c22141cb4`; every touched file and test target is named above.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one runtime-wiring issue, one branch, one PR.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries `@verify` and a `Verify:` naming the new `tests/laya_runtime.rs` node.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "LAYAB-1.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::enforce_policy_routes_small_only_on_both_answers_and_thresholds"
+          },
+          {
+            "scenario": "LAYAB-1.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::laya_error_timeout_and_open_breaker_fall_back_to_normal_route"
+          },
+          {
+            "scenario": "LAYAB-1.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::off_and_shadow_leave_routing_unchanged"
+          },
+          {
+            "scenario": "LAYAB-2.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::policy_updater_stores_audited_versions_and_backs_off_on_floor_breach"
+          },
+          {
+            "scenario": "LAYAB-3.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::holdout_control_skips_laya_and_captures_paired_quality_samples"
+          },
+          {
+            "scenario": "LAYAB-4.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::judge_worker_scores_pending_samples_on_vllm_and_records_errors"
+          },
+          {
+            "scenario": "LAYAB-5.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::retention_task_purges_expired_rows_and_emits_counter"
+          }
+        ],
+        "routes": [
+          {
+            "id": "LAYAB-1.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "LAYAB-1.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "LAYAB-1.3",
+            "route": "test:rust"
+          },
+          {
+            "id": "LAYAB-2.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "LAYAB-3.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "LAYAB-4.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "LAYAB-5.1",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `LAYAB-1.1` has no evidence",
+          "the DoD row for `LAYAB-1.2` has no evidence",
+          "the DoD row for `LAYAB-1.3` has no evidence",
+          "the DoD row for `LAYAB-2.1` has no evidence",
+          "the DoD row for `LAYAB-3.1` has no evidence",
+          "the DoD row for `LAYAB-4.1` has no evidence",
+          "the DoD row for `LAYAB-5.1` has no evidence"
+        ]
+      }
+    },
+    {
+      "number": 3104,
+      "title": "ci: gate hosts get the current design pack and keep a bounded build cache",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3104",
+      "updatedAt": "2026-12-19T11:49:41Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the delivery engineer, I want the remote gate wrapper to ship the current published design pack to the host and the host to keep its build cache bounded, so that a pre-PR gate returns a verdict instead of failing on a stale pack or a full disk.",
+        "scenarios": [
+          {
+            "key": "gatefix.1",
+            "name": "the wrapper pushes the current origin design-pack-live tip, not a stale local branch",
+            "part": "P1",
+            "given": [
+              "a repository whose local refs/heads/design-pack-live is an old snapshot and refs/remotes/origin/design-pack-live is newer"
+            ],
+            "when": [
+              "gate-remote.sh builds the refspecs for the gate host"
+            ],
+            "then": [
+              "the ref pushed as refs/heads/design-pack-live is the newer origin tip"
+            ]
+          },
+          {
+            "key": "gatefix.2",
+            "name": "the runner disables debug info and prunes stale build-hash directories under its lock",
+            "part": "P2",
+            "given": [
+              "a gate host checkout whose target has stale debug/build/<crate>/<hash> directories and newest ones"
+            ],
+            "when": [
+              "a gate runner starts a run"
+            ],
+            "then": [
+              "CARGO_PROFILE_DEV_DEBUG=0 and CARGO_PROFILE_TEST_DEBUG=0 are exported for the gate build, and the stale hash directories are removed while the newest two per crate are kept"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "one branch carries two scripts and two fixtures; no `blocked-by`; no schema or migration change.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome fixed is the wrapper ref choice and the runner env/prune; implementation details are delivery's.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the measured stale-pack check 1b failure and the two ENOSPC gate runs (272\u2013298 GB host caches).",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@c22141cb45`; two scripts (`scripts/ci/gate-remote.sh`, `scripts/ci/gate-remote-runner.sh`) and two offline shell fixtures.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; only the wrapper, the runner and their fixtures.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "two `@verify=gatefix.N` scenarios each bind one offline shell fixture (`bash scripts/ci/tests/gate_remote_pack.sh`, `bash scripts/ci/tests/gate_remote_cache.sh`).",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "gatefix.1",
+            "evidence": "`bash scripts/ci/tests/gate_remote_pack.sh` passed (exit 0; 20 checks) at `f54e21aa2a846dc7cda00d752d50d87e4b5e8944`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_remote_pack.sh"
+          },
+          {
+            "scenario": "gatefix.2",
+            "evidence": "`bash scripts/ci/tests/gate_remote_cache.sh` passed (exit 0; 35 checks) at `f54e21aa2a846dc7cda00d752d50d87e4b5e8944`",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/gate_remote_cache.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "gatefix.1",
+            "route": "harness"
+          },
+          {
+            "id": "gatefix.2",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
     {
       "number": 3103,
       "title": "fix: refuse url-only captures at blog.dossier_merge and preserve document captures to publish",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3103",
-      "updatedAt": "2026-12-19T08:54:32Z",
+      "updatedAt": "2026-12-19T11:39:14Z",
       "labels": [
         {
           "name": "unit",
@@ -79,7 +563,7 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "touches only `crates/actions/src/blog/mod.rs`, `crates/actions/tests/blog_ingestion.rs` and new `crates/actions/tests/blog_pipeline_defects.rs`; no `blocked-by`, only a PR-order relation to open #3081.",
+            "evidence": "touches only `crates/actions/src/blog/mod.rs`, `crates/actions/tests/blog_ingestion.rs`, new `crates/actions/tests/blog_pipeline_defects.rs` and `served-spec.lock.json`; no `blocked-by`, only a PR-order relation to open #3081.",
             "met": true
           },
           {
@@ -94,7 +578,7 @@
           },
           {
             "criterion": "Estimable",
-            "evidence": "baseline `main@719bff5352` measured 2026-12-19; `Capture`/`blog_dossier_merge`/`capture_summaries` in `mod.rs`, `validate_dossier_captures` in `publish.rs`, and existing `blog_ingestion.rs` tests are named.",
+            "evidence": "baseline `main@c22141cb45` measured 2026-12-19; `Capture`/`blog_dossier_merge`/`capture_summaries` in `mod.rs`, `validate_dossier_captures` in `publish.rs`, and existing `blog_ingestion.rs` tests are named.",
             "met": true
           },
           {
@@ -111,21 +595,21 @@
         "dod": [
           {
             "scenario": "URLCAP.1",
-            "evidence": "Test added in `crates/actions/tests/blog_pipeline_defects.rs`; result recorded at the PR head",
+            "evidence": "`crates/actions/tests/blog_pipeline_defects.rs` (test added)",
             "evidenced": true,
-            "verify": "crates/actions/tests/blog_pipeline_defects.rs::url_only_capture_refused_at_dossier_merge"
+            "verify": "cargo-guard.py test -p conveyor-actions --test blog_pipeline_defects --locked"
           },
           {
             "scenario": "URLCAP.2",
-            "evidence": "Test added in `crates/actions/tests/blog_pipeline_defects.rs`; result recorded at the PR head",
+            "evidence": "`crates/actions/tests/blog_pipeline_defects.rs` (test added)",
             "evidenced": true,
-            "verify": "crates/actions/tests/blog_pipeline_defects.rs::document_capture_handed_off_by_capture_summaries"
+            "verify": "cargo-guard.py test -p conveyor-actions --test blog_pipeline_defects --locked"
           },
           {
             "scenario": "URLCAP.3",
-            "evidence": "Test added in `crates/actions/tests/blog_pipeline_defects.rs`; result recorded at the PR head",
+            "evidence": "`crates/actions/tests/blog_pipeline_defects.rs` (test added)",
             "evidenced": true,
-            "verify": "crates/actions/tests/blog_pipeline_defects.rs::document_capture_publishes_with_capture_index"
+            "verify": "cargo-guard.py test -p conveyor-actions --test blog_pipeline_defects --locked"
           }
         ],
         "routes": [
@@ -151,9 +635,9 @@
     {
       "number": 3102,
       "title": "fix(inference-router): BYO llm_setup, KEK rotation and provider-test model validation",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3102",
-      "updatedAt": "2026-12-19T08:54:57Z",
+      "updatedAt": "2026-12-19T11:21:23Z",
       "labels": [
         {
           "name": "unit",
@@ -2759,7 +3243,7 @@
       "title": "fix(inference-router): refusal frame, policy alias, BYO validation and failover attribution defects",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3074",
-      "updatedAt": "2026-12-19T10:36:38Z",
+      "updatedAt": "2026-12-19T11:21:30Z",
       "labels": [
         {
           "name": "unit",
@@ -4946,7 +5430,7 @@
       "title": "proof: cover coding_jobs.artifacts in the Lean coding-action surface (28\u219229)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3060",
-      "updatedAt": "2026-12-19T09:15:04Z",
+      "updatedAt": "2026-12-19T11:20:22Z",
       "labels": [
         {
           "name": "unit",
