@@ -1472,9 +1472,9 @@ pub struct BeatSlicesIn {
 #[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ManifestSeed {
-    /// `title:` — 10–60 chars, no colon suffix.
+    /// `title:` — 10–60 chars after model-prose normalization, no colon suffix.
     pub title: String,
-    /// `desc:` — the article description, 110–160 chars.
+    /// `desc:` — the article description, normalized from model prose to 110–160 characters.
     pub description: String,
     /// `roles:` — comma-separated `role-id:relevance` pairs.
     pub roles: String,
@@ -1482,8 +1482,132 @@ pub struct ManifestSeed {
     pub topics: String,
     /// `evidence:` — one taxonomy evidence id.
     pub evidence: String,
-    /// `share-text:` — the standalone social copy.
+    /// `share-text:` — the standalone social copy, at most 200 chars after model-prose
+    /// normalization.
     pub share_text: String,
+}
+
+/// The contract's model-prose character budgets, mirrored from `conveyor_blog::render`.
+const TITLE_MIN_CHARS: usize = 10;
+const TITLE_MAX_CHARS: usize = 60;
+const DESCRIPTION_MIN_CHARS: usize = 110;
+const DESCRIPTION_MAX_CHARS: usize = 160;
+const SHARE_TEXT_MAX_CHARS: usize = 200;
+
+/// Collapse model prose to one line and deterministically cut it to the contract's length cap.
+///
+/// The outline planner is a local model that does not count characters reliably, and these
+/// manifest fields are model output, not user-authored brief text. Whitespace runs (including
+/// newlines) become single spaces; a value above `max_chars` is trimmed at the last word boundary
+/// that leaves at least `min_chars`, falling back to a hard cut at `max_chars` when no boundary
+/// qualifies. A value already inside the cap is returned unchanged after whitespace collapse, so
+/// boundary lengths stay byte-identical.
+fn normalize_model_prose(raw: &str, min_chars: usize, max_chars: usize) -> String {
+    let collapsed = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+    let chars: Vec<char> = collapsed.chars().collect();
+    if chars.len() <= max_chars {
+        return collapsed;
+    }
+    let cut = chars[..max_chars]
+        .iter()
+        .rposition(|ch| ch.is_whitespace())
+        .filter(|&index| index >= min_chars)
+        .unwrap_or(max_chars);
+    let candidate: String = chars[..cut].iter().collect();
+    let trimmed = candidate.trim_end();
+    if trimmed.chars().count() >= min_chars {
+        trimmed.to_owned()
+    } else {
+        chars[..max_chars]
+            .iter()
+            .collect::<String>()
+            .trim_end()
+            .to_owned()
+    }
+}
+
+/// Words that would leave an over-cap description cut dangling; dropped while the floor holds.
+const DANGLING_DESCRIPTION_WORDS: [&str; 18] = [
+    "a", "an", "and", "are", "as", "at", "but", "by", "for", "from", "in", "is", "of", "on", "or",
+    "that", "the", "to",
+];
+
+/// Trailing separators left by a word-boundary cut; stripped only while the floor holds.
+fn strip_trailing_separators(text: &str) -> &str {
+    text.trim_end_matches(|ch: char| {
+        ch.is_whitespace() || matches!(ch, ',' | ';' | ':' | '-' | '—' | '–')
+    })
+}
+
+/// Clean a cut description prefix without crossing the 110-character floor or leaving a
+/// trailing separator; `None` means the cut landed on a separator at the floor and the caller
+/// must recut at the 160-character hard cap.
+fn clean_description_prefix(base: &str) -> Option<String> {
+    let mut trimmed = base.to_owned();
+    loop {
+        let without_separators = strip_trailing_separators(&trimmed);
+        if without_separators.chars().count() < DESCRIPTION_MIN_CHARS {
+            return None;
+        }
+        trimmed = without_separators.to_owned();
+        let Some((prefix, last_word)) = trimmed.rsplit_once(' ') else {
+            return Some(trimmed);
+        };
+        let word = last_word
+            .trim_matches(|ch: char| !ch.is_alphanumeric())
+            .to_ascii_lowercase();
+        if !DANGLING_DESCRIPTION_WORDS.contains(&word.as_str()) {
+            return Some(trimmed);
+        }
+        let candidate = prefix.trim_end();
+        if candidate.chars().count() < DESCRIPTION_MIN_CHARS {
+            return Some(trimmed);
+        }
+        trimmed = candidate.to_owned();
+    }
+}
+
+/// Finish a clean description candidate with a sentence period when it fits inside the cap.
+fn finish_description(mut trimmed: String) -> String {
+    if !trimmed.ends_with(['.', '!', '?']) && trimmed.chars().count() < DESCRIPTION_MAX_CHARS {
+        trimmed.push('.');
+    }
+    trimmed
+}
+
+/// Normalize a model-produced description to one line and the 110–160-character contract range.
+fn normalize_description(raw: &str) -> String {
+    let collapsed = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+    if collapsed.chars().count() <= DESCRIPTION_MAX_CHARS {
+        return collapsed;
+    }
+    let base = normalize_model_prose(&collapsed, DESCRIPTION_MIN_CHARS, DESCRIPTION_MAX_CHARS);
+    if let Some(cleaned) = clean_description_prefix(&base) {
+        return finish_description(cleaned);
+    }
+    // The word-boundary cut left a separator at the floor; the hard cap at 160 gives a clean
+    // prefix whenever the collapsed text carries non-separator content at the floor.
+    let chars: Vec<char> = collapsed.chars().collect();
+    let hard: String = chars[..DESCRIPTION_MAX_CHARS].iter().collect();
+    let hard_clean = strip_trailing_separators(&hard);
+    if hard_clean.chars().count() >= DESCRIPTION_MIN_CHARS {
+        return finish_description(hard_clean.to_owned());
+    }
+    base
+}
+
+impl ManifestSeed {
+    /// Normalize the model-produced prose fields to their contract character budgets.
+    fn normalized(&self) -> Self {
+        Self {
+            title: normalize_model_prose(&self.title, TITLE_MIN_CHARS, TITLE_MAX_CHARS),
+            description: normalize_description(&self.description),
+            roles: self.roles.clone(),
+            topics: self.topics.clone(),
+            evidence: self.evidence.clone(),
+            share_text: normalize_model_prose(&self.share_text, 0, SHARE_TEXT_MAX_CHARS),
+        }
+    }
 }
 
 /// The outline agent's return, decoded: the approved outline, the beat→claim-id map and,
@@ -1564,8 +1688,14 @@ async fn blog_beat_slices(
     input: BeatSlicesIn,
 ) -> Result<HandlerOutput<BeatSlicesOut>, ActionError> {
     // A post-agent action: the outline agent returns JSON text, a hand-fed caller an object.
-    let outline = parse_object_or_text::<OutlineResult>(&input.outline_result, "outline_result")
-        .map_err(|error| bad("outline_unreadable", error.detail))?;
+    let mut outline =
+        parse_object_or_text::<OutlineResult>(&input.outline_result, "outline_result")
+            .map_err(|error| bad("outline_unreadable", error.detail))?;
+    // The outline planner is a model: normalize its prose manifest lengths before handing the
+    // manifest to the parent process and `blog.contract_build`.
+    if let Some(manifest) = outline.manifest.take() {
+        outline.manifest = Some(manifest.normalized());
+    }
     for beat in outline.beat_claims.keys() {
         if !conveyor_workflow::blog::DRAFT_BEATS.contains(&beat.as_str()) {
             return Err(bad(
@@ -4139,13 +4269,18 @@ async fn blog_contract_build(
     _ctx: HandlerCtx,
     input: ContractBuildIn,
 ) -> Result<conveyor_blog::render::RenderContract, ActionError> {
-    let manifest = input.manifest.as_ref().ok_or_else(|| {
-        contract_error(
-            "manifest",
-            "manifest_missing",
-            "the outline planner returned no manifest keys",
-        )
-    })?;
+    let manifest = input
+        .manifest
+        .as_ref()
+        .ok_or_else(|| {
+            contract_error(
+                "manifest",
+                "manifest_missing",
+                "the outline planner returned no manifest keys",
+            )
+        })?
+        .normalized();
+    let manifest = &manifest;
     let vocabulary = &input.vocabulary;
 
     let claim = input.claim.clone();

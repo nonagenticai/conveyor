@@ -10,9 +10,9 @@ use std::path::{Path, PathBuf};
 
 use conveyor_domain::template::{StepOutcome, TemplateCtx};
 use conveyor_workflow::blog_research::{
-    RESEARCH_ITEM_CAP, RESEARCH_TOOLS, RESEARCHER_MAX_TOOL_CALLS, RESEARCHER_MAX_TURNS,
-    RESEARCHER_TIMEOUT_MS, ResearchPlanIn, ResearchPlanResult, WORKFLOW_KEY, compose_research,
-    definition, research_plan, research_tool_permitted,
+    OUTLINE_SYSTEM, RESEARCH_ITEM_CAP, RESEARCH_TOOLS, RESEARCHER_MAX_TOOL_CALLS,
+    RESEARCHER_MAX_TURNS, RESEARCHER_TIMEOUT_MS, ResearchPlanIn, ResearchPlanResult, WORKFLOW_KEY,
+    compose_research, definition, research_plan, research_tool_permitted,
 };
 use conveyor_workflow::definition::MAX_TIMEOUT_MS;
 use conveyor_workflow::scheduler::{HostResult, Plan, Positions};
@@ -710,6 +710,67 @@ fn researcher_prompt_emits_capture() {
     let research = compose_research(&items).expect("the research output composes");
     assert_eq!(research[0]["capture"]["document_id"], "d1");
     assert_eq!(research[0]["capture"]["url"], "https://example.test/a");
+}
+
+/// `@verify=BMD.4` — the outline planner prompt states the counted manifest character budgets in
+/// both the Rust builder and its seeded workflow copy.
+#[test]
+fn outline_prompt_states_manifest_character_budgets() {
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    let seeded = envelope
+        .workflows
+        .iter()
+        .find(|spec| spec.key == WORKFLOW_KEY)
+        .expect("blog.research is seeded")
+        .definition
+        .clone();
+    let rust = definition();
+
+    assert!(
+        OUTLINE_SYSTEM.contains("110-160 chars")
+            && OUTLINE_SYSTEM.contains("count characters")
+            && OUTLINE_SYSTEM.contains("aim for 130-150"),
+        "the Rust outline prompt states the counted manifest budgets: {OUTLINE_SYSTEM}"
+    );
+    for (label, workflow) in [("seed", &seeded), ("builder", &rust)] {
+        let input = workflow
+            .node("outline")
+            .unwrap_or_else(|| panic!("{label} declares the outline node"))
+            .input_template
+            .as_ref()
+            .unwrap_or_else(|| panic!("{label} outline input template"));
+        let system = input["messages"][0]["content"]
+            .as_str()
+            .expect("outline system prompt");
+        let user = input["messages"][1]["content"]
+            .as_str()
+            .expect("outline user prompt");
+        assert!(
+            system.contains("110-160 chars") && system.contains("count characters"),
+            "{label} outline system prompt states counted description budget: {system}"
+        );
+        assert!(
+            system.contains("aim for 130-150"),
+            "{label} outline system prompt states the description aim: {system}"
+        );
+        assert!(
+            user.contains("count characters"),
+            "{label} outline user prompt repeats the character-count instruction: {user}"
+        );
+    }
 }
 
 /// The seeded YAML is the real published workflow; this keeps it in step with the Rust builder.
