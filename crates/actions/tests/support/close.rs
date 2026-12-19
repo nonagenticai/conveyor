@@ -521,6 +521,18 @@ pub async fn publish_closure_review(
     project: &str,
     open_items: &str,
 ) {
+    let _ = publish_closure_review_document(pg, tenant, running, project, open_items).await;
+}
+
+/// Compose and publish one closure-review document whose `## Open items` section is `open_items`,
+/// returning its id and current version so a test can edit the published body later (CLO.3).
+pub async fn publish_closure_review_document(
+    pg: &super::Pg,
+    tenant: TenantId,
+    running: &super::Running,
+    project: &str,
+    open_items: &str,
+) -> (String, i64) {
     let body = format!(
         "# Closure review\n\n## Outcome vs acceptance\n\nMet.\n\n## Evidence\n\nThe fixture.\n\n\
          ## Open items\n\n{open_items}\n\n## Decision\n\nClose.\n"
@@ -556,6 +568,8 @@ pub async fn publish_closure_review(
         )
         .await;
     assert_eq!(status, 200, "{body}");
+    let version = output(&body)["version"].as_i64().expect("a version");
+    (document, version)
 }
 
 /// One change register row: `change-control`'s typed evidence. A change names the baseline it

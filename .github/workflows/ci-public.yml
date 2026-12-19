@@ -639,6 +639,10 @@ jobs:
       - name: closure-review carrier and reopen-debt gate
         run: bash scripts/ci/tests/closure_reviews.sh
 
+      # #3042: every open closure-review item has an OPEN owner in the issue registry.
+      - name: closure-review item owner
+        run: bash scripts/ci/tests/closure_item_owner.sh
+
       # #2237: every closure-reopen-debt scenario id is bound to its executed live receipt, so
       # the cleaned closure reviews cannot outlive their proof.
       - name: closure live receipts

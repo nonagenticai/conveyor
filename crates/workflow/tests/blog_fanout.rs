@@ -614,3 +614,51 @@ fn one_framing_is_explicit() {
         );
     }
 }
+
+/// @verify=BLR.4 — the verifier verdict parses model text through the shared strict extractor:
+/// fenced `json`/unlabelled blocks and prose-wrapped objects with incidental citations pass, and
+/// malformed or non-object text still fails the sentence.
+#[test]
+fn verifier_verdict_accepts_fenced_and_prose_json() {
+    let sentences: Vec<SentenceMapping> = (1..=3)
+        .map(|index| sentence(ClaimState::Unresolved, index))
+        .collect();
+    let verdicts = vec![
+        json!({
+            "output": "```json\n{\"sentence\":\"unresolved claim sentence 1\",\"verdict\":\"pass\",\"reason\":\"artefact one\"}\n```"
+        }),
+        json!({
+            "output": "As shown in [1], the verdict is {\"sentence\":\"unresolved claim sentence 2\",\"verdict\":\"pass\",\"reason\":\"artefact two\"}."
+        }),
+        json!({
+            "output": "Result:\n```\n{\"sentence\":\"unresolved claim sentence 3\",\"verdict\":\"pass\",\"reason\":\"artefact three\"}\n```\nDone."
+        }),
+    ];
+    let out = review_converge(&ReviewConvergeIn {
+        sentences: sentences.clone(),
+        verdicts,
+    });
+    assert!(out.ok, "all wrapped verdicts pass: {:?}", out.failing);
+    assert_eq!(out.resolved, 3);
+
+    for (label, output) in [
+        (
+            "malformed",
+            "```json\n{\"sentence\": \"x\", \"verdict\": }\n```",
+        ),
+        ("non-object", "```json\n[\"not\", \"an\", \"object\"]\n```"),
+        ("scalar", "42"),
+    ] {
+        let out = review_converge(&ReviewConvergeIn {
+            sentences: vec![sentence(ClaimState::Unresolved, 1)],
+            verdicts: vec![json!({"output": output})],
+        });
+        assert!(!out.ok, "{label}: a bad verdict must fail the sentence");
+        assert_eq!(out.failing.len(), 1, "{label}: {:?}", out.failing);
+        assert!(
+            out.failing[0].reason.contains("did not parse"),
+            "{label}: the reason names the parse failure: {}",
+            out.failing[0].reason
+        );
+    }
+}

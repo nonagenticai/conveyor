@@ -12,18 +12,20 @@ offline:
   present (a fully PROVEN kind is still counted);
 * `rows` is exactly the set of non-PROVEN ledger rows (ids preserved) and `proven` is exactly
   the PROVEN rows as `{id, kind}` — together they cover every ledger row once (nothing dropped);
-* every row carries `recorded_issue` (its own pointer, or null) and `issue_overridden`, true only
-  when a recorded issue the registry shows CLOSED yielded to the class's live unit — the override
-  is named, never silent;
+* every row carries `recorded_issue` (its own pointer) and `issue_overridden`, true only when a
+  recorded issue the registry shows CLOSED yielded to the class's live unit; the feed still
+  records the override visibly, but the check refuses any non-PROVEN row whose recorded owner is
+  null, absent, CLOSED, or overridden — a gap must name an OPEN unit itself (#3043);
 * every row's issue follows the resolution order — its own `remediation_issue` wins, else the
   class map's verdict-specific row, else its kind default — unless the registry shows that
   per-row issue CLOSED, when the class's live unit takes over (a closed issue cannot finish an
   open gap); a non-PROVEN row that resolves to nothing fails the build, named (P1.1);
 * every resolved issue is an OPEN `unit` in `docs/design/data/issues.json` (P1.1). A gap whose
-  owner is absent or closed is not owned.
+  owner is absent, closed or carries no unit label is not owned, and the refusal names the row.
 
 `--self-test` proves P1.2 on fixtures (a row's own issue beats its class default) and the
-refusals (a closed issue, an unresolved row), with no network.
+refusals (a closed, absent or unowned recorded issue, an unresolved row and a stale feed),
+with no network.
 
 Usage:
     python3 -I scripts/ci/check-claims-feed.py
@@ -170,8 +172,9 @@ def check(root: pathlib.Path) -> None:
         )
 
     # 4. the resolution order and the visible override: the recorded issue is preserved, and
-    #    `issue_overridden` is true exactly when a recorded (CLOSED) issue yielded to the class unit.
-    overridden = 0
+    #    `issue_overridden` is true exactly when a recorded (CLOSED) issue yielded to the class
+    #    unit. #3043: a non-PROVEN row must itself name an OPEN unit in the registry — a null,
+    #    absent, CLOSED or overridden recorded owner is refused, naming the row and the issue.
     for row in feed["rows"]:
         source = non_proven[row["id"]]
         assert row["issue"], f"{row['id']} is {row['verdict']} with no owning issue"
@@ -179,6 +182,12 @@ def check(root: pathlib.Path) -> None:
         assert row.get("recorded_issue") == recorded, (
             f"{row['id']}: recorded_issue {row.get('recorded_issue')} != ledger {recorded}"
         )
+        if recorded is None:
+            raise SystemExit(
+                f"check-claims-feed: {row['id']} is {row['verdict']} and names no owning issue; "
+                "a non-PROVEN row must name an OPEN unit"
+            )
+        known = issues.get(int(recorded.lstrip("#")))
         expected = builder.resolve_row_issue(source, mapping, issues)
         assert row["issue"] == expected, (
             f"{row['id']} resolved to {row['issue']}, expected {expected}"
@@ -188,26 +197,45 @@ def check(root: pathlib.Path) -> None:
             f"{row['id']}: issue_overridden {row.get('issue_overridden')} != {was_overridden}"
         )
         if was_overridden:
-            overridden += 1
             assert row["issue"] == builder.resolve_kind_issue(
                 mapping, source.get("kind"), source.get("verdict")
             ), f"{row['id']} override did not fall back to its class default"
+            state = known.get("state") if known is not None else "absent"
+            raise SystemExit(
+                f"check-claims-feed: {row['id']} is {row['verdict']} and names {state} issue "
+                f"{recorded}; a non-PROVEN row must name an OPEN unit"
+            )
+        if known is not None and known.get("state") != "OPEN":
+            raise SystemExit(
+                f"check-claims-feed: {row['id']} is {row['verdict']} and names "
+                f"{known.get('state')} issue {recorded}; a non-PROVEN row must name an OPEN unit"
+            )
 
-    # 5. every resolved issue is an OPEN unit in the committed registry.
-    resolved = {int(entry["issue"].lstrip("#")) for entry in feed["counts"].values() if entry.get("issue")}
-    resolved |= {int(row["issue"].lstrip("#")) for row in feed["rows"]}
-    problems = [
-        problem
-        for number in sorted(resolved)
-        if (problem := open_unit_problem(issues, number)) is not None
-    ]
+    # 5. every resolved issue is an OPEN unit in the committed registry, and a refusal names the
+    #    row whose owner is absent, closed or carries no unit label.
+    resolved: set[int] = set()
+    problems: list[str] = []
+    for row in feed["rows"]:
+        number = int(row["issue"].lstrip("#"))
+        resolved.add(number)
+        problem = open_unit_problem(issues, number)
+        if problem is not None:
+            problems.append(f"{row['id']} (issue {row['issue']}): {problem}")
+    for kind, entry in feed["counts"].items():
+        if not entry.get("issue"):
+            continue
+        number = int(entry["issue"].lstrip("#"))
+        resolved.add(number)
+        problem = open_unit_problem(issues, number)
+        if problem is not None:
+            problems.append(f"{kind} counts issue {entry['issue']}: {problem}")
     if problems:
         raise SystemExit("check-claims-feed: " + "; ".join(problems))
 
     total_rows = sum(entry["total"] for entry in feed["counts"].values())
     print(
         f"check-claims-feed: {total_rows} ledger rows, {len(feed['rows'])} gaps, "
-        f"{len(feed['proven'])} proven, {overridden} recorded issue(s) overridden, "
+        f"{len(feed['proven'])} proven; every non-PROVEN row names an OPEN unit; "
         f"{len(resolved)} owning issue(s) resolve OPEN unit "
         f"({', '.join(sorted(feed['counts']))})"
     )
@@ -221,6 +249,14 @@ def self_test() -> None:
         (root / "docs/evidence").mkdir(parents=True)
         (root / "docs/design/data").mkdir(parents=True)
         (root / "scripts/claims").mkdir(parents=True)
+
+        def put(name: pathlib.PurePosixPath, document: object) -> None:
+            (root / name).write_text(json.dumps(document), encoding="utf-8")
+
+        def build_and_write() -> dict:
+            feed = builder.claims_feed(root)
+            put(DEFAULT_COVERAGE, {"claims": feed})
+            return feed
 
         rows = [
             {
@@ -242,7 +278,7 @@ def self_test() -> None:
                 "category": "beta",
                 "verdict": "UNPROVEN",
                 "reason": "member unproven",
-                "remediation_issue": None,
+                "remediation_issue": "#9999",
             },
             {
                 "id": "output-category:gamma",
@@ -252,7 +288,7 @@ def self_test() -> None:
                 "category": "gamma",
                 "verdict": "UNPROVEN",
                 "reason": "no probe",
-                "remediation_issue": None,
+                "remediation_issue": "#9999",
             },
             {
                 "id": "output:beta1",
@@ -268,7 +304,7 @@ def self_test() -> None:
                 "title": "one",
                 "verdict": "UNPROVEN",
                 "reason": "no probe",
-                "remediation_issue": None,
+                "remediation_issue": "#2414",
             },
             {
                 "id": "output:two",
@@ -277,28 +313,19 @@ def self_test() -> None:
                 "verdict": "PROVEN",
                 "remediation_issue": None,
             },
-            {
-                "id": "action:closed",
-                "kind": "action",
-                "title": "closed pointer",
-                "verdict": "UNPROVEN",
-                "reason": "the named reminder unit closed",
-                "remediation_issue": "#9998",
-            },
         ]
-        (root / DEFAULT_LEDGER).write_text(json.dumps({"schema": "claims/v1", "rows": rows}))
-        (root / DEFAULT_MAP).write_text(
-            json.dumps(
-                {
-                    "version": 1,
-                    "by_kind": {
-                        "output": "#2414",
-                        "output-category": "#9999",
-                        "action": "#9997",
-                    },
-                    "by_kind_verdict": {},
-                }
-            )
+        put(DEFAULT_LEDGER, {"schema": "claims/v1", "rows": rows})
+        put(
+            DEFAULT_MAP,
+            {
+                "version": 1,
+                "by_kind": {
+                    "output": "#2414",
+                    "output-category": "#9999",
+                    "action": "#9997",
+                },
+                "by_kind_verdict": {},
+            },
         )
         issues = {
             "issues": [
@@ -308,20 +335,15 @@ def self_test() -> None:
                 {"number": 9998, "state": "CLOSED", "labels": [{"name": "unit"}]},
             ]
         }
-        (root / DEFAULT_ISSUES).write_text(json.dumps(issues))
+        put(DEFAULT_ISSUES, issues)
 
-        feed = builder.claims_feed(root)
+        feed = build_and_write()
         by_id = {row["id"]: row for row in feed["rows"]}
         # P1.2: an OPEN row issue (#2414) beats its class default (#9999).
         assert by_id["output-category:alpha"]["issue"] == "#2414", by_id["output-category:alpha"]
         assert by_id["output-category:alpha"]["recorded_issue"] == "#2414"
         assert by_id["output-category:alpha"]["issue_overridden"] is False
         assert by_id["output:one"]["issue"] == "#2414", by_id["output:one"]
-        # Defect 2: a CLOSED recorded issue yields to the class unit, visibly.
-        override = by_id["action:closed"]
-        assert override["issue"] == "#9997", override
-        assert override["recorded_issue"] == "#9998", override
-        assert override["issue_overridden"] is True, override
         # Defect 1: PROVEN rows are published (not dropped) and counts agree per kind.
         proven = {row["id"] for row in feed["proven"]}
         assert proven == {"output:beta1", "output:two"}, proven
@@ -340,63 +362,95 @@ def self_test() -> None:
         }, by_id["output-category:beta"]["sample"]
         assert by_id["output-category:gamma"]["sample"] is None
 
-        (root / DEFAULT_COVERAGE).write_text(json.dumps({"claims": feed}))
-        check(root)  # the clean fixture passes
+        check(root)  # the clean fixture: every non-PROVEN row names an OPEN unit
 
-        # A per-row issue the registry shows CLOSED no longer owns the gap — a closed issue cannot
-        # finish an open gap, so the class's live unit takes over. #2414 closed => the category
-        # row falls back to #9999 (open), while output:one's class default IS #2414, which is now
-        # closed, so the open-check refuses it.
-        (root / DEFAULT_ISSUES).write_text(
-            json.dumps(
-                {
-                    "issues": [
-                        {"number": 2414, "state": "CLOSED", "labels": [{"name": "unit"}]},
-                        {"number": 9999, "state": "OPEN", "labels": [{"name": "unit"}]},
-                        {"number": 9997, "state": "OPEN", "labels": [{"name": "unit"}]},
-                        {"number": 9998, "state": "CLOSED", "labels": [{"name": "unit"}]},
-                    ]
-                }
-            )
-        )
-        closed_feed = builder.claims_feed(root)
-        closed_by_id = {row["id"]: row for row in closed_feed["rows"]}
-        assert closed_by_id["output-category:alpha"]["issue"] == "#9999", closed_by_id[
-            "output-category:alpha"
+        # A non-PROVEN row owned by a CLOSED issue: the builder still shows the visible override
+        # to the class unit, and the checker REFUSES it naming the row and the closed issue.
+        closed_rows = [dict(row) for row in rows] + [
+            {
+                "id": "action:closed",
+                "kind": "action",
+                "title": "closed pointer",
+                "verdict": "UNPROVEN",
+                "reason": "the named reminder unit closed",
+                "remediation_issue": "#9998",
+            }
         ]
-        assert closed_by_id["output-category:alpha"]["recorded_issue"] == "#2414"
-        assert closed_by_id["output-category:alpha"]["issue_overridden"] is True
-        assert closed_by_id["action:closed"]["issue"] == "#9997", closed_by_id["action:closed"]
-        (root / DEFAULT_COVERAGE).write_text(json.dumps({"claims": closed_feed}))
+        put(DEFAULT_LEDGER, {"schema": "claims/v1", "rows": closed_rows})
+        closed_feed = build_and_write()
+        closed_by_id = {row["id"]: row for row in closed_feed["rows"]}
+        override = closed_by_id["action:closed"]
+        assert override["issue"] == "#9997", override
+        assert override["recorded_issue"] == "#9998", override
+        assert override["issue_overridden"] is True, override
         try:
             check(root)
         except SystemExit as error:
-            assert "#2414 is CLOSED" in str(error), error
+            text = str(error)
+            assert "action:closed" in text and "#9998" in text and "CLOSED" in text, text
         else:  # pragma: no cover - the fixture must refuse
-            raise AssertionError("a closed resolved issue must be refused")
-        (root / DEFAULT_COVERAGE).write_text(json.dumps({"claims": feed}))
-        (root / DEFAULT_ISSUES).write_text(json.dumps(issues))
+            raise AssertionError("a CLOSED recorded owner must be refused")
 
-        # Defect 2, negative: an ABSENT (not closed) recorded issue still reds the gate.
+        # A class default the registry shows CLOSED is refused naming its row too.
+        put(DEFAULT_LEDGER, {"schema": "claims/v1", "rows": rows})
+        put(
+            DEFAULT_ISSUES,
+            {
+                "issues": [
+                    {"number": 2414, "state": "CLOSED", "labels": [{"name": "unit"}]},
+                    {"number": 9999, "state": "OPEN", "labels": [{"name": "unit"}]},
+                    {"number": 9997, "state": "OPEN", "labels": [{"name": "unit"}]},
+                    {"number": 9998, "state": "CLOSED", "labels": [{"name": "unit"}]},
+                ]
+            },
+        )
+        closed_default_feed = build_and_write()
+        closed_default_by_id = {row["id"]: row for row in closed_default_feed["rows"]}
+        assert closed_default_by_id["output-category:alpha"]["issue"] == "#9999"
+        assert closed_default_by_id["output-category:alpha"]["recorded_issue"] == "#2414"
+        assert closed_default_by_id["output-category:alpha"]["issue_overridden"] is True
+        try:
+            check(root)
+        except SystemExit as error:
+            text = str(error)
+            assert "output-category:alpha" in text and "#2414" in text and "CLOSED" in text, text
+        else:  # pragma: no cover - the fixture must refuse
+            raise AssertionError("a CLOSED resolved issue must be refused")
+        put(DEFAULT_ISSUES, issues)
+
+        # An ABSENT (not closed) recorded issue reds the gate naming the row and the issue.
         absent_rows = [dict(row) for row in rows]
         for row in absent_rows:
             if row["id"] == "output:one":
                 row["remediation_issue"] = "#7777"
-        (root / DEFAULT_LEDGER).write_text(json.dumps({"schema": "claims/v1", "rows": absent_rows}))
-        absent_feed = builder.claims_feed(root)
-        (root / DEFAULT_COVERAGE).write_text(json.dumps({"claims": absent_feed}))
+        put(DEFAULT_LEDGER, {"schema": "claims/v1", "rows": absent_rows})
+        build_and_write()
         try:
             check(root)
         except SystemExit as error:
-            assert "#7777 is absent" in str(error), error
+            text = str(error)
+            assert "output:one" in text and "#7777" in text and "absent" in text, text
         else:  # pragma: no cover - the fixture must refuse
             raise AssertionError("an absent owning issue must be refused")
-        (root / DEFAULT_LEDGER).write_text(json.dumps({"schema": "claims/v1", "rows": rows}))
-        (root / DEFAULT_COVERAGE).write_text(json.dumps({"claims": feed}))
+
+        # A non-PROVEN row with no recorded owner reds the gate naming the row.
+        unowned_rows = [dict(row) for row in rows]
+        for row in unowned_rows:
+            if row["id"] == "output:one":
+                row["remediation_issue"] = None
+        put(DEFAULT_LEDGER, {"schema": "claims/v1", "rows": unowned_rows})
+        build_and_write()
+        try:
+            check(root)
+        except SystemExit as error:
+            text = str(error)
+            assert "output:one" in text and "no owning issue" in text, text
+        else:  # pragma: no cover - the fixture must refuse
+            raise AssertionError("a non-PROVEN row with no owner must be refused")
 
         # A non-PROVEN row that resolves to nothing fails the build, named.
         orphan_rows = rows + [{"id": "screen:orphan", "kind": "screen", "verdict": "UNPROVEN"}]
-        (root / DEFAULT_LEDGER).write_text(json.dumps({"schema": "claims/v1", "rows": orphan_rows}))
+        put(DEFAULT_LEDGER, {"schema": "claims/v1", "rows": orphan_rows})
         try:
             builder.claims_feed(root)
         except SystemExit as error:
@@ -405,11 +459,13 @@ def self_test() -> None:
             raise AssertionError("an unresolved non-PROVEN row must fail the build")
 
         # A stale feed (the ledger moved) is refused by the checker.
+        put(DEFAULT_LEDGER, {"schema": "claims/v1", "rows": rows})
+        build_and_write()
         stale_rows = [dict(row) for row in rows]
         for row in stale_rows:
             if row["id"] == "output:one":
                 row["verdict"] = "PROVEN"
-        (root / DEFAULT_LEDGER).write_text(json.dumps({"schema": "claims/v1", "rows": stale_rows}))
+        put(DEFAULT_LEDGER, {"schema": "claims/v1", "rows": stale_rows})
         try:
             check(root)
         except SystemExit as error:
@@ -419,9 +475,9 @@ def self_test() -> None:
 
     print(
         "check-claims-feed: self-test OK — an OPEN row issue beats its class default (P1.2); a "
-        "CLOSED recorded issue yields to the class unit and is named (recorded_issue, "
-        "issue_overridden); PROVEN rows are published; a category sample is evidence/members/null; "
-        "a closed or absent owner, an unresolved row and a stale feed are each refused"
+        "CLOSED or absent recorded issue is refused, named; PROVEN rows are published; a "
+        "category sample is evidence/members/null; an unresolved row and a stale feed are each "
+        "refused"
     )
 
 
