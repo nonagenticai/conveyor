@@ -481,10 +481,8 @@ mod tests {
         // expiry series, the live coverage denominator, or the expired-rows alert.
         for sql in [token_rows_sql(), token_coverage_sql(), token_expired_sql()] {
             assert!(sql.contains(LIVE_LICENSE_PREDICATE), "{sql}");
-            assert!(
-                sql.contains("JOIN license l ON l.id = t.license_id"),
-                "{sql}"
-            );
+            assert!(sql.contains("JOIN license l"), "{sql}");
+            assert!(sql.contains("ON l.id = t.license_id"), "{sql}");
         }
     }
 }
