@@ -485,6 +485,10 @@ pub fn parse_answer(value: &Value) -> Result<LayaAnswer, LayaError> {
         .get("truncated")
         .and_then(Value::as_bool)
         .unwrap_or(false)
+        || usage
+            .and_then(|usage| usage.get("truncated"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
         || state_tokens_dropped.is_some_and(|dropped| dropped > 0);
     Ok(LayaAnswer {
         small_safe,

@@ -30,6 +30,27 @@ async fn applied(pool: &sqlx::PgPool) -> i64 {
 }
 
 /// @verify=RIR.9
+
+async fn insert_test_shadow_row(
+    pool: &sqlx::PgPool,
+    tenant: &str,
+    sha: &str,
+    rubric_version: &str,
+) -> Result<sqlx::postgres::PgQueryResult, sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO inference_laya_shadow
+            (tenant_id, request_sha256, traffic_class, rubric_version, prompt_version,
+             laya_model, laya_answer, laya_latency_ms)
+         VALUES ($1::uuid, $2, 'tool_free_short', $3, 'laya_state_v2', 'jev-latest',
+                 '{}'::jsonb, 1)",
+    )
+    .bind(tenant)
+    .bind(sha)
+    .bind(rubric_version)
+    .execute(pool)
+    .await
+}
+
 #[tokio::test]
 async fn migrate_creates_the_python_schema() {
     let database = common::fresh().await;
@@ -281,33 +302,16 @@ async fn the_laya_enabler_schema_drops_legacy_rows_and_is_tenant_scoped_indexed(
     let tenant_a = "018f3d5e-0000-7000-8000-000000000001";
     let tenant_b = "018f3d5e-0000-7000-8000-000000000002";
     let sha = "1".repeat(64);
-    let insert = |tenant: &'static str, version: &'static str| {
-        let pool = database.pool.clone();
-        let sha = sha.clone();
-        async move {
-            sqlx::query(
-                "INSERT INTO inference_laya_shadow
-                    (tenant_id, request_sha256, traffic_class, rubric_version, prompt_version,
-                     laya_model, laya_answer, laya_latency_ms)
-                 VALUES ($1::uuid, $2, 'tool_free_short', $3, 'laya_state_v2', 'jev-latest',
-                         '{}'::jsonb, 1)",
-            )
-            .bind(tenant)
-            .bind(&sha)
-            .bind(version)
-            .execute(&pool)
-            .await
-        }
-    };
-    insert(tenant_a, "small_safe_corroborated_v1")
+    insert_test_shadow_row(&database.pool, tenant_a, &sha, "small_safe_corroborated_v1")
         .await
         .expect("tenant A row");
-    insert(tenant_b, "small_safe_corroborated_v1")
+    insert_test_shadow_row(&database.pool, tenant_b, &sha, "small_safe_corroborated_v1")
         .await
         .expect("tenant B row with the same fingerprint");
-    let duplicate = insert(tenant_a, "small_safe_corroborated_v1").await;
+    let duplicate =
+        insert_test_shadow_row(&database.pool, tenant_a, &sha, "small_safe_corroborated_v1").await;
     assert!(duplicate.is_err(), "same tenant + version must collide");
-    insert(tenant_a, "small_safe_corroborated_v2")
+    insert_test_shadow_row(&database.pool, tenant_a, &sha, "small_safe_corroborated_v2")
         .await
         .expect("a new rubric version appends history");
 
