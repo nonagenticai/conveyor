@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Compliance Review — Interaction connector standard — web, Telegram, MCP first · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-8/S06d-bodies/S06d/compliance-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="compliance-review--interaction-connector-standard--web-telegram-mcp-first">Compliance Review — Interaction connector standard — web, Telegram, MCP first</h1>
+<h2 id="relationship">Relationship</h2>
+<p>Exactly one of irrelevant, consistent, compliant, conformant, fully conformant or non-conformant.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a2292f-381b-78ab-8da2-53c67441b256&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:22:47.597846+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;dispatch_suite&quot;: &quot;apps/server/tests/interaction_dispatch.rs&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S06d.toml&quot;,
+        &quot;migration&quot;: &quot;migrations/0038_s06d_connector_standard.sql&quot;,
+        &quot;policy_suite&quot;: &quot;crates/api/tests/channel_policy.rs&quot;,
+        &quot;receipt&quot;: &quot;docs/evidence/rework/S06d.json&quot;,
+        &quot;sha&quot;: &quot;7c3690dfa0176f5607915d8e738cf13506a85d4c&quot;,
+        &quot;suite&quot;: &quot;crates/api/tests/channel_inbound.rs&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and it names every open package this pack resolves rather than leaving them implicit. The absent or partial records are std-delivery-user-stories-s06d:S06d, std-delivery-acceptance-criteria-s06d:S06d, std-delivery-definition-of-ready-s06d:S06d, std-delivery-definition-of-done-s06d:S06d, std-pmp-change-control-s06d:S06d, std-pmp-project-baseline-s06d:S06d, std-pmp-project-wbs-s06d:S06d, std-pmp-project-registers-s06d:S06d, std-togaf-delivery-contract-s06d:S06d, std-togaf-architecture-artifact-s06d:S06d, std-togaf-compliance-review-s06d:S06d and std-togaf-phase-g-s06d-g:S06d, with closed_without_closure_review:S06d carrying the missing closure review; the pack supplies the charter, baseline statement, WBS deliverable, five register kinds, seven Phase A\u2013D artefacts, delivery contract, Phase-G review, the four authored delivery documents, project brief, evidence output and closure review. The audit subject is the record at the 2026-11-28 snapshot, where the project row is closed and measured built; the tree proves the standard through the channel and interaction suites, and the plan&#39;s \u00a75 gate result at `99ed39f` plus the five-failure fix is the compiled evidence. The one limitation is recorded, not hidden: the full workspace suite was not repeated end-to-end after the fixes, although every affected binary was re-run green. No waiver is claimed and no check is weakened.&quot;,
+      &quot;id&quot;: &quot;01a22930-66be-7a47-a273-f6fa6d503d5b&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T21:22:47.597846+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:22:47.597846+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a2292f-381b-78ab-8da2-53c67441b256&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:22:47.597846+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;dispatch_suite&quot;: &quot;apps/server/tests/interaction_dispatch.rs&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S06d.toml&quot;,
+        &quot;migration&quot;: &quot;migrations/0038_s06d_connector_standard.sql&quot;,
+        &quot;policy_suite&quot;: &quot;crates/api/tests/channel_policy.rs&quot;,
+        &quot;receipt&quot;: &quot;docs/evidence/rework/S06d.json&quot;,
+        &quot;sha&quot;: &quot;7c3690dfa0176f5607915d8e738cf13506a85d4c&quot;,
+        &quot;suite&quot;: &quot;crates/api/tests/channel_inbound.rs&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and it names every open package this pack resolves rather than leaving them implicit. The absent or partial records are std-delivery-user-stories-s06d:S06d, std-delivery-acceptance-criteria-s06d:S06d, std-delivery-definition-of-ready-s06d:S06d, std-delivery-definition-of-done-s06d:S06d, std-pmp-change-control-s06d:S06d, std-pmp-project-baseline-s06d:S06d, std-pmp-project-wbs-s06d:S06d, std-pmp-project-registers-s06d:S06d, std-togaf-delivery-contract-s06d:S06d, std-togaf-architecture-artifact-s06d:S06d, std-togaf-compliance-review-s06d:S06d and std-togaf-phase-g-s06d-g:S06d, with closed_without_closure_review:S06d carrying the missing closure review; the pack supplies the charter, baseline statement, WBS deliverable, five register kinds, seven Phase A\u2013D artefacts, delivery contract, Phase-G review, the four authored delivery documents, project brief, evidence output and closure review. The audit subject is the record at the 2026-11-28 snapshot, where the project row is closed and measured built; the tree proves the standard through the channel and interaction suites, and the plan&#39;s \u00a75 gate result at `99ed39f` plus the five-failure fix is the compiled evidence. The one limitation is recorded, not hidden: the full workspace suite was not repeated end-to-end after the fixes, although every affected binary was re-run green. No waiver is claimed and no check is weakened.&quot;,
+      &quot;id&quot;: &quot;01a22930-66be-7a47-a273-f6fa6d503d5b&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T21:22:47.597846+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:22:47.597846+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<h2 id="findings">Findings</h2>
+<p>The evidence for each finding, against the contract.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a2292f-381b-78ab-8da2-53c67441b256&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:22:47.597846+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;dispatch_suite&quot;: &quot;apps/server/tests/interaction_dispatch.rs&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S06d.toml&quot;,
+        &quot;migration&quot;: &quot;migrations/0038_s06d_connector_standard.sql&quot;,
+        &quot;policy_suite&quot;: &quot;crates/api/tests/channel_policy.rs&quot;,
+        &quot;receipt&quot;: &quot;docs/evidence/rework/S06d.json&quot;,
+        &quot;sha&quot;: &quot;7c3690dfa0176f5607915d8e738cf13506a85d4c&quot;,
+        &quot;suite&quot;: &quot;crates/api/tests/channel_inbound.rs&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and it names every open package this pack resolves rather than leaving them implicit. The absent or partial records are std-delivery-user-stories-s06d:S06d, std-delivery-acceptance-criteria-s06d:S06d, std-delivery-definition-of-ready-s06d:S06d, std-delivery-definition-of-done-s06d:S06d, std-pmp-change-control-s06d:S06d, std-pmp-project-baseline-s06d:S06d, std-pmp-project-wbs-s06d:S06d, std-pmp-project-registers-s06d:S06d, std-togaf-delivery-contract-s06d:S06d, std-togaf-architecture-artifact-s06d:S06d, std-togaf-compliance-review-s06d:S06d and std-togaf-phase-g-s06d-g:S06d, with closed_without_closure_review:S06d carrying the missing closure review; the pack supplies the charter, baseline statement, WBS deliverable, five register kinds, seven Phase A\u2013D artefacts, delivery contract, Phase-G review, the four authored delivery documents, project brief, evidence output and closure review. The audit subject is the record at the 2026-11-28 snapshot, where the project row is closed and measured built; the tree proves the standard through the channel and interaction suites, and the plan&#39;s \u00a75 gate result at `99ed39f` plus the five-failure fix is the compiled evidence. The one limitation is recorded, not hidden: the full workspace suite was not repeated end-to-end after the fixes, although every affected binary was re-run green. No waiver is claimed and no check is weakened.&quot;,
+      &quot;id&quot;: &quot;01a22930-66be-7a47-a273-f6fa6d503d5b&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T21:22:47.597846+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:22:47.597846+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a2292f-381b-78ab-8da2-53c67441b256&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:22:47.597846+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;dispatch_suite&quot;: &quot;apps/server/tests/interaction_dispatch.rs&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S06d.toml&quot;,
+        &quot;migration&quot;: &quot;migrations/0038_s06d_connector_standard.sql&quot;,
+        &quot;policy_suite&quot;: &quot;crates/api/tests/channel_policy.rs&quot;,
+        &quot;receipt&quot;: &quot;docs/evidence/rework/S06d.json&quot;,
+        &quot;sha&quot;: &quot;7c3690dfa0176f5607915d8e738cf13506a85d4c&quot;,
+        &quot;suite&quot;: &quot;crates/api/tests/channel_inbound.rs&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and it names every open package this pack resolves rather than leaving them implicit. The absent or partial records are std-delivery-user-stories-s06d:S06d, std-delivery-acceptance-criteria-s06d:S06d, std-delivery-definition-of-ready-s06d:S06d, std-delivery-definition-of-done-s06d:S06d, std-pmp-change-control-s06d:S06d, std-pmp-project-baseline-s06d:S06d, std-pmp-project-wbs-s06d:S06d, std-pmp-project-registers-s06d:S06d, std-togaf-delivery-contract-s06d:S06d, std-togaf-architecture-artifact-s06d:S06d, std-togaf-compliance-review-s06d:S06d and std-togaf-phase-g-s06d-g:S06d, with closed_without_closure_review:S06d carrying the missing closure review; the pack supplies the charter, baseline statement, WBS deliverable, five register kinds, seven Phase A\u2013D artefacts, delivery contract, Phase-G review, the four authored delivery documents, project brief, evidence output and closure review. The audit subject is the record at the 2026-11-28 snapshot, where the project row is closed and measured built; the tree proves the standard through the channel and interaction suites, and the plan&#39;s \u00a75 gate result at `99ed39f` plus the five-failure fix is the compiled evidence. The one limitation is recorded, not hidden: the full workspace suite was not repeated end-to-end after the fixes, although every affected binary was re-run green. No waiver is claimed and no check is weakened.&quot;,
+      &quot;id&quot;: &quot;01a22930-66be-7a47-a273-f6fa6d503d5b&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T21:22:47.597846+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:22:47.597846+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<h2 id="waivers">Waivers</h2>
+<p>Each accepted deviation with its owner, reason, cost, risk and reassessment date.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;kind&quot;: &quot;waiver_status&quot;,
+      &quot;title&quot;: &quot;None recorded \u2014 0 waivers for this project&quot;,
+      &quot;waivers&quot;: 0
+    }
+  ],
+  &quot;source&quot;: &quot;computed:waiver_status&quot;
+}</code></pre>
+<h2 id="decision">Decision</h2>
+<p>The outcome and the conditions that attach to it.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;conditions&quot;: &quot;none recorded&quot;,
+      &quot;decision&quot;: &quot;compliant&quot;,
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and it names every open package this pack resolves rather than leaving them implicit. The absent or partial records are std-delivery-user-stories-s06d:S06d, std-delivery-acceptance-criteria-s06d:S06d, std-delivery-definition-of-ready-s06d:S06d, std-delivery-definition-of-done-s06d:S06d, std-pmp-change-control-s06d:S06d, std-pmp-project-baseline-s06d:S06d, std-pmp-project-wbs-s06d:S06d, std-pmp-project-registers-s06d:S06d, std-togaf-delivery-contract-s06d:S06d, std-togaf-architecture-artifact-s06d:S06d, std-togaf-compliance-review-s06d:S06d and std-togaf-phase-g-s06d-g:S06d, with closed_without_closure_review:S06d carrying the missing closure review; the pack supplies the charter, baseline statement, WBS deliverable, five register kinds, seven Phase A\u2013D artefacts, delivery contract, Phase-G review, the four authored delivery documents, project brief, evidence output and closure review. The audit subject is the record at the 2026-11-28 snapshot, where the project row is closed and measured built; the tree proves the standard through the channel and interaction suites, and the plan&#39;s \u00a75 gate result at `99ed39f` plus the five-failure fix is the compiled evidence. The one limitation is recorded, not hidden: the full workspace suite was not repeated end-to-end after the fixes, although every affected binary was re-run green. No waiver is claimed and no check is weakened.&quot;,
+      &quot;id&quot;: &quot;01a22930-66be-7a47-a273-f6fa6d503d5b&quot;,
+      &quot;kind&quot;: &quot;governing_review&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;phase_h_outcome&quot;: null,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T21:22:47.597846+00:00&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;title&quot;: &quot;governing review 01a22930-66be-7a47-a273-f6fa6d503d5b: compliant governs; phase-H outcome not recorded (a phase-G decision is its level)&quot;
+    }
+  ],
+  &quot;source&quot;: &quot;computed:governing_review&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a2292f-381b-78ab-8da2-53c67441b256&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T21:22:47.597846+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;dispatch_suite&quot;: &quot;apps/server/tests/interaction_dispatch.rs&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S06d.toml&quot;,
+        &quot;migration&quot;: &quot;migrations/0038_s06d_connector_standard.sql&quot;,
+        &quot;policy_suite&quot;: &quot;crates/api/tests/channel_policy.rs&quot;,
+        &quot;receipt&quot;: &quot;docs/evidence/rework/S06d.json&quot;,
+        &quot;sha&quot;: &quot;7c3690dfa0176f5607915d8e738cf13506a85d4c&quot;,
+        &quot;suite&quot;: &quot;crates/api/tests/channel_inbound.rs&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and it names every open package this pack resolves rather than leaving them implicit. The absent or partial records are std-delivery-user-stories-s06d:S06d, std-delivery-acceptance-criteria-s06d:S06d, std-delivery-definition-of-ready-s06d:S06d, std-delivery-definition-of-done-s06d:S06d, std-pmp-change-control-s06d:S06d, std-pmp-project-baseline-s06d:S06d, std-pmp-project-wbs-s06d:S06d, std-pmp-project-registers-s06d:S06d, std-togaf-delivery-contract-s06d:S06d, std-togaf-architecture-artifact-s06d:S06d, std-togaf-compliance-review-s06d:S06d and std-togaf-phase-g-s06d-g:S06d, with closed_without_closure_review:S06d carrying the missing closure review; the pack supplies the charter, baseline statement, WBS deliverable, five register kinds, seven Phase A\u2013D artefacts, delivery contract, Phase-G review, the four authored delivery documents, project brief, evidence output and closure review. The audit subject is the record at the 2026-11-28 snapshot, where the project row is closed and measured built; the tree proves the standard through the channel and interaction suites, and the plan&#39;s \u00a75 gate result at `99ed39f` plus the five-failure fix is the compiled evidence. The one limitation is recorded, not hidden: the full workspace suite was not repeated end-to-end after the fixes, although every affected binary was re-run green. No waiver is claimed and no check is weakened.&quot;,
+      &quot;id&quot;: &quot;01a22930-66be-7a47-a273-f6fa6d503d5b&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7b80-93fe-c1daf60c5c1f&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T21:22:47.597846+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T21:22:47.597846+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-8/S06d-bodies/S06d/compliance-review.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

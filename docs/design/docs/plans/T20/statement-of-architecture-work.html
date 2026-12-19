@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — Statement of Architecture Work · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20/statement-of-architecture-work.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--statement-of-architecture-work">T20 — Statement of Architecture Work</h1>
+<blockquote>
+<p><strong>Version 1 — 2026-12-07.</strong> Initial Phase-A statement for T20, prepared with the T20 artefact pack. No live contract, Board decision, approval or compliance verdict is asserted here; those acts are <strong>to record</strong> by the delivery session. The live project row is <code>01a249bc-6380-7de8-bf09-8367397aa880</code>, <code>active</code>, <code>programme_stage = capability</code>, ADM phase G (measured); this statement records the Phase-A assignment that the delivery and its Phase-G review are read against.</p>
+</blockquote>
+<h2 id="assignment">Assignment</h2>
+<p>The Architecture Board assigns the T20 project — "Org charts, the chain of command and RACI" — to design and build the organisation's command structure under the owner's direction of 2026-11-30 (#1070): seats with a parent, an authority set and a holder; four org charts that are projections of one position graph; a RACI surface over capability, department, programme, project and work package; and an escalation computed from the chain instead of quoted in a charter. The assignment is the Phase-A contract: it authorises the architecture work of <code>docs/plans/T20-org-charts-and-chain-of-command.md</code>; it authorises no second role store, no chat, no second frontend, no tenancy change and no backend surface outside that plan.</p>
+<p>Unit state measured 2026-12-07 (<code>docs/plans/T20/evidence.md</code>): all seven units are merged on <code>origin/main</code> — U1 #1130, U2 #1136, U3 #1141, U4 #1169, U5 #1182, U6 #1183, U7 #1194. Migrations <code>0119</code>, <code>0121</code> and <code>0122</code> carry their ledger rows; application on the live Postgres is <strong>to record</strong>.</p>
+<h2 id="scope">Scope</h2>
+<p><strong>In:</strong> the six new tables and the <code>message</code> seat-addressing columns of plan §4 (the plan's §10.3 seven-table change); the <code>chain_of_command</code> recursive view; the authority resolver at <code>precheck</code> (position → meta-role → compiled scope → refuse); the four chart projections from the one graph; the RACI surface with exactly one <code>A</code>; structured collaboration, the computed work surface (<code>position_queue</code>, <code>working_set</code>, <code>team_queue</code>) and recorded messaging; the <code>apps/web</code> <code>/organisation/chart</code>, <code>/organisation/raci</code> and <code>/organisation/positions/:id</code> destinations and the walk's Organisation routes.</p>
+<p><strong>Out, deliberately:</strong> <code>organisation_layer</code> (stays configuration inheritance); <code>membership.role</code>, <code>tenant_role_scope</code> and <code>job_authority</code> (stay the principals and the defaults — a position refines, never replaces); tenancy (a tenant remains the isolation boundary); the P0 engine decision and the P6 walk primacy gate; any new decision store, chat or second frontend; any claim that a RACI letter is a gate — only an <code>approval</code> row decides (plan §3, §11).</p>
+<p><strong>Boundary rule:</strong> a capability the server does not expose is an honest gate. A need for new backend surface stops the unit and escalates; it is never added by T20.</p>
+<h2 id="architecture-orientation">Architecture orientation</h2>
+<p>The T20 set runs ADM phases A→F across two plateaus, and its Phase-G review reads the result:</p>
+<ul>
+<li><strong>Phase A / PSA (this statement).</strong> The assignment, the principles applied, the requirements, the stakeholder map, the driver/goal/objective and the solution concept — the inception standard of P0 §5 and the PSA artefacts of SPEC_V2 §8.1. The architecture's core is one <code>position</code> graph with four projections and one resolver at the gate, never four stored charts.</li>
+<li><strong>Phases B–D / typed artefacts.</strong> The business service, data-entity and application/technology views of the same design, recorded as typed <code>architecture_artifact</code> rows and links in the T9 repository.</li>
+<li><strong>Phases E–F / HLD.</strong> The delivery contract states the build's acceptance against this assignment; the <code>D##</code> decision record in the architecture design carries each design decision.</li>
+<li><strong>Phase G / capability.</strong> The compliance review records one verdict against the live delivery contract, and the evidence measures each contract clause.</li>
+</ul>
+<p>The live record's ADM phase G and <code>programme_stage = capability</code> are the programme register's stage. They do not assert that the Phase-A gate has been passed: this document and its register row are the draft at A / PSA, and the delivery session records each later act as it happens.</p>
+<h2 id="responsibilities">Responsibilities</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Architecture Board</td>
+<td>reviews this set; records one compliance level; approves the contract when the T9 repository is used — the decision and its delegation are to record</td>
+</tr>
+<tr>
+<td>Sponsor / sponsoring group</td>
+<td>owns the business case and the outcome; chairs the sponsoring group; accepts the closure recommendation</td>
+</tr>
+<tr>
+<td>SRO</td>
+<td>accepts the benefit and the acceptance evidence; reviews this statement; signs the project acceptance</td>
+</tr>
+<tr>
+<td>programme-architect</td>
+<td>owns the architecture set, the artefact register and the contract; never signs its own contract</td>
+</tr>
+<tr>
+<td>programme-manager</td>
+<td>owns the WBS, baseline, registers, the issue queue and the evidence; owns the closure review</td>
+</tr>
+<tr>
+<td>PMO lead</td>
+<td>owns change control and the project registers</td>
+</tr>
+<tr>
+<td>business-analyst</td>
+<td>owns the brief, the analysis inception and the BDD pack (user stories and acceptance criteria)</td>
+</tr>
+<tr>
+<td>BCM</td>
+<td>owns the benefit profile and the benefit realization measurement</td>
+</tr>
+<tr>
+<td>delivery sessions (U1–U7)</td>
+<td>own their unit's files, migrations and specs; a seam change stops and asks the parent's owner</td>
+</tr>
+<tr>
+<td>platform / security</td>
+<td>owns serving, identity, headers and secret hygiene</td>
+</tr>
+</tbody>
+</table>
+<h2 id="deliverables">Deliverables</h2>
+<p>The live record declares 17 <code>expected_outputs</code>, in the record's order below, and one declared closure output. Each maps to its pack document; "to record" items are live acts the delivery session performs and are never asserted here.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Output</th>
+<th>Pack document</th>
+<th>Register row</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>project-brief</td>
+<td><code>docs/plans/T20/project-brief.md</code></td>
+<td>T20-A0</td>
+</tr>
+<tr>
+<td>2</td>
+<td>evidence</td>
+<td><code>docs/plans/T20/evidence.md</code></td>
+<td>T20-A1</td>
+</tr>
+<tr>
+<td>3</td>
+<td>inception-analysis</td>
+<td><code>docs/plans/T20/inception-analysis.md</code></td>
+<td>T20-A2</td>
+</tr>
+<tr>
+<td>4</td>
+<td>architecture-analysis</td>
+<td><code>docs/plans/T20/architecture-design.md</code> (analysis/PSA half)</td>
+<td>T20-A3</td>
+</tr>
+<tr>
+<td>5</td>
+<td>architecture-design</td>
+<td><code>docs/plans/T20/architecture-design.md</code> (PSA + HLD sets, <code>D##</code> record)</td>
+<td>T20-A4</td>
+</tr>
+<tr>
+<td>6</td>
+<td>architecture-artifact</td>
+<td>live T9 <code>architecture_artifact</code> rows and links; entries drawn from <code>architecture-design.md</code></td>
+<td>T20-A5</td>
+</tr>
+<tr>
+<td>7</td>
+<td>statement-of-architecture-work</td>
+<td>this file; live contract and Board decision <strong>to record</strong></td>
+<td>T20-A6</td>
+</tr>
+<tr>
+<td>8</td>
+<td>delivery-contract</td>
+<td><code>docs/plans/T20/delivery-contract.md</code>; live contract and Board decision <strong>to record</strong></td>
+<td>T20-A7</td>
+</tr>
+<tr>
+<td>9</td>
+<td>compliance-review</td>
+<td><code>docs/plans/T20/compliance-review.md</code>; live verdict <strong>to record</strong></td>
+<td>T20-A8</td>
+</tr>
+<tr>
+<td>10</td>
+<td>project-wbs</td>
+<td><code>docs/plans/T20/project-wbs-baseline-registers.md</code> (WBS section)</td>
+<td>T20-A9</td>
+</tr>
+<tr>
+<td>11</td>
+<td>project-baseline</td>
+<td><code>docs/plans/T20/project-wbs-baseline-registers.md</code> (baseline section)</td>
+<td>T20-A10</td>
+</tr>
+<tr>
+<td>12</td>
+<td>project-registers</td>
+<td><code>docs/plans/T20/project-wbs-baseline-registers.md</code> (registers) and <code>docs/plans/T20/artifact-register.md</code></td>
+<td>T20-A11</td>
+</tr>
+<tr>
+<td>13</td>
+<td>change-control</td>
+<td><code>docs/plans/T20/project-wbs-baseline-registers.md</code> (change-control section)</td>
+<td>T20-A12</td>
+</tr>
+<tr>
+<td>14</td>
+<td>user-stories</td>
+<td><code>docs/plans/T20/bdd-pack.md</code></td>
+<td>T20-A13</td>
+</tr>
+<tr>
+<td>15</td>
+<td>acceptance-criteria</td>
+<td><code>docs/plans/T20/bdd-pack.md</code></td>
+<td>T20-A14</td>
+</tr>
+<tr>
+<td>16</td>
+<td>definition-of-ready</td>
+<td><code>docs/plans/T20/bdd-pack.md</code></td>
+<td>T20-A15</td>
+</tr>
+<tr>
+<td>17</td>
+<td>definition-of-done</td>
+<td><code>docs/plans/T20/bdd-pack.md</code></td>
+<td>T20-A16</td>
+</tr>
+<tr>
+<td>—</td>
+<td>closure-review (declared closure output, <code>meta.closure_outputs</code>)</td>
+<td><code>docs/plans/T20/closure-review.md</code></td>
+<td>T20-A17</td>
+</tr>
+</tbody>
+</table>
+<p>Supporting documents outside the 17 categories: <code>docs/plans/T20/msp-profile.md</code> (the benefit profile, P0 §6) and <code>docs/plans/T20/safe-epic.md</code> (features, enablers, WSJF inputs, PI). They carry the standard's common metadata; if the project's output-standard class requires those categories, the delivery session records the category and its publication, otherwise a determination.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p><strong>Per unit (plan §9, with the plan §8 acceptance column).</strong></p>
+<ul>
+<li><strong>U1</strong> — the migration is applied forward-only on real Postgres; a project seat parented to a work-package seat is <code>422 position_scope_violation</code>; a loop is <code>422 position_cycle</code>; a vacant seat cannot decide (<code>409 position_vacant</code>).</li>
+<li><strong>U2</strong> — the refusal is proved through HTTP, not a unit call; a position grant withholds an action the meta-role allows and cannot add one (<code>409 authority_escalation_denied</code>); escalation lands on the lowest holder or refuses (<code>409 no_authority_in_chain</code>).</li>
+<li><strong>U3</strong> — the three refusals are three separate scenarios: a second <code>A</code> is <code>409 accountable_exists</code>; <code>R</code> alone is <code>422 responsible_required</code>; one holder as <code>R</code> and <code>A</code> is <code>422 dual_control_same_holder</code>.</li>
+<li><strong>U4</strong> — a note to a vacant seat is <code>409 position_vacant</code>; a note cannot move a card; a thread resolves into a card or an approval, never a decision; a consultation writes a <code>C</code> row or is refused.</li>
+<li><strong>U5</strong> — each destination is proved with Playwright asserting empty, error, happy and one refusal; the chart's node is a URL.</li>
+<li><strong>U6</strong> — registration and acceptance: <code>seed/programme.json</code> is unchanged by T20's own actions; T12 re-runs with the chart and names the accountable seat per benefit, recorded in the tranche review.</li>
+<li><strong>U7</strong> — the sole-holder rule and <code>benefits.accountable_seat</code>: a tenant with exactly one active human member may carry the <code>R</code> and the <code>A</code> on two seats held by that member; one seat as both letters stays <code>422 dual_control_same_holder</code>; a benefit resolves to its accountable seat through the RACI <code>A</code> or the change chain's <code>approve</code> class; a vacant seat is <code>409 position_vacant</code>, none is <code>409 no_authority_in_chain</code>.</li>
+</ul>
+<p><strong>Project gate (plan §1; live seed <code>gate</code>).</strong> A programme and a project each render their chart from the one graph; a seat resolves <code>accept</code> to the lowest ancestor holding it and refuses <code>409 no_authority_in_chain</code> where none does; a second <code>A</code> on a subject is <code>409 accountable_exists</code>; one seat as both <code>R</code> and <code>A</code> is <code>422 dual_control_same_holder</code>, while a tenant with exactly one active human member may carry the <code>R</code> and the <code>A</code> on two seats held by that member; a benefit resolves to its accountable seat through the RACI <code>A</code> or the change chain's <code>approve</code> class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is <code>409 position_vacant</code>, and no note moves a card.</p>
+<p><strong>Phase-G compliance review.</strong> Read against the live delivery contract, not this statement (#395): one of the six verdicts, with the live verdict <strong>to record</strong>. Closure reads the evidence and the contract and records the declared closure output (<code>closure-review</code>).</p>
+<h2 id="constraints-and-assumptions">Constraints and assumptions</h2>
+<p><strong>Constraints.</strong></p>
+<ul>
+<li>Migrations are forward-only: <code>0119</code>, <code>0121</code> and <code>0122</code> are recorded in the ledger and are never edited.</li>
+<li>Every new table is <code>ENABLE</code>/<code>FORCE ROW LEVEL SECURITY</code> with <code>tenant_isolation</code> on <code>app_current_tenant()</code>.</li>
+<li>No second role store: resolution order is position → meta-role default → compiled scope → refuse; no action takes a position id where it today takes a role.</li>
+<li>No new event kind: a position change is a governed write event; a note never decides.</li>
+<li>The seed row is frozen: <code>seed/programme.json</code> changes only by repository PR, never by a publish; T20's own actions must not change it.</li>
+<li>API routes stay unversioned; tenancy stays the isolation boundary; <code>organisation_layer</code>, <code>membership</code>/<code>tenant_role_scope</code> and <code>job_authority</code> are not modified.</li>
+</ul>
+<p><strong>Assumptions.</strong></p>
+<ul>
+<li>T0, T1, T2, T9, T10, T19 and P0 are available as the plan's typed dependencies.</li>
+<li><code>organisation_layer</code>'s five-nullable-FK scope shape (migration <code>0074</code>) is reusable for <code>position</code>.</li>
+<li><code>message</code> can gain nullable seat-addressing columns without a new store.</li>
+<li>A seat is addressable when it has a holder or a binding; only a seat with neither is vacant.</li>
+<li>The four charts are projections of one graph; a stored chart is a defect, not a design choice.</li>
+</ul>
+<h2 id="contract">Contract</h2>
+<p>This document is the Phase-A Statement of Architecture Work. When the T9 repository is used, <code>architecture.contracts_request</code> records it, <code>architecture.board_decide</code> records the Board's decision with a published <code>delegation_ref</code>, and <code>architecture.contracts_approve</code> is performed by a <strong>distinct approver</strong> — never the requester, never a claimed human. <strong>Live record: to record</strong> by the delivery session; no contract id, board decision or approval is asserted in this draft. The design gate and the Phase-G compliance review use the live delivery contract, not this SoAW.</p>
+<h2 id="versioning">Versioning</h2>
+<p>The approved body is immutable. A scope change is a new version with a dated version note and its change reference: the superseded version is never edited in place, and the change <strong>re-opens the Phase-A gate</strong>. The Board re-reviews and, when the T9 repository is used, re-approves through a new contract request and a new board decision. A change below this level is a decision against the project baseline, recorded in the change-control output (T20-A12).</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/T20-org-charts-and-chain-of-command.md</code></li>
+<li>Register: <code>docs/plans/T20/artifact-register.md</code></li>
+<li>Brief: <code>docs/plans/T20/project-brief.md</code>; analysis: <code>docs/plans/T20/inception-analysis.md</code></li>
+<li>Spec: <code>docs/SPEC_V2.md</code> §4.7 (amended at §4.2, §6.6, §6.7, §10.3–§10.5, §12, §15.1 D70–D76)</li>
+<li>Standard: <code>docs/plans/P0-programme-definition.md</code> §5; <code>docs/plans/T9-architecture-capability.md</code> §4.3–§4.5; #395</li>
+<li>Live record: <code>development_projects</code> row <code>01a249bc-6380-7de8-bf09-8367397aa880</code></li>
+<li>Units (all merged, measured 2026-12-07): #1130, #1136, #1141, #1169, #1182, #1183, #1194</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T20/statement-of-architecture-work.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

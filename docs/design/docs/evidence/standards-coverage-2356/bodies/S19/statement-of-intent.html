@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement Of Intent — Eval builder · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-coverage-2356/bodies/S19/statement-of-intent.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-intent--eval-builder">Statement Of Intent — Eval builder</h1>
+<h2 id="intended-use">Intended use</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:44:18.953178+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S19 turns the `build-eval` and `eval-audit` methods into an ordinary product surface: a person defines one flow, builds an input set, signs off the inputs, chooses metrics and a grader, signs off the grading, runs a pilot and then a baseline, and reads a report from rows. It gives \&quot;did this prompt, model or procedure change help?\&quot; a number with a confidence interval, a per-case transcript and a health audit.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S19-eval-builder.md` \u00a77: ten tables are RLS-forced and migration 0026 is in `_sqlx_migrations`; the `eval_id` partial sign-off index refuses a second pending sign-off; no run occurs without both sign-offs and an edit voids one; `subject_input_carries_no_expected_bytes`; an agent reads the instrument but never the held-out half; a failed attempt cannot occupy the `(case, rep)` slot; no eval table has a cost column; the controls give oracle \u2248100% and null \u22480%; variant grammar, grade-object shape and label length are DB invariants; no answer-key or sign-off action is machine-reachable; `--check-lock` and the full gate pass.&quot;,
+        &quot;Ownership&quot;: &quot;S19 is the owning programme project (issues #23, #46). Building is not signing: `evals:approve` is held by owner/admin only and deliberately not by the machine-only `kata_executor`; the answer key is structurally unreachable; cost is derived from `inference_call`, never stored.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:44:14.791193+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f94-ef4c-7c60-9b93-09d1e5796a5d&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d31-77b6-80e2-1c7205d63f99&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S19&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:44:18.953178+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="ownership">Ownership</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:44:18.953178+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S19 turns the `build-eval` and `eval-audit` methods into an ordinary product surface: a person defines one flow, builds an input set, signs off the inputs, chooses metrics and a grader, signs off the grading, runs a pilot and then a baseline, and reads a report from rows. It gives \&quot;did this prompt, model or procedure change help?\&quot; a number with a confidence interval, a per-case transcript and a health audit.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S19-eval-builder.md` \u00a77: ten tables are RLS-forced and migration 0026 is in `_sqlx_migrations`; the `eval_id` partial sign-off index refuses a second pending sign-off; no run occurs without both sign-offs and an edit voids one; `subject_input_carries_no_expected_bytes`; an agent reads the instrument but never the held-out half; a failed attempt cannot occupy the `(case, rep)` slot; no eval table has a cost column; the controls give oracle \u2248100% and null \u22480%; variant grammar, grade-object shape and label length are DB invariants; no answer-key or sign-off action is machine-reachable; `--check-lock` and the full gate pass.&quot;,
+        &quot;Ownership&quot;: &quot;S19 is the owning programme project (issues #23, #46). Building is not signing: `evals:approve` is held by owner/admin only and deliberately not by the machine-only `kata_executor`; the answer key is structurally unreachable; cost is derived from `inference_call`, never stored.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:44:14.791193+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f94-ef4c-7c60-9b93-09d1e5796a5d&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d31-77b6-80e2-1c7205d63f99&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S19&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:44:18.953178+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="measures-of-effectiveness">Measures of effectiveness</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:44:18.953178+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S19 turns the `build-eval` and `eval-audit` methods into an ordinary product surface: a person defines one flow, builds an input set, signs off the inputs, chooses metrics and a grader, signs off the grading, runs a pilot and then a baseline, and reads a report from rows. It gives \&quot;did this prompt, model or procedure change help?\&quot; a number with a confidence interval, a per-case transcript and a health audit.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S19-eval-builder.md` \u00a77: ten tables are RLS-forced and migration 0026 is in `_sqlx_migrations`; the `eval_id` partial sign-off index refuses a second pending sign-off; no run occurs without both sign-offs and an edit voids one; `subject_input_carries_no_expected_bytes`; an agent reads the instrument but never the held-out half; a failed attempt cannot occupy the `(case, rep)` slot; no eval table has a cost column; the controls give oracle \u2248100% and null \u22480%; variant grammar, grade-object shape and label length are DB invariants; no answer-key or sign-off action is machine-reachable; `--check-lock` and the full gate pass.&quot;,
+        &quot;Ownership&quot;: &quot;S19 is the owning programme project (issues #23, #46). Building is not signing: `evals:approve` is held by owner/admin only and deliberately not by the machine-only `kata_executor`; the answer key is structurally unreachable; cost is derived from `inference_call`, never stored.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:44:14.791193+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f94-ef4c-7c60-9b93-09d1e5796a5d&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d31-77b6-80e2-1c7205d63f99&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S19&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:44:18.953178+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-coverage-2356/bodies/S19/statement-of-intent.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

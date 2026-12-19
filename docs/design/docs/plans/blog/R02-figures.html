@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>R02 — Figures and diagrams · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/blog/R02-figures.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="r02--figures-and-diagrams">R02 — Figures and diagrams</h1>
+<p>Unit: #1941. Programme rollup: #1940. Baseline: <code>main@6a5199d1b4fea99af0d1515156b5977184a55908</code>, measured 2026-12-09. Depends on R01, B07 and B09.</p>
+<h2 id="context">Context</h2>
+<p>R02 owns the figure seam named by BLOG-SPEC §11: a figure plan, a <code>{{figure:id}}</code> splice in the rendered article, a committed source-and-render pair, and refusal of an unknown kind or an unassigned beat. It completes the seam so that <code>blog.publish</code> accepts the figure paths alongside the four publish artefacts. Figures are the visual half of the reading experience; the citation and prose halves are R01.</p>
+<h2 id="current-state">Current state</h2>
+<ul>
+<li>The figure seam is ABSENT. <code>blog.publish</code> <code>check_plan</code> (<code>crates/actions/src/blog/publish.rs:135-196</code>) requires the four artefacts; it carries no path allow-list, so an extra figure file is already accepted when it names a stored document (measured 2026-12-09). The splice is the missing half.</li>
+<li><code>blog.render</code> (R01, to create) does not yet render or splice figures.</li>
+<li>The in-tree visual renderer exists: <code>crates/render/src/lib.rs:199</code> (<code>render</code>), <code>:226</code> (<code>render_svg</code>), <code>:235</code> (<code>svg_to_png</code>), <code>:253</code> (<code>svg_to_png_sized</code>); a figure's committed render can come from it.</li>
+<li>The target shape accepts the article template <code>docs/blog/templates/article.html</code> (<code>crates/actions/src/integrations/research_evidence.rs:68</code>), and the homepage build consumes it (<code>docs/blog/fixtures/homepage/build.py:591</code>).</li>
+</ul>
+<h2 id="target-design">Target design</h2>
+<p>A figure plan document plus a splice.</p>
+<ul>
+<li><strong>Figure plan.</strong> Each figure carries <code>id</code>, <code>kind</code> (one of the seven spec kinds), the <code>beat</code> it belongs to, a committed <code>source</code> path, and a committed <code>render</code> path.</li>
+<li><strong>Splice.</strong> A <code>{{figure:id}}</code> marker in prose is spliced by <code>blog.render</code> into that figure's beat section as the figure element; an unknown id is refused.</li>
+<li><strong>Committed pair.</strong> Both the <code>source</code> and the <code>render</code> are committed in the same PR; a plan missing either path is refused.</li>
+<li><strong>Refusals.</strong> An unknown kind is refused; a figure whose beat is not one of the seven or is not assigned is refused.</li>
+<li><strong>Publish acceptance.</strong> <code>blog.publish</code>'s file plan carries the figure <code>source</code>/<code>render</code> paths alongside the four publish artefacts; the check is a test that they are accepted, not a loosening. The render action consumes the committed render as a stored document and never reads the target repository. No runtime step checks that the figure's source and render paths exist in the base tree: the typed plan refuses an empty path, and the committed pair is a review-time fact the plan records rather than a gate it can enforce. A tree check would need publish's credential and is deliberately not added here.</li>
+</ul>
+<h2 id="critical-assessment">Critical assessment</h2>
+<ul>
+<li>The renderer exists but no figure kind maps to it yet; R02 maps kinds to renderers and commits both source and render so a figure is reproducible rather than a one-off binary.</li>
+<li>Publish's <code>check_plan</code> requires the four artefacts but has no allow-list, so figure paths were never rejected (measured against the function, 2026-12-09; correction of this plan's first draft). The acceptance test proves it rather than changing it.</li>
+<li>A figure with no beat cannot be placed; refusing it is cheaper and safer than guessing a section.</li>
+<li>The seven kinds are B09's content contract; R02 consumes the list and refuses anything outside it.</li>
+<li>A committed render can drift from its source; committing both makes the drift visible in review.</li>
+</ul>
+<h2 id="tools-and-engine-changes">Tools and engine changes</h2>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Kind</th>
+<th>Input → output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>figure.plan</code></td>
+<td>document (to create)</td>
+<td>figures: id, kind, beat, source path, render path</td>
+</tr>
+<tr>
+<td><code>{{figure:id}}</code> splice</td>
+<td>change in <code>blog.render</code> (to create)</td>
+<td>marker → figure element in the named beat, or unknown-id refusal</td>
+</tr>
+<tr>
+<td>figure paths in <code>check_plan</code></td>
+<td>change (<code>crates/actions/src/blog/publish.rs:135-196</code>)</td>
+<td>file plan accepts source/render pairs</td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/blog_figures.rs</code></td>
+<td>test (to create)</td>
+<td>the five acceptance scenarios</td>
+</tr>
+</tbody>
+</table>
+<p>No new renderer dependency; the in-tree <code>conveyor-render</code> functions are reused.</p>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: Figures splice into the article from a committed source-and-render pair
+
+  @verify=R02.1
+  Scenario: A figure plan splices a figure into its beat
+    Given a figure plan with a diagram of a known kind assigned to the mechanism beat and a source/render pair
+    When the article is rendered
+    Then the mechanism section carries the figure element for that id
+    Verify: crates/actions/tests/blog_figures.rs::figure_splices_into_beat asserts the figure element sits in the named section.
+
+  @verify=R02.2
+  Scenario: An unknown figure id is refused
+    Given prose containing {{figure:missing}} and a figure plan without that id
+    When the article is rendered
+    Then it refuses with a stable code and returns no HTML
+    Verify: crates/actions/tests/blog_figures.rs::unknown_figure_refused asserts the typed refusal.
+
+  @verify=R02.3
+  Scenario: A committed source-and-render pair is required
+    Given a figure plan whose figure names only a render or only a source
+    When the plan is validated
+    Then it is refused because a figure must carry both a committed source and a committed render
+    Verify: crates/actions/tests/blog_figures.rs::source_and_render_required asserts the missing-pair refusal.
+
+  @verify=R02.4
+  Scenario: An unknown kind or an unassigned beat is refused
+    Given a figure of an unknown kind, or a figure whose beat is not one of the seven or is unassigned
+    When the plan is validated
+    Then it is refused with a stable code for the kind or the beat
+    Verify: crates/actions/tests/blog_figures.rs::unknown_kind_or_unassigned_beat_refused asserts both codes.
+
+  @verify=R02.5
+  Scenario: Publish accepts the figure paths
+    Given a file plan that includes the four publish artefacts and a figure&#39;s source and render
+    When blog.publish check_plan validates it
+    Then the plan is accepted and the figure paths are carried into the PR
+    Verify: crates/actions/tests/blog_figures.rs::publish_accepts_figure_paths asserts check_plan accepts the plan and the paths reach the tree.</code></pre>
+<p>Verify R02.1: <code>crates/actions/tests/blog_figures.rs::figure_splices_into_beat</code> (to create) Verify R02.2: <code>crates/actions/tests/blog_figures.rs::unknown_figure_refused</code> (to create) Verify R02.3: <code>crates/actions/tests/blog_figures.rs::source_and_render_required</code> (to create) Verify R02.4: <code>crates/actions/tests/blog_figures.rs::unknown_kind_or_unassigned_beat_refused</code> (to create) Verify R02.5: <code>crates/actions/tests/blog_figures.rs::publish_accepts_figure_paths</code> (to create)</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Edge</th>
+<th>Type</th>
+<th>What R02 needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R01</td>
+<td>hard</td>
+<td>the renderer that splices <code>{{figure:id}}</code> into the beat sections</td>
+</tr>
+<tr>
+<td>B09</td>
+<td>hard</td>
+<td>the seven figure kinds and the beat assignment contract</td>
+</tr>
+<tr>
+<td>B07</td>
+<td>hard</td>
+<td>the publish file plan that must accept the figure paths</td>
+</tr>
+<tr>
+<td>#1941</td>
+<td>unit</td>
+<td>this plan is a slice of the phase-2 delivery unit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Generating the figure source with a model or a human (B09 authors figures; R02 commits what the plan names).</li>
+<li>The citation and prose rendering (R01).</li>
+<li>The publish transport and retrieval verification (B07).</li>
+<li>Any figure kind outside the seven §11 kinds.</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li><strong>Kind-to-renderer map.</strong> Which of the seven kinds are produced by <code>conveyor-render</code> and which require a committed external render?</li>
+<li><strong>Figure count cap.</strong> Does §11 cap the figures per article, and is that a plan refusal or B09 review?</li>
+<li><strong>Render freshness.</strong> Is a changed source with an unchanged render detected by a hash, or is it left to review?</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/blog/R02-figures.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

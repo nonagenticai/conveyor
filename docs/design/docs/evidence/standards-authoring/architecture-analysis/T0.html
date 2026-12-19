@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Analysis — T0 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/architecture-analysis/T0.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-analysis--t0">Architecture Analysis — T0</h1>
+<h2 id="current-state">Current state</h2>
+<p>Section 12 defines T0 as "Model and contracts": approve V2, the ownership matrix, <code>industry</code>/<code>department</code>/<code>job_catalogue</code>/<code>job_release</code>/<code>job_binding</code>, the decision-ladder types, and the internal <code>Executor</code> contract with two live kinds and an extensible <code>executor_kind</code>. The slice's boundary is V1: V2 slices build on V1's S-slices and do not reopen them, and T0 is the first of the spine slices that the rest of V2 binds to. Its gate has four executable properties — a job created, a release published and a binding pinning its hash; a run on a retired binding refusing <code>409 job_binding_stale</code>; no concept with two stores; and a test-only third executor kind registering without editing the run path. T0–T3 plus T13 are named as the first three months of work.</p>
+<h2 id="options-considered">Options considered</h2>
+<p>Section 12 does not record a separate options table for T0; the options it fixes are visible in the gate and the contract it names. The executor seam keeps one internal <code>Executor</code> contract with two live kinds and an extensible <code>executor_kind</code> rather than branching a third runtime through the run path, which is the option D61 records at near-zero cost while an external runtime stays an explicit non-goal until four conditions hold. "No concept has two stores" chooses one owner per fact over a mirrored model, which is D33's ownership rule in its T0 form. Approving the model and contracts before any role or tool feature chooses the spine-first order over feature-first delivery.</p>
+<h2 id="risks">Risks</h2>
+<p>The two risks the T0 gate names are a concept with two stores and an executor kind that edits the run path, and each is checked by its own gate property rather than asserted. Release drift is the third: a run on a retired binding, or on a release that is not the binding's pin, must refuse <code>409 job_binding_stale</code> before any model call, and the check is internal with no catalogue call and no caller-declared hash (D38). The decision-ladder types are also T0's, so an unpinned decision cannot be reconstructed later, and the gate's no-duplicate-store property is the first check against a second decision store appearing in T2. The ownership matrix is the remaining risk: an ambiguous owner shows up as a duplicate store, which is exactly the property the gate refuses.</p>
+<h2 id="dependency-map">Dependency map</h2>
+<p>T0 is first in section 12's chain: T1 after T0, T2 after T1, T3 after T2, and T13 after T2; T18 starts after T0–T3, T19 after T1–T3 and T20 after T0, T1 and T2. T0–T3 plus T13 are the first three months, so every other V2 slice is downstream of this spine. The direction is one-way: T0 supplies the catalogue/release/binding model, the decision-ladder types and the <code>Executor</code> contract that T1–T17 bind to, and no later slice invents its own executor or store. T11 is continuous and reads the rows T0 creates; it does not gate T0.</p>
+<p>Sources: docs/SPEC_V2.md (§12, §15.1)</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/architecture-analysis/T0.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

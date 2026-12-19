@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Current state — the measured as-is architecture · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/current-state.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="current-state--the-measured-as-is-architecture">Current state — the measured as-is architecture</h1>
+<p>This is the as-is baseline the TOGAF ADM phases B–D need before the target (future-state) model is written. It is a record of what is measurably present in this repository and its published data, not a plan and not a target. The target is <a href="programme-architecture.html"><code>programme-architecture.md</code></a>; the capability envelope and its realization model are <a href="capability-model.html"><code>capability-model.md</code></a>.</p>
+<h2 id="1-method-and-evidence-rule">1. Method and evidence rule</h2>
+<p>Every current-state claim below is one of:</p>
+<ol type="1">
+<li><strong>a resolving repository path</strong> (verified with <code>test -e</code> at authoring time);</li>
+<li><strong>a named spec section</strong> (<code>docs/SPEC_V2.md</code> §…);</li>
+<li><strong>a measured count</strong> read from <code>docs/design/data/coverage.json</code> (72 project rows; vocabulary <code>built | partial | planned | absent | proposed | standing | archived | unproven</code>), <code>docs/design/data/actions.json</code> (the served-action census, build output, version 1) or <code>seed/organisation.json</code> (the seeded organisation spine).</li>
+</ol>
+<p>Anything that is not measured in one of those sources is labelled <strong><code>to measure</code></strong>. Status is never narrated: the coverage record is the measured status source (<code>docs/SPEC_V2.md</code> §0.2, §0.7), and this document repeats its words rather than upgrading them.</p>
+<p>Two measurement rules matter for reading the counts:</p>
+<ul>
+<li><strong>Code-present is not proof-live.</strong> <code>coverage.json</code> marks a project <code>unproven</code> (<code>HONEST-EMPTY</code> or <code>UNPROVEN</code>) until a live probe lands inside the window. A project can measure actions, modules and tables and still be <code>unproven</code>. The <code>measured</code> triple is the code census; the <code>status</code> is the proof state.</li>
+<li><strong>The action census is a served-spec census.</strong> <code>actions.json</code> lists the actions the registry declares, not a record that each ran. It is the application-surface floor.</li>
+</ul>
+<h2 id="2-business-domain-as-is">2. Business domain (as-is)</h2>
+<h3 id="21-positions-industries-and-departments">2.1 Positions, industries and departments</h3>
+<p>Measured from <code>seed/organisation.json</code> (version 1):</p>
+<table>
+<thead>
+<tr>
+<th>Element</th>
+<th>Measured</th>
+<th>Composition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Industries</td>
+<td><strong>3</strong></td>
+<td><code>software</code> (tenant <code>nonagentic</code>), <code>health-technology-assessment</code> (tenant <code>AHTAPol</code>), <code>media</code> (tenant <code>w2v</code>)</td>
+</tr>
+<tr>
+<td>Departments</td>
+<td><strong>14</strong></td>
+<td>software 5, health-technology-assessment 4, media 5; ordered, primary first (<code>docs/SPEC_V2.md</code> §4.1)</td>
+</tr>
+<tr>
+<td>Jobs</td>
+<td><strong>50</strong></td>
+<td>software 31, health-technology-assessment 9, media 10; <code>active</code> 5, <code>draft</code> 45</td>
+</tr>
+</tbody>
+</table>
+<p>The job rows are seeded positions with a <code>definition</code>, <code>department</code>, <code>industry</code>, <code>family</code>, <code>status</code> and <code>title</code>. Which job bindings are published to an immutable release, and which of the 5 <code>active</code> jobs are actually bound to a live run, is <strong><code>to measure</code></strong>.</p>
+<p>The catalogue and binding machinery exists in the measured application layer: coverage project <strong>T0</strong> measures <strong>15 actions / 3 modules / 9 tables</strong>, with evidence <code>crates/domain/src/organisation.rs</code>, <code>crates/store/src/organisation.rs</code> and <code>migrations/0040_organisation.sql</code> (<code>docs/design/data/coverage.json</code>). The action census serves the organisation families: <code>industries.*</code> (3), <code>departments.*</code> (2), <code>jobs.*</code> (7), <code>job_catalogue.*</code> (5), <code>job_releases.*</code> (3), <code>job_bindings.*</code> (4) — <strong>24 actions</strong> (<code>docs/design/data/actions.json</code>).</p>
+<h3 id="22-programmes-and-projects-in-the-seed">2.2 Programmes and projects in the seed</h3>
+<p><code>seed/programme.json</code> holds <strong>72 project rows</strong> (<code>projects</code> array). The measured status breakdown from <code>docs/design/data/coverage.json</code> <code>summary.projects</code> is:</p>
+<table>
+<thead>
+<tr>
+<th>Measured status</th>
+<th>Count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>built</code></td>
+<td>2 (S08, S10)</td>
+</tr>
+<tr>
+<td><code>standing</code></td>
+<td>1 (PLATFORM)</td>
+</tr>
+<tr>
+<td><code>planned</code></td>
+<td>19</td>
+</tr>
+<tr>
+<td><code>unproven</code></td>
+<td>49</td>
+</tr>
+<tr>
+<td><code>archived</code></td>
+<td>1 (S06a)</td>
+</tr>
+<tr>
+<td><code>partial</code> / <code>absent</code> / <code>proposed</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>72</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Open-unit position: <strong>34</strong> rows with open units, <strong>38</strong> without. By track: <code>v1</code> 26, <code>v2</code> 22, <code>merqi</code> 12, <code>programme</code> 7, <code>agent</code> 1, <code>maturity</code> 3, <code>web</code> 1.</p>
+<p>The seed's own lifecycle <code>status</code> field measures a different axis and is reported separately so the two are not conflated: <code>closed</code> 51, <code>active</code> 15, <code>draft</code> 2, <code>paused</code> 2, <code>archived</code> 1.</p>
+<h3 id="23-business-services-that-run-today">2.3 Business services that run today</h3>
+<p>The capability model names 17 business services across 17 capabilities (<code>docs/plans/architecture/capability-model.md</code> §5). A service is counted here as <strong>served</strong> only when its action family is present in the 1140-action census (<code>docs/design/data/actions.json</code>); the proof that it runs live is the coverage record's, and only S08 and S10 are <code>built</code>/<code>PROVEN</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Business service</th>
+<th>Capability</th>
+<th>Served action family (census)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BS-01 Portfolio and programme</td>
+<td>C-01</td>
+<td><code>portfolios.*</code>, <code>programmes.*</code>, <code>tranches.*</code>, <code>wbs.*</code>, <code>baselines.*</code>, <code>benefits.*</code></td>
+</tr>
+<tr>
+<td>BS-02 Architecture management</td>
+<td>C-02</td>
+<td><code>architecture.*</code> (42)</td>
+</tr>
+<tr>
+<td>BS-03 Project delivery</td>
+<td>C-03</td>
+<td><code>projects.*</code>, <code>pm.*</code>, <code>development_projects.*</code></td>
+</tr>
+<tr>
+<td>BS-04 Work-package completion</td>
+<td>C-04</td>
+<td><code>cards.*</code> (20), <code>boards.*</code>, <code>runs.*</code>, <code>approvals.*</code>, <code>proofs.*</code></td>
+</tr>
+<tr>
+<td>BS-05 Decision forums</td>
+<td>C-05</td>
+<td><code>meetings.*</code> (14), <code>architecture.board_*</code></td>
+</tr>
+<tr>
+<td>BS-06 Accountability / RACI</td>
+<td>C-06</td>
+<td><code>positions.*</code> (10), <code>authority.*</code>, <code>raci.*</code>, <code>collaboration.*</code>, <code>messages.*</code>, <code>queues.*</code></td>
+</tr>
+<tr>
+<td>BS-07 Measurement and improvement</td>
+<td>C-07</td>
+<td><code>metrics.*</code> (10), <code>evals.*</code>, <code>eval_*</code>, <code>benchmark_*</code>, <code>coach.*</code>, <code>kata.*</code> (14), <code>lessons.*</code></td>
+</tr>
+<tr>
+<td>BS-08 Tool governance</td>
+<td>C-08</td>
+<td><code>tools.*</code> (10), <code>toolkits.*</code>, <code>tool_bindings.*</code>, <code>tool_calls.*</code>, <code>tool_authoring.*</code>, <code>procedures.*</code>, <code>authoring.*</code></td>
+</tr>
+<tr>
+<td>BS-09 Software delivery</td>
+<td>C-09</td>
+<td><code>dev.*</code>, <code>ops.*</code> (21)</td>
+</tr>
+<tr>
+<td>BS-12 Content production</td>
+<td>C-12</td>
+<td><code>produce.*</code> (15), <code>media.*</code> (22), <code>studio.*</code> (21), <code>documents.*</code> (16), <code>decks.*</code>, <code>sheets.*</code>, <code>music.*</code>, <code>speech.*</code></td>
+</tr>
+<tr>
+<td>BS-13 Content analysis</td>
+<td>C-13</td>
+<td><code>analyse.*</code> (9)</td>
+</tr>
+<tr>
+<td>BS-14 Website review and redesign</td>
+<td>C-14</td>
+<td><code>webdesign.*</code>, <code>webscraper.*</code></td>
+</tr>
+<tr>
+<td>BS-15 Web presence</td>
+<td>C-15</td>
+<td><code>publish.start</code>, <code>publish.status</code></td>
+</tr>
+<tr>
+<td>BS-16 Knowledge and memory</td>
+<td>C-16</td>
+<td><code>knowledge.query</code>, <code>retrieval.query</code>, <code>memory.*</code></td>
+</tr>
+<tr>
+<td>BS-17 Agent integration</td>
+<td>C-17</td>
+<td><code>projects.execute</code>, <code>channels.*</code>, <code>capability_agents.*</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Absent business services.</strong> BS-10 Marketing campaign and lead intake and BS-11 Sales lead-to-order have <strong>no served action family</strong>: the census contains no <code>campaign.*</code>, <code>lead.*</code> or <code>sales.*</code> action (<code>docs/design/data/actions.json</code>; <code>docs/plans/architecture/capability-model.md</code> §5.3 marks both <code>ABSENT — gap</code>). A lead exists today only as a typed card through <code>cards.*</code>.</p>
+<h3 id="24-business-capabilities-that-are-absent">2.4 Business capabilities that are absent</h3>
+<ul>
+<li><strong>C-10 Marketing</strong> and <strong>C-11 Sales</strong> — no application service, no action family, no measured project module (coverage rows M3/M4 are <code>planned</code>; M0–M2 are <code>unproven</code>).</li>
+<li><strong>C-07's standing CMMI-5 loop</strong> — the instruments (evals, benchmarks, inference ledger, metering) exist, but the standing loop is project <strong>C1</strong>, measured <code>planned</code>; the loop is not a running capability today (<code>docs/SPEC_V2.md</code> §0.5, D85–D86).</li>
+<li>The <strong>one-organisation loop (T12)</strong> is measured <code>unproven</code>, so no end-to-end request → delivery → operations → lesson cycle is proven.</li>
+</ul>
+<h2 id="3-application-domain-as-is">3. Application domain (as-is)</h2>
+<h3 id="31-applications-and-components-in-the-tree">3.1 Applications and components in the tree</h3>
+<p>Measured by directory listing: <strong>10 app directories</strong> under <code>apps/</code> and <strong>25 crate directories</strong> under <code>crates/</code>; the workspace glob is <code>crates/*</code> plus <code>apps/*</code> (<code>Cargo.toml</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What it is (measured from the path)</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>apps/server</code></td>
+<td>the composition root: <code>serve | migrate | worker | admin</code></td>
+<td><code>apps/server/Cargo.toml</code></td>
+</tr>
+<tr>
+<td><code>apps/web</code></td>
+<td>the Leptos operator UI (<code>conveyor-web</code>)</td>
+<td><code>docs/SPEC_V2.md</code> §0.3, §10.5</td>
+</tr>
+<tr>
+<td><code>apps/walk</code></td>
+<td>the Bevy/Gemba Walk client; a plain-ESM static sub-site, excluded from the Cargo glob</td>
+<td><code>docs/SPEC_V2.md</code> §0.3; <code>Cargo.toml</code></td>
+</tr>
+<tr>
+<td><code>apps/media</code></td>
+<td>the captured media-group contract: browser rendering, ffmpeg composition, thin fan-out</td>
+<td><code>apps/media/Cargo.toml</code></td>
+</tr>
+<tr>
+<td><code>apps/billing-shim</code></td>
+<td>read-only billing rollup shim onto <code>billing_service</code></td>
+<td><code>apps/billing-shim/Cargo.toml</code></td>
+</tr>
+<tr>
+<td><code>apps/host-agent</code></td>
+<td>fixed-verb host agent (status/logs/restart) over a forced-command key</td>
+<td><code>apps/host-agent/Cargo.toml</code>; §10.4.1</td>
+</tr>
+<tr>
+<td><code>apps/inference-router</code></td>
+<td>OpenAI-compatible inference router with provider routing and the ledger</td>
+<td><code>apps/inference-router/Cargo.toml</code></td>
+</tr>
+<tr>
+<td><code>apps/licenses</code></td>
+<td>the licensing service: tenants, licences, apps, tokens</td>
+<td><code>apps/licenses/Cargo.toml</code></td>
+</tr>
+<tr>
+<td><code>apps/research</code></td>
+<td>the captured webscraper contract: static scrape, link scoring, CSS extraction</td>
+<td><code>apps/research/Cargo.toml</code></td>
+</tr>
+<tr>
+<td><code>apps/scientific</code></td>
+<td>the evidence tools: scientific-processor contract, statistics, cache</td>
+<td><code>apps/scientific/Cargo.toml</code></td>
+</tr>
+<tr>
+<td><code>crates/actions</code></td>
+<td>the <code>ActionSpec</code> registry and action families</td>
+<td><code>docs/plans/architecture/capability-model.md</code> §3.1</td>
+</tr>
+<tr>
+<td><code>crates/bus</code></td>
+<td>the Redis event bus / outbox relay</td>
+<td><code>docs/SPEC_V2.md</code> §10.6</td>
+</tr>
+<tr>
+<td><code>crates/domain</code>, <code>crates/store</code></td>
+<td>the domain and store seams (executor contract, organisation)</td>
+<td>coverage T0 evidence</td>
+</tr>
+<tr>
+<td><code>crates/workflow</code></td>
+<td>retained V1 DAG engine; the workspace keeps it until the last DAG flow retires</td>
+<td><code>Cargo.toml</code> lines 8–9</td>
+</tr>
+</tbody>
+</table>
+<p><code>apps/walk</code> is a static sub-site with no <code>Cargo.toml</code> (<code>Cargo.toml</code> <code>exclude = ["apps/walk"]</code>); its Rust side is <code>crates/walk-world</code> through the <code>crates/*</code> glob.</p>
+<h3 id="32-action-families-served">3.2 Action families served</h3>
+<p><code>docs/design/data/actions.json</code> (version 1, a build output) contains <strong>1140 actions</strong> across <strong>200 distinct family prefixes</strong>. The largest measured families include: <code>architecture.*</code> 42, <code>blog.*</code> 38, <code>github.*</code> 37, <code>media.*</code> 28, <code>projects.*</code> 24, <code>storyboards.*</code> 24, <code>studio.*</code> 24, <code>benefits.*</code> 22, <code>produce.*</code> 22, <code>book.*</code> 21, <code>ops.*</code> 21, <code>cards.*</code> 20, <code>coding_workspaces.*</code> 20, <code>data.*</code> 19, <code>analyse.*</code> 18, <code>documents.*</code> 16, <code>models.*</code> 16, <code>tools.*</code> 15.</p>
+<p>This is broader than the spec's §10.4 table because V1 process, research, media, blog and studio surfaces are retained alongside the V2 families. §10.4 is the normative family table; the census is the served floor.</p>
+<h3 id="33-executors">3.3 Executors</h3>
+<p>Two live executor kinds behind one internal contract: <code>procedure</code> and <code>internal_agent</code> (<code>docs/SPEC_V2.md</code> §4.5, D46/D61). The contract is implemented in <code>crates/domain/src/executor.rs</code>: <code>INTERNAL_AGENT</code> is a built-in kind and <code>executor_kind</code> is an open slug stored as <code>TEXT</code> on <code>job_binding</code>, not a closed enum. T0 ships the contract only; the coverage row measures <strong>15 actions / 3 modules / 9 tables</strong> and is <code>unproven</code>.</p>
+<p>The internal agent loop is the V1 <code>agent.run</code> path configured by <code>capability_agent</code> (<code>docs/SPEC_V2.md</code> §10.6). There is <strong>no external executor</strong>; <code>procedure</code> is a deterministic step sequence and <code>internal_agent</code> is generation over a compiled prompt (§4.5).</p>
+<h3 id="34-the-agent-platform-boundary">3.4 The agent platform boundary</h3>
+<p>The agent platform is an <strong>MCP consumer</strong>, not a fourth surface and not a runtime (<code>docs/SPEC_V2.md</code> §0.3, §10.1, §10.2, D81/D59). The conveyor's own <code>/mcp</code> exposes the task-level <code>projects.execute</code> action; approvals travel as task input requests. The boundary is one-way: conveyor → agent is <strong>no call</strong>, and an agent outage does not pause a conveyor run (§10.2). The conversation and autonomy state belong to the agent platform, not to this repo.</p>
+<h2 id="4-data-domain-as-is">4. Data domain (as-is)</h2>
+<h3 id="41-aggregates-and-tables-the-spec-names">4.1 Aggregates and tables the spec names</h3>
+<p>Only names the spec registers are used; no table is invented here.</p>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Tables (<code>docs/SPEC_V2.md</code>)</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Organisation spine</td>
+<td><code>industry</code>, <code>department</code>, <code>job_catalogue</code>, <code>job_release</code>, <code>job_binding</code></td>
+<td>§10.3, §4.1, §4.4</td>
+</tr>
+<tr>
+<td>Work hierarchy</td>
+<td><code>portfolio</code>, <code>programme</code>, <code>project</code>, <code>wbs_node</code>, <code>card</code>, <code>run</code>, <code>approval</code>, <code>approval_policy</code></td>
+<td>§5.1, §5.4, §10.3</td>
+</tr>
+<tr>
+<td>Registers and baselines</td>
+<td><code>project_baseline</code>, <code>programme_baseline</code>, <code>project_register_item</code>, <code>project_dependency</code>, <code>programme_tranche</code>, <code>programme_cadence</code></td>
+<td>§5.5, §8.2–§8.3, §10.3</td>
+</tr>
+<tr>
+<td>Benefits</td>
+<td><code>benefit_profile</code>, <code>benefit_link</code>, <code>benefit_transition</code>, <code>stakeholder_profile</code></td>
+<td>§8.3, §10.3</td>
+</tr>
+<tr>
+<td>Architecture / ADM</td>
+<td><code>architecture_artifact</code>, <code>architecture_artifact_entry</code>, <code>architecture_artifact_link</code>, <code>artifact_type</code>, <code>adm_profile</code>, <code>architecture_contract</code>, <code>architecture_compliance_review</code>, <code>architecture_waiver</code>, <code>architecture_maturity</code>, <code>architecture_skill_assessment</code>, <code>governance_body</code></td>
+<td>§8.1, §10.3</td>
+</tr>
+<tr>
+<td>Decision forums</td>
+<td><code>meeting_type</code>, <code>meeting</code>, <code>meeting_agenda_item</code>, <code>meeting_attendance</code>, <code>meeting_position</code></td>
+<td>§6.8, §10.3</td>
+</tr>
+<tr>
+<td>Positions / authority</td>
+<td><code>position</code>, <code>position_authority</code>, <code>position_delegation</code>, <code>raci_assignment</code>, <code>collaboration_request</code>, <code>message_thread</code></td>
+<td>§4.7, §10.3</td>
+</tr>
+<tr>
+<td>Decision ledger</td>
+<td><code>decision</code>, <code>decision_option</code>, <code>decision_policy</code>, <code>decision_policy_refinement</code>, <code>laya_inference_config</code></td>
+<td>§7, §10.3</td>
+</tr>
+<tr>
+<td>Procedure / capability</td>
+<td><code>procedure</code>, <code>procedure_step</code>, <code>capability</code>, <code>business_capability</code></td>
+<td>§5.6, §10.3–§10.4; <code>docs/plans/architecture/capability-model.md</code> §3.3</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td><code>lesson</code></td>
+<td>§9.1, §10.3</td>
+</tr>
+<tr>
+<td>Tool estate</td>
+<td><code>tool</code>, <code>toolkit</code>, <code>tool_binding</code>, <code>tool_call</code></td>
+<td>§11.8</td>
+</tr>
+<tr>
+<td>Documents and bytes</td>
+<td><code>document</code> + one MinIO object</td>
+<td>§10.1, §11.10</td>
+</tr>
+</tbody>
+</table>
+<p>The spec also names reused-not-created rows: <code>programme</code>, <code>project</code>, <code>card</code>, <code>run</code>, <code>approval</code>, <code>governed_asset</code>, <code>trace_link</code>, <code>event</code>, <code>job</code>, <code>audit_event</code>, <code>inference_call</code>, <code>eval*</code>, <code>benchmark*</code> (§10.3). The <code>tool</code>/<code>toolkit</code>/<code>tool_binding</code>/<code>tool_call</code> set is specified separately in §11.8. The four computed views <code>chain_of_command</code>, <code>position_queue</code>, <code>working_set</code> and <code>team_queue</code> are <strong>computed, never stored</strong> (§10.3, §4.7).</p>
+<p>Measured footprint (2026-12-15, <code>python3 -I scripts/check-data-architecture.py --check</code> and <code>ls migrations/*.sql | wc -l</code>): <strong>183 migration files</strong> under <code>migrations/</code>; the catalogue <code>docs/design/architecture/data-entities.json</code> derives <strong>239 tables in 13 bounded contexts</strong>, 28 core entities, <strong>231 force-RLS tables and 8 globally allowlisted tables</strong> (<code>app_user</code>, <code>commercial_price</code>, <code>dependency_registry</code>, <code>gate_kind</code>, <code>host_registry</code>, <code>platform_admin</code>, <code>tenant</code>, <code>worker_heartbeat</code>), 490 foreign-key relationships across 205 entities, and a lifecycle split of 171 mutable-in-place / 60 append-only / 8 mutable-no-history with zero soft-delete tables. <code>coverage.json</code> attributes <strong>145 table sightings across 30 projects</strong>, <strong>400 action declarations across 31 projects</strong> and <strong>56 module sightings across 33 projects</strong>; a table sighting is a per-project attribution, not a deduplicated schema count. The full-scope review is <a href="data-architecture-review.html"><code>data-architecture-review.md</code></a> and the data-management roadmap is <a href="data-maturity-roadmap.html"><code>data-maturity-roadmap.md</code></a>; the live database row count remains <code>to measure</code>.</p>
+<h3 id="42-data-ownership-boundaries">4.2 Data ownership boundaries</h3>
+<p>The authority is the ownership matrix (<code>docs/SPEC_V2.md</code> §10.1). In summary:</p>
+<ul>
+<li><strong>The conveyor owns</strong> the organisation catalogue, tool estate, work and governance rows, the document catalogue and every decision it evaluates.</li>
+<li><strong><code>strata_rag</code> / <code>strata_ingest</code> own</strong> domain-knowledge bytes and embeddings; never the system of record (§10.1, §10.2).</li>
+<li><strong><code>inference-router</code> owns</strong> text generation; <strong><code>laya</code></strong> owns the System-1 choice/score service; media inference is served by the media path (§10.1).</li>
+<li><strong><code>licenses</code> / <code>billing_service</code> own</strong> charging, entitlement and plans; conveyor metering read models are computed from its own ledgers (§10.1, §11.9).</li>
+<li><strong>Git/CI and Kubernetes are executed</strong> by the coding fleet and the cluster through the broker (§10.1, §11.3).</li>
+<li><strong>The agent platform owns</strong> its own conversations, cases, journeys and autonomy configuration; they never enter the conveyor model (§10.1).</li>
+</ul>
+<p>The join is a pinned reference, never a copy (<code>job_binding</code> pins <code>release_hash</code>; §10.1, §4.4).</p>
+<h3 id="43-minio-use">4.3 MinIO use</h3>
+<p>One storage adapter writes tenant-separated objects to the shared MinIO instance — not a private store: mandatory <code>tenant/&lt;tenant_id&gt;/</code> prefix, project/run prefixes beneath it, server-side encryption, a content hash per object, a size cap, and no bucket administration from a job (<code>docs/SPEC_V2.md</code> §11.10, D57). Credentials are sealed broker credential profiles; a job never sees an S3 key. <code>artifact_service</code> and <code>storage-api</code> are deliberately not dependencies.</p>
+<h3 id="44-ledger-and-instrument-stores">4.4 Ledger and instrument stores</h3>
+<ul>
+<li><code>inference_call</code> — the model-call ledger, with prompt identity and cache classes (§10.1, §10.2).</li>
+<li><code>tool_call</code> — the tool-call ledger: run/step, tool version, input hash, status, latency, bytes, cost (§11.8).</li>
+<li><code>action_invocation</code> and <code>event</code> — the action and event records behind every transition (§0.1).</li>
+<li><code>audit_event</code> — the audit trail (§10.3).</li>
+<li><code>eval*</code> and <code>benchmark*</code> — the evaluation and benchmark instruments (§10.3).</li>
+<li><code>decision</code> — the L1 decision ledger with probabilities, confidence, policy and input hash (§10.3).</li>
+</ul>
+<h3 id="45-full-scope-inventory-outside-the-record-catalogue">4.5 Full-scope inventory outside the record catalogue</h3>
+<p>The record catalogue is only part of the data scope (reviewed in <a href="data-architecture-review.html"><code>data-architecture-review.md</code></a> §2):</p>
+<ul>
+<li><strong>External service databases</strong>: four <code>apps/*</code> services keep their own stores — research (2 migration files, 10 tables), licensing (3, 22), inference-router (18, 9) and scientific (1, 47): 24 migration files and 88 <code>CREATE TABLE</code> statements, reached by typed actions or HTTP, never by a cross-database join. Other apps hold no store, and <code>apps/server</code> uses the record DB.</li>
+<li><strong><code>strata</code></strong>: domain-knowledge bytes and embeddings; the record keeps only the pins and ledgers (<code>capability_knowledge</code>, <code>procedure</code>/<code>process.knowledge_pack_ref</code>, <code>document.external_ref</code>, <code>knowledge_retrieval</code>, <code>work_package_memory</code>).</li>
+<li><strong>MinIO</strong>: objects under <code>tenant/&lt;tenant_id&gt;/…</code> with SSE, content hash and size caps; referenced by <code>document.object_key</code>/<code>content_hash</code> and <code>runner_artefact.object_key</code>/<code>sha256</code>.</li>
+<li><strong>Served record and design pack</strong>: <code>record_snapshot</code>/<code>record_state</code>/<code>record_refresh</code>, <code>record_page</code> (<code>content bytea</code>, <code>sha256</code>), published output pages and the generated <code>docs/design</code> pack.</li>
+<li><strong>Execution surfaces</strong>: GitHub repositories, PRs and CI runs, Kubernetes jobs and namespaces, and the coding fleet/tool backends, held as pinned references (<code>repository</code>, <code>development_step</code>, <code>runner_run</code>, <code>tool_call</code>, <code>tool_binding</code>).</li>
+</ul>
+<p>Governance, lineage, master data and metadata management for this scope are targeted in <a href="data-maturity-roadmap.html"><code>data-maturity-roadmap.md</code></a>.</p>
+<h2 id="5-technology-domain-as-is">5. Technology domain (as-is)</h2>
+<h3 id="51-runtime-shape">5.1 Runtime shape</h3>
+<ul>
+<li><strong>One binary, same Postgres, same namespace, no new port (8930)</strong> (§10.6). The same binary serves the API, the web UI and the public design site (§10.5).</li>
+<li><strong>Durable jobs scale by worker replicas</strong>; each run is bounded by its budget; the queue uses <code>FOR UPDATE SKIP LOCKED</code> (§10.6).</li>
+<li><strong>The tool broker is in-process</strong> — no sidecar, no new port; outbound calls use registered destination aliases, the MinIO storage adapter and the cluster egress policy (§10.6, §11.3).</li>
+<li><strong>PostgreSQL 19</strong> is the only system of record for conveyor rows (<code>docs/plans/architecture/capability-model.md</code> §3.2 R-T01; §10.1, §10.6).</li>
+<li><strong>Redis</strong> (<code>crates/bus</code>) is the event bus: a nudge, never the record; no additional datastore (§10.6).</li>
+<li><strong>MinIO</strong> is object storage for document and artefact bytes under tenant prefixes (§10.1, §11.10).</li>
+</ul>
+<h3 id="52-services-and-external-systems">5.2 Services and external systems</h3>
+<table>
+<thead>
+<tr>
+<th>Technology service</th>
+<th>Role</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>inference-router</code></td>
+<td>L2 text generation, provider routing, inference ledger</td>
+<td>§7.1, §10.1–§10.2</td>
+</tr>
+<tr>
+<td><code>laya</code></td>
+<td>System-1 choice/score; <code>POST /v1/systemone</code>, 1500 ms default / 3 s hard budget</td>
+<td>§7.2, §10.2</td>
+</tr>
+<tr>
+<td><code>strata_rag</code> / <code>strata_ingest</code></td>
+<td>domain-knowledge bytes, embeddings, pinned-leaf retrieval</td>
+<td>§7.6, §10.2</td>
+</tr>
+<tr>
+<td>Keycloak</td>
+<td>identity</td>
+<td>§10.2</td>
+</tr>
+<tr>
+<td>Kubernetes cluster</td>
+<td>workload; operations reach it only through the ops toolkit and broker</td>
+<td>§10.1, §11.3</td>
+</tr>
+<tr>
+<td><code>licenses</code> / <code>billing_service</code></td>
+<td>entitlement, charging, metering reconciliation</td>
+<td>§10.1, §11.9</td>
+</tr>
+<tr>
+<td>Coding fleet and tool backends</td>
+<td>repository provisioning, tests, security audit, media/AHTAPol tools</td>
+<td>§11.2, §11.3</td>
+</tr>
+</tbody>
+</table>
+<p>External systems at the envelope edge: the agent platform (MCP consumer), the shared website harness (scaffolding/hosting the conveyor publishes into), the coding fleet and tool backends, the owner's private fleet (reference input only), and the product applications the tenant owns (<code>docs/SPEC_V2.md</code> §0.4; <code>docs/plans/architecture/capability-model.md</code> §3.5).</p>
+<h3 id="53-deployment-measurement">5.3 Deployment measurement</h3>
+<p>The latest written deployment measurement is <code>docs/SPEC_V2.md</code> §1.1 (2026-11-10): the app is live on main <code>85487a04</code>, 3 pods, <code>/health</code> and <code>/health/ready</code> 200 on <code>:8930</code>. That is a historical record, not a live probe; the <strong>current deployed revision, pod count and health are <code>to measure</code></strong>.</p>
+<h2 id="6-as-is-gaps-and-issues">6. As-is gaps and issues</h2>
+<p>The four gap shapes TOGAF phase E consumes. No remedy is stated here; remedy belongs to the future state.</p>
+<h3 id="61-capability-with-no-application-service">6.1 Capability with no application service</h3>
+<ul>
+<li><strong>C-10 Marketing</strong> and <strong>C-11 Sales</strong> have no action family (<code>docs/plans/architecture/capability-model.md</code> §5.3); the census has no <code>campaign.*</code>, <code>lead.*</code> or <code>sales.*</code> action.</li>
+<li><strong>C-07's standing improvement loop</strong> is project <strong>C1</strong>, measured <code>planned</code>; instruments exist, the standing loop does not.</li>
+<li>The <strong>T12 one-organisation loop</strong> is <code>unproven</code>; no cross-capability cycle is proven.</li>
+</ul>
+<h3 id="62-application-with-no-data-owner">6.2 Application with no data owner</h3>
+<ul>
+<li><strong>29 of 72 project rows measure zero actions, zero modules and zero tables</strong>; <strong>40 of 71 measure zero actions</strong> (<code>docs/design/data/coverage.json</code>). Where no action family exists, no served application service owns a data aggregate.</li>
+<li><strong>Two executable-process vocabularies coexist.</strong> <code>crates/workflow</code> (the V1 DAG engine, kept until the last flow retires — <code>Cargo.toml</code> lines 8–9) and the served <code>processes.*</code>, <code>workflows.*</code>, <code>workflow_runs.*</code>, <code>process_maps.*</code>, <code>process_runs.*</code> families sit beside the V2 <code>procedure</code>/<code>procedure_step</code> PDDL model (§5.6, §10.3). P1/P10 require one record per fact and one engine; today the tree measures both.</li>
+<li><code>apps/billing-shim</code>, <code>apps/inference-router</code> and <code>apps/licenses</code> are service-side components whose records belong to <code>billing_service</code>/<code>licenses</code>/the router (§10.1), not to a conveyor aggregate. Their internal persistence and retention are <strong><code>to measure</code></strong>.</li>
+</ul>
+<h3 id="63-data-with-no-technology-service">6.3 Data with no technology service</h3>
+<ul>
+<li><strong>Tables exist without a served action family.</strong> T1 measures <strong>11 tables / 0 actions</strong>, T10 <strong>1 table / 0 actions</strong>, T13 <strong>4 tables / 0 actions</strong> (<code>docs/design/data/coverage.json</code>); the migrations exist, but no <code>actions.json</code> family reads or writes those aggregates through the registry.</li>
+<li><strong>The §10.3-to-migration mapping is not enumerated.</strong> The coverage record counts tables per project (T9 measures 11, T19 measures 5, T10 measures 1) but does not say which named table each count covers. Mapping every <code>benefit_*</code>, <code>architecture_*</code> and <code>meeting_*</code> name to a migration is <strong><code>to measure</code></strong>; the aggregates are specification until that mapping exists.</li>
+</ul>
+<h3 id="64-technology-with-no-owner--no-mechanism">6.4 Technology with no owner / no mechanism</h3>
+<ul>
+<li><strong><code>ops.host_*</code> is declared but does not exist until T7.</strong> §10.4.1 states that until T7 lands the mechanism, host operations have no served action; a procedure must not claim them.</li>
+<li><strong>MinIO bucket administration is not a job action</strong> (§11.10) and no owner for bucket lifecycle is named in this repository: <strong><code>to measure</code></strong>.</li>
+<li>The <strong>shared website harness</strong> is an external system the conveyor publishes into and does not own; W1 is measured <code>planned</code> (§0.4, D82).</li>
+<li>The <strong>coding fleet, media/AHTAPol tool backends and the cluster</strong> are owned per service or by the cluster, outside this repository (§10.1, §11.2); their runtime ownership is not a conveyor row.</li>
+</ul>
+<h3 id="65-proof-gap-the-headline">6.5 Proof gap (the headline)</h3>
+<p><strong>49 of 72 rows are <code>unproven</code></strong> by the coverage record's live-probe rule and <strong>19 are <code>planned</code></strong>; only <strong>2 are <code>built</code></strong> (S08, S10) and <strong>1 is <code>standing</code></strong> (PLATFORM). The served surface is broad (1140 actions) while the proven surface is narrow. The as-is baseline is therefore <strong>code-present, proof-thin</strong>, and every statement of "live" beyond §1.1's 2026-11-10 record is <code>to measure</code>.</p>
+<h2 id="7-what-this-baseline-does-not-claim">7. What this baseline does not claim</h2>
+<ul>
+<li><strong>Not the future state.</strong> This is the as-is; the target is <a href="programme-architecture.html"><code>programme-architecture.md</code></a>.</li>
+<li><strong>Not a live probe.</strong> None was run for this document. The last written deployment measurement is §1.1 (2026-11-10); the current live state is <code>to measure</code>.</li>
+<li><strong>Not delivery status.</strong> Status is <code>docs/design/data/coverage.json</code> and <code>seed/programme.json</code> (§0.2, §0.7); this document repeats them and does not upgrade them.</li>
+<li><strong>Not a full TOGAF metamodel or a certification claim.</strong> The tailored ADM profile of §8.1 is the frame, not full conformance.</li>
+<li><strong>No invented names.</strong> Every table and action family cited is named in <code>docs/SPEC_V2.md</code> §10.3, §10.4 or §11.8, or is a family prefix present in <code>docs/design/data/actions.json</code>.</li>
+<li><strong>Not the product runtimes, the shared website harness or the agent platform.</strong> They are external at the envelope edge (§0.4, §0.6).</li>
+<li><strong>Not the owner's private fleet.</strong> It is reference input only.</li>
+<li><strong>Not a maturity score.</strong> The capability model's maturity column is a target on the §8.1 0–5 scale; measured maturity is <code>to measure</code>.</li>
+</ul>
+<h3 id="to-measure-register"><code>to measure</code> register</h3>
+<ol type="1">
+<li>Current deployed revision, pod count and <code>/health</code> (last written: §1.1, 2026-11-10).</li>
+<li>Which seeded jobs are bound to a published immutable release, and which of the 5 <code>active</code> jobs have live runs.</li>
+<li>The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 239 tables from the migrations (<code>data-entities.json</code>, 2026-12-15).</li>
+<li>Whether the 1140 served actions respond live; coverage marks most projects <code>HONEST-EMPTY</code>.</li>
+<li>MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.</li>
+<li><code>ops.host_*</code> mechanism and its owner (absent until T7, §10.4.1).</li>
+<li><code>apps/billing-shim</code>, <code>apps/inference-router</code> and <code>apps/licenses</code> internal persistence and retention.</li>
+<li><del>The §10.3 table-name-to-migration mapping</del> — enumerated at the baseline: every catalogued table carries its <code>created_in</code> migration in <code>docs/design/architecture/data-entities.json</code> (239 tables; 183 migrations).</li>
+<li>The measured architecture maturity score (the capability model's column is a target, not a measured value).</li>
+<li>V2 route coverage in <code>apps/web</code> (the 31 design-pack screens are design evidence, not app routes: measured <code>live</code> 11, <code>legacy</code> 7, <code>proposed</code> 5, <code>unproven</code> 8).</li>
+</ol>
+<p>The two diagrams are <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/architecture/diagrams/current-state-domains.mmd"><code>current-state-domains.mmd</code></a> and <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/architecture/diagrams/current-state-data.mmd"><code>current-state-data.mmd</code></a>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/current-state.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

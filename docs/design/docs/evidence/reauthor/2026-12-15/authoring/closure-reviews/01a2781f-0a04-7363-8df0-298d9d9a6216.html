@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T17 — Tenant asset authoring: closure review · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-15/authoring/closure-reviews/01a2781f-0a04-7363-8df0-298d9d9a6216.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t17--tenant-asset-authoring-closure-review">T17 — Tenant asset authoring: closure review</h1>
+<p>Whether the project delivered its acceptance, on its evidence, and the decision that follows.</p>
+<h2 id="outcome-vs-acceptance">Outcome vs acceptance</h2>
+<table>
+<thead>
+<tr>
+<th>Acceptance criterion</th>
+<th>Evidence</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A short brief plus documents drafts a catalogue of departments and jobs</td>
+<td><code>crates/actions/tests/authoring.rs::a_chat_brief_drafts_the_org_and_job_catalogue</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>Documents yield linked procedure and policy drafts</td>
+<td><code>authoring.rs::documents_yield_linked_procedure_and_policy_drafts</code>; <code>authoring.rs::a_draft_that_references_an_unpublished_asset_is_refused</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>A reviewed catalogue publishes with its decisions</td>
+<td><code>authoring.rs::a_reviewed_catalogue_publishes_with_its_decisions</code>; <code>crates/actions/tests/authoring_standard.rs</code>; <code>apps/web/e2e/authoring.spec.ts</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>No asset publishes itself</td>
+<td><code>crates/actions/tests/asset_review.rs::the_authoring_job_cannot_publish_its_own_asset</code>, <code>::a_non_human_decision_cannot_complete_an_asset_gate</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>No asset widens a tool grant</td>
+<td><code>asset_review.rs::an_asset_never_widens_a_tool_grant</code></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>The delivery is on main and gated</td>
+<td>issues #87 (PR #632, <code>c29c7f52</code>), #629 (PR #659, <code>38334552</code>), #655 (PR #687, <code>ca392a97</code>); <code>actions:authoring</code> = <code>exists</code> (<code>v2-coverage.md</code>)</td>
+<td>pass</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Delivery merges: <code>c29c7f52d939</code> (PR #632), <code>38334552e9b8</code> (PR #659), <code>ca392a97d7d8</code> (PR #687).</li>
+<li>Behaviour: the <code>authoring.rs</code>, <code>authoring_standard.rs</code> and <code>asset_review.rs</code> scenarios; the real-app authoring E2E.</li>
+<li>Dependencies: T3 (#74) and T16 (#85) are closed; the live procedure/policy ingestion is T16's capability, and this project's tests prove the linked drafts and the refused dependency order.</li>
+<li>The inception set: <code>docs/plans/inception/T17/</code>.</li>
+</ul>
+<h2 id="open-items">Open items</h2>
+<p>None. No open rework items remain: all six acceptance criteria pass on the recorded merges (PR #632 <code>c29c7f52d939</code>, PR #659 <code>38334552e9b8</code>, PR #687 <code>ca392a97d7d8</code>) and the checked-in scenarios; dependencies T3 (#74) and T16 (#85) are closed; the publish-time dependency check is delivered in <code>crates/store/src/authoring.rs::asset_publish_tx</code> with <code>scripts/check-claims.py --publish-order</code>; and the live T17 row reads <code>status: closed</code> under the tranche-5 authorisation recorded 2026-11-28 (read-back <code>docs/evidence/receipts/2237/programme-live-readback.md</code>).</p>
+<h2 id="decision">Decision</h2>
+<p>Close. Acceptance is met on the evidence above; the listed items are recorded as scoped refusals or another unit's capability, and no tranche authorisation is manufactured.</p>
+<h2 id="record">Record</h2>
+<ul>
+<li>Recorded 2026-12-14, #2592: the earlier bullets are delivered — the publish-time dependency check is <code>crates/store/src/authoring.rs::asset_publish_tx</code> + <code>scripts/check-claims.py --publish-order</code>; #655/PR #687 is cited; the T17 gate command is <code>bash scripts/ci/tests/t17_gate.sh</code>.</li>
+<li>Recorded 2026-12-15, #2237: the tranche-5 authorisation is recorded live — tranche 5 row <code>01a1e9e0-fe45-77e0-993a-d571fecc5ec1</code> authorised <code>2026-11-28T21:46:39Z</code> by the tranche-4 <code>continue</code> review <code>01a2241f-e3dd-7079-b4c6-40cbed252f8b</code>; T17 reads <code>status: closed</code>. Read-back: <code>docs/evidence/receipts/2237/programme-live-readback.md</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-15/authoring/closure-reviews/01a2781f-0a04-7363-8df0-298d9d9a6216.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

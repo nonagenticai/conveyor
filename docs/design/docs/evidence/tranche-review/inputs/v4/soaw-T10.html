@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement of Architecture Work — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-T10.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-architecture-work--t10-safe-cadence-and-msp-tranches-retrospective-2026-11-28">Statement of Architecture Work — T10 SAFe cadence and MSP tranches (retrospective, 2026-11-28)</h1>
+<h2 id="assignment">Assignment</h2>
+<p>Rework the V2 slice T10 (docs/SPEC_V2.md §8.2, §8.3 and §12; issues #82 and #502) by the reconstituted TOGAF/MSP lifecycle. Produce and publish the seven mandatory Phase A–D artefacts with authored bodies, the charter, this Statement of Architecture Work and the delivery contract; record the project's one WBS deliverable at the tranche-4 refinement's WSJF inputs; take the Phase-G compliance review against the §12 gate; and publish the project's expected outputs, project-brief and evidence. The project's register status is closed at version 15; this pass records the lifecycle retrospectively and re-closes the project on 2026-11-24 with a new closure and closure review, on the evidence of acceptance/programme/T10.toml and the named suites.</p>
+<h2 id="scope">Scope</h2>
+<p>In scope: the programme_cadence state machine and its PI, demo, retro and refinement kinds; WSJF computed from four typed inputs and never stored; WIP-bounded materialisation behind an approved PI plan, with pending and rejected plans materialising nothing; the demo credit and its typed evidence; the retro lesson rule; the programme_tranche and programme_tranche_review record; and the benefit_transition baseline gate. Out of scope: the T2 decision ladder, the T1 plan-spine baseline contract, the T4 coach card except the retro card, T11 metrics and metering, T12's one-organisation-loop acceptance, and T19's meeting types.</p>
+<h2 id="responsibilities">Responsibilities</h2>
+<p>The programme architect (conveyor-e2e) owns the slice and authored this retrospective. conveyor-approver is the approver of the Statement of Architecture Work, the delivery contract and the Phase-G review. The Architecture Board (conveyor-architecture-board) reviews the seven A–D artefacts. The SRO and BCM are accountable for the tranche exit and for benefit ownership, with benefit ownership still a free-text role rather than a job key. The ART and board operator run the PI and accept the materialised cards and the demo; product owners own the backlog and its refinement; project managers supply the accepted evidence the demo credit reads.</p>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<p>The SPEC_V2 §12 T10 gate is assessed clause by clause. The Phase-G verdict this pass records is consistent: the lifecycle set and the contract evidence exist, but clause 4 is unproved and clause 1 is partial, so the record does not support compliant or higher. Clause 1, PI planning materialises cards from the backlog by WSJF within WIP, is proved for a project backlog by crates/store/tests/programme_cadence.rs::wsjf_is_computed_not_stored (line 179) and ::materialisation_respects_wip_slots (line 215), with crates/actions/tests/pi_plan_approval.rs::an_approved_plan_materialises_exactly_once (line 297) and apps/server/tests/cadence_jobs.rs::pi_tick_is_idempotent (line 153); it is not proved for the programme's standing backlog, which v1-p82-5 records as pinned to one project_id. Clause 2, a deliverable without evidence cannot demo, is proved by crates/store/tests/demo_gate.rs::a_credit_needs_typed_evidence (line 94) with crates/actions/tests/demo_credit.rs (lines 154 and 168). Clause 3, retro produces lessons, is proved by crates/store/tests/retro.rs::retro_cannot_close_without_lessons (line 190) and ::every_finding_becomes_a_lesson (line 156), with the evidence-free lesson gap v1-p82-6. Clause 4, an end-of-tranche review without baselines, benefit status or risk evidence is refused, has a named passing test, crates/store/tests/tranche_review.rs::a_review_without_evidence_is_refused (line 208), but is unproved at HEAD because v1-p83-1 shows free-text placeholders satisfy the three keys and the seed authorises a tranche with no review, and v1-p83-4 shows baseline_ref is nullable and an unapproved baseline satisfies the existence check. Clause 5, a transition that never measured its baseline cannot report the benefit realized, is proved by crates/store/tests/benefit_transition.rs::a_missing_baseline_cannot_claim_realization (line 194) and ::a_measured_baseline_enables_realization (line 161), with the untyped value gap v1-p83-2 and the free-text ownership gap v1-p83-3. The findings are carried open; the acceptance instrument is acceptance/programme/T10.toml.</p>
+<h2 id="contract">Contract</h2>
+<p>The delivery contract for T10 is the live row this rework requests and the Board approves (kind <code>delivery_contract</code>, phase F); its Phase-G review is recorded against that contract at level <code>consistent</code>. The delivery contract 01a20289-2b08-7ea3-96f6-b2ac928a7be4 is the live Phase-F obligation, and the two prior contract reviews and 01a2028a-3c4e-7a50-8ee9-d59ad0f11396 recorded level compliant against it. The Phase-G verdict is consistent and is decided by the approver under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the tranche-4 exit review is absent and this contract does not</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/v4/soaw-T10.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

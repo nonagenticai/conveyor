@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement Of Intent — Governance, modelling, render and export · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-coverage-2356/bodies/S08/statement-of-intent.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-intent--governance-modelling-render-and-export">Statement Of Intent — Governance, modelling, render and export</h1>
+<h2 id="intended-use">Intended use</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:43:08.259748+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S08 lands RM&#39;s governance surface on S03&#39;s spine \u2014 portfolio registers and TOC trees as actions over existing tables \u2014 and its architecture surface on one flattened model shape for ArchiMate and UML. R1 closes by scoping: a curated profile validated against live RM data, fr&#39;s render map and n8n operations.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S08-governance-modelling.md` \u00a77: the Part A round-trip creates principle\u2192ADR\u2192TOC\u2192register\u2192deliverable\u2192capability\u2192stakeholder with events and cross-tenant 0; a cyclic TOC move is 422; no S08-owned `principles.*`/`decisions.*` action exists; three models \u00d7 SVG/PNG/PDF are checked-in bytes plus `manifest.json`, and two separate render processes `diff -r` empty; out-of-profile kind is 422; XMI export\u2192import gives an equal canonical multiset and a byte-identical re-export; validation runs post-commit; retention prunes 51 revisions to 50, keeps the published one, and prunes a 91-day-old validation run. Targets: `portfolio_roundtrip`, `model_profile`, `model_render`, `s08_models`, `s08_portfolio`, `golden`, `xmi_roundtrip`, `prune`.&quot;,
+        &quot;Ownership&quot;: &quot;S08 is the owning programme project and a fresh session is its executor. Profiles are curated and versioned (`conveyor-archimate-3.2-v1`, `conveyor-uml-2.5.1-v1`), principles/ADRs stay S07&#39;s, and rendering determinism is a contract keyed on `(content_hash, view, format, RENDERER_VERSION)`.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:43:03.898841+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-da5c-7917-b942-bba28d3bbfb3&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S08&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:43:08.259748+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="ownership">Ownership</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:43:08.259748+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S08 lands RM&#39;s governance surface on S03&#39;s spine \u2014 portfolio registers and TOC trees as actions over existing tables \u2014 and its architecture surface on one flattened model shape for ArchiMate and UML. R1 closes by scoping: a curated profile validated against live RM data, fr&#39;s render map and n8n operations.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S08-governance-modelling.md` \u00a77: the Part A round-trip creates principle\u2192ADR\u2192TOC\u2192register\u2192deliverable\u2192capability\u2192stakeholder with events and cross-tenant 0; a cyclic TOC move is 422; no S08-owned `principles.*`/`decisions.*` action exists; three models \u00d7 SVG/PNG/PDF are checked-in bytes plus `manifest.json`, and two separate render processes `diff -r` empty; out-of-profile kind is 422; XMI export\u2192import gives an equal canonical multiset and a byte-identical re-export; validation runs post-commit; retention prunes 51 revisions to 50, keeps the published one, and prunes a 91-day-old validation run. Targets: `portfolio_roundtrip`, `model_profile`, `model_render`, `s08_models`, `s08_portfolio`, `golden`, `xmi_roundtrip`, `prune`.&quot;,
+        &quot;Ownership&quot;: &quot;S08 is the owning programme project and a fresh session is its executor. Profiles are curated and versioned (`conveyor-archimate-3.2-v1`, `conveyor-uml-2.5.1-v1`), principles/ADRs stay S07&#39;s, and rendering determinism is a contract keyed on `(content_hash, view, format, RENDERER_VERSION)`.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:43:03.898841+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-da5c-7917-b942-bba28d3bbfb3&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S08&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:43:08.259748+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="measures-of-effectiveness">Measures of effectiveness</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:43:08.259748+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S08 lands RM&#39;s governance surface on S03&#39;s spine \u2014 portfolio registers and TOC trees as actions over existing tables \u2014 and its architecture surface on one flattened model shape for ArchiMate and UML. R1 closes by scoping: a curated profile validated against live RM data, fr&#39;s render map and n8n operations.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S08-governance-modelling.md` \u00a77: the Part A round-trip creates principle\u2192ADR\u2192TOC\u2192register\u2192deliverable\u2192capability\u2192stakeholder with events and cross-tenant 0; a cyclic TOC move is 422; no S08-owned `principles.*`/`decisions.*` action exists; three models \u00d7 SVG/PNG/PDF are checked-in bytes plus `manifest.json`, and two separate render processes `diff -r` empty; out-of-profile kind is 422; XMI export\u2192import gives an equal canonical multiset and a byte-identical re-export; validation runs post-commit; retention prunes 51 revisions to 50, keeps the published one, and prunes a 91-day-old validation run. Targets: `portfolio_roundtrip`, `model_profile`, `model_render`, `s08_models`, `s08_portfolio`, `golden`, `xmi_roundtrip`, `prune`.&quot;,
+        &quot;Ownership&quot;: &quot;S08 is the owning programme project and a fresh session is its executor. Profiles are curated and versioned (`conveyor-archimate-3.2-v1`, `conveyor-uml-2.5.1-v1`), principles/ADRs stay S07&#39;s, and rendering determinism is a contract keyed on `(content_hash, view, format, RENDERER_VERSION)`.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:43:03.898841+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-da5c-7917-b942-bba28d3bbfb3&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S08&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:43:08.259748+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-coverage-2356/bodies/S08/statement-of-intent.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

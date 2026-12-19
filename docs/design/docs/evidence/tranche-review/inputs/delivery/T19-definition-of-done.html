@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Definition of done — T19 Decision forums (meetings) (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T19-definition-of-done.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="definition-of-done--t19-decision-forums-meetings-retrospective-2026-11-28">Definition of done — T19 Decision forums (meetings) (retrospective, 2026-11-28)</h1>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<p>The 16 criteria in the acceptance-criteria document (AC1–AC16), each carried by its named gate check in <code>acceptance/programme/T19.toml</code>; the 17 <code>gate_checks</code> are the executable set, and <code>verify-project.py --project T19</code> exits 0 only when every one passes.</p>
+<h2 id="evidence-at-completion">Evidence at completion</h2>
+<p>The receipt <code>docs/evidence/rework/T19.json</code> at the rehearsal snapshot; <code>acceptance/programme/T19.toml</code>; the live row read back after the factory run; and the audit at the same snapshot showing the 15 packages cleared. The live documents published by the run are the artefact set itself (four BDD, four TOGAF, the index and the closure review where the project closes).</p>
+<h2 id="repo-gate">Repo gate</h2>
+<p>The #854 lane's preflight is the compile and lint verdict; the PR's <code>ci</code> is the final gate when the whole tranche is green. Locally <code>git diff --check</code> is clean, the content checker exits 0 at the pinned snapshot, and <code>build-docs --check</code>, <code>check-docs.cjs</code>, <code>check-data.cjs</code> and <code>check-standards.cjs</code> are 0.</p>
+<h2 id="merge-and-closure">Merge and closure</h2>
+<p>One PR on <code>issue/854-tranche-4</code> closes #854 when all ten members, the two code findings and the review are green. T19 Decision forums (meetings)'s own state is <code>closed</code> per its instrument: it is re-closed through the close gate on the record this pack publishes.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/delivery/T19-definition-of-done.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

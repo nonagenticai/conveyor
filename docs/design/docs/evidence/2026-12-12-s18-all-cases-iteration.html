@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S18 live iteration — the all-cases verdict (2026-12-12) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/2026-12-12-s18-all-cases-iteration.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s18-live-iteration--the-all-cases-verdict-2026-12-12">S18 live iteration — the all-cases verdict (2026-12-12)</h1>
+<p>Issue #2069 · the metric half #2274 merged as <code>609e2261e5dbe917ba69560e816ed97be8aa7e13</code> (PR #2301) · pre-registered kata <code>01a264b9-c337-7cd0-b1c5-3df12558a6fc</code> · tenant <code>kata</code>.</p>
+<p>Status: <strong>the iteration ran end to end; the recorded verdict is <code>inconclusive</code></strong> (all-cases exact McNemar p = 0.1435). The pre-registered prediction is falsified. Nothing below is projected or inferred: every value is a read-back from the live record at the ids it names.</p>
+<h2 id="the-deployed-revision">The deployed revision</h2>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>metric build (serves <code>verdict_metric</code> on <code>benchmark_runs.start</code>)</td>
+<td><code>609e2261</code>, <code>CONVEYOR_BUILD_TIME=2026-12-12T01:14:14Z</code></td>
+</tr>
+<tr>
+<td>mid-pair roll</td>
+<td><code>f0f1bffb</code> (<code>2026-12-12T01:59:40Z</code>, a walk/game PR #2330)</td>
+</tr>
+<tr>
+<td>producer-path diff <code>609e2261..f0f1bffb</code></td>
+<td><strong>empty</strong> over <code>crates/actions/src/benchmark</code>, <code>crates/actions/src/executor</code>, <code>crates/domain/src/benchmark</code>, <code>crates/store/src/benchmark.rs</code>, <code>apps/server/src/benchmark_producer.rs</code>, <code>apps/server/src/benchmark_improvement.rs</code></td>
+</tr>
+<tr>
+<td>build after the last run</td>
+<td>still <code>f0f1bffb</code></td>
+</tr>
+</tbody>
+</table>
+<p>The pair observes one producer: the only roll inside the window changed no producer file.</p>
+<h2 id="the-probe--the-lever-reaches-the-producer">The probe — the lever reaches the producer</h2>
+<table>
+<thead>
+<tr>
+<th>run</th>
+<th>label</th>
+<th>options</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a267c7-71b2-7ba5-819d-f8d859f8d66f</code></td>
+<td><code>conveyor-s18-probe-final+failing-test</code></td>
+<td>1 case <code>django__django-11451</code>, agent v5 @ 32 turns, <code>max_tool_calls 50</code>, concurrency 1</td>
+<td><code>succeeded</code>; resolved <strong>1/1</strong>; no tool limit, no infra error</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-fresh-baseline">The fresh baseline</h2>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>run</td>
+<td><code>01a267e2-5377-756e-bb33-c2582f2d60f2</code></td>
+</tr>
+<tr>
+<td>label</td>
+<td><code>conveyor-s18-kata-final+failing-test</code></td>
+</tr>
+<tr>
+<td>agent snapshot</td>
+<td><code>s18-kata-baseline</code> <strong>v6</strong>, <code>max_iterations 20</code>, <code>local-llm</code>, <code>agent@1</code>, timeout 1200</td>
+</tr>
+<tr>
+<td>run options</td>
+<td><code>concurrency 6</code>, <code>with_failing_test true</code>, no tool-budget override (producer default 24)</td>
+</tr>
+<tr>
+<td>window</td>
+<td><code>2026-12-12T01:33:41Z</code> → <code>02:21:25Z</code></td>
+</tr>
+<tr>
+<td>counts</td>
+<td>resolved <strong>25</strong>, unresolved 1, withheld <strong>24</strong> (<code>no_attempt</code>); graded 26 (25/26)</td>
+</tr>
+<tr>
+<td>promoted</td>
+<td>the suite's <code>baseline_run_id</code> became this run at <code>02:22:06Z</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-candidate">The candidate</h2>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>run</td>
+<td><code>01a2680f-0c03-701a-ba70-8e78a189051f</code></td>
+</tr>
+<tr>
+<td>label</td>
+<td><code>conveyor-s18-kata32-final+failing-test</code></td>
+</tr>
+<tr>
+<td>agent snapshot</td>
+<td><code>s18-kata-baseline</code> <strong>v7</strong>, <code>max_iterations 32</code></td>
+</tr>
+<tr>
+<td>run options</td>
+<td><code>max_tool_calls 50</code>, <strong><code>verdict_metric all_cases</code></strong>, <code>concurrency 6</code>, <code>baseline_run_id</code> = the run above</td>
+</tr>
+<tr>
+<td>window</td>
+<td><code>2026-12-12T02:22:35Z</code> → <code>03:21:33Z</code></td>
+</tr>
+<tr>
+<td>counts</td>
+<td>resolved <strong>32</strong>, unresolved 1, withheld <strong>17</strong> (<code>no_attempt</code>); graded 33 (32/33)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-comparison-benchmark_runscompare-a--candidate-b--baseline">The comparison (<code>benchmark_runs.compare</code>, a = candidate, b = baseline)</h2>
+<table>
+<thead>
+<tr>
+<th>view</th>
+<th>both</th>
+<th>neither</th>
+<th>a_only</th>
+<th>b_only</th>
+<th>cases</th>
+<th>p</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>graded (default)</td>
+<td>20</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>21</td>
+<td>1.0000</td>
+</tr>
+<tr>
+<td>all_cases</td>
+<td>20</td>
+<td>13</td>
+<td><strong>12</strong></td>
+<td><strong>5</strong></td>
+<td>50 (excluded 0)</td>
+<td><strong>0.143463134765625</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Recorded verdict on the candidate: <strong><code>inconclusive</code></strong>, with the note verbatim:</p>
+<blockquote>
+<p>all_cases p = 0.1435 is not below 0.05: the candidate has not moved the result (graded p = 1.0000)</p>
+</blockquote>
+<h2 id="the-pre-registered-prediction-and-its-outcome">The pre-registered prediction and its outcome</h2>
+<p>The kata's hypothesis: <em>"resolves at least six more of the 50 ... with no candidate-only loss, so the exact McNemar over all 50 ... gives p &lt; 0.05 and the job records keep. Falsified by fewer than six more resolved cases or p &gt;= 0.05."</em></p>
+<p>Observed: <strong>+7 net</strong> (32 vs 25), but with <strong>5 candidate-only losses</strong> (12 gained, 5 lost). The exact McNemar on (12, 5) is <strong>p = 0.1435</strong> — not significant. <strong>The prediction is falsified</strong>; the recorded verdict is correctly <code>inconclusive</code>, not <code>keep</code>.</p>
+<p>The graded view cannot see this at all (0 discordant on the intersection), which is exactly why the declared all-cases metric exists: it saw the movement (net +7) and it also saw the losses.</p>
+<h2 id="the-kata-record">The kata record</h2>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>kata</td>
+<td><code>01a264b9-c337-7cd0-b1c5-3df12558a6fc</code> — <code>measured</code> at v6, <code>closed</code> at v7</td>
+</tr>
+<tr>
+<td>measurement</td>
+<td><code>01a26846-d040-761d-8e37-22468b229919</code>; <code>metric_key = resolved_rate_all_cases</code></td>
+</tr>
+<tr>
+<td>scores</td>
+<td>candidate <strong>0.64</strong> (32/50), baseline <strong>0.50</strong> (25/50), delta <strong>+0.14</strong></td>
+</tr>
+<tr>
+<td>verdict in the measurement</td>
+<td><code>inconclusive</code> (both views carried in <code>comparison</code>)</td>
+</tr>
+<tr>
+<td>close</td>
+<td>outcome <strong><code>inconclusive</code></strong> with the measured reason; not adopted</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-screen-s18u24">The screen (S18U2.4)</h2>
+<p><code>/evals/improvement</code> in the <code>kata</code> tenant ("Kata improvement loop · kata"), signed in as the designated approver through Keycloak; 0 page errors. The rendered screen shows:</p>
+<ul>
+<li>BASELINE card: <code>01a267e2</code> — "the suite's promoted run";</li>
+<li>the candidate row <code>01a2680f</code> (capability_agent v7): resolved <strong>32/33</strong>, rate <strong>97%</strong>, pill <strong>INCONCLUSIVE</strong>, VS BASELINE <strong>all-cases 32/50 vs 25/50 · a-only 12 · b-only 5 · p 0.143</strong>, delta <strong>CANDIDATE BETTER</strong>;</li>
+<li>the baseline row <code>01a267e2</code> (v6): 25/26, 96%, "this is the baseline".</li>
+</ul>
+<p>These equal <code>benchmark_runs.get</code> (<code>n_resolved 32</code>) and <code>benchmark_runs.compare</code> (<code>a_only 12</code>, <code>b_only 5</code>, <code>p 0.1435</code>). The p renders as <code>0.143</code>, never <code>0.000</code>. Screenshot: <code>docs/evidence/2026-12-12-s18-improvement-screen.png</code>.</p>
+<h2 id="the-gate-sentence-assessed-clause-by-clause">The gate sentence, assessed clause by clause</h2>
+<p><code>acceptance/programme/S18.toml</code>:</p>
+<blockquote>
+<p>one real katas-tenant iteration: a candidate <code>capability_agent</code> version, one run, a comparison against the promoted baseline under a metric declared on the run before it starts (<code>graded</code> or <code>all_cases</code>), and a recorded keep/revert — with the screen showing the same numbers.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>clause</th>
+<th>state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>one real katas-tenant iteration, a candidate version, one run</td>
+<td>met — <code>01a2680f</code>, v7, 50 cases</td>
+</tr>
+<tr>
+<td>a comparison against the promoted baseline</td>
+<td>met — baseline <code>01a267e2</code>, promoted before the candidate started</td>
+</tr>
+<tr>
+<td>under a metric declared before the run</td>
+<td>met — <code>verdict_metric: all_cases</code> recorded in the start's options; the server refused the pre-fix grade-and-hope path</td>
+</tr>
+<tr>
+<td>a recorded keep/revert</td>
+<td><strong>not met by this candidate</strong> — the honest recorded verdict is <code>inconclusive</code> (p = 0.1435). The loop's earlier live <code>keep</code> (<code>01a253f0</code>, p = 0.0020, 2026-12-08) remains on record, but it is a different comparison</td>
+</tr>
+<tr>
+<td>the screen shows the same numbers</td>
+<td>met — the screen check above</td>
+</tr>
+</tbody>
+</table>
+<h2 id="commands">Commands</h2>
+<p>All acts used the deployed pod's admin CLI, <code>conveyor admin action invoke --tenant kata --name &lt;action&gt; --input /dev/stdin</code> with <code>{"input": {...}}</code> on stdin:</p>
+<ul>
+<li><code>benchmark_runs.start</code> ×3 (probe, baseline, candidate) — the options above are the recorded ones;</li>
+<li><code>benchmark_runs.promote {"id": "01a267e2-..."}</code>;</li>
+<li><code>benchmark_runs.compare {"a_run_id": "01a2680f-...", "b_run_id": "01a267e2-..."}</code>;</li>
+<li><code>kata.measure {"kata_id": "01a264b9-...", "candidate_run_id": "01a2680f-...", "baseline_run_id": "01a267e2-..."}</code>;</li>
+<li><code>kata.close {"kata_id": "01a264b9-...", "outcome": "inconclusive", "reason": "..."}</code>;</li>
+<li><code>capability_agents.update {"agent_id": "01a26142-...", "max_iterations": 20|32, "_version": 5|6}</code>;</li>
+<li>the screen: a leased Playwright run as <code>conveyor-approver</code> against <code>https://conveyor.nonagentic.ai</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/2026-12-12-s18-all-cases-iteration.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

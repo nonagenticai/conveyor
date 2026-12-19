@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>D10 — M5T: the content tool estate · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/decisions/D10-m5t-content-tool-estate.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="d10--m5t-the-content-tool-estate">D10 — M5T: the content tool estate</h1>
+<blockquote>
+<p>Amended in part by D11 (the video editing studio; <code>produce.render</code> is deferred to M5V). D11 is carried on the M5V lane (#1749) and lands with that lane's PR; this record and the register note it as in flight until then.</p>
+</blockquote>
+<h2 id="context">Context</h2>
+<p>D6 made one full capability design (M2) the gate for every implementation unit, and D7/D8 split the content capability into M5A–M5C, to be built after M2 and the owner's implementation decision. On 2026-12-06 the owner gave a new direction: the content tool estate is built now, before M5A–M5C, as a full SAFe delivery project. The measured state supports it: the production actions are largely absent, <code>produce.script</code> sends no service credential, no video service exists on the estate's GPU hosts, the platform has no <code>/tts/</code> or <code>/asr/</code> forward route for the conveyor app, and the w2v mappings describe video provider shapes but hold no credentials or transport.</p>
+<h2 id="decision">Decision</h2>
+<p><strong>Decided by the owner, 2026-12-06.</strong></p>
+<ol type="1">
+<li><strong>M5T is a delivery project — the content tool estate.</strong> It delivers the production, analysis, asset/QC/delivery, video and website tool actions, the per-tenant service endpoint registry and the platform exposure. <code>produce.render</code> is deferred to the M5V video-editing-studio project (#1749) under CR-M5T-004 (owner, 2026-12-07); CR-M5T-004 also records the asset-phase reuse binding. It is delivered <strong>before</strong> M5A, M5B and M5C. Those three keep their D8 outcomes and boundaries and <strong>consume M5T</strong>; they are not re-scoped, and M5T does not implement their flows.</li>
+<li><strong>Video/render is in v1.</strong> D7's exclusion of video/render is superseded in part: <code>media.generate_video</code> is in the M5T delivery, and <code>produce.render</code> is deferred to the M5V video-editing-studio project (#1749) under CR-M5T-004 (owner, 2026-12-07). Real tenants use tenant-registered external video providers; no local video service is deployed or claimed, and the live leg is recorded blocked until a provider or service is designated.</li>
+<li><strong>Website review/redesign tools are in the first delivery.</strong> The website blueprint family resolves to <code>analyse.*</code> and <code>produce.redesign</code>/<code>produce.deliver</code> actions in M5T, ahead of M5C's flow and document deliverables. D7's documents-only output rule stands.</li>
+<li><strong>Per-tenant service credentials are a conveyor capability.</strong> The resolution order is <strong>tenant row → deployment environment (<code>CONVEYOR_EXTERNAL_&lt;SERVICE&gt;_URL</code>) → <code>unconfigured</code></strong>; credentials are sealed per tenant per service and are write-only. The w2v repositories are reference input only — no runtime dependency, no edit, no registration migration.</li>
+<li><strong>The authorisation and the D6 supersession.</strong> The owner's 2026-12-06 direction authorises #1725 and runs the full implementation as a full SAFe project: all <code>merqi-proposed</code> artefacts, the ADR register, evidence and closure. D6's "no implementation before M2" is superseded in part <strong>for M5T only</strong>: M5T's build is authorised by this decision. M5A–M5C remain gated by M2 and the owner's implementation decision.</li>
+</ol>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>M5T carries its own brief, inception, architecture analysis/design, SoAW, contract request, compliance review, WBS, baseline, registers, change control, stories, acceptance, DoR/DoD, evidence and closure — the full SAFe artefact set.</li>
+<li>D8's sequence becomes M5T first; M5A–M5C consume the tool estate and keep their own outcomes, acceptance and benefits.</li>
+<li>D7's video exclusion is partially withdrawn; its scope, analysis and documents-only rules otherwise stand. D6 continues to gate M5A–M5C.</li>
+<li>The w2v worktrees and branches are abandoned; no w2v repository is edited, deployed or registered. The migration is capability-level (the primitive actions), not a line-by-line port.</li>
+<li>The platform exposure (<code>/tts/</code> and <code>/asr/</code> forward routes, conveyor-tenant licence tuples) is a required prerequisite in the estate repositories, not part of the conveyor diff.</li>
+<li>Video needs a tenant-registered external provider or a designated service; until then the contract test uses a stub and the live claim is blocked, never faked.</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Owner direction, 2026-12-06 (this session): build now as a full SAFe project; one work package, one PR; platform URLs and conveyor-tenant licences; video via external providers.</li>
+<li>Measured 2026-12-06: no video service on the estate's GPU hosts; <code>produce.still</code>, <code>produce.render</code>, <code>produce.qc</code> and the <code>unresolved.json</code> blueprint phases absent; <code>produce.script</code> sends no credential; <code>/tts/</code> and <code>/asr/</code> forward rules absent and their licence tuples bound to w2v/speech; <code>/image-gen/</code> exposed for the conveyor app.</li>
+<li><code>D6-design-first-delivery.md</code>, <code>D7-content-capability-scope.md</code>, <code>D8-three-content-projects.md</code>.</li>
+<li>#1725 (the claimed unit) and the M5T execution plan.</li>
+</ul>
+<h2 id="alternatives">Alternatives</h2>
+<ul>
+<li><strong>Keep D6's gate: design M5T in M2 and build later</strong> — rejected by the owner's 2026-12-06 direction; the tool estate is the prerequisite the content projects consume.</li>
+<li><strong>Keep video out (D7)</strong> — rejected in part: video is in v1 via external providers; no local service claim.</li>
+<li><strong>Deliver the website tools inside M5C</strong> — rejected: M5C consumes them; the first delivery carries the tools.</li>
+<li><strong>Migrate w2v modules line by line or depend on w2v at runtime</strong> — rejected: capability-level migration, no runtime dependency.</li>
+<li><strong>One project with M5A–M5C</strong> — rejected: D8's split stands; M5T precedes the three.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>D6-design-first-delivery.md</code></li>
+<li><code>D7-content-capability-scope.md</code></li>
+<li><code>D8-three-content-projects.md</code></li>
+<li><code>D9-autonomous-content-and-budget.md</code></li>
+<li><code>../../M5T/adr-register.md</code></li>
+<li><code>../../M5T/tool-estate-spec.md</code> (the M5T architecture design, delivered later on this lane)</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/decisions/D10-m5t-content-tool-estate.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

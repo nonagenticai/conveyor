@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Owner-vision coverage — the merqi capability map · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/owner-vision-coverage.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="owner-vision-coverage--the-merqi-capability-map">Owner-vision coverage — the merqi capability map</h1>
+<p>The owner's vision is that a tenant's strategy-, marketing-, sales-, content-creation- and content-analysis work runs in the conveyor fabric: campaigns are programmes, their work is projects and work packages, the procedures and knowledge already exist in the database, and agents do the work. This document maps each element of that vision to the conveyor primitive it rides on, the project that delivers it, and the client surface. It exists so M2 and M6 do not invent scope and so a session can see what is in, what is honestly gated, and what is out.</p>
+<h2 id="baseline">Baseline</h2>
+<ul>
+<li>Conveyor already has the operating primitives: portfolio programmes and projects, WBS, boards and cards, runs and procedures, approvals, documents, knowledge, memory, agents and tools (<code>M0/reuse-and-dependency-map.md</code> §1).</li>
+<li>The w2v production layer is partly absorbed: <code>analyse.*</code>, <code>media.*</code>, <code>produce.script</code>, <code>produce.speech</code>, <code>decks.render</code>, <code>youtube.*</code> and the blueprint manifest with sixteen blueprints are measured on main; <code>produce.still</code> and <code>produce.qc</code> are absent, and <code>produce.render</code> is absent and deferred to M5V (#1749) under CR-M5T-004 (D10). D10 (2026-12-06) authorises M5T to build this tool estate now; the state above is the pre-M5T baseline.</li>
+<li>The old sales, marketing and growth applications and the Twenty fork live outside conveyor; every claim about their behaviour starts <code>unverified</code> (<code>M0/as-is-evidence-register.md</code>).</li>
+<li>The Gemba Walk names Marketing and Sales as fixed staff roles and the Go-To-Market room on Strategic 2; neither department has a room or route, and the GTM room renders the honest gate. D5 (2026-12-04) settles that no Marketing/Sales rooms will be added: role presets and the existing Portfolio &amp; plan destinations carry the work (<code>docs/design/GEMBA-WALK-SPEC.md</code> §3, §4.1).</li>
+<li>The organisation model has no Marketing/Sales departments, jobs or positions and this increment adds none (D5). The card model has a type and board-scoped custom fields, but no per-type field schema and no contact/company entity (<code>M0/autonomy-governance-coverage.md</code> §2).</li>
+<li>Twenty and growth are inputs, not platforms (D4); the growth autonomy surface is partly covered and partly absent as stated (<code>M0/autonomy-governance-coverage.md</code>).</li>
+<li>No benefit baseline is measured yet (<code>M0/programme-brief.md</code> §2).</li>
+</ul>
+<h2 id="target">Target</h2>
+<p>Legend: <strong>in</strong> — delivered by this increment; <strong>gate</strong> — honest not-yet-live gate; <strong>out</strong> — not this increment.</p>
+<table>
+<thead>
+<tr>
+<th>Vision element</th>
+<th>Target capability</th>
+<th>Conveyor primitive</th>
+<th>Project</th>
+<th>Client surface</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strategy (BMC, Operating Model, GTM)</td>
+<td>strategy artefacts and reads</td>
+<td>— (no read exists yet)</td>
+<td><strong>gate</strong> — no merqi project; revisit trigger in GEMBA §15</td>
+<td>GTM room gate on Strategic 2</td>
+</tr>
+<tr>
+<td>Marketing</td>
+<td>target discovery and enrichment, campaigns, multi-channel engagement, lead scoring, handover</td>
+<td>campaign = programme; projects, work packages, typed cards; runs and procedures; <code>analyse.*</code>, <code>webscraper.*</code>, inference</td>
+<td>M2 design, M4 build, M5A tools</td>
+<td><code>apps/web</code>; existing Portfolio &amp; plan destinations; no walk room (D5)</td>
+</tr>
+<tr>
+<td>Sales</td>
+<td>lead intake, demo, pricing, proposal, contract, onboarding</td>
+<td>lead = typed card + linked contact/company cards; sales procedure; approvals and documents; campaign programme</td>
+<td>M2 design, M3 build</td>
+<td><code>apps/web</code>; existing Portfolio &amp; plan destinations; no walk room (D5)</td>
+</tr>
+<tr>
+<td>Content creation</td>
+<td>text/documents, still images, audio/voice and video as governed production</td>
+<td>project or work package under a campaign programme; procedure; the M5T tool estate (<code>produce.*</code>, <code>media.*</code>, <code>decks.*</code>; video through the tenant's external provider; <code>produce.render</code> in M5V, #1749); documents hold the artefacts</td>
+<td>M5T tools; M5A build; M5V edits/renders video; M3/M4 consume</td>
+<td><code>apps/web</code>; existing destinations per M2</td>
+</tr>
+<tr>
+<td>Content analysis</td>
+<td>production QC, campaign performance, audience/market research</td>
+<td>project or work package; run; <code>produce.qc</code>, <code>analyse.*</code>, <code>webscraper.*</code>; documents hold the findings</td>
+<td>M5T tools; M5B build; M4 consumes</td>
+<td><code>apps/web</code>; existing destinations per M2</td>
+</tr>
+<tr>
+<td>Website review and redesign</td>
+<td>review report and redesign specification/mockup as documents</td>
+<td>project or work package; run; website-family blueprints; <code>analyse.site</code>/<code>analyse.app</code>; documents hold the deliverables</td>
+<td>M5T tools; M5C; M4 consumes</td>
+<td><code>apps/web</code>; existing destinations per M2</td>
+</tr>
+<tr>
+<td>Growth (autonomy governance)</td>
+<td>approval queue and lifecycle; capability matrix; policy history; effective autonomy</td>
+<td><code>approvals.*</code>, authority layers, RACI, policies; the queue and area accountability are covered, the matrix/history/effective-autonomy gaps are M2 design (<code>M0/autonomy-governance-coverage.md</code>)</td>
+<td>M2 gap design; M6 only on a measured M1 case (D4)</td>
+<td><code>apps/web</code> <code>/approvals</code>, <code>/organisation</code>; no Twenty host</td>
+</tr>
+<tr>
+<td>CRM</td>
+<td>the CRM facts actually used (contacts, companies, opportunities, activities, timeline)</td>
+<td>native typed cards + linked contact/company cards + documents; no external CRM</td>
+<td>M2 design, M3/M4 build; M6 only on evidence (D4)</td>
+<td><code>apps/web</code> board/portfolio; no Twenty workbench</td>
+</tr>
+<tr>
+<td>Programme/project/work package</td>
+<td>campaigns and delivery run as MSP/SAFe</td>
+<td><code>programmes.*</code>, projects, WBS, boards/cards</td>
+<td>existing; used by M3, M4, M6, M7 and the content projects</td>
+<td><code>apps/web</code>; walk Portfolio &amp; plan</td>
+</tr>
+<tr>
+<td>Processes and procedures</td>
+<td>campaign and production procedures</td>
+<td><code>procedures.*</code>, runs, knowledge</td>
+<td>existing; M5A–M5C convert the orchestrator's procedures</td>
+<td><code>apps/web</code>; walk</td>
+</tr>
+<tr>
+<td>Agents</td>
+<td>agents do the work under governance</td>
+<td><code>agents.*</code>, <code>tools.*</code>, runs, approvals</td>
+<td>existing</td>
+<td><code>apps/web</code>; walk</td>
+</tr>
+</tbody>
+</table>
+<p>The walk contract rules apply unchanged: manifest-driven actions, <code>actions.describe</code> schemas, route parity and the §13 completeness gate; the Leptos app remains the accessible product path.</p>
+<h2 id="gaps-and-work-packages">Gaps and work packages</h2>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>What is missing</th>
+<th>Closed by</th>
+<th>Evidence of closure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G1</td>
+<td>Marketing capability in conveyor</td>
+<td>M4 (design M2, tools M5A)</td>
+<td>M4 acceptance; destinations live</td>
+</tr>
+<tr>
+<td>G2</td>
+<td>Sales capability in conveyor</td>
+<td>M3 (design M2)</td>
+<td>M3 acceptance; lead-to-contract flow</td>
+</tr>
+<tr>
+<td>G3</td>
+<td>Content tools: <code>produce.still</code>, <code>produce.qc</code>, the unresolved text/asset/audio phases and video access</td>
+<td>M5T (tool estate and registry); M5A, M5B build</td>
+<td>M5T's green tool registry and empty <code>unresolved.json</code>; M5A.1/M5A.2, M5B.1/M5B.2; <code>produce.render</code> is an explicit gate (D7); video is tenant-registered through an external provider (D10)</td>
+</tr>
+<tr>
+<td>G4</td>
+<td>w2v orchestrator procedures not converted to DB-resident procedures/knowledge</td>
+<td>M1 inventory, M2 design, M5A–M5C conversion</td>
+<td>M5A.4/M5B.5/M5C.4; no hardcoded procedure</td>
+</tr>
+<tr>
+<td>G5</td>
+<td>Typed lead card and links</td>
+<td>a per-type field schema or board custom fields, a typed card-to-card relation, a card-type authoring path, and a contact/company representation; today the type is seed-only and links are one same-board parent or a generic <code>trace_link</code></td>
+<td>M2 design, M3 build</td>
+</tr>
+<tr>
+<td>G6</td>
+<td>Autonomy-governance gaps</td>
+<td>the capability × autonomy matrix, policy-value history, effective-autonomy read and agent RACI linkage are partial or absent (<code>M0/autonomy-governance-coverage.md</code>)</td>
+<td>M1 usage evidence, M2 design; M6 only if confirmed (D4)</td>
+</tr>
+<tr>
+<td>G7</td>
+<td>Benefit baselines unmeasured</td>
+<td>M1</td>
+<td>M1.4 baselines with method and source</td>
+</tr>
+<tr>
+<td>G8</td>
+<td>Strategy rooms and reads</td>
+<td><strong>gate</strong> — out of this increment; no invented read</td>
+<td>GEMBA §4.1 gate; revisit at §15 trigger</td>
+</tr>
+<tr>
+<td>G9</td>
+<td>Campaign client surfaces</td>
+<td>no new walk rooms (D5); the existing Portfolio &amp; plan destinations must be mapped to the campaign/lead/pipeline work</td>
+<td>M2</td>
+</tr>
+<tr>
+<td>G10</td>
+<td>Website review and redesign capability</td>
+<td>the website-family tools and procedures, their evidence sources and the document deliverables</td>
+<td>M5T (tools in the first delivery); M5C (documents)</td>
+</tr>
+</tbody>
+</table>
+<p>Each gap maps to one owning project; a work package claimed against a gap must be a unit of that project, not a new parallel effort. A closed gap is recorded with its acceptance evidence, never by assertion. D10 (2026-12-06) moves the content tool estate into M5T: the tools, the per-tenant service endpoint registry and the platform exposure are built in the first delivery; M5A–M5C stay gated by M2 and the owner's implementation decision.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>docs/plans/merqi/M0/blueprint-delta.md</code></li>
+<li><code>docs/plans/merqi/M0/projects-dossier.md</code></li>
+<li><code>docs/plans/merqi/M0/decisions/DECISION-REGISTER.md</code></li>
+<li><code>docs/design/GEMBA-WALK-SPEC.md</code> §3, §4.1, §13, §14, §15</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/owner-vision-coverage.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

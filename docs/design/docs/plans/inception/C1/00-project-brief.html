@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>C1 — Measurement and improvement (project brief) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/C1/00-project-brief.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="c1--measurement-and-improvement-project-brief">C1 — Measurement and improvement (project brief)</h1>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1</li>
+<li><strong>Author / date:</strong> conveyor programme session / 2026-12-13</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15</li>
+<li><strong>Related project:</strong> C1 — Measurement and improvement (the CMMI-5 loop) · plan <code>docs/plans/maturity/C1-measurement-and-improvement.md</code> · tranche 15</li>
+<li><strong>Rationale:</strong> state the inception basis for C1 — the conveyor must measure its own configuration (roles, jobs, processes, procedures, prompts, tools) and run the CMMI-5 improvement shape as a standing capability, not an occasional campaign (SPEC_V2 §0.5, D85–D86).</li>
+<li><strong>Published document:</strong> pending — this file is the draft body; publication is a separate act.</li>
+<li><strong>Contract:</strong> pending</li>
+<li><strong>ADM phase / plateau:</strong> Preliminary / HLD</li>
+<li><strong>Entries:</strong> outcome, boundary, reuse sources, inception units, dependencies, acceptance, capabilities, plan.</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from SPEC_V2 §0.5, §9.3–§9.4, §12 C1 and D85–D86; realized by the C1 units at build (none authorised here); reuse sources below; depends on T11, S17–S21, T5 and T12.</li>
+<li><strong>Links:</strong> <code>docs/SPEC_V2.md</code> §0.5, §9.3, §9.4, §12; <code>docs/plans/maturity/C1-measurement-and-improvement.md</code>; <code>01-inception-analysis.md</code>; <code>02-architecture-design.md</code>.</li>
+</ul>
+<h2 id="outcome">Outcome</h2>
+<p>The conveyor measures its own configuration — roles, jobs, processes, procedures, prompts and tools — with the instruments it already has, and runs the CMMI-5 loop as a standing capability: a process-performance baseline, a causal analysis on the measured deviation, a versioned configuration change evaluated on a held-out instrument, and an adoption decision with before/after evidence (SPEC_V2 §12 C1).</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> the six configuration subjects; the baseline record per subject; the causal-analysis record on a deviation; the held-out evaluation of a versioned change; the adoption decision and its evidence; the standing trigger that opens the loop when a metrics or instrument reading crosses its band.</p>
+<p><strong>Out:</strong> a second metrics store, a second decision store or a stored metric (D37); a new model vendor; a second instrument, executor or McNemar implementation; video and render production (D7, §0.6); CMMI appraisal or certification.</p>
+<p>C1 adds no private path. It consumes the action registry, writes only through existing action families (or the one proposed baseline family, if proved necessary), and adds no second runtime.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<ul>
+<li><code>crates/actions/src/kata.rs</code> — the kata family; <code>kata.measure</code> held-out, <code>kata.adopt</code> gate.</li>
+<li><code>migrations/0066_kata.sql</code>, <code>migrations/0067_kata_gate.sql</code>, <code>migrations/0094_kata_union.sql</code>, <code>migrations/0116_kata_contract_instrument.sql</code> — the kata rows, the candidate/propagation records and the instrument kinds.</li>
+<li><code>migrations/0025_s17_benchmark.sql</code> + <code>crates/actions/src/benchmark/</code> + <code>crates/domain/src/benchmark/mcnemar.rs</code> — the benchmark and the one exact test.</li>
+<li><code>migrations/0026_s19_eval.sql</code> + <code>crates/actions/src/eval/</code> — the eval version, split, metrics and noise floor.</li>
+<li><code>migrations/0029_s20_eval_climb_report.sql</code> + <code>crates/actions/src/eval/climbs.rs</code> — the hillclimb round.</li>
+<li><code>migrations/0059_metrics.sql</code> + <code>crates/actions/src/metrics/mod.rs</code> — read-time metrics and versioned thresholds.</li>
+<li><code>migrations/0046_decision_ladder.sql</code> — the decision row.</li>
+<li><code>migrations/0002_domain.sql</code> — the run and run_step evidence.</li>
+<li><code>docs/design/STUDIO-SPEC.md</code> §"Evaluation from every object" (<code>:633</code>) — the subject table.</li>
+<li><code>docs/plans/slices/S18-kata-improvement.md</code> and <code>docs/plans/slices/S20-eval-hillclimb.md</code> — the loop shape C1 makes standing.</li>
+</ul>
+<h2 id="inception-units">Inception units</h2>
+<ol type="1">
+<li><code>inception-analysis</code> — <code>01-inception-analysis.md</code> (this set; draft).</li>
+<li><code>architecture-design</code> — <code>02-architecture-design.md</code> (this set; draft).</li>
+</ol>
+<p>Both are drafts. The inception gate is met only when they are published; this set authorises no tranche and claims no completion.</p>
+<h2 id="dependencies">Dependencies</h2>
+<p>Typed from SPEC_V2 §12: <strong>T11</strong> (metrics, metering and maturity), <strong>S17</strong> (benchmark harness), <strong>S18</strong> (kata continuous improvement), <strong>S19</strong> (eval builder), <strong>S20</strong> (eval hillclimb), <strong>S21</strong> (message construction and prompt budget), <strong>T5</strong> (the kata on the V2 spine) and <strong>T12</strong> (the one-organisation acceptance loop). C1 starts after T11 and S17–S21; T12 consumes C1's findings rather than blocking it.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>The project gate, verbatim from SPEC_V2 §12 C1:</p>
+<blockquote>
+<p>a configuration change names its instrument, held-out case and noise band; a measured deviation opens a causal analysis whose conclusion is a versioned change; adoption is a decision with before/after evidence; a change without an instrument is refused</p>
+</blockquote>
+<p>At inception, the acceptance is the published analysis and design pair, not yet satisfied. At build it is the four C1-D acceptance lines in the project plan, each proved by a named test.</p>
+<h2 id="capabilities">Capabilities</h2>
+<p><code>quality_manager</code> owns the project and the standard; the <code>kata</code> role improves; the SRO accepts the adoption. Measurement stays with <code>metrics.*</code>; the loop is a consumer of the registry and owns no second store.</p>
+<h2 id="plan">Plan</h2>
+<p><code>docs/plans/maturity/C1-measurement-and-improvement.md</code>; deliverables C1-D1–D4 (baseline, causal analysis, versioned change evaluation, adoption decision); tranche 15; ADM Preliminary / HLD. No unit is authorised by this brief.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/C1/00-project-brief.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

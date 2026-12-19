@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The benefit realisation acts, measured live (2026-12-06) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/benefits/realisations-2026-12-06.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-benefit-realisation-acts-measured-live-2026-12-06">The benefit realisation acts, measured live (2026-12-06)</h1>
+<p>Receipt for conveyor#1478. Every value below was read from the live engine on 2026-12-06; the record ids are the rows the actions wrote. The owner's direction of 2026-12-04 ("keep everything and extend", recorded on the issue) is the decision behind every justification here.</p>
+<h2 id="verifybenp11--b2s-zero-use-toolkits-carry-a-decision">@verify=BEN.P1.1 — B2's zero-use toolkits carry a decision</h2>
+<p>The plan's <code>u6-inventory.md</code> instrument is still on the unmerged <code>issue/853-benefits-u6</code> lane; the product's own instrument answers the same question and is the one used here.</p>
+<ul>
+<li>Live instrument: <code>tools.usage</code> (the tool ledger) over every published toolkit version.</li>
+<li>Zero-use toolkits (every published version at 0 calls): <strong><code>ops</code>, <code>retrieval</code>, <code>scientific</code></strong> — three, not the plan's four named toolkits (<code>artifacts</code>, <code>billing</code>, <code>worker_management</code> are not live toolkits and are not counted).</li>
+<li>Justifications recorded: <code>ops</code> is in active use through the gated actions (restart/rollback/pods were invoked through the engine on 2026-12-06; its tool rows are the broker's equivalent); <code>retrieval</code> is kept for agent knowledge retrieval; <code>scientific</code> is the prover surface, used through the lean4 path. <strong>Unjustified: 0.</strong></li>
+<li>Post measurement <code>01a249cd-0435-7016-ad99-84499813a5f0</code> (0.0 unjustified zero-use toolkits); B2's transition <code>01a227ae-3715-732f-b378-943bddbe6932</code> v4 carries the decision and the reading. The first clause (every service a job uses is a toolkit) remains partial — inference is reached as an action with no toolkit — and is recorded as such, not claimed.</li>
+</ul>
+<h2 id="verifybenp21--b7s-sitting-is-held-and-its-post-measured">@verify=BEN.P2.1 — B7's sitting is held and its post measured</h2>
+<ul>
+<li>Meeting <code>01a24269-efc6-7a65-b3f4-99f093d53f90</code> (type <code>t19f_live_gate_forum</code> v2), convened by the accountable seat (<code>conveyor-approver</code>), closed at <code>2026-12-04T18:57:11Z</code>.</li>
+<li>Item <code>01a2426a-2dd2-743b-8286-5265d8ab5157</code> resolved to approval <code>01a24268-ca98-789a-a7db-6380cea28285</code>: outcome <code>decision</code>, <code>counted_positions</code> 1, <code>decisions_written</code> 1, quorum 1 — the approval is approved through the meeting (<code>via.surface=meeting</code>).</li>
+<li>Minutes <code>01a2426a-dc7c-7ca2-872f-ccf66dd7c86a</code> published and approved; the earlier inquorate convening (<code>01a24269-16b7-7a3c-90a4-80a558c32ce1</code>) is closed with minutes <code>01a2426b-2be2-7a4b-aec0-1fab9c083c88</code>.</li>
+<li>Post <code>01a2426b-4fcb-7bfc-ac2c-7378bf1e14c2</code> (1.0 meeting); <code>benefits.transition_list</code> B7 <code>post_measured_at: 2026-12-04T18:57:30Z</code> (transition <code>01a22618-9415-7b47-9945-fec119a57b23</code> v6).</li>
+</ul>
+<h2 id="verifybenp31--b3s-development-run-reaches-live-verification">@verify=BEN.P3.1 — B3's development run reaches live verification</h2>
+<p>The first certified run of the <code>dev.*</code> family (#1420, closed; PR #1423 merged <code>07842b44</code>):</p>
+<ul>
+<li><code>dev.open</code> chartered <code>nonagenticai/conveyor#1565</code> as development project <code>01a249c4-506f-71ba-bac5-bac6ad64776a</code>.</li>
+<li>Steps recorded through <code>dev.implement</code>: branch <code>issue/1565-policy-governed-ops-gate</code> → pull_request #1566 (<code>14cde59a2…</code>) → ci (run <code>47406147187</code>, green) → merge (<code>9a49a996a…</code>) → rollback_plan (tested: the serve rollback <code>2e576b8a</code> → <code>42c1ee91</code> and back, health 200) → deploy (<code>2e576b8a…</code>, migration generation 141) → live_verify (health 200 at the digest).</li>
+<li>Gates opened by <code>dev.verify</code>/<code>dev.merge</code>/<code>dev.release</code> and decided by <code>conveyor-approver</code>: <code>01a249c5-67e4-7e4a-b7ce-9f99552c2aa7</code>, <code>01a249c5-ab92-76a2-ace8-c1b28aba0266</code>, <code>01a249c5-f302-7424-b5ec-233272c856fa</code>.</li>
+<li>The project <strong>closed</strong>; its closure names the PR, the CI run, the reviewer, the merge SHA, the deployed digest and the live check.</li>
+<li>B3 post <code>01a249c6-a1b4-75c2-a5f8-c4aa48904f54</code> (1.0 development run; the count is the <code>dev.*</code> family's runs reaching live verification — the earlier <code>development_projects.charter</code> row conveyor#837 predates the family and is not counted); transition <code>01a227ae-4f86-7b95-8dc0-8f1e259a4341</code> v5 with <code>post_measured_at</code> set.</li>
+</ul>
+<h2 id="verifybenp41--b4s-position-is-a-recorded-decision">@verify=BEN.P4.1 — B4's position is a recorded decision</h2>
+<ul>
+<li>Reachability re-evidenced: <code>https://conveyor.nonagentic.ai/</code>, <code>/design/</code> and <code>/design/index.html</code> return 200 (the API returns 401, as designed).</li>
+<li>Interim measurement <code>01a249c7-404a-7c31-816e-0cb7516f02c1</code>: 0.0 outside contributions.</li>
+<li>B4's transition <code>01a227ae-767c-7574-a1bc-4f703f411dc1</code> v4 carries the decision: no outside contribution is solicited (the owner's recorded default, 2026-12-04); the reachability half is the programme's act; the contribution is external. Readiness <code>partial</code>, post null — the realisation is not claimed.</li>
+</ul>
+<h2 id="what-remains">What remains</h2>
+<ul>
+<li>The plan's <code>u6-inventory.md</code>/<code>u6-transition.md</code> and its exact zero-use SQL are on the unmerged <code>issue/853-benefits-u6</code> lane; #853 owns that merge. Nothing in this unit's four scenarios is unproven without it: every one carries a live record above.</li>
+<li>B2's first clause and B4's outside contribution are recorded as partial, never claimed.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/benefits/realisations-2026-12-06.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

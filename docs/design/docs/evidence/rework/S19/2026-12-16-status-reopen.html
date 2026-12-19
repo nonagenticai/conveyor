@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S19 — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S19/2026-12-16-status-reopen.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s19--status-reconciled-to-the-measured-acceptance-2026-12-16">S19 — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2884, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Live row <code>01a1d039-0d31-77b6-80e2-1c7205d63f99</code> (<code>S19</code>) was <code>closed</code> at version 15, with <code>meta.viability</code> = <code>rework</code> and the prior reopen reason <code>re-certify the record-only closure against the merged review (PR #1782)</code>.</li>
+<li>P1: <code>acceptance/programme/S19.toml</code> now binds the capability check <code>S19-eval-gate</code>; <code>python3 -I scripts/check-s19-eval-gate.py --self-test</code> exits 0 with <code>12 clauses and 20 tests are mapped and bound</code>, and the refreshed receipt <code>docs/evidence/rework/S19.json</code> records <code>S19-eval-gate</code> as <code>pass</code> (<code>python3 scripts/verify-project.py --project S19</code> exited 1, however: the manifest is <strong>red</strong> on <code>S19-review</code> — the live delivery contract <code>01a23d03-c6d7-7372-a5ee-64676e492011</code> carries Phase-G review <code>01a23fc6-8e3c-7e76-9cc5-449b8de01a3c</code> whose <code>delegation_ref</code> <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code> is unpublished in the 2026-12-16 snapshot — which also reds the <code>gate</code> check, and the pre-reopen snapshot carries <code>closed-on-red</code>).</li>
+<li>P2: measured on the installed snapshot (<code>outputs.js</code> <code>generated_at</code> 2026-12-16T14:38:59Z): 35 S19 outputs; 35/35 carry <code>provenance.gate</code> and owner <code>georgiedekker</code>; <strong>0/35 carry a recorded commit</strong> (all pages render <code>Rendered from unrecorded</code>); <strong>10/35 are retrospective bulk authoring</strong>; 0 thin/TODO. The shared commit-provenance mechanism is delivered by #2918 / the batch branch and is outside this unit's scope. See <code>2026-12-16-provenance.md</code>.</li>
+</ul>
+<h2 id="governed-action">Governed action</h2>
+<p><code>projects.reopen</code> through <code>scripts/programme-record.py</code>, with the reason, decision reference (<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, the published re-authored standing delegation extension), measured cost and scope recorded on the row's <code>meta</code>.</p>
+<h2 id="result--reopened-read-back-verified">Result — reopened (read-back verified)</h2>
+<p><code>projects.reopen</code> exited 0 and <code>programme-record.py</code> read the row back with <code>projects.get</code> (<code>docs/evidence/rework/S19/2026-12-16-projects-get.json</code>). The row now reads:</p>
+<ul>
+<li><code>status</code>: <code>active</code> (version 16, previously <code>closed</code> at version 15)</li>
+<li><code>meta.reopen_reason</code>: P1 manifest is red on <code>S19-review</code> (review <code>01a23fc6-8e3c-7e76-9cc5-449b8de01a3c</code> cites unpublished delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>), while <code>S19-eval-gate</code> passes; P2 output provenance fails (35/35 outputs carry <code>provenance.commit</code> unrecorded; 10/35 retrospective bulk authoring, tranche-8 rework); the project must not stay closed on the retrospective shortcut record.</li>
+<li><code>meta.reopen_decision_ref</code>: <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></li>
+<li><code>meta.reopen_cost</code>: <code>one acceptance repair unit (#2884); no scope or delivery change</code></li>
+<li><code>meta.reopen_scope</code>: the standing <code>S19-eval-gate</code> capability check; the Phase-G review delegation reference (<code>01a2021d</code> unpublished) and output commit provenance plus retrospective bulk authoring remain open (shared provenance mechanism #2918).</li>
+<li><code>meta.reopened_at</code>: <code>2026-12-16T17:50:54.067682+00:00</code></li>
+</ul>
+<p>The refreshed receipt <code>docs/evidence/rework/S19.json</code> (snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z — taken before the reopen) is red at 18 checks, 3 failures:</p>
+<ul>
+<li><code>S19-review</code> (P0) — the live contract's Phase-G review cites the unpublished delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>.</li>
+<li><code>gate</code> (P0) — aggregates <code>S19-review</code>.</li>
+<li><code>closed-on-red</code> (P0) — the snapshot row is closed while its manifest is red; the live row is now <code>active</code> (version 16) with the gaps recorded.</li>
+</ul>
+<p>Passing includes the new executable capability check <code>S19-eval-gate</code> (<code>python3 -I scripts/check-s19-eval-gate.py --self-test</code> → 12 clauses and 20 tests mapped and bound, exit 0).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S19/2026-12-16-status-reopen.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

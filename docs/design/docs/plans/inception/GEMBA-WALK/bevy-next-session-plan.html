@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Bevy UI next session plan · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/bevy-next-session-plan.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="bevy-ui-next-session-plan">Bevy UI next session plan</h1>
+<p>Start the next session by fixing duplicate model downloads in the shipped Bevy demo. The full demo took 106.8 seconds to become playable after the wasm transfer in one Slow 4G run. Fetching each existing model once is a small PR with a measurable outcome. Follow it with an authenticated Operations 1 workstation and a separate fixed-step traversal change. <a href="https://github.com/nonagenticai/conveyor/pull/1586#issuecomment-7433522218">Runtime sample</a></p>
+<h2 id="shipped-baseline-on-2026-12-05">Shipped baseline on 2026-12-05</h2>
+<ul>
+<li>PR #1586 merged as <code>8f775ba26</code>, and issue #1572 closed. Its required checks passed, including the Bevy native, wasm and browser smoke jobs. The PR recorded <strong>12,701,838 B</strong> of gzip wasm and glue. The signed-out demo covers colleague contact and conversation, a workstation preview, two camera modes, and the O1 → B1 stairs and B1 → O1 lift. The issue branch was deleted from GitHub. <a href="https://github.com/nonagenticai/conveyor/pull/1586">Merged PR</a> · <a href="https://github.com/nonagenticai/conveyor/issues/1572">Closed issue</a> · <a href="https://github.com/nonagenticai/conveyor/actions/runs/47486464036">Bevy CI</a></li>
+<li>The live game host serves all three demo GLBs. Its downloaded wasm matched the green Bevy CI artifact from PR head <code>0e08a99f6</code> byte for byte. Both had SHA-256 <code>1ed576fd8e244ddf5a37e289ebb25bb097fd7cc30c97e590b8818f57f8df6e62</code>. <a href="https://game.nonagentic.ai/">Live game</a> · <a href="https://github.com/nonagenticai/conveyor/actions/runs/47486464036">PR-head artifact run</a></li>
+<li>Remote <code>main</code> was <code>1b2b81d8</code>. The later merges had no changes to <code>crates/walk-game</code>, <code>crates/walk-world</code>, <code>web</code>, or the Bevy workflow. Start from the current remote tip in a new issue worktree. The older <code>issue-1572</code> worktree contains a local handoff commit, <code>82953a0f7</code>, with two test and measurement changes. Its <code>LOOK.1.1</code> change verifies the set of model URLs, so it needs an exact request-count assertion for the new unit. Inspect it with <code>git -C .worktrees/issue-1572 show 82953a0f7</code>. <a href="https://github.com/nonagenticai/conveyor/commit/1b2b81d8d7bae64d23d463687a80f2b96b9d1523">Main at review</a></li>
+</ul>
+<h2 id="next-pr-on-demo-startup">Next PR on demo startup</h2>
+<p>As a Gemba Walk visitor on a slow connection, I want the lobby and its characters to finish loading promptly so that I can start the signed-out demo without waiting for repeated downloads.</p>
+<p>The three existing model files total <strong>6,578,580 B</strong>. One cold Chrome trace fetched Sam six times, Maya twice and the monitor once, transferring <strong>27,037,460 B</strong>. The later Slow 4G sample in the PR recorded <strong>19,983,340 B</strong> of model transfer, <strong>106.8 s</strong> to playable readiness after wasm, and a <strong>2.5 s</strong> first frame after wasm. That sample reported <strong>16.8 ms</strong> frame p95 and <strong>0.90×</strong> heap after both the five-minute soak and 20 floor changes. An earlier heap reading used a baseline before the models were ready, so compare new runs against the later measurement definition. <a href="https://github.com/nonagenticai/conveyor/pull/1586#issuecomment-7433522218">Retained measurement</a> · <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/crates/walk-game/src/world/character.rs#L59">Current GLB loader</a></p>
+<ol type="1">
+<li>Check for an existing startup unit under <a href="https://github.com/nonagenticai/conveyor/issues/1288">GEMBA-WALK #1288</a> and follow the repo's claim and delivery workflow. The open <a href="https://github.com/nonagenticai/conveyor/issues/1581">#1581 software-render runner</a>, <a href="https://github.com/nonagenticai/conveyor/issues/1488">#1488 published browser evidence</a>, and <a href="https://github.com/nonagenticai/conveyor/issues/1599">#1599 motivation views</a> cover adjacent work. <a href="../../03-DELIVERY.html">Delivery process</a></li>
+<li>Reproduce the duplicate requests on the current release artifact with the Chrome cache disabled. Use <code>crates/walk-game/e2e/look.spec.ts</code> to assert one request per model, keeping the animation wiring assertions. Carry over the useful <code>fui0.mjs</code> changes from <code>82953a0f7</code>. Record first frame and fully playable time separately. Start the heap baseline after all three model requests complete and the animations are wired. Cross-check the floor count through the real keyboard directory. <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/crates/walk-game/e2e/look.spec.ts">LOOK spec</a> · <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/crates/walk-game/e2e/fui0.mjs">F-UI0 harness</a></li>
+<li>Keep one strong <code>Handle&lt;Gltf&gt;</code> per Sam, Maya and monitor GLB. Attach the authored scenes and build the existing animation graphs from those loaded assets. Reuse the handles on later floors. The prepared prototype changes <code>world/character.rs</code>, <code>world/mod.rs</code>, <code>world/scene.rs</code>, and <code>building/scene.rs</code>. It passed wasm type-checking. If <code>/private/tmp/conveyor-1572-gltf-once.patch</code> is still available, review it and run <code>git apply --check</code> against the fresh branch before reusing it. The PR should preserve the current models, clip order, collision, picking and controls. <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/crates/walk-game/src/world/scene.rs">Game scene</a></li>
+<li>Build the pinned release wasm and run native tests, wasm Clippy, <code>LOOK.1.1</code> and both <code>WALK-DEMO</code> browser scenarios. Run the existing smoke profile and measure full-quality GPU-backed Chromium against CR-WALK-004 and CR-WALK-005. For the performance verdict, use five cold runs and publish the median and range. Record the normal-connection reading alongside Slow 4G. Attach the raw per-model timing, the artifact SHA, and separate gate results for each scenario. <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/.github/workflows/bevy.yml">Bevy workflow</a> · <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/docs/plans/inception/GEMBA-WALK/13-change-request-004-fui0-transfer-ceilings.md">Runtime thresholds</a> · <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/docs/plans/inception/GEMBA-WALK/14-change-request-005-look3-transfer-ceiling.md">Transfer ceiling</a></li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Proposed scenario</th>
+<th>Passing evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BEVY-STARTUP.1</code> Each model loads once</td>
+<td>A fresh cache-disabled boot makes exactly one successful request for each GLB. The three assets transfer 6,578,580 B with the local harness, versus the 19.98–27.04 MB measured on the shipped build. The avatar and colleagues animate, the monitors appear, and revisiting floors produces no extra GLB requests. Both signed-out demo scenarios pass.</td>
+</tr>
+<tr>
+<td><code>BEVY-STARTUP.2</code> The lobby becomes playable within budget</td>
+<td>Slow 4G playable readiness is ≤60 s from delivery of the wasm response. Record navigation-to-first-frame as a separate observation. Gzip wasm plus glue stays ≤12,727,101 B. Steady frames stay ≤16.9 ms p50 and ≤33 ms p95 with zero long tasks over 50 ms after startup. Heap stays ≤1.5× the playable baseline after five minutes and after 20 verified floor changes.</td>
+</tr>
+</tbody>
+</table>
+<p>Use the issue's own story, Gherkin, INVEST and evidence rows for the PR. Give each <code>@verify</code> ID one test owner and record the passing command and exact candidate SHA. <code>scripts/ci/gate-affected.sh</code> and <code>scripts/ci/pr_contract.py</code> are the local gates before opening it. <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/docs/SPEC_V2.md#L634">SPEC V2 §5.8</a></p>
+<h2 id="authenticated-o1-workstation">Authenticated O1 workstation</h2>
+<p>After startup, prove one signed-in Bevy <strong>Today</strong> workstation. Today is already the first literal same-floor screen on O1, at <code>#/floor/5/dest/</code>. A nearby colleague or desk opens a room sheet, F3 reaches the same room, and <strong>Go - Today</strong> in the palette opens the destination directly. Today already reads <code>portfolios.list</code> and <code>programmes.list</code>. A seeded <code>dev-a</code> tenant has a real <strong>Default portfolio</strong>, and its programme list can be empty. The broad browser suite opens destinations by hash and treats ready, denied and error responses as settled. The joined path from a real game control to a rendered tenant row still needs evidence. <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/crates/walk-game/src/world/sheet.rs#L121">Room sheet</a> · <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/crates/walk-game/data/screens.json#L5">Today screen</a> · <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/crates/walk-game/e2e/destinations.spec.ts#L200">Destination specs</a></p>
+<table>
+<thead>
+<tr>
+<th>Proposed scenario</th>
+<th>Passing evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WALK-O1.1</code> Physical approach loads real records</td>
+<td>Use the Bevy sign-in control with the real development API. Walk to a named O1 colleague or desk and open Today. Both reads settle ready with the selected tenant header, and the portfolio row in the canvas matches the API response.</td>
+</tr>
+<tr>
+<td><code>WALK-O1.2</code> Keyboard and history reach the same screen</td>
+<td>Open the same room through F3, open Today, use Back, open Today through the palette, then reload. Verify the same tenant data and the room sheet's usable focus after Back. Escape returns control to the game.</td>
+</tr>
+<tr>
+<td><code>WALK-O1.3</code> The server grant and refusal shape the screen</td>
+<td>With <code>programmes.create</code> absent from the manifest, the create control is absent and the app makes no write describe or invocation. A refused <code>programmes.list</code> read shows the server's code and detail while portfolio data remains visible. Label a controlled response in the test evidence if a deterministic server refusal is unavailable.</td>
+</tr>
+</tbody>
+</table>
+<p>Start with <code>crates/walk-game/e2e/workstation.world.spec.ts</code>, using the existing dev sign-in, <code>WALK_API</code>, <code>migrate --dev-seed</code> and full-quality Chromium. Make product changes where the tests expose gaps in binding, route or focus return. Use the existing action manifest and preserve signed-out reachability. Coordinate test profile placement with #1581 and contribute the Today proof to #1488 when its publication path is ready. <code>apps/web</code> remains the accessible product path. <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/docs/design/GEMBA-WALK-SPEC.md#L78">Walk client specification §§3, 5, 6.5 and 8</a> · <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/docs/SPEC_V2.md#L1727">SPEC V2 §10.5.11</a></p>
+<h2 id="fixed-movement-and-traversal">Fixed movement and traversal</h2>
+<p>Give the shipped demo one 60 Hz simulation path for ground movement, collision, stair support and lift phases. Its current <code>walk-game</code> systems advance in render-frame <code>Update</code>. Sample held controls before the fixed step and consume each lift call, floor selection and ride request once. Keep floor entity activation, camera and gait presentation in the frame update with an explicit handoff at landings. Verify the same tick-indexed input at 30, 60 and 120 fps, plus one slow-frame case. Compare positions, stair heights, lift phases and floor-change ticks, and repeat both real-input demo scenarios. Keep the existing visual kit during this change so a captured regression can be traced to motion or timing. <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/crates/walk-game/src/world/mod.rs#L204">Current schedule</a> · <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/docs/design/GEMBA-WALK-ECS.md#L196">ECS schedule and ordering</a></p>
+<p>Canonical integration needs its own acceptance. <code>walk-world::advance(dt)</code> currently loses fractional time and runs at least one tick for each positive frame delta. Correct the accumulator while preserving its zero-delta projection path and pending one-shot input, then bring continuous stairs into the shared simulation before migrating the main and Kata lifts. Use stable floor codes at the boundary. O1 is index 5 in <code>walk-game</code> and index 3 in <code>walk-world</code>. Add replay and adapter parity checks before switching the browser to the shared traversal state. <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/crates/walk-world/src/lib.rs#L90">Headless clock</a> · <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/crates/walk-world/src/system/vertical.rs#L22">Headless traversal</a> · <a href="https://github.com/nonagenticai/conveyor/blob/1b2b81d8d7bae64d23d463687a80f2b96b9d1523/docs/design/GEMBA-WALK-ECS.md#L402">ECS renderer boundary</a></p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/GEMBA-WALK/bevy-next-session-plan.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

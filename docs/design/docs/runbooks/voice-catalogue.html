@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Speech voice catalogue and language-aware narration · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/runbooks/voice-catalogue.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="speech-voice-catalogue-and-language-aware-narration">Speech voice catalogue and language-aware narration</h1>
+<p>This page lists the voices <code>speech.voices</code> serves, how <code>produce.speech</code> selects a voice for a requested language, how to register a tenant's TTS endpoint, and how to narrate with a supplied audio document instead of synthesising.</p>
+<h2 id="the-catalogue-speechvoices">The catalogue (<code>speech.voices</code>)</h2>
+<p><code>speech.voices</code> is a registered internal read with no input (<code>{}</code>, closed). It returns:</p>
+<ul>
+<li><code>voices[]</code> — every voice in id order, each with <code>id</code>, <code>name</code>, <code>language</code> (display group), <code>language_code</code> (BCP-47), <code>gender</code> (<code>F</code>/<code>M</code>) and <code>default</code>;</li>
+<li><code>default</code> — the one default narrator voice (<code>aiden</code>);</li>
+<li><code>languages</code> — the supported BCP-47 codes, sorted (<code>en-US</code>, <code>ja-JP</code>, <code>ko-KR</code>, <code>zh-CN</code>).</li>
+</ul>
+<p>The catalogue is the Qwen3-TTS CustomVoice checkpoint's nine speakers (<code>mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-4bit</code>), mirrored in <code>conveyor_produce::speech</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Name</th>
+<th>Language group</th>
+<th>Code</th>
+<th>Gender</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aiden</code></td>
+<td>Aiden</td>
+<td>English</td>
+<td><code>en-US</code></td>
+<td>M</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>dylan</code></td>
+<td>Dylan</td>
+<td>Beijing dialect</td>
+<td><code>zh-CN</code></td>
+<td>M</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>eric</code></td>
+<td>Eric</td>
+<td>Sichuan dialect</td>
+<td><code>zh-CN</code></td>
+<td>M</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>ono_anna</code></td>
+<td>Ono Anna</td>
+<td>Japanese</td>
+<td><code>ja-JP</code></td>
+<td>F</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>ryan</code></td>
+<td>Ryan</td>
+<td>English</td>
+<td><code>en-US</code></td>
+<td>M</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>serena</code></td>
+<td>Serena</td>
+<td>Mandarin Chinese</td>
+<td><code>zh-CN</code></td>
+<td>F</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>sohee</code></td>
+<td>Sohee</td>
+<td>Korean</td>
+<td><code>ko-KR</code></td>
+<td>F</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>uncle_fu</code></td>
+<td>Uncle Fu</td>
+<td>Mandarin Chinese</td>
+<td><code>zh-CN</code></td>
+<td>M</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>vivian</code></td>
+<td>Vivian</td>
+<td>Mandarin Chinese</td>
+<td><code>zh-CN</code></td>
+<td>F</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<p>The dialect speakers report <code>zh-CN</code> as their BCP-47 code while keeping their dialect as the display language group. The legacy Kokoro id <code>af_heart</code> is mapped to <code>aiden</code> by the TTS host; no other Kokoro id is accepted, and voices outside <code>VOICE_IDS</code> are not part of the served catalogue.</p>
+<h2 id="language-aware-producespeech">Language-aware <code>produce.speech</code></h2>
+<p><code>produce.speech</code> accepts an optional <code>language</code> member (BCP-47, e.g. <code>en-US</code>, <code>ja-JP</code>, <code>nl-NL</code>). <code>crates/actions/src/integrations/audio.rs</code> exposes <code>plan_speech</code> and <code>speech_request_body</code>:</p>
+<ul>
+<li>no <code>language</code>: the request keeps the caller's own voice fields unchanged (the host's default voice applies);</li>
+<li>a supported catalogue language: the canonical code is passed through and, when <code>voice</code> is absent, a voice for that language is selected — <code>en</code>/<code>en-US</code> selects <code>aiden</code>, <code>ja</code>/<code>ja-JP</code> selects <code>ono_anna</code>, <code>ko</code>/<code>ko-KR</code> selects <code>sohee</code>, and <code>zh</code>/<code>zh-CN</code> selects <code>dylan</code> (the first Chinese speaker in id order);</li>
+<li>an explicit <code>voice</code> whose own language does not match the requested language, or a language no configured voice/provider supports (for example <code>nl-NL</code>, <code>nl</code> or <code>de-DE</code> on the Qwen catalogue): the call fails fast with the typed <code>422 voice_language_unsupported</code> before any synthesis HTTP call.</li>
+</ul>
+<p>The licence gate is unchanged: a tenant must seal <code>licence.token</code> and the host must admit it.</p>
+<h2 id="registering-a-tenant-tts-endpoint">Registering a tenant TTS endpoint</h2>
+<p>A tenant may point speech at its own provider with <code>service_endpoint.set</code> (service <code>tts</code>, <code>destination_url</code> an <code>https</code> base URL, optional <code>credential</code> sealed as <code>tts.token</code>, optional closed <code>settings</code> <code>{model, voice, language}</code>). The engine resolves the tenant row first, then the deployment's default TTS URL (<code>CONVEYOR_EXTERNAL_TTS_URL</code>).</p>
+<p>A provider registration may declare the language it serves in <code>settings.language</code> (for example <code>"nl-NL"</code>) alongside <code>settings.voice</code>. With that configured, <code>produce.speech</code> accepts a request for that language and sends the configured voice and requested language to that endpoint; a requested language that does not match the configured provider language (or a provider without a configured language whose voice cannot speak it) is refused <code>422 voice_language_unsupported</code> before synthesis. The Qwen3-TTS catalogue above is the default provider's contract.</p>
+<h2 id="supplied-audio-narration">Supplied-audio narration</h2>
+<p>All three narration composers accept a supplied stored audio document to skip synthesis, but they consume it differently.</p>
+<h3 id="producewalkthrough"><code>produce.walkthrough</code></h3>
+<p><code>produce.walkthrough</code> accepts either synthesised narration or a supplied WAV:</p>
+<pre class="json"><code>{
+  &quot;html&quot;: &quot;&lt;html&gt;…&lt;/html&gt;&quot;,
+  &quot;narration&quot;: {&quot;audio_document&quot;: &quot;&lt;stored audio/wav document id&gt;&quot;}
+}</code></pre>
+<p><code>narration.text</code> and <code>narration.audio_document</code> are mutually exclusive; passing both or neither is refused with <code>422</code>. With <code>audio_document</code>, the composer skips <code>produce.speech</code> entirely — no synthesis call is made — and hands the stored document to <code>media.mux_video</code> as the narration input. The mux leg encodes the narration as AAC, 48 kHz, stereo and stream-copies the video.</p>
+<h3 id="producedemo_film"><code>produce.demo_film</code></h3>
+<p>Each chapter's <code>narration</code> block takes exactly one of <code>text</code> and <code>audio_document</code> (both or neither is refused). A supplied <code>audio_document</code> skips <code>produce.speech</code>, but the narration audio — synthesised or supplied — is placed on the chapter's audio track in the <code>media.render_timeline</code> segment; it is not handed to <code>media.mux_video</code> as an audio input. When chapters carry <code>captions</code>, <code>media.mux_video</code> is invoked only to add the soft subtitle stream (the rendered film and a caption sidecar, no audio input).</p>
+<h3 id="producevo_pack"><code>produce.vo_pack</code></h3>
+<p>A <code>produce.vo_pack</code> scene accepts <code>text</code> and an optional <code>audio_document</code> together. Supplied audio skips synthesis for that scene, while <code>text</code> is still used for the scene's word count and timing manifest (blank text is allowed only when <code>audio_document</code> is supplied). The VO pack stores the per-scene WAV documents and the timing manifest and does not mux video.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/runbooks/voice-catalogue.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

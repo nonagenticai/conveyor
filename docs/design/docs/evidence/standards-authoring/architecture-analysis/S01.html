@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Analysis — S01 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/architecture-analysis/S01.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-analysis--s01">Architecture Analysis — S01</h1>
+<h2 id="current-state">Current state</h2>
+<p><code>conveyor</code> was docs-only on 2026-11-07 — no <code>Cargo.toml</code>, <code>crates/</code>, <code>apps/</code> or git history — and no Rust UI precedent existed: <code>agent</code>, <code>strata_ingest</code>, <code>strata_rag</code> and <code>template-rust-service</code> are headless HTTP services, and both existing frontends are SvelteKit (fr at SvelteKit 2.70 with 195 <code>+page.svelte</code> files). The toolchain measured only <code>aarch64-apple-darwin</code> installed, <code>cargo-leptos</code> and <code>trunk</code> absent, <code>cargo leptos</code> exiting <code>no such command</code>, ports 8791/8801/8802 free, and Rust 1.98.0 as default with 1.99.0 installed but not on PATH without <code>source ~/.cargo/env</code>. The slice builds one axum fixture server on 8791 serving a 500-card/10-list board and an SSE chat, then both hard screens twice — Leptos CSR/WASM on 8801 and Leptos SSR on 8802 — with minimum auth-code + PKCE against a local fixture OP. The gate is that the decision is recorded with the measured numbers, not that a UI stack is adopted.</p>
+<h2 id="options-considered">Options considered</h2>
+<p>The decision is a measured contest between Leptos CSR/WASM and Leptos SSR, with CSR as the prior because the app is authenticated with no SEO need and SSR's hydration/double-fetch bugs are the known trap; SSR wins only if measured TTI exceeds 2 s or the auth flow forces cookie-based SSR, and Dioxus is admitted only if the phase-2 flow editor forces it. The measurement protocol is eight metrics per stack — interaction TTI under 4× CPU/Slow-4G throttling, gzip-9 bundle, 500-card first render, drag frames, SSE-to-DOM latency, five-minute memory, cold build and auth — from five runs per stack, median plus min/max. All-at-once 500-card rendering is the decision configuration and virtualised rendering the fallback, because an eager-CSR versus windowed-SSR race would decide the wrong question. The ADR is the only durable artefact and the spike is deleted after its <code>## Measured</code> table is spliced in.</p>
+<h2 id="risks">Risks</h2>
+<p>SSR hydration double-fetch is the first trap: a resource awaited in a component body runs on the server and again on hydration, so board fetches per page load are counted (1 correct, 2 the trap) and the raw number is recorded. Auth versus SSE is the second: SSR needs HttpOnly cookie plus CSRF, while CSR cannot set <code>Authorization</code> on <code>EventSource</code> and needs a fetch + <code>ReadableStream</code> shim, measured as work rather than as a CSR failure. WASM size drives TTI, so only <code>--release</code> + <code>wasm-opt</code> builds served from a static server are measured, never a dev build or <code>trunk serve</code>. The remaining traps are the <code>leptos</code>/<code>leptos_axum</code>/<code>leptos_router</code> one-minor triad, fake SSE (pacing proved with <code>curl -sN</code> and a MutationObserver, not a fired handler), unthrottled localhost TTI, the eager-versus-windowed race, the spike auto-joining the next workspace root, and SSR's double compile with server-only deps behind <code>#[cfg(feature = "ssr")]</code>.</p>
+<h2 id="dependency-map">Dependency map</h2>
+<p><code>depends_on</code> is empty: S01 is the first slice, and S02 reserves <code>apps/web</code> as a dependency-free placeholder while S12 later builds the UI. The gate depends on the ADR's 16-row measured table (8 metrics × 2 stacks), a recorded <code>## Decision</code>, the spike deleted and <code>apps/web</code> still empty. The spike must opt out of any future workspace with an empty <code>[workspace]</code> table because S02's root <code>Cargo.toml</code> auto-detects nested crates, or the next build fails with multiple workspace roots. The downstream edges are therefore S01 → ADR 0001 → S02 (placeholder only) and S01 → S12 (the UI buildout), and the spike itself has no successor by design.</p>
+<p>Sources: docs/plans/slices/S01-ui-spike.md</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/architecture-analysis/S01.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

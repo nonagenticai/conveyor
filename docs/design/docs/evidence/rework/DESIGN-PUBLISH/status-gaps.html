@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>DESIGN-PUBLISH status and open gaps (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/DESIGN-PUBLISH/status-gaps.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="design-publish-status-and-open-gaps-2026-12-16">DESIGN-PUBLISH status and open gaps (2026-12-16)</h1>
+<p>Project <code>DESIGN-PUBLISH</code> <code>01a1d039-0d39-7414-b43c-450de170ffe1</code> · issue #2856.</p>
+<h2 id="p1--executable-capability-acceptance-delivered-locally-by-this-lane">P1 — executable capability acceptance: DELIVERED locally by this lane</h2>
+<ul>
+<li>Manifest: <code>acceptance/programme/DESIGN-PUBLISH.toml</code> (gate bound to <code>DESIGN-PUBLISH-capability-gate</code>).</li>
+<li>Check: <code>python3 -I scripts/check-design-publish-gate.py</code> (clause-bound to <code>scripts/verify-project.py</code>'s <code>check_closure_outputs</code>, <code>check_closure_gate</code>, <code>gate_problem</code> and to the design pack's executed <code>docs/design/scripts/check-outputs.cjs</code> and <code>check-data.cjs</code>; <code>--self-test</code> 1 positive + 11 refusals).</li>
+<li>Review repair: the live delivery contract was re-issued under the published standing delegation <code>01a2757d-b30b-7256-990c-b6bed029befa</code> — <code>review-repair.md</code>.</li>
+<li>Receipt: <code>docs/evidence/rework/DESIGN-PUBLISH.json</code> — capability check, contract and review pass; the receipt remains red on <code>DESIGN-PUBLISH-artefact-standard</code> (<code>std-safe-epic-design-publish</code>, P1), <code>DESIGN-PUBLISH-rework</code> (<code>std-safe-epic-design-publish</code> and <code>seed_live_drift</code>, P1) and the aggregate <code>gate</code>, because the project is now active. Those reds are recorded honestly.</li>
+</ul>
+<h2 id="p2--output-and-closure-provenance-open-not-closed-by-this-lane">P2 — output and closure provenance: OPEN (not closed by this lane)</h2>
+<ul>
+<li>Measured on the fresh live snapshot: 48 published outputs; <code>provenance.gate</code> recorded on 48/48; <code>provenance.commit</code> recorded on 0/48 (48/48 render <code>data-provenance-commit="unrecorded"</code>); owner <code>georgiedekker</code> on 48/48; 48/48 pages exist; 0 pages carry TODO/TBD/placeholder markers; 31/48 outputs are retrospective-titled bulk authoring; 4/48 are attachment-only rendered-svg pages.</li>
+<li>Evidence: <code>docs/evidence/rework/DESIGN-PUBLISH/p2-provenance-gap.json</code> and <code>docs/evidence/rework/DESIGN-PUBLISH/output-provenance.json</code>.</li>
+<li>Owner: <strong>#2918</strong> (<code>issue/2918-output-provenance</code>, PR #2923) records commit provenance and makes <code>check-outputs.cjs</code> require gate and commit. This lane does not touch its files and does not claim P2 passed. The 31 retrospective and 4 attachment-only outputs were not mass re-authored in this unit.</li>
+</ul>
+<h2 id="p3--live-status-matches-measured-truth-reconciled-row-reopened-gaps-recorded">P3 — live status matches measured truth: RECONCILED (row reopened, gaps recorded)</h2>
+<ul>
+<li>Live <code>projects.get</code> read-back: <code>docs/evidence/rework/DESIGN-PUBLISH/2026-12-16-projects-get.json</code> — status <code>active</code> (version 15, reopened from <code>closed</code> version 14 by <code>projects.reopen</code>).</li>
+<li><code>docs/evidence/rework/DESIGN-PUBLISH/projects-reopen.json</code> records the write and read-back; <code>status-reopen.md</code> records the reason, decision reference, cost and scope.</li>
+<li>The row is held open with the gaps recorded here; it closes only when P1 and P2 both pass.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/DESIGN-PUBLISH/status-gaps.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

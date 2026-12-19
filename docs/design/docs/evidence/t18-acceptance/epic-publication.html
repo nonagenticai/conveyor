@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T18 — SAFe epic publication and fresh-snapshot proof (issue #2898, live-record half) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t18-acceptance/epic-publication.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t18--safe-epic-publication-and-fresh-snapshot-proof-issue-2898-live-record-half">T18 — SAFe epic publication and fresh-snapshot proof (issue #2898, live-record half)</h1>
+<p>Measured 2026-12-16 against the live nonagentic tenant. The project <code>T18</code> <code>01a20c80-b734-748a-b299-879ea19be681</code> is <code>active</code>, so SAFe §8.2 requires a published <code>epic</code> document; the rework register carried the P1 package <code>std-safe-epic-t18:T18</code> ("SAFe artefact absent: epic"). The governed path created, approved and published the document below.</p>
+<p><code>documents.compose</code> with <code>publishable: true</code> is refused by the engine (<code>409 publish_requires_gate</code>: creation is never publication), as <code>scripts/publish_gate.py</code> documents. The governed sequence is: compose a draft, <code>documents.request_publish</code>, open the <code>documents.publish</code> gate for <code>document/&lt;id&gt;</code> with <code>approvals.request</code>, decide it as <code>conveyor-approver</code> under the published owner-decision delegation, then <code>documents.publish</code> at the live <code>_version</code>.</p>
+<h2 id="live-writes-and-read-backs">Live writes and read-backs</h2>
+<p>Every write ran through <code>python3 scripts/programme-record.py</code> with the pre-existing evidence file <code>docs/evidence/t18-acceptance/epic/evidence.md</code>; raw outputs and read-backs are under <code>docs/evidence/t18-acceptance/epic/readback/</code>, inputs under <code>.../epic/inputs/</code>.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Action</th>
+<th>Actor</th>
+<th>Result</th>
+<th>Read-back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>documents.compose</code></td>
+<td><code>georgiedekker</code> <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code></td>
+<td><code>01a27fd3-ea47-702b-a669-4e90a0d4cece</code> v1, category <code>epic</code>, unit <code>T18</code>, project T18, <code>publishable=false</code>, body sha256 <code>42a8f38871d93f6db619e85d33960f007e69bb38b4f411cd7e398f7703bd9abf</code></td>
+<td><code>documents.get</code> returned the row with <code>created_by_name=georgiedekker</code> and the full 13,977-byte body (<code>compose.out</code>, <code>compose.json</code>, <code>compose-readback.json</code>)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>documents.request_publish</code> (If-Match 1)</td>
+<td><code>georgiedekker</code></td>
+<td><code>publish_requested_at=2026-12-16T17:09:04.657983Z</code>, <code>published_at=null</code></td>
+<td><code>documents.get</code> returned the same request timestamp (<code>request-publish.out</code>, <code>request-publish.json</code>)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>approvals.request</code></td>
+<td><code>FR Test</code> <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code></td>
+<td>approval <code>01a27fd4-6c83-7f14-92cb-4076e5bccce9</code> pending, gate <code>documents.publish</code>, target <code>document/01a27fd3-ea47-702b-a669-4e90a0d4cece</code>, requester <code>FR Test</code></td>
+<td><code>approvals.list</code> matched the pending row by id (<code>approval-request.out</code>, <code>approval-request.json</code>, <code>approval-request-readback.json</code>)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>approvals.decide</code></td>
+<td><code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, <code>delegation_ref 01a2757e-5905-778d-bf46-25155d50a106</code></td>
+<td>approval status <code>approved</code>, version 2; decision <code>approve</code>, <code>decided_by_kind=rule</code>, <code>via={channel: internal, delegation_ref: 01a2757e-5905-778d-bf46-25155d50a106}</code></td>
+<td><code>approvals.list</code> read back the approved gate with its single decision naming <code>conveyor-approver</code>; requester <code>FR Test</code> is distinct (<code>approval-decide.out</code>, <code>approval-decide.json</code>, <code>approval-decide-readback.json</code>)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>documents.publish</code> (If-Match 1)</td>
+<td><code>georgiedekker</code></td>
+<td>document <code>publishable=true</code>, <code>published_at=2026-12-16T17:09:45.863929Z</code>, <code>published_by_name=georgiedekker</code></td>
+<td><code>documents.get</code> read back the published row; <code>meta.gate=01a27fd4-6c83-7f14-92cb-4076e5bccce9</code>, <code>meta.sha256=42a8f388...</code>, <code>meta.unit=T18</code> (<code>publish.out</code>, <code>publish.json</code>, <code>publish-readback.json</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The document body is <code>docs/evidence/t18-acceptance/epic/epic.md</code>: all nine epic-template headings (<code>Epic</code>, <code>Features</code>, <code>Enablers</code>, <code>WSJF</code>, <code>Dependencies</code>, <code>PI objectives</code>, <code>Demo evidence</code>, <code>Inspect &amp; adapt</code>, <code>Links</code>) with content derived from T18's live rows (project, 13 destinations and their specs, coverage record, five delivery units and issues, WBS WSJF inputs 9/7/10/5 → 5.2, dependencies, tranche-4 PI objectives <code>01a27588-0364-7368-a1e5-b38a79d10423</code>, demo credit <code>01a22405-c905-7e3f-a670-e5315b10abec</code>, lesson <code>01a22211-c87c-797e-868c-0830442f078b</code>, the 2026-12-16 reopen and the standing capability gaps).</p>
+<h2 id="fresh-snapshot-after-publication">Fresh snapshot after publication</h2>
+<p>Built with the deployed snapshot binary (<code>--git-sha 5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>), <code>generated_at 2026-12-16T17:09:45.863929Z</code>, <code>manifest_sha256 3be47a84b98cf3a012c9720cf901f716c6ee5c7d6fb0f3c7c6bbb96816dfb177</code>. The published document has its rendered page <code>docs/output-01a27fd3-ea47-702b-a669-4e90a0d4cece.html</code> with the required headings (saved in <code>epic/fresh/epic-page-headings.txt</code>).</p>
+<p><code>python3 scripts/verify-project.py --project T18 --snapshot &lt;fresh&gt;/data</code> (exit 1; receipt in <code>epic/fresh/T18-receipt.json</code>, stdout in <code>epic/fresh/verify-project.out</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>T18-project</code></td>
+<td>PASS</td>
+<td>project T18 is active (version 12)</td>
+</tr>
+<tr>
+<td><code>T18-baseline</code></td>
+<td>PASS</td>
+<td>baseline <code>01a22405-2922-7b24-8caf-9a825acc6f07</code> approved</td>
+</tr>
+<tr>
+<td><code>T18-contract</code></td>
+<td>PASS</td>
+<td>delivery contract <code>01a27f93-6aed-7d44-975a-0c39194a0909</code>, board decision <code>01a27f93-a9c4-7d3c-b1f8-a63be96bf575</code>, approver distinct from requester</td>
+</tr>
+<tr>
+<td><code>T18-review</code></td>
+<td>PASS</td>
+<td>review <code>01a27f94-10ba-7d42-bf81-074009ae5d16</code> cites published delegation <code>01a2757e-5905-778d-bf46-25155d50a106</code></td>
+</tr>
+<tr>
+<td><code>T18-waivers</code></td>
+<td>PASS</td>
+<td>0 active waivers</td>
+</tr>
+<tr>
+<td><code>T18-pi-cadence</code></td>
+<td>PASS</td>
+<td>cadence <code>01a202a1-dbb9-7e49-b64a-cf97c3fab095</code>, refinement <code>01a202a2-2705-7392-a2d1-03ca2b3a174e</code></td>
+</tr>
+<tr>
+<td><code>T18-pi-plan</code></td>
+<td>PASS</td>
+<td>tranche-4 PI plan published</td>
+</tr>
+<tr>
+<td><code>T18-pi-objectives</code></td>
+<td>PASS</td>
+<td>tranche-4 PI objectives published</td>
+</tr>
+<tr>
+<td><code>T18-wsjf</code></td>
+<td>PASS</td>
+<td>1 WBS node carries the four WSJF inputs</td>
+</tr>
+<tr>
+<td><code>T18-demo-credits</code></td>
+<td>PASS</td>
+<td>1 accepted deliverable has its demo credit</td>
+</tr>
+<tr>
+<td><code>T18-lessons</code></td>
+<td>PASS</td>
+<td>lesson <code>01a22211-c87c-797e-868c-0830442f078b</code></td>
+</tr>
+<tr>
+<td><code>T18-product</code></td>
+<td>PASS</td>
+<td>no open P0 package</td>
+</tr>
+<tr>
+<td><code>T18-coverage</code></td>
+<td>PASS</td>
+<td><code>build-v2-coverage.py --check</code> exit 0</td>
+</tr>
+<tr>
+<td><code>T18-capability</code></td>
+<td>FAIL (expected, sibling slice)</td>
+<td>12 named gaps: 9 destination specs without four-state cases (portfolio, meetings, programme, adm, documents, plan, operations, tools, studio); procedures has no happy publish path; improve route-stubs <code>kata.adopt</code>; adm asserts only the phase-advance refusal</td>
+</tr>
+<tr>
+<td><code>T18-artefact-standard</code></td>
+<td><strong>PASS</strong></td>
+<td>no open standard artefact package for this project</td>
+</tr>
+<tr>
+<td><code>T18-rework</code></td>
+<td><strong>PASS</strong></td>
+<td>no unresolved P0/P1 package for this project</td>
+</tr>
+<tr>
+<td><code>gate</code></td>
+<td>FAIL</td>
+<td>only because <code>T18-capability</code> did not pass; <code>T18-artefact-standard</code> and <code>T18-rework</code> passed</td>
+</tr>
+</tbody>
+</table>
+<p><code>python3 scripts/rework_register.py --snapshot &lt;fresh&gt;/data --outputs-dir &lt;fresh&gt;/docs --out &lt;json&gt;</code> exit 0: 100 packages, 100 open; no package scoped or owned by T18; no <code>seed_live_drift:T18</code> (summary in <code>epic/fresh/snapshot-evidence.json</code>). The package <code>std-safe-epic-t18:T18</code> is gone.</p>
+<h2 id="seedprogrammejson-status"><code>seed/programme.json</code> status</h2>
+<p><code>seed/programme.json</code> has T18 <code>status: "closed"</code> while the live row is <code>active</code>, but the audit emits no <code>seed_live_drift:T18</code> package: <code>scripts/audit-programme-conformance.py</code>'s <code>acceptance_status("T18")</code> reads <code>acceptance/programme/T18.toml</code>'s pinned <code>T18-project</code> <code>status = "active"</code> and exempts that difference by decision (lines 81–98, 1759–1778). <code>scripts/ci/tests/seed_status_drift.sh</code> also explicitly requires T18's seed status to read <code>closed</code>. The seed was therefore not changed; changing it would red the seed status drift check without clearing any package.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t18-acceptance/epic-publication.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

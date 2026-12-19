@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>#2489 — the declared and class outputs, measured 2026-12-13 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/outputs/2026-12-13-packages.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="2489--the-declared-and-class-outputs-measured-2026-12-13">#2489 — the declared and class outputs, measured 2026-12-13</h1>
+<p>Lane <code>issue/2489-declared-and-class-outputs</code>. Every count is copied from a <code>scripts/rework_register.py</code> run over a live snapshot taken through the deployed pod binary; every publication is in the committed ledger with its document id and timestamp.</p>
+<h2 id="method">Method</h2>
+<table>
+<thead>
+<tr>
+<th>Half</th>
+<th>Source</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live baseline</td>
+<td>the register after #2488 (<code>generated_at</code> 13:10:00Z, manifest <code>b7dc9190…</code>): <strong>19</strong> open packages, nine of them this issue's</td>
+<td><code>python3 -I scripts/rework_register.py --snapshot &lt;snap&gt;/data --out &lt;register&gt;</code></td>
+</tr>
+<tr>
+<td>Writes</td>
+<td>63 publications, each <code>documents.compose</code> → <code>approvals.request</code> for <code>document/&lt;id&gt;</code> → <code>approvals.decide</code> as <code>conveyor-approver</code> → <code>documents.publish</code>; three <code>projects.programme_meta</code> determinations</td>
+<td>ledger <code>docs/evidence/rework/outputs/2026-12-13-ledger.txt</code></td>
+</tr>
+<tr>
+<td>Live post</td>
+<td>snapshots at 14:00Z (13 packages), 14:15Z (21), 14:30Z (15) and 14:45Z (<strong>10</strong>, manifest <code>a0d96f01…</code>)</td>
+<td>the same register command</td>
+</tr>
+<tr>
+<td>Test half</td>
+<td>the audit's own register rebuild (<code>--rework-out</code>) and a deterministic second derivation</td>
+<td>as in the earlier receipts</td>
+</tr>
+</tbody>
+</table>
+<h2 id="publications">Publications</h2>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Documents</th>
+<th>What they are</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T20</td>
+<td>16</td>
+<td>the v2-built class set, derived from the T20 plan and record; determinations wrote "not applicable/not yet done" where the record has no substance</td>
+</tr>
+<tr>
+<td>M0</td>
+<td>15</td>
+<td>the merqi-definition class set, derived from the M0 plan and briefs; four benefit/realization categories are determinations (no merqi benefit profile exists)</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>15</td>
+<td>the merqi-proposed class set, derived from M2's brief and record; the project is paused, so five categories are determinations</td>
+</tr>
+<tr>
+<td>BLOG-PROGRAMME</td>
+<td>17</td>
+<td>the full v2-built class set from the blog programme's plans; eleven categories carry determinations</td>
+</tr>
+</tbody>
+</table>
+<p>Every document carries its template's required H2 headings verbatim (checked before publishing), and each was published under its own <code>conveyor-approver</code> decision for <code>document/&lt;id&gt;</code>.</p>
+<h2 id="the-determination-surface-code">The determination surface (code)</h2>
+<p><code>meta.output_class</code> was a programme-owned, writable project key with <strong>no reader anywhere</strong> — a dead determination surface. This unit gives it the semantics the issue requires:</p>
+<ul>
+<li>a class name selects that class, ahead of the fact match;</li>
+<li><code>none</code> records that no class applies and adds no <code>project_class_outputs</code> finding;</li>
+<li>a name the standard does not declare resolves to no class and is reported <strong>by its recorded name</strong>, never silently replaced by a fact match.</li>
+</ul>
+<p>Applied in <code>scripts/audit-programme-conformance.py</code> (<code>class_for</code>, <code>project_class_outputs</code>) and <code>scripts/generate-standards.py</code> (<code>project_class</code>), with <code>scripts/ci/tests/test_output_class_determination.py</code> (4 cases) exercising the real audit over a synthetic Dataset.</p>
+<h2 id="determinations-recorded">Determinations recorded</h2>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Recorded</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BLOG-PROGRAMME</td>
+<td><code>track: v2</code> and <code>output_class: none</code> (v3)</td>
+<td>a draft v2 project. Its v2-built class's <strong>record</strong> obligations (baseline, registers, change control, contract, compliance review) begin at activation; the 17 class artefacts are published as real outputs. Demanding an approved baseline and a Board compliance review of a draft is not a real demand.</td>
+</tr>
+<tr>
+<td>CODING-DRILL</td>
+<td><code>output_class: none</code> (v3)</td>
+<td>a throwaway live ladder proof; no class applies</td>
+</tr>
+<tr>
+<td>WEBSITE-PROSPECTS</td>
+<td><code>output_class: none</code> (v3)</td>
+<td>a CRM demonstration project; its output is the epic and its work package</td>
+</tr>
+</tbody>
+</table>
+<h2 id="measurement">Measurement</h2>
+<table>
+<thead>
+<tr>
+<th>Point</th>
+<th>Register packages</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline (after #2488)</td>
+<td>19</td>
+</tr>
+<tr>
+<td>After the 46 M0/T20/M2 publications</td>
+<td><strong>13</strong> — the six declared/class keys for those three projects cleared</td>
+</tr>
+<tr>
+<td>After the three determinations (BLOG's track instanced its class)</td>
+<td>21 — BLOG's artefacts appeared, as the standard demands once its facts match</td>
+</tr>
+<tr>
+<td>After BLOG's 17 publications</td>
+<td>15 — 12 artefact packages cleared; five read record rows</td>
+</tr>
+<tr>
+<td>After BLOG's draft determination</td>
+<td><strong>10</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The audit's own register rebuild and a second derivation each produce the same 10-package set, byte-identical (<code>sha256 50ba1f93…</code>). The ten are exactly the nine owner decisions (#2487) and <code>std-msp-blueprint-…:PLATFORM</code>, which PR #2419 closes.</p>
+<p><strong>The five record-row packages are the substantive finding.</strong> Setting BLOG's track instanced five artefact standards that read <code>msp.project_baselines</code>, <code>msp.register_items</code>, <code>architecture.contracts</code> and <code>architecture.compliance_reviews</code> — record rows, not documents. No publication can evidence them; the draft determination is the honest record until the project activates.</p>
+<h2 id="instruments-that-did-not-count">Instruments that did not count</h2>
+<ul>
+<li><code>--rework-check</code> refuses a fully cleared key; the audit's register rebuild is the acceptance instrument, as in the other three receipts.</li>
+<li><code>verify-project.py</code> needs per-project <code>acceptance/programme/&lt;KEY&gt;.toml</code> and the acceptance scripts (absent for M0/M2), so it is not used as a pass here.</li>
+</ul>
+<h2 id="residual">Residual</h2>
+<ul>
+<li>The served pack (<code>docs/design/data</code>, owner-gated dispatch) refreshes the register only at that step.</li>
+<li>The nine remaining packages are the owner decisions of #2487; <code>std-msp-blueprint</code> clears with PR #2419.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/outputs/2026-12-13-packages.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

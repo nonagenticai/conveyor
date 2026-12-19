@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — Artefact register · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20/artifact-register.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--artefact-register">T20 — Artefact register</h1>
+<p>The typed catalogue of the T20 project set. Each row carries the T9 standard's common metadata: title, status, version, owner, reviewer, review date, purpose, stakeholders, scope, related project and its published document. Links use <code>derivation | realization | reuse | dependency</code>.</p>
+<p>The live record is the T20 <code>development_projects</code> row <code>01a249bc-6380-7de8-bf09-8367397aa880</code>, active, <code>programme_stage</code> capability, ADM phase G. Its 17 <code>expected_outputs</code> are catalogued below in the record's order; the declared closure output <code>closure-review</code> is the last row. Every row is draft version 1 in this pack. No live artefact id, contract, board decision or approval is asserted here: those rows are <strong>to record</strong> by the delivery session (§ Links).</p>
+<h2 id="purpose-stakeholders-and-scope">Purpose, stakeholders and scope</h2>
+<p><strong>Purpose.</strong> Give T20 one navigable set of decision, architecture, programme and delivery artefacts, each with an owner, a reviewer and a linked source, so the design gate, the Phase-G compliance review and the tranche review read the same record.</p>
+<p><strong>Stakeholders.</strong> The SRO and sponsoring group, the BCM, the programme manager and architect, the PMO lead, the Architecture Board, the seats that T20 makes addressable, and the delivery team.</p>
+<p><strong>Scope.</strong> T20 only. The T9 artefact repository, the T10 cadence rows, the T19 meeting/approval surfaces and the T0 organisation spine are consumers or reuse sources, not part of this register.</p>
+<h2 id="register">Register</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Artefact</th>
+<th>Type</th>
+<th>Phase / plateau</th>
+<th>Status</th>
+<th>Version</th>
+<th>Owner</th>
+<th>Reviewer</th>
+<th>Review date</th>
+<th>Document</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T20-A0</td>
+<td>Project brief</td>
+<td>project-brief</td>
+<td>Preliminary / definition</td>
+<td>draft</td>
+<td>1</td>
+<td>programme-manager</td>
+<td>SRO</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/project-brief.md</code></td>
+</tr>
+<tr>
+<td>T20-A1</td>
+<td>Evidence</td>
+<td>evidence</td>
+<td>G / capability</td>
+<td>draft</td>
+<td>1</td>
+<td>programme-manager</td>
+<td>Architecture Board</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/evidence.md</code></td>
+</tr>
+<tr>
+<td>T20-A2</td>
+<td>Inception analysis</td>
+<td>inception-analysis</td>
+<td>Preliminary / definition</td>
+<td>draft</td>
+<td>1</td>
+<td>business-analyst</td>
+<td>programme-architect</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/inception-analysis.md</code></td>
+</tr>
+<tr>
+<td>T20-A3</td>
+<td>Architecture analysis (PSA)</td>
+<td>architecture-analysis</td>
+<td>A / PSA</td>
+<td>draft</td>
+<td>1</td>
+<td>programme-architect</td>
+<td>Architecture Board</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/architecture-design.md</code> (analysis/PSA half)</td>
+</tr>
+<tr>
+<td>T20-A4</td>
+<td>Architecture design (PSA + HLD)</td>
+<td>architecture-design</td>
+<td>A–F / PSA+HLD</td>
+<td>draft</td>
+<td>1</td>
+<td>programme-architect</td>
+<td>Architecture Board</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/architecture-design.md</code></td>
+</tr>
+<tr>
+<td>T20-A5</td>
+<td>Typed architecture artefacts</td>
+<td>architecture-artifact</td>
+<td>A–D / PSA+HLD</td>
+<td>draft</td>
+<td>1</td>
+<td>programme-architect</td>
+<td>Architecture Board</td>
+<td>2026-12-07</td>
+<td>to create in delivery — T9 <code>architecture_artifact</code> rows, links and the <code>docs/architecture/t20/</code> manifest; entries drawn from <code>architecture-design.md</code></td>
+</tr>
+<tr>
+<td>T20-A6</td>
+<td>Statement of Architecture Work</td>
+<td>statement-of-architecture-work</td>
+<td>A / PSA</td>
+<td>draft</td>
+<td>1</td>
+<td>programme-architect</td>
+<td>Architecture Board</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/statement-of-architecture-work.md</code>; live contract and board decision to record</td>
+</tr>
+<tr>
+<td>T20-A7</td>
+<td>Delivery contract</td>
+<td>delivery-contract</td>
+<td>F / HLD</td>
+<td>draft</td>
+<td>1</td>
+<td>programme-architect</td>
+<td>Architecture Board</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/delivery-contract.md</code>; live contract and board decision to record</td>
+</tr>
+<tr>
+<td>T20-A8</td>
+<td>Phase-G compliance review</td>
+<td>compliance-review</td>
+<td>G / capability</td>
+<td>draft</td>
+<td>1</td>
+<td>programme-architect</td>
+<td>Architecture Board</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/compliance-review.md</code>; live verdict to record</td>
+</tr>
+<tr>
+<td>T20-A9</td>
+<td>Project WBS</td>
+<td>project-wbs</td>
+<td>Preliminary / definition</td>
+<td>draft</td>
+<td>1</td>
+<td>project-manager</td>
+<td>programme-manager</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/project-wbs-baseline-registers.md</code> (WBS section)</td>
+</tr>
+<tr>
+<td>T20-A10</td>
+<td>Project baseline</td>
+<td>project-baseline</td>
+<td>Preliminary / definition</td>
+<td>draft</td>
+<td>1</td>
+<td>project-manager</td>
+<td>programme-manager</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/project-wbs-baseline-registers.md</code> (baseline section)</td>
+</tr>
+<tr>
+<td>T20-A11</td>
+<td>Project registers</td>
+<td>project-registers</td>
+<td>Preliminary / definition</td>
+<td>draft</td>
+<td>1</td>
+<td>pmo-lead</td>
+<td>programme-manager</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/project-wbs-baseline-registers.md</code> (registers) and this file (artefact catalogue)</td>
+</tr>
+<tr>
+<td>T20-A12</td>
+<td>Change control</td>
+<td>change-control</td>
+<td>Preliminary / definition</td>
+<td>draft</td>
+<td>1</td>
+<td>pmo-lead</td>
+<td>programme-manager</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/project-wbs-baseline-registers.md</code> (change-control section)</td>
+</tr>
+<tr>
+<td>T20-A13</td>
+<td>User stories</td>
+<td>user-stories</td>
+<td>G / capability</td>
+<td>draft</td>
+<td>1</td>
+<td>business-analyst</td>
+<td>programme-manager</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/bdd-pack.md</code></td>
+</tr>
+<tr>
+<td>T20-A14</td>
+<td>Acceptance criteria</td>
+<td>acceptance-criteria</td>
+<td>G / capability</td>
+<td>draft</td>
+<td>1</td>
+<td>business-analyst</td>
+<td>programme-manager</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/bdd-pack.md</code></td>
+</tr>
+<tr>
+<td>T20-A15</td>
+<td>Definition of Ready</td>
+<td>definition-of-ready</td>
+<td>G / capability</td>
+<td>draft</td>
+<td>1</td>
+<td>programme-manager</td>
+<td>SRO</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/bdd-pack.md</code></td>
+</tr>
+<tr>
+<td>T20-A16</td>
+<td>Definition of Done</td>
+<td>definition-of-done</td>
+<td>G / capability</td>
+<td>draft</td>
+<td>1</td>
+<td>programme-manager</td>
+<td>SRO</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/bdd-pack.md</code></td>
+</tr>
+<tr>
+<td>T20-A17</td>
+<td>Closure review (closure output)</td>
+<td>closure-review</td>
+<td>G / capability</td>
+<td>draft</td>
+<td>1</td>
+<td>programme-manager</td>
+<td>Architecture Board</td>
+<td>2026-12-07</td>
+<td>draft in this pack — <code>docs/plans/T20/closure-review.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="coverage--which-document-satisfies-which-output">Coverage — which document satisfies which output</h2>
+<p>Each row above names the pack document; the live artefact id and publication remain to record. This table is the authoritative mapping, and it is the check the delivery session applies when the files land.</p>
+<table>
+<thead>
+<tr>
+<th>Output</th>
+<th>Satisfied by</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>project-brief</td>
+<td><code>docs/plans/T20/project-brief.md</code></td>
+<td>outcome, boundary, reuse sources, dependencies, acceptance, capabilities, plan</td>
+</tr>
+<tr>
+<td>evidence</td>
+<td><code>docs/plans/T20/evidence.md</code></td>
+<td>the measured acceptance per unit and per contract clause</td>
+</tr>
+<tr>
+<td>inception-analysis</td>
+<td><code>docs/plans/T20/inception-analysis.md</code></td>
+<td>current state and reuse, per P0 §5</td>
+</tr>
+<tr>
+<td>architecture-analysis</td>
+<td><code>docs/plans/T20/architecture-design.md</code> (PSA/analysis half)</td>
+<td>no separate document: P0 §5 treats analysis and architecture as the two inception parts, and the pack carries them as one architecture inception. If the live category is read on its own, split it at delivery</td>
+</tr>
+<tr>
+<td>architecture-design</td>
+<td><code>docs/plans/T20/architecture-design.md</code></td>
+<td>PSA + HLD sets and the D## decision record</td>
+</tr>
+<tr>
+<td>architecture-artifact</td>
+<td>live T9 rows and links; entries drawn from <code>architecture-design.md</code></td>
+<td>the published output is the T9 set, not a markdown file. No typed <code>architecture_artifact</code> rows exist for T20 and there is no <code>docs/architecture/t20/</code> manifest yet; the rows and the manifest are <strong>to create</strong> in the delivery session, whose model-artefacts apply names the approved keys. Plan §12's precondition sentence — "the live project row does not exist" — is superseded by the live row <code>01a249bc-6380-7de8-bf09-8367397aa880</code>; no approved keys are asserted here</td>
+</tr>
+<tr>
+<td>statement-of-architecture-work</td>
+<td><code>docs/plans/T20/statement-of-architecture-work.md</code></td>
+<td>live contract and board decision to record, not asserted</td>
+</tr>
+<tr>
+<td>delivery-contract</td>
+<td><code>docs/plans/T20/delivery-contract.md</code></td>
+<td>live contract and board decision to record, not asserted</td>
+</tr>
+<tr>
+<td>compliance-review</td>
+<td><code>docs/plans/T20/compliance-review.md</code></td>
+<td>one of the six verdicts against the contract; the live record is to record</td>
+</tr>
+<tr>
+<td>project-wbs</td>
+<td><code>docs/plans/T20/project-wbs-baseline-registers.md</code></td>
+<td>the U1–U7 work packages with their acceptance commands</td>
+</tr>
+<tr>
+<td>project-baseline</td>
+<td><code>docs/plans/T20/project-wbs-baseline-registers.md</code></td>
+<td>the approved WBS advanced, not a second plan</td>
+</tr>
+<tr>
+<td>project-registers</td>
+<td><code>docs/plans/T20/project-wbs-baseline-registers.md</code> + this file</td>
+<td>risk/issue/dependency/assumption registers; this file is the artefact catalogue</td>
+</tr>
+<tr>
+<td>change-control</td>
+<td><code>docs/plans/T20/project-wbs-baseline-registers.md</code></td>
+<td>every change a decision against the baseline</td>
+</tr>
+<tr>
+<td>user-stories</td>
+<td><code>docs/plans/T20/bdd-pack.md</code></td>
+<td>one story per unit, <code>As a &lt;role&gt;, I want &lt;capability&gt;, so that &lt;value&gt;</code></td>
+</tr>
+<tr>
+<td>acceptance-criteria</td>
+<td><code>docs/plans/T20/bdd-pack.md</code></td>
+<td>Gherkin per scenario, one unique <code>@verify</code> id per scenario in one file</td>
+</tr>
+<tr>
+<td>definition-of-ready</td>
+<td><code>docs/plans/T20/bdd-pack.md</code></td>
+<td>INVEST with evidence</td>
+</tr>
+<tr>
+<td>definition-of-done</td>
+<td><code>docs/plans/T20/bdd-pack.md</code></td>
+<td>one row per scenario with command and result</td>
+</tr>
+<tr>
+<td>closure-review</td>
+<td><code>docs/plans/T20/closure-review.md</code></td>
+<td>the live <code>meta.closure_outputs</code> entry; closure evidence per #302</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Supporting documents outside the 17 expected-output categories.</strong> The pack also carries <code>docs/plans/T20/msp-profile.md</code> (the benefit profile, P0 §6 — including the B7/R20 and stakeholder facts) and <code>docs/plans/T20/safe-epic.md</code> (the SAFe epic: features, enablers, WSJF inputs, PI). They carry the standard's common metadata but do not satisfy one of the 17 live categories. If the project's output-standard class <code>now</code> set (conformance <code>project_class_outputs</code>) requires <code>benefit-profile</code> or <code>epic</code>, the delivery session records the category and its publication rather than leaving the document unregistered; if not, it records a determination.</p>
+<h2 id="links">Links</h2>
+<p>Every edge below is an <code>architecture_artifact_link</code> row (<code>derivation | realization | reuse | dependency</code>) in the T9 repository, recorded live by the delivery session against the artefact ids it creates. No id, decision or approval is asserted in this register; a row whose live record does not yet exist is <strong>to record</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>From</th>
+<th>Kind</th>
+<th>To</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T20-A2 inception analysis</td>
+<td>derivation</td>
+<td>T20-A4 architecture design</td>
+<td>the measured gaps and reuse decisions shape the PSA/HLD</td>
+</tr>
+<tr>
+<td>T20-A4 architecture design</td>
+<td>realization</td>
+<td>T20-A5 typed artefacts</td>
+<td>each typed artefact realises an aggregate, action or view in the design</td>
+</tr>
+<tr>
+<td>T20-A0 project brief</td>
+<td>derivation</td>
+<td>T20-A9 WBS</td>
+<td>the brief's boundary and units govern the WBS</td>
+</tr>
+<tr>
+<td>T20-A9 WBS</td>
+<td>realization</td>
+<td>T20-A10 baseline</td>
+<td>the baseline is the WBS advanced, not a second plan</td>
+</tr>
+<tr>
+<td>T20-A12 change control</td>
+<td>dependency</td>
+<td>T20-A10 baseline</td>
+<td>every change is a decision against the baseline</td>
+</tr>
+<tr>
+<td>T20-A6 Statement of Architecture Work</td>
+<td>derivation</td>
+<td>T20-A7 delivery contract</td>
+<td>the contract request derives from the SoAW's scope and constraints</td>
+</tr>
+<tr>
+<td>T20-A7 delivery contract</td>
+<td>realization</td>
+<td>T20-A1 evidence</td>
+<td>the evidence is the measured acceptance of each contract clause</td>
+</tr>
+<tr>
+<td>T20-A8 compliance review</td>
+<td>dependency</td>
+<td>T20-A7 delivery contract</td>
+<td>the Phase-G verdict is read against the contract</td>
+</tr>
+<tr>
+<td>T20-A13 user stories</td>
+<td>derivation</td>
+<td>T20-A14 acceptance criteria</td>
+<td>each criterion verifies a story scenario</td>
+</tr>
+<tr>
+<td>T20-A13 user stories</td>
+<td>dependency</td>
+<td>T20-A15 definition of ready</td>
+<td>a story enters the backlog only through the DoR</td>
+</tr>
+<tr>
+<td>T20-A14 acceptance criteria</td>
+<td>realization</td>
+<td>T20-A16 definition of done</td>
+<td>the DoD is one row per scenario with command and result</td>
+</tr>
+<tr>
+<td>T20-A1 evidence</td>
+<td>realization</td>
+<td>T20-A17 closure review</td>
+<td>the closure review reads the evidence and the contract</td>
+</tr>
+<tr>
+<td>T20-A5 typed artefacts</td>
+<td>reuse</td>
+<td>T9 artefact repository and <code>governance_body</code>; T10 <code>programme_cadence</code></td>
+<td>the repository and link vocabulary are reused, not rebuilt</td>
+</tr>
+<tr>
+<td>T20-A0 project brief</td>
+<td>reuse</td>
+<td>T0 organisation spine (<code>job</code>, <code>job_binding</code>, <code>job_authority</code>); T19 approval primitive</td>
+<td>refine, never replace (plan §3)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="review">Review</h2>
+<p>The set is reviewed together on 2026-12-07. An artefact missing its owner, reviewer, review date or document is refused at the review; an approved artefact is superseded, never edited in place. The delivery session replaces each "to record" pointer with the live document, artefact id or verdict as it is produced, and updates the row's status and version only from that record — it does not mark a row published because the markdown exists.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T20/artifact-register.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

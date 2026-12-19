@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The core-app feature inventory for the nine-floor game and the Leptos UI · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-core-app-feature-inventory-for-the-nine-floor-game-and-the-leptos-ui">The core-app feature inventory for the nine-floor game and the Leptos UI</h1>
+<p>Status: Complete · Date: 2026-12-02 · Baseline: <code>main@46685b3bff25d6a2d5d534aef350f06f81190346</code> Owner direction: 2026-12-01 (the nine-floor building; two permanent clients), re-scoped 2026-12-02 (the five core mechanics below) · Issues: #1223 (the merged backend inventory), #1246 (this extension) · Record: <code>docs/plans/GEMBA-WALK.md</code> §9 · <code>docs/design/GEMBA-WALK-SPEC.md</code> §2–§5</p>
+<p>The nine-floor game is a client of the existing contract, and the Leptos UI is the primary one. This inventory tests both claims: for each capability the vision names, it records the surface the capability needs, whether the server already serves it, what the primary UI and the game already carry, and — where the server does not — the owning unit. The registry is the 658-name <code>docs/design/data/actions.json</code> at the baseline; a literal <code>GET</code> counts the same as an action, and the plan's honest gate is the fallback for anything absent.</p>
+<h2 id="1-how-this-was-measured">1. How this was measured</h2>
+<ul>
+<li>The registry: <code>docs/design/data/actions.json</code> (<code>.actions</code>, 658 names) at the baseline. Every present row cites its action names; every ABSENT row carries the scan that returned no name.</li>
+<li>The source of each family: the module header and the <code>#[crate::action]</code> attributes under <code>crates/actions/src/**</code>; the effect, kind, scope and tenancy quoted here are the attribute's.</li>
+<li>The primary UI: <code>apps/web/src/app.rs</code> (the route list) and its screen modules; a capability that has no route is a Leptos gap even when the action exists.</li>
+<li>The protocol already written down: <code>docs/SPEC_V2.md</code> §5.1 (D49, superseded here), §6.6 (collaboration: handoffs are cards, structured requests, message threads) and §6.8 (meetings: the decision forum, human and seat participants, typed positions).</li>
+<li>A capability is PRESENT only when the server serves it today; PARTIAL names both the present surface and the missing piece; NO NEW SURFACE means the client derives it from an existing read or the frozen census.</li>
+</ul>
+<h2 id="2-capability-matrix">2. Capability matrix</h2>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Required surface</th>
+<th>Verdict</th>
+<th>Registry citations</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strategy (BMC/OM/GTM)</td>
+<td>artefacts (documents or architecture artefacts) plus reads and writes</td>
+<td>ABSENT</td>
+<td>—</td>
+<td>a case-insensitive match for strateg, business, market, canvas, operating over the 658 names returns 0 of 658; generic documents and architecture artefacts exist, but the 79-category output standard has no BMC, OM or GTM category and refuses unknown categories; no slice plan owns it</td>
+</tr>
+<tr>
+<td>Cluster intelligence (B-2)</td>
+<td>cluster runtime reads</td>
+<td>PRESENT</td>
+<td><code>ops.pods</code>, <code>ops.deployments</code>, <code>ops.events</code>, <code>ops.logs</code>, <code>ops.flux_status</code>, <code>ops.ci_status</code></td>
+<td>the T7 read family table at <code>crates/actions/src/ops/mod.rs</code>; the four gated writes (<code>ops.restart</code>, <code>ops.scale</code>, <code>ops.rollback</code>, <code>ops.flag_flip</code>) are the same family</td>
+</tr>
+<tr>
+<td>Hardware and OS intelligence (B-3)</td>
+<td>host and OS status, logs and metric reads</td>
+<td>PARTIAL</td>
+<td><code>ops.host_status</code>, <code>ops.host_logs</code>, <code>ops.host_restart_unit</code></td>
+<td><code>crates/actions/src/ops/host.rs</code> (T7, #172) reaches a bare-metal host through its fixed-verb agent; no CPU, memory, disk or OS-metric read is in the registry</td>
+</tr>
+<tr>
+<td>Andon</td>
+<td>engage and release writes, a state read and an event stream</td>
+<td>PARTIAL</td>
+<td><code>andon.engage</code>, <code>andon.release</code></td>
+<td>both writes exist, scope andon:write, tenancy tenant, and the tenant-wide events <code>andon.engaged</code>/<code>andon.released</code> fire on transition (<code>crates/actions/src/control/andon.rs:24-26</code>); enforcement covers <code>runs.create</code>, <code>workflow_runs.start</code>, <code>process_runs.start</code>, <code>cards.assign</code> and worker claims; there is no state/history read, so a fresh client cannot hydrate from the event stream alone, and the scope is the tenant singleton</td>
+</tr>
+<tr>
+<td>Roles and hiring</td>
+<td>catalog reads, role definition, seat creation and hire</td>
+<td>PARTIAL</td>
+<td><code>departments.list</code>, <code>departments.create</code>, <code>job_catalogue.list</code>, <code>job_catalogue.create</code>, <code>job_releases.publish</code>, <code>job_bindings.list</code>, <code>job_bindings.create</code>, <code>positions.list</code>, <code>positions.create</code>, <code>positions.update</code>, <code>positions.chart</code>, <code>roles.policy_get</code>, <code>members.set_role</code></td>
+<td>T20 U1–U2 (<code>crates/actions/src/positions.rs</code>); a human holder change exists as <code>positions.update.holder_user_id</code> (line 153); the agent executor binding is set only at <code>positions.create</code> and has no update field, so a post-create agent re-binding (the hire flow) has no action</td>
+</tr>
+<tr>
+<td>Presence</td>
+<td>a stream, a read and live run control</td>
+<td>ABSENT</td>
+<td>—</td>
+<td>a match for presence over the 658 names returns 0 of 658; no presence read, store or topic exists; <code>runs.cancel</code> is the only stop and there is no <code>runs.nudge</code>/steer action or executor hook</td>
+</tr>
+<tr>
+<td>Building graph</td>
+<td>none — derived from the frozen census</td>
+<td>NO NEW SURFACE</td>
+<td>—</td>
+<td>a match for floor, building, room, world over the 658 names returns 0; the client's source is the 56-route census the mock already embeds, and SPEC §4.1 fixes one home room per route</td>
+</tr>
+<tr>
+<td>Agent figures and inspection</td>
+<td>the position graph, live state and the record sheets</td>
+<td>PARTIAL</td>
+<td><code>positions.chart</code>, <code>positions.list</code>, <code>capability_agents.list</code>, <code>runs.list</code>, <code>agent.run</code></td>
+<td><code>positions.chart</code> returns the command graph and each seat's scope and holder, but its RACI overlay is empty (use <code>raci.matrix</code>); <code>agent.run</code> refuses direct invocation (<code>crates/actions/src/workflow/agent.rs:235</code>) and the only live conversation is the S10 copilot, so no per-agent conversation or live roster exists</td>
+</tr>
+<tr>
+<td>Application intelligence (B-1)</td>
+<td>runtime and tenant-state reads</td>
+<td>PARTIAL</td>
+<td><code>runs.list</code>, <code>runs.get</code>, <code>workers.list</code>, <code>jobs.list</code>, <code>audit.list</code>, <code>licences.get</code>, <code>tenants.get</code>, <code>billing.summary</code>, <code>metrics.flow</code>, <code>metrics.usage</code>, <code>ops.pods</code>, <code>ops.logs</code></td>
+<td>the run, metric, worker and tenant families observe the app; <code>workers.list</code> already returns tenant queue counts by kind/status plus hosts and is used by <code>/settings/admin</code>; what is missing is lease, live-run and deployed-revision detail plus a build-identity action</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-the-plans-9-reconciliation">3. The plan's §9 reconciliation</h2>
+<p>The plan's building matrix (2026-12-01) marked both basement-intelligence rows absent. The registry contradicts that for the cluster and qualifies it for hardware:</p>
+<ul>
+<li><strong>Cluster intelligence is present.</strong> The T7 family serves pods, deployments, events, logs, Flux status and CI status, and the four gated writes act on the same objects. Basement −2 can be built on it without a new surface.</li>
+<li><strong>Hardware and OS intelligence is partial.</strong> Host status, host logs and the destructive host-restart action exist through the fixed-verb agent; what is missing is a metric read (CPU, memory, disk, OS), so the floor can show state but not load.</li>
+<li><strong>Andon is partial, not present.</strong> The two writes and the two events exist, but there is no state read and the events fire only on transition; the scope is the tenant singleton.</li>
+<li><strong>Agent figures are partial, not present.</strong> The static chart exists; direct interaction does not.</li>
+<li>The other rows stand: strategy is absent (0 of 658), the role reads are present with define/hire partial, and presence is absent.</li>
+</ul>
+<p>The plan's matrix is updated to point at this inventory and to the owner's 2026-12-02 re-scope.</p>
+<h2 id="4-the-floors">4. The floors</h2>
+<p>Each row names the backend state, the verdict, the registry citations, the primary-UI surface and the game surface. The last two columns are what the capability means for each client; the game's room names are the mock's own (<code>docs/design/game.html</code>).</p>
+<h3 id="strategic-2">Strategic 2</h3>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Backend today</th>
+<th>Verdict</th>
+<th>Registry citations</th>
+<th>Primary UI (Leptos)</th>
+<th>Game surface</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strategy artefacts (BMC, Operating Model, GTM)</td>
+<td>no action or artefact type; the output standard refuses the categories</td>
+<td>absent</td>
+<td>—</td>
+<td>absent</td>
+<td>the three strategy rooms; honest gates</td>
+</tr>
+<tr>
+<td>C-level seats and authority</td>
+<td>positions, authority and RACI actions exist; the seat set is tenant configuration</td>
+<td>present</td>
+<td><code>positions.chart</code>, <code>authority.list</code>, <code>raci.matrix</code></td>
+<td><code>/organisation</code> lists departments and jobs; no chart or RACI UI</td>
+<td>executive council and director figures</td>
+</tr>
+<tr>
+<td>Company organisation template</td>
+<td>the model can create the seats; the seed carries five software departments and engineering jobs, not the nine staff departments or fixed roles</td>
+<td>partial</td>
+<td><code>departments.list</code>, <code>job_catalogue.list</code>, <code>positions.list</code></td>
+<td>the catalogue is managed manually; no template or import</td>
+<td>the nine director desks and the role dialog</td>
+</tr>
+</tbody>
+</table>
+<h3 id="strategic-1">Strategic 1</h3>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Backend today</th>
+<th>Verdict</th>
+<th>Registry citations</th>
+<th>Primary UI (Leptos)</th>
+<th>Game surface</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enterprise architecture and the Architecture Board</td>
+<td>architecture artefacts, contracts and reviews exist</td>
+<td>present</td>
+<td><code>architecture.artifacts_list</code></td>
+<td><code>/design/adm</code> and the artefact tab</td>
+<td>EA desk and the Board</td>
+</tr>
+<tr>
+<td>Senior operations leadership and staff groups</td>
+<td>nested departments, organisation layers and positions exist</td>
+<td>present</td>
+<td><code>departments.list</code>, <code>positions.chart</code></td>
+<td><code>/organisation</code> list only</td>
+<td>leadership and staff desks</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tactical-2">Tactical 2</h3>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Backend today</th>
+<th>Verdict</th>
+<th>Registry citations</th>
+<th>Primary UI (Leptos)</th>
+<th>Game surface</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Portfolio hierarchy (multiple portfolios, programmes, solo projects)</td>
+<td>the in-flight read is computed; no portfolio row; <code>programme</code> has no portfolio; <code>project.programme_id</code> is nullable; D49's single computed portfolio is superseded by the owner's 2026-12-02 direction; the decision is <code>portfolio_id</code> on programme and project, with a solo project carrying <code>portfolio_id</code> and a null <code>programme_id</code></td>
+<td>partial</td>
+<td><code>portfolio.in_flight</code></td>
+<td><code>/portfolio</code> is a roll-up</td>
+<td>the portfolio offices</td>
+</tr>
+<tr>
+<td>Programme organisation (programme management and its office)</td>
+<td>programme actions and positions at programme scope exist</td>
+<td>present</td>
+<td><code>programmes.list</code>, <code>positions.chart</code></td>
+<td>the programme screen</td>
+<td>the programme offices</td>
+</tr>
+<tr>
+<td>Central change office, the portfolio offices and the Kata Office</td>
+<td>positions exist; the Kata reads exist; no central office entity beyond the seat graph</td>
+<td>partial</td>
+<td><code>positions.chart</code>, <code>kata.list</code>, <code>coach.interrupt</code></td>
+<td><code>/improve</code> for kata; no office view</td>
+<td>the Central CMO, the PMOs and the Kata Office</td>
+</tr>
+<tr>
+<td>Department directors</td>
+<td>departments and positions exist</td>
+<td>present</td>
+<td><code>departments.list</code>, <code>positions.chart</code></td>
+<td><code>/organisation</code> list</td>
+<td>the nine director desks</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tactical-1-staff">Tactical 1 (Staff)</h3>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Backend today</th>
+<th>Verdict</th>
+<th>Registry citations</th>
+<th>Primary UI (Leptos)</th>
+<th>Game surface</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Staff department groups</td>
+<td>nested departments and positions exist</td>
+<td>present</td>
+<td><code>departments.list</code>, <code>positions.chart</code></td>
+<td><code>/organisation</code> list</td>
+<td>the five staff desks</td>
+</tr>
+<tr>
+<td>Programme management and the programme office</td>
+<td>programme actions and programme-scoped positions exist</td>
+<td>present</td>
+<td><code>programmes.list</code>, <code>positions.chart</code></td>
+<td>the programme screen</td>
+<td>the programme offices</td>
+</tr>
+<tr>
+<td>Kata management</td>
+<td>kata and lesson actions exist; no coach queue read and no kata topic</td>
+<td>partial</td>
+<td><code>kata.list</code>, <code>lessons.propose</code></td>
+<td><code>/improve</code></td>
+<td>the Kata Management desk</td>
+</tr>
+</tbody>
+</table>
+<h3 id="operations-2">Operations 2</h3>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Backend today</th>
+<th>Verdict</th>
+<th>Registry citations</th>
+<th>Primary UI (Leptos)</th>
+<th>Game surface</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IT operations groups (security, incidents, requests, monitoring, standards, architecture)</td>
+<td>the ops reads, the T13 standards and the architecture family exist; the grouping is department configuration</td>
+<td>present</td>
+<td><code>ops.pods</code>, <code>ops.host_status</code>, <code>positions.chart</code></td>
+<td><code>/operations</code>, <code>/evals</code>, <code>/design/adm</code></td>
+<td>the group desks</td>
+</tr>
+<tr>
+<td>Incidents</td>
+<td>five incident writes exist; incidents are cards of type incident; <code>cards.list</code> requires a <code>board_id</code>, so there is no tenant incident list; runbooks are published procedures with no runbook marker; on-call and security reads are absent</td>
+<td>partial</td>
+<td><code>ops.incident</code>, <code>ops.triage</code>, <code>ops.mitigate</code>, <code>ops.postmortem</code>, <code>ops.resolve</code></td>
+<td><code>/operations</code> names the absence in its module doc</td>
+<td>the Incidents desk needs a queue</td>
+</tr>
+<tr>
+<td>Requests, monitoring, standards and architecture</td>
+<td>project and card intake, approvals, metrics, standards and architecture artefacts exist</td>
+<td>present</td>
+<td><code>approvals.list</code>, <code>metrics.flow</code>, <code>architecture.artifacts_list</code></td>
+<td><code>/approvals</code>, <code>/operations</code>, <code>/evals</code></td>
+<td>the Requests, Monitoring, Standards and Architecture desks</td>
+</tr>
+<tr>
+<td>Kanban project organisations</td>
+<td>cards, boards, projects and the coach writes exist; the team queue is T20 U4</td>
+<td>partial</td>
+<td><code>cards.list</code>, <code>coach.interrupt</code>, <code>positions.chart</code></td>
+<td>the board and cockpit</td>
+<td>the project desks and the flow-inspection desk</td>
+</tr>
+</tbody>
+</table>
+<h3 id="operations-1">Operations 1</h3>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Backend today</th>
+<th>Verdict</th>
+<th>Registry citations</th>
+<th>Primary UI (Leptos)</th>
+<th>Game surface</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Processing groups and the agent roster</td>
+<td>positions, capability agents and the worker queue exist; no live working set</td>
+<td>partial</td>
+<td><code>positions.list</code>, <code>capability_agents.list</code>, <code>workers.list</code></td>
+<td><code>/agents</code>, <code>/settings/admin</code></td>
+<td>the processing desks and figures</td>
+</tr>
+<tr>
+<td>Work packages and multi-agent teams</td>
+<td>card specs, the WBS package and positions at work-package scope exist; <code>cards.assign</code> binds one job binding and one live root run; the team queue is T20 U4, unbuilt</td>
+<td>partial</td>
+<td><code>cards.spec_get</code>, <code>cards.spec_put</code>, <code>cards.assign</code></td>
+<td>the board and cockpit</td>
+<td>the package desks</td>
+</tr>
+<tr>
+<td>Lobby and service</td>
+<td>the entrance and the read contract exist</td>
+<td>present</td>
+<td>—</td>
+<td><code>/</code> and the destination reads</td>
+<td>the lobby</td>
+</tr>
+</tbody>
+</table>
+<h3 id="basement-1">Basement −1</h3>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Backend today</th>
+<th>Verdict</th>
+<th>Registry citations</th>
+<th>Primary UI (Leptos)</th>
+<th>Game surface</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Application intelligence</td>
+<td>the run, worker, metric and schedule reads exist; the build sha is only in the design snapshot; no lease, live-run or deployed-revision read</td>
+<td>partial</td>
+<td><code>runs.list</code>, <code>runs.get</code>, <code>workers.list</code>, <code>metrics.flow</code>, <code>schedules.list</code>, <code>events.list</code></td>
+<td><code>/settings/admin</code> workers tab</td>
+<td>the run inspector, application services and dispatch queue</td>
+</tr>
+<tr>
+<td>Kata workbench (application)</td>
+<td>kata actions exist; the target surfaces do not include the application</td>
+<td>partial</td>
+<td><code>kata.list</code>, <code>kata.open</code>, <code>kata.measure</code></td>
+<td><code>/improve</code></td>
+<td>the application workbench</td>
+</tr>
+</tbody>
+</table>
+<h3 id="basement-2">Basement −2</h3>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Backend today</th>
+<th>Verdict</th>
+<th>Registry citations</th>
+<th>Primary UI (Leptos)</th>
+<th>Game surface</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cluster intelligence</td>
+<td>pods, deployments, events, logs, Flux status and CI status exist with four gated writes</td>
+<td>present</td>
+<td><code>ops.pods</code>, <code>ops.deployments</code>, <code>ops.events</code>, <code>ops.logs</code>, <code>ops.flux_status</code>, <code>ops.ci_status</code></td>
+<td><code>/operations</code> cluster tabs</td>
+<td>the pod inspector and the cluster room</td>
+</tr>
+<tr>
+<td>Kata workbench (cluster)</td>
+<td>kata actions exist; the target surfaces do not include the cluster</td>
+<td>partial</td>
+<td><code>kata.list</code>, <code>kata.open</code>, <code>kata.measure</code></td>
+<td><code>/improve</code></td>
+<td>the cluster workbench</td>
+</tr>
+</tbody>
+</table>
+<h3 id="basement-3">Basement −3</h3>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Backend today</th>
+<th>Verdict</th>
+<th>Registry citations</th>
+<th>Primary UI (Leptos)</th>
+<th>Game surface</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hardware and OS</td>
+<td>host status, host logs and host restart exist; no CPU, memory, disk or OS metrics</td>
+<td>partial</td>
+<td><code>ops.host_status</code>, <code>ops.host_logs</code>, <code>ops.host_restart_unit</code></td>
+<td><code>/operations</code> host tab</td>
+<td>the physical host, OS and storage</td>
+</tr>
+<tr>
+<td>Kata workbench (hardware)</td>
+<td>kata actions exist; the target surfaces do not include the host or OS</td>
+<td>partial</td>
+<td><code>kata.list</code>, <code>kata.open</code>, <code>kata.measure</code></td>
+<td><code>/improve</code></td>
+<td>the hardware workbench</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-the-owners-five-core-mechanics-2026-12-02">5. The owner's five core mechanics (2026-12-02)</h2>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Backend today</th>
+<th>Verdict</th>
+<th>Registry citations</th>
+<th>Both client surfaces</th>
+<th>Unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agent collaboration, meetings and agent-to-agent tasking</td>
+<td>14 <code>meetings.*</code> actions are present (the meeting is a card with attendance, agenda and typed positions; participants are <code>job_binding</code> or <code>app_user</code>); <code>messages.send</code> exists; the structured <code>collaboration.request</code>, <code>messages.open_thread</code> and <code>queues.*</code> layer is specified but unbuilt (T20 U4, #1169, migration 0122 reserved); SPEC_V2 §6.6 and §6.8 define the protocol and the bound on agent-to-agent loops</td>
+<td>partial</td>
+<td><code>meetings.schedule</code>, <code>meetings.open</code>, <code>meetings.invite</code>, <code>meetings.position</code>, <code>meetings.close_item</code>, <code>meetings.list</code>, <code>messages.send</code></td>
+<td><code>/meetings</code> and <code>/copilot</code>; the game's meeting rooms and HR/PM desks</td>
+<td>U14</td>
+</tr>
+<tr>
+<td>Portfolio hierarchy and solo projects</td>
+<td><code>portfolio.in_flight</code> is a computed read and no portfolio row exists (<code>crates/actions/src/spine/mod.rs:2570</code>); <code>programme</code> has no portfolio column; <code>project.programme_id</code> is nullable; D49's computed portfolio is superseded by the owner's 2026-12-02 direction; the decision is <code>portfolio_id</code> on programme and project, with a solo project carrying <code>portfolio_id</code> and a null <code>programme_id</code></td>
+<td>partial</td>
+<td><code>portfolio.in_flight</code></td>
+<td><code>/portfolio</code> is a roll-up; the game's portfolio offices</td>
+<td>U8</td>
+</tr>
+<tr>
+<td>Full-stack operations monitoring and kata control</td>
+<td>the ops reads and host reads exist; there is no CPU, memory, disk or OS metric and no health read for its deployed dependencies (Postgres, MinIO, Keycloak, registry, inference and external endpoints); kata target surfaces are procedure, prompt, knowledge, tool, job_config and code only (<code>crates/domain/src/kata.rs:24-31</code>) while the ops writes exist; the decision is two-tier access (platform operators see the full estate, tenant operations seats see a redacted health summary plus their own app and runs)</td>
+<td>partial</td>
+<td><code>ops.pods</code>, <code>ops.host_status</code>, <code>ops.host_restart_unit</code>, <code>ops.restart</code>, <code>ops.scale</code>, <code>ops.rollback</code>, <code>ops.flag_flip</code>, <code>kata.open</code>, <code>kata.measure</code></td>
+<td><code>/operations</code> and <code>/improve</code>; the game's Basements −1, −2 and −3</td>
+<td>U3 and U11</td>
+</tr>
+<tr>
+<td>Presence and live run interaction</td>
+<td>absent from the registry (0 of 658): no presence store, read or topic, no nudge/steer action and no executor hook; stop is <code>runs.cancel</code>; agent-to-agent messaging is the unbuilt T20 U4 layer; the decision is a <code>runs.nudge</code> action that lets the executor pause at the next step/tool boundary, inject the steering message and resume</td>
+<td>absent</td>
+<td><code>runs.cancel</code></td>
+<td>the HUD in both UIs; the game's players, figures and long-running runs</td>
+<td>U2</td>
+</tr>
+<tr>
+<td>Andon scope model</td>
+<td><code>andon.engage</code> and <code>andon.release</code> exist with <code>andon_state</code> (a tenant singleton), the tenant events and the enforcement at the named entry points; there is no state/history read and the events fire only on transition; the decision adds <code>scope_kind</code> and <code>scope_id</code> now, tenant-configurable, with the tenant-global cord as today's only enabled scope and local scopes later</td>
+<td>partial</td>
+<td><code>andon.engage</code>, <code>andon.release</code></td>
+<td><code>/operations</code> andon tab; the game's cord on every floor</td>
+<td>U15</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-the-primary-ui-leptos-surfaces">6. The primary UI (Leptos) surfaces</h2>
+<p>This table is the primary client's half of the inventory: the backend exists in several rows, but the route or screen does not, so the feature is not usable in <code>apps/web</code> yet.</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Backend today</th>
+<th>Primary UI today</th>
+<th>Required surface and unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Org chart, positions, RACI and authority</td>
+<td><code>positions.chart</code>, <code>raci.matrix</code> and <code>authority.list</code> exist</td>
+<td><code>/organisation</code> lists departments and jobs; no chart and no RACI</td>
+<td>the chart, RACI and authority screens; U12 (T20 U5)</td>
+</tr>
+<tr>
+<td>Documents and artefacts</td>
+<td><code>documents.list</code>, <code>documents.get</code> and <code>architecture.artifacts_list</code> exist</td>
+<td>no <code>/documents</code> route; the artefact tab lives inside ADM</td>
+<td>a documents and artefact browser; U13</td>
+</tr>
+<tr>
+<td>Strategy artefacts</td>
+<td>absent</td>
+<td>absent</td>
+<td>U1</td>
+</tr>
+<tr>
+<td>Presence and live interaction</td>
+<td>absent</td>
+<td>none</td>
+<td>the HUD and the nudge control; U2</td>
+</tr>
+<tr>
+<td>Incidents queue</td>
+<td>five incident writes exist; no tenant list</td>
+<td><code>/operations</code> names the gap</td>
+<td>a tenant incident queue, runbooks and on-call; U9</td>
+</tr>
+<tr>
+<td>Coach queue and lessons</td>
+<td>coach writes exist; no queue read</td>
+<td><code>/improve</code></td>
+<td>the coach queue and lesson reads; U10</td>
+</tr>
+<tr>
+<td>Basements and operations</td>
+<td>the ops reads and host reads exist; metrics and dependency health absent</td>
+<td><code>/operations</code> cluster and host tabs</td>
+<td>host metrics, dependency health and the whole-stack read; U3</td>
+</tr>
+<tr>
+<td>Andon inspect</td>
+<td>engage and release exist; no state read</td>
+<td><code>/operations</code> andon tab</td>
+<td>the state/history read; U15</td>
+</tr>
+<tr>
+<td>Hire and seat re-binding</td>
+<td><code>positions.update.holder_user_id</code> exists; no executor binding</td>
+<td>no hire screen</td>
+<td>the hire flow and agent re-binding; U4</td>
+</tr>
+<tr>
+<td>Portfolio hierarchy</td>
+<td><code>portfolio.in_flight</code> only</td>
+<td><code>/portfolio</code> is a roll-up</td>
+<td>first-class portfolios; U8</td>
+</tr>
+<tr>
+<td>Agent collaboration</td>
+<td>meetings exist; collaboration, threads and queues unbuilt</td>
+<td><code>/meetings</code>, <code>/copilot</code></td>
+<td>the collaboration layer; U14</td>
+</tr>
+<tr>
+<td>Company organisation template</td>
+<td>the seed carries five software departments</td>
+<td>the catalogue is manual</td>
+<td>the nine-department and fixed-role template; U16</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-the-proposed-units">7. The proposed units</h2>
+<table>
+<thead>
+<tr>
+<th>Unit</th>
+<th>Surface</th>
+<th>Owner</th>
+<th>Order</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U1</td>
+<td>Strategy artefacts (BMC, OM, GTM): the document or artefact family, reads and writes, both UIs</td>
+<td>the owner's separate strategy plans; the rooms stay gated until they land</td>
+<td>1</td>
+</tr>
+<tr>
+<td>U2</td>
+<td>Presence and live run interaction: design first, then the presence store, read and stream, who-is-working, stop, the pause-inject-resume <code>runs.nudge</code> and agent-to-agent messaging; both UIs</td>
+<td>API, the walk P7 B5 and the executor</td>
+<td>2</td>
+</tr>
+<tr>
+<td>U3</td>
+<td>Full-stack operations monitoring: host and OS metrics, deployed-dependency health and the whole-stack read; two-tier access</td>
+<td>operations (T7)</td>
+<td>3</td>
+</tr>
+<tr>
+<td>U4</td>
+<td>Hire and seat re-binding: the human holder update exists; add the agent executor re-binding, the HR research-to-define-to-hire flow and both UIs</td>
+<td>T20</td>
+<td>4</td>
+</tr>
+<tr>
+<td>U5</td>
+<td>Application runtime: lease, live-run and deployed-revision detail plus a build-identity read; <code>workers.list</code> already covers queue counts</td>
+<td>operations</td>
+<td>5</td>
+</tr>
+<tr>
+<td>U6</td>
+<td>Building and figure derivation: no backend; the census and <code>positions.chart</code></td>
+<td>the walk P7 B1–B2</td>
+<td>6</td>
+</tr>
+<tr>
+<td>U7</td>
+<td>The andon subscription: no backend; the events exist</td>
+<td>the walk P7 B3</td>
+<td>7</td>
+</tr>
+<tr>
+<td>U8</td>
+<td>Portfolio hierarchy: the portfolio table, <code>portfolio_id</code> on programme and project, solo projects, the actions, read models and both UIs; supersedes D49</td>
+<td>programme office and programme-architect</td>
+<td>8</td>
+</tr>
+<tr>
+<td>U9</td>
+<td>Incident, runbook and on-call reads: the tenant incident queue, the runbook marker and the on-call read</td>
+<td>operations (T7)</td>
+<td>9</td>
+</tr>
+<tr>
+<td>U10</td>
+<td>Coach queue, lesson reads and the kata topic</td>
+<td>kata and improve</td>
+<td>10</td>
+</tr>
+<tr>
+<td>U11</td>
+<td>Kata full-stack control: application, cluster and host target surfaces and instruments over the existing ops writes</td>
+<td>kata and operations</td>
+<td>11</td>
+</tr>
+<tr>
+<td>U12</td>
+<td>The primary-UI org chart, positions, RACI and authority screens and the walk rooms</td>
+<td>T20 U5</td>
+<td>12</td>
+</tr>
+<tr>
+<td>U13</td>
+<td>The primary-UI documents and artefact browser; the backend exists</td>
+<td>web UI and documents</td>
+<td>13</td>
+</tr>
+<tr>
+<td>U14</td>
+<td>Agent collaboration and tasking: the T20 U4 collaboration requests, message threads, seat addresses and three queues, plus multi-agent task assignment on work packages; meetings are already present</td>
+<td>T20 (#1169)</td>
+<td>14</td>
+</tr>
+<tr>
+<td>U15</td>
+<td>Andon scope model and state read: <code>scope_kind</code> and <code>scope_id</code> now, tenant-configurable; tenant-global today and local scopes later</td>
+<td>control plane</td>
+<td>15</td>
+</tr>
+<tr>
+<td>U16</td>
+<td>Company organisation template: the nine staff departments, C-level, staff, change, Kanban and Kata seats and the fixed role set as seed data</td>
+<td>programme office and HR configuration</td>
+<td>16</td>
+</tr>
+</tbody>
+</table>
+<p>No follow-on issues are created here; the inventory proposes and a review step schedules. U2, U8 and U15 are design-first units. The review is <code>12-unit-rework-and-schedule.md</code> (2026-12-02, #1251): it maps every unit above to its existing work and schedules them in tranches T1–T5.</p>
+<h2 id="8-what-needs-no-new-backend">8. What needs no new backend</h2>
+<ul>
+<li><strong>The andon subscription</strong> — the two writes and the two events exist; the client subscribes (P7 B3). The <em>state</em> read still needs U15.</li>
+<li><strong>Role assumption</strong> — view-only by design (SPEC §3); the HUD composes <code>departments.list</code>, <code>job_catalogue.list</code>, <code>positions.list</code> and <code>roles.policy_get</code>, and assumption emits no call. It depends on the template in U16.</li>
+<li><strong>The building graph</strong> — the frozen census is the client's source; no floor, room or link read is needed, and the mock already embeds the census.</li>
+<li><strong>Meetings</strong> — <code>meetings.schedule</code>, <code>open</code>, <code>invite</code>, <code>position</code>, <code>close_item</code> and <code>list</code> are the live multi-party decision mechanic; the game rooms and the Leptos <code>/meetings</code> screen read it.</li>
+<li><strong>The record sheets</strong> — the game's work surface is the existing read contract; no second backend, decision store or read model is proposed anywhere in this inventory.</li>
+</ul>
+<h2 id="9-decisions-taken-owner-2026-12-02">9. Decisions taken (owner, 2026-12-02)</h2>
+<ul>
+<li><strong>Portfolio membership</strong>: <code>portfolio_id</code> columns on <code>programme</code> and <code>project</code>; a solo project has a <code>portfolio_id</code> and a null <code>programme_id</code>; existing rows backfill to a default portfolio.</li>
+<li><strong>Nudge protocol</strong>: a <code>runs.nudge</code> action; the executor pauses at the next step or tool boundary, injects the steering message into the agent context and resumes.</li>
+<li><strong>Andon scope</strong>: <code>scope_kind</code> and <code>scope_id</code> on <code>andon_state</code> now, tenant-configurable; the tenant-global cord is the only enabled scope today and local scopes arrive later through tenant configuration.</li>
+<li><strong>Operations access</strong>: two-tier — platform operators see the full estate; tenant operations seats see a redacted health summary plus their own app and runs.</li>
+</ul>
+<h2 id="10-links">10. Links</h2>
+<ul>
+<li>Vision and rationale: <code>docs/plans/inception/GEMBA-WALK/10-change-request-002-nine-floor-building.md</code></li>
+<li>Experience model and building map: <code>docs/design/GEMBA-WALK-SPEC.md</code> §2–§4.2</li>
+<li>World model: <code>docs/design/GEMBA-WALK-ECS.md</code> §3–§7</li>
+<li>Plan and stages: <code>docs/plans/GEMBA-WALK.md</code> §7 (P7), §9 (the building matrix)</li>
+<li>Collaboration and meetings: <code>docs/SPEC_V2.md</code> §6.6, §6.8; <code>docs/plans/T20-org-charts-and-chain-of-command.md</code> U4 (#1169)</li>
+<li>Portfolio definition: <code>docs/SPEC_V2.md</code> §5.1 (D49, superseded 2026-12-02)</li>
+<li>Registry and action contract: <code>docs/design/data/actions.json</code>, <code>docs/SPEC_V2.md</code> §10.4</li>
+<li>The primary UI routes: <code>apps/web/src/app.rs</code>; the operations screen: <code>apps/web/src/screens/operations.rs</code></li>
+<li>The organisation template seed: <code>seed/organisation.json</code></li>
+<li>The ops family: <code>crates/actions/src/ops/mod.rs</code> · the andon: <code>crates/actions/src/control/andon.rs</code> · the position family: <code>crates/actions/src/positions.rs</code> · the kata surfaces: <code>crates/domain/src/kata.rs</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

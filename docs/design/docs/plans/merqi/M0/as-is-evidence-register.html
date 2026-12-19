@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>As-is evidence register · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/as-is-evidence-register.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-is-evidence-register">As-is evidence register</h1>
+<p>Rule: a statement is <strong>measured</strong> only with a source (a repository path or symbol, a command output, a log line, a row count). Anything else is <strong>unverified</strong> and must be re-measured by M1 before it is relied on. Code existence is not function.</p>
+<h2 id="1-measured-in-conveyor-main251640e2">1. Measured in conveyor (main@251640e2)</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The programme has 53 projects and tranches 0–13</td>
+<td><code>seed/programme.json</code>, <code>seed/programme-definition.json</code></td>
+</tr>
+<tr>
+<td>There is no merqi project, plan or label</td>
+<td><code>seed/programme.json</code>; <code>docs/plans/</code> tree; <code>gh label list</code></td>
+</tr>
+<tr>
+<td>The media executor group is absorbed (14 <code>media.*</code> actions)</td>
+<td><code>docs/design/data/actions.json</code>; #139</td>
+</tr>
+<tr>
+<td><code>analyse.*</code> has 6 actions (app, brand, content, report, site, video)</td>
+<td><code>docs/design/data/actions.json</code></td>
+</tr>
+<tr>
+<td><code>produce.script</code> and <code>produce.speech</code> are registered</td>
+<td><code>crates/actions/src/produce.rs</code>, <code>crates/actions/src/integrations/audio.rs</code>; registry</td>
+</tr>
+<tr>
+<td>The blueprint manifest type exists</td>
+<td><code>crates/produce/src/manifest.rs</code></td>
+</tr>
+<tr>
+<td>Sixteen blueprints exist as data</td>
+<td><code>crates/produce/blueprints/</code> (16 blueprint files plus <code>web_design_v2</code> and <code>unresolved</code>)</td>
+</tr>
+<tr>
+<td><code>decks.render</code> is registered</td>
+<td>action registry; #161</td>
+</tr>
+<tr>
+<td><code>youtube.*</code> (8) and <code>webscraper.*</code> (2) are registered</td>
+<td><code>docs/design/data/actions.json</code></td>
+</tr>
+<tr>
+<td><code>produce.still</code>, <code>produce.render</code>, <code>produce.qc</code> are absent</td>
+<td><code>docs/design/data/actions.json</code>; <code>crates/actions/tests/registry.rs</code></td>
+</tr>
+<tr>
+<td>The w2v orchestrator, Studio SPA and six predecessor services are out per the absorption record</td>
+<td><code>docs/plans/05-W2V-ABSORPTION.md</code> §dispositions</td>
+</tr>
+<tr>
+<td>The Gemba Walk names Marketing and Sales as fixed staff roles, but has no department room, route or destination</td>
+<td><code>docs/design/GEMBA-WALK-SPEC.md</code> §3, §4.1</td>
+</tr>
+<tr>
+<td>The walk's Go-To-Market room has no route yet (honest gate)</td>
+<td><code>docs/design/GEMBA-WALK-SPEC.md</code> §4.1</td>
+</tr>
+<tr>
+<td>The walk spec is Proposed, not built</td>
+<td><code>docs/design/GEMBA-WALK-SPEC.md</code> status line</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-unverified-session-records-m1-re-measures">2. Unverified (session records; M1 re-measures)</h2>
+<p>These are recorded because they shaped the owner's distrust; none is a programme fact until M1 reproduces it.</p>
+<table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Why it matters</th>
+<th>M1 evidence to produce</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cross-application payload keys disagree (one side sends <code>outcome</code>, the other reads <code>status</code>), so a successful link can parse as empty</td>
+<td>silent failure classes</td>
+<td>the call sites and the contract; a reproduction or a code citation</td>
+</tr>
+<tr>
+<td>A growth service route returned 200 with 0 bytes for a large upstream response, rendering an empty queue</td>
+<td>silent UI failure</td>
+<td>the handler and the upstream size; a measured reproduction</td>
+</tr>
+<tr>
+<td>One per-tenant licence token is presented across marketing, sales and control hops</td>
+<td>a host→app_key binding cannot be right for all three</td>
+<td>the client code and the authz config</td>
+</tr>
+<tr>
+<td>Video requests resolve to automatic platform-wide; the brand render is a paid effect billed at submit, and a failed row can be stranded</td>
+<td>paid, ungated work</td>
+<td>the policy row and the worker's selection predicate</td>
+</tr>
+<tr>
+<td>The w2v licensing gate missed a transcription service (a launchd unit, not a pod)</td>
+<td>inventory by kubectl is incomplete</td>
+<td>the service inventory and its gate code</td>
+</tr>
+<tr>
+<td>The w2v orchestrator API accepts snake_case only; camelCase is silently dropped</td>
+<td>silent configuration failure</td>
+<td>the schema models and a reproduction</td>
+</tr>
+<tr>
+<td>The CRM fork carries an SSO image overlay that must be rebuilt on every upgrade</td>
+<td>fork maintenance cost</td>
+<td>the overlay inventory and the upgrade procedure</td>
+</tr>
+<tr>
+<td>The CRM provisioning must pre-create the workspace admin before first login</td>
+<td>onboarding correctness</td>
+<td>the provisioning path</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-distrust-register">3. Distrust register</h2>
+<p>The owner's direction is recorded as a programme constraint: the old marketing and sales applications are <strong>not</strong> trusted to define acceptance, and no session may treat their tests, docs or feature lists as evidence of working behaviour. Every capability is classified by M1 as <strong>keep / refactor / drop / reuse / unknown</strong> with a source; a drop is signed at the tranche-14 review. A capability is carried only if it serves the stated objective — the S00 precedent ("a zero-usage surface is dropped, not ported") applies.</p>
+<h2 id="4-corrections-to-the-absorption-record">4. Corrections to the absorption record</h2>
+<p><code>05-W2V-ABSORPTION.md</code>'s "still missing" list (<code>:92–:97</code>) predates the produce crate. The manifest type and the sixteen blueprints are <strong>present</strong> at <code>crates/produce/src/manifest.rs</code> and <code>crates/produce/blueprints/</code>. The remaining production gap is <code>produce.still</code>, <code>produce.render</code> and <code>produce.qc</code>. The pack records the measured state; it does not rewrite the absorption plan.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/as-is-evidence-register.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

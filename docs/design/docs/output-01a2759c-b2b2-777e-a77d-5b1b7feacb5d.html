@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project brief — T20 Org charts, the chain of command and RACI · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="c7388f1afe6e020560ea731e5962a4673e43d97890bae9c2781819b7294ca50a" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759c-dbd1-7ad9-afd1-7d08de8f8325" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>c7388f1afe6e020560ea731e5962a4673e43d97890bae9c2781819b7294ca50a</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759c-dbd1-7ad9-afd1-7d08de8f8325</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Project brief — T20 Org charts, the chain of command and RACI</h1>
+<h2>Outcome</h2>
+<p>The organisation becomes a command structure rather than a placement. Every seat is a <code>position</code> with a parent, an authority set and a holder; the whole-organisation, programme, project and work-package charts are four projections of one graph; RACI letters are assigned to seats over capability, department, programme, project and work package; authority resolves down the chain and a seat may lower a grant, never raise it; escalation resolves to the lowest ancestor holding the decision class or refuses <code>409 no_authority_in_chain</code>; a delegation lapses on its own date; and structured collaboration, the three work queues and recorded notes inform the work without deciding. A benefit resolves to its accountable seat through the RACI <code>A</code> or the change chain's <code>approve</code> class. Source: <code>docs/plans/T20/project-brief.md</code>.</p>
+<h2>Boundary</h2>
+<p><strong>In:</strong> the seven tables of SPEC §10.3 (<code>position</code>, <code>position_authority</code>, <code>position_delegation</code>, <code>raci_assignment</code>, <code>collaboration_request</code>, <code>message_thread</code> and <code>message</code>'s seat-addressing columns); migrations <code>0119</code>, <code>0121</code>, <code>0122</code>; <code>chain_of_command</code> and the three computed queues; the authority resolver at the gate; the four chart projections; the RACI surface; structured collaboration and messaging; the three <code>apps/web</code> destinations and the walk routes.</p>
+<p><strong>Out, deliberately:</strong> <code>organisation_layer</code> stays configuration inheritance; <code>membership.role</code>, <code>tenant_role_scope</code> and <code>job_authority</code> stay the principals and defaults (a position refines, never replaces); tenancy is untouched (P11); the P0 engine decision and P6 primacy gate are not engaged.</p>
+<h2>Reuse sources</h2>
+<table><thead><tr><th>Source</th><th>Path:symbol</th><th>Question answered</th></tr></thead><tbody>
+<tr><td>Department tree</td><td><code>migrations/0001_platform.sql:60</code></td><td>can a department carry a seat? No</td></tr>
+<tr><td>Job placement</td><td><code>migrations/0040_organisation.sql:162</code></td><td>does a binding have a scope or parent? No</td></tr>
+<tr><td>Authority default</td><td><code>migrations/0095_job_authority.sql:23</code></td><td>can authority key on a seat? No — a grant refines it</td></tr>
+<tr><td>Gate</td><td><code>crates/actions/src/spec.rs:548</code>; <code>crates/actions/src/invoke.rs:1120</code></td><td>where does the resolver insert?</td></tr>
+<tr><td>SoD precedent</td><td><code>migrations/0068_development_project.sql:46</code></td><td>the project-scoped instance of <code>R ≠ A</code></td></tr>
+<tr><td>Delegation vocabulary</td><td><code>meeting_attendance.delegated_from</code></td><td>reuse, do not re-invent</td></tr>
+<tr><td>Scope chain</td><td><code>migrations/0002_domain.sql</code>, <code>0044_plan_spine.sql</code>, <code>0097_work_package_card.sql</code></td><td>what a queue joins</td></tr>
+<tr><td>Scoped-row shape</td><td><code>migrations/0074</code> <code>organisation_layer</code></td><td>the five-nullable-FK pattern</td></tr>
+<tr><td>Action registry / console</td><td><code>crates/actions/src/control/approvals.rs</code>; <code>apps/web/src/app.rs</code>; <code>docs/design/v2.js</code> §10.5</td><td>declaration → HTTP/MCP/OpenAPI; route contract</td></tr>
+</tbody></table>
+<h2>Inception units</h2>
+<p>The build units are U1–U7: U1 seats and the chain (<code>0119</code>, <code>chain_of_command</code>); U2 the resolver, <code>positions.escalate_for</code> and the implementer reframe; U3 the RACI surface (<code>0121</code>, <code>raci.matrix</code>); U4 collaboration, threads and the three queues (<code>0122</code>); U5 the three destinations and walk routes; U6 registration and the T12 acceptance re-run; U7 the sole-holder rule and <code>benefits.accountable_seat</code>. All seven are merged: U1 #1130, U2 #1136, U3 #1141, U4 #1169, U5 #1182, U6 #1183, U7 #1194 (PRs and commits in <code>docs/plans/T20/evidence.md</code>).</p>
+<h2>Dependencies</h2>
+<table><thead><tr><th>Relation</th><th>Dependency</th><th>Why</th></tr></thead><tbody>
+<tr><td>needs</td><td>T0</td><td>model and contracts: job placement, decision-ladder types</td></tr>
+<tr><td>needs</td><td>#72 (T1)</td><td>plan spine, registers, <code>project_dependency</code></td></tr>
+<tr><td>needs</td><td>#73 (T2)</td><td>decision ladder and policy evaluation</td></tr>
+<tr><td>needs</td><td>#120 (P0)</td><td>programme gate and this brief's standard</td></tr>
+<tr><td>needs</td><td>#81 (T9)</td><td><code>governance_body</code>; the typed-artefact repository</td></tr>
+<tr><td>needs</td><td>#82 (T10)</td><td><code>programme_cadence</code> and benefit profiles</td></tr>
+<tr><td>needs</td><td>#606 (T19)</td><td>meetings and the approval primitive</td></tr>
+<tr><td>related</td><td>T12</td><td>the organisation-loop acceptance re-runs with the chart in place</td></tr>
+</tbody></table>
+<h2>Acceptance</h2>
+<p>The SPEC §12 T20 gate in nine clauses: one graph renders both a programme and a project chart; <code>accept</code> resolves to the lowest ancestor or <code>409 no_authority_in_chain</code>; a second <code>A</code> is <code>409 accountable_exists</code>; one seat as both <code>R</code> and <code>A</code> is <code>422 dual_control_same_holder</code>, with the one-human-tenant exception on two seats; a benefit resolves through the RACI <code>A</code> or the change chain's <code>approve</code>; the implementer cannot accept the work package; a lapsed delegation stops resolving; a note to a vacant seat is <code>409 position_vacant</code>; no note moves a card. Per-unit BDD and acceptance are in <code>docs/plans/T20/bdd-pack.md</code>.</p>
+<h2>Capabilities</h2>
+<p>The live <code>Command structure capability map</code> (<code>01a25c4f-b1ca-7c89-9b89-19137b4afb59</code>) names: the command structure; authority resolution; accountable assignment; structured collaboration; recorded messaging; computed work surface; accountable benefit ownership. The superseded <code>Business capability map</code> row is history.</p>
+<h2>Plan</h2>
+<p><code>docs/plans/T20-org-charts-and-chain-of-command.md</code> — owner direction 2026-11-30 (#1070); SPEC_V2 §4.7, amended at §4.2, §6.6, §6.7, §10.3–10.5, §12 and §15.1; migrations <code>0119</code> (positions), <code>0121</code> (RACI), <code>0122</code> (collaboration). Live project row <code>01a249bc-6380-7de8-bf09-8367397aa880</code>, active, ADM phase G, programme stage capability; expected outputs are the 17 pack categories plus the declared <code>closure-review</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Org charts, the chain of command and RACI · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

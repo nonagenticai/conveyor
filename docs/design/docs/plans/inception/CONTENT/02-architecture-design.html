@@ -1,0 +1,1267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>CONTENT — Content production — Architecture design · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/CONTENT/02-architecture-design.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="content--content-production--architecture-design">CONTENT — Content production — Architecture design</h1>
+<p>Project: CONTENT — Content production (proposed) · Track: content capability · Plan: <code>docs/plans/content-production.md</code> Unit: inception (no delivery unit claimed) · Dependencies: related rows W1, BLOG-PROGRAMME, M5A, M5B, M5C, M5T, M5V, M4, M8, C1; external <code>websites</code> repository (private) Baseline: <code>main@5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, measured 2026-12-16; every current-state citation is re-checked at this baseline.</p>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1</li>
+<li><strong>Author / date:</strong> solution-architect / 2026-12-16</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15</li>
+<li><strong>Related project:</strong> CONTENT — Content production · proposed project row · plan <code>docs/plans/content-production.md</code></li>
+<li><strong>Rationale:</strong> Fix the delivery-level design of the channel-neutral content-production capability — its boundary, aggregates and document formats, reused and proposed actions and runner kinds, channel adapter contracts, decisions that settle the open questions, architecture acceptance, and the exact model-backed register plan (<code>docs/architecture/content/</code>) that the three modeller roles will build.</li>
+<li><strong>Published document / contract:</strong> pending — the project row is registered by the first build unit; no live contract is claimed</li>
+<li><strong>ADM phase / plateau:</strong> Preliminary and A · PSA/HLD (proposed)</li>
+<li><strong>Entries:</strong> context and boundary; requirements R1–R20; aggregates, tables and actions; invariants; channel adapter contracts; security limits; events; migration, rollout and operator-path gates; decisions; acceptance; architecture artefacts; register plan and frozen vocabulary</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from <code>00-project-brief.md</code>, <code>01-inception-analysis.md</code>, <code>docs/plans/content-production.md</code> (R1–R20, D1–D21, milestones, CONTENT.1–CONTENT.13), the page-production input plan (grounded at <code>origin/main 43f14cab3e</code>; U1–U17, D1–D14), W1 at <code>55fa01c448</code>, BLOG-PROGRAMME, merqi v2 and SPEC_V2 §8.1/§0.4; realized by five proposed work packages (none claimed); reuses the surfaces listed below; related to W1, BLOG-PROGRAMME, M5A, M5B, M5C, M5T, M5V, M4, M8, C1 and the adopted open issues #2433, #2738, #2746, #2742, #2484, #2711, #2439.</li>
+<li><strong>Links:</strong> <code>docs/plans/inception/CONTENT/00-project-brief.md</code>; <code>docs/plans/inception/CONTENT/01-inception-analysis.md</code>; <code>docs/plans/content-production.md</code>; <code>docs/plans/content-production/issue-map.md</code>; <code>docs/architecture/content/manifest.json</code></li>
+</ul>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>CONTENT is the proposed shared, channel-neutral content-production core: a tenant's content brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to the channel adapter it targets. It owns the core and no renderer, hosting, harness, transport or product runtime.</p>
+<table>
+<thead>
+<tr>
+<th>Related row</th>
+<th>Owns</th>
+<th>CONTENT boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W1</td>
+<td><code>site.*</code> actions (<code>site.inventory_list</code>, <code>site.publish_page</code>, <code>site.plan</code>, <code>site.publish</code>, <code>site.verify</code>), <code>site.page_spec/1</code>, the shared website harness seam</td>
+<td>extends the spec to proposed <code>site.page_spec/2</code> (keeps <code>/1</code> legacy); adds a repo-native adapter beside W1's unchanged <code>site.publish_page</code> seam</td>
+</tr>
+<tr>
+<td>BLOG-PROGRAMME</td>
+<td><code>crates/actions/src/blog/</code> plus <code>crates/actions/src/{blog_start,blog_commission}.rs</code> (38 <code>blog.*</code> actions in <code>docs/design/data/actions.json</code>), five typed tables (<code>migrations/0167_blog_evidence.sql</code>), blog workflows and publish pattern</td>
+<td>reused unchanged; no fork of contract, paths, kinds or tests</td>
+</tr>
+<tr>
+<td>M5A, M5T</td>
+<td>content creation, tool estate, <code>produce.*</code>, <code>storyboards.*</code>, <code>narration.*</code>, <code>music.*</code>, <code>decks.*</code>, <code>media.*</code></td>
+<td>referenced by video-input packs and multimedia plans; no reimplementation</td>
+</tr>
+<tr>
+<td>M5V</td>
+<td>video editing studio, revisioned timeline (<code>studio.timeline_*</code>), rendering</td>
+<td>receives <code>content.video_input_pack/1</code> and timeline hand-off; CONTENT renders no video</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>email sender config, <code>email.send</code>, consent, campaigns</td>
+<td>newsletter channel composes <code>email.send</code>, <code>email_suppression</code> and <code>approvals.*</code>; no new transport</td>
+</tr>
+<tr>
+<td>M8</td>
+<td>approved strategy claims and brand identity</td>
+<td>cited as evidence/sources; no claims-approval fork</td>
+</tr>
+<tr>
+<td>M5B, M5C</td>
+<td>content analysis (<code>analyse.*</code>) and website review (<code>webdesign.*</code>)</td>
+<td>patterns reused for checks; not re-scoped</td>
+</tr>
+<tr>
+<td>C1, M6</td>
+<td>measurement; autonomy governance</td>
+<td>unchanged</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Not owned.</strong> The renderer and hosting (the <code>websites</code> repository (private) renderer, the homepage build contract, the shared website harness, TLS/DNS/ingress/registry/cluster); the blog contract, paths or kinds; video rendering/editing (M5V); email transport and consent capture (M4); strategy and brand authoring (M8); any product runtime; a generic template engine, CMS, raw HTML authoring or translation generation; official leaderboard rank or submission; auto-merge, auto-send or auto-publish; local compiling Cargo.</p>
+<p><strong>Settled channel boundary.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Channel</th>
+<th>Input</th>
+<th>Adapter / output</th>
+<th>Hand-off and ownership</th>
+<th>Gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Website and landing pages</td>
+<td><code>site.page_spec/2</code> (<code>channel: website</code>) + brief, evidence ledger, figure plan</td>
+<td>versioned repo-native adapter <code>homepage_manifest_v1</code> (proposed): manifest front-matter, typed-block <code>&lt;main&gt;</code> body, asset file plan, optional bounded index entry; W1 <code>site.publish_page</code> seam unchanged beside it</td>
+<td>renderer in the <code>websites</code> repository (private) per D12 ruling 5; homepage manifest contract as fixture precedent at a pinned renderer commit</td>
+<td>deterministic checks + browser QA + sandbox build/verify + one non-draft PR never merged</td>
+</tr>
+<tr>
+<td>Newsletter issues</td>
+<td><code>site.page_spec/2</code> (<code>channel: newsletter</code>) + <code>content.content_brief/1</code></td>
+<td>issue preview + QA → <code>content.newsletter_send</code> (proposed) composing <code>approvals.*</code>, existing <code>email.send</code> per recipient, <code>email_suppression</code> checked in <code>crates/actions/src/email.rs</code>, M4 consent</td>
+<td>M4 owns sender config, consent and campaigns</td>
+<td>current distinct-reviewer approval per issue version + approved recipient set; no auto or bulk send</td>
+</tr>
+<tr>
+<td>Video inputs</td>
+<td><code>site.page_spec/2</code> (<code>channel: video_input</code>) + brief and script refs</td>
+<td><code>content.video_input_pack/1</code> (proposed) references brief, script, storyboard, narration/VO, captions, music, asset manifest and M5V timeline hand-off</td>
+<td>M5V renders/edits under D11; adopts #2433, #2738, #2746, #2711</td>
+<td>pack and reference checks only; no render action or render output</td>
+</tr>
+<tr>
+<td>Other multimedia</td>
+<td>brief + figure/asset plan</td>
+<td>shared <code>content.figure_plan/1</code> and checks; existing <code>produce.still</code>, <code>media.generate_image</code>, <code>media.generate_svg</code>, <code>produce.speech</code>, <code>media.*</code>, <code>decks.render</code></td>
+<td>deck theme/export stays with #2742; M5A/M5T own the tools</td>
+<td>figure provenance, alt/caption/dimensions, public licence/link checks</td>
+</tr>
+<tr>
+<td>Blog articles</td>
+<td>unchanged BLOG-PROGRAMME inputs</td>
+<td>none — reused unchanged</td>
+<td>BLOG-PROGRAMME</td>
+<td>its own review and publish gates, unchanged</td>
+</tr>
+</tbody>
+</table>
+<h2 id="requirements">Requirements</h2>
+<p>Frozen requirement ids R1–R20 from <code>docs/plans/content-production.md</code> § Requirements; each maps to the architecture artefact key(s)/model/process that realizes it and to its work package.</p>
+<table>
+<thead>
+<tr>
+<th>Req</th>
+<th>Requirement</th>
+<th>WP</th>
+<th>Acceptance</th>
+<th>Architecture realisation (artefact key / model / process)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td>A channel-neutral content spec schema <code>/2</code> extending W1 <code>site.page_spec/1</code> with typed closed blocks, channel/target refs and no raw HTML, while <code>/1</code> stays accepted as legacy</td>
+<td>WP1</td>
+<td>CONTENT.1</td>
+<td><code>solution_concept</code> (a_psa), <code>logical_data</code> (<code>do-content-spec</code>), <code>class_diagram</code> (c_hld-model), process <code>content-page-production</code></td>
+</tr>
+<tr>
+<td>R2</td>
+<td>A <code>content.content_brief/1</code> document names channel, audience, goals, claims/messages, caveats, i18n policy and target binding</td>
+<td>WP1</td>
+<td>CONTENT.1</td>
+<td><code>solution_concept</code>, <code>logical_data</code> (<code>do-content-brief</code>), <code>class_diagram</code>, process <code>content-page-production</code></td>
+</tr>
+<tr>
+<td>R3</td>
+<td>A <code>content.evidence_ledger/1</code> document records pinned sources (repo/ref/commit/path/sha256), claims, decisions and typed open questions</td>
+<td>WP1</td>
+<td>CONTENT.2</td>
+<td><code>logical_data</code> (<code>do-evidence-ledger</code>), <code>class_diagram</code>, processes <code>content-review-correction</code>, <code>content-page-production</code></td>
+</tr>
+<tr>
+<td>R4</td>
+<td>Corrections take precedence through <code>supersedes</code> and <code>content.architecture_audit/1</code>; a superseded or retracted claim is refused by the evidence check</td>
+<td>WP1</td>
+<td>CONTENT.2</td>
+<td><code>logical_data</code> (<code>do-architecture-audit</code>), <code>application_use_case</code> (<code>auc-revise-evidence</code>), process <code>content-review-correction</code></td>
+</tr>
+<tr>
+<td>R5</td>
+<td>Benchmark records normalise with paired counts checked through existing domain McNemar/paired-delta code, caveats and comparability; a misordered W/L/T is refused</td>
+<td>WP1</td>
+<td>CONTENT.3</td>
+<td><code>application_communication</code> (<code>app-content-core</code>), <code>logical_data</code>, <code>sequence_diagram</code> (c_hld-flow)</td>
+</tr>
+<tr>
+<td>R6</td>
+<td>A pinned leaderboard snapshot records revision, CSV hash, hidden-row policy, visible stats/median and <code>official_rank: false</code>, with reference-only caveats</td>
+<td>WP1</td>
+<td>CONTENT.3</td>
+<td><code>logical_data</code> (leaderboard entry), <code>application_use_case</code> (<code>auc-ingest-evidence</code>), <code>application_communication</code></td>
+</tr>
+<tr>
+<td>R7</td>
+<td>A <code>content.figure_plan/1</code> records source→render sha256, renderer version, data refs, alt, caption and dimensions; Mermaid→SVG, chart-from-ledger and HTML 2×/full-page renderers are pinned and checked</td>
+<td>WP2</td>
+<td>CONTENT.4</td>
+<td><code>logical_data</code> (<code>do-figure-plan</code>), <code>class_diagram</code>, <code>sequence_diagram</code>, process <code>content-page-production</code></td>
+</tr>
+<tr>
+<td>R8</td>
+<td>Deterministic checks gate public-safe copy, evidence/caveats, SEO/a11y + i18n policy, figure provenance and public repo/licence links</td>
+<td>WP2</td>
+<td>CONTENT.5</td>
+<td><code>business_capability_map</code> (<code>cap-checks</code>), <code>application_use_case</code> (<code>auc-run-checks</code>), <code>process_application_realization</code>, process <code>content-review-correction</code></td>
+</tr>
+<tr>
+<td>R9</td>
+<td>Browser QA (<code>media.qa_page</code> runner) produces <code>content.qa_report/1</code> with viewport, overflow, console/network, asset, anchor, click-through and legibility checks, and gates delivery on the matching plan sha</td>
+<td>WP3</td>
+<td>CONTENT.6</td>
+<td><code>application_communication</code> (<code>app-browser-qa</code>), <code>logical_data</code> (<code>do-qa-report</code>), <code>application_use_case</code> (<code>auc-record-qa</code>), process <code>content-page-production</code></td>
+</tr>
+<tr>
+<td>R10</td>
+<td>A sandboxed workspace build/verify runner runs only repository-admin configured profiles with no write token and no egress default, returning a report and changed build outputs</td>
+<td>WP3</td>
+<td>CONTENT.7</td>
+<td><code>application_communication</code> (<code>app-build-verify</code>), <code>process_application_realization</code>, <code>sequence_diagram</code>, process <code>content-page-production</code></td>
+</tr>
+<tr>
+<td>R11</td>
+<td>The git delivery lane claims a branch, commits content and build outputs with bounded non-forcing retry, opens one non-draft PR, never merges, reads status once and supports governed approval/cleanup</td>
+<td>WP4</td>
+<td>CONTENT.7</td>
+<td><code>application_communication</code> (<code>app-git-lane</code>), <code>logical_data</code> (<code>do-delivery-record</code>), <code>process_application_realization</code>, process <code>content-page-production</code></td>
+</tr>
+<tr>
+<td>R12</td>
+<td>Fresh-agent roles use a versioned prompt/checklist pack; deterministic checks always block; model critique quotes findings with a bounded loop; separation of duties holds</td>
+<td>WP5</td>
+<td>CONTENT.13</td>
+<td><code>business_capability_map</code> (<code>cap-orchestration</code>), <code>business_use_case</code>, <code>application_use_case</code>, process <code>content-review-correction</code></td>
+</tr>
+<tr>
+<td>R13</td>
+<td>A seeded content card type and workflow and a workbench UI expose the spec, checks, QA and delivery state through actions only</td>
+<td>WP5</td>
+<td>CONTENT.13</td>
+<td><code>business_capability_map</code> (<code>cap-workbench</code>), <code>application_communication</code> (<code>app-workflow</code>), <code>application_use_case</code> (<code>auc-workbench</code>), process <code>content-page-production</code></td>
+</tr>
+<tr>
+<td>R14</td>
+<td>A versioned repo-native website adapter emits manifest/body/assets to the renderer repository beside W1's unchanged <code>site.publish_page</code> seam</td>
+<td>WP4</td>
+<td>CONTENT.8</td>
+<td><code>application_communication</code> (<code>app-website-adapter</code>), <code>class_diagram</code>, <code>sequence_diagram</code>, process <code>content-page-production</code></td>
+</tr>
+<tr>
+<td>R15</td>
+<td>The blog programme's actions, five typed tables, workflows and publish pattern are reused unchanged</td>
+<td>WP2</td>
+<td>CONTENT.11</td>
+<td><code>business_capability_map</code>, <code>solution_concept</code>, <code>application_communication</code> (unchanged blog boundary)</td>
+</tr>
+<tr>
+<td>R16</td>
+<td>A newsletter issue spec, preview/QA and approval-gated send compose <code>email.send</code>, <code>email_suppression</code> and M4 consent with no new transport and no auto-send</td>
+<td>WP4</td>
+<td>CONTENT.9</td>
+<td><code>application_communication</code> (<code>app-newsletter-gate</code>), <code>logical_data</code> (<code>do-newsletter-issue</code>), <code>sequence_diagram</code>, process <code>content-newsletter-issue</code></td>
+</tr>
+<tr>
+<td>R17</td>
+<td>A video-input pack hands off brief, script, storyboard, narration/VO, captions, asset manifest and timeline to M5V with no rendering action and adopts the open storyboard/produce units</td>
+<td>WP4</td>
+<td>CONTENT.10</td>
+<td><code>application_communication</code> (<code>app-video-handoff</code>), <code>logical_data</code> (<code>do-video-input-pack</code>), <code>application_use_case</code> (<code>auc-video-pack</code>), process <code>content-video-input-pack</code></td>
+</tr>
+<tr>
+<td>R18</td>
+<td>Stills, audio and decks share the figure/asset plan and checks; deck theme/export stays with #2742</td>
+<td>WP2</td>
+<td>CONTENT.11</td>
+<td><code>business_capability_map</code> (<code>cap-figures</code>), <code>logical_data</code> (<code>do-figure-plan</code>), process <code>content-page-production</code></td>
+</tr>
+<tr>
+<td>R19</td>
+<td>The proposed <code>CONTENT</code> row is registered by the first build unit with pinned counts/coverage and an open unit, channel specifics stay on existing rows, no umbrella merqi row exists, and open issues are adopted not duplicated</td>
+<td>WP1</td>
+<td>CONTENT.12</td>
+<td><code>project_context_diagram</code> (WP1), <code>business_capability_map</code>, <code>benefits_diagram</code>, <code>solution_concept</code></td>
+</tr>
+<tr>
+<td>R20</td>
+<td>Milestones deliver an M1 deterministic vertical slice, M2 orchestration/depth and M3 optional depth, proven by an end-to-end record</td>
+<td>WP5</td>
+<td>CONTENT.13</td>
+<td><code>project_context_diagram</code> (WP1–WP5), <code>benefits_diagram</code>, <code>sequence_diagram</code>, process <code>content-page-production</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<p><strong>Document-first aggregate model.</strong> Every content record is a tenant-scoped, versioned conveyor document through <code>documents.create</code>, <code>documents.compose</code>, <code>documents.update</code>, <code>documents.publish</code> and <code>documents.revision_*</code> (<code>docs/design/data/actions.json</code>; <code>crates/actions/src/documents/actions.rs</code>; <code>crates/store/src/document.rs</code>). No content table is proposed except the single optional <code>content_delivery</code> below, and only if measured.</p>
+<table>
+<thead>
+<tr>
+<th>Format / table</th>
+<th>Status</th>
+<th>Store or hook</th>
+<th>Aggregate and invariant</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>site.page_spec/1</code></td>
+<td>existing (W1)</td>
+<td><code>documents.meta.page_spec</code>; <code>prepare_page_spec_tx</code> in <code>crates/actions/src/site/page_spec.rs</code>, called from <code>crates/actions/src/documents/actions.rs</code></td>
+<td>W1 page spec (<code>domain</code>, <code>locale</code>, <code>brief</code>, <code>sections</code>, <code>assets</code>); readable and updatable as legacy; <code>crates/actions/tests/w1.rs</code> stays green</td>
+</tr>
+<tr>
+<td><code>site.page_spec/2</code></td>
+<td>proposed</td>
+<td>same <code>documents.meta.page_spec</code> key and extended hook</td>
+<td>channel-neutral content spec: <code>channel</code> (<code>website | newsletter | video_input | multimedia</code>), <code>locale</code>, <code>i18n</code> (<code>en_only | catalogs</code>), <code>brief.document_id</code>, <code>evidence.ledger_document_id</code>, <code>figure_plan_document_id</code>, <code>target</code> (<code>repository_id</code>, <code>adapter</code>, <code>base</code>, <code>page_path</code>/issue identity, <code>route</code>, <code>asset_root</code>, <code>index_entry</code>), closed typed <code>blocks</code> (<code>hero | prose | cards | table | figure | callout | faq | links | chips</code>), <code>assets</code>, <code>links</code>; server-owned <code>tenant</code> and <code>review_status</code>; no raw HTML; unknown block kinds/classes, duplicate ids, unsafe URLs and missing asset refs refused typed 422; every referenced brief/evidence/figure/asset document active in the tenant</td>
+</tr>
+<tr>
+<td><code>content.content_brief/1</code></td>
+<td>proposed</td>
+<td><code>documents.*</code></td>
+<td>channel, audience, goals, claims/messages, caveats, i18n policy and target binding</td>
+</tr>
+<tr>
+<td><code>content.evidence_ledger/1</code></td>
+<td>proposed</td>
+<td><code>documents.*</code></td>
+<td>pinned <code>sources</code> (<code>kind</code>: <code>repo_file | benchmark_record | leaderboard_csv | web</code>; repository, ref, full commit, path, sha256, retrieved_at), <code>claims</code> (<code>id</code>, <code>text</code>, <code>status</code>: <code>verified | corrected | retracted</code>, <code>evidence[{source_id, locator, quote}]</code>, <code>supersedes</code>, <code>note</code>), <code>decisions</code>, <code>benchmarks</code>, <code>leaderboards</code>, <code>open_questions</code></td>
+</tr>
+<tr>
+<td><code>content.architecture_audit/1</code></td>
+<td>proposed</td>
+<td><code>documents.*</code></td>
+<td><code>target_commits</code>, <code>decisions</code>, <code>corrections</code> (target claim, issue, corrected claim, evidence refs, severity), <code>open_questions</code></td>
+</tr>
+<tr>
+<td><code>content.figure_plan/1</code></td>
+<td>proposed</td>
+<td><code>documents.*</code></td>
+<td>per figure: <code>id</code>, <code>kind</code> (<code>mermaid | svg | chart | screenshot | image | model</code>), <code>section_id</code>, <code>source_document_id</code>/<code>source_sha256</code>, <code>render_document_id</code>/<code>render_sha256</code>, <code>render_path</code>, <code>alt</code>, <code>caption</code>, <code>width</code>, <code>height</code>, <code>data_refs</code>, <code>renderer</code> (name, version), <code>provenance</code> (<code>origin</code>: <code>data_dashboard | own_page | diagram_source | chart_data</code>; source_note)</td>
+</tr>
+<tr>
+<td><code>content.qa_report/1</code></td>
+<td>proposed</td>
+<td><code>documents.*</code></td>
+<td><code>page_plan_sha</code>, <code>source_commit</code>, profile, viewports, checks, <code>status</code>, artifacts (<code>report.json</code> + <code>screenshots.zip</code> with recorded sha256)</td>
+</tr>
+<tr>
+<td><code>content.video_input_pack/1</code></td>
+<td>proposed</td>
+<td><code>documents.*</code></td>
+<td>brief, script, storyboard refs, narration/VO refs, caption refs, music/audio refs, asset manifest (source + render sha256), M5V timeline hand-off; no render output</td>
+</tr>
+<tr>
+<td><code>content_delivery</code></td>
+<td>proposed table, only if measured</td>
+<td><code>migrations/</code> expand-only</td>
+<td>one row per delivery lane: <code>tenant_id</code> default <code>app_current_tenant()</code>, <code>repository_id</code>, base/head branch, <code>plan_sha</code>/<code>page_plan_sha</code>, <code>commit_sha</code>, <code>pr_number</code>, <code>pr_url</code>, <code>files</code>, <code>status</code>; RLS <code>ENABLE</code> + <code>FORCE</code> with the <code>tenant_isolation</code> policy (pattern <code>migrations/0191_site_publish.sql:site_publish</code>); unique open lane per <code>(tenant_id, repository_id, branch)</code> and adoption lookup <code>(tenant_id, repository_id, plan_sha)</code>; FK <code>tenant</code> CASCADE and <code>repository</code>; nothing else is proposed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Invariants.</strong></p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Invariant</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>I1</td>
+<td>Document-first: one record per fact in a tenant-scoped versioned document; no table per document; only the optional proposed <code>content_delivery</code> table exists, only if measured</td>
+</tr>
+<tr>
+<td>I2</td>
+<td><code>/1</code> legacy: new drafts write <code>site.page_spec/2</code>; <code>/1</code> documents stay readable and updatable; one hook <code>prepare_page_spec_tx</code> validates both; W1 tests stay green</td>
+</tr>
+<tr>
+<td>I3</td>
+<td>Server-owned fields: <code>tenant</code> and <code>review_status</code> on a spec are re-derived server-side; referenced brief/evidence/figure/asset documents must be active in the same tenant</td>
+</tr>
+<tr>
+<td>I4</td>
+<td>Evidence precedence: claims cite pinned committed sources (full commit + sha256); uncommitted worktree reads refused; corrections write a new ledger revision with <code>supersedes</code>; a superseded/retracted claim cited by content is refused; a typed absence is an open question, never invented data</td>
+</tr>
+<tr>
+<td>I5</td>
+<td>No overclaim: paired benchmark stats use existing <code>crates/domain/src/benchmark/mcnemar.rs</code> and <code>crates/domain/src/eval/climb.rs</code>; misordered W/L/T refused; committed and branch-rerun labels never mixed; leaderboards always <code>official_rank: false</code> with reference-only caveats; no submission automation</td>
+</tr>
+<tr>
+<td>I6</td>
+<td>Provenance and freshness: every figure/asset records source→render sha256, renderer version, data refs, alt/caption/dimensions; stale values, missing metadata, unsafe SVG or a mock labelled as product UI fails <code>content.figure_check</code></td>
+</tr>
+<tr>
+<td>I7</td>
+<td>Deterministic gates always block: model critique never overrides a deterministic finding; findings carry rule, block id, severity and pinned <code>checklist_version</code>; exemptions are recorded; warnings do not block</td>
+</tr>
+<tr>
+<td>I8</td>
+<td>QA binds the plan sha: delivery refuses without a passing <code>content.qa_report/1</code> for the same <code>page_plan_sha</code> and source commit; remote URLs refused without <code>allow_network</code>; one Chromium per pod (<code>LaunchLock</code>)</td>
+</tr>
+<tr>
+<td>I9</td>
+<td>Sandbox build/verify runs only repository-admin configured profiles with read-only fetch, no write token, no egress by default, non-root and cpu/mem/wall/output caps; arbitrary spec commands refused; unknown runner kind fails permanently; Rust compile verdict is GitHub-hosted <code>preflight.yml</code> only</td>
+</tr>
+<tr>
+<td>I10</td>
+<td>One PR, never merge: branch claim first; repeat adopts the same-plan PR; changed plan refused; non-fast-forward retry at most twice without force; one non-draft PR; never merged; status read once bounded with no wait loops</td>
+</tr>
+<tr>
+<td>I11</td>
+<td>Distinct duty gates: <code>approvals.request</code>/<code>approvals.decide</code> require a distinct principal; newsletter send requires a current approval for the issue version plus an approved recipient set; <code>email_suppression</code> checked server-side inside <code>crates/actions/src/email.rs</code>; no new transport, no auto/bulk send</td>
+</tr>
+<tr>
+<td>I12</td>
+<td>Channel boundaries: website adapter emits files only and never edits renderer build scripts, hosting or cluster; W1 <code>site.publish_page</code> unchanged; blog unchanged; video-input pack exposes no render action and creates no render output; M5V renders</td>
+</tr>
+<tr>
+<td>I13</td>
+<td>Public-safe redaction: public copy and docs carry no internal hosts, private repo slugs, credentials, tenant ids, localhost/private IPs, environment prefixes, commit hashes (7–40 chars) or developer diary; public links resolve only to public, non-fork, allowlisted-licence repositories; internal provenance stays in the tenant ledger</td>
+</tr>
+<tr>
+<td>I14</td>
+<td>Register hygiene: one binding per non-BPMN diagram type key; multiple <code>process_flow</code> bindings with unique <code>process_key</code> and <code>authoring_key</code>; every link target exists in the project</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reused tables, actions and modules (all exist at baseline).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Existing name / path</th>
+<th>Kind</th>
+<th>Evidence at baseline</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>documents.create</code>, <code>documents.compose</code>, <code>documents.update</code>, <code>documents.get</code>, <code>documents.list</code>, <code>documents.publish</code>, <code>documents.request_publish</code>, <code>documents.revision_get</code>, <code>documents.revision_list</code>, <code>documents.revision_restore</code></td>
+<td>actions</td>
+<td><code>docs/design/data/actions.json</code>; <code>crates/store/src/document.rs</code></td>
+<td>store and version the spec and every content document</td>
+</tr>
+<tr>
+<td><code>site.page_spec/1</code> hook (<code>prepare_page_spec_tx</code>)</td>
+<td>schema + hook</td>
+<td><code>crates/actions/src/site/page_spec.rs</code>; <code>crates/actions/src/documents/actions.rs</code></td>
+<td>extended to <code>/2</code>; <code>/1</code> legacy</td>
+</tr>
+<tr>
+<td><code>site.inventory_list</code>, <code>site.publish_page</code></td>
+<td>actions</td>
+<td><code>docs/design/data/actions.json</code>; <code>crates/actions/src/site/page_spec.rs</code></td>
+<td>W1 inventory and unchanged HTTP harness seam</td>
+</tr>
+<tr>
+<td><code>site.plan</code>, <code>site.publish</code>, <code>site.verify</code>; <code>site_publish</code> table</td>
+<td>actions; table</td>
+<td><code>crates/actions/src/site/{plan,publish,verify}.rs</code>; <code>migrations/0191_site_publish.sql</code></td>
+<td>reused plan-sha, single-PR adoption, never-merge and RLS patterns</td>
+</tr>
+<tr>
+<td><code>blog.*</code> (38 actions), <code>blog_claim</code>, <code>blog_artefact</code>, <code>blog_open_question</code>, <code>blog_article_evidence</code>, <code>blog_review</code>, workflows <code>blog.research</code>, <code>blog.divergent_authoring</code>, <code>blog.review</code></td>
+<td>actions; tables; workflows</td>
+<td><code>crates/actions/src/blog/</code>; <code>migrations/0167_blog_evidence.sql</code>; <code>seed/processes/workflows/catalogue.yaml</code></td>
+<td>blog channel reused unchanged</td>
+</tr>
+<tr>
+<td><code>media.render_html</code>, <code>media.generate_svg</code>, <code>media.generate_image</code>, <code>media.captions</code>, <code>media.export_captions</code>, <code>media.transcribe</code>, <code>media.inspect_app</code>, <code>media.run_gherkin</code>, <code>media.record_browser</code>, <code>media.*</code> (23)</td>
+<td>actions</td>
+<td><code>docs/design/data/actions.json</code>; <code>crates/actions/src/media.rs</code>; <code>apps/media/src/browser/cdp.rs</code></td>
+<td>render, capture, QA and media primitives</td>
+</tr>
+<tr>
+<td><code>produce.*</code> (15), <code>storyboards.*</code> (12), <code>narration.*</code> (4), <code>music.*</code> (3), <code>decks.*</code> (4), <code>studio.timeline_*</code></td>
+<td>actions</td>
+<td><code>docs/design/data/actions.json</code></td>
+<td>video-input and multimedia references; M5V timeline hand-off</td>
+</tr>
+<tr>
+<td><code>research.repo_snapshot</code>, <code>research.repo_read</code>, <code>research.web_capture</code>, <code>research.media_search</code>, <code>research.media_transcript</code>, <code>research.papers_search</code>, <code>research.book_query</code>, <code>research.artifact_lookup</code></td>
+<td>actions</td>
+<td><code>docs/design/data/actions.json</code>; <code>crates/actions/src/integrations/research_evidence.rs</code></td>
+<td>pinned evidence reads</td>
+</tr>
+<tr>
+<td><code>email.send</code>; <code>email_sender</code>, <code>email_suppression</code>, <code>email_send</code></td>
+<td>action; tables</td>
+<td><code>crates/actions/src/email.rs</code>; <code>migrations/0193_email_sender.sql</code>, <code>0194_email_suppression.sql</code>, <code>0195_email_send.sql</code></td>
+<td>newsletter single-recipient send, server-side suppression, one <code>email_send</code> + one <code>usage_event</code> per send</td>
+</tr>
+<tr>
+<td><code>approvals.request</code>, <code>approvals.decide</code>; <code>development_projects.*</code>; <code>verify.command</code>; <code>agent.run</code>; <code>prompt_recipes.*</code>; <code>capability_agents.*</code>; <code>workflows.*</code>; <code>runs.*</code>; <code>feedback.*</code>; <code>inference.chat</code></td>
+<td>actions</td>
+<td><code>docs/design/data/actions.json</code></td>
+<td>review gates, delivery governance, workflow, agent and prompt lifecycle</td>
+</tr>
+<tr>
+<td>GitHub transport; workflow engine; paired statistics; CDP browser</td>
+<td>modules</td>
+<td><code>crates/actions/src/integrations/github.rs</code>; <code>crates/workflow/src/engine.rs</code>; <code>crates/domain/src/benchmark/mcnemar.rs</code>, <code>crates/domain/src/eval/climb.rs</code>; <code>apps/media/src/browser/cdp.rs</code></td>
+<td>git lane, seeded workflow, paired stats, browser QA</td>
+</tr>
+<tr>
+<td><code>seed/programme.json</code> (71 projects, no <code>CONTENT</code>), <code>seed/programme-definition.json</code>, pinned counts, <code>scripts/build-coverage.py</code>, <code>docs/design/scripts/check-coverage.cjs</code></td>
+<td>data / tests / scripts</td>
+<td>baseline paths</td>
+<td>registration checklist (WP1)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Proposed actions, runner kinds, documents, card type and workflow (absent at baseline; none is in <code>docs/design/data/actions.json</code> or <code>migrations/</code>).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Proposed name</th>
+<th>Kind</th>
+<th>Contract</th>
+<th>WP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>site.page_spec/2</code>; <code>content.content_brief/1</code>, <code>content.evidence_ledger/1</code>, <code>content.architecture_audit/1</code>, <code>content.figure_plan/1</code>, <code>content.qa_report/1</code>, <code>content.video_input_pack/1</code></td>
+<td>document schemas/formats (via <code>documents.compose</code>/<code>update</code>)</td>
+<td>as specified in the formats table above</td>
+<td>WP1, WP2, WP3, WP4</td>
+</tr>
+<tr>
+<td><code>content.evidence_ingest</code></td>
+<td>action (internal write, idempotent by content hash)</td>
+<td>pinned paths/commit → ledger document; uncommitted worktree refused; typed absence as open question</td>
+<td>WP1</td>
+</tr>
+<tr>
+<td><code>content.benchmark_record</code></td>
+<td>action (pure read)</td>
+<td>record files + generic mapping → normalised benchmarks, paired counts, caveats; misordered W/L/T and mixed committed/branch labels refused</td>
+<td>WP1</td>
+</tr>
+<tr>
+<td><code>content.leaderboard_snapshot</code></td>
+<td>action (internal write, idempotent by bytes hash)</td>
+<td>pinned source/CSV → leaderboard entry: revision, CSV sha256, hidden-row policy, visible median, <code>official_rank: false</code>; source allowlist/SSRF guard; no submission</td>
+<td>WP1</td>
+</tr>
+<tr>
+<td><code>content.evidence_revise</code></td>
+<td>action (internal write)</td>
+<td>ledger + audit → new revision with <code>supersedes</code>; unknown claim or no evidence refused</td>
+<td>WP1</td>
+</tr>
+<tr>
+<td><code>content.render_chart</code></td>
+<td>action (internal write, idempotent)</td>
+<td>chart spec + ledger → SVG/PNG document, sha256, dimensions; refuses fields absent from ledger</td>
+<td>WP2</td>
+</tr>
+<tr>
+<td><code>content.figure_check</code></td>
+<td>action (pure read)</td>
+<td>provenance, freshness, alt/caption/dimensions, SVG safety, origin rules</td>
+<td>WP2</td>
+</tr>
+<tr>
+<td><code>media.render_mermaid</code></td>
+<td>runner kind (proposed)</td>
+<td>source document → static SVG document with renderer version, sha256, dimensions; pinned <code>@mermaid-js/mermaid-cli</code> version, no egress default, SVG safety validation</td>
+<td>WP2</td>
+</tr>
+<tr>
+<td><code>media.render_html</code> extension (<code>device_scale_factor</code>, <code>full_page</code>, <code>clip</code>, <code>omit_background</code>)</td>
+<td>extension of existing runner kind</td>
+<td>1–3×, full-page, clip, omit background under pixel/byte caps</td>
+<td>WP2</td>
+</tr>
+<tr>
+<td><code>content.copy_check</code>, <code>content.evidence_check</code>, <code>content.seo_a11y_check</code></td>
+<td>actions (pure read)</td>
+<td>findings <code>{ok, findings[], checklist_version}</code> with rule, block id, severity; checks listed in the plan</td>
+<td>WP2</td>
+</tr>
+<tr>
+<td><code>content.public_link_check</code></td>
+<td>action (pure read / optional GitHub metadata)</td>
+<td>public, non-fork, allowlisted-licence repository findings</td>
+<td>WP4</td>
+</tr>
+<tr>
+<td><code>media.qa_page</code></td>
+<td>runner kind (proposed)</td>
+<td>dist document or loopback URL + page paths + viewport matrix + click-through expectations → <code>report.json</code> + <code>screenshots.zip</code>; checks listed in the plan; <code>allow_network</code> false default; caps; one Chromium (<code>LaunchLock</code>)</td>
+<td>WP3</td>
+</tr>
+<tr>
+<td><code>content.qa_record</code></td>
+<td>action (internal write)</td>
+<td>runner result → <code>content.qa_report/1</code> bound to <code>page_plan_sha</code> and <code>source_commit</code>; refuses <code>status: pass</code> on a failed blocking check</td>
+<td>WP3</td>
+</tr>
+<tr>
+<td><code>content.build_verify</code></td>
+<td>runner kind + action (proposed)</td>
+<td>repo/ref/repository-admin profile only → report.json (<code>status</code>, <code>commands</code>, <code>changed_files</code>, artifacts) + changed build outputs; sandbox no write token/no egress/non-root/caps; unknown runner kind fails permanently</td>
+<td>WP3</td>
+</tr>
+<tr>
+<td><code>content.page_render</code></td>
+<td>action (proposed)</td>
+<td>spec + adapter profile → source document + file plan + <code>page_plan_sha</code></td>
+<td>WP4</td>
+</tr>
+<tr>
+<td><code>content.page_commit</code>, <code>content.page_open_pr</code>, <code>content.page_status</code></td>
+<td>actions (proposed)</td>
+<td>branch claim, bounded non-forcing commit retry ≤2, one non-draft PR with <code>Closes</code>, BDD story and per-scenario DoD evidence, adopts same plan, refuses changed plan, never merges; single bounded status read</td>
+<td>WP4</td>
+</tr>
+<tr>
+<td><code>content.page_merge</code>; branch cleanup/retention</td>
+<td>action (proposed, optional human-gated)</td>
+<td>only with an explicit approved gate and merge-queue semantics; cleanup after merge; never automatic</td>
+<td>WP4</td>
+</tr>
+<tr>
+<td><code>content.newsletter_send</code></td>
+<td>action/gate (proposed)</td>
+<td>current distinct-reviewer approval + approved recipient set + consent → per-recipient existing <code>email.send</code>; no new transport</td>
+<td>WP4</td>
+</tr>
+<tr>
+<td><code>content.page_list</code>, <code>content.page_get</code></td>
+<td>actions (proposed reads)</td>
+<td>workbench summaries/details from documents and delivery state</td>
+<td>WP5</td>
+</tr>
+<tr>
+<td><code>content.visual_review</code></td>
+<td>action (proposed, conditional M3)</td>
+<td>only if <code>inference.chat</code> image input is verified supported</td>
+<td>WP5</td>
+</tr>
+<tr>
+<td><code>content_publication</code> card type; <code>content.publication</code> workflow; prompt/checklist pack</td>
+<td>seed card type + workflow + assets (proposed)</td>
+<td><code>seed/catalogue.json</code>, <code>seed/processes/types/content_publication.yaml</code>, <code>seed/processes/workflows/catalogue.yaml</code>, versioned role prompts under <code>seed/prompts/content-production/</code> installed via <code>prompt_recipes.*</code> and <code>seed/role-agents.json</code></td>
+<td>WP5</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Channel adapters.</strong></p>
+<ul>
+<li><strong>Website (<code>homepage_manifest_v1</code>, proposed, versioned).</strong> Input: a <code>site.page_spec/2</code> with <code>channel: website</code> and its referenced brief, evidence ledger, figure plan and QA report. Output file plan: manifest front-matter required by the renderer contract, a <code>&lt;main&gt;</code> body rendered from closed typed blocks only (no raw HTML, scripts, runtime Mermaid, external assets or inline event handlers), asset files under the target asset root, an optional bounded index-entry patch, deterministic <code>{repo_path, sha256, bytes}</code> file list and <code>page_plan_sha</code>. Target: the <code>websites</code> repository (private) per D12 ruling 5, with the homepage manifest contract as fixture precedent pinned to a known renderer commit; a renderer change is a harness request, never an edit from this project. The adapter never edits build scripts, hosting or cluster configuration and never synthesises build output: <code>content.build_verify</code> produces build outputs using the repository's own profile and the delivery lane commits them to the same branch. W1's <code>site.publish_page</code> HTTP seam (gate <code>site.publish_page</code>, distinct-reviewer approval target <code>page_spec/&lt;doc_id&gt;</code>, posts <code>site.page_bundle/1</code> to the configured harness URL) is kept unchanged beside this path; both consume the same content spec.</li>
+<li><strong>Newsletter.</strong> Channel <code>newsletter</code> in <code>site.page_spec/2</code> plus <code>content.content_brief/1</code> names subject, recipients/audience rule, plain-text and optional HTML body, consent policy and caveats. Preview renders through the existing render path and QA runner profile → <code>content.qa_report/1</code>. Proposed <code>content.newsletter_send</code> gate: requires a current, distinct-reviewer approval created with <code>approvals.request</code>/<code>approvals.decide</code> for the issue version (self-approval refused), an approved recipient set, and tenant consent state (M4 owns consent; the suppression list is <code>email_suppression</code>, checked server-side inside <code>crates/actions/src/email.rs</code>, refusing <code>422 recipient_suppressed</code> with zero network calls); then calls the existing single-recipient <code>email.send</code> once per recipient, each writing one <code>email_send</code> and one <code>usage_event</code>. No new transport, no bulk or automatic send path exists; the sender stays Microsoft 365 behind <code>email.send</code> (D12 ruling 11).</li>
+<li><strong>Video inputs.</strong> Proposed <code>content.video_input_pack/1</code> document references the brief, script (<code>produce.script</code>), storyboard (<code>storyboards.*</code>; adopts #2433, #2738), narration/VO (<code>produce.speech</code>, <code>narration.*</code>), captions (<code>media.captions</code>, <code>media.export_captions</code>), music/audio (<code>music.*</code>, <code>media.*</code>), an asset manifest with source and render sha256, and the timeline hand-off to M5V's revisioned timeline (<code>studio.timeline_*</code>, D11); adopts #2746 and #2711. It exposes no video-rendering action and creates no render output; M5V owns rendering and editing; the SPEC_V2 D84 vs merqi D10/D11 tension is recorded for owner/SRO (AD5).</li>
+<li><strong>Other multimedia and blog.</strong> Stills, audio and decks share <code>content.figure_plan/1</code> and the same checks; existing <code>produce.still</code>, <code>media.generate_image</code>, <code>media.generate_svg</code>, <code>produce.speech</code>, <code>media.*</code> and <code>decks.render</code> are referenced; deck theme tokens and Office export stay with #2742. BLOG-PROGRAMME is reused unchanged (actions, five typed tables, workflows, publish pattern, paths and kinds); only generic pure patterns are reused, with no contract fork.</li>
+</ul>
+<p><strong>Public-safe redaction and security limits.</strong> <code>content.copy_check</code> fails deterministic copy rules (API routes, port literals, 7–40-char commit hashes, internal-suffix hostnames, private IPs, localhost, tenant ids, environment prefixes, private repository paths, mock-as-product claims, developer diary, required benchmark caveats, audience/tone structure) with a recorded allowlist of exemptions; warnings do not block. Internal provenance stays in the tenant ledger; public copy and docs name roles only. <code>content.public_link_check</code> allows only public, non-fork, allowlisted-licence repositories. <code>content.leaderboard_snapshot</code> enforces a source allowlist and SSRF guard and has no submission automation. <code>media.qa_page</code> defaults <code>allow_network: false</code> and enforces page/viewport/byte caps. SVG renders are validated (no <code>&lt;script&gt;</code> or external refs); HTML renders obey pixel/byte caps. Build/verify is sandboxed (no write token, no egress, non-root, caps). No credentials, private repo slugs or hostnames appear in any output.</p>
+<p><strong>Events (proposed).</strong> <code>content.page.committed</code>, <code>content.page.build_verified</code>, <code>content.page.pr_opened</code>, <code>content.page.status_checked</code>, <code>content.page.merged</code>, <code>content.page.abandoned</code>, with domain events <code>content.spec.drafted</code>, <code>content.evidence.revised</code>, <code>content.figure.rendered</code>, <code>content.check.completed</code>, <code>content.qa.recorded</code>, <code>content.newsletter.sent</code>, <code>content.video_pack.built</code>; existing W1 events <code>web_page_spec.drafted</code>, <code>web_page_spec.updated</code>, <code>web_page_spec.published</code>, <code>web_page_spec.publish_failed</code> stay unchanged (<code>crates/actions/src/site/page_spec.rs</code>).</p>
+<p><strong>Migration, rollout and operator-path gates.</strong> No migration is claimed in this design lane; <code>content_delivery</code> is the only candidate and is created only if measured, expand-only with <code>app_current_tenant()</code> default and RLS <code>ENABLE</code> + <code>FORCE</code> <code>tenant_isolation</code> (as <code>migrations/0191_site_publish.sql:site_publish</code>). Rollout follows M1 (deterministic vertical slice: U1, U5, U2, U4, U6, U7, U10, U11, U12, U13, U17, with REG1 registration first in WP1 and U5/U10/U12 parallel), then M2 orchestration/depth and channel adapters (CA1–CA5), then M3 optional depth (i18n catalogs, conditional vision review, parallel branches only if measured). Registration of the proposed <code>CONTENT</code> row is deferred to WP1: <code>seed/programme.json</code> has 71 projects and no <code>CONTENT</code> row; the first build unit updates <code>seed/programme.json</code>, <code>seed/programme-definition.json</code>, the four pinned count test files, <code>scripts/build-coverage.py</code>, generated coverage/issues and the plan index, and opens the first unit in the same lane so <code>docs/design/scripts/check-coverage.cjs</code> passes. During this design lane live rows, contracts, artefacts and approvals are recorded as pending if unavailable; no live id or approval is invented. Register writes go through the operator path (<code>scripts/programme-record.py</code>); contracts and artefacts require a distinct approver (<code>architecture.contracts_approve</code>, <code>architecture.artifacts_approve</code>), never the requester/author; a BPMN-derived procedure at publication requires the human <code>procedures.review_source</code> and <code>procedures.publish</code> gates by a distinct person, never forged; all document/render/artefact edits carry <code>If-Match</code>.</p>
+<h2 id="decisions">Decisions</h2>
+<p>AD1–AD12 settle the plan's open questions and condense plan D1–D21; every decision names the alternative rejected and its rationale.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Decision</th>
+<th>Choice</th>
+<th>Alternative rejected</th>
+<th>Rationale / consequence</th>
+<th>Plan refs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AD1</td>
+<td>Ownership of the content core</td>
+<td>Proposed new project row <code>CONTENT</code> (registered by the first build unit at tranche 15); channel specifics stay on W1, BLOG-PROGRAMME, M5A/M5B/M5C/M5T/M5V, M4, M8, C1; no umbrella <code>MERQI-V2</code> row</td>
+<td>Attach the core to one existing row; create an umbrella merqi row</td>
+<td>No existing row owns the neutral core; M8 (#2779) is the new-row precedent and ruling 25 forbids an umbrella row; registration deferred because the design lane is docs-only and counts are pinned</td>
+<td>D15; open Q3</td>
+</tr>
+<tr>
+<td>AD2</td>
+<td>Shared spec naming</td>
+<td>One channel-neutral spec at <code>site.page_spec/2</code> under <code>documents.meta.page_spec</code>, validated by the extended <code>prepare_page_spec_tx</code> hook; <code>/1</code> stays accepted as legacy on read/update; new neutral documents use <code>content.*</code> formats</td>
+<td>Separate <code>content.content_spec/1</code> schema; per-channel specs; dual-write shim</td>
+<td>Preserves W1 compatibility and one validation hook; forward-only with no dual write; one spec for every channel; new documents avoid the <code>site.</code> prefix</td>
+<td>D2, D17; open Q5</td>
+</tr>
+<tr>
+<td>AD3</td>
+<td>Website target adapter contract</td>
+<td>Versioned repo-native adapter <code>homepage_manifest_v1</code> targeting the <code>websites</code> repository (private) per D12 ruling 5; homepage manifest contract as fixture precedent pinned to a renderer commit; W1 <code>site.publish_page</code> HTTP seam kept unchanged; both consume the same spec</td>
+<td>Only the W1 HTTP harness; conveyor renders; mirror the build script in conveyor</td>
+<td>D12 ruling 5 and D82: conveyor owns no renderer or hosting; adapter emits a file plan only; a renderer change is a harness request; W1 stays green</td>
+<td>D1, D7, D16; open Q2</td>
+</tr>
+<tr>
+<td>AD4</td>
+<td>Newsletter approval and recipient policy</td>
+<td>One distinct-reviewer approval per issue version covering an approved recipient set; per-recipient calls to existing <code>email.send</code>; <code>email_suppression</code> checked inside <code>crates/actions/src/email.rs</code>; M4 consent; sender stays Microsoft 365 behind <code>email.send</code>; no new transport, no auto/bulk send</td>
+<td>Per-batch or per-recipient approval; new newsletter transport; auto-send; campaign fork</td>
+<td>Reuses the existing governed send substrate, server-side suppression and approval primitive; one issue-level approval is auditable and the recipient set is explicit</td>
+<td>D18; open Q6</td>
+</tr>
+<tr>
+<td>AD5</td>
+<td>Video authority (D84 vs merqi D10/D11)</td>
+<td>CONTENT produces <code>content.video_input_pack/1</code> hand-off only and exposes no render action or render output; M5V owns rendering/editing under merqi D11; the tension with SPEC_V2 D84 is recorded for a dated owner/SRO reconciling decision</td>
+<td>Render in CONTENT; ignore video; wait for D84 before designing the hand-off</td>
+<td>D84 requires a new owner decision for video capability and is not silently reconciled; the hand-off lets the content core compose existing produce/storyboards/narration/media actions without crossing into M5V</td>
+<td>D19; open Q1</td>
+</tr>
+<tr>
+<td>AD6</td>
+<td>Mermaid renderer</td>
+<td><code>media.render_mermaid</code> runner kind pins <code>@mermaid-js/mermaid-cli</code> in the browser image; measure size/security; dedicated image only if required; static SVG only, no runtime JS, SVG safety validation</td>
+<td>Vendored/in-tree renderer; floating version</td>
+<td>Reproducible static SVG with recorded renderer version and sha; no egress; bounded image footprint</td>
+<td>D3; open Q8</td>
+</tr>
+<tr>
+<td>AD7</td>
+<td>Vision legibility review</td>
+<td>Ship deterministic legibility checks (font size, clipping, overlap, contrast where computable) in M1/M2; optional <code>content.visual_review</code> in M3 only if <code>inference.chat</code> image input is verified supported</td>
+<td>Gate on a vision model now; assume image support</td>
+<td>No unverified provider dependency; deterministic checks block, model review is optional depth</td>
+<td>D4; open Q7</td>
+</tr>
+<tr>
+<td>AD8</td>
+<td>Benchmark record formats</td>
+<td>Start with the committed record shape plus a generic JSON mapping; typed parser failures become open questions; refuse inconsistent paired arrays and mixed committed/branch labels; never fabricate numbers</td>
+<td>One rigid parser; ignore unknown shapes</td>
+<td>Benchmark record shapes differ per repository; typed failure plus open question is honest; paired stats reuse existing domain modules</td>
+<td>D8, D12, D13; open Q9</td>
+</tr>
+<tr>
+<td>AD9</td>
+<td>Live operator path and gates</td>
+<td>During the design lane live rows, contracts, artefacts and approvals are pending if unavailable; never invent live ids or approvals; register writes use the operator path (<code>scripts/programme-record.py</code>); distinct approver signs contracts and artefacts; human <code>procedures.review_source</code> and <code>procedures.publish</code> gates for BPMN-derived procedures; manifest omits <code>project_id</code> until WP1 registers the row</td>
+<td>Claim live ids/approvals from memory; session bearer for model writes</td>
+<td>Separation of duties and the operator transport are the control; live state is verified at the build unit, not asserted in prose</td>
+<td>D6, D20; open Q4</td>
+</tr>
+<tr>
+<td>AD10</td>
+<td>Document-first and one optional ledger</td>
+<td>All content data are versioned documents via <code>documents.*</code>; at most one proposed <code>content_delivery</code> table, only if measured, expand-only with RLS <code>ENABLE</code> + <code>FORCE</code> pattern from <code>migrations/0191_site_publish.sql</code></td>
+<td>A table per document type; speculative tables now</td>
+<td>One record per fact (P1) and no speculative aggregate (P10); the document store already carries versioning and tenant scope</td>
+<td>D17</td>
+</tr>
+<tr>
+<td>AD11</td>
+<td>Gates, duties and bounded loops</td>
+<td>Deterministic checks always block; fresh-agent critique quotes failing text/region and loops at most three attempts on failing parts only; builder ≠ certifier; no auto-merge/auto-send; single bounded status read; no CI watch loops; public-safe and public-link checks before PR</td>
+<td>Model prose overrides checks; single-pass review; auto-merge; watch loops</td>
+<td>Reproducible gates plus honest editorial review; bounded effort; PR is the human gate; lane discipline</td>
+<td>D6, D9, D10, D11, D14, D20</td>
+</tr>
+<tr>
+<td>AD12</td>
+<td>Milestones and rollout order</td>
+<td>M1 deterministic vertical slice (website page end to end, no LLM workflow); M2 orchestration/depth and channel adapters; M3 optional depth; U5/U10/U12 may run in parallel with U1/U2 in M1</td>
+<td>Workflow first; all channels in M1; one huge unit</td>
+<td>Proves seams before orchestration and bounds M1 exit; five work packages keep units bounded</td>
+<td>D14, D21</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance">Acceptance</h2>
+<p>Architecture-level acceptance maps the project scenarios <code>CONTENT.1</code>–<code>CONTENT.13</code> to architectural elements and invariants and to the planned verification suites. Existing W1 tests <code>crates/actions/tests/w1.rs</code> and <code>crates/actions/tests/site_actions.rs</code> stay green unchanged, as do the blog tests (<code>crates/actions/tests/blog_publish.rs</code>, <code>crates/actions/tests/blog_review.rs</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Architectural elements / invariants</th>
+<th>Planned verification suite / existing check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CONTENT.1</code></td>
+<td><code>site.page_spec/2</code> + <code>prepare_page_spec_tx</code> hook, server-owned tenant/review status, <code>/1</code> legacy, active refs; I2, I3, AD2</td>
+<td><code>crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1</code> (planned, WP1); <code>crates/actions/tests/w1.rs</code> stays green</td>
+</tr>
+<tr>
+<td><code>CONTENT.2</code></td>
+<td><code>content.evidence_ledger/1</code>, <code>content.architecture_audit/1</code>, <code>content.evidence_ingest</code>, <code>content.evidence_revise</code>, <code>supersedes</code> precedence; I4</td>
+<td><code>crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes</code> (planned, WP1)</td>
+</tr>
+<tr>
+<td><code>CONTENT.3</code></td>
+<td><code>content.benchmark_record</code>, <code>content.leaderboard_snapshot</code>, existing <code>crates/domain/src/benchmark/mcnemar.rs</code> and <code>crates/domain/src/eval/climb.rs</code>, <code>official_rank: false</code>, caveats; I5</td>
+<td><code>crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability</code> and <code>crates/actions/tests/content_benchmarks.rs::leaderboard_snapshot_official_rank_false</code> (planned, WP1); existing domain tests</td>
+</tr>
+<tr>
+<td><code>CONTENT.4</code></td>
+<td><code>content.figure_plan/1</code>, <code>content.render_chart</code>, <code>content.figure_check</code>, <code>media.render_mermaid</code>, <code>media.render_html</code> extension; I6</td>
+<td><code>crates/actions/tests/content_figures.rs::provenance_freshness_svg_safety</code> and <code>crates/actions/tests/media_content_render.rs</code> (planned, WP2)</td>
+</tr>
+<tr>
+<td><code>CONTENT.5</code></td>
+<td><code>content.copy_check</code>, <code>content.evidence_check</code>, <code>content.seo_a11y_check</code>, <code>content.figure_check</code>, <code>content.public_link_check</code>, pinned <code>checklist_version</code>; I7, I13</td>
+<td><code>crates/actions/tests/content_checks.rs::copy_evidence_seo_link</code> (planned, WP2)</td>
+</tr>
+<tr>
+<td><code>CONTENT.6</code></td>
+<td><code>media.qa_page</code>, <code>content.qa_record</code>, <code>content.qa_report/1</code> bound to <code>page_plan_sha</code>/source commit, <code>allow_network: false</code>; I8</td>
+<td><code>crates/actions/tests/content_qa.rs::qa_report_and_gate</code> (planned, WP3); browser QA tests under <code>apps/media</code> (planned, WP3)</td>
+</tr>
+<tr>
+<td><code>CONTENT.7</code></td>
+<td><code>content.build_verify</code> sandbox, <code>content.page_commit</code>/<code>content.page_open_pr</code>/<code>content.page_status</code>, one PR never merged, bounded status, approval-gated merge/cleanup; I9, I10, I11</td>
+<td><code>crates/actions/tests/content_delivery.rs::build_verify_one_pr_no_merge</code> (planned, WP4); migration/RLS test for <code>content_delivery</code> if claimed (planned, WP4)</td>
+</tr>
+<tr>
+<td><code>CONTENT.8</code></td>
+<td><code>homepage_manifest_v1</code>, <code>content.page_render</code>, unchanged W1 <code>site.publish_page</code>; I12, AD3</td>
+<td><code>crates/actions/tests/content_website_adapter.rs::manifest_body_assets_handoff</code> (planned, WP4); <code>crates/actions/tests/w1.rs</code> unchanged</td>
+</tr>
+<tr>
+<td><code>CONTENT.9</code></td>
+<td><code>content.newsletter_send</code>, <code>approvals.*</code>, <code>email.send</code>, <code>email_suppression</code> checked in <code>crates/actions/src/email.rs</code>, M4 consent, no new transport; I11, AD4</td>
+<td><code>crates/actions/tests/content_newsletter.rs::approval_gated_send_no_transport</code> (planned, WP4); existing <code>crates/actions/src/email.rs</code> tests</td>
+</tr>
+<tr>
+<td><code>CONTENT.10</code></td>
+<td><code>content.video_input_pack/1</code>, M5V timeline hand-off, no render action/output, adopts #2433/#2738/#2746/#2711; AD5</td>
+<td><code>crates/actions/tests/content_video_inputs.rs::pack_handoff_without_render</code> (planned, WP4)</td>
+</tr>
+<tr>
+<td><code>CONTENT.11</code></td>
+<td>Blog boundary unchanged; <code>content.figure_plan/1</code> shared by stills/audio/decks; #2742 owns deck export; I12</td>
+<td>Existing <code>crates/actions/tests/blog_publish.rs</code> and <code>crates/actions/tests/blog_review.rs</code> unchanged; <code>crates/actions/tests/content_multimedia_assets.rs</code> (planned, WP2)</td>
+</tr>
+<tr>
+<td><code>CONTENT.12</code></td>
+<td>Proposed <code>CONTENT</code> row, WP1 registration checklist, project context WP1; AD1, AD9</td>
+<td><code>python3 scripts/ci/check-content-plan.py --continuity</code>; updated <code>crates/store/tests/seed_programme.rs</code>, <code>crates/store/tests/seed_runnability.rs</code>, <code>crates/store/src/seed_programme.rs</code>, <code>crates/actions/tests/programme_refresh.rs</code> (planned, WP1); <code>python3 scripts/build-coverage.py --check</code> and <code>node docs/design/scripts/check-coverage.cjs</code> (planned, WP1)</td>
+</tr>
+<tr>
+<td><code>CONTENT.13</code></td>
+<td>Deterministic vertical slice across I1–I14, <code>sequence_diagram</code>, M1 path</td>
+<td><code>crates/actions/tests/content_e2e.rs::deterministic_vertical_slice</code> (planned, WP5) and a recorded command transcript in the unit DoD</td>
+</tr>
+</tbody>
+</table>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<p><strong>Register plan (<code>docs/architecture/content/</code>).</strong> The register is created by the modeller agents, model-backed and offline-checked, following <code>docs/architecture/blog-programme/</code>. It carries <strong>8 models</strong>, <strong>11 artefact bindings</strong>, <strong>4 BPMN process sources + bindings</strong>, no <code>project_id</code> (the row is registered later), and the required notation block. Source of record is the committed pack; live rows are created later through the operator path.</p>
+<p><code>docs/architecture/content/manifest.json</code>:</p>
+<pre class="json"><code>{
+  &quot;schema&quot;: &quot;model-artefacts/v1&quot;,
+  &quot;project_key&quot;: &quot;CONTENT&quot;,
+  &quot;sources&quot;: [
+    &quot;docs/plans/inception/CONTENT/00-project-brief.md&quot;,
+    &quot;docs/plans/inception/CONTENT/01-inception-analysis.md&quot;,
+    &quot;docs/plans/inception/CONTENT/02-architecture-design.md&quot;,
+    &quot;docs/plans/content-production.md&quot;,
+    &quot;docs/SPEC_V2.md §8.1&quot;
+  ],
+  &quot;models&quot;: [
+    {&quot;path&quot;: &quot;models/a_psa.archimate.json&quot;},
+    {&quot;path&quot;: &quot;models/b_hld.archimate.json&quot;},
+    {&quot;path&quot;: &quot;models/c_hld.archimate.json&quot;},
+    {&quot;path&quot;: &quot;models/e_hld.archimate.json&quot;},
+    {&quot;path&quot;: &quot;models/b_hld.uml.json&quot;},
+    {&quot;path&quot;: &quot;models/c_hld.uml.json&quot;},
+    {&quot;path&quot;: &quot;models/c_hld-model.uml.json&quot;},
+    {&quot;path&quot;: &quot;models/c_hld-flow.uml.json&quot;}
+  ],
+  &quot;artefacts&quot;: [
+    &quot;artefacts/solution_concept.json&quot;,
+    &quot;artefacts/business_capability_map.json&quot;,
+    &quot;artefacts/application_communication.json&quot;,
+    &quot;artefacts/process_application_realization.json&quot;,
+    &quot;artefacts/logical_data.json&quot;,
+    &quot;artefacts/project_context_diagram.json&quot;,
+    &quot;artefacts/benefits_diagram.json&quot;,
+    &quot;artefacts/business_use_case.json&quot;,
+    &quot;artefacts/application_use_case.json&quot;,
+    &quot;artefacts/class_diagram.json&quot;,
+    &quot;artefacts/sequence_diagram.json&quot;
+  ],
+  &quot;processes&quot;: [
+    &quot;artefacts/process-content-page-production.json&quot;,
+    &quot;artefacts/process-content-newsletter-issue.json&quot;,
+    &quot;artefacts/process-content-video-input-pack.json&quot;,
+    &quot;artefacts/process-content-review-correction.json&quot;
+  ],
+  &quot;notation&quot;: {
+    &quot;uml&quot;: {
+      &quot;keys&quot;: [&quot;business_use_case&quot;, &quot;application_use_case&quot;, &quot;class_diagram&quot;, &quot;sequence_diagram&quot;],
+      &quot;required&quot;: true,
+      &quot;reason&quot;: &quot;the brief names parties and goals for content production, so business and application use-case diagrams are bound; documents and adapter contracts need a class view and the deterministic pipeline a sequence view&quot;,
+      &quot;sources&quot;: [&quot;docs/plans/content-production.md § Target design and § Requirements R1–R20&quot;, &quot;docs/plans/inception/CONTENT/02-architecture-design.md § Architecture artefacts&quot;]
+    },
+    &quot;bpmn&quot;: {
+      &quot;keys&quot;: [&quot;process_flow&quot;],
+      &quot;required&quot;: true,
+      &quot;reason&quot;: &quot;the plan names the page production, newsletter issue, video-input pack and review/correction flows as business processes, so BPMN process flows are bound&quot;,
+      &quot;sources&quot;: [&quot;docs/plans/content-production.md § Target design § Channel adapters&quot;, &quot;docs/plans/inception/CONTENT/02-architecture-design.md § Architecture artefacts&quot;]
+    }
+  }
+}</code></pre>
+<p><strong>Models and views.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Model path</th>
+<th>Language / version</th>
+<th>Phase / plateau</th>
+<th>Model authoring_key</th>
+<th>View key</th>
+<th>artifact_type_key</th>
+<th>Viewpoint / diagram_kind</th>
+<th>View metamodel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>models/a_psa.archimate.json</code></td>
+<td>archimate 3.2</td>
+<td>a / psa</td>
+<td><code>content-archimate-a-psa-v1</code></td>
+<td><code>view-solution-concept</code></td>
+<td><code>solution_concept</code></td>
+<td>Solution Concept</td>
+<td>ArchiMate 3.2</td>
+</tr>
+<tr>
+<td><code>models/b_hld.archimate.json</code></td>
+<td>archimate 3.2</td>
+<td>b / hld</td>
+<td><code>content-archimate-b-hld-v1</code></td>
+<td><code>view-capability-map</code></td>
+<td><code>business_capability_map</code></td>
+<td>Capability Map</td>
+<td>ArchiMate 3.2</td>
+</tr>
+<tr>
+<td><code>models/c_hld.archimate.json</code></td>
+<td>archimate 3.2</td>
+<td>c / hld</td>
+<td><code>content-archimate-c-hld-v1</code></td>
+<td><code>view-app-communication</code>, <code>view-process-realization</code>, <code>view-logical-data</code></td>
+<td><code>application_communication</code>, <code>process_application_realization</code>, <code>logical_data</code></td>
+<td>Application Communication; Implementation &amp; Migration / Realization; Data</td>
+<td>ArchiMate 3.2</td>
+</tr>
+<tr>
+<td><code>models/e_hld.archimate.json</code></td>
+<td>archimate 3.2</td>
+<td>e / hld</td>
+<td><code>content-archimate-e-hld-v1</code></td>
+<td><code>view-project-context</code>, <code>view-benefits</code></td>
+<td><code>project_context_diagram</code>, <code>benefits_diagram</code></td>
+<td>Implementation &amp; Migration / Project; Benefits</td>
+<td>ArchiMate 3.2</td>
+</tr>
+<tr>
+<td><code>models/b_hld.uml.json</code></td>
+<td>uml 2.5.1</td>
+<td>b / hld</td>
+<td><code>content-uml-b-hld-v1</code></td>
+<td><code>view-use-case</code></td>
+<td><code>business_use_case</code></td>
+<td>Use Case / <code>use_case</code></td>
+<td>UML 2.5.1</td>
+</tr>
+<tr>
+<td><code>models/c_hld.uml.json</code></td>
+<td>uml 2.5.1</td>
+<td>c / hld</td>
+<td><code>content-uml-c-hld-v1</code></td>
+<td><code>view-app-use-case</code></td>
+<td><code>application_use_case</code></td>
+<td>Use Case / <code>use_case</code></td>
+<td>UML 2.5.1</td>
+</tr>
+<tr>
+<td><code>models/c_hld-model.uml.json</code></td>
+<td>uml 2.5.1</td>
+<td>c / hld</td>
+<td><code>content-uml-c-hld-model-v1</code></td>
+<td><code>view-content-model</code></td>
+<td><code>class_diagram</code></td>
+<td>Class / <code>class</code></td>
+<td>UML 2.5.1</td>
+</tr>
+<tr>
+<td><code>models/c_hld-flow.uml.json</code></td>
+<td>uml 2.5.1</td>
+<td>c / hld</td>
+<td><code>content-uml-c-hld-flow-v1</code></td>
+<td><code>view-content-flow</code></td>
+<td><code>sequence_diagram</code></td>
+<td>Sequence / <code>sequence</code></td>
+<td>UML 2.5.1</td>
+</tr>
+</tbody>
+</table>
+<p>Each model carries <code>schema: "model-artefacts/v1"</code>, <code>project_key: "CONTENT"</code>, <code>language</code>, <code>language_version</code>, <code>phase_code</code>, <code>plateau</code>, <code>authoring_key</code>, <code>title</code>, <code>description</code>, <code>elements[]</code> (<code>key</code>, <code>kind</code>, <code>name</code>, <code>documentation</code>) and <code>relationships[]</code> (<code>key</code>, <code>kind</code>, <code>source</code>, <code>target</code>), plus its <code>views[]</code>. Every view carries <code>key</code>, <code>artifact_type_key</code>, <code>kind</code> (<code>archimate_view</code> or <code>uml_diagram</code>), <code>name</code>, <code>meta</code> (<code>viewpoint</code> + <code>metamodel: "ArchiMate 3.2"</code>; for UML <code>viewpoint</code>, <code>metamodel: "UML 2.5.1"</code>, <code>diagram_kind</code>), <code>objects[]</code> (<code>element</code>, <code>bounds {x,y,w,h}</code>, <code>position</code>) and <code>connections[]</code> (relationship keys). Every placed element must be declared; every connection's ends must both be placed; no element placed twice; ArchiMate <code>composition</code>/<code>aggregation</code>/<code>specialization</code>/<code>association</code> connect only same-layer elements, while <code>assignment</code>/<code>realization</code>/<code>serving</code>/<code>access</code>/<code>influence</code>/<code>triggering</code>/<code>flow</code> may cross layers; UML <code>include</code>/<code>extend</code> join <code>use_case</code>→<code>use_case</code>, <code>message</code> joins <code>lifeline</code>→<code>lifeline</code>, <code>realization</code> targets <code>interface</code> or <code>component</code>.</p>
+<p><strong>Artefact bindings.</strong> Every binding carries <code>schema: "model-artefacts/v1"</code>, <code>project_key: "CONTENT"</code>, <code>artifact_type_key</code>, unique <code>authoring_key</code>, <code>model</code>, <code>view</code>, <code>title</code>, <code>purpose</code>, <code>scope</code>, <code>stakeholders[]</code>, <code>building_block</code> ("ArchiMate 3.2" or "UML 2.5.1"), <code>viewpoint</code>, <code>metamodel</code>, <code>notation</code>, <code>ruleset</code> (<code>conveyor-archimate-3.2-v1</code> or <code>conveyor-uml-2.5.1-v1</code>), <code>format: "svg"</code>, <code>links[]</code> (<code>to</code> must be a bound type key or <code>process_flow</code>; <code>kind</code> one of <code>derivation|realization|reuse|dependency</code>). Entries derive from the drawn view objects (<code>entries_from_view</code> stays true).</p>
+<table>
+<thead>
+<tr>
+<th>Binding path</th>
+<th>artifact_type_key</th>
+<th>authoring_key</th>
+<th>model</th>
+<th>view</th>
+<th>title</th>
+<th>links (<code>to</code>: kind)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>artefacts/solution_concept.json</code></td>
+<td><code>solution_concept</code></td>
+<td><code>content-solution_concept-v1</code></td>
+<td><code>models/a_psa.archimate.json</code></td>
+<td><code>view-solution-concept</code></td>
+<td>CONTENT — Solution concept</td>
+<td><code>business_capability_map</code>: realization</td>
+</tr>
+<tr>
+<td><code>artefacts/business_capability_map.json</code></td>
+<td><code>business_capability_map</code></td>
+<td><code>content-business_capability_map-v1</code></td>
+<td><code>models/b_hld.archimate.json</code></td>
+<td><code>view-capability-map</code></td>
+<td>CONTENT — Business capability map</td>
+<td><code>solution_concept</code>: derivation</td>
+</tr>
+<tr>
+<td><code>artefacts/application_communication.json</code></td>
+<td><code>application_communication</code></td>
+<td><code>content-application_communication-v1</code></td>
+<td><code>models/c_hld.archimate.json</code></td>
+<td><code>view-app-communication</code></td>
+<td>CONTENT — Application communication</td>
+<td><code>business_capability_map</code>: derivation</td>
+</tr>
+<tr>
+<td><code>artefacts/process_application_realization.json</code></td>
+<td><code>process_application_realization</code></td>
+<td><code>content-process_application_realization-v1</code></td>
+<td><code>models/c_hld.archimate.json</code></td>
+<td><code>view-process-realization</code></td>
+<td>CONTENT — Process/application realization</td>
+<td><code>business_capability_map</code>: derivation</td>
+</tr>
+<tr>
+<td><code>artefacts/logical_data.json</code></td>
+<td><code>logical_data</code></td>
+<td><code>content-logical_data-v1</code></td>
+<td><code>models/c_hld.archimate.json</code></td>
+<td><code>view-logical-data</code></td>
+<td>CONTENT — Logical data</td>
+<td><code>application_communication</code>: derivation, dependency</td>
+</tr>
+<tr>
+<td><code>artefacts/project_context_diagram.json</code></td>
+<td><code>project_context_diagram</code></td>
+<td><code>content-project_context_diagram-v1</code></td>
+<td><code>models/e_hld.archimate.json</code></td>
+<td><code>view-project-context</code></td>
+<td>CONTENT — Project context</td>
+<td><code>business_capability_map</code>: derivation</td>
+</tr>
+<tr>
+<td><code>artefacts/benefits_diagram.json</code></td>
+<td><code>benefits_diagram</code></td>
+<td><code>content-benefits_diagram-v1</code></td>
+<td><code>models/e_hld.archimate.json</code></td>
+<td><code>view-benefits</code></td>
+<td>CONTENT — Benefits</td>
+<td><code>project_context_diagram</code>: derivation</td>
+</tr>
+<tr>
+<td><code>artefacts/business_use_case.json</code></td>
+<td><code>business_use_case</code></td>
+<td><code>content-business_use_case-v1</code></td>
+<td><code>models/b_hld.uml.json</code></td>
+<td><code>view-use-case</code></td>
+<td>CONTENT — Business use case</td>
+<td><code>business_capability_map</code>: dependency, realization</td>
+</tr>
+<tr>
+<td><code>artefacts/application_use_case.json</code></td>
+<td><code>application_use_case</code></td>
+<td><code>content-application_use_case-v1</code></td>
+<td><code>models/c_hld.uml.json</code></td>
+<td><code>view-app-use-case</code></td>
+<td>CONTENT — Application use case</td>
+<td><code>business_use_case</code>: dependency, realization</td>
+</tr>
+<tr>
+<td><code>artefacts/class_diagram.json</code></td>
+<td><code>class_diagram</code></td>
+<td><code>content-class_diagram-v1</code></td>
+<td><code>models/c_hld-model.uml.json</code></td>
+<td><code>view-content-model</code></td>
+<td>CONTENT — Content documents and adapters (class)</td>
+<td><code>logical_data</code>: derivation</td>
+</tr>
+<tr>
+<td><code>artefacts/sequence_diagram.json</code></td>
+<td><code>sequence_diagram</code></td>
+<td><code>content-sequence_diagram-v1</code></td>
+<td><code>models/c_hld-flow.uml.json</code></td>
+<td><code>view-content-flow</code></td>
+<td>CONTENT — Deterministic content pipeline (sequence)</td>
+<td><code>process_application_realization</code>: derivation; <code>application_use_case</code>: realization</td>
+</tr>
+</tbody>
+</table>
+<p><strong>BPMN process bindings.</strong> Each binding JSON carries <code>schema</code>, <code>project_key: "CONTENT"</code>, <code>artifact_type_key: "process_flow"</code>, <code>process_key</code>, unique <code>source_key</code>, <code>title</code>, <code>xml</code> (relative <code>.bpmn</code> path), unique <code>authoring_key</code>, <code>purpose</code>, <code>links: [{to: "process_application_realization", kind: "derivation"}]</code>; the manifest lists the binding JSON, never the <code>.bpmn</code>.</p>
+<table>
+<thead>
+<tr>
+<th>BPMN source</th>
+<th>process_key</th>
+<th>binding JSON</th>
+<th>source_key</th>
+<th>authoring_key</th>
+<th>Business flow (all gateway outcomes named; bounded loop <code>loopMaximum</code> 3)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>processes/content-page-production.bpmn</code></td>
+<td><code>content-page-production</code></td>
+<td><code>artefacts/process-content-page-production.json</code></td>
+<td><code>content-content-page-production-v1</code></td>
+<td><code>content-process-content-page-production-v1</code></td>
+<td>Brief and channel target → compose spec and figure plan → render figures/file plan → deterministic checks → (fail: revise failing blocks, bounded, back to checks) → browser QA → (fail: revise failing blocks, bounded) → sandbox build/verify → (fail: delivery refused) → commit content and build outputs on one branch → open one PR → end (never merged)</td>
+</tr>
+<tr>
+<td><code>processes/content-newsletter-issue.bpmn</code></td>
+<td><code>content-newsletter-issue</code></td>
+<td><code>artefacts/process-content-newsletter-issue.json</code></td>
+<td><code>content-content-newsletter-issue-v1</code></td>
+<td><code>content-process-content-newsletter-issue-v1</code></td>
+<td>Issue brief and approved recipient set → preview/QA → (fail: revise issue, bounded, back to preview) → request distinct-reviewer approval → (not approved/self-approved: end, no send) → send one existing <code>email.send</code> per consented recipient → end (one usage record per send)</td>
+</tr>
+<tr>
+<td><code>processes/content-video-input-pack.bpmn</code></td>
+<td><code>content-video-input-pack</code></td>
+<td><code>artefacts/process-content-video-input-pack.json</code></td>
+<td><code>content-content-video-input-pack-v1</code></td>
+<td><code>content-process-content-video-input-pack-v1</code></td>
+<td>Video brief → compose pack referencing brief/script → attach storyboard, narration, captions, music, asset manifest → record M5V timeline hand-off → (incomplete: complete missing references, bounded, back to compose) → end handed off (no render task)</td>
+</tr>
+<tr>
+<td><code>processes/content-review-correction.bpmn</code></td>
+<td><code>content-review-correction</code></td>
+<td><code>artefacts/process-content-review-correction.json</code></td>
+<td><code>content-content-review-correction-v1</code></td>
+<td><code>content-process-content-review-correction-v1</code></td>
+<td>Grounding audit raised → collect pinned evidence per disputed claim → (no evidence: end recorded as open question) → record correction citing evidence → write new ledger revision superseding the old claim → re-run evidence check → (pass: end resolved; fail: end refused until superseded claims replaced)</td>
+</tr>
+</tbody>
+</table>
+<p>BPMN XML rules for all four: one <code>&lt;definitions&gt;</code> with one <code>&lt;process id="&lt;process_key&gt;" name="..." isExecutable="false"&gt;</code>; business wording on every activity/gateway; decision gateway (<code>exclusiveGateway</code>/<code>inclusiveGateway</code>) outgoing flows each carry a unique <code>name</code> (or <code>conditionExpression</code>); every <code>endEvent</code> has an incoming flow; every node is reachable from the start event; every cycle contains an activity carrying <code>&lt;standardLoopCharacteristics loopMaximum="3"/&gt;</code>; no <code>subProcess</code> without flow; <code>xmllint</code> XSD valid (<code>vendor/bpmn20/xsd/BPMN20.xsd</code>); <strong>zero findings</strong> under <code>python3 scripts/ci/bpmn-validate.py --source &lt;file&gt;</code> (the baseline ratchet may only shrink, never grow). No video-render, auto-send or auto-merge task appears in any flow.</p>
+<p><strong>Frozen key vocabulary.</strong> Modellers use exactly these keys and names (no new keys without updating this contract).</p>
+<ul>
+<li><strong>Data objects (<code>kind: data_object</code>, <code>logical_data</code> view and class diagram):</strong> <code>do-content-spec</code> "Content spec (site.page_spec/2)", <code>do-content-brief</code> "Content brief (content.content_brief/1)", <code>do-evidence-ledger</code> "Evidence ledger (content.evidence_ledger/1)", <code>do-architecture-audit</code> "Grounding audit (content.architecture_audit/1)", <code>do-figure-plan</code> "Figure and asset plan (content.figure_plan/1)", <code>do-qa-report</code> "QA report (content.qa_report/1)", <code>do-video-input-pack</code> "Video-input pack (content.video_input_pack/1)", <code>do-newsletter-issue</code> "Newsletter issue spec and recipient set", <code>do-delivery-record</code> "Delivery record (content_delivery, proposed only if measured)", <code>do-page-plan</code> "Rendered content plan and channel file plan".</li>
+<li><strong>Application components (<code>kind: application_component</code>):</strong> <code>app-engine</code> "Conveyor engine", <code>app-registry</code> "Builtin action registry", <code>app-content-core</code> "Content core", <code>app-docs</code> "Document store", <code>app-workflow</code> "Content workflow and card type", <code>app-media-runner</code> "Media and render runner", <code>app-browser-qa</code> "Browser QA runner", <code>app-build-verify</code> "Sandbox build/verify runner", <code>app-git-lane</code> "Git delivery lane", <code>app-website-adapter</code> "Website adapter (homepage_manifest_v1)", <code>app-newsletter-gate</code> "Newsletter gate", <code>app-video-handoff</code> "Video-input hand-off".</li>
+<li><strong>Business capabilities (<code>kind: capability</code>, capability map):</strong> <code>cap-content</code> "Content production" (root), <code>cap-content-spec</code> "Content specification", <code>cap-evidence</code> "Evidence and corrections", <code>cap-figures</code> "Figures and assets", <code>cap-checks</code> "Deterministic checks", <code>cap-qa</code> "Browser QA", <code>cap-build-verify</code> "Build and verify", <code>cap-delivery</code> "Delivery and channel hand-off", <code>cap-orchestration</code> "Orchestration and fresh roles", <code>cap-workbench</code> "Content workbench".</li>
+<li><strong>Work packages and deliverables (<code>kind: work_package</code> / <code>deliverable</code>, <code>view-project-context</code>, <code>wp-*</code> composed of <code>dl-*</code>):</strong> <code>wp1-content-contract</code> "WP1 Content contract, evidence and corrections (and registration)" → <code>dl1-content-contract</code>; <code>wp2-figures-checks</code> "WP2 Figures, deterministic checks and shared multimedia assets" → <code>dl2-figures-checks</code>; <code>wp3-qa-build-verify</code> "WP3 Browser QA report/gate and sandboxed build/verify" → <code>dl3-qa-build-verify</code>; <code>wp4-delivery-adapters</code> "WP4 Delivery adapters and governance (website, delivery lane, newsletter, video hand-off)" → <code>dl4-delivery-adapters</code>; <code>wp5-orchestration-ui-proof</code> "WP5 Orchestration, roles, UI and end-to-end proof" → <code>dl5-orchestration-ui-proof</code>. Each deliverable is named "<WP title> — deliverable".</li>
+<li><strong>Requirements (<code>kind: requirement</code>, <code>view-solution-concept</code>):</strong> <code>req-r1</code> … <code>req-r20</code>; each element's <code>name</code> is the exact Requirement text of the matching R row in the Requirements table above.</li>
+<li><strong>Supporting keys (fixed, optional only where irrelevant to a view):</strong> motivation — <code>stakeholder-tenant</code> "Tenant content owner", <code>stakeholder-sro</code> "SRO / programme board", <code>stakeholder-reader</code> "Reader / audience", <code>drv-content</code> "Content production is fragmented across channels", <code>goal-content</code> "One governed channel-neutral content path", <code>outcome-verified</code> "Content is checked, provenanced and approved before delivery", <code>outcome-owned</code> "One owning row for the content core with channel specifics preserved"; business services — <code>svc-content</code> "Content production core", <code>svc-delivery</code> "Channel delivery and hand-off", <code>svc-review</code> "Content review and QA"; business process/functions — <code>biz-content-production</code> "Content production" composing <code>fn-spec</code> "Content specification", <code>fn-evidence</code> "Evidence and corrections", <code>fn-figure</code> "Figures and assets", <code>fn-check</code> "Deterministic checks", <code>fn-qa</code> "Browser QA", <code>fn-build-verify</code> "Build and verify", <code>fn-deliver</code> "Delivery and channel hand-off", <code>fn-orchestrate</code> "Orchestration and workbench".</li>
+<li><strong>Use-case keys:</strong> business actors <code>actor-commissioner</code> "Commissioner", <code>actor-researcher</code> "Researcher", <code>actor-author</code> "Content author", <code>actor-reviewer</code> "Distinct reviewer", <code>actor-editor</code> "Fresh editor/verifier", <code>actor-operator</code> "Tenant operator", <code>actor-reader</code> "Reader / audience"; business use cases <code>uc-commission</code> "Commission content", <code>uc-ground</code> "Ground claims in pinned evidence", <code>uc-figure</code> "Plan and render figures and assets", <code>uc-check</code> "Run deterministic checks", <code>uc-qa</code> "Run browser QA", <code>uc-deliver</code> "Deliver through the channel adapter", <code>uc-newsletter</code> "Prepare and approve a newsletter issue", <code>uc-video</code> "Package video inputs for the studio", <code>uc-correct</code> "Correct a claim by superseding evidence". Application use-case actors <code>actor-workflow</code> "Content workflow run", <code>actor-agent</code> "Fresh agent role", <code>actor-approver</code> "Distinct reviewer / approver"; application use cases <code>auc-compose-spec</code> "Compose the content spec at /2", <code>auc-ingest-evidence</code> "Ingest pinned evidence into the ledger", <code>auc-revise-evidence</code> "Revise evidence with supersedes", <code>auc-render-figures</code> "Render and check figures", <code>auc-run-checks</code> "Run deterministic checks", <code>auc-record-qa</code> "Run browser QA and record the report", <code>auc-build-verify</code> "Run sandboxed build and verify", <code>auc-open-pr</code> "Commit and open exactly one PR", <code>auc-website-adapter</code> "Emit the website file plan", <code>auc-newsletter-send</code> "Send a newsletter issue behind approval", <code>auc-video-pack</code> "Build the video-input pack", <code>auc-workbench</code> "Read content status in the workbench".</li>
+<li><strong>Application services (<code>kind: application_service</code>):</strong> <code>as-evidence</code> "Evidence ingest and revise service", <code>as-render</code> "Figure and content render service", <code>as-checks</code> "Deterministic checks service", <code>as-qa</code> "Browser QA service", <code>as-build-verify</code> "Sandbox build/verify service", <code>as-delivery</code> "Git delivery service", <code>as-newsletter</code> "Newsletter send service", <code>as-video-pack</code> "Video-input pack service", <code>as-website-adapter</code> "Website file-plan service".</li>
+<li><strong>Class diagram keys:</strong> classes <code>cls-content-spec</code> "Content spec (site.page_spec/2)", <code>cls-content-brief</code> "Content brief", <code>cls-evidence-ledger</code> "Evidence ledger", <code>cls-architecture-audit</code> "Architecture (grounding) audit", <code>cls-figure-plan</code> "Figure plan", <code>cls-qa-report</code> "QA report", <code>cls-video-input-pack</code> "Video-input pack", <code>cls-delivery-record</code> "Delivery record", <code>cls-page-plan</code> "Content page plan"; interfaces <code>if-website-adapter</code> "Website adapter (homepage_manifest_v1)", <code>if-newsletter-gate</code> "Newsletter gate", <code>if-video-handoff</code> "Video-input hand-off". Components <code>comp-content-core</code> "Content core" and <code>comp-engine</code> "Conveyor engine" realize the three adapter interfaces.</li>
+<li><strong>Sequence lifelines:</strong> <code>ll-workflow</code> "Content workflow run", <code>ll-spec</code> "Content spec", <code>ll-evidence</code> "Evidence ledger", <code>ll-figure</code> "Figure render", <code>ll-checks</code> "Deterministic checks", <code>ll-qa</code> "Browser QA", <code>ll-adapter</code> "Channel adapter", <code>ll-git</code> "Git delivery lane", <code>ll-gate</code> "Approval gate"; connect with <code>message</code> (lifeline → lifeline), order by object <code>position</code>.</li>
+</ul>
+<p><strong>Traceability — requirement to artefact/process.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Artefact / process</th>
+<th>Realises requirements</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>solution_concept</code></td>
+<td>R1, R2, R15, R19</td>
+</tr>
+<tr>
+<td><code>business_capability_map</code></td>
+<td>R8, R12, R13, R15, R18, R19</td>
+</tr>
+<tr>
+<td><code>application_communication</code></td>
+<td>R5, R6, R9, R10, R11, R13, R14, R15, R16, R17</td>
+</tr>
+<tr>
+<td><code>process_application_realization</code></td>
+<td>R8, R10, R11</td>
+</tr>
+<tr>
+<td><code>logical_data</code></td>
+<td>R1, R2, R3, R4, R5, R6, R7, R9, R11, R16, R17, R18</td>
+</tr>
+<tr>
+<td><code>project_context_diagram</code></td>
+<td>R19, R20</td>
+</tr>
+<tr>
+<td><code>benefits_diagram</code></td>
+<td>R19, R20</td>
+</tr>
+<tr>
+<td><code>business_use_case</code></td>
+<td>R12</td>
+</tr>
+<tr>
+<td><code>application_use_case</code></td>
+<td>R4, R6, R8, R9, R12, R13, R17</td>
+</tr>
+<tr>
+<td><code>class_diagram</code></td>
+<td>R1, R2, R3, R7, R14</td>
+</tr>
+<tr>
+<td><code>sequence_diagram</code></td>
+<td>R5, R7, R10, R14, R16, R20</td>
+</tr>
+<tr>
+<td>process <code>content-page-production</code></td>
+<td>R1, R2, R3, R7, R9, R10, R11, R13, R14, R18, R20</td>
+</tr>
+<tr>
+<td>process <code>content-newsletter-issue</code></td>
+<td>R16</td>
+</tr>
+<tr>
+<td>process <code>content-video-input-pack</code></td>
+<td>R17</td>
+</tr>
+<tr>
+<td>process <code>content-review-correction</code></td>
+<td>R3, R4, R8, R12</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Modeller checks.</strong> <code>python3 -I scripts/model-artefacts.py --check --project CONTENT</code> offline (profile kinds, endpoint rules, viewpoints, unique keys/authoring keys, one binding per type, links and notation); <code>python3 scripts/ci/bpmn-validate.py</code> (XSD + semantic rules, zero new findings); <code>python3 -I scripts/ci/check-modelling-skills.py --all</code>; and <code>python3 scripts/ci/check-content-plan.py --definition</code>. Live apply/publish (<code>--apply</code>, <code>--verify --project CONTENT</code>) waits on the first build unit's registration of the CONTENT row (<code>project_id</code> passed explicitly at that unit); approval and procedure gates stay with the distinct approver per AD9.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/CONTENT/02-architecture-design.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

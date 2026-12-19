@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T8 — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T8/2026-12-16-status-reconcile.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t8--status-reconciled-to-the-measured-acceptance-2026-12-16">T8 — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2908, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit and owner with substantive page content) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state">Measured state</h2>
+<ul>
+<li>Fresh live snapshot through the deployed probe binary on the control-plane host (<code>--git-sha 5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> <code>2026-12-16T17:09:45Z</code>): 2,169 published outputs, T8 has 35 outputs.</li>
+<li><code>python3 scripts/verify-project.py --project T8 --snapshot docs/design/data --evidence-dir docs/evidence/rework</code> → exit 0, <strong>green</strong> (17 checks, 0 failures; receipt <code>docs/evidence/rework/T8.json</code>). Passing includes the declared-gate capability check <code>T8-memory-gate</code> (<code>python3 -I scripts/check-t8-memory-gate.py --self-test</code> → 3 clauses and 9 tests mapped and bound, exit 0) and <code>T8-review</code> after the governed Phase-G review repair (<code>docs/evidence/rework/T8/2026-12-16-review-delegation.md</code>).</li>
+<li>P2 output provenance (<code>docs/evidence/rework/T8/output-provenance.json</code>): all 35 T8 outputs carry a recorded gate, commit (<code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>) and owner <code>georgiedekker</code>; 0 placeholder markers, 0 <code>Gate unrecorded</code> pages, 0 thin bodies (minimum 1,419 characters; 2 rendered-SVG pages exempt by construction) <code>node docs/design/scripts/check-outputs.cjs</code> reports 2,169 page(s) and the index agree, and <code>--self-test</code> exits 0. The fresh snapshot records <code>provenance.commit</code> natively (the shared normalizer filled 0 entries).</li>
+</ul>
+<h2 id="decision--no-status-write-needed">Decision — no status write needed</h2>
+<p>P1 and P2 both pass, so <code>closed</code> is the measured state. The live row stays <code>closed</code> (version 16); <code>projects.get</code> was read back with <code>--quiet</code> into <code>docs/evidence/rework/T8/2026-12-16-projects-get.json</code> (status <code>closed</code>, key <code>T8</code>). No <code>projects.reopen</code> or <code>projects.close</code> write was made because neither the rule nor the record requires one.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T8/2026-12-16-status-reconcile.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

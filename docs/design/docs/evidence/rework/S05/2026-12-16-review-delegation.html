@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S05 — Phase-G review delegation reference repair (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S05/2026-12-16-review-delegation.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s05--phase-g-review-delegation-reference-repair-2026-12-16">S05 — Phase-G review delegation reference repair (2026-12-16)</h1>
+<p>Unit #2867. The live delivery contract <code>01a23cf8-9f48-7e30-8852-b2f95201aa8c</code> carries Phase-G review <code>01a23fc3-9e7d-7b72-bf0f-b06da6857c86</code> (level <code>compliant</code>), whose <code>evidence.delegation_ref</code> is <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code> — a standing-delegation document that is not a published output after the 2026-12 re-authoring. <code>verify-project.py</code> <code>S05-review</code> therefore fails because <code>check_review</code> requires the cited delegation to be a published output.</p>
+<p>The published re-authored replacement is document <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> ("Standing delegation extension — the U5 programme rework (2026-11-21)", decision, active, published).</p>
+<h2 id="planned-governed-action">Planned governed action</h2>
+<p><code>architecture.reviews_record</code> through <code>scripts/programme-record.py</code> as the distinct approver <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>) — never the contract requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> — with the review's existing <code>project_id</code>, <code>contract_id</code>, <code>level</code>, <code>findings</code> and <code>evidence</code> (with <code>delegation_ref</code> replaced by <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>).</p>
+<h2 id="result--blocked-409-one-review-per-contract">Result — BLOCKED (409, one review per contract)</h2>
+<p>The governed write was invoked live through <code>scripts/programme-record.py</code>:</p>
+<pre><code>python3 scripts/programme-record.py \
+  --actor-id 01a1e8a7-8b23-76a9-9114-aafb95f7a545 \
+  --action architecture.reviews_record \
+  --input @/tmp/s05-review-fix-payload.json \
+  --evidence docs/evidence/rework/S05/2026-12-16-review-delegation.md</code></pre>
+<p>The actor <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>) is distinct from the contract requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>. The action refused:</p>
+<pre><code>error: architecture.reviews_record refused (409): the compliance review: this delivery
+contract already records its one level</code></pre>
+<p><code>store::architecture::record_review_tx</code> inserts with <code>ON CONFLICT (tenant_id, project_id, contract_id) DO NOTHING RETURNING …</code> and refuses a second review on the same contract; there is no review-update action in the registry. The write changed nothing: the read-back of <code>architecture.reviews_list</code> for the project (2026-12-16) still carries review <code>01a23fc3-9e7d-7b72-bf0f-b06da6857c86</code> with <code>evidence.delegation_ref</code> <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>, and <code>verify-project.py</code> still reds <code>S05-review</code>.</p>
+<p>Repair route (not taken here, outside this unit's scope): a governed action that can amend a review's evidence, or superseding the live delivery contract and recording a fresh contract and review; neither is authorised by issue #2867.</p>
+<h2 id="repair-result--governed-contract-reissue-completed-2026-12-16">Repair result — governed contract reissue completed (2026-12-16)</h2>
+<p>The one-review refusal above was repaired by the governed reissue chain (full evidence in <code>review-repair.md</code> and <code>reissue-*.json</code>):</p>
+<ul>
+<li><code>architecture.contracts_request</code> created contract <code>01a27fff-1bdc-75c5-8865-c71046326a21</code> superseding <code>01a23cf8-9f48-7e30-8852-b2f95201aa8c</code>, body preserved with <code>delegation_ref</code> <code>01a2757e-5905-778d-bf46-25155d50a106</code> and a <code>revision_note</code>.</li>
+<li><code>architecture.board_decide</code> (actor <code>conveyor-approver</code>) approved it under <code>01a2757e-5905-778d-bf46-25155d50a106</code> (approval <code>01a27fff-2b65-7925-b525-9a3f54d7e9d0</code>); <code>architecture.contracts_approve</code> (If-Match 1, distinct approver) made <code>01a27fff-1bdc-75c5-8865-c71046326a21</code> live v2.</li>
+<li><code>architecture.reviews_record</code> recorded review <code>01a27fff-4a7e-7bb1-be36-1a961406dfa3</code> (level <code>compliant</code>) on the live contract with <code>evidence.delegation_ref</code> = <code>01a2757e-5905-778d-bf46-25155d50a106</code>; the old contract <code>01a23cf8-9f48-7e30-8852-b2f95201aa8c</code> and its review <code>01a23fc3-9e7d-7b72-bf0f-b06da6857c86</code> remain as superseded history.</li>
+</ul>
+<p>Owner decision - the assistant provides the conveyor build's approvals (2026-11-22) (<code>01a2757e-5905-778d-bf46-25155d50a106</code>) is the published, title-matched re-authoring of Owner decision - the assistant provides the conveyor build's approvals (2026-11-22) (<code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>). The earlier note in <code>2026-12-16-review-delegation.md</code> named <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> as the replacement; live title-match shows that decision is the replacement of <code>01a1ff1f-...</code> (the extension), while the review evidence cited <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>, whose title-matched published replacement is <code>01a2757e-5905-778d-bf46-25155d50a106</code> ("Owner decision - the assistant provides the conveyor build's approvals (2026-11-22)").</p>
+<p>Verified on a fresh live read-only snapshot (<code>git_sha</code> <code>4c00efab90...</code>, <code>generated_at</code> 2026-12-16T17:09:45Z): <code>S05-review</code> now passes; refreshed receipt <code>docs/evidence/rework/S05.json</code> shows <code>17 checks, 3 failures</code>. Remaining failures: S05-artefact-standard (std-safe-epic-s05:S05) and S05-rework (std-safe-epic-s05:S05).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S05/2026-12-16-review-delegation.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Benefits realization plan · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/benefits/REALIZATION-PLAN.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="benefits-realization-plan">Benefits realization plan</h1>
+<p>The per-benefit transition, the embedding of the new practice, who keeps measuring after the programme closes, and the owner seat and review for each benefit in <code>seed/programme-definition.json</code> (B1–B12). The method behind each row is in <code>docs/plans/benefits/BENEFITS-STRATEGY.md</code>.</p>
+<h2 id="transition">Transition</h2>
+<p>Baseline status, the transition entry, the readiness check and the post-transition measurement for each benefit. An unmeasured baseline is reported <code>unmeasured</code>, never zero.</p>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Baseline status</th>
+<th>Transition entry</th>
+<th>Readiness check</th>
+<th>Post-transition measurement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1 Auditable decisions</td>
+<td>not measured - no instrument exists</td>
+<td>when the decision-ladder output is accepted (T2/T18)</td>
+<td>a decision row is written per run in the ledger</td>
+<td>count decision rows per run</td>
+</tr>
+<tr>
+<td>B2 Less bespoke tooling</td>
+<td>not measured - no instrument exists</td>
+<td>when T13 closes</td>
+<td>the tool platform and ledger are live</td>
+<td>per-toolkit call counts at the tranche review</td>
+</tr>
+<tr>
+<td>B3 Self-development</td>
+<td>not measured - no instrument exists</td>
+<td>when T6 closes</td>
+<td>one self-development run reaches live verification</td>
+<td>the run, CI and deploy records compared with the baseline</td>
+</tr>
+<tr>
+<td>B4 Public collaboration</td>
+<td>not measured - no instrument exists</td>
+<td>when DESIGN-PUBLISH publishes</td>
+<td>outputs are reachable and reviewable</td>
+<td>merged outside-contribution authors and reachable outputs</td>
+</tr>
+<tr>
+<td>B5 One model</td>
+<td>not measured - no instrument exists</td>
+<td>when T0's gate is accepted</td>
+<td>the T0 gate exists and refuses a second store</td>
+<td>the gate test and the absorption inventory</td>
+</tr>
+<tr>
+<td>B6 Predictable delivery</td>
+<td>not measured - no instrument exists</td>
+<td>when P0 publishes the plan spine</td>
+<td>seed, coverage and checklist regenerate in CI</td>
+<td>the regenerated artefacts agree at the review</td>
+</tr>
+<tr>
+<td>B7 Deliberated cross-department decisions</td>
+<td>not measured - no meeting rows exist before T19</td>
+<td>when T19/T19F close</td>
+<td>meeting and position rows are written</td>
+<td>read-time aggregates over the meeting and approval rows</td>
+</tr>
+<tr>
+<td>B8 Marketing and sales outcomes</td>
+<td>not measured - M1 names BL-01, BL-02, BL-03 and BL-05; no record read</td>
+<td>when M3 and M4 close</td>
+<td>M1 baselines measured while the old practice runs; M2 contract live</td>
+<td>BL-01, BL-02, BL-03 and BL-05 re-measured</td>
+</tr>
+<tr>
+<td>B9 Website content governed path</td>
+<td>not measured - no instrument exists; W1's records are to be created</td>
+<td>when W1 closes</td>
+<td>the page-spec/publish instrument exists and the harness accepts a publish</td>
+<td>page specs authored, changes versioned and gated, publishes accepted</td>
+</tr>
+<tr>
+<td>B10 Content production in campaigns</td>
+<td>not measured - M1 BL-04 names the metering sources; no run metered</td>
+<td>when M5A closes</td>
+<td>registered metered production actions and the per-programme budget are live</td>
+<td>BL-04 cost per produced asset re-measured</td>
+</tr>
+<tr>
+<td>B11 Configuration improvement measured before adoption</td>
+<td>not measured - instruments exist, no standing baseline per subject</td>
+<td>when C1 closes</td>
+<td>a standing process-performance baseline exists per subject</td>
+<td>before/after adoption pairs from the held-out instrument</td>
+</tr>
+<tr>
+<td>B12 One governed integration boundary</td>
+<td>not measured - no instrument counts seams</td>
+<td>when A1's wiring gate passes</td>
+<td>the live wiring check names each bound role and refuses an unserved model or zero authority</td>
+<td>integration seams to conveyor (target one <code>/mcp</code> boundary) from the wiring report</td>
+</tr>
+</tbody>
+</table>
+<h2 id="embedding">Embedding</h2>
+<p>The operating-practice changes that turn each capability into an improvement, and the activity that embeds it:</p>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Operating-practice change</th>
+<th>Embedding activity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B8</td>
+<td>sales and marketing work the conveyor pipeline board</td>
+<td>the BCM and the M3/M4 owners introduce the pipeline; the old applications stay input-only (D4)</td>
+</tr>
+<tr>
+<td>B9</td>
+<td>authors publish through the reviewed, versioned page spec</td>
+<td>W1's review gate is the publication path; ad-hoc edits are disallowed</td>
+</tr>
+<tr>
+<td>B10</td>
+<td>campaign producers author through the converted production procedures</td>
+<td>the budget and metered actions are the standing route</td>
+</tr>
+<tr>
+<td>B11</td>
+<td>configuration changes are adopted against a measurement</td>
+<td>a change without an instrument is refused</td>
+</tr>
+<tr>
+<td>B12</td>
+<td>the agent platform integrates only as an MCP consumer</td>
+<td>the wiring gate is the integration route</td>
+</tr>
+</tbody>
+</table>
+<p>The operational owner accepts the new practice at the transition's readiness check; the BCM owns the communication and records the handover.</p>
+<h2 id="post-closure-measurement">Post-closure measurement</h2>
+<p>The programme closes only with a named post-closure measurement for each benefit. The operational areas below continue the same method and source after closure; the BCM hands over at the realization plan's handover date.</p>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Who continues measurement</th>
+<th>Method carried forward</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B8</td>
+<td>sales and marketing operations for the product applications</td>
+<td>BL-01, BL-02, BL-03 and BL-05</td>
+</tr>
+<tr>
+<td>B9</td>
+<td>web and content operations</td>
+<td>page-spec, review and publish records</td>
+</tr>
+<tr>
+<td>B10</td>
+<td>content production operations</td>
+<td>BL-04 cost per produced asset</td>
+</tr>
+<tr>
+<td>B11</td>
+<td>programme configuration management (<code>quality_manager</code>)</td>
+<td>the C1 standing loop over the existing instruments</td>
+</tr>
+<tr>
+<td>B12</td>
+<td>the agent-platform integration owner</td>
+<td>the A1 wiring report and gate</td>
+</tr>
+</tbody>
+</table>
+<p>The cadence is the operational area's own review cadence; the plan does not invent a new schedule. B1–B7 continue on their delivering project's method as recorded in the seed.</p>
+<h2 id="ownership">Ownership</h2>
+<p>The benefit owner seat, the operational owner, and the review at which realization is judged. The benefit owner is the BCM (<code>owner_job_key: bcm</code> in <code>seed/programme-definition.json</code>); the SRO accepts the realization.</p>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Benefit owner seat</th>
+<th>Operational owner (attribution)</th>
+<th>Review</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B8</td>
+<td>BCM</td>
+<td>sales and marketing operations</td>
+<td>tranche-14/15 review (<code>review_at</code> unset in the seed)</td>
+</tr>
+<tr>
+<td>B9</td>
+<td>BCM</td>
+<td>web and content operations</td>
+<td>tranche-15 review (<code>review_at</code> unset)</td>
+</tr>
+<tr>
+<td>B10</td>
+<td>BCM</td>
+<td>content production operations</td>
+<td>tranche-15 review (<code>review_at</code> unset)</td>
+</tr>
+<tr>
+<td>B11</td>
+<td>BCM</td>
+<td>programme configuration management</td>
+<td>tranche-15 review (<code>review_at</code> unset)</td>
+</tr>
+<tr>
+<td>B12</td>
+<td>BCM</td>
+<td>agent-platform integration</td>
+<td>tranche-15 review (<code>review_at</code> unset)</td>
+</tr>
+</tbody>
+</table>
+<p>B1–B7 keep the owner seat and review recorded against their delivering projects (T0/T2/T13/T18/T19) and their tranche reviews. The review date is the tranche's <code>review_at</code>; the seed records it as <code>null</code> until the review is scheduled, and this plan does not set a date the programme has not.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/benefits/REALIZATION-PLAN.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

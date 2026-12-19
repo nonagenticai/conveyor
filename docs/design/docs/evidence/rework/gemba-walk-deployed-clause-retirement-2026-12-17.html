@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>GEMBA-WALK deployed clause retirement — 2026-12-17 · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/gemba-walk-deployed-clause-retirement-2026-12-17.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="gemba-walk-deployed-clause-retirement--2026-12-17">GEMBA-WALK deployed clause retirement — 2026-12-17</h1>
+<h2 id="verified-facts-owner-confirmed-2026-12-17-after-live-verification">Verified facts (owner-confirmed 2026-12-17 after live verification)</h2>
+<ul>
+<li><strong>Product direction.</strong> ADR 0027 (<code>docs/decisions/0027-bevy-game-ui.md</code>, owner direction 2026-12-02) fixes the game UI as Bevy-only and the normal web UI as Leptos. Lines 20–21: "The existing JS walk client (<code>apps/walk</code>) is the porting source and the comparison; it is retired when the Bevy game reaches parity." Line 32: "the JS walk client is the porting source and is retired at parity." Lines 108–109 exclude the JS walk client's rewrite from the Bevy build (it is the porting source and is retired at parity). Lines 133–134 record the consequence: <code>crates/walk-game</code> becomes the game, <code>apps/walk</code> is the porting source and is retired at parity, and <code>apps/web</code> stays the Leptos operator UI.</li>
+<li><strong>Deployed host.</strong> <code>https://game.nonagentic.ai</code> serves the Bevy game: observed <code>&lt;title&gt;Gemba Walk — game&lt;/title&gt;</code>, canvas <code>#walk-game-canvas</code>, <code>boot.js</code>; <code>/src/main.js</code> returns 404. The image's <code>/srv/site/walk</code> tree is unreachable on both public hosts. <code>conveyor.nonagentic.ai</code> is the Leptos operator console.</li>
+<li><strong>Two real product UIs.</strong> Leptos <code>apps/web</code> and Bevy <code>crates/walk-game</code>. The demo <code>studio.html</code> / <code>game.html</code> pages are mocks.</li>
+<li><strong>Owner direction (2026-12-17 session).</strong> The walk SPA is not a real product UI.</li>
+<li><strong>Consequence for the GEMBA-WALK gate.</strong> The four stale JS-walk-SPA deployed refs cannot pass on the deployed host. Their deployed/OIDC run class is retired from the GEMBA-WALK gate, while all remaining shell, node and local-Playwright refs stay green.</li>
+</ul>
+<h2 id="retired-from-the-gate">Retired from the gate</h2>
+<p>Four refs were removed from <code>scripts/check-gemba-walk-gate.py</code> <code>CLAUSES</code>:</p>
+<ol type="1">
+<li><code>apps/walk/e2e/deployed/full-matrix.spec.ts</code> (clause 1: every destination and route has a walk route and a Playwright spec).</li>
+<li><code>apps/walk/e2e/deployed/perf.spec.ts::the shell and entrance stay within 250 KB gzip</code>.</li>
+<li><code>apps/walk/e2e/deployed/perf.spec.ts::no frame over 50 ms after the first two</code>.</li>
+<li><code>apps/walk/e2e/deployed/perf.spec.ts::a five-minute soak stays within 1.5x the first-load heap</code>.</li>
+</ol>
+<p>The clause key and manifest text <code>accessibility and performance budgets are met</code> was renamed to <code>accessibility budgets are met</code>; the <code>GEMBA-WALK-gate</code> description in <code>acceptance/programme/GEMBA-WALK.toml</code> was updated to match.</p>
+<p>The <code>deployed_oidc</code> run class was removed entirely from <code>scripts/check-gemba-walk-gate.py</code>: live execution, E2E credentials, <code>--deployed-url</code>, <code>--deployed-report</code>, the <code>deployed_oidc</code> evidence block, its exit condition, its combined-digest output and the deployed <code>ref_passed</code> branches. <code>run_evidence_problems</code> now requires exactly the three run classes <code>shell</code>, <code>node</code> and <code>playwright</code> and refuses any extra (including a retired <code>deployed_oidc</code>) entry. The <code>.github/workflows/gate-evidence.yml</code> <code>walk-gate</code> job no longer defines <code>deployed_url</code>, <code>DEPLOYED_URL</code>, <code>E2E_USER</code>, <code>E2E_PASS</code>, <code>--deployed-url</code> or <code>--deployed-report</code>; it keeps the local server, wasm build, Playwright install, and the shell/node/local-Playwright run.</p>
+<h2 id="what-remains-green">What remains green</h2>
+<p>55 refs remain across 6 clauses: the offline shell checks, the node test files, and the local Playwright suite against the walk dev server. The local Playwright configuration ignores <code>e2e/deployed/</code> when <code>DEV_AUTH_TOKEN</code> is set, so the local run exercises only the retained refs.</p>
+<h2 id="boundary">Boundary</h2>
+<p>Deployed-game acceptance belongs to the Bevy game work (<code>crates/walk-game</code>), not to this GEMBA-WALK JS-walk-client gate.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/gemba-walk-deployed-clause-retirement-2026-12-17.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

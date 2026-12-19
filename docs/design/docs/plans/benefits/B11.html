@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>B11 — Configuration improvement measured before adoption · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/benefits/B11.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="b11--configuration-improvement-measured-before-adoption">B11 — Configuration improvement measured before adoption</h1>
+<blockquote>
+<p><strong>Status note (2026-12-16): registered live as a draft profile and baselined.</strong> The 2026-12-16 live snapshot carries B11 in <code>benefit_profiles</code> (<code>01a27f47-48cc-7737-a4fd-3c90e580de5d</code>, status <code>draft</code>), a baseline measurement and a transition; the realisation state is <code>baselined</code> with no post reading yet. See <code>docs/plans/benefits/README.md</code>.</p>
+</blockquote>
+<h2 id="identification-and-purpose">Identification and purpose</h2>
+<ul>
+<li><strong>Reference:</strong> B11.</li>
+<li><strong>Description:</strong> The conveyor's own configuration (roles, jobs, processes, procedures, prompts and tools) is improved through a standing CMMI-5 loop, and a change is adopted only against a measurement.</li>
+<li><strong>Category:</strong> programme benefit.</li>
+<li><strong>Objectives:</strong> make the configuration a measured subject, and run the improvement loop as a standing programme capability, not an occasional campaign (D85–D86).</li>
+<li><strong>Observable outcome:</strong> a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence; a change without an instrument is refused (<code>docs/plans/inception/C1/00-project-brief.md</code>).</li>
+</ul>
+<h2 id="performance">Performance</h2>
+<ul>
+<li><strong>Affected KPIs:</strong> the number of configuration subjects carrying a standing process-performance baseline (six subjects: roles, jobs, processes, procedures, prompts, tools); the share of changes adopted with a before/after pair; changes refused for a missing instrument.</li>
+<li><strong>Baseline:</strong> not measured - the instruments exist (evals, benchmarks, kata, metrics) but no standing process-performance baseline is recorded per configuration subject yet (<code>docs/plans/maturity/C1-measurement-and-improvement.md</code> §2).</li>
+<li><strong>Target:</strong> a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence; a change without an instrument is refused.</li>
+<li><strong>Measurement method:</strong> C1's standing loop reads a process-performance baseline per configuration subject from the existing instruments — a promoted <code>benchmark_run</code>, an <code>eval_run</code> with <code>variant='baseline'</code>, a <code>kata</code> measurement at a pinned instrument version, and <code>metrics</code> at a pinned <code>metric_threshold</code> version — and compares adoption as a before/after pair (<code>docs/plans/maturity/C1-measurement-and-improvement.md</code> §3).</li>
+<li><strong>Financial value:</strong> not expressible; the measure is the measured improvement, not a currency.</li>
+</ul>
+<h2 id="cost">Cost</h2>
+<p>The cost of realizing the benefit is the C1 delivery plus the business change. C1 adds no second instrument and no second metrics store: it wires the existing <code>eval*</code>, <code>benchmark*</code>, <code>kata</code> and <code>metrics.*</code> rows into a standing loop (<code>docs/plans/maturity/C1-measurement-and-improvement.md</code> §1). The business change is that an adoption becomes a measured decision, and a change without an instrument is refused.</p>
+<h2 id="conditions">Conditions</h2>
+<ul>
+<li><strong>Capabilities required:</strong> T11 (metrics, metering and maturity), S17–S21 (benchmark, kata, eval, eval hillclimb, message construction and prompt budget), T5 and T12 (<code>docs/plans/inception/C1/00-project-brief.md</code>).</li>
+<li><strong>Outcomes that must already exist:</strong> the existing instruments at the row and action level and the decision ledger.</li>
+<li><strong>Changes to operating practice:</strong> the loop runs standing and opens when a metrics or instrument reading crosses its band; adoption decisions are recorded against the measurement.</li>
+</ul>
+<h2 id="uncertainty-and-dependencies">Uncertainty and dependencies</h2>
+<ul>
+<li><strong>Related risks and issues:</strong> the instruments exist at the row and action level, but the C1 record does not claim any of them is proven live; CMMI appraisal or certification is not claimed (<code>docs/plans/maturity/C1-measurement-and-improvement.md</code> §2; <code>docs/SPEC_V2.md</code> §8.6).</li>
+<li><strong>Dependencies outside the programme:</strong> the live instrumentation; C1 starts after T11 and S17–S21, and T12 consumes C1's findings rather than blocking it.</li>
+</ul>
+<h2 id="responsibility-and-attribution">Responsibility and attribution</h2>
+<ul>
+<li><strong>Who realizes it:</strong> C1 delivers; <code>quality_manager</code> owns the project and the standard; the <code>kata</code> role improves; the BCM owns the benefit and its transition.</li>
+<li><strong>Benefit owner:</strong> the BCM (<code>benefit_owner_job_key: bcm</code>).</li>
+<li><strong>Operational area:</strong> programme configuration management.</li>
+<li><strong>Acceptance:</strong> the SRO accepts the adoption and the realization; the BCM prepares the evidence and does not certify it.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/benefits/B11.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>GEMBA-WALK — Artefact register · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/03-artifact-register.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="gemba-walk--artefact-register">GEMBA-WALK — Artefact register</h1>
+<blockquote>
+<p><strong>Amendment 2026-11-27 (CR-WALK-001, ADR 0024).</strong> The host and the game's public client change the solution concept, the requirements catalog and the technology view; those typed rows supersede to <strong>version 2</strong> (the live rows are v1; no v2 was recorded for the world layer, so the new instances supersede v1 directly), and the GW-A2/A5/A6 documents move to version 2. The data entity catalog is unchanged: no new entity is introduced.</p>
+</blockquote>
+<blockquote>
+<p><strong>Amendment 2026-12-01 (CR-WALK-002, ADR 0025/0026).</strong> Two permanent UIs and the nine-floor, 3D building change the solution concept, the requirements catalog and the technology view again; GW-A2/A5/A6/A7 move to <strong>version 3</strong>, and the typed rows supersede their current versions at the next publish (<code>architecture.artifacts_supersede</code>). The requirements add R20–R23; the solution concept carries the nine-floor building; the technology standards carry the 3D adapter and ADR 0026. The data entity catalog is unchanged: the building and the roles add no table.</p>
+</blockquote>
+<p>The typed catalogue of the GEMBA-WALK set. Each row carries the T9 standard's common metadata: title, status, version, owner, reviewer, review date, purpose, stakeholders, scope, related project and its published document. Links use <code>derivation | realization | reuse | dependency</code>.</p>
+<h2 id="document-catalogue">Document catalogue</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Artefact</th>
+<th>Type</th>
+<th>Phase / plateau</th>
+<th>Status</th>
+<th>Version</th>
+<th>Owner</th>
+<th>Reviewer</th>
+<th>Review date</th>
+<th>Document</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GW-A0</td>
+<td>Project brief</td>
+<td>project-brief</td>
+<td>Preliminary / definition</td>
+<td>draft</td>
+<td>1</td>
+<td>business-analyst</td>
+<td>SRO</td>
+<td>2026-12-03</td>
+<td><code>00-project-brief.md</code></td>
+</tr>
+<tr>
+<td>GW-A1</td>
+<td>Inception analysis</td>
+<td>inception-analysis</td>
+<td>Preliminary / definition</td>
+<td>draft</td>
+<td>1</td>
+<td>business-analyst</td>
+<td>programme-architect</td>
+<td>2026-12-03</td>
+<td><code>01-inception-analysis.md</code></td>
+</tr>
+<tr>
+<td>GW-A2</td>
+<td>Architecture design (PSA + HLD)</td>
+<td>architecture-design</td>
+<td>A–F / PSA+HLD</td>
+<td>draft</td>
+<td>3</td>
+<td>programme-architect</td>
+<td>Architecture Board</td>
+<td>2026-12-03</td>
+<td><code>02-architecture-design.md</code></td>
+</tr>
+<tr>
+<td>GW-A3</td>
+<td>MSP profile (business case, benefit, stakeholders, tranche)</td>
+<td>benefit-profile</td>
+<td>Preliminary / definition</td>
+<td>draft</td>
+<td>1</td>
+<td>BCM</td>
+<td>SRO</td>
+<td>2026-12-03</td>
+<td><code>04-msp-profile.md</code></td>
+</tr>
+<tr>
+<td>GW-A4</td>
+<td>SAFe epic (features, enablers, WSJF, PI)</td>
+<td>epic</td>
+<td>F / HLD</td>
+<td>draft</td>
+<td>1</td>
+<td>programme-manager</td>
+<td>SRO</td>
+<td>2026-12-03</td>
+<td><code>05-safe-epic.md</code></td>
+</tr>
+<tr>
+<td>GW-A5</td>
+<td>Statement of Architecture Work</td>
+<td>statement-of-architecture-work</td>
+<td>A / PSA</td>
+<td>draft</td>
+<td>3</td>
+<td>programme-architect</td>
+<td>SRO</td>
+<td>2026-12-03</td>
+<td><code>06-statement-of-architecture-work.md</code></td>
+</tr>
+<tr>
+<td>GW-A6</td>
+<td>WBS, baseline, registers, change control</td>
+<td>project-wbs</td>
+<td>E–F / HLD</td>
+<td>draft</td>
+<td>3</td>
+<td>programme-manager</td>
+<td>SRO</td>
+<td>2026-12-03</td>
+<td><code>07-governance-and-evidence.md</code></td>
+</tr>
+<tr>
+<td>GW-A7</td>
+<td>This register</td>
+<td>catalog</td>
+<td>A–F / PSA+HLD</td>
+<td>draft</td>
+<td>3</td>
+<td>programme-architect</td>
+<td>Architecture Board</td>
+<td>2026-12-03</td>
+<td>this file</td>
+</tr>
+<tr>
+<td>GW-A8</td>
+<td>Implementation evidence</td>
+<td>evidence</td>
+<td>G / capability</td>
+<td>draft</td>
+<td>1</td>
+<td>programme-manager</td>
+<td>Architecture Board</td>
+<td>2026-12-03</td>
+<td><code>07-governance-and-evidence.md</code> §Evidence</td>
+</tr>
+<tr>
+<td>GW-A9</td>
+<td>Closure review</td>
+<td>closure-review</td>
+<td>G / capability</td>
+<td>draft</td>
+<td>1</td>
+<td>programme-manager</td>
+<td>Architecture Board</td>
+<td>2026-12-03</td>
+<td>to create at P6</td>
+</tr>
+</tbody>
+</table>
+<h2 id="typed-togaf-rows">Typed TOGAF rows</h2>
+<p>The ten types the default ADM profile marks mandatory for the phases this project walks. The typed rows are created on the project at publication; this table is their source.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th><code>artifact_type.key</code></th>
+<th>Name</th>
+<th>Type</th>
+<th>Phase / plateau</th>
+<th>Purpose</th>
+<th>Stakeholders</th>
+<th>Scope</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GW-T1</td>
+<td><code>principles_catalog</code></td>
+<td>Principles Catalog</td>
+<td>catalog</td>
+<td>Preliminary / PSA</td>
+<td>the principles the client is built to</td>
+<td>Board, delivery team</td>
+<td>A1</td>
+<td>approved</td>
+</tr>
+<tr>
+<td>GW-T2</td>
+<td><code>principle_derivation</code></td>
+<td>Principle Derivation Diagram</td>
+<td>diagram</td>
+<td>Preliminary / PSA</td>
+<td>how each principle derives from a driver/goal</td>
+<td>Board</td>
+<td>A1 ↔︎ A4</td>
+<td>approved</td>
+</tr>
+<tr>
+<td>GW-T3</td>
+<td><code>principle_realization</code></td>
+<td>Principle Realization Diagram</td>
+<td>diagram</td>
+<td>Preliminary / PSA</td>
+<td>where each principle shows in the design</td>
+<td>Board, delivery team</td>
+<td>A1 ↔︎ A5/C2</td>
+<td>approved</td>
+</tr>
+<tr>
+<td>GW-T4</td>
+<td><code>stakeholder_map</code></td>
+<td>Stakeholder Map</td>
+<td>matrix</td>
+<td>A / PSA</td>
+<td>who the client serves and who may veto it</td>
+<td>SRO</td>
+<td>A3</td>
+<td>approved</td>
+</tr>
+<tr>
+<td>GW-T5</td>
+<td><code>driver_goal_objective</code></td>
+<td>Driver/Goal/Objective Catalog</td>
+<td>catalog</td>
+<td>A / PSA</td>
+<td>why the client exists, measured</td>
+<td>SRO</td>
+<td>A4</td>
+<td>approved</td>
+</tr>
+<tr>
+<td>GW-T6</td>
+<td><code>requirements_catalog</code></td>
+<td>Requirements Catalog</td>
+<td>catalog</td>
+<td>A / PSA</td>
+<td>the typed requirements the gate checks</td>
+<td>SRO, Board</td>
+<td>A2</td>
+<td>approved</td>
+</tr>
+<tr>
+<td>GW-T7</td>
+<td><code>solution_concept</code></td>
+<td>Solution Concept Diagram</td>
+<td>diagram</td>
+<td>A / PSA</td>
+<td>the client and its contract, at a glance</td>
+<td>Board</td>
+<td>A5</td>
+<td>approved</td>
+</tr>
+<tr>
+<td>GW-T8</td>
+<td><code>business_capability_map</code></td>
+<td>Business Capability Map</td>
+<td>catalog</td>
+<td>B / HLD</td>
+<td>the wings and seats the client serves</td>
+<td>SRO</td>
+<td>B1/B2</td>
+<td>approved</td>
+</tr>
+<tr>
+<td>GW-T9</td>
+<td><code>data_entity_catalog</code></td>
+<td>Data Entity/Data Component Catalog</td>
+<td>catalog</td>
+<td>C / HLD</td>
+<td>the entities read and written; no new table</td>
+<td>Board</td>
+<td>C1</td>
+<td>approved</td>
+</tr>
+<tr>
+<td>GW-T10</td>
+<td><code>technology_standards</code></td>
+<td>Technology Standards Catalog</td>
+<td>catalog</td>
+<td>D / HLD</td>
+<td>the serving, build, test and engine standards</td>
+<td>platform lead</td>
+<td>D1</td>
+<td>approved</td>
+</tr>
+</tbody>
+</table>
+<p>Each row's document is <code>02-architecture-design.md</code> except the register (this file); each derives from A1–A6 and realises into C1/C2/D1. A row is approved only by the Architecture Board after the P0 spike; the ten rows below were approved live on 2026-11-27 and are read back in the next subsection.</p>
+<h3 id="live-typed-rows-read-back-2026-11-27">Live typed rows (read back 2026-11-27)</h3>
+<p><code>architecture.artifacts_list {project_id: 01a21af4-f064-79b3-b302-7d9d81f9d072}</code> returned thirteen rows: ten <code>approved</code> and three <code>superseded</code> (the superseded originals are history, not the current row).</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Current row</th>
+<th>Version</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>principles_catalog</code></td>
+<td><code>01a21af6-72f2-73b0-ae5f-a3fb44f0280f</code></td>
+<td>2</td>
+<td>approved</td>
+</tr>
+<tr>
+<td><code>principle_derivation</code></td>
+<td><code>01a21af6-52e2-7a3c-b96d-16737ec0957e</code></td>
+<td>2</td>
+<td>approved</td>
+</tr>
+<tr>
+<td><code>principle_realization</code></td>
+<td><code>01a21af6-62d5-7d0f-b6c0-34554fbfba10</code></td>
+<td>2</td>
+<td>approved</td>
+</tr>
+<tr>
+<td><code>stakeholder_map</code></td>
+<td><code>01a21af6-e936-745f-bc14-daba1c2a9634</code></td>
+<td>2</td>
+<td>approved</td>
+</tr>
+<tr>
+<td><code>driver_goal_objective</code></td>
+<td><code>01a21af6-417c-7f50-969b-1b28cf8c3745</code></td>
+<td>2</td>
+<td>approved</td>
+</tr>
+<tr>
+<td><code>business_capability_map</code></td>
+<td><code>01a21af6-21b7-7221-a3b2-0d2523d791a0</code></td>
+<td>2</td>
+<td>approved</td>
+</tr>
+<tr>
+<td><code>data_entity_catalog</code></td>
+<td><code>01a21af6-31c7-75e2-94d7-ba6f911d65a7</code></td>
+<td>2</td>
+<td>approved</td>
+</tr>
+<tr>
+<td><code>requirements_catalog</code></td>
+<td><code>01a21bfa-9804-7a50-bbea-d6f669c7a9a0</code></td>
+<td>3</td>
+<td>approved</td>
+</tr>
+<tr>
+<td><code>solution_concept</code></td>
+<td><code>01a21bfa-9e5a-7f80-b0b9-20244317b4c9</code></td>
+<td>3</td>
+<td>approved</td>
+</tr>
+<tr>
+<td><code>technology_standards</code></td>
+<td><code>01a21bfa-a48d-7e4a-a537-acb72da5e609</code></td>
+<td>3</td>
+<td>approved</td>
+</tr>
+</tbody>
+</table>
+<p>The superseded rows, each at version 3 with state <code>superseded</code>:</p>
+<ul>
+<li><code>01a21af6-83d5-7763-8cdb-253291aba8a7</code> — requirements catalog</li>
+<li><code>01a21af6-95ef-75fe-b947-9b12ed9083e9</code> — solution concept</li>
+<li><code>01a21af6-ac39-7881-b532-07e13e1e6af7</code> — technology standards</li>
+</ul>
+<p>The approvals were recorded with the inception publication (#792 close-out); the documents' own review date remains 2026-12-03.</p>
+<h3 id="version-2-rows--host-and-identity-cr-walk-001-adr-0024-2026-11-27">Version 2 rows — host and identity (CR-WALK-001, ADR 0024, 2026-11-27)</h3>
+<p>The three rows below change because the client is now served at <code>https://game.nonagentic.ai/</code> with its own public client; the new row supersedes the live v1 row (<code>architecture.artifacts_supersede</code>). Executed 2026-11-27: the three v3 rows are approved and the v1 rows read <code>superseded</code> (ids above).</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Version 2 change</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>solution_concept</code></td>
+<td>the game host, the host boundary and the 308 replace the <code>/walk/</code> sub-site in the deployment view</td>
+<td>ADR 0024; <code>02-architecture-design.md</code> D1</td>
+</tr>
+<tr>
+<td><code>requirements_catalog</code></td>
+<td>adds R17 (host boundary), R18 (<code>azp</code> allowlist), R19 (live sign-in)</td>
+<td>ADR 0024</td>
+</tr>
+<tr>
+<td><code>technology_standards</code></td>
+<td><code>conveyor-game</code> (public, PKCE S256, redirect <code>https://game.nonagentic.ai/*</code>, web origin, <code>conveyor</code> audience), Keycloak realm-patch Job, cloudflared/VS host, <code>CONVEYOR_GAME_*</code> env</td>
+<td>ADR 0024; CR-WALK-001</td>
+</tr>
+</tbody>
+</table>
+<h3 id="v2-rows--the-world-layer-806-adr-0022">v2 rows — the world layer (#806, ADR 0022)</h3>
+<p>Four rows move to version 2 when the <code>bevy_ecs</code> world layer is accepted, because the world changes what they say; the other six are unchanged. The v2 row supersedes the v1 row rather than editing it (<code>architecture.artifacts_supersede</code>), so the v1 text stays readable as history.</p>
+<p>Executed 2026-11-27: <code>data_entity_catalog</code> is the approved v2 row above; the other three current rows are the CR-WALK-001 v3 rows. The rows carry metadata and a document link, not the text: the current rows link the published architecture design (<code>01a21af5-652e-7739-b294-7bb662e13d36</code>, v2), and the superseded originals carry no document link. The world-layer content is in that document and in the published ECS document (<code>01a21afb-16c3-7140-81e4-93ef872ea6fb</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>v2 change</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>solution_concept</code></td>
+<td>the world is a <code>bevy_ecs</code> simulation crate behind <code>WorldView</code>, not an undecided renderer</td>
+<td><code>GEMBA-WALK-ECS.md</code> §1–§2</td>
+</tr>
+<tr>
+<td><code>requirements_catalog</code></td>
+<td>adds <code>R-ECS-1..10</code>: state classes, intent-only writes, no persisted programme copy, idempotent projection, determinism, wasm constraints, budgets, adapter boundary, no tokens, extension rules</td>
+<td><code>GEMBA-WALK-ECS.md</code> §1, §8–§16</td>
+</tr>
+<tr>
+<td><code>data_entity_catalog</code></td>
+<td>the entity/component mapping to the existing tables; no new table</td>
+<td><code>GEMBA-WALK-ECS.md</code> §3–§5</td>
+</tr>
+<tr>
+<td><code>technology_standards</code></td>
+<td><code>bevy_ecs</code>/<code>bevy_app</code>/<code>bevy_time</code> <code>=0.20.1</code>, wasm32, cargo-leptos for <code>apps/web</code> only, <code>panic=abort</code></td>
+<td><code>GEMBA-WALK-ECS.md</code> §2, §11</td>
+</tr>
+</tbody>
+</table>
+<p><code>GEMBA-WALK-ECS.md</code> is published as its own <code>architecture-artifact</code> <strong>document</strong> (read back 2026-11-27: <code>01a21afb-16c3-7140-81e4-93ef872ea6fb</code>, category <code>architecture-artifact</code>, v1, published 2026-11-27T03:09:57Z, project <code>01a21af4-…</code>), linked by the rows' document reference to the architecture design rather than by a typed artefact row of its own.</p>
+<h3 id="v3-rows--the-nine-floor-building-cr-walk-002-adr-00250026-2026-12-01">v3 rows — the nine-floor building (CR-WALK-002, ADR 0025/0026, 2026-12-01)</h3>
+<p>Four rows move because the client, the world and the renderer change again; the new row supersedes the current version rather than editing it. To execute at the next publish.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>v3 change</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>requirements_catalog</code></td>
+<td>adds R20 (the nine-level building, home rooms, stairs and lifts), R21 (role assumption as a preset), R22 (the andon cord), R23 (3D renderer, ADR 0026)</td>
+<td><code>02-architecture-design.md</code> A2; ADR 0025/0026</td>
+</tr>
+<tr>
+<td><code>solution_concept</code></td>
+<td>the world is the nine-floor building with the Kata tower; the shell carries role assumption and the floor directory</td>
+<td><code>02-architecture-design.md</code> A5; SPEC §4.1</td>
+</tr>
+<tr>
+<td><code>business_capability_map</code></td>
+<td>the wings map to floors; the fixed core roles and the tenant-defined roles replace the seat presets</td>
+<td><code>02-architecture-design.md</code> B1/B2</td>
+</tr>
+<tr>
+<td><code>technology_standards</code></td>
+<td><code>bevy_ecs</code> simulation unchanged; the 3D adapter selected by ADR 0026 (canvas-2D baseline, WebGL2 recommended, Bevy-render measured); no new backend</td>
+<td><code>GEMBA-WALK-ECS.md</code> §13; ADR 0026</td>
+</tr>
+</tbody>
+</table>
+<h2 id="contract-kinds">Contract kinds</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Phase</th>
+<th>Subject</th>
+<th>Status</th>
+<th>Document</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>statement_of_architecture_work</code></td>
+<td>A</td>
+<td>Assignment, scope, responsibilities, acceptance</td>
+<td><strong>live</strong> v2, <code>01a21bf7-f6f5-7a41-a88e-12389b89b42d</code>, approved 2026-11-27 by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (gate <code>01a21bf8-0bd5-779e-9a2d-9824bb1e2b41</code>); v3 drafted 2026-12-01 (CR-WALK-002) and re-opens the gate</td>
+<td><code>06-statement-of-architecture-work.md</code></td>
+</tr>
+<tr>
+<td><code>delivery_contract</code></td>
+<td>F</td>
+<td>Delivery commitments and the compliance method</td>
+<td><strong>live</strong> v2, <code>01a21bfb-1241-7db1-9874-eacca12914b4</code>, approved 2026-11-27 by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (gate <code>01a21bfb-2710-7e9c-b872-90ccac7f68ec</code>)</td>
+<td>plan §11</td>
+</tr>
+<tr>
+<td><code>statement_of_intent</code></td>
+<td>G</td>
+<td>Intended use, ownership, measures of effectiveness</td>
+<td>to create at P6</td>
+<td>plan §7</td>
+</tr>
+<tr>
+<td><code>request_for_architecture</code></td>
+<td>H</td>
+<td>The change request that follows the closure</td>
+<td>to create if needed</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>The design gate and the Phase-G compliance review use the live <strong>delivery contract</strong>, never the SoAW (programme-architect, #395). The SoAW is the Phase-A assignment and this register's contract row.</p>
+<h2 id="common-metadata">Common metadata</h2>
+<ul>
+<li><strong>Status:</strong> the ten typed rows are approved (read back 2026-11-27); this catalogue's own document review remains open until the Board's document review, dated 2026-12-03.</li>
+<li><strong>Version:</strong> a change after approval is a new version and re-opens the gate; the three superseded originals stay readable as history.</li>
+<li><strong>Owner / reviewer / review date:</strong> per row above.</li>
+<li><strong>Purpose:</strong> give the client a typed architecture record that imports into the T9 repository.</li>
+<li><strong>Stakeholders and scope:</strong> the GEMBA-WALK project; no other project is changed.</li>
+<li><strong>Published documents (read back 2026-11-27, all <code>active</code>):</strong> project brief <code>01a21af5-3413-736b-935b-fdfff5968e78</code> v2; inception analysis <code>01a21af5-53ff-70b5-a706-686a3cd4ba9c</code> v2; architecture design <code>01a21af5-652e-7739-b294-7bb662e13d36</code> v2; CR-WALK-001 <code>01a21bf9-ea76-7286-9cd8-e3127df29d09</code> v2; ADR 0024 <code>01a21bf9-e2d7-735d-9780-ea3529249c9c</code> v1; world layer <code>01a21afb-16c3-7140-81e4-93ef872ea6fb</code> v1 (from #813 and #806 close-outs; <code>documents.list</code>).</li>
+</ul>
+<h2 id="links">Links</h2>
+<table>
+<thead>
+<tr>
+<th>From</th>
+<th>Kind</th>
+<th>To</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GW-T1 principles</td>
+<td>derivation</td>
+<td>GW-T2 / GW-T3</td>
+<td>A1 ↔︎ A4 / A5</td>
+</tr>
+<tr>
+<td>GW-T4 stakeholders</td>
+<td>dependency</td>
+<td>GW-T8 capability map</td>
+<td>A3 ↔︎ B1/B2</td>
+</tr>
+<tr>
+<td>GW-T5 drivers</td>
+<td>derivation</td>
+<td>GW-T6 requirements</td>
+<td>A4 → A2</td>
+</tr>
+<tr>
+<td>GW-T6 requirements</td>
+<td>realization</td>
+<td>GW-T7 solution concept</td>
+<td>A2 → A5</td>
+</tr>
+<tr>
+<td>GW-T8 capability map</td>
+<td>realization</td>
+<td>GW-T9 data entities</td>
+<td>B1 → C1</td>
+</tr>
+<tr>
+<td>GW-T9 data entities</td>
+<td>realization</td>
+<td>GW-T10 technology standards</td>
+<td>C1 → D1</td>
+</tr>
+<tr>
+<td>GW-A5 SoAW</td>
+<td>dependency</td>
+<td>the delivery contract</td>
+<td>Phase A → F</td>
+</tr>
+<tr>
+<td><code>apps/web</code> route table</td>
+<td>reuse</td>
+<td>the census</td>
+<td>plan §6</td>
+</tr>
+<tr>
+<td><code>crates/api/src/web.rs</code></td>
+<td>reuse</td>
+<td>D1 serving</td>
+<td>plan §5.8</td>
+</tr>
+</tbody>
+</table>
+<h2 id="review">Review</h2>
+<p>The programme architect owns the register; the Architecture Board reviews the set after the P0 spike and records one compliance level per review. A deviation is a change request, never a silent fork. The register is imported as typed <code>architecture_artifact</code> rows at publication; no row here is approved before the Board sits.</p>
+<h2 id="links-1">Links</h2>
+<ul>
+<li>Brief: <code>00-project-brief.md</code></li>
+<li>Architecture: <code>02-architecture-design.md</code></li>
+<li>SoAW: <code>06-statement-of-architecture-work.md</code></li>
+<li>Standard: <code>seed/output-standard.json</code> templates <code>artifact-standard</code>, <code>architecture-artifact</code></li>
+<li>Spec: <code>docs/SPEC_V2.md</code> §8.1, §8.2, D62/D63</li>
+<li>ADR 0025: <code>docs/decisions/0025-two-client-uis.md</code> · ADR 0026: <code>docs/decisions/0026-nine-floor-renderer.md</code></li>
+<li>Change request: <code>10-change-request-002-nine-floor-building.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/GEMBA-WALK/03-artifact-register.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

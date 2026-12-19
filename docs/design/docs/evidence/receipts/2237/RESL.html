@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>RESL — the closure live proofs at the deployed revision · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/receipts/2237/RESL.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="resl--the-closure-live-proofs-at-the-deployed-revision">RESL — the closure live proofs at the deployed revision</h1>
+<p>Unit: conveyor#2237 · measured 2026-12-11 · branch <code>issue/2237-closure-live-proofs</code>. Deployed: <code>a1c2463f22575a160ac0f1fc17c7fe962745bccb</code>, image <code>sha256:07b55a45…</code>, 2/2 ready (<code>deployed-revision.json</code>). A probe is MEASURED (command and output), FAIL (a run that did not pass, with its output), GATED (the missing prerequisite and the exact command), HANDED-OFF (an owner decision) or DECISION-REQUIRED. A GATED row is never counted as met.</p>
+<h2 id="re-measured-at-the-2026-12-11t1628z-deployment">Re-measured at the 2026-12-11T16:28Z deployment</h2>
+<p>The deployed revision moved from <code>a1c2463f22</code> (image <code>07b55a45</code>) to <strong><code>1edfb055e7ca</code></strong> (image <code>sha256:a69d16d5…</code>, GHCR tags <code>main-006474</code>, <code>sha-1edfb05</code>, <code>latest</code>), 2/2 ready (<code>deployed-revision.json</code>). This section refreshes only the read-only legs at that revision; the rows above keep their original measurement and this section supersedes where they disagree.</p>
+<ul>
+<li><strong>Identity</strong> — <code>kubectl -n conveyor exec deploy/conveyor -c conveyor -- printenv CONVEYOR_GIT_SHA</code> → <code>1edfb055e7ca0dfd308ca68cb98f1383915954df</code>, MEASURED 2026-12-11T16:47Z.</li>
+<li><strong>RESL.4 health/auth matrix</strong> — MEASURED: <code>/health</code> 200 <code>{"status":"ok"}</code>, <code>/health/ready</code> 200 <code>{"status":"ok"}</code>, <code>/mcp</code> 401, <code>/api/me</code> 401, <code>/api/issues</code> 401, <code>/design</code> 308, <code>/design/data/coverage.json</code> 200. The native acceptance run and the rollback drill are not re-run here: the rollback target <code>conveyor-84cf78cf69</code> carries a DIFFERENT image (<code>fdb55cfb…</code>), so an undo would deploy older code and needs a scheduled window plus a forward re-deploy — GATED, not attempted.</li>
+<li><strong>RESL.7 T7a prerequisite</strong> — MEASURED: <code>git merge-base --is-ancestor fa0ba44ace 1edfb055</code> exits 0, so the deployed revision contains the lane content. The remaining gate is unchanged: the human approval the destructive <code>ops.mitigate</code> needs.</li>
+<li><strong>RESL.3 S07</strong> — the PASS (17/17 snapshot checks) recorded above stands; the three packages the issue's P3 row named are not open work (the earlier run omitted the rendered pages).</li>
+<li><strong>RESL.5 / RESL.6</strong> — unchanged: the licence-gated legs need sealed <code>inference.token</code> / <code>laya.token</code> on a scratch tenant, and T12's P7/budget/benefit need owner decisions. GATED.</li>
+</ul>
+<!-- probe: RESL.1 -->
+
+<h2 id="resl1--the-superseded-t19-approval">RESL.1 — the superseded T19 approval</h2>
+<ul>
+<li>Status: MEASURED (read-back; no write)</li>
+<li>Command: <code>conveyor admin action invoke --tenant nonagentic --name approvals.list</code> with the T19 project id <code>01a20c80-b9b8-7214-abc6-f2c4f75a1fc1</code> (live record, read-only)</li>
+<li>Output: <code>t19_live_gate_web</code> v2 <code>rejected</code>, note "superseded by t19_live_gate_web_v2: the first request named the deciding seat as its own requester, so the P4 conflict rule excludes it; the meeting did not use this gate", <code>decided_by_kind=service</code>; <code>t19_live_gate_web_v2</code> v2 <code>approved</code> by a human; 0 pending gates in the project.</li>
+<li>Note: the owner did not make this rejection; the record attributes it to a service. No approval decision is written by this unit.</li>
+</ul>
+<!-- probe: RESL.2 -->
+
+<h2 id="resl2--the-homepage-mirror">RESL.2 — the homepage mirror</h2>
+<ul>
+<li>Status: NOT OWED (resolved by the homepage repository, not by a mirror PR)</li>
+<li>The homepage stopped serving the pack in <code>nonagenticai/nonagentic_homepage</code> PR #148 (<code>4d4ebd7b</code>, 2026-11-19): <code>/design/*</code> redirects to <code>https://conveyor.nonagentic.ai/design/</code> and the README states there are no path exceptions. A mirror PR this unit opens would re-introduce a second copy, so none is opened.</li>
+</ul>
+<!-- probe: RESL.3 -->
+
+<h2 id="resl3--the-s07-artefact-standard-re-run-corrected-2026-12-11">RESL.3 — the S07 artefact-standard re-run (corrected 2026-12-11)</h2>
+<ul>
+<li>Status: PASS on every snapshot check (17/17); the <code>S07-charter</code> command check is not run in snapshot mode, so the <code>gate</code> pseudo-check and <code>closed-on-red</code> follow from that instrument limit, not from an open package.</li>
+<li>Command: fetch <code>https://conveyor.nonagentic.ai/design/data/*.json</code>, <code>/design/docs/outputs.js</code> <strong>and every rendered <code>output-&lt;id&gt;.html</code> page</strong>, then <code>python3 -I scripts/verify-project.py --project S07 --kind snapshot --snapshot &lt;data&gt;</code>.</li>
+<li>Output: <code>PASS S07-artefact-standard — no open standard artefact package for this project</code>; 17/17 snapshot checks pass. <code>S07: red — 18 checks, 2 failures</code> are only <code>gate</code> (charter did not run) and <code>closed-on-red</code> (its consequence). Receipt: <code>docs/evidence/rework/S07.json</code> (this commit).</li>
+<li>Correction: the earlier row reported three open packages from a snapshot that carried <code>outputs.js</code> but <strong>not the rendered pages</strong>. <code>scripts/generate-standards.py:document_headings</code> reads <code>outputs_dir/output-&lt;id&gt;.html</code> and treats an absent page as an absent document, so every package looked open. With the pages present, none is open. The three keys are not open work.</li>
+</ul>
+<!-- probe: RESL.4 -->
+
+<h2 id="resl4--the-s14-live-acceptance">RESL.4 — the S14 live acceptance</h2>
+<ul>
+<li>Status: PARTIAL — measured: the native acceptance, the health/auth matrix and the harness self-test; GATED: andon, coexistence, rollback, agent-importer.</li>
+<li>Command: <code>python3 -I scripts/acceptance.py --sha a1c2463f22575a160ac0f1fc17c7fe962745bccb --branch main --skip-commands</code> → <code>acceptance: PASS — contexts, probes all proved</code>, exit 0 (10 contexts, 7 probes).</li>
+<li>Command: the health/auth matrix <code>curl … https://conveyor.nonagentic.ai{/health,/health/ready,/mcp,/api/me,/api/issues,/design/,/design/data/coverage.json}</code> → 200, 200, 401, 401, 401, 200, 200.</li>
+<li>Command: <code>python3 -I scripts/acceptance.py --self-test</code> → <code>28/28 refusals and readings</code>, exit 0.</li>
+<li>andon: GATED on the human mitigation approval only. The <code>conveyor-ctl</code> dependency is removed in this lane (see RESL.7): <code>ctl()</code> calls the documented operator path (<code>kubectl -n conveyor exec -i deploy/conveyor -- conveyor admin action invoke …</code>). The mitigation is a destructive write whose approval is a person's.</li>
+<li>coexistence: GATED — no second independent system is deployed to read.</li>
+<li>rollback: GATED — an ops window and a disposable target are required; the rollback must run through the deployment repository and GitOps.</li>
+<li>agent-importer: GATED — needs the tenant's sealed licence token and the agent platform's importer.</li>
+</ul>
+<!-- probe: RESL.5 -->
+
+<h2 id="resl5--the-s21-licence-gated-legs">RESL.5 — the S21 licence-gated legs</h2>
+<ul>
+<li>Status: GATED — measured: both upstream endpoints answer with the tenant's stored credential; the two ignored legs cannot run: the tenant holds no licence token for either app.</li>
+<li>Measured refusal 2026-12-11: <code>conveyor admin upstream-token --tenant nonagentic --service inference --mint</code> (and <code>--service laya</code>) → HTTP 404 <code>app_not_in_bundle</code> (<code>app_not_in_any_held_bundle</code>): the bundle route is bundle-only and the tenant holds the <code>lean4-prover</code> bundle, which names neither app. The only mint for them is <code>POST /licenses/{id}/tokens</code>, a licensing act by the licenses-admin cross-owner client — not a session action. No request was made and no token was printed.</li>
+<li>Command: <code>conveyor admin action invoke --tenant nonagentic --name service_endpoint.test</code> with <code>{"service":"inference"}</code> → <code>http_status 200</code>, <code>state reachable</code>, <code>destination_url http://inference-router.inference-router.svc.cluster.local:8150</code>, <code>source env</code>.</li>
+<li>Command: the same with <code>{"service":"laya"}</code> → <code>http_status 200</code>, <code>state reachable</code>, latency 335 ms, <code>destination_url https://api.nonagentic.ai/laya</code>.</li>
+<li>GATED legs: <code>the_live_model_executes_the_compiled_prompt</code> and <code>the_live_run_executes_against_the_real_router_and_laya</code> in <code>crates/actions/tests/internal_agent_runtime.rs</code> need <code>CONVEYOR_LIVE_INFERENCE_TOKEN</code> / <code>CONVEYOR_LIVE_LAYA_TOKEN</code> in the test environment. The tenant's credentials are sealed in the deployed record and resolve only inside the service; they are not readable from this host. Owner decision 2026-12-11: use the owner's existing licensed tenant <code>nonagentic</code> (never a scratch tenant).</li>
+</ul>
+<!-- probe: RESL.6 -->
+
+<h2 id="resl6--the-t12-p7-half-the-budget-binding-and-the-benefit-delta">RESL.6 — the T12 P7 half, the budget binding and the benefit delta</h2>
+<ul>
+<li>Status: DECISION-REQUIRED / GATED</li>
+<li>The P7 live half belongs to the T12 lane (#2018); the budget binding's scope is the owner's decision; the rollback drill is GATED on an ops window; a live benefit delta needs a live tenant run. Commands: the ones in <code>docs/evidence/receipts/2094/P4-runtime-rollback.md</code>.</li>
+</ul>
+<!-- probe: RESL.7 -->
+
+<h2 id="resl7--the-t7a-cluster-proof">RESL.7 — the T7a cluster proof</h2>
+<ul>
+<li>Status: GATED — the content prerequisite is satisfied; the remaining gate is the human approval for the destructive mitigation.</li>
+<li>Harness: the <code>conveyor-ctl</code> dependency is removed in this lane. <code>ctl()</code> now invokes the documented operator path directly (<code>kubectl -n conveyor exec -i deploy/conveyor -- conveyor admin action invoke …</code>), so the lifecycle can open with <code>BOARD_ID</code>/<code>LIST_ID</code>/<code>RUNBOOK_ID</code> exported.</li>
+<li>Content check (measured): <code>git merge-base --is-ancestor fa0ba44ace a1c2463f22</code> exits 0 and <code>crates/actions/tests/destructive_gate.rs</code> is tracked at the deployed sha. <code>ca155fada</code> itself is unreachable from main; its tree is identical to <code>ca639fe64b</code> on a rescue branch, and the #526 rework merge <code>fa0ba44ace</code> carries the content.</li>
+<li>Gated: <code>bash scripts/ops-live-proof.sh inject → open → triage → request</code> is runnable; the <code>mitigate</code> step is a destructive write whose approval is a human decision.</li>
+</ul>
+<!-- probe: P8 -->
+
+<h2 id="p8--the-package-c-live-scenarios">P8 — the package C live scenarios</h2>
+<ul>
+<li><code>STRATA.1</code>, <code>STRATA.2</code>, <code>STRATA.5</code>: GATED — the live tenant has no <code>strata_rag</code> service endpoint configured (<code>service_endpoint.list</code> names inference, tts, asr, image_gen, video_gen, vlm, ocr, laya only).</li>
+<li><code>STRATA.6</code>: GATED — the check needs a tenant bearer; the deployed registry is readable, but the machine token holds no scopes (measured in #2143).</li>
+<li><code>REL.1</code>: the issue's command is stale. <code>scripts/verify-claims.py</code> exposes <code>--build</code>, <code>--check</code>, <code>--record</code>, <code>--screens</code> and <code>--actions --live --token-file</code>; there is no <code>--claim</code> flag. The acceptance must name one of those, and <code>REL.1</code>'s read-back is already covered by RESL.1.</li>
+<li><code>REL.3</code>: GATED — same as RESL.5.</li>
+<li><code>REL.5</code>, <code>REL.6</code>: GATED — a clean <code>conveyor-e2e</code> environment and the deployed MinIO.</li>
+<li><code>REL.7</code>: GATED — same as RESL.7.</li>
+<li><code>REL.8</code>: GATED — an ops window and a disposable tenant; destructive.</li>
+<li><code>UI.16</code>: GATED — the release acceptance harness's 1k-card fixture.</li>
+<li><code>SEED.3</code>: GATED — a sealed <code>laya.token</code> in the test environment.</li>
+</ul>
+<h2 id="verdict">Verdict</h2>
+<p>At <code>a1c2463f22</code>: the deployed identity, the native acceptance, the health/auth matrix, the acceptance self-test, both upstream reachability probes and the T19 read-back are <strong>measured</strong>. The S07 artefact standard <strong>passes</strong> on a page-complete snapshot (RESL.3, corrected 2026-12-11): the three keys reported earlier were absent rendered pages, not open work. The andon harness no longer depends on a missing CLI, so its only remaining gate is the human mitigation approval. S21 is a licensing act; the rest are gated on a sealed token, a second system, an ops window, or an owner decision. No GATED row is counted as met; no receipt is invented.</p>
+<h2 id="re-measure-at-the-2026-12-15-deployment-fa3f6da2fb">Re-measure at the 2026-12-15 deployment (<code>fa3f6da2fb</code>)</h2>
+<p>Measured 2026-12-15T04:20–04:50Z at <code>CONVEYOR_GIT_SHA</code> <code>fa3f6da2fb350f00c7049eccaa9f2069f14ff692</code> (image <code>sha256:26d09414cf78…</code>, <code>conveyor</code> 2/2 ready, <code>conveyor-worker</code> 1/1 ready).</p>
+<ul>
+<li><strong>RESL.4 native acceptance</strong> — <code>python3 -I scripts/acceptance.py --sha fa3f6da2fb350f00c7049eccaa9f2069f14ff692 --base-url https://conveyor.nonagentic.ai --skip-commands</code> → <code>PASS — contexts, probes all proved</code> (9/9 required contexts, 7/7 probes 200/401). The manifest had drifted from the live branch protection (<code>lint</code> and <code>dco</code> are no longer required contexts and no longer run; <code>checks-fast</code> became required and concludes <code>skipped</code> on a main push): <code>acceptance/native.toml</code> was corrected and the run is green. The manifest now covers all 9 live <code>required_status_checks</code>.</li>
+<li><strong>RESL.4 health/auth</strong> — <code>/health</code> 200, <code>/health/ready</code> 200, <code>/design/</code> 200, <code>/design/data/coverage.json</code> 200, <code>/mcp</code> 401, <code>/api/me</code> 401, <code>/api/issues</code> 401 (the probes above).</li>
+<li><strong>RESL.4 andon</strong> — the full lifecycle ran live through the deployed engine (tenant <code>nonagentic</code>): injected <code>ops-proof</code> crash-loop Deployment in <code>nonagentic-ops</code>; <code>ops.incident</code> card <code>01a277f9-1b6a-7260-8cce-def0592d8cc5</code>; <code>ops.triage</code> with published runbook <code>ops.crash-loop.runbook</code> <code>01a1f7f4-73c9-7048-b522-a456390a7434</code>; <code>approvals.request</code> for <code>ops.mitigate</code> <code>01a277fb-3991-7398-88cc-ce4209500797</code> decided <code>approved</code> by the designated <code>conveyor-approver</code> user; <code>ops.restart</code> dry run recorded under its own approval <code>01a27801-b09f-7545-b430-5c746f14b63b</code>; <code>ops.mitigate</code> executed in <code>conveyor-worker</code> (the serve container has no service-account token) → mitigated <code>04:44:36Z</code>; <code>ops.postmortem</code> <code>01a27804-5490-738e-8cc9-889f63f47609</code>; <code>ops.resolve</code> resolved <code>04:44:41Z</code>; <code>assert</code> passed with all seven meta keys; fixture cleaned up. Script fixes on this branch: the admin CLI now receives the <code>{"input": …}</code> envelope, the request carries an <code>evidence_waiver_reason</code>, and the default deploy target is <code>deploy/conveyor-worker</code> for the gated write.</li>
+<li><strong>RESL.4 coexistence</strong> — <code>kubectl -n conveyor get deploy,svc</code> shows only the conveyor service's own resources (<code>conveyor</code> 2/2, <code>conveyor-worker</code> 1/1, <code>conveyor-record-worker</code> 1/1, <code>svc/conveyor</code> 8930); the old host <code>fr.nonagentic.ai</code> no longer resolves (old services retired), so nothing waits on it and no cutover is owed. Recorded as measured coexistence.</li>
+<li><strong>RESL.7 T7a</strong> — the deployed revision carries the T7 content (<code>fa0ba44ace</code> ancestor of <code>fa3f6da2fb</code>); the destructive mitigation approval was granted through the sanctioned <code>conveyor-approver</code> path and the write read back (above).</li>
+<li><strong>T17 / T19F</strong> — live programme read-backs recorded in <code>docs/evidence/receipts/2237/programme-live-readback.md</code>: tranche-5 authorisation set by review <code>01a2241f-e3dd-7079-b4c6-40cbed252f8b</code>; tranche 2→4 chain reviews <code>01a1ffa9</code>, <code>01a20227</code>, <code>01a22231</code>; T19F <code>closed</code>; B7 post measurement <code>1.0</code> (<code>01a2426b-4fcb-7bfc-ac2c-7378bf1e14c2</code>).</li>
+</ul>
+<h2 id="measured-2026-12-15--s15-live-strata-proofs-strata1-strata2-strata5-strata6">Measured 2026-12-15 — S15 live strata proofs (<code>STRATA.1</code>, <code>STRATA.2</code>, <code>STRATA.5</code>, <code>STRATA.6</code>)</h2>
+<p>Measured 2026-12-15 against the deployed <code>strata-rag</code> service over a local port-forward, at deployed revision <code>fa3f6da2fb350f00c7049eccaa9f2069f14ff692</code>.</p>
+<ul>
+<li>Command: <code>CONVEYOR_STRATA_RAG_URL=… CONVEYOR_STRATA_RAG_TOKEN="$(cat &lt;owner token&gt;)"</code> <code>CONVEYOR_STRATA_RAG_TENANT=&lt;owner tenant&gt; ~/.claude/scripts/cargo-guard.py test -p conveyor-actions --test strata_live -- --ignored --nocapture</code> (owner token and tenant supplied from the deployed credential; never printed or committed).</li>
+<li>Output: <code>test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out</code>.</li>
+<li><code>STRATA.1</code> — <code>pinned_version_does_not_change_pinned_hits</code> passed; receipt <code>{"hit_count":1,"leaf_count":1,"pack":"s15-pinned-…@1","pinned_hits_unchanged":true}</code>.</li>
+<li><code>STRATA.2</code>, <code>STRATA.5</code> — <code>two_cards_yield_two_documents</code> passed: two cards with the same body yielded two documents and two distinct <code>source_id</code>s; after card A's run-2 ingest, pruning card A's source (<code>deleted: 1, kept: 1</code>) left both card headers and card B's shared body untouched.</li>
+<li><code>STRATA.5</code>, <code>STRATA.6</code> — <code>a_document_is_ingested_queried_and_pruned_for_one_source</code> passed and <code>deployed_registry_serves_documents_ingest</code> passed (the deployed registry lists <code>documents.ingest</code>).</li>
+<li>These rows supersede the P8 GATED rows above for the S15 strata properties.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/receipts/2237/RESL.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

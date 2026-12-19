@@ -1,0 +1,2367 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>State by tranche — entry and exit states from the as-is and target models · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/state-by-tranche.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="state-by-tranche--entry-and-exit-states-from-the-as-is-and-target-models">State by tranche — entry and exit states from the as-is and target models</h1>
+<p>This is the bridge between <a href="current-state.html"><code>current-state.md</code></a> (the measured as-is), <a href="future-state.html"><code>future-state.md</code></a> (the target and its gap-closure matrix) and the programme register: for every tranche 0–16 and every project the seed assigns to it, the state at the tranche's entry and the state at its exit. It is a reading of existing records, not a plan, a status upgrade or a live probe.</p>
+<h2 id="1-method-and-evidence-rule">1. Method and evidence rule</h2>
+<p>A tranche's state is read from three records, in this order:</p>
+<ol type="1">
+<li><strong>The project set — <code>seed/programme.json</code>.</strong> Every project carries <code>meta.tranche</code>, the <em>declared</em> tranche. That field, not the tranche exit text and not a computed level, decides membership here. The tranche exit text in <code>seed/programme-definition.json</code> is quoted verbatim; where it names a different set from the seed, §5 records the disagreement rather than resolving it.</li>
+<li><strong>The plateau — <code>seed/programme-definition.json</code> <code>projects</code>.</strong> The seed's definition mirror records <code>adm_phase</code> and <code>programme_stage</code> per project; it records <strong>no plateau</strong>. A plateau (PSA, HLD, SD) is reported only where the project's own plan declares one in its frontmatter or its ADM phase/plateau line; otherwise the cell is <code>—</code> and the document says the seed declares none. No plateau is inferred from <code>adm_phase</code> (<code>docs/plans/T9-architecture-capability.md</code> §4.1: the tenant's <code>adm_profile</code>, not the phase code, assigns the plateau).</li>
+<li><strong>The measured status — <code>docs/design/data/coverage.json</code>.</strong> The coverage record is the measured status source (<code>docs/SPEC_V2.md</code> §0.2, §0.7). Its status vocabulary is <code>built | partial | planned | absent | proposed | standing | archived | unproven</code>; a delivered row stays <code>unproven</code> (<code>HONEST-EMPTY</code> or <code>UNPROVEN</code>) until a live probe lands in the window. Its <code>status</code> and its <code>measured</code> triple (actions / modules / table sightings) are quoted, never upgraded. Its <code>tranche</code> field is <strong>not</strong> the declared tranche: <code>scripts/build-coverage.py</code> computes it as the longest path over <code>meta.depends_on</code>, so it records the earliest tranche the dependency graph would allow. Both numbers are shown (declared/computed) and every difference is listed in §5.</li>
+</ol>
+<p><strong>Evidence rule.</strong> Every claim below is one of: a resolving repository path (verified with <code>test -e</code> at authoring time), a named spec section (<code>docs/SPEC_V2.md</code> §…), a row of <code>seed/programme.json</code> or <code>seed/programme-definition.json</code>, or a measured count/status from <code>docs/design/data/coverage.json</code>. Anything else is <code>to measure</code>. No project, table, action family or plateau is invented; no private slug, host or email appears.</p>
+<p><strong>How "entry state" is read.</strong> The coverage record is a current measurement, not a historical one; the entry paragraph therefore states what the record shows <strong>today</strong> for the projects of the preceding tranches, phrased as "measured now". It is evidence that the prior outputs exist in the tree and the record, not proof they were live at the historical entry date. Every tranche 0–16 has at least one project row in the seed, so no section below is empty; the counts per tranche are in §2.</p>
+<h2 id="2-summary-table">2. Summary table</h2>
+<p>Tranche state is <code>seed/programme-definition.json</code> <code>tranches[].state</code> (T0 <code>closed</code>, T1 <code>authorised</code>, T2–T16 <code>planned</code>). Entry and exit text is that file's own wording, abbreviated to one line. The plateau column reports only what a project plan declares; the seed declares none.</p>
+<table>
+<thead>
+<tr>
+<th>T</th>
+<th>State</th>
+<th>Projects (seed <code>meta.tranche</code>)</th>
+<th>Entry state</th>
+<th>Exit state</th>
+<th>Plateau reached</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>closed</td>
+<td>DESIGN-PUBLISH, GEMBA-WALK, P0, PLATFORM, S00, S01, SPEC-V2, T0 (8)</td>
+<td>the programme is mandated and P0 exists</td>
+<td>every tranche-0 project meets its acceptance with published evidence; the review records continue, pause or stop</td>
+<td>none declared by the seed; GEMBA-WALK's design declares PSA + HLD</td>
+</tr>
+<tr>
+<td>1</td>
+<td>authorised</td>
+<td>S02, T1, T11 (3)</td>
+<td>tranche-0 review decides continue; T0 measures 15 actions / 3 modules / 9 tables</td>
+<td>every tranche-1 project meets its acceptance with published evidence; review records continue/pause/stop</td>
+<td>none declared</td>
+</tr>
+<tr>
+<td>2</td>
+<td>planned</td>
+<td>S03, T2 (2)</td>
+<td>tranche-1 review decides continue; S02/T1/T11 measured but unproven</td>
+<td>every tranche-2 project meets its acceptance with published evidence; review records continue/pause/stop</td>
+<td>none declared</td>
+</tr>
+<tr>
+<td>3</td>
+<td>planned</td>
+<td>S04, T13, T3 (3)</td>
+<td>tranche-2 review decides continue; S03/T2 measured but unproven</td>
+<td>every tranche-3 project meets its acceptance with published evidence; review records continue/pause/stop</td>
+<td>none declared</td>
+</tr>
+<tr>
+<td>4</td>
+<td>planned</td>
+<td>S05, S07, S09, T4, T9, T10, T14, T16, T18, T19 (10)</td>
+<td>tranche-3 review decides continue; S04/T13/T3 measured but unproven</td>
+<td>every tranche-4 project meets its acceptance with published evidence; review records continue/pause/stop</td>
+<td>PSA + HLD declared by T19's design</td>
+</tr>
+<tr>
+<td>5</td>
+<td>planned</td>
+<td>S06, S08, S17, T7, T17 (5)</td>
+<td>tranche-4 review decides continue; T9/T19 measure actions and tables, unproven</td>
+<td>every tranche-5 project meets its acceptance with published evidence; review records continue/pause/stop</td>
+<td>none declared</td>
+</tr>
+<tr>
+<td>6</td>
+<td>planned</td>
+<td>S06a, S06b, S10, S11, T19F (5)</td>
+<td>tranche-5 review decides continue; S08 is the first <code>built</code>/<code>PROVEN</code> row</td>
+<td>every tranche-6 project meets its acceptance with published evidence; review records continue/pause/stop</td>
+<td>PSA + HLD declared by T19F's design</td>
+</tr>
+<tr>
+<td>7</td>
+<td>planned</td>
+<td>S06c, S15, S16 (3)</td>
+<td>tranche-6 review decides continue; S10 is <code>built</code>/<code>PROVEN</code>; S06a is archived</td>
+<td>every tranche-7 project meets its acceptance with published evidence; review records continue/pause/stop</td>
+<td>none declared</td>
+</tr>
+<tr>
+<td>8</td>
+<td>planned</td>
+<td>S06d, S13, S19 (3)</td>
+<td>tranche-7 review decides continue; S15/S16 measured but unproven</td>
+<td>every tranche-8 project meets its acceptance with published evidence; review records continue/pause/stop</td>
+<td>none declared</td>
+</tr>
+<tr>
+<td>9</td>
+<td>planned</td>
+<td>S18, S20, S21 (3)</td>
+<td>tranche-8 review decides continue; S13/S19 measured but unproven</td>
+<td>every tranche-9 project meets its acceptance with published evidence; review records continue/pause/stop</td>
+<td>none declared</td>
+</tr>
+<tr>
+<td>10</td>
+<td>planned</td>
+<td>S12, T5, T20 (3)</td>
+<td>tranche-9 review decides continue; S18/S20 measured but unproven</td>
+<td>every tranche-10 project meets its acceptance with published evidence; review records continue/pause/stop</td>
+<td>PSA + HLD + capability declared by T20's register</td>
+</tr>
+<tr>
+<td>11</td>
+<td>planned</td>
+<td>S14, T6, T8 (3)</td>
+<td>tranche-10 review decides continue; T5 measures 11 actions, unproven</td>
+<td>every tranche-11 project meets its acceptance with published evidence; review records continue/pause/stop</td>
+<td>none declared (closure docs say capability only)</td>
+</tr>
+<tr>
+<td>12</td>
+<td>planned</td>
+<td>T15 (1)</td>
+<td>tranche-11 review decides continue; S14 is <code>planned</code>, T6/T8 measured but unproven</td>
+<td>every tranche-12 project meets its acceptance with published evidence; review records continue/pause/stop</td>
+<td>none declared</td>
+</tr>
+<tr>
+<td>13</td>
+<td>planned</td>
+<td>A1, T12 (2)</td>
+<td>tranche-12 review decides continue; T15 measures 10 actions, unproven</td>
+<td>every tranche-13 project meets its acceptance with published evidence; review records continue/pause/stop</td>
+<td>none declared</td>
+</tr>
+<tr>
+<td>14</td>
+<td>planned</td>
+<td>M0, M1, M2, W1 (4)</td>
+<td>the owner authorises the merqi increment; M0 is registered</td>
+<td>M0's definition set is accepted; M1 and M2 publish; W1's boundary is defined; review records continue/pause/stop</td>
+<td>W1 declares Preliminary and HLD (proposed)</td>
+</tr>
+<tr>
+<td>15</td>
+<td>planned</td>
+<td>ASSET, BLOG-PROGRAMME, C1, C2, M3, M4, M5A, M5B, M5C, M5T, M5V, M6 (12)</td>
+<td>tranche-14 review decides continue</td>
+<td>M3, M4, M5A–M5C meet their BDD acceptance; W1, C1, BLOG-PROGRAMME, ASSET, C2 meet theirs; M6 reopens only on a measured case; review records continue/pause/stop</td>
+<td>PSA + HLD + capability declared by M5T's artefacts</td>
+</tr>
+<tr>
+<td>16</td>
+<td>planned</td>
+<td>M7 (1)</td>
+<td>tranche-15 review decides continue</td>
+<td>the remaining w2v services retire with parity evidence, the drop register is signed, live probes pass; the old applications are untouched (D4)</td>
+<td>none declared</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-tranches-016">3. Tranches 0–16</h2>
+<p>Each section quotes the definition's entry and exit text, then reads the entry state from the coverage record, lists the seed's project set with each project's delivered element, and ends with the exit state the review checks. "Delivers" is the seed's name/gate for the project; the target element is the corresponding row of <code>docs/SPEC_V2.md</code> §12 (T-projects) or the project plan (S-slices and the merqi/web/maturity/agent/programme rows).</p>
+<h3 id="30-tranche-0--closed">3.0 Tranche 0 — closed</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the programme is mandated and P0 exists".</li>
+<li><strong>Exit (definition):</strong> "every project in tranche 0 (DESIGN-PUBLISH, P0, PLATFORM, S00, S01, SPEC-V2, T0) meets its acceptance with published evidence, and the review records continue, pause or stop".</li>
+</ul>
+<p><strong>Entry state.</strong> Nothing precedes it. The measured record shows the eight tranche-0 rows today: 0 <code>built</code>, 1 <code>standing</code> (PLATFORM), 1 <code>planned</code> (GEMBA-WALK), 6 <code>unproven</code>; the only non-zero measurement is T0 at 15 actions / 3 modules / 9 table sightings (<code>docs/design/data/coverage.json</code>). The envelope, the register and the plan spine contracts exist as documents, not as a proven live surface (<code>current-state.md</code> §6.5).</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DESIGN-PUBLISH</td>
+<td>closed / unproven</td>
+<td>0/0</td>
+<td>the SPEC_V2 studio design pack published live</td>
+<td>none labelled</td>
+</tr>
+<tr>
+<td>GEMBA-WALK</td>
+<td>closed / planned</td>
+<td>0/0</td>
+<td>the separate game-style client (Bevy/Gemba Walk)</td>
+<td>12: #2391, #1288 ready; #2390, #2387, #2381, #1923 claimed; #2396, #2395, #2394, #2393, #2392, #1924 blocked</td>
+</tr>
+<tr>
+<td>P0</td>
+<td>closed / unproven</td>
+<td>0/0</td>
+<td>programme definition — vision, blueprint, plan, briefs</td>
+<td>none labelled</td>
+</tr>
+<tr>
+<td>PLATFORM</td>
+<td>closed / standing</td>
+<td>0/0</td>
+<td>CI, runners and platform</td>
+<td>#784 open (labelled <code>programme</code>); the other recorded units are closed</td>
+</tr>
+<tr>
+<td>S00</td>
+<td>closed / unproven</td>
+<td>0/0</td>
+<td>usage inventory → <code>parity/parity.yaml</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>S01</td>
+<td>closed / unproven</td>
+<td>0/0</td>
+<td>UI spike — Leptos CSR vs Leptos SSR</td>
+<td>none</td>
+</tr>
+<tr>
+<td>SPEC-V2</td>
+<td>closed / unproven</td>
+<td>0/0</td>
+<td>the organisational operating model (SPEC_V2)</td>
+<td>none</td>
+</tr>
+<tr>
+<td>T0</td>
+<td>closed / unproven</td>
+<td>0/0</td>
+<td>model and contracts: org spine, decision-ladder types, executor contract</td>
+<td>11 open: #1285 ready; #2411, #2408, #2388, #2246, #2115, #2088 claimed; #2414 blocked; #2310, #2237, #2160 needs-human</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DESIGN-PUBLISH</td>
+<td>the published design site (<code>docs/design/</code>)</td>
+<td>the same pack served live</td>
+<td><code>docs/design/STUDIO-SPEC.md</code>; coverage row</td>
+</tr>
+<tr>
+<td>GEMBA-WALK</td>
+<td>the static <code>apps/walk</code> sub-site (<code>current-state.md</code> §3.1)</td>
+<td>a separate game-style client on the same registry and parity gate (<code>programme-architecture.md</code> §8)</td>
+<td><code>docs/plans/GEMBA-WALK.md</code></td>
+</tr>
+<tr>
+<td>P0</td>
+<td>no programme definition</td>
+<td>vision, blueprint, plan, project briefs and tranche plan</td>
+<td><code>docs/plans/P0-programme-definition.md</code></td>
+</tr>
+<tr>
+<td>PLATFORM</td>
+<td>the existing CI runners and workflows</td>
+<td>the platform kept standing (no new application element)</td>
+<td><code>.github/workflows/ci-public.yml</code>; <code>Dockerfile</code></td>
+</tr>
+<tr>
+<td>S00</td>
+<td>no parity record</td>
+<td><code>parity/parity.yaml</code> usage inventory</td>
+<td><code>parity/parity.yaml</code></td>
+</tr>
+<tr>
+<td>S01</td>
+<td>no UI decision</td>
+<td>ADR 0001 (Leptos stack)</td>
+<td><code>docs/decisions/0001-ui-stack.md</code></td>
+</tr>
+<tr>
+<td>SPEC-V2</td>
+<td>V1 spec</td>
+<td>the V2 organisational operating model</td>
+<td><code>docs/SPEC_V2.md</code></td>
+</tr>
+<tr>
+<td>T0</td>
+<td>no organisation spine, no executor contract</td>
+<td><code>industry</code>/<code>department</code>/<code>job_catalogue</code>/<code>job_release</code>/<code>job_binding</code>; decision-ladder types; <code>Executor</code> contract with two live kinds and open <code>executor_kind</code> (§12 T0)</td>
+<td><code>crates/domain/src/executor.rs</code>, <code>crates/domain/src/organisation.rs</code>; coverage 15/3/9</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> The envelope (<code>docs/SPEC_V2.md</code> §0), the ownership matrix (§10.1), the plan spine contract (§12 T0) and the one-executor rule exist; the coverage instrument (<code>P0</code>/B6) and the seed both exist, but their status readings differ (the seed records 51 <code>built</code>, the coverage record 2 <code>built</code>/<code>PROVEN</code>), which the evidence rule preserves rather than reconciles. Plateau: none declared by the seed; the only declared plateau in this tranche is GEMBA-WALK's PSA + HLD (<code>docs/plans/inception/GEMBA-WALK/02-architecture-design.md</code>). The review checks each project's acceptance with published evidence and records continue, pause or stop. The exit text names seven projects and omits GEMBA-WALK; §5 reports that disagreement.</p>
+<h3 id="31-tranche-1--authorised">3.1 Tranche 1 — authorised</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the tranche 0 review decides continue; its exit criteria are met".</li>
+<li><strong>Exit (definition):</strong> "every project in tranche 1 (S02, T1, T11) meets its acceptance with published evidence, and the review records continue, pause or stop".</li>
+</ul>
+<p><strong>Entry state (measured now).</strong> Eight earlier rows: 1 <code>standing</code> (PLATFORM), 1 <code>planned</code> (GEMBA-WALK), 6 <code>unproven</code>; 15 actions, 9 table sightings in total, all from T0. The envelope, the organisation spine and the executor contract are measured; nothing in tranche 0 is <code>built</code>/<code>PROVEN</code> (<code>current-state.md</code> §6.5).</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S02</td>
+<td>closed / unproven</td>
+<td>1/1</td>
+<td>skeleton — workspace, tenancy, auth, jobs, SSE</td>
+<td>none</td>
+</tr>
+<tr>
+<td>T1</td>
+<td>closed / unproven</td>
+<td>1/1</td>
+<td>plan spine — WBS, baseline, register, dependency, tranche, benefit</td>
+<td>3 open: #2446 ready; #2422, #2423 claimed</td>
+</tr>
+<tr>
+<td>T11</td>
+<td>closed / unproven</td>
+<td>1/1</td>
+<td>metrics, metering and maturity (C0–C5, billing reconciliation)</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S02</td>
+<td>no server skeleton; 0 actions / 2 modules / 11 table sightings measured</td>
+<td>workspace, tenancy, auth, durable jobs and SSE</td>
+<td><code>docs/plans/slices/S02-skeleton.md</code>; <code>crates/api/src/routes/events.rs</code></td>
+</tr>
+<tr>
+<td>T1</td>
+<td>11 table sightings, 0 actions (migrations only)</td>
+<td><code>wbs_node</code>, <code>project_baseline</code>, <code>project_register_item</code>, <code>project_dependency</code>, <code>programme_tranche</code>, <code>benefit_profile</code>/<code>benefit_link</code>; WSJF and portfolio view (§12 T1)</td>
+<td><code>migrations/0044_plan_spine.sql</code>; coverage 0/0/11</td>
+</tr>
+<tr>
+<td>T11</td>
+<td>8 actions / 3 modules / 2 tables measured</td>
+<td>flow, quality, cost and governance metrics; C0–C5 thresholds; metering roll-ups; billing reconciliation (§12 T11)</td>
+<td><code>crates/actions/src/metrics</code>; coverage 8/3/2</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> The plan spine (WBS, baseline, register, benefits) and the first metrics are rows and the portfolio view reads them (<code>future-state.md</code> §7.2). Plateau: none declared. The review checks each acceptance (T1's refused self-approval, recomputable WSJF, refused cycle and refused benefit profile; T11's recomputation and exact reconciliation) and records continue, pause or stop.</p>
+<h3 id="32-tranche-2--planned">3.2 Tranche 2 — planned</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the tranche 1 review decides continue; its exit criteria are met".</li>
+<li><strong>Exit (definition):</strong> "every project in tranche 2 (S03, T2) meets its acceptance with published evidence, and the review records continue, pause or stop".</li>
+</ul>
+<p><strong>Entry state (measured now).</strong> Eleven earlier rows: 1 <code>standing</code>, 1 <code>planned</code>, 9 <code>unproven</code>; 23 actions and 33 table sightings in total. S02's skeleton, T1's plan spine and T11's metrics are measured, none proven.</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S03</td>
+<td>closed / unproven</td>
+<td>2/2</td>
+<td>domain and schema — aggregates, state machines, baseline domain migration</td>
+<td>none</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>closed / unproven</td>
+<td>2/2</td>
+<td>decision ladder — rule, laya, generation, human</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S03</td>
+<td>0 actions / 2 modules / 14 table sightings</td>
+<td>the domain aggregates and state machines under the stores</td>
+<td><code>docs/plans/slices/S03-domain-schema.md</code>; <code>crates/domain</code>, <code>crates/store</code></td>
+</tr>
+<tr>
+<td>T2</td>
+<td>11 actions / 3 modules measured; no rule/laya/human audit shape</td>
+<td><code>decision</code>, <code>decision_option</code>, <code>decision_policy</code>, <code>decision_policy_refinement</code>, <code>laya_inference_config</code>; laya client; policy evaluation; the generation split (§12 T2)</td>
+<td><code>crates/actions/src/ladder/mod.rs</code>, <code>crates/domain/src/ladder.rs</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> The decision ladder is live: rule, laya and human decisions share one audit shape (<code>future-state.md</code> §7.2). Plateau: none declared. The review checks T2's four acceptance lines (same audit shape; tenant refinement without code change; pinned versions; generated draft cannot transition a card) and records continue, pause or stop.</p>
+<h3 id="33-tranche-3--planned">3.3 Tranche 3 — planned</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the tranche 2 review decides continue; its exit criteria are met".</li>
+<li><strong>Exit (definition):</strong> "every project in tranche 3 (S04, T13, T3) meets its acceptance with published evidence, and the review records continue, pause or stop".</li>
+</ul>
+<p><strong>Entry state (measured now).</strong> Thirteen earlier rows: 11 <code>unproven</code>, 1 <code>planned</code>, 1 <code>standing</code>; 34 actions and 47 table sightings. The domain/schema and decision-ladder outputs are measured, not proven.</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S04</td>
+<td>active / unproven</td>
+<td>3/3</td>
+<td>action registry — derive, manifest, OpenAPI, MCP, invocation, ingest</td>
+<td>none</td>
+</tr>
+<tr>
+<td>T13</td>
+<td>closed / unproven</td>
+<td>3/3</td>
+<td>tool platform — broker, effect classes, credential profiles, MinIO adapter</td>
+<td>11 open: #2443, #2410 ready; #2412, #2406, #2379, #2359, #2169, #2168 claimed; #2440, #2293 needs-human; #2426 not-ready</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>active / unproven</td>
+<td>3/3</td>
+<td>PM job — charter, WBS, baseline, staffing, gate routing, closure</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S04</td>
+<td>20 actions / 1 module / 1 table measured</td>
+<td>the registry derivation, manifest, OpenAPI, MCP and external-ingest paths</td>
+<td><code>docs/plans/slices/S04-action-registry.md</code>; <code>crates/actions</code></td>
+</tr>
+<tr>
+<td>T13</td>
+<td>0 actions / 0 modules / 4 table sightings; <code>ops.host_*</code> still absent (<code>current-state.md</code> §6.4)</td>
+<td><code>tool</code>/<code>toolkit</code>/<code>tool_binding</code>/<code>tool_call</code>; the in-process broker; effect classes; credential profiles; the MinIO tenant-prefixed adapter; the coding and kag-era toolkits (§12 T13)</td>
+<td><code>migrations/0055_tool_platform.sql</code>; coverage 0/0/4</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>7 actions measured; no PM job end to end</td>
+<td>the PM job: charter → WBS → baseline → staffing → gates → closure (§12 T3)</td>
+<td>coverage row T3; <code>docs/SPEC_V2.md</code> §12 T3</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> The tool platform (broker, effect classes, credential profiles, MinIO adapter) and the PM job exist (<code>future-state.md</code> §7.2). Plateau: none declared. The review checks T13's broker-only coding call, one ledger row, refused destructive call, refused schema-invalid input and tenant-prefixed MinIO read/write, and T3's end-to-end run with refused self-approval; it records continue, pause or stop.</p>
+<h3 id="34-tranche-4--planned">3.4 Tranche 4 — planned</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the tranche 3 review decides continue; its exit criteria are met".</li>
+<li><strong>Exit (definition):</strong> "every project in tranche 4 (S05, S07, S09, T10, T14, T16, T18, T19, T4, T9) meets its acceptance with published evidence, and the review records continue, pause or stop".</li>
+</ul>
+<p><strong>Entry state (measured now).</strong> Sixteen earlier rows: 14 <code>unproven</code>, 1 <code>planned</code>, 1 <code>standing</code>; 61 actions and 52 table sightings. The registry and tool platform are measured; none of tranche 0–3 is <code>built</code>/<code>PROVEN</code>.</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S05</td>
+<td>closed / unproven</td>
+<td>4/4</td>
+<td>board — projects, boards, lists, cards, labels, comments, tasks, fields, webhooks, SSE</td>
+<td>none</td>
+</tr>
+<tr>
+<td>S07</td>
+<td>closed / unproven</td>
+<td>4/4</td>
+<td>requirements, catalogues, revisions, quality scoring, search</td>
+<td>none</td>
+</tr>
+<tr>
+<td>S09</td>
+<td>closed / unproven</td>
+<td>4/4</td>
+<td>documents, repositories, secrets, workers UI, reports/metrics, billing display</td>
+<td>none</td>
+</tr>
+<tr>
+<td>T10</td>
+<td>closed / unproven</td>
+<td>4/4</td>
+<td>SAFe cadence and MSP tranches</td>
+<td>#2166 claimed</td>
+</tr>
+<tr>
+<td>T14</td>
+<td>closed / unproven</td>
+<td>4/4</td>
+<td>estate toolkits (import wave over live services)</td>
+<td>none</td>
+</tr>
+<tr>
+<td>T16</td>
+<td>closed / unproven</td>
+<td>4/4</td>
+<td>SOP, RDF/OWL and process-document ingestion</td>
+<td>none</td>
+</tr>
+<tr>
+<td>T18</td>
+<td>closed / planned</td>
+<td>4/4</td>
+<td>the real V2 UI</td>
+<td>4 open: #2342, #2115 claimed; #2444, #2407 blocked</td>
+</tr>
+<tr>
+<td>T19</td>
+<td>closed / unproven</td>
+<td>4/4</td>
+<td>decision forums (meetings)</td>
+<td>#2237 needs-human</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>closed / unproven</td>
+<td>4/4</td>
+<td>kanban coach</td>
+<td>none</td>
+</tr>
+<tr>
+<td>T9</td>
+<td>closed / unproven</td>
+<td>4/4</td>
+<td>TOGAF ADM capability</td>
+<td>#1286 ready</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S05</td>
+<td>39 actions / 1 module / 9 table sightings</td>
+<td>the board/card surface (projects, boards, lists, cards, fields, webhooks, SSE)</td>
+<td><code>docs/plans/slices/S05-board.md</code>; <code>crates/actions/src/board</code></td>
+</tr>
+<tr>
+<td>S07</td>
+<td>32 actions / 1 module / 3 table sightings</td>
+<td>requirements, catalogues, revisions, quality scoring, search</td>
+<td><code>docs/plans/slices/S07-requirements-search.md</code>; <code>crates/store/src/search.rs</code></td>
+</tr>
+<tr>
+<td>S09</td>
+<td>26 actions / 1 module / 4 table sightings</td>
+<td>documents, repositories, secrets, workers UI, reports/metrics, billing display</td>
+<td><code>docs/plans/slices/S09-documents-integrations.md</code></td>
+</tr>
+<tr>
+<td>T10</td>
+<td>0 actions / 0 modules / 1 table sighting</td>
+<td>SAFe backlog/WSJF/PI planning/demo/inspect-and-adapt; tranche review, benefits strategy and realization (§12 T10)</td>
+<td><code>migrations/0056_cadence_tranche.sql</code></td>
+</tr>
+<tr>
+<td>T14</td>
+<td>3 actions / 1 module measured</td>
+<td>the estate-toolkit import wave, each with a probe and one live call (§12 T14)</td>
+<td><code>crates/actions/src/toolkits</code></td>
+</tr>
+<tr>
+<td>T16</td>
+<td>5 actions measured</td>
+<td>SOP/RDF/OWL/BPMN ingestion to governed procedure drafts and knowledge packs (§12 T16)</td>
+<td>coverage row T16; §12 T16</td>
+</tr>
+<tr>
+<td>T18</td>
+<td>0 measured; 31 design-pack screens not app routes (<code>current-state.md</code> §7)</td>
+<td>every V2 destination as a route with its spec and honest states (§12 T18)</td>
+<td><code>docs/plans/T18-real-v2-ui.md</code></td>
+</tr>
+<tr>
+<td>T19</td>
+<td>12 actions / 1 module / 5 table sightings</td>
+<td><code>meeting_type</code>/<code>meeting</code>/agenda/attendance/position; quorum and three decision rules (§12 T19)</td>
+<td><code>crates/actions/src/meetings.rs</code>; <code>migrations/0065_meetings.sql</code></td>
+</tr>
+<tr>
+<td>T4</td>
+<td>4 actions / 2 table sightings</td>
+<td>the kanban-coach taxonomy, closed remedy set, per-signature uniqueness, depth cap (§12 T4)</td>
+<td><code>migrations/0057_coach.sql</code></td>
+</tr>
+<tr>
+<td>T9</td>
+<td>29 actions / 1 module / 11 table sightings</td>
+<td>the ADM capability: Preliminary, A–H, typed artefacts, contracts, compliance, waivers (§12 T9)</td>
+<td><code>crates/actions/src/architecture.rs</code>; <code>migrations/0054_architecture.sql</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> The ADM capability and typed artefacts, the SAFe/MSP cadence, the forums, the estate toolkits and the real UI exist; <code>ops.host_*</code> is still absent (<code>future-state.md</code> §7.2). Plateau: PSA + HLD is declared by T19's design (<code>docs/plans/T19/architecture-design.md</code>); the seed declares none. The review checks each project's acceptance (T9's phase/artifact refusal, T10's refusal of an unevidenced review, T19's inquorate deferral and <code>via='meeting'</code> seats) and records continue, pause or stop.</p>
+<h3 id="35-tranche-5--planned">3.5 Tranche 5 — planned</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the tranche 4 review decides continue; its exit criteria are met".</li>
+<li><strong>Exit (definition):</strong> "every project in tranche 5 (S06, S08, S17, T17, T7) meets its acceptance with published evidence, and the review records continue, pause or stop".</li>
+</ul>
+<p><strong>Entry state (measured now).</strong> Twenty-six earlier rows: 23 <code>unproven</code>, 2 <code>planned</code>, 1 <code>standing</code>; 211 actions and 87 table sightings. The board, ADM, forums, cadence and ingestion surfaces are measured, not proven.</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S06</td>
+<td>closed / unproven</td>
+<td>5/5</td>
+<td>control plane — claims, runs, approvals, andon, comms, notifications</td>
+<td>none</td>
+</tr>
+<tr>
+<td>S08</td>
+<td>closed / built (PROVEN)</td>
+<td>5/5</td>
+<td>governance, modelling, render and export</td>
+<td>none</td>
+</tr>
+<tr>
+<td>S17</td>
+<td>closed / unproven</td>
+<td>5/5</td>
+<td>native benchmark harness</td>
+<td>none</td>
+</tr>
+<tr>
+<td>T17</td>
+<td>closed / unproven</td>
+<td>5/5</td>
+<td>tenant asset authoring</td>
+<td>#2439 ready</td>
+</tr>
+<tr>
+<td>T7</td>
+<td>closed / unproven</td>
+<td>5/5</td>
+<td>operations — incidents, runbooks, gated write set, postmortem</td>
+<td>#2237 needs-human</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S06</td>
+<td>17 actions / 1 module / 4 table sightings</td>
+<td>claims, runs, approvals, andon, comms and notifications</td>
+<td><code>docs/plans/slices/S06-control-plane.md</code>; <code>crates/actions/src/channel</code></td>
+</tr>
+<tr>
+<td>S08</td>
+<td>44 actions / 0 modules / 8 table sightings; already <code>built</code>/<code>PROVEN</code></td>
+<td>governance, modelling, render and export (continues as the proven row)</td>
+<td><code>migrations/0008_s08_portfolio.sql</code>; coverage S08</td>
+</tr>
+<tr>
+<td>S17</td>
+<td>0 actions / 2 modules / 4 table sightings</td>
+<td>the native benchmark harness</td>
+<td><code>docs/plans/slices/S17-benchmark-harness.md</code>; <code>apps/server/src/sandbox.rs</code></td>
+</tr>
+<tr>
+<td>T17</td>
+<td>6 actions / 1 module / 2 table sightings</td>
+<td>tenant asset authoring from briefs/documents to published catalogue (§12 T17)</td>
+<td><code>crates/actions/src/authoring</code>; <code>migrations/0064_authoring.sql</code></td>
+</tr>
+<tr>
+<td>T7</td>
+<td>15 actions / 1 module measured; <code>ops.host_*</code> absent</td>
+<td>the full operations set including <code>ops.host_*</code> and the gated write set (§12 T7; closes G-09)</td>
+<td><code>crates/ops</code>; <code>docs/SPEC_V2.md</code> §10.4.1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> Operations is complete, including the host mechanism; tenant asset authoring exists (<code>future-state.md</code> §7.2). Plateau: none declared. The review checks T7's injected-failure triage and refused destructive write, T17's self-publication refusal, and the other acceptances; it records continue, pause or stop.</p>
+<h3 id="36-tranche-6--planned">3.6 Tranche 6 — planned</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the tranche 5 review decides continue; its exit criteria are met".</li>
+<li><strong>Exit (definition):</strong> "every project in tranche 6 (S06a, S06b, S10, S11, T19F) meets its acceptance with published evidence, and the review records continue, pause or stop".</li>
+</ul>
+<p><strong>Entry state (measured now).</strong> Thirty-one earlier rows: 27 <code>unproven</code>, 1 <code>built</code>, 2 <code>planned</code>, 1 <code>standing</code>; 293 actions and 105 table sightings. S08 is the first proven row.</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S06a</td>
+<td>archived / archived</td>
+<td>6/6</td>
+<td><code>mcp_server</code> signed channel, both directions (retired)</td>
+<td>none</td>
+</tr>
+<tr>
+<td>S06b</td>
+<td>closed / unproven</td>
+<td>6/6</td>
+<td>agent direct interface — the conveyor's own MCP surface</td>
+<td>none</td>
+</tr>
+<tr>
+<td>S10</td>
+<td>closed / built (PROVEN)</td>
+<td>6/6</td>
+<td>Copilot / AG-UI — one action surface, proposals, conversations</td>
+<td>none</td>
+</tr>
+<tr>
+<td>S11</td>
+<td>closed / unproven</td>
+<td>6/6</td>
+<td>processes, steps and SOPs — executable documentation</td>
+<td>none</td>
+</tr>
+<tr>
+<td>T19F</td>
+<td>closed / unproven</td>
+<td>6/6</td>
+<td>decision-forum governance (follow-on)</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S06a</td>
+<td>the retired signed <code>mcp_server</code> channel</td>
+<td>none — the row is <code>archived</code>; no target element</td>
+<td>coverage row S06a (<code>archived</code>)</td>
+</tr>
+<tr>
+<td>S06b</td>
+<td>1 action / 2 modules measured</td>
+<td>the conveyor's own MCP surface (<code>/mcp</code>, task-level <code>projects.execute</code>)</td>
+<td><code>docs/plans/slices/S06b-agent-direct-interface.md</code>; <code>crates/actions/src/mcp</code></td>
+</tr>
+<tr>
+<td>S10</td>
+<td>1 action / 1 module / 2 table sightings; already <code>built</code>/<code>PROVEN</code></td>
+<td>the copilot/AG-UI surface (continues as the proven row)</td>
+<td><code>crates/api/src/copilot</code>; coverage S10</td>
+</tr>
+<tr>
+<td>S11</td>
+<td>13 actions / 0 modules / 5 table sightings</td>
+<td>processes, steps and SOPs as executable documentation</td>
+<td><code>docs/plans/slices/S11-procedures.md</code>; <code>migrations/0015_s11_procedure.sql</code></td>
+</tr>
+<tr>
+<td>T19F</td>
+<td>5 actions measured; no reviewed <code>meeting_type</code> route</td>
+<td>the reviewed policy route and the explicit T9 board / T10 cadence binding (§12 T19F)</td>
+<td><code>docs/plans/T19F-meeting-bindings.md</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> The agent direct interface exists; forum governance is versioned (<code>future-state.md</code> §7.2). Plateau: PSA + HLD declared by T19F's design (<code>docs/plans/T19F/architecture-design.md</code>); the seed declares none. The review checks T19F's immutable <code>meeting_type</code> version, one <code>approval_decision</code> per qualifying seat with <code>via='meeting'</code>, one meeting per cadence row, and the unchanged direct board path; it records continue, pause or stop.</p>
+<h3 id="37-tranche-7--planned">3.7 Tranche 7 — planned</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the tranche 6 review decides continue; its exit criteria are met".</li>
+<li><strong>Exit (definition):</strong> "every project in tranche 7 (S06c, S15, S16) meets its acceptance with published evidence, and the review records continue, pause or stop".</li>
+</ul>
+<p><strong>Entry state (measured now).</strong> Thirty-six earlier rows: 30 <code>unproven</code>, 1 <code>archived</code>, 2 <code>built</code>, 2 <code>planned</code>, 1 <code>standing</code>; 313 actions and 112 table sightings. The MCP direct surface and the two proven rows (S08, S10) exist; S06a is archived.</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S06c</td>
+<td>closed / unproven</td>
+<td>7/7</td>
+<td>MCP tasks — a long-running project asks for input</td>
+<td>none</td>
+</tr>
+<tr>
+<td>S15</td>
+<td>closed / unproven</td>
+<td>7/7</td>
+<td>capability, knowledge and memory</td>
+<td>#2115 claimed</td>
+</tr>
+<tr>
+<td>S16</td>
+<td>closed / unproven</td>
+<td>7/7</td>
+<td>inference ledger and prompt audit</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S06c</td>
+<td>1 action / 1 module measured</td>
+<td>MCP tasks with input requests (approvals as task input)</td>
+<td><code>docs/plans/slices/S06c-mcp-tasks.md</code>; <code>crates/actions/src/mcp</code></td>
+</tr>
+<tr>
+<td>S15</td>
+<td>10 actions / 3 modules / 5 table sightings</td>
+<td>capability, knowledge and memory rows (<code>knowledge.query</code>, <code>retrieval.query</code>, <code>memory.*</code>)</td>
+<td><code>docs/plans/slices/S15-capability-knowledge-memory.md</code></td>
+</tr>
+<tr>
+<td>S16</td>
+<td>0 actions / 2 modules / 3 table sightings</td>
+<td>the inference ledger and prompt audit (<code>inference_call</code>)</td>
+<td><code>docs/plans/slices/S16-inference-audit.md</code>; <code>crates/actions/src/inference</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> The MCP task surface and knowledge/memory are live (<code>future-state.md</code> §7.2). Plateau: none declared. The review checks the three acceptances and records continue, pause or stop.</p>
+<h3 id="38-tranche-8--planned">3.8 Tranche 8 — planned</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the tranche 7 review decides continue; its exit criteria are met".</li>
+<li><strong>Exit (definition):</strong> "every project in tranche 8 (S06d, S13, S19) meets its acceptance with published evidence, and the review records continue, pause or stop".</li>
+</ul>
+<p><strong>Entry state (measured now).</strong> Thirty-nine earlier rows: 33 <code>unproven</code>, 1 <code>archived</code>, 2 <code>built</code>, 2 <code>planned</code>, 1 <code>standing</code>; 324 actions and 120 table sightings. The MCP task surface and knowledge/memory are measured, not proven.</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S06d</td>
+<td>closed / unproven</td>
+<td>8/8</td>
+<td>interaction connector standard — web, Telegram, MCP first</td>
+<td>none</td>
+</tr>
+<tr>
+<td>S13</td>
+<td>closed / unproven</td>
+<td>8/8</td>
+<td>process engine, judge, map and care-bus; the process is the executor, the DAG retained as the tool-sequence engine</td>
+<td>#2115 claimed</td>
+</tr>
+<tr>
+<td>S19</td>
+<td>closed / unproven</td>
+<td>8/8</td>
+<td>eval builder</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S06d</td>
+<td>0 actions / 4 modules / 2 table sightings</td>
+<td>the interaction-connector standard (web, Telegram, MCP)</td>
+<td><code>docs/plans/slices/S06d-connector-standard.md</code></td>
+</tr>
+<tr>
+<td>S13</td>
+<td>1 action / 1 module measured; two process vocabularies coexist (<code>current-state.md</code> §6.2)</td>
+<td>the flows re-authored onto the process engine; the DAG retained as the tool-sequence engine (§2.13). G-05's closure is T0's gate (<code>future-state.md</code> §6), not S13's</td>
+<td><code>docs/plans/slices/S13-n8n-engine.md</code>; <code>crates/bus</code></td>
+</tr>
+<tr>
+<td>S19</td>
+<td>0 actions / 1 module measured</td>
+<td>the eval builder</td>
+<td><code>docs/plans/slices/S19-eval-builder.md</code>; <code>crates/actions/src/eval</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> The interaction connector, the retained tool-sequence engine and the output-grade instrument exist (<code>future-state.md</code> §7.2). Plateau: none declared. The review checks the three acceptances and records continue, pause or stop.</p>
+<h3 id="39-tranche-9--planned">3.9 Tranche 9 — planned</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the tranche 8 review decides continue; its exit criteria are met".</li>
+<li><strong>Exit (definition):</strong> "every project in tranche 9 (S18, S20, S21) meets its acceptance with published evidence, and the review records continue, pause or stop".</li>
+</ul>
+<p><strong>Entry state (measured now).</strong> Forty-two earlier rows: 36 <code>unproven</code>, 1 <code>archived</code>, 2 <code>built</code>, 2 <code>planned</code>, 1 <code>standing</code>; 325 actions and 122 table sightings. The process engine and eval builder are measured, not proven.</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S18</td>
+<td>closed / unproven</td>
+<td>9/9</td>
+<td>kata continuous improvement</td>
+<td>#2069 claimed</td>
+</tr>
+<tr>
+<td>S20</td>
+<td>closed / unproven</td>
+<td>9/9</td>
+<td>eval hillclimb</td>
+<td>none</td>
+</tr>
+<tr>
+<td>S21</td>
+<td>closed / unproven</td>
+<td>9/9</td>
+<td>message construction (the compiled prompt)</td>
+<td>#2237 needs-human</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S18</td>
+<td>1 action / 1 module measured</td>
+<td>the kata improvement instruments (six Gets, measurement, adoption)</td>
+<td><code>docs/plans/slices/S18-kata-improvement.md</code>; <code>crates/actions/src/benchmark</code></td>
+</tr>
+<tr>
+<td>S20</td>
+<td>0 actions / 1 module / 1 table sighting</td>
+<td>eval hillclimb (<code>eval_climb</code>, plateau stopping)</td>
+<td><code>docs/plans/slices/S20-eval-hillclimb.md</code>; <code>crates/actions/src/eval</code></td>
+</tr>
+<tr>
+<td>S21</td>
+<td>12 actions / 4 modules / 5 table sightings</td>
+<td>message construction — one compiled prompt</td>
+<td><code>docs/plans/slices/S21-message-construction.md</code>; <code>crates/actions/src/executor</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> The eval, benchmark and hillclimb instruments exist (<code>future-state.md</code> §7.2). Plateau: none declared. The review checks the three acceptances and records continue, pause or stop.</p>
+<h3 id="310-tranche-10--planned">3.10 Tranche 10 — planned</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the tranche 9 review decides continue; its exit criteria are met".</li>
+<li><strong>Exit (definition):</strong> "every project in tranche 10 (S12, T5, T20) meets its acceptance with published evidence, and the review records continue, pause or stop".</li>
+</ul>
+<p><strong>Entry state (measured now).</strong> Forty-five earlier rows: 39 <code>unproven</code>, 1 <code>archived</code>, 2 <code>built</code>, 2 <code>planned</code>, 1 <code>standing</code>; 338 actions and 128 table sightings. The kata instruments and compiled prompt are measured, not proven.</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S12</td>
+<td>closed / planned</td>
+<td>10/10</td>
+<td>UI build-out</td>
+<td>3 open: #2342 claimed; #2444, #2407 blocked</td>
+</tr>
+<tr>
+<td>T5</td>
+<td>closed / unproven</td>
+<td>10/10</td>
+<td>kata — six Gets, prediction, candidate, measurement, adoption</td>
+<td>none</td>
+</tr>
+<tr>
+<td>T20</td>
+<td>active / unproven</td>
+<td>10/5</td>
+<td>org charts, the chain of command and RACI</td>
+<td>#1256 ready</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S12</td>
+<td>0 measured; the V1 UI screens remain the current route set</td>
+<td>the V1 UI build-out (design-pack screens as routes)</td>
+<td><code>docs/plans/slices/S12-ui-buildout.md</code>; <code>docs/design/v2.js</code></td>
+</tr>
+<tr>
+<td>T5</td>
+<td>11 actions / 1 module / 5 table sightings</td>
+<td>the kata procedure: held-out measurement, revert on regression, refused self-approval (§12 T5)</td>
+<td><code>crates/actions/src/kata.rs</code></td>
+</tr>
+<tr>
+<td>T20</td>
+<td>29 actions / 3 modules / 6 table sightings</td>
+<td><code>position</code>, <code>position_authority</code>, <code>position_delegation</code>, <code>raci_assignment</code>, <code>collaboration_request</code>, <code>message_thread</code>; the <code>chain_of_command</code> view; the authority resolver (§12 T20)</td>
+<td><code>apps/web/src/screens/org_chart.rs</code>; <code>docs/plans/T20-org-charts-and-chain-of-command.md</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> The second UI wave, kata and the org charts/RACI exist; the accountable seat resolves through the chain of command (<code>future-state.md</code> §7.2). <strong>T20's declared tranche (10) and the coverage graph's computed level (5) disagree</strong>; §5 explains why. Plateau: PSA + HLD + capability declared by T20's artefact register (<code>docs/plans/T20/artifact-register.md</code>). The review checks T20's chart resolution, <code>409 no_authority_in_chain</code>, <code>409 accountable_exists</code>, the dual-control refusal and the vacant-seat refusal, plus the S12/T5 acceptances; it records continue, pause or stop.</p>
+<h3 id="311-tranche-11--planned">3.11 Tranche 11 — planned</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the tranche 10 review decides continue; its exit criteria are met".</li>
+<li><strong>Exit (definition):</strong> "every project in tranche 11 (S14, T6, T8) meets its acceptance with published evidence, and the review records continue, pause or stop".</li>
+</ul>
+<p><strong>Entry state (measured now).</strong> Forty-eight earlier rows: 41 <code>unproven</code>, 1 <code>archived</code>, 2 <code>built</code>, 3 <code>planned</code>, 1 <code>standing</code>; 378 actions and 139 table sightings. T5 and T20 are measured, not proven.</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S14</td>
+<td>closed / partial</td>
+<td>11/11</td>
+<td>cutover — deploy, seed, rehearse, decommission fr / RM / Planka</td>
+<td>2 open: #2115 claimed; #2237 needs-human</td>
+</tr>
+<tr>
+<td>T6</td>
+<td>closed / unproven</td>
+<td>11/11</td>
+<td>development project — the self-development path</td>
+<td>none</td>
+</tr>
+<tr>
+<td>T8</td>
+<td>closed / unproven</td>
+<td>11/11</td>
+<td>organisational memory</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S14</td>
+<td>0 measured; fr / RM / Planka still run as the V1 cutover target</td>
+<td>the cutover/decommission sequence</td>
+<td><code>docs/plans/slices/S14-cutover.md</code></td>
+</tr>
+<tr>
+<td>T6</td>
+<td>9 actions / 1 module / 3 table sightings</td>
+<td>the development project: lane → PR → CI → review → merge → deploy → live verify; rollback (§12 T6)</td>
+<td><code>crates/actions/src/development.rs</code></td>
+</tr>
+<tr>
+<td>T8</td>
+<td>3 actions / 2 modules / 1 table sighting</td>
+<td>organisational memory: lessons, evidence refs, review, promotion (§12 T8)</td>
+<td><code>crates/actions/src/lesson.rs</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> The development project (self-development with rollback) and organisational memory exist (<code>future-state.md</code> §7.2). Plateau: none declared; the closure/evidence documents name <code>capability</code> only. The review checks T6's real feature landing and refused gate change, T8's one-evidence-ref refusal, and S14's cutover evidence; it records continue, pause or stop.</p>
+<h3 id="312-tranche-12--planned">3.12 Tranche 12 — planned</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the tranche 11 review decides continue; its exit criteria are met".</li>
+<li><strong>Exit (definition):</strong> "every project in tranche 12 (T15) meets its acceptance with published evidence, and the review records continue, pause or stop".</li>
+</ul>
+<p><strong>Entry state (measured now).</strong> Fifty-one earlier rows: 43 <code>unproven</code>, 1 <code>archived</code>, 2 <code>built</code>, 4 <code>planned</code>, 1 <code>standing</code>; 390 actions and 143 table sightings. The development project and memory are measured, not proven.</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T15</td>
+<td>closed / unproven</td>
+<td>12/12</td>
+<td>tool authoring and BYO</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T15</td>
+<td>10 actions / 2 modules / 2 table sightings</td>
+<td>OpenAPI draft import, service-scaffold registration, remote-MCP binding, tenant binding, promotion path (§12 T15)</td>
+<td><code>crates/actions/src/tool_authoring.rs</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> Tool authoring and BYO are governed (<code>future-state.md</code> §7.2). Plateau: none declared. The review checks T15's generated-tool publish-and-call, human-default publication approval, narrowed BYO binding and refused effect-ceiling breach; it records continue, pause or stop.</p>
+<h3 id="313-tranche-13--planned">3.13 Tranche 13 — planned</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the tranche 12 review decides continue; its exit criteria are met".</li>
+<li><strong>Exit (definition):</strong> "every project in tranche 13 (T12) meets its acceptance with published evidence, and the review records continue, pause or stop".</li>
+</ul>
+<p><strong>Entry state (measured now).</strong> Fifty-two earlier rows: 44 <code>unproven</code>, 1 <code>archived</code>, 2 <code>built</code>, 4 <code>planned</code>, 1 <code>standing</code>; 400 actions and 145 table sightings. Tool authoring is measured, not proven.</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1</td>
+<td>closed / unproven</td>
+<td>13/4</td>
+<td>agent layer capability record (role prompts, first grant, wiring report, product view)</td>
+<td>none</td>
+</tr>
+<tr>
+<td>T12</td>
+<td>closed / unproven</td>
+<td>13/13</td>
+<td>one organisation loop — the V2 acceptance</td>
+<td>#2237 needs-human</td>
+</tr>
+</tbody>
+</table>
+<p>The definition's exit text names only T12; the seed assigns A1 to tranche 13. §5 reports the disagreement.</p>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1</td>
+<td>0 measured; the agent platform is an MCP consumer at the envelope edge (<code>current-state.md</code> §3.4)</td>
+<td>the delivered capability record: role text for <code>pm</code>/<code>kanban_coach</code>/<code>sre</code>, the first <code>sre</code>→ops toolkit grant, the wiring gate, the usage view</td>
+<td><code>docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md</code>; dossier §15</td>
+</tr>
+<tr>
+<td>T12</td>
+<td>0 actions / 1 module measured; the loop is <code>unproven</code> (<code>current-state.md</code> §2.4)</td>
+<td>the audited request → delivery → operations → lesson loop, plus one baselined and measured benefit (§12 T12; closes G-03)</td>
+<td><code>apps/server/tests/organisation_loop.rs</code>; coverage row T12</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> The one-organisation loop is accepted: strategy → delivery → operations → lesson, audited and within budget (<code>future-state.md</code> §7.2). Plateau: none declared. The review checks T12's full loop and benefit delta; it records continue, pause or stop.</p>
+<h3 id="314-tranche-14--planned">3.14 Tranche 14 — planned</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the owner authorises the merqi increment; M0 is registered".</li>
+<li><strong>Exit (definition):</strong> "M0's definition set is accepted; M1 and M2 publish their audit and design outputs; W1's boundary to the shared website harness is defined; the review records continue, pause or stop".</li>
+</ul>
+<p><strong>Entry state (measured now).</strong> Fifty-four earlier rows: 46 <code>unproven</code>, 1 <code>archived</code>, 2 <code>built</code>, 4 <code>planned</code>, 1 <code>standing</code>; 400 actions and 145 table sightings. The one-organisation loop is measured (T12), not proven.</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M0</td>
+<td>active / unproven</td>
+<td>14/0</td>
+<td>programme registration — the merqi consolidation increment</td>
+<td>none</td>
+</tr>
+<tr>
+<td>M1</td>
+<td>closed / unproven</td>
+<td>14/1</td>
+<td>as-is audit of the merqi applications</td>
+<td>none</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>paused / unproven</td>
+<td>14/1</td>
+<td>full capability design — content workspace and fabric orchestration</td>
+<td>none</td>
+</tr>
+<tr>
+<td>W1</td>
+<td>active / planned</td>
+<td>14/6</td>
+<td>web presence — brief → reviewed page spec → publish into the shared harness</td>
+<td>#2457 ready</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M0</td>
+<td>no merqi consolidation record</td>
+<td>the registered definition set adopted at the tranche-14 review</td>
+<td><code>docs/plans/merqi/M0-programme-registration.md</code>; dossier §2</td>
+</tr>
+<tr>
+<td>M1</td>
+<td>the five merqi sources (read-only)</td>
+<td>the capability inventory, disposition register, duplication map and measured baselines</td>
+<td><code>docs/plans/merqi/M1/capability-inventory.md</code>; dossier §2</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>no merqi architecture contract</td>
+<td>the live architecture contract, typed ADM artefacts, reuse map, validation and the D6 implementation decision</td>
+<td><code>docs/plans/merqi/M2/architecture-design.md</code>; dossier §3</td>
+</tr>
+<tr>
+<td>W1</td>
+<td>the shared website harness is external; W1 is <code>planned</code> (<code>current-state.md</code> §6.4, G-11)</td>
+<td>the page spec, brief authoring, review gate, publication seam and site inventory (§12 W1)</td>
+<td><code>docs/plans/web-presence.md</code>; dossier §13</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> The as-is audit, the target design and the publication seam's boundary are defined (<code>future-state.md</code> §7.2). Plateau: W1 declares "Preliminary and HLD (proposed)" (<code>docs/plans/web-presence.md</code> line 20); the seed declares none. The review checks M0's definition set, M1's audit, M2's design, and W1's boundary; it records continue, pause or stop. W1's declared tranche (14) and computed level (6) disagree; §5 explains why.</p>
+<h3 id="315-tranche-15--planned">3.15 Tranche 15 — planned</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the tranche-14 review decides continue".</li>
+<li><strong>Exit (definition):</strong> "M3, M4, M5A, M5B and M5C meet their BDD acceptance with published evidence; W1, C1, BLOG-PROGRAMME, ASSET and C2 meet theirs; M6 reopens only on a measured case; the review records continue, pause or stop".</li>
+</ul>
+<p><strong>Entry state (measured now).</strong> Fifty-eight earlier rows: 49 <code>unproven</code>, 1 <code>archived</code>, 2 <code>built</code>, 5 <code>planned</code>, 1 <code>standing</code>; 400 actions and 145 table sightings. The merqi definition set and W1 exist as documents; none is proven.</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M3</td>
+<td>active / planned</td>
+<td>15/2</td>
+<td>sales capability — lead as typed card; governed demo/pricing/proposal/contract steps</td>
+<td>#2453 ready</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>active / planned</td>
+<td>15/2</td>
+<td>marketing capability — discovery, campaigns, scored lead handover</td>
+<td>#2454 ready</td>
+</tr>
+<tr>
+<td>M5A</td>
+<td>active / planned</td>
+<td>15/2</td>
+<td>content creation — text, stills, audio</td>
+<td>10: #2416, #2433, #2434, #2437, #2438 ready; #2117, #2118, #2442, #2445 claimed; #2417 blocked; rollup #2415</td>
+</tr>
+<tr>
+<td>M5B</td>
+<td>active / planned</td>
+<td>15/2</td>
+<td>content analysis — QC, performance, research</td>
+<td>#2435, #2436 ready; #2119, #2121 blocked</td>
+</tr>
+<tr>
+<td>M5C</td>
+<td>active / planned</td>
+<td>15/2</td>
+<td>website review and redesign</td>
+<td>#2409 claimed; #2120 blocked</td>
+</tr>
+<tr>
+<td>M5T</td>
+<td>active / planned</td>
+<td>15/1</td>
+<td>content tool estate and per-tenant service credentials</td>
+<td>#2441 ready</td>
+</tr>
+<tr>
+<td>M5V</td>
+<td>active / planned</td>
+<td>15/1</td>
+<td>video editing studio — multi-track NLE</td>
+<td>#2418 ready</td>
+</tr>
+<tr>
+<td>M6</td>
+<td>paused / planned</td>
+<td>15/3</td>
+<td>growth and Twenty — reopen only on a measured case</td>
+<td>#2455 ready</td>
+</tr>
+<tr>
+<td>C1</td>
+<td>active / planned</td>
+<td>15/2</td>
+<td>measurement and improvement — the CMMI-5 loop</td>
+<td>#2458 ready</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>active / planned</td>
+<td>15/5</td>
+<td>data governance and management — the data maturity roadmap (metadata, governance, lineage, master data)</td>
+<td>#2781, #2783, #2784 ready; #2782 blocked on #2781</td>
+</tr>
+<tr>
+<td>BLOG-PROGRAMME</td>
+<td>draft / planned</td>
+<td>15/0</td>
+<td>blog programme — one project/run per article</td>
+<td>rollup #1940 open</td>
+</tr>
+<tr>
+<td>ASSET</td>
+<td>active / planned</td>
+<td>15/0</td>
+<td>asset-authoring register — every approved row resolves to a governed output</td>
+<td>#1289 ready</td>
+</tr>
+</tbody>
+</table>
+<p>The definition's exit text names W1 (seed tranche 14), and omits M5T and M5V (seed tranche 15). §5 reports both disagreements.</p>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M3</td>
+<td>no sales action family; a lead exists only as a typed card (<code>current-state.md</code> §2.3)</td>
+<td>AS-33 as the target sales service; a lead card with linked contact/company cards; governed sales procedures (<code>future-state.md</code> §3.4)</td>
+<td><code>docs/plans/merqi/M0/briefs/M3-sales-capability.md</code>; dossier §4</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>no marketing action family; C-10 absent (<code>current-state.md</code> §2.4)</td>
+<td>AS-31 as the target marketing service, plus AS-32 blog; discovery/enrichment, campaigns/sequences, scored handover (<code>future-state.md</code> §3.4)</td>
+<td><code>docs/plans/merqi/M0/briefs/M4-marketing-capability.md</code>; dossier §5</td>
+</tr>
+<tr>
+<td>M5A</td>
+<td>no <code>produce.still</code>; content production is not a registered action</td>
+<td><code>produce.still</code>, the text/document path, the audio path, converted production procedures, budget enforcement</td>
+<td><code>docs/plans/merqi/M0/briefs/M5A-content-creation.md</code>; dossier §6</td>
+</tr>
+<tr>
+<td>M5B</td>
+<td>no <code>produce.qc</code>; analysis procedures are not rows</td>
+<td><code>produce.qc</code>, analysis procedures, performance reads, research evidence</td>
+<td><code>docs/plans/merqi/M0/briefs/M5B-content-analysis.md</code>; dossier §7</td>
+</tr>
+<tr>
+<td>M5C</td>
+<td>no website review/redesign procedure</td>
+<td>the review report and redesign specification/mockup as documents; no live change</td>
+<td><code>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md</code>; dossier §8</td>
+</tr>
+<tr>
+<td>M5T</td>
+<td>no published content tool catalogue; no per-tenant endpoint registry</td>
+<td>the tool catalogue, <code>service_endpoint.*</code>, credential order, the sixteen blueprints resolved</td>
+<td><code>docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md</code>; dossier §9</td>
+</tr>
+<tr>
+<td>M5V</td>
+<td>no timeline document or multi-track NLE</td>
+<td>the studio: revisioned timeline, media bin, multi-track edit, partial re-render, AI proposals</td>
+<td><code>docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md</code>; dossier §10</td>
+</tr>
+<tr>
+<td>M6</td>
+<td>no CRM facts beyond the native card model</td>
+<td>the reopen-or-retire decision and, only on a measured gap, a closure on an existing primitive</td>
+<td><code>docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md</code>; dossier §11</td>
+</tr>
+<tr>
+<td>C1</td>
+<td>the instruments exist; the standing loop is <code>planned</code> (<code>current-state.md</code> §2.4, G-02)</td>
+<td>the standing CMMI-5 loop: baseline, causal analysis, versioned change, adoption decision</td>
+<td><code>docs/plans/maturity/C1-measurement-and-improvement.md</code>; dossier §14</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>the table catalogue and the ledgers exist; metadata is table-level and lineage is prose (<code>data-architecture-review.md</code> <code>DA-R01</code>–<code>DA-R10</code>)</td>
+<td>data governance, lineage, master data and metadata management over the existing record</td>
+<td><code>docs/plans/maturity/C2-data-governance-and-management.md</code>; dossier §15</td>
+</tr>
+<tr>
+<td>BLOG-PROGRAMME</td>
+<td>no blog production seam in this register</td>
+<td>the article production seam (one project/run per article), research/evidence/check/publish tools, the register</td>
+<td><code>docs/plans/blog/00-INDEX.md</code>; dossier §16</td>
+</tr>
+<tr>
+<td>ASSET</td>
+<td>approved architecture rows are not all governed outputs</td>
+<td>every approved row model- or document-backed, rendered and live-verified; exceptions recorded; coverage instrument</td>
+<td><code>docs/plans/asset-authoring-synthesis.md</code>; dossier §17</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> Marketing and Sales run as typed-card service contracts; content is produced and analysed; licences and metering gate paid calls; the CMMI-5 loop is standing; the record's data is catalogued, governed, traceable and identity-resolved; web content publishes into the harness (<code>future-state.md</code> §7.2). Plateau: PSA + HLD + capability declared by M5T's statement of architecture work, analysis and delivery contract; the seed declares none. The review checks M3/M4/M5A–M5C BDD acceptance, W1's publication, C1's loop, C2's data governance acceptance, and M6's measured-case condition; it records continue, pause or stop.</p>
+<h3 id="316-tranche-16--planned">3.16 Tranche 16 — planned</h3>
+<ul>
+<li><strong>Entry (definition):</strong> "the tranche-15 review decides continue".</li>
+<li><strong>Exit (definition):</strong> "the remaining w2v services are retired with parity evidence, the drop register is signed, and live probes pass; the old applications are untouched (D4)".</li>
+</ul>
+<p><strong>Entry state (measured now).</strong> Seventy earlier rows: 49 <code>unproven</code>, 1 <code>archived</code>, 2 <code>built</code>, 17 <code>planned</code>, 1 <code>standing</code>; 400 actions and 145 table sightings. The merqi/content/web outputs are registered or planned; none is proven beyond S08 and S10.</p>
+<p><strong>Projects in this tranche.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Status (seed / measured)</th>
+<th>Tranche (declared/computed)</th>
+<th>Delivers</th>
+<th>Open units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M7</td>
+<td>draft / planned</td>
+<td>16/3</td>
+<td>w2v cutover and decommission with parity evidence</td>
+<td>#2456 ready</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Project current → future.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>As-is element(s) it changes</th>
+<th>Future element(s) it creates</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M7</td>
+<td>the remaining w2v services (capability live in conveyor)</td>
+<td>retirement with parity evidence per service, signed drop register, release receipts and live probes; the old applications untouched</td>
+<td><code>docs/plans/merqi/M0/briefs/M7-cutover-decommission.md</code>; dossier §12</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit state.</strong> The remaining w2v services retire with measured parity; the old applications are untouched (<code>future-state.md</code> §7.2). Plateau: none declared. The review checks M7's parity per service, the untouched four applications, and the release receipt/live probe; it records continue, pause or stop.</p>
+<h2 id="4-consolidated-per-project-table">4. Consolidated per-project table</h2>
+<p>72 rows, one per <code>seed/programme.json</code> project, ordered by declared tranche. <code>T</code> is declared/computed (coverage). Current state is the coverage row (<code>status</code> / proof, measured actions-modules-table sightings); future state is the target element; plateau is the plan's declared plateau or <code>—</code> (the seed declares none); open units are the labelled open issues with their status.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Project</th>
+<th>T</th>
+<th>Current state (measured)</th>
+<th>Future state (target element)</th>
+<th>Plateau</th>
+<th>Open unit(s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DESIGN-PUBLISH</td>
+<td>Publish studio design pack live</td>
+<td>0/0</td>
+<td>unproven, 0/0/0</td>
+<td>the published design pack served live</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>GEMBA-WALK</td>
+<td>Separate game-style client</td>
+<td>0/0</td>
+<td>planned, 0/0/0</td>
+<td>the Gemba Walk client on the same registry</td>
+<td>PSA + HLD</td>
+<td>#2391, #1288 ready; #2390, #2387, #2381, #1923 claimed; #2396–#1924 blocked</td>
+</tr>
+<tr>
+<td>P0</td>
+<td>Programme definition</td>
+<td>0/0</td>
+<td>unproven, 0/0/0</td>
+<td>vision, blueprint, plan, briefs</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>PLATFORM</td>
+<td>CI, runners and platform</td>
+<td>0/0</td>
+<td>standing, 0/0/0</td>
+<td>platform kept standing</td>
+<td>—</td>
+<td>#784 open (labelled <code>programme</code>)</td>
+</tr>
+<tr>
+<td>S00</td>
+<td>Usage inventory</td>
+<td>0/0</td>
+<td>unproven, 0/0/0</td>
+<td><code>parity/parity.yaml</code></td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S01</td>
+<td>UI spike</td>
+<td>0/0</td>
+<td>unproven, 0/0/0</td>
+<td>ADR 0001 UI stack</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>SPEC-V2</td>
+<td>Organisational operating model</td>
+<td>0/0</td>
+<td>unproven, 0/0/0</td>
+<td>the V2 spec</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T0</td>
+<td>Model and contracts</td>
+<td>0/0</td>
+<td>unproven, 15/3/9</td>
+<td>org spine, ladder types, executor contract</td>
+<td>—</td>
+<td>#1285 ready; #2411, #2408, #2388, #2246, #2115, #2088 claimed; #2414 blocked; #2310, #2237, #2160 needs-human</td>
+</tr>
+<tr>
+<td>S02</td>
+<td>Skeleton</td>
+<td>1/1</td>
+<td>unproven, 0/2/11</td>
+<td>workspace, tenancy, auth, jobs, SSE</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T1</td>
+<td>Plan spine</td>
+<td>1/1</td>
+<td>unproven, 0/0/11</td>
+<td>WBS, baseline, register, tranche, benefits</td>
+<td>—</td>
+<td>#2446 ready; #2422, #2423 claimed</td>
+</tr>
+<tr>
+<td>T11</td>
+<td>Metrics, metering, maturity</td>
+<td>1/1</td>
+<td>unproven, 8/3/2</td>
+<td>metrics, C0–C5, metering, reconciliation</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S03</td>
+<td>Domain and schema</td>
+<td>2/2</td>
+<td>unproven, 0/2/14</td>
+<td>aggregates and state machines</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>Decision ladder</td>
+<td>2/2</td>
+<td>unproven, 11/3/0</td>
+<td>decision ledger, policy, laya, generation split</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S04</td>
+<td>Action registry</td>
+<td>3/3</td>
+<td>unproven, 20/1/1</td>
+<td>derive, manifest, OpenAPI, MCP, ingest</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T13</td>
+<td>Tool platform</td>
+<td>3/3</td>
+<td>unproven, 0/0/4</td>
+<td>broker, effect classes, credentials, MinIO adapter</td>
+<td>—</td>
+<td>#2443, #2410 ready; #2412, #2406, #2379, #2359, #2169, #2168 claimed; #2440, #2293 needs-human; #2426 not-ready</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>PM job</td>
+<td>3/3</td>
+<td>unproven, 7/0/0</td>
+<td>PM charter → closure</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S05</td>
+<td>Board</td>
+<td>4/4</td>
+<td>unproven, 39/1/9</td>
+<td>projects/boards/lists/cards/fields/webhooks/SSE</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S07</td>
+<td>Requirements and search</td>
+<td>4/4</td>
+<td>unproven, 32/1/3</td>
+<td>catalogues, revisions, quality, search</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S09</td>
+<td>Documents and integrations</td>
+<td>4/4</td>
+<td>unproven, 26/1/4</td>
+<td>documents, repos, secrets, reports, billing display</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>Kanban coach</td>
+<td>4/4</td>
+<td>unproven, 4/0/2</td>
+<td>taxonomy, remedy set, uniqueness, depth cap</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T9</td>
+<td>TOGAF ADM capability</td>
+<td>4/4</td>
+<td>unproven, 29/1/11</td>
+<td>Preliminary, A–H, typed artefacts, compliance</td>
+<td>—</td>
+<td>#1286 ready</td>
+</tr>
+<tr>
+<td>T10</td>
+<td>SAFe cadence and MSP tranches</td>
+<td>4/4</td>
+<td>unproven, 0/0/1</td>
+<td>backlog/WSJF/PI, tranche review, benefits</td>
+<td>—</td>
+<td>#2166 claimed</td>
+</tr>
+<tr>
+<td>T14</td>
+<td>Estate toolkits</td>
+<td>4/4</td>
+<td>unproven, 3/1/0</td>
+<td>toolkit import wave with probes</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T16</td>
+<td>SOP/RDF/OWL ingestion</td>
+<td>4/4</td>
+<td>unproven, 5/0/0</td>
+<td>governed ingestion to procedure drafts</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T18</td>
+<td>Real V2 UI</td>
+<td>4/4</td>
+<td>planned, 0/0/0</td>
+<td>every V2 destination as a route + spec</td>
+<td>—</td>
+<td>#2342, #2115 claimed; #2444, #2407 blocked</td>
+</tr>
+<tr>
+<td>T19</td>
+<td>Decision forums</td>
+<td>4/4</td>
+<td>unproven, 12/1/5</td>
+<td>meetings, quorum, three decision rules</td>
+<td>PSA + HLD</td>
+<td>#2237 needs-human</td>
+</tr>
+<tr>
+<td>S06</td>
+<td>Control plane</td>
+<td>5/5</td>
+<td>unproven, 17/1/4</td>
+<td>claims, runs, approvals, andon, comms</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S08</td>
+<td>Governance and modelling</td>
+<td>5/5</td>
+<td>built/PROVEN, 44/0/8</td>
+<td>governance, modelling, render, export</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S17</td>
+<td>Benchmark harness</td>
+<td>5/5</td>
+<td>unproven, 0/2/4</td>
+<td>native benchmark harness</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T17</td>
+<td>Tenant asset authoring</td>
+<td>5/5</td>
+<td>unproven, 6/1/2</td>
+<td>brief/documents → published catalogue</td>
+<td>—</td>
+<td>#2439 ready</td>
+</tr>
+<tr>
+<td>T7</td>
+<td>Operations</td>
+<td>5/5</td>
+<td>unproven, 15/1/0</td>
+<td>incidents, runbooks, <code>ops.host_*</code>, postmortem</td>
+<td>—</td>
+<td>#2237 needs-human</td>
+</tr>
+<tr>
+<td>S06a</td>
+<td>Signed MCP channel</td>
+<td>6/6</td>
+<td>archived, 0/0/0</td>
+<td>none (retired)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S06b</td>
+<td>Agent direct interface</td>
+<td>6/6</td>
+<td>unproven, 1/2/0</td>
+<td>own MCP surface</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S10</td>
+<td>Copilot / AG-UI</td>
+<td>6/6</td>
+<td>built/PROVEN, 1/1/2</td>
+<td>one action surface, proposals, conversations</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S11</td>
+<td>Processes and SOPs</td>
+<td>6/6</td>
+<td>unproven, 13/0/5</td>
+<td>executable process documentation</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T19F</td>
+<td>Forum governance</td>
+<td>6/6</td>
+<td>unproven, 5/0/0</td>
+<td>reviewed <code>meeting_type</code>, board/cadence binding</td>
+<td>PSA + HLD</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S06c</td>
+<td>MCP tasks</td>
+<td>7/7</td>
+<td>unproven, 1/1/0</td>
+<td>long-running tasks with input requests</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S15</td>
+<td>Capability, knowledge, memory</td>
+<td>7/7</td>
+<td>unproven, 10/3/5</td>
+<td>capability/knowledge/memory rows</td>
+<td>—</td>
+<td>#2115 claimed</td>
+</tr>
+<tr>
+<td>S16</td>
+<td>Inference ledger</td>
+<td>7/7</td>
+<td>unproven, 0/2/3</td>
+<td><code>inference_call</code> ledger, prompt audit</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S06d</td>
+<td>Connector standard</td>
+<td>8/8</td>
+<td>unproven, 0/4/2</td>
+<td>web, Telegram, MCP connectors</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S13</td>
+<td>Process engine and map</td>
+<td>8/8</td>
+<td>unproven, 1/1/0</td>
+<td>one procedure executor; DAG as tool-sequence engine</td>
+<td>—</td>
+<td>#2115 claimed</td>
+</tr>
+<tr>
+<td>S19</td>
+<td>Eval builder</td>
+<td>8/8</td>
+<td>unproven, 0/1/0</td>
+<td>eval builder</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S18</td>
+<td>Kata improvement</td>
+<td>9/9</td>
+<td>unproven, 1/1/0</td>
+<td>kata instruments and adoption</td>
+<td>—</td>
+<td>#2069 claimed</td>
+</tr>
+<tr>
+<td>S20</td>
+<td>Eval hillclimb</td>
+<td>9/9</td>
+<td>unproven, 0/1/1</td>
+<td><code>eval_climb</code></td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S21</td>
+<td>Message construction</td>
+<td>9/9</td>
+<td>unproven, 12/4/5</td>
+<td>the compiled prompt</td>
+<td>—</td>
+<td>#2237 needs-human</td>
+</tr>
+<tr>
+<td>S12</td>
+<td>UI build-out</td>
+<td>10/10</td>
+<td>planned, 0/0/0</td>
+<td>V1 UI build-out</td>
+<td>—</td>
+<td>#2342 claimed; #2444, #2407 blocked</td>
+</tr>
+<tr>
+<td>T5</td>
+<td>Kata</td>
+<td>10/10</td>
+<td>unproven, 11/1/5</td>
+<td>six Gets, held-out measurement, adoption</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T20</td>
+<td>Org charts and RACI</td>
+<td>10/5</td>
+<td>unproven, 29/3/6</td>
+<td>position graph, chain of command, RACI, resolver</td>
+<td>PSA + HLD + capability</td>
+<td>#1256 ready</td>
+</tr>
+<tr>
+<td>S14</td>
+<td>Cutover</td>
+<td>11/11</td>
+<td>planned, 0/0/0</td>
+<td>deploy, seed, rehearse, decommission</td>
+<td>—</td>
+<td>#2115 claimed; #2237 needs-human</td>
+</tr>
+<tr>
+<td>T6</td>
+<td>Development project</td>
+<td>11/11</td>
+<td>unproven, 9/1/3</td>
+<td>self-development with rollback</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T8</td>
+<td>Organisational memory</td>
+<td>11/11</td>
+<td>unproven, 3/2/1</td>
+<td>lessons, evidence, promotion</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T15</td>
+<td>Tool authoring and BYO</td>
+<td>12/12</td>
+<td>unproven, 10/2/2</td>
+<td>OpenAPI import, scaffold, remote MCP, binding</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>A1</td>
+<td>Agent layer record</td>
+<td>13/4</td>
+<td>unproven, 0/0/0</td>
+<td>role prompts, first grant, wiring gate, usage view</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>T12</td>
+<td>One organisation loop</td>
+<td>13/13</td>
+<td>unproven, 0/1/0</td>
+<td>audited request→delivery→ops→lesson; measured benefit</td>
+<td>—</td>
+<td>#2237 needs-human</td>
+</tr>
+<tr>
+<td>M0</td>
+<td>Merqi registration</td>
+<td>14/0</td>
+<td>unproven, 0/0/0</td>
+<td>the registered merqi definition set</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>M1</td>
+<td>Merqi as-is audit</td>
+<td>14/1</td>
+<td>unproven, 0/0/0</td>
+<td>inventory, dispositions, duplication map, baselines</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>Merqi capability design</td>
+<td>14/1</td>
+<td>unproven, 0/0/0</td>
+<td>architecture contract, typed artefacts, validation</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>W1</td>
+<td>Web presence</td>
+<td>14/6</td>
+<td>planned, 0/0/0</td>
+<td>page spec, review gate, publication seam, inventory</td>
+<td>HLD (proposed)</td>
+<td>#2457 ready</td>
+</tr>
+<tr>
+<td>ASSET</td>
+<td>Asset-authoring register</td>
+<td>15/6</td>
+<td>planned, 0/0/0</td>
+<td>governed, rendered, live-verified asset rows</td>
+<td>—</td>
+<td>#1289 ready</td>
+</tr>
+<tr>
+<td>BLOG-PROGRAMME</td>
+<td>Blog programme</td>
+<td>15/0</td>
+<td>planned, 0/0/0</td>
+<td>article production seam and publish path</td>
+<td>—</td>
+<td>rollup #1940</td>
+</tr>
+<tr>
+<td>C1</td>
+<td>CMMI-5 loop</td>
+<td>15/2</td>
+<td>planned, 0/0/0</td>
+<td>baseline, causal analysis, change, adoption</td>
+<td>—</td>
+<td>#2458 ready</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>Data governance and management</td>
+<td>15/5</td>
+<td>planned, 0/0/0</td>
+<td>catalogue, governance, lineage, master data</td>
+<td>—</td>
+<td>#2781, #2783, #2784 ready; #2782 blocked on #2781</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>Sales capability</td>
+<td>15/2</td>
+<td>planned, 0/0/0</td>
+<td>lead typed card; governed sales procedures</td>
+<td>—</td>
+<td>#2453 ready</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>Marketing capability</td>
+<td>15/2</td>
+<td>planned, 0/0/0</td>
+<td>discovery, campaigns, scored handover</td>
+<td>—</td>
+<td>#2454 ready</td>
+</tr>
+<tr>
+<td>M5A</td>
+<td>Content creation</td>
+<td>15/2</td>
+<td>planned, 0/0/0</td>
+<td>text/still/audio production, budget gate</td>
+<td>—</td>
+<td>#2416, #2433, #2434, #2437, #2438 ready; #2117, #2118, #2442, #2445 claimed; #2417 blocked</td>
+</tr>
+<tr>
+<td>M5B</td>
+<td>Content analysis</td>
+<td>15/2</td>
+<td>planned, 0/0/0</td>
+<td>QC, performance, research</td>
+<td>—</td>
+<td>#2435, #2436 ready; #2119, #2121 blocked</td>
+</tr>
+<tr>
+<td>M5C</td>
+<td>Website review/redesign</td>
+<td>15/2</td>
+<td>planned, 0/0/0</td>
+<td>review report and redesign documents</td>
+<td>—</td>
+<td>#2409 claimed; #2120 blocked</td>
+</tr>
+<tr>
+<td>M5T</td>
+<td>Content tool estate</td>
+<td>15/1</td>
+<td>planned, 0/0/0</td>
+<td>tool catalogue, tenant endpoint registry</td>
+<td>PSA + HLD + capability</td>
+<td>#2441 ready</td>
+</tr>
+<tr>
+<td>M5V</td>
+<td>Video editing studio</td>
+<td>15/1</td>
+<td>planned, 0/0/0</td>
+<td>multi-track NLE on the media executor</td>
+<td>—</td>
+<td>#2418 ready</td>
+</tr>
+<tr>
+<td>M6</td>
+<td>Growth and Twenty</td>
+<td>15/3</td>
+<td>planned, 0/0/0</td>
+<td>reopen-or-retire decision on measured evidence</td>
+<td>—</td>
+<td>#2455 ready</td>
+</tr>
+<tr>
+<td>M7</td>
+<td>w2v retirement</td>
+<td>16/3</td>
+<td>planned, 0/0/0</td>
+<td>parity-checked retirement, signed drop register</td>
+<td>—</td>
+<td>#2456 ready</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-what-this-document-does-not-claim">5. What this document does not claim</h2>
+<ol type="1">
+<li><strong>The declared tranche is the seed's, not the graph's.</strong> <code>seed/programme.json</code> <code>meta.tranche</code> is used for membership. The coverage record's <code>tranche</code> is <code>scripts/build-coverage.py</code>'s longest dependency path, and it differs for <strong>19 rows</strong>: A1 (13/4), ASSET (15/6), BLOG-PROGRAMME (15/0), C1 (15/2), C2 (15/5), M0 (14/0), M1 (14/1), M2 (14/1), M3 (15/2), M4 (15/2), M5A (15/2), M5B (15/2), M5C (15/2), M5T (15/1), M5V (15/1), M6 (15/3), M7 (16/3), T20 (10/5), W1 (14/6). The cause is a seed <code>depends_on</code> set that does not chain the merqi increment to its tranche predecessors (M0 has no dependency; the M5* rows depend only on M0/M1/M2; T20's latest dependency is tranche-4 T19). The declared tranche is the review's; the computed level is the earliest the dependencies allow.</li>
+<li><strong>The plateau is not a seed field.</strong> <code>seed/programme-definition.json</code> records <code>adm_phase</code> and <code>programme_stage</code>, not a plateau; <code>docs/plans/T9-architecture-capability.md</code> §4.1 assigns the plateau from the tenant's <code>adm_profile</code>. This document reports only plateaus a plan declares and writes <code>—</code> elsewhere. It does not infer HLD or SD from <code>adm_phase</code>.</li>
+<li><strong>Exit text and project set disagree in four places.</strong> (a) Tranche 0's exit text lists seven projects and omits GEMBA-WALK (seed tranche 0). (b) Tranche 13's exit text lists only T12 and omits A1 (seed tranche 13). (c) Tranche 15's exit text omits M5T and M5V (seed tranche 15) and names W1 (seed tranche 14, also named in tranche 14's text and in <code>future-state.md</code> §7.2). (d) Tranche 14's text and seed set agree (M0, M1, M2, W1). The disagreements are reported, not resolved: changing a tranche set is a reviewed change to the seed and the definition.</li>
+<li><strong>No live probe was run.</strong> Current state is <code>docs/design/data/coverage.json</code> as committed; the last written deployment measurement is <code>docs/SPEC_V2.md</code> §1.1 (2026-11-10). "Measured now" means the committed record, not a live service.</li>
+<li><strong>Entry state is not a historical snapshot.</strong> The coverage record is current; entry paragraphs read today's measurement of the preceding tranches' rows. They do not claim the historical state at the earlier review date.</li>
+<li><strong>Not delivery status and not a plan.</strong> Tranche state is <code>seed/programme-definition.json</code> <code>tranches[].state</code>; project status is <code>docs/design/data/coverage.json</code> and the seed. This document neither upgrades a status nor sets one.</li>
+<li><strong>S08/S10 are the only <code>built</code>/<code>PROVEN</code> rows.</strong> Every other <code>built</code>/<code>closed</code> seed status is <code>unproven</code> in the coverage record by its proof rule (<code>current-state.md</code> §1, §6.5); the document repeats that and does not treat a closed unit as a proof.</li>
+<li><strong>No invented names.</strong> Every project key is a <code>seed/programme.json</code> row; every target element is named in <code>docs/SPEC_V2.md</code> §10.3/§10.4/§11.8/§12, <code>docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md</code>, or the project's resolving plan. No private slug, host or email is cited.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/state-by-tranche.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

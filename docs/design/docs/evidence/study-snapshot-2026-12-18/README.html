@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Study snapshot — 2026-12-18 (design-pack-data bundle 289b12db0b) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/study-snapshot-2026-12-18/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="study-snapshot--2026-12-18-design-pack-data-bundle-289b12db0b">Study snapshot — 2026-12-18 (design-pack-data bundle 289b12db0b)</h1>
+<p><code>figures.json</code> is the evidence behind every live figure in <code>docs/design/Program_Architecture_and_Benefits_Realization.md</code> §5 and the §7 realization sentence. It carries the measured values, the exact command, the transport, the bundle's manifest stamp and the sha256 of the four projection files (<code>programme.json</code>, <code>msp.json</code>, <code>architecture.json</code>, <code>artefacts.json</code>), each serialized as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) before hashing.</p>
+<p>The raw snapshot is <strong>not</strong> committed: it is the whole tenant projection, far larger than the evidence it carries. The four hashes bind the installed projections; the figures are read from the installed <code>docs/design/data/snapshot.js</code>, whose four sections equal the projection files apart from each file's top-level <code>schema</code> and <code>generated_at</code> fields.</p>
+<p>This directory is the re-measure on the <strong>2026-12-18</strong> installed design-pack-data bundle <strong>289b12db0b</strong> (<code>generated_at</code> <strong>2026-12-18T17:11:17.022881+00:00</strong>, <code>git_sha</code> <strong>e8e55be70dd111e8a83532858960434af875ed60</strong>; bundle manifest <code>generated_at</code> 2026-12-18T17:11:17.022881+00:00 / <code>git_sha</code> e8e55be70dd111e8a83532858960434af875ed60, migration <strong>225</strong> <code>autonomy ceiling</code>, tenant <code>nonagentic</code>). No database URL, host name or secret is recorded here, and there were no supplementary live reads (<code>supplementary_live_reads: null</code>).</p>
+<p>The record now carries:</p>
+<ul>
+<li><strong>2,203 documents</strong> (all published: 2,203 of 2,203); <strong>310 governed assets</strong> (+7: ADR 0040 and the SPEC D95–D99 rows seeded from docs/decisions and docs/SPEC_V2.md).</li>
+<li><strong>17 live tranches (numbers 0–16): 15 closed / 1 authorised / 1 planned</strong>, <strong>17 reviews (14 continue, 1 pause, 1 stop, 1 close)</strong> — unchanged.</li>
+<li><strong>76 projects</strong> (11 closed, 60 active, 2 paused (<code>M2</code>, <code>M6</code>), 2 draft (<code>BLOG-PROGRAMME</code>, <code>M7</code>), 1 archived (<code>S06a</code>)), against <strong>71 projects in the committed seed</strong>: the seed rows plus <code>CODING-DRILL</code>, <code>WEBSITE-PROSPECTS</code>, <code>BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING</code>, <code>C2</code> and <code>CONTENT</code>; 53 have a live architecture contract and 23 do not (<code>A1</code>, <code>ASSET</code>, <code>BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING</code>, <code>BLOG-PROGRAMME</code>, <code>C1</code>, <code>C2</code>, <code>CODING-DRILL</code>, <code>CONTENT</code>, <code>M0</code>, <code>M1</code>, <code>M3</code>, <code>M4</code>, <code>M5A</code>, <code>M5B</code>, <code>M5C</code>, <code>M5T</code>, <code>M5V</code>, <code>M6</code>, <code>M7</code>, <code>M8</code>, <code>S06a</code>, <code>W1</code>, <code>WEBSITE-PROSPECTS</code>). ADM phase: G 55, A 11, Preliminary 6, unset 4; programme stage: delivery 42, capability 25, definition 8, unset 1.</li>
+<li><strong>319 architecture contracts: 151 live, 167 superseded and 1 draft</strong> (168 delivery contracts), with 173 compliance reviews (100 live contracts without a compliance review).</li>
+<li><strong>13 benefit profiles</strong> (4 active, 3 realized, 6 draft), 18 benefit-map links, 31 measurements, 13 transitions; realisation 4 <code>transitioned</code>, 5 <code>baselined</code>, 4 <code>realised</code>.</li>
+<li><strong>165 architecture iterations with 1,760 focus cells</strong>, <strong>4 benefit dependencies</strong>, <strong>9 plan bindings</strong>, <strong>8 approved strategy assets</strong>, the six approved plan kinds, and one published document in each of the four guide-paired plan categories.</li>
+<li>P0's definition set: all <strong>36</strong> declared outputs published, plus the <code>evidence</code> and <code>closure-review</code> closure outputs. <strong>5 streams, 85 cells, 17 tranches and 20 unassigned projects</strong>.</li>
+</ul>
+<p>The prior measure is <code>docs/evidence/study-snapshot-2026-12-16/</code> (bundle b72fa98e9c, 2,203 documents, 303 governed assets, 73 projects).</p>
+<h2 id="derivation">Derivation</h2>
+<p>Every figure is a count over the installed snapshot files; no count is typed from memory. <code>scripts/ci/check-study-freshness.py</code> implements exactly this table; its output against this evidence is the freshness verdict.</p>
+<table>
+<thead>
+<tr>
+<th>Figure</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>projects.*</code></td>
+<td><code>programme.json</code> <code>projects[]</code>: <code>status</code>; <code>meta.adm_phase</code>; <code>programme_stage</code>; <code>meta.plateau</code></td>
+</tr>
+<tr>
+<td><code>tranches.*</code></td>
+<td><code>msp.json</code> <code>tranches[]</code> (<code>state</code>, <code>number</code>) and <code>tranche_reviews[]</code> (<code>decision</code>)</td>
+</tr>
+<tr>
+<td><code>benefits.*</code></td>
+<td><code>msp.json</code> <code>benefit_profiles[]</code> (<code>status</code>), <code>benefit_links</code>, <code>benefit_measurements</code>, <code>benefit_transitions</code>, <code>benefit_realisation[]</code> (<code>state</code>)</td>
+</tr>
+<tr>
+<td><code>contracts.*</code></td>
+<td><code>architecture.json</code> <code>contracts[]</code> (<code>status</code>, <code>kind</code>, <code>project_id</code>), <code>compliance_reviews[]</code> (<code>level</code>, <code>contract_id</code>)</td>
+</tr>
+<tr>
+<td><code>registers.*</code></td>
+<td><code>msp.json</code> <code>register_items[]</code>, grouped by <code>kind</code> and <code>status</code></td>
+</tr>
+<tr>
+<td><code>artefacts.*</code></td>
+<td><code>artefacts.json</code> <code>governed_assets[]</code>, <code>documents[]</code> (<code>published_at</code>), strategies and plans</td>
+</tr>
+<tr>
+<td><code>streams.*</code></td>
+<td><code>msp.json</code> <code>stream_matrix</code></td>
+</tr>
+<tr>
+<td><code>iterations.*</code></td>
+<td><code>architecture.json</code> <code>iterations[]</code> and their focus cells (<code>architecture.iterations</code>)</td>
+</tr>
+<tr>
+<td><code>benefit_dependencies.total</code></td>
+<td><code>msp.json</code> <code>benefit_dependencies</code> (<code>msp.benefit_dependencies</code>)</td>
+</tr>
+<tr>
+<td><code>plan_bindings.total</code></td>
+<td><code>msp.json</code> <code>plan_bindings</code> (<code>msp.plan_bindings</code>)</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/study-snapshot-2026-12-18/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

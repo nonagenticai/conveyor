@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Correction — conformance baseline v4's snapshot hash (2026-11-21) · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/tranche-02-authoring/bodies/01a1ff58-b79a-70dc-a429-20345ad49214.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="correction--conformance-baseline-v4s-snapshot-hash-2026-11-21">Correction — conformance baseline v4's snapshot hash (2026-11-21)</h1>
+<h2 id="context">Context</h2>
+<p>The v4 acceptance document <code>01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7</code> cited the snapshot's manifest hash as <code>None</code>: the snapshot's <code>manifest.json</code> carries per-file hashes, not a single <code>manifest_sha256</code>, and the acceptance template read the wrong field. The snapshot bytes existed and can be hashed; the empty value came from the template asking the manifest for a single field it does not carry, so the hash was recorded as <code>None</code> instead of the digest of the manifest itself.</p>
+<h2 id="decision">Decision</h2>
+<p>The snapshot that baseline v4 was derived from hashes to <code>ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4</code> — the sha256 of its <code>manifest.json</code>, at <code>git_sha</code> <code>d7293f96082dbf2f99f53bb8fd765834dddf6858</code>, generated <code>2026-11-21T18:17:55.718331+00:00</code>, 116 outputs. The ledger's <code>snapshot.manifest_sha256</code> carries it. This is a correction to the evidence line, not a re-acceptance: the acceptance and its decision stand unchanged.</p>
+<h2 id="consequences">Consequences</h2>
+<p>The v4 baseline is traceable to the exact snapshot bytes. No entry changes, no disposition changes. The correction records the manifest hash on the evidence line only; the acceptance and its decision remain as recorded, and no baseline entry or disposition is reopened or altered.</p>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>the snapshot's <code>manifest.json</code>, sha256 <code>ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4</code></li>
+<li>acceptance document <code>01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7</code></li>
+</ul>
+<p>The cited hash is the sha256 of the snapshot's <code>manifest.json</code> (116 outputs, generated <code>2026-11-21T18:17:55.718331+00:00</code> at <code>git_sha</code> <code>d7293f96082dbf2f99f53bb8fd765834dddf6858</code>), and the acceptance document above is the one whose evidence line it corrects.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/tranche-02-authoring/bodies/01a1ff58-b79a-70dc-a429-20345ad49214.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ASSET — Inception analysis · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/ASSET/01-inception-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="asset--inception-analysis">ASSET — Inception analysis</h1>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1.0</li>
+<li><strong>Author / date:</strong> conveyor programme session (business-analyst role) / 2026-12-13</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15</li>
+<li><strong>Related project:</strong> ASSET — the asset-authoring register · programme row · plan <code>docs/plans/asset-authoring-synthesis.md</code></li>
+<li><strong>Rationale:</strong> establish the measured register state and the reuse/build split for the asset-authoring project before the architecture design.</li>
+<li><strong>Published document:</strong> not yet published — the live document id is recorded at publication.</li>
+<li><strong>Contract:</strong> pending — the programme row depends on T17 and is active at tranche 15 with measured status <code>proposed</code>.</li>
+<li><strong>ADM phase / plateau:</strong> G / PSA for the artefact.</li>
+<li><strong>Entries:</strong> current state, reuse sources, build vs reuse, risks.</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from the register and its synthesis; every current-state row cites a path that resolves; every future item is plan.</li>
+<li><strong>Links:</strong> <code>00-project-brief.md</code>; <code>02-architecture-design.md</code>; <code>docs/plans/asset-authoring.md</code>.</li>
+</ul>
+<h2 id="current-state">Current state</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Evidence</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The register exists and is generated from the record pack.</td>
+<td><code>docs/plans/asset-authoring.md</code> (register header)</td>
+<td>measured</td>
+</tr>
+<tr>
+<td>The synthesis records 51 projects and 51 determinations at 2026-12-03.</td>
+<td><code>docs/plans/asset-authoring-synthesis.md</code> §Current state</td>
+<td>measured</td>
+</tr>
+<tr>
+<td>The generated register header reports 58 projects, 54 authored and 54 evidenced, 0 outstanding and 0 missing determinations.</td>
+<td><code>docs/plans/asset-authoring.md</code> (register header)</td>
+<td>measured</td>
+</tr>
+<tr>
+<td>Six out-of-profile catalogue and matrix types are recorded, not silently accepted.</td>
+<td><code>docs/plans/asset-authoring-exceptions.json</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>The instrument exposes inventory, offline check, apply, verify, publish-documents and coverage modes.</td>
+<td><code>scripts/model-artefacts.py</code> (usage block and argument parser)</td>
+<td>measured</td>
+</tr>
+<tr>
+<td>The model lifecycle actions exist.</td>
+<td><code>crates/actions/src/model/models.rs:models.create</code>, <code>:models.validate</code>, <code>:models.publish</code>; <code>crates/actions/src/model/exchange.rs:models.render</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>The artefact lifecycle actions exist.</td>
+<td><code>crates/actions/src/architecture.rs:architecture.artifacts_create</code>, <code>:architecture.artifacts_approve</code>, <code>:architecture.artifacts_supersede</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>A render is stored and published as a document.</td>
+<td><code>crates/actions/src/documents/actions.rs:documents.create</code>; <code>crates/actions/src/documents/revisions.rs:documents.request_publish</code>, <code>:documents.publish</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>Procedure source review and human publication exist.</td>
+<td><code>crates/actions/src/procedure/ingest.rs:procedures.review_source</code>; <code>crates/actions/src/procedure/procedures.rs:procedures.publish</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>The model, artefact, document and procedure tables exist.</td>
+<td><code>migrations/0009_s08_models.sql:model</code>, <code>model_element</code>, <code>model_view</code>; <code>migrations/0054_architecture.sql:architecture_artifact</code>, <code>architecture_artifact_entry</code>, <code>architecture_artifact_link</code>; <code>migrations/0013_documents.sql:document</code>; <code>migrations/0015_s11_procedure.sql:procedure</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>The tenant asset life cycle exists: intake, draft, review and publish, with a queue read.</td>
+<td><code>crates/actions/src/authoring/mod.rs:authoring.intake</code>, <code>:authoring.draft</code>, <code>:authoring.review</code>, <code>:authoring.publish</code>, <code>:authoring.assets</code>, <code>:authoring.intakes</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>The authoring tables and their lifecycle are tenant-scoped and row-level secured.</td>
+<td><code>migrations/0064_authoring.sql:authoring_intake</code>, <code>authoring_asset</code>; <code>crates/store/src/authoring.rs:asset_draft_tx</code>, <code>:asset_review_tx</code>, <code>:asset_publish_tx</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>Publication refuses a draft without a human review decision.</td>
+<td><code>crates/actions/tests/asset_review.rs:the_authoring_job_cannot_publish_its_own_asset</code>, <code>:a_non_human_decision_cannot_complete_an_asset_gate</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>Project architecture sources exist, for example T17 and the blog programme.</td>
+<td><code>docs/architecture/t17/manifest.json</code>; <code>docs/architecture/blog-programme/manifest.json</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>The exceptions, the register and the synthesis are the project's own record; there is no ASSET-specific model source directory.</td>
+<td><code>docs/plans/asset-authoring.md</code>; <code>docs/plans/asset-authoring-synthesis.md</code>; <code>docs/plans/asset-authoring-exceptions.json</code></td>
+<td>measured; the register and inception set are the project's artefacts</td>
+</tr>
+<tr>
+<td>The programme row is <code>proposed</code> at tranche 15 and depends on T17.</td>
+<td><code>seed/programme.json:ASSET</code></td>
+<td>measured</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reuse-sources">Reuse sources</h2>
+<ul>
+<li><code>scripts/model-artefacts.py</code> — the one instrument for the offline check, apply, verify, inventory and coverage; the register is its generated output.</li>
+<li><code>crates/actions/src/model/models.rs</code>; <code>crates/actions/src/model/exchange.rs</code> — model validation, publication and render.</li>
+<li><code>crates/actions/src/architecture.rs</code> — artefact creation, approval and supersede.</li>
+<li><code>crates/actions/src/documents/actions.rs</code>; <code>crates/actions/src/documents/revisions.rs</code> — byte-backed render submission and publication.</li>
+<li><code>crates/actions/src/procedure/ingest.rs</code>; <code>crates/actions/src/procedure/procedures.rs</code> — source review and the human procedure publication gate.</li>
+<li><code>crates/actions/src/authoring/mod.rs</code>; <code>crates/store/src/authoring.rs</code> — the tenant asset intake, draft, review queue and publication.</li>
+<li><code>migrations/0009_s08_models.sql</code>, <code>0054_architecture.sql</code>, <code>0013_documents.sql</code>, <code>0015_s11_procedure.sql</code>, <code>0064_authoring.sql</code> — the tables both standards use.</li>
+<li><code>docs/plans/asset-authoring.md</code>, <code>docs/plans/asset-authoring-synthesis.md</code>, <code>docs/plans/asset-authoring-exceptions.json</code> — the register, its measured findings and its named exceptions.</li>
+<li>The per-project sources under <code>docs/architecture/&lt;project&gt;/</code> — the inputs the register's units convert; T17 and the blog programme are the visible examples.</li>
+</ul>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<p><strong>Reuse as-is.</strong> The instrument, the model/artefact/document/procedure/authoring actions, the tables they write, the operator transport and the register's generated matrix. The design applies one standard through these; it does not fork them.</p>
+<p><strong>Build (plan).</strong> The per-project units the register splits into: each unit's canonical source, its offline check, its apply and its evidence README; the coverage re-run after a publish; and any unit the register's order still names. The exact unit and its project key are fixed when that unit opens.</p>
+<p><strong>Not built.</strong> A second model, render or document store; a second register; a new diagram renderer; a BPMN-to-image renderer (none exists, so a process-flow artefact carries its step table and records <code>meta.renderer = "none"</code>); an ASSET-specific model source; and any publication path that bypasses <code>documents.publish</code>, <code>procedures.publish</code> or <code>authoring.publish</code>.</p>
+<p><strong>No new table is claimed by this analysis.</strong> Both standards already have their tables. A unit that needs a migration owns it and names it at the unit.</p>
+<h2 id="risks">Risks</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Source</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The record drifts to prose when delivery outpaces authoring.</td>
+<td><code>docs/plans/asset-authoring-synthesis.md</code> §Risks 1</td>
+<td><code>--coverage --complete</code> exits zero; an outstanding row is named, never rounded away.</td>
+</tr>
+<tr>
+<td>The published pack lags the live record.</td>
+<td><code>docs/plans/asset-authoring-synthesis.md</code> §Risks 2</td>
+<td><code>--verify --project &lt;KEY&gt;</code> and <code>--coverage --live</code>; the pack lane owns the refresh.</td>
+</tr>
+<tr>
+<td>A deployment rollout kills an in-flight apply.</td>
+<td><code>docs/plans/asset-authoring-synthesis.md</code> §Risks 4</td>
+<td>The deployment's rollout state is read before a long apply; a partial view is not rebuilt silently.</td>
+</tr>
+<tr>
+<td>Out-of-profile types enter the record.</td>
+<td><code>docs/plans/asset-authoring-exceptions.json</code>; synthesis §Risks 6</td>
+<td><code>--coverage --non-diagram --check</code> refuses an unrecorded type.</td>
+</tr>
+<tr>
+<td>A required notation block is accepted without a reason.</td>
+<td><code>docs/plans/asset-authoring-synthesis.md</code> §Risks 5</td>
+<td>The harness's reason rule is checked; a false green is reported, not patched mid-unit.</td>
+</tr>
+<tr>
+<td>An approved row is edited in place.</td>
+<td><code>docs/plans/asset-authoring.md</code> §Per unit</td>
+<td><code>--verify</code> and the supersede path; a distinct approver signs.</td>
+</tr>
+<tr>
+<td>A tenant asset publishes itself.</td>
+<td><code>migrations/0064_authoring.sql</code>; <code>crates/actions/tests/asset_review.rs</code></td>
+<td>The review gate tests refuse an authoring job or a non-human decision.</td>
+</tr>
+<tr>
+<td>T17 is assumed live.</td>
+<td><code>seed/programme.json:ASSET</code> (<code>depends_on: [T17]</code>)</td>
+<td>The dependency is read; the register lane may run without T17, the asset life cycle may not.</td>
+</tr>
+<tr>
+<td>The register's 51-project count and the generated 58-project header are conflated.</td>
+<td>Synthesis (2026-12-03) versus the register header (2026-12-12)</td>
+<td>Both are cited with their dates; the live count is re-read at the first unit.</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/ASSET/01-inception-analysis.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

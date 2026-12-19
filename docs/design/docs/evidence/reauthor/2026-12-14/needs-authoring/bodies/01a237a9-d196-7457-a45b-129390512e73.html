@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>SPEC-V2 — Delivery-unit lifecycle — step table · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a237a9-d196-7457-a45b-129390512e73.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="spec-v2--delivery-unit-lifecycle--step-table">SPEC-V2 — Delivery-unit lifecycle — step table</h1>
+<h2 id="metadata">Metadata</h2>
+<ul>
+<li>artefact type: <code>process_flow</code> (BPMN 2.0)</li>
+<li>process key: <code>delivery_unit_lifecycle</code></li>
+<li>renderer: <code>none</code> — no BPMN-to-image renderer exists; the ingested XML and this table are the record</li>
+</ul>
+<p>This instance is a <code>process_flow</code> (BPMN 2.0) artefact for process key <code>delivery_unit_lifecycle</code> in unit <code>SPEC-V2</code>. It was produced by converter <code>bpmn@1</code> from source asset <code>01a237a6-0d09-7965-be25-c07630e14dd8</code> under authoring key <code>spec-v2-process_flow-delivery-unit-lifecycle-v1</code>, with process id <code>01a237a6-0e14-78b5-a2c6-2f25a4933870</code> recorded on the instance. The fields above are the live metadata of the instance; the step table under Entries is the record of its flow, because the renderer is <code>none</code> and no BPMN-to-image renderer exists.</p>
+<h2 id="entries">Entries</h2>
+<p>The step table records the 20 steps of <code>delivery_unit_lifecycle</code> in sequence-flow order, from step 1 (<code>issue_the_unit_brief</code>) to step 20 (<code>prove_the_live_acceptance</code>). Each row gives the step number, the step name, its kind (<code>computed</code>) and the action text, rendered from the ingested BPMN model in sequence-flow order.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Step</th>
+<th>Kind</th>
+<th>Action text</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>issue_the_unit_brief</td>
+<td>computed</td>
+<td>issue_the_unit_brief</td>
+</tr>
+<tr>
+<td>2</td>
+<td>ready_to_claim</td>
+<td>computed</td>
+<td>ready_to_claim</td>
+</tr>
+<tr>
+<td>3</td>
+<td>revise_the_brief</td>
+<td>computed</td>
+<td>revise_the_brief</td>
+</tr>
+<tr>
+<td>4</td>
+<td>run_the_four_claim_checks</td>
+<td>computed</td>
+<td>run_the_four_claim_checks</td>
+</tr>
+<tr>
+<td>5</td>
+<td>already_claimed</td>
+<td>computed</td>
+<td>already_claimed</td>
+</tr>
+<tr>
+<td>6</td>
+<td>join_the_existing_claim</td>
+<td>computed</td>
+<td>join_the_existing_claim</td>
+</tr>
+<tr>
+<td>7</td>
+<td>push_the_claim</td>
+<td>computed</td>
+<td>push_the_claim</td>
+</tr>
+<tr>
+<td>8</td>
+<td>work_in_the_issue_worktree</td>
+<td>computed</td>
+<td>work_in_the_issue_worktree</td>
+</tr>
+<tr>
+<td>9</td>
+<td>run_the_local_gate</td>
+<td>computed</td>
+<td>run_the_local_gate</td>
+</tr>
+<tr>
+<td>10</td>
+<td>local_gate_green</td>
+<td>computed</td>
+<td>local_gate_green</td>
+</tr>
+<tr>
+<td>11</td>
+<td>fix_locally</td>
+<td>computed</td>
+<td>fix_locally</td>
+</tr>
+<tr>
+<td>12</td>
+<td>open_the_single_pr</td>
+<td>computed</td>
+<td>open_the_single_pr</td>
+</tr>
+<tr>
+<td>13</td>
+<td>ci_runs_the_pr_gate</td>
+<td>computed</td>
+<td>ci_runs_the_pr_gate</td>
+</tr>
+<tr>
+<td>14</td>
+<td>ci_green</td>
+<td>computed</td>
+<td>ci_green</td>
+</tr>
+<tr>
+<td>15</td>
+<td>fix_on_the_same_branch</td>
+<td>computed</td>
+<td>fix_on_the_same_branch</td>
+</tr>
+<tr>
+<td>16</td>
+<td>enqueue_the_merge</td>
+<td>computed</td>
+<td>enqueue_the_merge</td>
+</tr>
+<tr>
+<td>17</td>
+<td>merge_landed</td>
+<td>computed</td>
+<td>merge_landed</td>
+</tr>
+<tr>
+<td>18</td>
+<td>record_the_blocker_and_handoff</td>
+<td>computed</td>
+<td>record_the_blocker_and_handoff</td>
+</tr>
+<tr>
+<td>19</td>
+<td>deploy_the_merge</td>
+<td>computed</td>
+<td>deploy_the_merge</td>
+</tr>
+<tr>
+<td>20</td>
+<td>prove_the_live_acceptance</td>
+<td>computed</td>
+<td>prove_the_live_acceptance</td>
+</tr>
+</tbody>
+</table>
+<h2 id="links">Links</h2>
+<p>No typed link row is recorded for this instance in the live body. The instance is a process flow for process key <code>delivery_unit_lifecycle</code> in unit <code>SPEC-V2</code>, produced by converter <code>bpmn@1</code> from source asset <code>01a237a6-0d09-7965-be25-c07630e14dd8</code> under authoring key <code>spec-v2-process_flow-delivery-unit-lifecycle-v1</code>; its traceable references are those named in Metadata and the source BPMN document named under Document.</p>
+<h2 id="document">Document</h2>
+<p>The source of record is the ingested BPMN document <code>processes/delivery_unit_lifecycle.bpmn</code> (the published <code>sop_source</code> governed asset) and the procedure derived from it; this table is a deterministic rendering of the steps in sequence-flow order.</p>
+<p>It renders the steps of <code>delivery_unit_lifecycle</code> for unit <code>SPEC-V2</code> in sequence-flow order from that BPMN source, so the table and the ingested XML together form the record.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a237a9-d196-7457-a45b-129390512e73.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

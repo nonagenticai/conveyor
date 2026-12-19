@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Bevy visual and interaction plan · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/bevy-visual-and-interaction-plan.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="bevy-visual-and-interaction-plan">Bevy visual and interaction plan</h1>
+<p>Start with one playable route through the Gemba Walk building. From the Operations 1 lobby, walk to a colleague, speak to them, use a workstation, descend to B1 by stairs, and ride the lift back to O1. Use that route to review character movement, the camera, lighting, and the interface together. Extend the fixtures and visual standards to the other floors once this route passes.</p>
+<p>The art direction is a contemporary subtropical office at late afternoon. Use grounded character proportions, side light from the windows, believable material scale, layered views through the glass, and a close third-person camera. Use GTA VI as a reference for lighting, framing, and the way people inhabit a space. Create Gemba Walk's own skyline, signs, characters, and interface. The work belongs in the Bevy game renderer, assets, and interaction UI. Workstations, boards, and the andon keep using the existing game destinations and platform actions. <a href="https://www.rockstargames.com/VI/launch-gallery">Rockstar launch gallery</a> · <a href="https://github.com/nonagenticai/conveyor/blob/8c2103e35c5ec2e27a9669018c00536f453770a7/docs/design/GEMBA-WALK-SPEC.md">GEMBA-WALK spec</a></p>
+<h2 id="pr-and-worktree-review">PR and worktree review</h2>
+<p>The review on 2026-12-04 used <code>main</code> at <code>8c2103e35c5e</code> and checked it against remote <code>main</code> at <code>b68e743c99</code>, whose four intervening merges touched no Bevy game code or assets. The merged Bevy game, initial collision work, animation pass, and LOOK-3 assets are already on main. Start implementation from current <code>origin/main</code> in a fresh issue worktree. <a href="https://github.com/nonagenticai/conveyor/compare/8c2103e35c5ec2e27a9669018c00536f453770a7...b68e743c99586112e4e55b578b4363d52f99f320">Main comparison</a> · <a href="https://github.com/nonagenticai/conveyor/pull/1371">Bevy game #1371</a> · <a href="https://github.com/nonagenticai/conveyor/pull/1382">Collision #1382</a> · <a href="https://github.com/nonagenticai/conveyor/pull/1433">LOOK-2 #1433</a> · <a href="https://github.com/nonagenticai/conveyor/pull/1506">LOOK-3 #1506</a></p>
+<table>
+<thead>
+<tr>
+<th>Open PR at review</th>
+<th>What it changes and how to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/nonagenticai/conveyor/pull/1558">#1558</a> · <code>issue-1482</code> at <code>8a8e19e18</code></td>
+<td>Adds Bevy browser CI. Its PR records SwiftShader timeouts and proposes a render smoke profile for pushes and a full suite on dispatch. Use that smoke as an early signal and run the physical route on GPU-backed WebGL2 for acceptance.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nonagenticai/conveyor/pull/1551">#1551</a> · <code>issue-1546</code> at <code>a33e4f036</code></td>
+<td>Adds tenant selection before game actions load. Preserve its sign-in and tenant-choice states in the HUD work. Reconcile Playwright discovery with #1558 because both edit its config.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nonagenticai/conveyor/pull/1548">#1548</a> · <code>issue-1466</code> at <code>71b8e420d</code></td>
+<td>The console work adds a Bevy recipes destination and updates the game's screen registry. Reuse the resulting destination bindings for terminal skins and keep the new route reachable through the palette.</td>
+</tr>
+</tbody>
+</table>
+<p>#1544 in <code>issue-1539</code> at <code>e36cb7bdf</code> merged during the review. It fixes portfolio and palette-focus coverage in <code>apps/walk</code>. The focus failure is a useful Bevy regression case. <a href="https://github.com/nonagenticai/conveyor/pull/1544">Merged PR #1544</a></p>
+<p>The five historical Bevy worktrees diverge from current main. <code>.worktrees/bevy-world</code> at <code>ee228f316</code> holds the early world, <code>bevy-simulation</code> at <code>c085a4545</code> the simulation work, <code>bevy-building</code> at <code>58e5fb0f3</code> the first furnished building, <code>bevy-ui</code> at <code>34096a841</code> actually checks out <code>bevy/destinations</code>, and <code>bevy-verify</code> at <code>b6745d76d</code> holds the original verification work. Use them as history for #1371. The visual worktrees <code>issue-1379</code> and <code>issue-1407</code> correspond to merged changes, with <code>issue-1407</code> actually on <code>issue/1505-game-look3</code>. It also contains untracked <code>fui0-diag.mjs</code> and <code>live-probe.mjs</code>. The inspected deploy, board, and CSP worktrees are historical. The <code>issue-1488</code> worktree records a broader browser-evidence claim. <a href="https://github.com/nonagenticai/conveyor/pull/1371">Original Bevy integration</a> · <a href="https://github.com/nonagenticai/conveyor/issues/1488">Browser-evidence issue #1488</a></p>
+<h2 id="what-the-current-build-shows">What the current build shows</h2>
+<ul>
+<li>The LOOK-3 frames show the benefit of the terrazzo, sun shadows, and window lighting. The player and nearby staff still share a round-headed mannequin silhouette, the workstations look repeated, and the flat skyline and palm silhouettes read as a backdrop. The full-width shortcut strip and large platform status panel occupy space the camera needs for people and prompts. <a href="https://github.com/nonagenticai/conveyor/blob/636e4938ae3a08726f1bbdae816475325ecd4877/docs/evidence/walk-look3-boot.jpg">Lobby frame</a> · <a href="https://github.com/nonagenticai/conveyor/blob/636e4938ae3a08726f1bbdae816475325ecd4877/docs/evidence/walk-look3-glass.jpg">Window frame</a></li>
+<li><code>world/input.rs</code> applies movement directly in X/Z at 3.2 or 6.0 m/s. <code>world/character.rs</code> plays one clip at a fixed rate once the avatar moves and freezes that clip when it stops. Staff use a frozen sample of the same clip. The camera clips to a room-sized box and lacks local obstruction checks for desks, walls, rails, and the lift car. <a href="https://github.com/nonagenticai/conveyor/tree/8c2103e35c5ec2e27a9669018c00536f453770a7/crates/walk-game/src/world">World code</a></li>
+<li><code>building/scene.rs</code> draws ten steps across a 1.6 m rise and blocks the whole stair footprint with a planar collider. A storey is 3.6 m. The lift pad's click advances one floor and wraps at the bottom, and the floor-change system resets Y and swaps floor roots. The sibling <code>walk-world</code> models vertical links and lift phases. Its stair system repositions the avatar at a proximity trigger, so use its floor IDs, adjacency, and test fixtures as references for continuous traversal. <a href="https://github.com/nonagenticai/conveyor/blob/8c2103e35c5ec2e27a9669018c00536f453770a7/crates/walk-game/src/building/scene.rs">Fixture code</a> · <a href="https://github.com/nonagenticai/conveyor/blob/8c2103e35c5ec2e27a9669018c00536f453770a7/crates/walk-world/src/system/vertical.rs">Simulation vertical system</a></li>
+<li><code>E</code> opens the nearest room's sheet within 3.5 m, and pointer clicks open the station's sheet directly. Staff, computers, and lift controls need distinct targets, poses, and feedback. Use the existing Bevy sheets, forms, and destination screens for the underlying work. <a href="https://github.com/nonagenticai/conveyor/blob/8c2103e35c5ec2e27a9669018c00536f453770a7/crates/walk-game/src/world/input.rs">World input</a> · <a href="https://github.com/nonagenticai/conveyor/tree/8c2103e35c5ec2e27a9669018c00536f453770a7/crates/walk-game/src/destinations">Destination screens</a></li>
+</ul>
+<h2 id="internet-assets-and-bevy-adaptation">Internet assets and Bevy adaptation</h2>
+<table>
+<thead>
+<tr>
+<th>Asset selection</th>
+<th>Adaptation for the game</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>MPFB and MakeHuman core assets</strong> for the player and three distinct staff looks. Use the core CC0 assets and verify the source terms of each optional garment, hair set, and texture.</td>
+<td>Build four reference outfits with distinct silhouettes and a shared humanoid rig. Export skinned GLBs in metres with stable bone names, UVs and weights. Atlas skin and clothing into a small material set with close and distant variants. Review the faces, hands, shoes, and back silhouettes from the actual camera. <a href="https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md">MPFB license</a> · <a href="https://static.makehumancommunity.org/mpfb/docs/exporting.html">Export workflow</a></td>
+</tr>
+<tr>
+<td><strong>Quaternius Universal Animation Library</strong> for CC0 ground locomotion and seated motion. <strong>CMU Graphics Lab</strong> takes 83_34 and 113_20 are candidates for stair ascent and for a descent segment, respectively. CMU permits copying, modification and redistribution.</td>
+<td>Audition the exact clips against the shared rig and a measured stair. Retarget and trim in Blender, bake named in-place loops, and record cadence and left/right foot contact markers. Keep separate ascent and descent cycles. Author a replacement descent or interaction pose if the capture cannot meet the foot or hand contact test. <a href="https://quaternius.com/packs/universalanimationlibrary.html">Quaternius library</a> · <a href="https://mocap.cs.cmu.edu/search.php?subjectnumber=%25&amp;motion=stairs&amp;searchtype=subjectnumberandormotion">CMU stairs search</a> · <a href="https://mocap.cs.cmu.edu/faqs.php">CMU terms</a></td>
+</tr>
+<tr>
+<td><strong>LOOK-3 materials and lighting</strong>, plus <strong>ambientCG Metal 032 and Concrete 034</strong> for the lift and stairwell, and <strong>Poly Haven Kloofendal Pure Sky</strong> for an exterior exposure trial.</td>
+<td>Keep the current terrazzo, timber and plaster as the lobby base. Test the metal with directional roughness for elevator doors and handrails. Match window key light, sky fill and interior practicals. Build a simple foreground, middle distance and skyline from original instanced meshes to get parallax when the player moves. Select one sky at the end of the lighting comparison. <a href="https://github.com/nonagenticai/conveyor/blob/636e4938ae3a08726f1bbdae816475325ecd4877/web/assets/look/manifest.json">Current asset manifest</a> · <a href="https://ambientcg.com/view?id=Metal032">Metal 032</a> · <a href="https://ambientcg.com/view?id=Concrete034">Concrete 034</a> · <a href="https://docs.ambientcg.com/license/">ambientCG license</a> · <a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky">Poly Haven sky</a> · <a href="https://polyhaven.com/license">Poly Haven license</a></td>
+</tr>
+<tr>
+<td><strong>Innerscene Desktop Monitor 24 inch</strong>, an original CC0 GLB, for the first workstation.</td>
+<td>Simplify the 4.7 MB source, remove geometry hidden inside the casing, share its material with repeated stations, and give the display its own material or mesh. Position it on a desk prefab with keyboard, chair, collision proxy and an authored interaction anchor. Render a readable state on the monitor and open the real Bevy destination in a focused overlay. <a href="https://www.innerscene.com/tools/library/3d-parts/desktop-monitor-24-inch-326dfa17">Monitor source</a></td>
+</tr>
+<tr>
+<td><strong>Kenney Input Prompts</strong> and a small set of <strong>Lucide icons</strong>, with the project's Barlow fonts.</td>
+<td>Package the glyphs for actual bindings and a few clear symbols for talk, computer, lift and settings. Rasterize the selected vectors at two resolutions or use Bevy-compatible image assets. Preserve text labels and focus rings and include the applicable license notices. Use Barlow Regular for operational text and Barlow Condensed for headings or floor labels. <a href="https://kenney.nl/assets/input-prompts">Kenney Input Prompts</a> · <a href="https://lucide.dev/license">Lucide license</a></td>
+</tr>
+</tbody>
+</table>
+<p>Extend <code>scripts/walk-game/look-assets.py</code> and <code>web/assets/look/manifest.json</code> for the art and conversion metadata. Pin the source version, author, license, input and output hashes, and conversion recipe. Validate exported GLBs with the Khronos validator and load them through the pinned Bevy 0.20.1/WebGL2 build before adoption. Keep base color in sRGB and normal and roughness data linear with tested mip levels. Share textures, cap texture sizes by on-screen use, and stream decorative or floor-specific assets from the game host. Keep the first avatar and fixtures available for the first playable frame. Reuse the asset hash checks and measure decoded texture memory as well as downloaded bytes. <a href="https://github.khronos.org/glTF-Validator/">Khronos glTF validator</a> · <a href="https://github.com/nonagenticai/conveyor/blob/8c2103e35c5ec2e27a9669018c00536f453770a7/scripts/walk-game/look-assets.py">Current asset bake</a></p>
+<h2 id="implementation-order">Implementation order</h2>
+<ol type="1">
+<li><strong>Build the reference route and fix ground movement.</strong> Lay out O1 and B1 at the existing heights with a clear lobby aisle, one staff member, one computer, a connected stairwell, and a lift. Capture the old build at the matching viewpoints and record what happens when the player approaches each fixture. In <code>world/input.rs</code> and <code>model/collision.rs</code>, drive a grounded controller at a fixed step with camera-relative input, acceleration and braking, a stable slide, and a capsule or equivalent swept collision shape. Start tuning walking around 1.4 m/s against the fitted stride. In <code>world/character.rs</code>, blend idle, start, walk, jog, stop and turns, and drive playback from resolved ground velocity so a blocked avatar returns to idle. In <code>world/camera.rs</code>, add local obstruction sweeps with smooth recovery, and deliver the spec's first-person toggle and third-person follow. Tune motion and camera together in narrow aisles.</li>
+<li><strong>Make stairs continuous.</strong> Use one authored definition for treads, risers, landings, rails, collision, and floor connections. Fit two flights and a landing across each 3.6 m storey, starting with 20 risers at 0.18 m and a tread depth near 0.28 m for clip fitting. Give the controller a continuous support surface and use per-tread foot targets for rendering. Blend ascent and descent separately, plant feet against the relevant tread, and allow walking, stopping, and reversing on the flight. Load the connecting floor before the player sees its landing, commit the active floor when they enter it, and release the floor behind after they leave the transition. Use the same rule for all eight adjacent floor pairs.</li>
+<li><strong>Make the lift a physical room.</strong> Author shaft, car, landing doors, call buttons and car panel with reusable materials and collision. Model the sequence from call to arrival, door opening, walk-in, floor choice, door closing, travel, door opening, and walk-out. Keep player and camera aligned to the moving car, preload the destination landing, and commit its floor and route once the car arrives. A threshold sensor reopens closing doors on obstruction. Cover duplicate calls, same-floor requests, an exit before departure, and top and bottom stops. Use the same car logic for the spec's separate Kata lift with its own configured stops.</li>
+<li><strong>Give objects distinct interactions.</strong> In <code>building/scene.rs</code>, give staff, workstations, boards, the andon and lift controls stable target IDs and approach anchors. In <code>world/input.rs</code>, let the prompt, keyboard use and pointer picking use the same target resolver with distance and line-of-sight checks. Use facing and distance to rank eligible targets, with a stable tie break. A colleague turns toward the player, greets them and offers a relevant destination. A workstation aligns the avatar for a reach or seated pose and opens the bound Bevy sheet, including loading, refusal and success states. Reuse the prescribed confirmation for the andon. Closing, cancelling, or losing focus releases capture cleanly and restores control. Staff in this route are local NPCs with idle, work and conversation poses.</li>
+<li><strong>Replace the debug-heavy presentation and extend the set.</strong> In <code>shell/hud.rs</code>, <code>ui/render</code> and <code>look</code>, keep floor identity and essential session state in a compact HUD, show one contextual action beside its target, and put directory, palette, camera settings and help one action away. Put development counters in the lab. Keep visible keyboard focus, high contrast, zoom, modal focus capture and return, sign-in and tenant choice, and links, Back, palette and directory access to work surfaces. Label instant floor travel as a navigation shortcut so the physical stairs and lift establish how the building works in the scene. After visual review of O1 and B1, apply the shared asset kit to the remaining floors and distinguish them with light, purpose-specific props and wayfinding.</li>
+</ol>
+<h2 id="acceptance-evidence">Acceptance evidence</h2>
+<table>
+<thead>
+<tr>
+<th>Player scenario</th>
+<th>Passing evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Walk, turn, stop, and brush past a desk</td>
+<td>At 30 and 60 fps, the same 10 m movement drill stays within 3% travel distance between runs as an initial tuning target. Start with a 5 cm maximum planted-foot drift per contact on flat ground. A blocked avatar stops cycling, and the camera clears walls, furniture and the player. Walk through a narrow aisle in third person and switch to first person.</td>
+</tr>
+<tr>
+<td>Walk downstairs, stop and reverse, then walk back up</td>
+<td>Real movement input crosses the flight in both directions. The read-only trace shows continuous vertical travel and one floor change at each landing. A close side-view clip shows tread contact and clear rails. A short browser run covers the O1/B1 pair, and native model tests cover the geometry and all eight connections.</td>
+</tr>
+<tr>
+<td>Call and ride the lift</td>
+<td>Real input calls the car, boards, selects a floor, rides and exits at the named landing. The trace shows each phase and the avatar staying with the car. Exercise an obstructed doorway, both end stops, and the Kata lift. Assert floor and route agreement and bounded loaded floors after repeated trips.</td>
+</tr>
+<tr>
+<td>Speak to a colleague and use a computer</td>
+<td>The viewed eligible target receives the prompt, an occluded or out-of-range target cannot activate, and keyboard and pointer resolve the same target. The correct person faces the player. The computer opens the bound destination and reads real seeded data with the selected tenant. Escape and Back restore the expected focus and movement, including when a destination responds while another dialog is open.</td>
+</tr>
+<tr>
+<td>Review the art during play</td>
+<td>Compare matched before-and-after frames of the lobby, staircase, lift, workstation and a face-to-face greeting. Record one uncut O1 → B1 → O1 run from boot through the signed-in workstation on the tested build. Check daylight gradients, material scale, silhouettes, foot contact, legible prompts, and HUD readability at ordinary and high UI zoom. Extend the kit after this in-motion review.</td>
+</tr>
+</tbody>
+</table>
+<p>Run native controller and state-transition tests, the wasm build, and the Bevy Playwright scenarios with real keyboard and pointer input. Keep any published diagnostic state read-only. Add GPU-backed WebGL2 acceptance on Chromium and a Safari/WebKit compatibility pass. Use the software-rendered CI profile for smoke, and record the full interaction run and visual capture against the same candidate artifact. Keep the existing CR-WALK-005 gzip ceiling of <strong>12,727,101 B</strong> for wasm plus glue, the 60 s Slow-4G game-readiness protocol, frame-time p95 of <strong>33 ms</strong>, and heap at or under <strong>1.5×</strong> first load after the repeated-floor run. Measure the art payload separately and repeat the cold-load and floor-change measurements before rollout. <a href="https://github.com/nonagenticai/conveyor/pull/1558">Bevy CI #1558</a> · <a href="https://github.com/nonagenticai/conveyor/blob/8c2103e35c5ec2e27a9669018c00536f453770a7/docs/plans/inception/GEMBA-WALK/13-change-request-004-fui0-transfer-ceilings.md">Runtime thresholds</a> · <a href="https://github.com/nonagenticai/conveyor/blob/8c2103e35c5ec2e27a9669018c00536f453770a7/docs/plans/inception/GEMBA-WALK/14-change-request-005-look3-transfer-ceiling.md">Approved transfer ceiling</a></p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/GEMBA-WALK/bevy-visual-and-interaction-plan.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

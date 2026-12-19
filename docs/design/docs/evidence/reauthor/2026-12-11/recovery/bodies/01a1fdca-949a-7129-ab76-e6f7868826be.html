@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Conformance ledger v3 — accepted (U5a) · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-11/recovery/bodies/01a1fdca-949a-7129-ab76-e6f7868826be.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conformance-ledger-v3--accepted-u5a">Conformance ledger v3 — accepted (U5a)</h1>
+<h2 id="context">Context</h2>
+<p>The U5a batch of the #526 retrospective rework ran the MSP/TOGAF conformance audit against a live snapshot. The audit instrument is <code>scripts/audit-programme-conformance.py</code> against the rules in <code>governance/conformance.json</code>; its strict gate treats the ledger header as the acceptance — "a baseline without one is a list, not an accepted record" — and requires the header to name who accepted the ledger, who approved it, the acceptance document, the delegation and the snapshot. The prior register, taken at snapshot <code>a33e6562</code>, carried 22 P0 gaps, 131 P1 gaps and 12 P2 gaps. The batch's own 12 entries (1 P0 + 11 P1) sat in the register. The U5a act regenerated the ledger from the live snapshot at <code>main@5dfd3fa0</code> and accepted it.</p>
+<h2 id="decision">Decision</h2>
+<p>The conformance ledger v3 is accepted: 146 P0/P1 entries — 27 P0 and 119 P1 — taken from the live snapshot at <code>main@5dfd3fa0</code> (manifest sha256 <code>a71ec6ab…</code>, 170 outputs). Every entry carries disposition <code>rework</code>, owner <code>programme owner</code> and expiry <code>2027-02-18</code>, with the reason "accepted in the U5a ledger act (2026-11-21); rework before 2027-02-18 under the standing delegation". The ledger header records <code>accepted_at</code> 2026-11-21T11:08:14Z, <code>accepted_by</code> conveyor-e2e, <code>approver</code> conveyor-approver, <code>acceptance_ref</code> <code>01a1fdca-949a-7129-ab76-e6f7868826be</code> and <code>delegation_ref</code> <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>. The strict audit is green at the accepting commit.</p>
+<h2 id="consequences">Consequences</h2>
+<p>The committed ledger is the acceptance baseline. The strict gate fails on a P0/P1 gap the ledger does not carry, on a gap whose severity worsens, and on an entry with no owner, no valid disposition or a past expiry. The entries are dispositions to rework, not fixes: the batch's own 12 entries are deleted as P9 fixes them, the new SAFe rules add honest entries, and the viability gate requires the unwaived count at zero. Each entry expires 2027-02-18, so the acceptance is time-bound and must be renewed or burned down.</p>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Commit <code>3f55f29068</code> ("#526 U5a: the lifecycle reads back; the ledger accepted") records: "Conformance ledger v3: 146 P0/P1 entries from the live snapshot at main@5dfd3fa0, accepted by conveyor-e2e under the standing delegation (document 01a1fdca-949a-7129-ab76-e6f7868826be); strict audit green."</li>
+<li><code>docs/evidence/conformance-baseline.json</code> at that commit is version 3 with the header above and the snapshot block (<code>git_sha</code> <code>5dfd3fa0</code>, <code>generated_at</code> 2026-11-21T11:06:22Z, <code>manifest_sha256</code> <code>a71ec6abd972908e6a23439eadec713848ec519d9c216706aa70939847fa382c</code>, <code>outputs</code> 170).</li>
+<li>The gap register at the same commit (<code>docs/evidence/conformance-gap-register.md</code>) reads P0 27, P1 119, P2 3.</li>
+<li>Issue #526's P1a row records "ledger v3 committed: 146 P0/P1 (27 P0/119 P1), accepted by conveyor-e2e under delegation 01a1fb9f… (acceptance 01a1fdca…), strict green"; its Plan / audit source names the adopted rework plan (2026-11-21), U5a row, and the instrument files.</li>
+<li>The information strategy composed 2026-12-04 from the programme record lists the document: "| Conformance ledger v3 — accepted (U5a) | decision | 526 | 01a1fdca-949a-7129-ab76-e6f7868826be |" (<code>docs/evidence/asset-authoring/p0/journal.jsonl</code>, <code>governed_assets.compose</code> entry).</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li>Issue #526; audit instrument <code>scripts/audit-programme-conformance.py</code>; standard <code>governance/conformance.json</code>.</li>
+<li>Ledger <code>docs/evidence/conformance-baseline.json</code> (version 3 at commit <code>3f55f29068</code>); gap register <code>docs/evidence/conformance-gap-register.md</code> (same commit).</li>
+<li><code>docs/evidence/record/inputs/programme/compose-programme-strategies.json</code>; <code>docs/evidence/asset-authoring/p0/journal.jsonl</code>.</li>
+<li>Acceptance document: <code>01a1fdca-949a-7129-ab76-e6f7868826be</code> (this document).</li>
+</ul>
+<h2 id="gap">Gap</h2>
+<ul>
+<li>The original body was never committed. Its recorded identity is sha256 <code>71659846bc6780e283f8cba80639b9b62fd74ed21b2e3af8eb4331601821af0c</code>, 2552 bytes, status 200, as read at commit <code>9150ff2a49</code> and recorded 2026-12-10 (<code>docs/evidence/claims.json</code>). This body was authored 2026-12-11 from the recorded facts above; it is not a recovery of those bytes.</li>
+<li>The record carries no authored narrative beyond the ledger header, the per-entry reasons, the commit message and the #526 rows; no alternatives discussion is recorded, so none is stated.</li>
+<li>The repository's current <code>docs/evidence/conformance-baseline.json</code> has since been re-accepted (2026-12-07, acceptance ref "#1725 (M5T S14; a shrink-only ratchet: the two T20 entries resolved at the main merge)"); the U5a acceptance recorded here is historical.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-11/recovery/bodies/01a1fdca-949a-7129-ab76-e6f7868826be.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

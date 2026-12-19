@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — T18 The real V2 UI · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="42a8f38871d93f6db619e85d33960f007e69bb38b4f411cd7e398f7703bd9abf" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a27fd4-6c83-7f14-92cb-4076e5bccce9" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>42a8f38871d93f6db619e85d33960f007e69bb38b4f411cd7e398f7703bd9abf</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a27fd4-6c83-7f14-92cb-4076e5bccce9</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic</h1>
+<p>T18 — The real V2 UI: make every V2 destination a real route in the conveyor application
+(<code>apps/web</code>), with its screen module, read/write contract, honest states and Playwright spec, so
+that a signed-in tenant drives the programme from the application rather than from the static
+design pack.</p>
+<h2>Epic</h2>
+<p>After T18 a signed-in tenant drives, from the conveyor's own application:</p>
+<ul>
+<li>portfolio → programme → project → work package (with the work package's §5.8 story, scenarios,
+INVEST and DoD);</li>
+<li>organisation → release → binding;</li>
+<li>procedures intake → publish;</li>
+<li>tools call → ledger;</li>
+<li>improve → kata → adoption;</li>
+<li>operations incident → postmortem;</li>
+<li>the ADM phase rail.</li>
+</ul>
+<p>The outcome is measured from the app's real route table and specs, not from the mock (D64, D65):
+<code>scripts/build-v2-coverage.py --check</code> reads <code>docs/SPEC_V2.md</code> §10.5, <code>apps/web/src/app.rs</code> and
+<code>apps/web/e2e/*.spec.ts</code>. The current record carries 13 destination rows <code>exists</code> from a real route
+and a present spec, and 74 <code>exists</code> / 5 <code>extend</code> rows in total. The design pack stays the public
+programme site at <code>/design/</code> and the reviewed reference; no production screen renders a fixture.</p>
+<p>The live project is <code>T18</code> <code>01a20c80-b734-748a-b299-879ea19be681</code> in programme <code>conveyor buildout</code>
+<code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code> (portfolio <code>01a2377d-6a8b-7035-a6e1-2ffd1524c337</code>,
+tranche 4, track <code>v2</code>, ADM phase <code>G</code>). It is <code>active</code> at version 12 after the 2026-12-16 reopen on
+the measured capability gaps; the live delivery contract is <code>01a27f93-6aed-7d44-975a-0c39194a0909</code>
+(board decision <code>01a27f93-a9c4-7d3c-b1f8-a63be96bf575</code>), the Phase-G review is
+<code>01a27f94-10ba-7d42-bf81-074009ae5d16</code> (consistent, citing published delegation
+<code>01a2757e-5905-778d-bf46-25155d50a106</code>), the baseline is
+<code>01a22405-2922-7b24-8caf-9a825acc6f07</code>, and the acceptance manifest is
+<code>acceptance/programme/T18.toml</code>.</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature</th><th>Route and spec</th><th>Owning slices</th><th>Acceptance</th></tr></thead><tbody>
+<tr><td>Organisation</td><td><code>/organisation</code> — <code>organisation.spec.ts</code></td><td>T0, T2</td><td>departments/jobs, job catalogue and release, bindings, authority matrix, approval policies, decision refinements, laya config, job performance and metering; route and spec present in the coverage record</td></tr>
+<tr><td>Procedures</td><td><code>/procedures</code> — <code>procedures.spec.ts</code></td><td>T16</td><td>capability → procedure → step, SOP/RDF/OWL and BPMN/Visio/draw.io intake, PDDL step workspace, knowledge-pack pairing, process map, publish</td></tr>
+<tr><td>Authoring</td><td><code>/authoring</code> — <code>authoring.spec.ts</code></td><td>T17</td><td>intake queue (chat and documents), asset draft catalogue, review/publish, asset dependency status</td></tr>
+<tr><td>Portfolio</td><td><code>/portfolio</code>, <code>/portfolio/:programme_id</code> — <code>portfolio.spec.ts</code></td><td>T1, T10</td><td>tenant portfolios with programmes and solo projects, in-flight set, shared config and dependency graph, WSJF backlog, cadence, capacity, per-project metering, L1/L2 delivery view</td></tr>
+<tr><td>Meetings</td><td><code>/meetings</code>, <code>/meetings/:id</code> — <code>meetings.spec.ts</code></td><td>T19</td><td>invitations and seats, meeting room with agenda/pre-reads/evidence and recorded positions, asynchronous decision queue, minutes and action items, forum history</td></tr>
+<tr><td>Programme</td><td><code>/programme</code> — <code>programme.spec.ts</code></td><td>T10</td><td>mandate, brief, blueprint and business case, benefit profiles and benefits map, project dossier, tranches and end-of-tranche reviews, stakeholder profiles, transition and realised benefits</td></tr>
+<tr><td>Architecture</td><td><code>/design/adm</code> — <code>adm.spec.ts</code></td><td>T9</td><td>Preliminary capability, ADM phases A–H with artefact sets and contracts, artefact repository, compliance reviews and waivers, SoAW and RfAW</td></tr>
+<tr><td>Documents</td><td><code>/documents</code> — <code>documents.spec.ts</code></td><td>S09</td><td>filterable list, compose and upload, detail with Markdown body, revision history and publish window</td></tr>
+<tr><td>Plan</td><td><code>/plan</code> — <code>plan.spec.ts</code></td><td>T1</td><td>WBS, baseline vs forecast, registers, change control, work-package §5.8 spec, Boards join to the project's GitHub issues</td></tr>
+<tr><td>Improve</td><td><code>/improve</code> — <code>improve.spec.ts</code></td><td>T4, T5</td><td>coach triage, kata queue and six Gets, lessons, adoption</td></tr>
+<tr><td>Operations</td><td><code>/operations</code> — <code>operations.spec.ts</code></td><td>T7</td><td>incidents, on-call, runbooks, dry-run and gated writes, postmortems, andon</td></tr>
+<tr><td>Tools</td><td><code>/tools</code> — <code>tools.spec.ts</code></td><td>T13–T15</td><td>toolkit versions, bindings and grants, effect ceilings, call ledger, probes, BYO, authoring, MinIO adapter, credential profiles</td></tr>
+<tr><td>Content studio</td><td><code>/studio</code> — <code>studio.spec.ts</code></td><td>T15</td><td>content tool bench: speech, transcription, browser recording, deck rendering and media executor monitor</td></tr>
+</tbody></table>
+<p>The five delivery units under issue #559 are merged: #562 T18-1 (shell, route registry and the
+delivery view; PR #603), #563 T18-2 (Organisation, Jobs, Agents, Decisions, Project types, Plan
+and Validation; PR #618), #564 T18-3 (Procedures, Capabilities, Authoring, Execution and run
+history; PR #631), #565 T18-4 (Tools, Metering, Operations and Improve; PR #702), #566 T18-5
+(Architecture capability, System architecture, Knowledge and the T12 acceptance; PR #818). Issue
+#848 (every V2 destination's spec asserts empty, error, happy and one refusal) is closed. The
+acceptance commands are <code>python3 scripts/build-v2-coverage.py --check</code> (T18-coverage),
+<code>python3 scripts/ci/tests/t18_capability.py</code> (T18-capability), and the destination specs under
+<code>web.yml</code>; <code>acceptance/programme/T18.toml</code> carries the 16 gate checks.</p>
+<h2>Enablers</h2>
+<ul>
+<li>One Leptos CSR/WASM application in <code>apps/web</code>, one <code>Router</code>, one sidebar and one top bar in
+<code>apps/web/src/app.rs</code>; the nav groups are trimmed to destinations that exist and gated by
+<code>has_action</code>. T18 adds no table, action, event or port; it exposes the action families of
+SPEC_V2 §10.4.</li>
+<li>The Playwright harness (<code>apps/web/e2e/fixture.ts</code>, <code>dev-server.mjs</code>, <code>playwright.config.ts</code>)
+and the <code>web.yml</code> workflow that runs the destination specs.</li>
+<li>The V2 coverage instrument <code>scripts/build-v2-coverage.py</code> and its record
+<code>docs/evidence/v2-coverage.json</code>, which reports <code>exists</code> only from a real non-Gate route and a
+present spec that references the route.</li>
+<li>The executable capability check <code>scripts/ci/tests/t18_capability.py</code> (added under #2898) that
+measures the four-state convention, the fixture rule and the seven app-driven chains offline.</li>
+<li>The project acceptance manifest <code>acceptance/programme/T18.toml</code> and the verifier
+<code>scripts/verify-project.py</code>.</li>
+<li>The live governance set: project brief, architecture artefacts A–D, Statement of Architecture
+Work <code>01a23d07-1bb2-75b7-80d2-baa21214b0b0</code>, Statement of Intent
+<code>01a23f96-1f16-7c21-a69c-1d6228f57280</code>, live delivery contract
+<code>01a27f93-6aed-7d44-975a-0c39194a0909</code>, Phase-G review
+<code>01a27f94-10ba-7d42-bf81-074009ae5d16</code>, WBS deliverable
+<code>01a22405-291a-72f4-9829-d62d4702c217</code>, baseline <code>01a22405-2922-7b24-8caf-9a825acc6f07</code>,
+registers, change control, user stories, acceptance criteria, DoR, DoD, project dossier and the
+waiver position.</li>
+<li>The design pack kept as the public programme site at <code>/design/</code> and the reviewed reference
+(<code>docs/design/v2.js</code>, D64/D65); a pack page is never cited as implementation evidence.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>WBS deliverable</td><td><code>01a22405-291a-72f4-9829-d62d4702c217</code> — "T18 The real V2 UI — the route-and-spec delivery of every V2 destination" (accepted 2026-11-28)</td></tr>
+<tr><td>Business value</td><td>9</td></tr>
+<tr><td>Time criticality</td><td>7</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>10</td></tr>
+<tr><td>Job size</td><td>5</td></tr>
+<tr><td>Cost of delay</td><td>9 + 7 + 10 = 26</td></tr>
+<tr><td>WSJF</td><td>26 / 5 = 5.2</td></tr>
+</tbody></table>
+<p>The same inputs are recorded for T18 in the tranche-4 backlog-refinement cadence
+<code>01a202a2-2705-7392-a2d1-03ca2b3a174e</code>. Against the ten rows scored there, T18's 5.2 places third
+after S05 and S09 (both 5.6), ahead of T10 and T9 (4.12), T14 (3.62), S07 (3.5), T16 (3.12), T19
+(2.15) and T4 (2.08).</p>
+<h2>Dependencies</h2>
+<ul>
+<li>Needs (from <code>meta.depends_on</code>): T0, T1, T2, T3, P0 — the model and contracts, the plan spine,
+the decision ladder, the PM job and the programme definition.</li>
+<li>Acceptance-blocked-by the owning slices: T4, T5, T7, T9, T10, T11, T13, T16 and T17, because
+each destination's live scenarios wait on its owning slice; T18 closes after T12, whose
+organisation loop is driven from the UI. While a slice is absent the destination renders <strong>not
+yet live</strong>, names the missing action or slice, and keeps its route honest.</li>
+<li>Related: #784 (<code>conveyor-buildout — the SPEC_V2 programme</code>), #559 (T18 normative spec, plan and
+programme artefacts), #526 (its generated record is rebased and regenerated, never hand-merged).</li>
+</ul>
+<h2>PI objectives</h2>
+<p>The tranche-4 PI objectives <code>01a27588-0364-7368-a1e5-b38a79d10423</code> (cadence
+<code>01a202a1-dbb9-7e49-b64a-cf97c3fab095</code>) and PI plan <code>01a27588-05e8-7673-9257-68e9c6ab63dc</code> carry
+the increment this epic contributes to:</p>
+<ul>
+<li><strong>O1 (BV 10, committed)</strong> — the tranche-4 record sets are evidenced and their manifests green;
+T18's record set is <code>acceptance/programme/T18.toml</code> and its <code>verify-project.py --project T18</code>
+gate (with T9 and T10 first).</li>
+<li><strong>O2 (BV 9, committed)</strong> — the seven deep-review findings are packages and their fixes land,
+explicitly including the T18 harness and the governed_assets family.</li>
+<li><strong>O5 (BV 6, uncommitted)</strong> — the pack is republished from the live rows and coverage is checked;
+T18's measurement is <code>scripts/build-v2-coverage.py --check</code> (current record: 74 <code>exists</code> /
+5 <code>extend</code> rows, all 13 destination rows <code>exists</code>).</li>
+</ul>
+<h2>Demo evidence</h2>
+<ul>
+<li>Demo credit <code>01a22405-c905-7e3f-a670-e5315b10abec</code>, credited 2026-11-28T21:18:08.642343Z to
+deliverable <code>01a22405-291a-72f4-9829-d62d4702c217</code>, on demo cadence
+<code>01a202a1-f4ee-7acc-8e57-50ac6f0417fd</code> (kind <code>demo</code>, period <code>tranche-4</code>, materialised).</li>
+<li>Credit evidence paths: <code>acceptance/programme/T18.toml</code>, <code>docs/evidence/rework/T18.json</code>,
+<code>docs/evidence/rework/T18/acts.md</code>.</li>
+<li>Published evidence output <code>01a2759a-8b72-7506-b887-7edb91e1813c</code> and closure review
+<code>01a275b2-050d-7440-90fa-798c3126adaa</code>.</li>
+<li>Commands: <code>python3 scripts/build-v2-coverage.py --check</code> exits 0 with 13 destination rows
+<code>exists</code>; <code>web.yml</code> runs the destination specs; <code>python3 scripts/ci/tests/t18_capability.py</code>
+measures the declared gate (currently exit 1 with the gaps listed under Inspect &amp; adapt).</li>
+</ul>
+<h2>Inspect &amp; adapt</h2>
+<ul>
+<li>The project was reopened on 2026-12-16 (version 11 → 12) under the published owner-decision
+delegation <code>01a2757e-5905-778d-bf46-25155d50a106</code>: the earlier closure was a re-certification
+shortcut and the declared gate was not discharged by executable evidence. Recorded reopen cost:
+four-state cases for the nine destination specs without them, a real app-driven procedures
+publish path, a real app-driven kata adoption path, and a happy ADM phase-advance assertion.
+Recorded reopen scope: T18 acceptance only — <code>acceptance/programme/T18.toml</code> and the
+<code>apps/web/e2e</code> destination specs.</li>
+<li>The delivery contract was re-issued (<code>01a27f93-6aed-7d44-975a-0c39194a0909</code>, superseding
+<code>01a23d06-cafb-746b-be63-93a037f8aeaf</code>, board decision
+<code>01a27f93-a9c4-7d3c-b1f8-a63be96bf575</code>) and its Phase-G review recorded
+(<code>01a27f94-10ba-7d42-bf81-074009ae5d16</code>, level <code>consistent</code>) citing the published delegation
+instead of an unpublished reference.</li>
+<li>The executable capability check <code>scripts/ci/tests/t18_capability.py</code> exits 1 naming the
+standing gaps: 9 of the 13 destination specs (portfolio, meetings, programme, adm, documents,
+plan, operations, tools, studio) do not carry the machine-readable
+<code>[empty]</code>/<code>[error]</code>/<code>[happy]</code>/<code>[refusal]</code> case convention; <code>procedures.spec.ts</code> has no happy
+publish path from the app (only the unreviewed-source refusal); <code>improve.spec.ts</code> route-stubs
+<code>kata.adopt</code>, so no signed-in tenant drives kata → adoption from the app; <code>adm.spec.ts</code> asserts
+only the phase-advance refusal and no successful phase advance. These are the remaining
+acceptance work of issue #2898, not waived clauses.</li>
+<li>The tranche-4 retrospective lesson <code>01a22211-c87c-797e-868c-0830442f078b</code> (proposed,
+independent_count 4) records: "A shared target directory can serve a stale rlib from another
+worktree: a 0.4 s 'Finished' build after a merge reused main's conveyor-store and the compiler
+blamed missing modules. Touch the source trees or build from a clean target before trusting a
+compile verdict." Evidence: merges <code>46f79dc4</code> and <code>8bb124ab</code>, board <code>bf41733f</code>,
+<code>docs/evidence/record/journal.jsonl</code>.</li>
+<li>This published epic discharges the SAFe §8.2 obligation an active project carries; the open
+package <code>std-safe-epic-t18:T18</code> was the absence of this document.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>Project: <code>01a20c80-b734-748a-b299-879ea19be681</code> (<code>T18</code>); programme
+<code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>; portfolio <code>01a2377d-6a8b-7035-a6e1-2ffd1524c337</code>;
+tranche 4.</li>
+<li>Spec and plan: <code>docs/SPEC_V2.md</code> §10.5 and §12 (T18); <code>docs/plans/T18-real-v2-ui.md</code>;
+<code>docs/plans/03-DELIVERY.md</code>.</li>
+<li>Acceptance: <code>acceptance/programme/T18.toml</code>; <code>scripts/verify-project.py --project T18</code>;
+<code>scripts/ci/tests/t18_capability.py</code>; <code>docs/evidence/v2-coverage.json</code>;
+<code>docs/evidence/rework/T18.json</code>.</li>
+<li>Governance: delivery contract <code>01a27f93-6aed-7d44-975a-0c39194a0909</code>; SoAW
+<code>01a23d07-1bb2-75b7-80d2-baa21214b0b0</code>; SoI <code>01a23f96-1f16-7c21-a69c-1d6228f57280</code>; Phase-G
+review <code>01a27f94-10ba-7d42-bf81-074009ae5d16</code>; baseline <code>01a22405-2922-7b24-8caf-9a825acc6f07</code>;
+WBS deliverable <code>01a22405-291a-72f4-9829-d62d4702c217</code>; demo credit
+<code>01a22405-c905-7e3f-a670-e5315b10abec</code>; delegation <code>01a2757e-5905-778d-bf46-25155d50a106</code>.</li>
+<li>Outputs: evidence <code>01a2759a-8b72-7506-b887-7edb91e1813c</code>; closure review
+<code>01a275b2-050d-7440-90fa-798c3126adaa</code>; project dossier
+<code>01a2759c-2291-7238-b49b-e96029c362f2</code>; PI objectives
+<code>01a27588-0364-7368-a1e5-b38a79d10423</code>; PI plan <code>01a27588-05e8-7673-9257-68e9c6ab63dc</code>.</li>
+<li>Issues: #559 (kickoff / normative spec); #562, #563, #564, #565, #566 (delivery units T18-1 to
+T18-5); #848 (four-state spec test); #2898 (executable acceptance and remaining delivery);
+#784 (programme issue of record).</li>
+<li>Evidence: <code>docs/evidence/t18-acceptance/</code> (live writes, read-backs and fresh-snapshot receipt);
+<code>docs/evidence/v2-coverage.md</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>The real V2 UI · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

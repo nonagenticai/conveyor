@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement of Architecture Work — S05 Board (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-S05.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-architecture-work--s05-board-retrospective-2026-11-28">Statement of Architecture Work — S05 Board (retrospective, 2026-11-28)</h1>
+<h2 id="assignment">Assignment</h2>
+<p>Rework the V1 slice S05 (SPEC §8 S5) by the reconstituted TOGAF/MSP lifecycle: produce and publish the seven mandatory Phase A–D artefacts, the charter and the delivery contract, take the scope baseline with the one WBS deliverable, record the Phase-G compliance review, publish the expected outputs (<code>project-brief</code>, <code>evidence</code>) and the closure review, and re-close through the acceptance instrument.</p>
+<h2 id="scope">Scope</h2>
+<p>the board slice of the plan: the nine tables (board_membership, label, card_label, comment, task_list, task, custom_field, custom_field_value, webhook_subscription), the 39 actions, the read projections and cursors, the SSE topics <code>board:{id}</code> and the resolved <code>card:{id}</code>, the webhook emitter and its <code>webhook.deliver</code> job, and the key-referenced <code>board-export/v1</code> CLI. Out of scope: attachments and card-level memberships, claims/assignee/stopwatch writes (S06), webhook delivery rows as actions, and the UI (S12).</p>
+<h2 id="responsibilities">Responsibilities</h2>
+<p>The accountable parties named by the pack are approver: conveyor-approver; architecture board: conveyor-architecture-board; programme architect: conveyor-e2e. The Architecture Board approves this Statement and the delivery contract; the programme architect owns the record and the Phase-G review; the conveyor-approver decides the gates under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>.</p>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<p>The slice gate in <code>acceptance/programme/S05.toml</code> and plan §7: (a) replay fidelity — 1,000 cards/10 lists, <code>admin diff</code> prints zero deltas; (b) one winner — two clients with the same <code>If-Match</code> get one 200 and one 412 carrying the current representation, <code>version</code> +1; (c) 1k load — <code>GET /api/boards/{id}/cards?limit=200</code> p95 ≤ 120 ms at 20 rps, 1,000 cards in five pages ≤ 500 ms; (d) webhook shape — <code>{event,data,prevData,user}</code> exactly, <code>event</code> the internal register type and <code>data.list_id</code>/<code>prevData.list_id</code> the lanes; (e) SSE — a second client on <code>board:{id}</code> gets <code>card.moved</code> ≤ 200 ms live and on replay; (f) no second store — one <code>comment</code>, one <code>board_membership</code>, no <code>card_membership</code>, no <code>attachment</code>. The instrument is <code>acceptance/programme/S05.toml</code>; the closure gate is decided by an approver other than its requester. The snapshot records no Phase-G review of these properties; this rework records that gap rather than claiming a pass.</p>
+<h2 id="contract">Contract</h2>
+<p>The delivery contract for S05 is the live row this rework requests and the Board approves (kind <code>delivery_contract</code>, phase F); its Phase-G review is recorded against that contract at level <code>compliant</code>. At the 2026-11-24 snapshot S05 has no charter, Statement of Architecture Work, delivery contract, Phase A-D artefact set or Phase-G review; this retrospective contract is the contract of record, approved through the rework's Architecture Board path under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, its compliant Phase-G level is recorded through the rework, and the close gate is d</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/v4/soaw-S05.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

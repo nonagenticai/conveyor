@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>B10 — Programme governance, metrics and spec change control · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/blog/B10-programme-governance.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="b10--programme-governance-metrics-and-spec-change-control">B10 — Programme governance, metrics and spec change control</h1>
+<h2 id="context">Context</h2>
+<p>Owns BLOG-SPEC §1 (what the blog is for — the thesis and the audience contract), §16 (governance of the spec) and the metric families those imply, and it is the home of the programme's measures, research-question loop, tranche review and spec-version control. It does not author articles (B05), fetch evidence (B03), run the review (B06) or publish (B07); it makes those areas countable and change-controlled. Everything here is an aggregate over ledgers the other plans already write.</p>
+<h2 id="current-state">Current state</h2>
+<p><strong>The read models exist; the article metrics do not.</strong> <code>crates/store/src/metrics.rs</code> already derives every figure from ledger rows at read time and stores none (D37, SPEC_V2 §7.5):</p>
+<ul>
+<li><code>rework_totals_tx</code> — rework as <code>run.attempt &gt; 1 OR an approval with status='rejected'</code> (<code>ReworkTotals</code>), returned as numerator and denominator, rate is the caller's division.</li>
+<li><code>run_totals_tx</code> / <code>token_totals_tx</code> — run counts and <code>inference_call</code> tokens over a window.</li>
+<li><code>gate_counts_tx</code> — per gate: <code>approved</code>, <code>rejected</code>, <code>decided</code>, <code>with_evidence</code>, <code>refused</code> (from <code>gate_refusal</code>), and decision latency. <code>record_gate_refusal_tx</code> writes the refusal row.</li>
+<li><code>usage_by_level_tx</code> / <code>conveyor_cost_tx</code> / <code>usage_summary_tx</code> — token and money, inference from <code>commercial_price</code> over <code>inference_call</code>, tools from <code>TOOL_CALL_PRICE</code> over <code>tool_call</code>; every level recomputes, no stored roll-up.</li>
+<li><code>tranche_rows_tx</code> — <code>programme_tranche</code> number/state plus the latest <code>programme_tranche_review</code> decision; <code>flow_tx</code> — WIP, throughput, cycle/lead/queue/block time from <code>card.moved</code> events.</li>
+</ul>
+<p>What is <strong>absent</strong> and must be built: an article grain (cycle time per article, cost per <em>accepted</em> article), a defect class (rework grouped by the failing checklist row — today a rejection carries no checklist row), tranche throughput scoped to the blog programme, and any RQ-register or spec-bundle check. <code>migrations/0051_tranche_review.sql</code> gives <code>programme_tranche_review</code>: append-only <code>continue|pause|stop</code> with non-empty <code>evidence</code> jsonb and <code>version</code> — the record the tranche review writes. <code>docs/plans/03-DELIVERY.md</code> supplies the issue content contract (baseline <code>main@&lt;sha&gt;</code>, programme <code>Tranche</code>/<code>Brief</code> fields, per-scenario DoD) that the tranche review reads from the issue ledger. BLOG-SPEC §13 is the 19-row per-article Definition of Done; each row is a defect class.</p>
+<h2 id="target-design">Target design</h2>
+<p><strong>Measures are queries over <code>run</code>, <code>run_step</code>, <code>inference_call</code>, <code>tool_call</code> and <code>approval</code>.</strong> A new read action <code>blog.metrics</code> composes the existing store functions; it writes nothing.</p>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Derivation</th>
+<th>Source rows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cycle time per article</td>
+<td><code>flow_tx</code> over the article's card, created→done</td>
+<td><code>card</code>, <code>event</code></td>
+</tr>
+<tr>
+<td>Rework rate per defect class</td>
+<td><code>rework_totals_tx</code> grouped by the checklist row named in the rejection reason</td>
+<td><code>run</code>, <code>approval</code></td>
+</tr>
+<tr>
+<td>Cost per accepted article</td>
+<td><code>usage_by_level_tx(Project)</code> ÷ accepted cards; inference + tool</td>
+<td><code>inference_call</code>, <code>tool_call</code>, <code>run</code></td>
+</tr>
+<tr>
+<td>Gate refusal rate</td>
+<td><code>gate_counts_tx</code>: <code>refused / (decided + refused)</code></td>
+<td><code>approval</code>, <code>gate_refusal</code></td>
+</tr>
+<tr>
+<td>Tranche throughput</td>
+<td><code>flow_tx(throughput)</code> scoped to the blog programme over the tranche window</td>
+<td><code>card</code>, <code>event</code>, <code>run</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Defect class is recorded, not inferred.</strong> The review gate's rejection (<code>review.reject</code>, B06) carries <code>checklist_row = "C1"…"C19"</code> in <code>approval.meta</code>; the per-class rework is a read-time join of the <code>rework</code> runs to that code. Free-text rejection reasons stay allowed but do not enter the class rate.</p>
+<p><strong>The six research questions are an event-based loop.</strong> The register lives in the homepage repo (B01 reads it at a pinned ref; B07 writes it). An RQ status may move only in a PR that publishes the article carrying the evidence, and the register diff must cite that article's <code>@verify</code>-backed evidence. B10 adds <code>blog.rq</code>, which refuses a register edit outside a publish PR and a status change with no published article. The register update is part of the publish PR — never a separate edit.</p>
+<p><strong>Tranche governance.</strong> The blog tranche is one <code>programme_tranche</code> row (baseline from <code>00-INDEX.md</code>: <code>main@d8bb574…</code>), exited only when every tranche article is at DoD with zero open blockers and the register is consistent. A review is one <code>programme_tranche_review</code> row with non-empty evidence. The programme office reads the roll-up: <code>tranche_rows_tx</code> + <code>blog.metrics</code>.</p>
+<p><strong>Spec v1 governance.</strong> The spec, taxonomy, <code>sources.toml</code> and role map are one versioned bundle at one ref. A vocabulary change advances that version and migrates the corpus; adding a series, audience or topic requires a <code>definition</code>; a rule an article needs is added to the spec before the article. A check (<code>scripts/blog_check.py --spec-bundle</code>, homepage repo) refuses a taxonomy value with no definition and an article using a label absent from the pinned bundle.</p>
+<p><strong>Escalation and exception.</strong> A failed gate is a <code>gate_refusal</code> row with its reason — never silently retried. A waiver is an <code>approval</code> row for that gate with <code>meta.kind = "waiver"</code>, the waived rule and an expiry, counted by <code>gate_counts_tx</code>; it never edits a checklist row, a scenario or a gate. A waiver that cannot be counted is not a waiver.</p>
+<h2 id="critical-assessment">Critical assessment</h2>
+<ul>
+<li><strong>Metrics are queries, not roll-ups.</strong> No materialised metric table is added. A stored roll-up would drift from the ledger and become an opinion; D37 and SPEC_V2 §7.5 forbid it. The cost of this choice is query latency at read time — acceptable at pilot volume, revisitable only with a measured need, never as a default.</li>
+<li><strong><code>program</code> project type is a stub.</strong> Programme behaviour in conveyor is the <code>programme_tranche</code> / <code>programme_tranche_review</code> / benefit tables, not a project row. The blog tranche must be a real <code>programme_tranche</code> row; a <code>project.type = 'program'</code> field alone governs nothing. Confirm before any automation keys on it.</li>
+<li><strong>No cadence automation until the pilot's metrics are trustworthy.</strong> Small-n rates (per defect class, per article cost) are noisy; a scheduled review or automatic roll-up would compute on noise and look authoritative. The pilot reads <code>blog.metrics</code> as queries; scheduling is a later, separate act with a trust threshold.</li>
+<li><strong>The defect class does not exist yet.</strong> Rejections are free text today; the class rate is a join over prose until <code>review.reject</code> writes <code>checklist_row</code>. Standardise it before quoting the rate.</li>
+<li><strong>The RQ register and taxonomy are cross-repo.</strong> B10 can check a publish PR's diff; it cannot own the homepage register. The check is a gate on the PR, not a conveyor table.</li>
+<li><strong>Migration naming drift.</strong> <code>migrations/0051_tranche_review.sql</code> opens with a comment naming <code>0048_tranche_review.sql</code>. The file is authoritative; the header is stale and should be corrected rather than trusted.</li>
+</ul>
+<h2 id="tools-and-engine-changes">Tools and engine changes</h2>
+<ul>
+<li><code>blog.metrics</code> (read) — composes <code>flow_tx</code>, <code>rework_totals_tx</code>, <code>usage_by_level_tx</code>, <code>gate_counts_tx</code>, <code>tranche_rows_tx</code>; returns the five measures with their terms, writes nothing.</li>
+<li><code>blog.rq</code> (check) — refuses a register edit outside a publish PR and a status change with no published article; reads the register at the pinned ref.</li>
+<li><code>review.reject</code> (extend B06) — requires <code>checklist_row</code> in <code>approval.meta</code>.</li>
+<li>Waiver: reuse the approval writer with <code>meta.kind = "waiver"</code>; counted by <code>gate_counts_tx</code>. No new table.</li>
+<li>Tranche review: reuse the programme-manager tranche action writing <code>programme_tranche_review</code>.</li>
+<li>Spec bundle check: <code>scripts/blog_check.py --spec-bundle</code> (homepage repo; <code>to create</code>).</li>
+</ul>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: Programme governance for the blog programme
+
+  @verify=B10.1
+  Scenario: A metric is derived from the ledger, not asserted
+    Given the blog programme&#39;s run, run_step, inference_call, tool_call and approval rows in a window
+    When blog.metrics is read for that window
+    Then cycle time per article, cost per accepted article and tranche throughput are aggregates over those rows
+    And no metric row is written by the read
+
+  @verify=B10.2
+  Scenario: A research-question status moves only with a published article
+    Given a research-question entry at status open
+    When a change sets it to answered in a PR that does not publish the article carrying the evidence
+    Then blog.rq refuses the change
+    And the only accepted path is the publish PR that carries both the article and the register update
+
+  @verify=B10.3
+  Scenario: A failed gate is recorded and a waiver is counted, not hidden
+    Given the review gate refuses an article on checklist row C4
+    When the refusal is recorded and an exception is granted
+    Then the refusal is a gate_refusal row with its reason
+    And the waiver is an approval row for that gate with meta.kind waiver
+    And both appear in gate_counts_tx, and no checklist row, scenario or gate is edited
+
+  @verify=B10.4
+  Scenario: Rework is measured per defect class
+    Given review rejections whose approval.meta names a checklist row
+    When rework is computed
+    Then rework_totals_tx is grouped by that checklist row
+    And no per-class counter is stored
+
+  @verify=B10.5
+  Scenario: The blog tranche review records a decision on evidence
+    Given the blog tranche with its baseline ref and exit criteria
+    When a tranche review is taken
+    Then one programme_tranche_review row records continue, pause or stop with non-empty evidence
+    And the programme office roll-up shows the tranche throughput beside it
+
+  @verify=B10.6
+  Scenario: A vocabulary change is versioned and migrates the corpus
+    Given the spec, taxonomy, sources and role map as one bundle at one version
+    When an author adds a series, audience or topic, or renames a label
+    Then the bundle version advances together and the corpus is migrated
+    And the new value carries a definition, and no article relies on a rule absent from the bundle
+
+  @verify=B10.7
+  Scenario: No cadence automation runs on untrustworthy pilot metrics
+    Given the pilot&#39;s derived metrics are small-n and noisy
+    When a scheduled tranche review or automatic roll-up is proposed
+    Then it is refused until the metrics are adjudged trustworthy
+    And the pilot reads them as queries only</code></pre>
+<p>Verify B10.1: crates/store/tests/blog_metrics.rs::metrics_derived_at_read (to create) Verify B10.2: crates/store/tests/blog_metrics.rs::rq_status_requires_published_article (to create) Verify B10.3: crates/store/tests/blog_metrics.rs::waiver_counted_refusal_recorded (to create) Verify B10.4: crates/store/tests/blog_metrics.rs::rework_per_checklist_row (to create) Verify B10.5: crates/store/tests/blog_metrics.rs::tranche_review_and_throughput (to create) Verify B10.6: scripts/blog_check.py --spec-bundle (to create, homepage repo) Verify B10.7: crates/store/tests/blog_metrics.rs::no_cadence_before_trust (to create)</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<ul>
+<li><code>crates/store/src/metrics.rs:rework_totals_tx</code> — rework as <code>run.attempt &gt; 1</code> or a rejected approval, returned as numerator and denominator (<code>ReworkTotals</code>).</li>
+<li><code>crates/store/src/metrics.rs:run_totals_tx</code>/<code>token_totals_tx</code> — run counts and <code>inference_call</code> tokens over a window.</li>
+<li><code>crates/store/src/metrics.rs:gate_counts_tx</code> and <code>record_gate_refusal_tx</code> — per-gate <code>approved</code>/<code>rejected</code>/<code>decided</code>/<code>with_evidence</code>/<code>refused</code> plus decision latency, and the refusal row writer.</li>
+<li><code>crates/store/src/metrics.rs:usage_by_level_tx</code>/<code>conveyor_cost_tx</code>/<code>usage_summary_tx</code> — token and money from <code>commercial_price</code> over <code>inference_call</code> and <code>TOOL_CALL_PRICE</code> over <code>tool_call</code>.</li>
+<li><code>crates/store/src/metrics.rs:tranche_rows_tx</code> and <code>flow_tx</code> — <code>programme_tranche</code> number/state with the latest review decision, and WIP/throughput/cycle/lead/queue/block from <code>card.moved</code>.</li>
+<li><code>migrations/0051_tranche_review.sql</code> — <code>programme_tranche_review</code>: append-only <code>continue|pause|stop</code> with non-empty <code>evidence</code> jsonb and <code>version</code>.</li>
+<li><code>docs/plans/03-DELIVERY.md</code> — the issue content contract (baseline <code>main@&lt;sha&gt;</code>, programme <code>Tranche</code>/<code>Brief</code>, per-scenario DoD) the tranche review reads.</li>
+<li>The existing <code>review.reject</code> approval writer (B06) and programme-manager tranche action — extended with <code>checklist_row</code> and reused for the waiver <code>meta.kind = "waiver"</code> and the review row.</li>
+</ul>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Decision</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Article metrics</td>
+<td>Build read action <code>blog.metrics</code> over the existing store functions</td>
+<td>Queries write nothing; D37 and SPEC_V2 §7.5 forbid stored roll-ups</td>
+</tr>
+<tr>
+<td>Defect class</td>
+<td>Extend <code>review.reject</code> with <code>checklist_row</code> in <code>approval.meta</code></td>
+<td>The rejection row already exists; class is a read-time join, not a new table</td>
+</tr>
+<tr>
+<td>Waiver</td>
+<td>Reuse the approval writer with <code>meta.kind = "waiver"</code>, counted by <code>gate_counts_tx</code></td>
+<td>No new table; a waiver that cannot be counted is not a waiver</td>
+</tr>
+<tr>
+<td>Tranche review</td>
+<td>Reuse the programme-manager tranche action writing <code>programme_tranche_review</code></td>
+<td>The append-only table and action already exist</td>
+</tr>
+<tr>
+<td>RQ loop</td>
+<td>Build <code>blog.rq</code> as a gate on the publish PR; the register stays in the homepage repo</td>
+<td>B10 can check a diff; it cannot own the cross-repo register</td>
+</tr>
+<tr>
+<td>Spec bundle check</td>
+<td>Build <code>scripts/blog_check.py --spec-bundle</code> in the homepage repo (to create)</td>
+<td>Refuses an undefined taxonomy value and a label absent from the pinned bundle</td>
+</tr>
+<tr>
+<td>Metric storage</td>
+<td>Reject a materialised table or per-class counter</td>
+<td>A stored roll-up drifts from the ledger and becomes an opinion</td>
+</tr>
+</tbody>
+</table>
+<h2 id="risks">Risks</h2>
+<ul>
+<li><strong>A stored roll-up drifting from the ledger.</strong> Effect: the metric becomes an opinion and violates D37/SPEC_V2 §7.5. Mitigation: metrics stay read-time queries; the cost is query latency, accepted at pilot volume and revisitable only with a measured need.</li>
+<li><strong>Small-n rates read as authoritative.</strong> Effect: per-defect-class and per-article cost are noisy. Mitigation: no scheduled review or automatic roll-up until the metrics are adjudged trustworthy; the pilot reads <code>blog.metrics</code> as queries only.</li>
+<li><strong>The defect class does not exist yet.</strong> Effect: the class rate is a join over free-text prose until <code>review.reject</code> writes <code>checklist_row</code>. Mitigation: standardise the row before quoting the rate.</li>
+<li><strong><code>project.type = 'program'</code> is a stub.</strong> Effect: a project row alone governs nothing. Mitigation: the blog tranche must be a real <code>programme_tranche</code> row, confirmed before automation keys on it.</li>
+<li><strong>The RQ register and taxonomy are cross-repo.</strong> Effect: B10 cannot own the homepage data. Mitigation: <code>blog.rq</code> is a gate on the publish PR, never a conveyor table.</li>
+<li><strong>Migration naming drift.</strong> Effect: <code>migrations/0051_tranche_review.sql</code> opens with a comment naming <code>0048_tranche_review.sql</code>. Mitigation: treat the file as authoritative and correct the stale header.</li>
+</ul>
+<h2 id="dependencies">Dependencies</h2>
+<ul>
+<li><strong>B01</strong> — programme/delivery model; supplies the pinned RQ-register ref and the six questions.</li>
+<li><strong>B04</strong> — dossier data model; the article↔︎RQ link and evidence the register check reads.</li>
+<li><strong>B06</strong> — review checklist and the <code>review.reject</code> gate B10 extends with <code>checklist_row</code>.</li>
+<li><strong>B07</strong> — publish PR; the only writer of the RQ register, so B10's <code>blog.rq</code> gates it.</li>
+<li><strong>Unit #1711</strong> — inception unit; this plan is part of its deliverable.</li>
+</ul>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Building or owning the RQ register, backlog or taxonomy (homepage repo; B01/B07).</li>
+<li>Authoring articles (B05), evidence acquisition (B03), the review itself (B06), publication (B07).</li>
+<li>A dashboard UI or scheduling/cadence automation.</li>
+<li>Materialised metric tables or any stored roll-up (forbidden by D37).</li>
+<li>Changing the spec's vocabulary — B10 governs changes, it does not make them.</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ul>
+<li>Does <code>project.type = 'program'</code> carry any behaviour, or only group rows? Settle before automation keys on it.</li>
+<li>Where exactly does the RQ register live and what are its stable ids? B01 pins the ref and format.</li>
+<li>Who may sign a waiver — the gate's approver or the owner — given the separation-of-duties rule?</li>
+<li>What trust threshold (n, window) ends "pilot" and permits the first cadence automation?</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/blog/B10-programme-governance.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

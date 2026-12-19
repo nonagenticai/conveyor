@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Inception Analysis — S06 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/inception-analysis/S06.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="inception-analysis--s06">Inception Analysis — S06</h1>
+<h2 id="current-state">Current state</h2>
+<p>S03 provides <code>card</code> (claim columns, <code>claim_fence</code>), <code>run</code>, <code>approval</code>, <code>approval_decision</code> and <code>andon_state</code>; S04 the action registry and invocation route; S05 <code>comment</code>, <code>cards.move</code> and the <code>board:{id}</code> SSE topic; S02 <code>job</code>, <code>schedule</code>, <code>event</code>, <code>audit_event</code> and SSE replay. The <code>audience</code>/<code>audience_member</code> pair was built by migration 0005 and dropped by 0011 after S00 day 2 measured zero usage — no <code>streams</code> node operation in any of the 348 flows, <code>fr.streams</code> 0 rows and no <code>/api/streams</code> route — so <code>messages.send</code> takes an explicit recipient list and its <code>audience_id</code> field is gone. S06 is the control plane over those primitives: claims, runs, approvals, andon, comms and notifications, with the signed MCP channel deferred to S06a.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<p>SPEC §4.5 and <code>02-source-map/20-fr.md</code> (fr <code>6f7c5097</code> Workers, <code>approvals</code>, <code>conveyor</code>, <code>admin</code>, <code>schedules</code>): both signed directions, the fourteen <code>runOnce</code> handlers, <code>andon_state</code>, <code>wip_slot</code> and <code>engagement_deliveries</code> — the handlers become job kinds and the seam shape is carried, but the timers and HMAC are not (S06a owns the signed transport). <code>02-source-map/10-agent-patterns.md</code> (<code>agent@83b8de7e</code>) <code>lease.rs</code> and <code>provision/outbox.rs</code>: the conditional <code>UPDATE … RETURNING 1</code>, <code>lease_until</code> + <code>lease_token</code>, enqueue-in-tx/send-outside and the fence pair, not the per-process <code>owner()</code>. <code>30-rm-planka-mcp-n8n.md</code> §1 <code>pm_projects</code>: <code>_is_fr_close</code>, not the fr-only close case. The built slices supply the tables and routes: S03's domain rows, S04's registry, S05's move/SSE and S02's jobs/events.</p>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<p>Build <code>0005_control_plane.sql</code> (the four surviving tables), seventeen actions, job kinds replacing eleven of fr's fourteen timers, the SSE topics <code>run:{id}</code>, <code>approval:{id}</code> and <code>tenant</code>, Telegram in/out and the andon gauge. The claim is one conditional <code>UPDATE</code> (<code>claim_fence</code> monotonic, the <code>If-Match</code> version bound as <code>$5</code>, zero rows means not granted); dual control is <code>required_decisions</code> with a unique <code>(approval_id, approver_id)</code>; first-response-counts closes the delivery set but not a gate requiring more decisions. Reuse the existing approval primitive end to end: Telegram inbound resolves <code>(chat_id, topic_id) → channel_binding → tenant → sender</code> and calls the same <code>approvals.decide</code>/<code>cards.comment</code> as the web, with no per-channel decision path. Out of scope: S06a's signed MCP channel, MCP tool surfacing (S10), <code>project_request.timeout</code> (S07) and the UI screens (S12).</p>
+<h2 id="risks">Risks</h2>
+<ul>
+<li><strong>Expiry delivering after close</strong>: decision and expiry race on <code>WHERE status='pending'</code>. First check: the loser re-reads status in-transaction and emits nothing.</li>
+<li><strong>Delivery granularity</strong>: one row per recipient, not per message, or "delivered once" is only a convention. First check: a two-recipient send produces two <code>delivery</code> rows.</li>
+<li><strong>Andon tied to the process</strong>: state is a row and the gauge scrapes from the worker, with <code>absent()</code> an alarm. First check: <code>conveyor_andon_engaged == 1</code> and the dead-exporter alarm.</li>
+<li><strong>Non-idempotent handlers</strong>: handlers are idempotent on <code>(kind, dedupe_key)</code> and the index covers <code>pending</code>/<code>running</code> only. First check: a killed run re-enqueues and a <code>dead</code> job never blocks.</li>
+<li><strong>Claim version versus renew</strong>: an unrelated <code>cards.update</code> bumps the version, so renew re-checks <code>claim_fence</code>, not version. First check: the same-assignee renew succeeds and a stranger at the current version is refused.</li>
+<li><strong>Retention</strong>: delivery retention prunes terminal states only. First check: the 30-day prune leaves <code>pending</code>/<code>sent</code> untouched.</li>
+<li><strong>Timer regression</strong>: <code>rg -n 'setInterval' crates apps</code> must be empty; three fr timers (<code>analytics-rollup</code>, <code>signup-onboarding-tick</code>, <code>workflows-cache</code>) are deleted, not ported.</li>
+</ul>
+<p>Sources: docs/plans/slices/S06-control-plane.md</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/inception-analysis/S06.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

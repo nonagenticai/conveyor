@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Benefits management strategy — M0 Programme registration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="benefits-strategy" data-provenance-version="1" data-provenance-hash="b137ed953a0aa2aace0edf9eb1b0ab4f93f6c852e5fcf80217adb94fc438496a" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759c-ff41-7e18-ba71-83ebf2efca65" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>benefits-strategy</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b137ed953a0aa2aace0edf9eb1b0ab4f93f6c852e5fcf80217adb94fc438496a</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759c-ff41-7e18-ba71-83ebf2efca65</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Benefits management strategy — M0 Programme registration</h1>
+<h2>Measurement methods</h2>
+<p><strong>Determination: no benefits-management-strategy row exists for merqi</strong>, and no method exists yet
+for a post-transition measurement. The method that is committed is M1's
+(<code>docs/plans/merqi/M0/analysis-plan.md</code> §2.5 and <code>@verify=M1.4</code>): each candidate measure is published
+with a value, a method, a window and a source, and any candidate that cannot be measured is marked
+<code>unmeasured</code>, never zero.</p>
+<p>The named methods are the candidates in <code>programme-brief.md</code> §2: time from inbound lead to first
+recorded outreach; qualified leads per campaign divided by spend; recorded manual interventions per
+deal; metered cost per produced asset; failed runs and silent-failure reports per week. The sources
+are M1's request/document counts, log volume, row counts by table and recency, and licence/metering
+records (<code>analysis-plan.md</code> §2.2). The post-transition method is a named gap to be fixed after M1,
+not an assumed instrument.</p>
+<h2>Review cycle</h2>
+<p>Benefits are reviewed at the end-of-tranche reviews, on the evidence the <code>programme-manager</code>
+prepares (<code>governance.md</code> §1, §3). The cycle is:</p>
+<table><thead><tr><th>Tranche</th><th>Review point</th><th>Benefit evidence available</th></tr></thead><tbody>
+<tr><td>14</td><td><code>msp.json</code> row <code>01a249bc-72b2-7dbc-9d64-14e3fb7f962e</code>; <code>review_at</code> 2026-12-06</td><td>none measured; candidates only</td></tr>
+<tr><td>15</td><td><code>01a249bc-72cf-700f-b323-eea5181a52b1</code>; <code>review_at</code> null</td><td>M1 baselines; first realization claims</td></tr>
+<tr><td>16</td><td><code>01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6</code>; <code>review_at</code> null</td><td>post-transition measurement (M7)</td></tr>
+</tbody></table>
+<p>The tranche-14 review has not occurred: <code>msp.json</code> <code>tranche_reconciliation</code> reports
+<code>review: null</code>, <code>authorised: false</code>, <code>declared_state: "planned"</code>, flag <code>review_missing</code>. There is no
+merqi row in <code>msp.json</code> <code>tranche_reviews</code> (16 rows, all earlier tranches).</p>
+<h2>Roles and assessment</h2>
+<table><thead><tr><th>Role</th><th>Responsibility</th><th>Source</th></tr></thead><tbody>
+<tr><td>BCM</td><td>owns benefit profiles and realization</td><td><code>governance.md</code> §1</td></tr>
+<tr><td>SRO / owner</td><td>accepts the profiles and the realization claims</td><td><code>governance.md</code> §1–§2</td></tr>
+<tr><td><code>benefits-manager</code> skill</td><td>prepares the profile: baseline, target, method, owner</td><td><code>governance.md</code> §3</td></tr>
+<tr><td><code>quality-manager</code></td><td>independent acceptance of the evidence</td><td><code>governance.md</code> §3</td></tr>
+<tr><td><code>programme-manager</code></td><td>prepares the tranche-review evidence; never signs it</td><td><code>governance.md</code> §1</td></tr>
+</tbody></table>
+<p>Separation of duties applies: the role that builds a gate's subject never certifies it
+(<code>governance.md</code> §1). <strong>Determination: no BCM is appointed in the record</strong>, so no assessment has
+been performed; the first profile is blocked on the appointment and on M1's baselines.</p>
+<h2>Realization process</h2>
+<p>The planned process is baseline → target → transition → readiness → embedding → post-closure
+measurement. M0 fixes only the first step: M1 measures the baseline while the old practice runs
+(<code>programme-brief.md</code> §2; <code>analysis-plan.md</code> §5 exit criteria). <strong>Determination: there is no
+transition, readiness or realization entry for merqi</strong> — <code>msp.json</code> <code>benefit_transitions</code> and
+<code>benefit_realisation</code> hold nine rows each and none names the increment. This is deliberate: P0 §6
+refuses a realization claim before a measured baseline, and the dossier defers target-setting to the
+tranche-14 re-baseline. No post-closure owner or cadence is recorded.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S02 — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S02/2026-12-16-status-reopen.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s02--status-reconciled-to-the-measured-acceptance-2026-12-16">S02 — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2864, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Fresh snapshot installed from <code>refs/heads/design-pack-data</code> (bundle commit <code>e399b0e908221b11c44ce4db6040e431d34720c8</code>; snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z).</li>
+<li>P1: <code>python3 scripts/verify-project.py --project S02</code> refreshed <code>docs/evidence/rework/S02.json</code> — red at 19 checks with 3 failures:
+<ul>
+<li><code>S02-skeleton-gate</code> (new executable capability check) PASSES: <code>python3 -I scripts/check-s02-skeleton-gate.py --self-test</code> → 4 clauses and 16 tests mapped and bound; 4 capabilities and 8 tests, exit 0.</li>
+<li><code>S02-review</code> (P0) FAILS: the live delivery contract <code>01a23cf6-c36c-7eb8-b9c1-81c8613ef477</code>'s Phase-G review <code>01a2420e-0b8d-7f73-9137-7d1d6f83d4e4</code> cites delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>, which is not a published output; the schema allows one review per delivery contract (<code>architecture_compliance_review_one UNIQUE (tenant_id, project_id, contract_id)</code>, <code>migrations/0054_architecture.sql</code>), so a replacement review is refused and the review-delegation repair is outside this acceptance-repair unit.</li>
+<li><code>gate</code> (P0) aggregates <code>S02-review</code>.</li>
+</ul></li>
+<li>P2: every S02 published output records its gate and owner (<code>georgiedekker</code>) and no page carries a placeholder marker, but:
+<ul>
+<li>all 34 of 34 outputs carry <code>commit: null</code> and render <code>data-provenance-commit="unrecorded"</code> (the shared output-provenance mechanism #2918 / <code>build-design-pack</code> backfill is absent from this branch; not edited here);</li>
+<li>12 of 34 outputs carry retrospective bulk-authoring titles (<code>(retrospective, ...)</code>, tranche-1 /#1468 rework);</li>
+<li>1 of 34 pages is thin: <code>01a2759a-cc39-7480-9f44-1b9d80d3d755</code> (delivery-contract, 115 words). The measurement is recorded at <code>docs/evidence/rework/S02/2026-12-16-outputs-provenance.json</code>.</li>
+</ul></li>
+<li>The live row was <code>closed</code> at version 18 (<code>meta.viability = "rework"</code>).</li>
+</ul>
+<h2 id="governed-action">Governed action</h2>
+<p><code>projects.reopen</code> via <code>scripts/programme-record.py</code>, with the reason, decision reference (<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, the published standing delegation extension for the U5 programme rework), cost and scope recorded on the row's <code>meta</code>.</p>
+<h2 id="result--reopened-read-back-verified">Result — reopened (read-back verified)</h2>
+<p><code>projects.reopen</code> exited 0 and <code>programme-record.py</code> read the row back with <code>projects.get</code>. The row now reads:</p>
+<ul>
+<li><code>status</code>: <code>active</code> (version 19, previously <code>closed</code> at version 18)</li>
+<li><code>meta.reopen_reason</code>: the measured P1/P2 failures above (S02-review cites unpublished delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>; all 34 outputs carry <code>commit: null</code> and render an unrecorded commit; 12 retrospective titles; 1 thin page)</li>
+<li><code>meta.reopen_decision_ref</code>: <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></li>
+<li><code>meta.reopen_cost</code>: <code>one acceptance repair unit (#2864); no scope or delivery change</code></li>
+<li><code>meta.reopen_scope</code>: the declared-gate capability check <code>S02-skeleton-gate</code> and the output-provenance measurement stand; the Phase-G review delegation reference and the shared output commit provenance (#2918) remain to be repaired/re-landed through governed routes</li>
+<li><code>meta.reopened_at</code>: <code>2026-12-16T16:45:12.016298+00:00</code></li>
+</ul>
+<p>The read-back is stored at <code>docs/evidence/rework/S02/2026-12-16-projects-get.json</code> (also checked with <code>programme-record.py --check --action projects.get --input '{"id":"01a1d039-0d27-7b45-abb5-bf851a4c3d4a"}'</code>, exit 0).</p>
+<h2 id="remaining-gaps-recorded-on-the-reopened-row">Remaining gaps recorded on the reopened row</h2>
+<p>The refreshed receipt <code>docs/evidence/rework/S02.json</code> (fresh snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z) is red at 19 checks, 3 failures:</p>
+<ul>
+<li><code>S02-review</code> (P0) — the live delivery contract's Phase-G review cites the unpublished delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>; one review per contract is enforced by <code>architecture_compliance_review_one</code>, so a replacement review is refused and the repair is outside this unit.</li>
+<li><code>gate</code> (P0) — aggregates <code>S02-review</code>.</li>
+</ul>
+<p>Passing: <code>S02-project</code>, <code>S02-baseline</code>, <code>S02-charter</code>, <code>S02-closure-outputs</code>, <code>S02-contract</code>, <code>S02-waivers</code>, <code>S02-pi-cadence</code>, <code>S02-pi-plan</code>, <code>S02-pi-objectives</code>, <code>S02-wsjf</code>, <code>S02-demo-credits</code>, <code>S02-lessons</code>, <code>S02-product</code>, <code>S02-artefact-standard</code>, <code>S02-rework</code> and the new executable capability check <code>S02-skeleton-gate</code> (<code>python3 -I scripts/check-s02-skeleton-gate.py --self-test</code> → 4 clauses and 16 tests mapped and bound; 4 capabilities and 8 tests; exit 0).</p>
+<p>Output provenance (P2) remains red: every S02 output records its gate and owner with no placeholder marker, but 0 of 34 record a commit (shared output-provenance mechanism #2918 is absent from this branch), 12 carry retrospective bulk-authoring titles, and 1 delivery-contract page is thin (115 words). The measurement is at <code>docs/evidence/rework/S02/2026-12-16-outputs-provenance.json</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S02/2026-12-16-status-reopen.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

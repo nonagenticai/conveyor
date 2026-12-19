@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor generate-standards.py" />
+    <meta name="description" content="Delivery artefact generated from the published record." />
+    <title>Work Package Spec — coding-drill: provision repo through the coding tool · conveyor standards</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+    <style>
+      .std-meta { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:.5rem 1.5rem; margin:1rem 0 2rem; }
+      .std-meta div { border-top:1px solid var(--line, #d8d8d8); padding-top:.35rem; }
+      .std-meta dt { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; opacity:.65; }
+      .std-meta dd { margin:.15rem 0 0; }
+      .std-state { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; opacity:.7; }
+      .std-absent { border-left:3px solid #b45309; padding:.35rem .75rem; background:#fff7ed; }
+      .std-intent { max-width:68ch; }
+      .std-source { font-size:.85rem; opacity:.8; }
+      .std-index { list-style:none; padding:0; }
+      .std-index li { border-top:1px solid var(--line, #e5e5e5); padding:.5rem 0; }
+    </style>
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"><span class="doc-mark">C</span> conveyor</a>
+      <span class="doc-sep">/</span>
+      <a href="index.html">Standards</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="../../data/standards.json">data</a>
+    </header>
+    <main class="doc-body">
+      <h1>Work Package Spec — coding-drill: provision repo through the coding tool</h1>
+      <dl class="std-meta">
+        <div><dt>Standard</dt><dd>Delivery</dd></div>
+        <div><dt>Level</dt><dd>work_package</dd></div>
+        <div><dt>Subject</dt><dd>coding-drill: provision repo through the coding tool</dd></div>
+        <div><dt>Status</dt><dd>partial</dd></div>
+        <div><dt>SPEC</dt><dd>§5.8</dd></div>
+        <div><dt>Gate</dt><dd>not recorded</dd></div>
+        <div><dt>Package</dt><dd><code>std-delivery-work-package-spec-01a266e6-beeb-7637-9622-c48fc2cf976f:CODING-DRILL</code></dd></div>
+        <div><dt>Provenance</dt><dd>2026-12-18T17:11:17.022881+00:00 · e8e55be70dd1</dd></div>
+      </dl>
+      <h2>User story</h2>
+<p class="std-intent">As a role, I want the capability, so that the value.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 1 row(s)</p>
+<ul>
+<li>As the programme office, I want run the coding drill&#x27;s live ladder proof end to end, so that the coding tool&#x27;s provisioning path is proven live rather than assumed.</li>
+</ul><h2>Acceptance criteria</h2>
+<p class="std-intent">One Gherkin scenario per criterion, each with its @verify id.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 2 row(s)</p>
+<ul>
+<li>@verify=WP.CODING-DRILL.1 · an agent provisions a repository through the coding tool · Given the coding tool is deployed and the drill tenant is ready · When the drill agent requests a repository for the probe · Then the repository exists and the receipt names its id</li>
+<li>@verify=WP.CODING-DRILL.2 · a change lands and its test run is green · Given the provisioned repository is the drill&#x27;s target · When the agent lands its change through the tool · Then the change&#x27;s test run is green and the receipt names the run id</li>
+</ul><h2>Definition of ready</h2>
+<p class="std-intent">The six INVEST criteria with the work package&#x27;s own evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 6 row(s)</p>
+<ul>
+<li>independent · met · no blocked-by link; the card declares no dependency</li>
+<li>negotiable · met · the outcome is fixed; the drill&#x27;s implementation is settled at delivery</li>
+<li>valuable · met · the story&#x27;s so-that names the proven provisioning path</li>
+<li>estimable · met · the tool, tenant and probe are named; one drill run</li>
+<li>small · met · one card, one run</li>
+<li>testable · met · both scenarios carry @verify ids and observable outcomes</li>
+</ul><h2>Definition of done</h2>
+<p class="std-intent">One row per scenario, with its evidence.</p>
+<p class="std-source">Source: <code>work_package_spec</code> — 2 row(s)</p>
+<ul>
+<li>an-agent-provisions-a-repository-through-the-coding-tool · open · no evidence</li>
+<li>a-change-lands-and-its-test-run-is-green · open · no evidence</li>
+</ul><h2>Tasks</h2>
+<p class="std-intent">The work package&#x27;s checklists, in position order, with their done state.</p>
+<p class="std-absent">Not evidenced — No row or document satisfies &#x27;Tasks&#x27; (see <code>std-delivery-work-package-spec-01a266e6-beeb-7637-9622-c48fc2cf976f:CODING-DRILL</code>).</p>
+    </main>
+  </body>
+</html>

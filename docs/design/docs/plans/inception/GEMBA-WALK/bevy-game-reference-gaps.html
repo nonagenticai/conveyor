@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Bevy gaps against the Gemba Walk design reference · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/bevy-game-reference-gaps.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="bevy-gaps-against-the-gemba-walk-design-reference">Bevy gaps against the Gemba Walk design reference</h1>
+<p>Reviewed 2026-12-15 against Bevy baseline <code>1d88d3bcc4</code> and the cinematic UI changes in this branch. The review follows the controls in <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/game.html">game.html</a>, their behavior in <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/game.js">game.js</a>, and the <a href="../../../design/GEMBA-WALK-SPEC.html">Gemba Walk specification</a>. The mock's IndexedDB records and local mutations illustrate workflows. A production equivalent needs an authenticated tenant and the relevant action grants.</p>
+<h2 id="compact-touch-play">Compact touch play</h2>
+<p>The <a href="https://github.com/nonagenticai/conveyor/blob/main/crates/walk-game/src/world/touch.rs">Bevy touch system</a> feeds held directions into the same collision and stair simulation as WASD. A drag beyond eight logical pixels turns the existing camera. Use queues the same interaction as E. Other taps use Bevy picking, including short taps that begin and end in one frame.</p>
+<p>The <a href="https://github.com/nonagenticai/conveyor/blob/main/crates/walk-game/e2e/navigation.world.spec.ts">Chrome scenarios</a> passed at 390 × 844 with full rendering. They cover both finger release orders, touch cancellation, simulated blur and page restoration, drag versus tap on the map, keyboard walking, mouse orbit and walking up to the Andon cord. A cancelled Use leaves the panel closed. A tap opens it. The recorded session was signed out, so the panel asked for a tenant. No tenant action was submitted.</p>
+<h2 id="walking-and-the-game-shell">Walking and the game shell</h2>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Current Bevy behavior</th>
+<th>Acceptance for a later implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Touch walking and camera</td>
+<td>Implemented on the compact Bevy HUD in this worktree. Hold a direction and drag with another finger to turn. Tap Use for the nearby E action, or tap a target through Bevy picking. A drag cancels the click. Cancellation, focus loss and hiding the page release held input.</td>
+<td>Check physical iOS and Android devices, landscape and larger touch screens. Test changes in orientation, browser zoom and switching apps mid-gesture. The pad follows the compact layout, so a wide tablet has no pad.</td>
+</tr>
+<tr>
+<td>Narrow screens and accessibility</td>
+<td>The mock reflows sidebars into touch controls and manages modal focus in the DOM. Bevy has keyboard focus, contrast and compact layouts, and the explicit game zoom control tops out at 160 percent. The canvas is distinct from the accessible Leptos UI.</td>
+<td>Measure the game at 390 CSS pixels and at 200 percent browser zoom. Check reachable controls, full content and focus return, including in the lift selector, map, inbox and long work sheets. The new pad uses 46 px targets at default scale. Check the remaining HUD buttons and overlap at other zoom levels.</td>
+</tr>
+<tr>
+<td>First-person reticle and camera reset</td>
+<td>Bevy has first and third person, camera orbit, wheel zoom and obstruction avoidance. The mock puts a crosshair in first person and provides a recenter/reset in its overview. Bevy has no first-person reticle or explicit reset to default camera settings.</td>
+<td>Show an aiming cue only while useful in first person. Make the cue and the selected interaction agree. If a reset is added, restore the active camera preference without moving the avatar.</td>
+</tr>
+<tr>
+<td>Visible colleague cues and targeting</td>
+<td>The mock highlights one visible colleague and shows their name and role. Bevy projects names for all on-screen colleagues and puts roles in the conversation card. The projected labels do not test physical occlusion. Keyboard proximity and pointer picking use different target selection paths.</td>
+<td>Rank eligible subjects by range, facing and visibility. Hide labels through walls and lift doors, show name and role for the selected colleague, and keep the prompt and pointer action consistent.</td>
+</tr>
+<tr>
+<td>Transit wayfinding</td>
+<td>Bevy has physical stairs, a working passenger lift and an in-car stop selector. Its HUD can call the lift and open the selector and shows general stair and transit status. The mock also names both stair landings and shows the destination during a ride and on arrival. Its minimap depicts stairs, cabin footprints and Andon. Bevy's minimap shows stairs and lift symbols, with a live heading and route pin.</td>
+<td>Name the current connection and target floor from the live transit state. Show the Andon on applicable floors and link map landmarks to a legend or a room action.</td>
+</tr>
+<tr>
+<td>Dedicated Kata lift</td>
+<td>The specification calls for a second lift serving the Kata tower. Both the mock's physical walk and Bevy have one modeled passenger car. The Kata offices and workbenches are reachable by the normal lift, stairs or shortcuts.</td>
+<td>Configure and ride an independent Kata car between its supported stops. Verify door, occupancy, collision and arrival state for both cars. Treat this as a specification gap.</td>
+</tr>
+<tr>
+<td>Flow and activity at a glance</td>
+<td>The mock has a persistent flow state, latest event and Activity journal. Bevy has the physical Andon, its state/history panel and an inbox. Stream state is available on the platform diagnostic surface. The HUD has no tenant activity journal, flow/connection indicator, or dedicated meeting queue shortcut.</td>
+<td>Show current flow and connection state to the signed-in user and open a permission-scoped journal with links to governed records. Provide a clear shortcut to pending meetings and approvals.</td>
+</tr>
+<tr>
+<td>Company finder and operator index</td>
+<td>Bevy's search button opens the command palette with floors, rooms, commands and destinations. The mock searches people, work packages, artefacts and Kata records and separately indexes the route/action census. Bevy's <code>/search</code> screen points to the action console for <code>search.query</code>.</td>
+<td>Submit a ranked tenant search in the game and open results at stable record routes. Use the existing action console for action discovery. Decide whether the static operator-surface catalogue belongs in the game or stays in the design pack.</td>
+</tr>
+<tr>
+<td>Campus guide and credits</td>
+<td>The new Controls menu covers movement, camera, inputs, zoom and contrast. The mock additionally describes campus navigation and links to source and notices. Bevy has asset notices in the repository and no in-game notices screen.</td>
+<td>Expose a short guide to routes, roles and workstations. Link the distribution notices from the game without importing the mock's embedded engine archive.</td>
+</tr>
+</tbody>
+</table>
+<p>Implementation anchors include <a href="https://github.com/nonagenticai/conveyor/blob/main/crates/walk-game/src/world/input.rs">world input and seating</a>, <a href="https://github.com/nonagenticai/conveyor/blob/main/crates/walk-game/src/world/labels.rs">nameplates</a>, <a href="https://github.com/nonagenticai/conveyor/blob/main/crates/walk-game/src/world/travel.rs">travel state</a>, <a href="https://github.com/nonagenticai/conveyor/blob/main/crates/walk-game/src/shell/map.rs">floor map</a>, <a href="https://github.com/nonagenticai/conveyor/blob/main/crates/walk-game/src/shell/radar.rs">minimap</a>, and <a href="https://github.com/nonagenticai/conveyor/blob/main/crates/walk-game/src/platform/runtime.rs">platform session and stream</a>.</p>
+<h2 id="people-and-the-shared-world">People and the shared world</h2>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Current Bevy behavior</th>
+<th>Acceptance for a later implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Player presence and shared view</td>
+<td>The mock shows other players, their locations and a player roster by sharing positions across tabs or devices. Bevy renders the local avatar and local colleague figures and receives server events for records. It has no player presence feed, player list or remote avatars.</td>
+<td>Two principals in one tenant see each other enter, walk, move floors and leave. A different tenant sees none of those events. Design the production path around authenticated presence.</td>
+</tr>
+<tr>
+<td>Role selection and saved viewpoint</td>
+<td>The mock can assume a configured role from a roster, show the role in the HUD and visit its floor and desk. Bevy supports taking and releasing a nearby workstation seat and shows its role while seated. Signing in selects a tenant, and the world starts on O1 or the linked floor.</td>
+<td>Choose a configured role as a view preference, clearly see what it changes, and restore it between visits. Validate that the action manifest and server authorization are identical before and after the choice.</td>
+</tr>
+<tr>
+<td>Player messages</td>
+<td>The mock has a shared player-message list on its Kanban collaboration tab. Bevy implements colleague questions, run-backed responses and an inbox for notifications and requests. It has no shared player conversation surface.</td>
+<td>Add a tenant-scoped conversation path only where the server contract supports it. Keep current colleague threads and approval requests independently accessible.</td>
+</tr>
+<tr>
+<td>Tenant-driven floor population</td>
+<td>The mock adds a desk when a work package, portfolio, programme, project or staffed position is created. Bevy reads the job and position estate but renders authored room codes, including seeded work-package rooms.</td>
+<td>Create each supported record and reconcile the associated station from authoritative data. Keep position, room IDs and deep links stable across refreshes and avoid duplicates after retry.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="operating-walls-and-workstation-workflows">Operating walls and workstation workflows</h2>
+<p>The mock's wall selector has ten entries with tabs and scope selection. Bevy has action-backed destinations, including a real board and meeting room. The gaps below are in how work is presented at a physical station and in specific missing steps. Check the <a href="https://github.com/nonagenticai/conveyor/blob/main/crates/walk-game/src/building/workstations.rs">station bindings</a> and <a href="https://github.com/nonagenticai/conveyor/blob/main/crates/walk-game/data/screens.json">screen catalog</a> before adding a new action.</p>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Gap or partial coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cross-wall navigation</td>
+<td>The mock has a common switcher, scope picker and related record links for Architecture, Portfolio, Programme, Kanban, Project, Coach, Kata, Council, Runtime and Strategy. Bevy binds stations to individual destinations. There is no common wall view that carries the project, programme, meeting or work-package scope across those destinations.</td>
+</tr>
+<tr>
+<td>Architecture</td>
+<td>Bevy has architecture, ADM, requirements and models destinations. The mock's phase overview, artefact repository, contracts and waivers, organisation context and related records are grouped in one wall. Verify each register and connect these surfaces through the Architecture Board and the EA desk.</td>
+</tr>
+<tr>
+<td>Portfolio and programme</td>
+<td>Bevy exposes portfolio, programme, benefits, tranche and planning data and actions. The mock combines the investment queue, budget/capacity summary, delivery timeline, stakeholders and scoped organisation/RACI in a dashboard. Bevy does not have the same integrated timeline and role-context view.</td>
+</tr>
+<tr>
+<td>Kanban and coaching</td>
+<td>Bevy has a board with card actions and a separate coach queue. The mock co-locates project selection, WIP and flow policy, throughput/blocked summaries and collaboration. Check lane policy and limits against the server contract, then connect these views to the selected board and its coach.</td>
+</tr>
+<tr>
+<td>Project workspace</td>
+<td>Bevy has project WBS, baseline, register and change actions. The mock's project wall brings these together with a Gantt-style timeline, scenario/evidence rollup, done-without-proof state, closure and scoped organisation. Bevy does not expose that combined delivery/evidence view.</td>
+</tr>
+<tr>
+<td>Work-package room and intake</td>
+<td>The mock has a dedicated O1 work-package room and an intake-to-review flow with artifacts, delegation and closure. The dedicated room shows user stories, acceptance scenarios, INVEST readiness, per-scenario evidence and live record links. Bevy has boards, card details, runs and approval gates. Its seeded O1 work-package stations currently open documents, runs or storyboards. There is no equivalent work-package gallery or end-to-end entry from those desks to the specific package and its evidence.</td>
+</tr>
+<tr>
+<td>HR staffing</td>
+<td>The mock walks an HR request through research, candidate review and acquisition, then adds a staffed position in the building. Bevy has organisation, role, position, job and agent screens. There is no equivalent staffing-case lifecycle linked to a new in-world desk. Preserve server grants and the separation between player viewpoint and hiring authority.</td>
+</tr>
+<tr>
+<td>Coach, Kata and Andon</td>
+<td>Bevy supports real Andon engage/release/history, coach interventions and Kata actions. The mock follows one Andon case through coach inspection, mitigation or a linked experiment, observed result, adoption and release. Bevy does not present that chain from one case. The improvement screen also documents that a Kata is looked up by ID rather than browsed in an experiment/adoption ledger.</td>
+</tr>
+<tr>
+<td>Council</td>
+<td>Bevy's meeting room already has agenda, conversation, attendance, decisions and minutes. Executive and architecture board workstations do not open a scoped Council experience linking the current agenda, decisions, minutes and records. Connect existing meeting flows to those stations and retain the distinction between participant and chair grants.</td>
+</tr>
+<tr>
+<td>Runtime floors</td>
+<td>Bevy has a run detail, dispatch/execution, platform and operations reads. The B1–B3 racks route to broad screens. The mock provides a rack-specific chain from work package/run and service queue to pod/namespace/node and physical host/OS/storage, with a manual and probes. A faithful version needs verified resource IDs, safe read-only probes and clear handling for metrics the server cannot provide.</td>
+</tr>
+<tr>
+<td>Strategy</td>
+<td>The mock has separate Business Model Canvas, Operating Model and Go-to-market tabs. Its strategy sheets also show planning placeholders. Bevy's corresponding S2 stations link to generic models, process maps and plans. Dedicated artefact views and decision workflows still need a defined data contract.</td>
+</tr>
+<tr>
+<td>Approvals and delegation</td>
+<td>Bevy has real approval and inbox surfaces. The mock's work-package sheet shows the reviewer, a decision rationale/history and delegation in the same context. Bevy does not present the whole handoff at the specific work-package workstation. Verify delegation support before offering it.</td>
+</tr>
+</tbody>
+</table>
+<p>Reference behavior is implemented in <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/game.js">the mock's wall definitions and dispatcher</a>, and its dedicated room markup is in <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/game.html#workPackages">game.html</a>. The owning backend status is described in the <a href="11-backend-feature-inventory.html">capability inventory</a>. That inventory predates later action waves, so verify current grants and screens before concluding that a server action is absent.</p>
+<h2 id="deliberate-differences">Deliberate differences</h2>
+<ul>
+<li>The specification keeps first- and third-person as the camera modes. The mock's separate floor-plan and building-section camera modes, their pan/zoom controls and persistent inspector need no camera port. The Bevy floor map and directory provide the navigation equivalent.</li>
+<li>The mock pairs devices by manually exchanging WebRTC codes and mirrors local state between tabs. The production equivalent is authenticated tenant presence and collaboration.</li>
+<li>The mock generates local work, advances it on a timer, synthesizes colleague replies, simulates probe results and can act as a chosen demo identity. Preserve the instructional demo where useful. Map any live capability to real tenant data, execution and decisions.</li>
+<li>The mock's static route census, source archive and repository assessment are design and distribution material. Link relevant records or notices from the game where appropriate. Preserve the separate accessible Leptos path described in the specification.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/GEMBA-WALK/bevy-game-reference-gaps.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Compliance Review — Operations · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-5/T7-bodies/T7/compliance-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="compliance-review--operations">Compliance Review — Operations</h1>
+<h2 id="relationship">Relationship</h2>
+<p>Exactly one of irrelevant, consistent, compliant, conformant, fully conformant or non-conformant.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22852-1a8b-7bea-bb96-8e50b09b81da&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:21:27.923198+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;acceptance_manifest&quot;: &quot;acceptance/programme/T7.toml&quot;,
+        &quot;build_record&quot;: &quot;docs/evidence/record/evidence/T7-acceptance.md (31 tests, 2026-11-24); fixes at ca155fada&quot;,
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/T7.toml&quot;,
+        &quot;sha&quot;: &quot;9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the operations delivery was executed and merged, but no contemporaneous lifecycle review exists, and that absence is carried as the project&#39;s open record item rather than as non-conformance. At the 2026-11-27 snapshot the project row is active at version 12 (track v2, ADM phase G, capability plateau, tranche 5) with meta.measured_status built; it carries a scope baseline and a charter but no contract, Phase A\u2013D artefact set, Phase-G review or closure evidence. The delivery evidence is PR #438 (the incident lifecycle, the four write verbs and the postmortem) and PR #434 (the /operations console), plus docs/evidence/record/evidence/T7-acceptance.md: 31 tests pass on 2026-11-24 and the clause map covers every \u00a712 T7 clause. The two P1 findings the fresh snapshot found unresolved are fixed at ca155fada: v1-w1b-4 (dual control and a recorded dry run at the invoke boundary) and v1-w3a-5 (a no-action mitigation that lets a zero-write incident be postmortemed and resolved); their tests are in destructive_gate.rs, ops.rs and ops_write.rs. The live cluster proof scripts/ops-live-proof.sh did not run: the operator CLI is absent on this box and the deployed conveyor was older than the lane. The manifest&#39;s gate is the executed suite, as T7-acceptance.md states; the live clause is carried as a deploy-bound open item, not rounded up. The seed says closed and the record is active; this rework closes the project through the one gate, which resolves the seed/live drift. The residual v1-u5-copilot-gate-quorum finding remains S10&#39;s, not T7&#39;s. This content supplies the seven A\u2013D artefacts, the charter, the Statement of Architecture Work, the delivery contract, this review, the project-brief/evidence outputs and the closure review. A non-conformant level would require a waiver the programme forbids; the honest residue is the deploy-bound live proof and the S10 finding.&quot;,
+      &quot;id&quot;: &quot;01a22853-7744-75ec-b7cf-8650663d66b6&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7f89-a0be-f3de3c9f540e&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T17:21:27.923198+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:21:27.923198+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22852-1a8b-7bea-bb96-8e50b09b81da&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:21:27.923198+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;acceptance_manifest&quot;: &quot;acceptance/programme/T7.toml&quot;,
+        &quot;build_record&quot;: &quot;docs/evidence/record/evidence/T7-acceptance.md (31 tests, 2026-11-24); fixes at ca155fada&quot;,
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/T7.toml&quot;,
+        &quot;sha&quot;: &quot;9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the operations delivery was executed and merged, but no contemporaneous lifecycle review exists, and that absence is carried as the project&#39;s open record item rather than as non-conformance. At the 2026-11-27 snapshot the project row is active at version 12 (track v2, ADM phase G, capability plateau, tranche 5) with meta.measured_status built; it carries a scope baseline and a charter but no contract, Phase A\u2013D artefact set, Phase-G review or closure evidence. The delivery evidence is PR #438 (the incident lifecycle, the four write verbs and the postmortem) and PR #434 (the /operations console), plus docs/evidence/record/evidence/T7-acceptance.md: 31 tests pass on 2026-11-24 and the clause map covers every \u00a712 T7 clause. The two P1 findings the fresh snapshot found unresolved are fixed at ca155fada: v1-w1b-4 (dual control and a recorded dry run at the invoke boundary) and v1-w3a-5 (a no-action mitigation that lets a zero-write incident be postmortemed and resolved); their tests are in destructive_gate.rs, ops.rs and ops_write.rs. The live cluster proof scripts/ops-live-proof.sh did not run: the operator CLI is absent on this box and the deployed conveyor was older than the lane. The manifest&#39;s gate is the executed suite, as T7-acceptance.md states; the live clause is carried as a deploy-bound open item, not rounded up. The seed says closed and the record is active; this rework closes the project through the one gate, which resolves the seed/live drift. The residual v1-u5-copilot-gate-quorum finding remains S10&#39;s, not T7&#39;s. This content supplies the seven A\u2013D artefacts, the charter, the Statement of Architecture Work, the delivery contract, this review, the project-brief/evidence outputs and the closure review. A non-conformant level would require a waiver the programme forbids; the honest residue is the deploy-bound live proof and the S10 finding.&quot;,
+      &quot;id&quot;: &quot;01a22853-7744-75ec-b7cf-8650663d66b6&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7f89-a0be-f3de3c9f540e&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T17:21:27.923198+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:21:27.923198+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<h2 id="findings">Findings</h2>
+<p>The evidence for each finding, against the contract.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22852-1a8b-7bea-bb96-8e50b09b81da&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:21:27.923198+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;acceptance_manifest&quot;: &quot;acceptance/programme/T7.toml&quot;,
+        &quot;build_record&quot;: &quot;docs/evidence/record/evidence/T7-acceptance.md (31 tests, 2026-11-24); fixes at ca155fada&quot;,
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/T7.toml&quot;,
+        &quot;sha&quot;: &quot;9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the operations delivery was executed and merged, but no contemporaneous lifecycle review exists, and that absence is carried as the project&#39;s open record item rather than as non-conformance. At the 2026-11-27 snapshot the project row is active at version 12 (track v2, ADM phase G, capability plateau, tranche 5) with meta.measured_status built; it carries a scope baseline and a charter but no contract, Phase A\u2013D artefact set, Phase-G review or closure evidence. The delivery evidence is PR #438 (the incident lifecycle, the four write verbs and the postmortem) and PR #434 (the /operations console), plus docs/evidence/record/evidence/T7-acceptance.md: 31 tests pass on 2026-11-24 and the clause map covers every \u00a712 T7 clause. The two P1 findings the fresh snapshot found unresolved are fixed at ca155fada: v1-w1b-4 (dual control and a recorded dry run at the invoke boundary) and v1-w3a-5 (a no-action mitigation that lets a zero-write incident be postmortemed and resolved); their tests are in destructive_gate.rs, ops.rs and ops_write.rs. The live cluster proof scripts/ops-live-proof.sh did not run: the operator CLI is absent on this box and the deployed conveyor was older than the lane. The manifest&#39;s gate is the executed suite, as T7-acceptance.md states; the live clause is carried as a deploy-bound open item, not rounded up. The seed says closed and the record is active; this rework closes the project through the one gate, which resolves the seed/live drift. The residual v1-u5-copilot-gate-quorum finding remains S10&#39;s, not T7&#39;s. This content supplies the seven A\u2013D artefacts, the charter, the Statement of Architecture Work, the delivery contract, this review, the project-brief/evidence outputs and the closure review. A non-conformant level would require a waiver the programme forbids; the honest residue is the deploy-bound live proof and the S10 finding.&quot;,
+      &quot;id&quot;: &quot;01a22853-7744-75ec-b7cf-8650663d66b6&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7f89-a0be-f3de3c9f540e&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T17:21:27.923198+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:21:27.923198+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22852-1a8b-7bea-bb96-8e50b09b81da&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:21:27.923198+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;acceptance_manifest&quot;: &quot;acceptance/programme/T7.toml&quot;,
+        &quot;build_record&quot;: &quot;docs/evidence/record/evidence/T7-acceptance.md (31 tests, 2026-11-24); fixes at ca155fada&quot;,
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/T7.toml&quot;,
+        &quot;sha&quot;: &quot;9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the operations delivery was executed and merged, but no contemporaneous lifecycle review exists, and that absence is carried as the project&#39;s open record item rather than as non-conformance. At the 2026-11-27 snapshot the project row is active at version 12 (track v2, ADM phase G, capability plateau, tranche 5) with meta.measured_status built; it carries a scope baseline and a charter but no contract, Phase A\u2013D artefact set, Phase-G review or closure evidence. The delivery evidence is PR #438 (the incident lifecycle, the four write verbs and the postmortem) and PR #434 (the /operations console), plus docs/evidence/record/evidence/T7-acceptance.md: 31 tests pass on 2026-11-24 and the clause map covers every \u00a712 T7 clause. The two P1 findings the fresh snapshot found unresolved are fixed at ca155fada: v1-w1b-4 (dual control and a recorded dry run at the invoke boundary) and v1-w3a-5 (a no-action mitigation that lets a zero-write incident be postmortemed and resolved); their tests are in destructive_gate.rs, ops.rs and ops_write.rs. The live cluster proof scripts/ops-live-proof.sh did not run: the operator CLI is absent on this box and the deployed conveyor was older than the lane. The manifest&#39;s gate is the executed suite, as T7-acceptance.md states; the live clause is carried as a deploy-bound open item, not rounded up. The seed says closed and the record is active; this rework closes the project through the one gate, which resolves the seed/live drift. The residual v1-u5-copilot-gate-quorum finding remains S10&#39;s, not T7&#39;s. This content supplies the seven A\u2013D artefacts, the charter, the Statement of Architecture Work, the delivery contract, this review, the project-brief/evidence outputs and the closure review. A non-conformant level would require a waiver the programme forbids; the honest residue is the deploy-bound live proof and the S10 finding.&quot;,
+      &quot;id&quot;: &quot;01a22853-7744-75ec-b7cf-8650663d66b6&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7f89-a0be-f3de3c9f540e&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T17:21:27.923198+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:21:27.923198+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<h2 id="waivers">Waivers</h2>
+<p>Each accepted deviation with its owner, reason, cost, risk and reassessment date.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;kind&quot;: &quot;waiver_status&quot;,
+      &quot;title&quot;: &quot;None recorded \u2014 0 waivers for this project&quot;,
+      &quot;waivers&quot;: 0
+    }
+  ],
+  &quot;source&quot;: &quot;computed:waiver_status&quot;
+}</code></pre>
+<h2 id="decision">Decision</h2>
+<p>The outcome and the conditions that attach to it.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;conditions&quot;: &quot;none recorded&quot;,
+      &quot;decision&quot;: &quot;compliant&quot;,
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the operations delivery was executed and merged, but no contemporaneous lifecycle review exists, and that absence is carried as the project&#39;s open record item rather than as non-conformance. At the 2026-11-27 snapshot the project row is active at version 12 (track v2, ADM phase G, capability plateau, tranche 5) with meta.measured_status built; it carries a scope baseline and a charter but no contract, Phase A\u2013D artefact set, Phase-G review or closure evidence. The delivery evidence is PR #438 (the incident lifecycle, the four write verbs and the postmortem) and PR #434 (the /operations console), plus docs/evidence/record/evidence/T7-acceptance.md: 31 tests pass on 2026-11-24 and the clause map covers every \u00a712 T7 clause. The two P1 findings the fresh snapshot found unresolved are fixed at ca155fada: v1-w1b-4 (dual control and a recorded dry run at the invoke boundary) and v1-w3a-5 (a no-action mitigation that lets a zero-write incident be postmortemed and resolved); their tests are in destructive_gate.rs, ops.rs and ops_write.rs. The live cluster proof scripts/ops-live-proof.sh did not run: the operator CLI is absent on this box and the deployed conveyor was older than the lane. The manifest&#39;s gate is the executed suite, as T7-acceptance.md states; the live clause is carried as a deploy-bound open item, not rounded up. The seed says closed and the record is active; this rework closes the project through the one gate, which resolves the seed/live drift. The residual v1-u5-copilot-gate-quorum finding remains S10&#39;s, not T7&#39;s. This content supplies the seven A\u2013D artefacts, the charter, the Statement of Architecture Work, the delivery contract, this review, the project-brief/evidence outputs and the closure review. A non-conformant level would require a waiver the programme forbids; the honest residue is the deploy-bound live proof and the S10 finding.&quot;,
+      &quot;id&quot;: &quot;01a22853-7744-75ec-b7cf-8650663d66b6&quot;,
+      &quot;kind&quot;: &quot;governing_review&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;phase_h_outcome&quot;: null,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T17:21:27.923198+00:00&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;title&quot;: &quot;governing review 01a22853-7744-75ec-b7cf-8650663d66b6: compliant governs; phase-H outcome not recorded (a phase-G decision is its level)&quot;
+    }
+  ],
+  &quot;source&quot;: &quot;computed:governing_review&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22852-1a8b-7bea-bb96-8e50b09b81da&quot;,
+      &quot;created_at&quot;: &quot;2026-11-29T17:21:27.923198+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;acceptance_manifest&quot;: &quot;acceptance/programme/T7.toml&quot;,
+        &quot;build_record&quot;: &quot;docs/evidence/record/evidence/T7-acceptance.md (31 tests, 2026-11-24); fixes at ca155fada&quot;,
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/T7.toml&quot;,
+        &quot;sha&quot;: &quot;9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2&quot;
+      },
+      &quot;findings&quot;: &quot;This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the operations delivery was executed and merged, but no contemporaneous lifecycle review exists, and that absence is carried as the project&#39;s open record item rather than as non-conformance. At the 2026-11-27 snapshot the project row is active at version 12 (track v2, ADM phase G, capability plateau, tranche 5) with meta.measured_status built; it carries a scope baseline and a charter but no contract, Phase A\u2013D artefact set, Phase-G review or closure evidence. The delivery evidence is PR #438 (the incident lifecycle, the four write verbs and the postmortem) and PR #434 (the /operations console), plus docs/evidence/record/evidence/T7-acceptance.md: 31 tests pass on 2026-11-24 and the clause map covers every \u00a712 T7 clause. The two P1 findings the fresh snapshot found unresolved are fixed at ca155fada: v1-w1b-4 (dual control and a recorded dry run at the invoke boundary) and v1-w3a-5 (a no-action mitigation that lets a zero-write incident be postmortemed and resolved); their tests are in destructive_gate.rs, ops.rs and ops_write.rs. The live cluster proof scripts/ops-live-proof.sh did not run: the operator CLI is absent on this box and the deployed conveyor was older than the lane. The manifest&#39;s gate is the executed suite, as T7-acceptance.md states; the live clause is carried as a deploy-bound open item, not rounded up. The seed says closed and the record is active; this rework closes the project through the one gate, which resolves the seed/live drift. The residual v1-u5-copilot-gate-quorum finding remains S10&#39;s, not T7&#39;s. This content supplies the seven A\u2013D artefacts, the charter, the Statement of Architecture Work, the delivery contract, this review, the project-brief/evidence outputs and the closure review. A non-conformant level would require a waiver the programme forbids; the honest residue is the deploy-bound live proof and the S10 finding.&quot;,
+      &quot;id&quot;: &quot;01a22853-7744-75ec-b7cf-8650663d66b6&quot;,
+      &quot;level&quot;: &quot;compliant&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d34-7f89-a0be-f3de3c9f540e&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-29T17:21:27.923198+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-29T17:21:27.923198+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-5/T7-bodies/T7/compliance-review.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

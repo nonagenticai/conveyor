@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>tr9-exec — the canonical execution-time readiness inputs · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/record/inputs/tr9-exec/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tr9-exec--the-canonical-execution-time-readiness-inputs">tr9-exec — the canonical execution-time readiness inputs</h1>
+<p>The ten slots <code>scripts/rework-readiness.py</code> re-applies to the record execution actually reads. They are the <strong>final</strong> layer of the historical inputs under <code>../tr9/</code>, which is left untouched as history.</p>
+<table>
+<thead>
+<tr>
+<th>file</th>
+<th>provenance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cadence_tranche-9_{pi,refinement,demo,retro}.json</code></td>
+<td><code>../tr9/cadence_tranche-9_&lt;kind&gt;.json</code>, verbatim</td>
+</tr>
+<tr>
+<td><code>document_pi-plan_tranche-9.json</code></td>
+<td><code>../tr9/document_pi-plan_tranche-9.json</code> metadata + the <code>_v3_update.json</code> body</td>
+</tr>
+<tr>
+<td><code>document_pi-objectives_tranche-9.json</code></td>
+<td><code>../tr9/document_pi-objectives_tranche-9.json</code> metadata + the <code>_v3_update.json</code> body</td>
+</tr>
+<tr>
+<td><code>cadence_tranche-9_pi_meta.json</code></td>
+<td><code>../tr9/cadence_tranche-9_pi_meta_v2.json</code></td>
+</tr>
+<tr>
+<td><code>cadence_tranche-9_refinement_meta.json</code></td>
+<td><code>../tr9/cadence_tranche-9_refinement_meta_v3.json</code> — the 5-package S21 re-estimate; <code>_correction</code> carries the superseded 4-package prose</td>
+</tr>
+<tr>
+<td><code>pi-plan_tranche-9.json</code></td>
+<td><code>../tr9/pi-plan_tranche-9_v2.json</code></td>
+</tr>
+<tr>
+<td><code>lesson_tranche-9_k1.json</code></td>
+<td><code>../tr9/lesson_tranche-9_k1_v2.json</code>, evidence replaced</td>
+</tr>
+</tbody>
+</table>
+<p>Why this directory exists: production carries <strong>zero</strong> <code>programme_cadence</code> rows at <code>period='tranche-9'</code> and zero <code>document</code> rows at <code>unit='tranche-9'</code>. <code>rework-batch.py</code> refuses a tranche with no demo cadence (<code>demo_cadence()</code>) and a member with no refinement WSJF (<code>wsjf_for()</code>). The readiness rows reach the execution record through step 0, not through a promotion unit — #852, the unit the old gate named, closed at 15:52Z on 2026-11-28, before the 19:20Z restage.</p>
+<p>The lesson's two <code>rework_key</code> refs are resolved to live card ids from the fresh execution snapshot by the driver. <code>lessons.propose</code> now requires <code>{kind: card|run, id}</code>; the historical <code>{kind: path}</code> evidence is refused. If either card is absent at execution the driver fails loud — do not invent an id.</p>
+<p>The PI bodies' measured count is <strong>4/5/5 = 14</strong> (S18 4, S20 5, S21 5), re-measured from the derived register on 2026-11-29. The "4/5/4 (13)" in an earlier handoff was a post-reopen count and is not the readiness figure.</p>
+<p>Rebuild: the merge above is deterministic — documents are the base metadata with the <code>_v3_update</code> body swapped in; every other slot is a verbatim copy of its named layer.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/record/inputs/tr9-exec/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

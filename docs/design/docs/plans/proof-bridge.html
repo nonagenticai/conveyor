@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Proof bridge — BDD → contract → domain theory → Lean · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/proof-bridge.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="proof-bridge--bdd--contract--domain-theory--lean">Proof bridge — BDD → contract → domain theory → Lean</h1>
+<p>Status: design (2026-12-15, #2649). Scope: the path from service acceptance Gherkin to a machine-checked Lean certificate, for any language, Rust first.</p>
+<h2 id="problem">Problem</h2>
+<p>The proof tier proves pure leaves extracted with Charon → Aeneas, and the trace tier checks hand-written predicates over one observed run. Neither originally took the service acceptance criteria (<code>docs/plans/architecture/services/AS-*.md</code>, 57 <code>@verify=svc-*</code> scenarios) as input: <code>proof/vocabulary.toml</code> matched exact sentences and carried a hand-written Lean statement per scenario. The computed classification on this tree (<code>proof/classification.json</code>, <code>scripts/proof/bridge-report.py --check</code>) is <strong>proved 2</strong> (<code>svc-08.2</code>, <code>svc-10.2</code>), <strong>extraction-wall 53</strong>, <strong>contradicted 1</strong> (<code>svc-31.2</code>), <strong>spec-mismatch 1</strong> (<code>svc-41.4</code>), <strong>traced 0</strong>, unimplemented 0, unformalised 0 — all 57 scenarios. The trace tier exists and the <code>svc-10.2</code> pilot trace is recorded, but no traced certificate row is claimed here; <code>svc-10.2</code> is classified <code>proved</code> at the stronger <code>extracted</code> grade.</p>
+<h2 id="the-four-objects">The four objects</h2>
+<ol type="1">
+<li><strong>Acceptance contract</strong> — a Gherkin scenario compiled to typed clause data by <code>crates/spec-ir</code> (<code>contracts</code> command). Steps match parameterised bindings under <code>proof/bindings/*.toml</code>; an unmatched step is a named <code>unformalised</code> gap.</li>
+<li><strong>Domain theory</strong> — pure-core Lean per bounded context: state, action, outcome, effects, refusal table, invariants. Authored from the AS/SPEC documents, never from implementation code; only bridge modules may import extracted code.</li>
+<li><strong>Bridge link</strong> — per-language adapter evidence: <code>rust-aeneas</code> (program-level refinement of a pure decision kernel), <code>generated-rules</code> (a checked decision table emitted as code), <code>trace-observer</code> (observed run, <code>traced</code>). No adapter yields a program-level grade without a verifier-checked theorem.</li>
+<li><strong>Certificate</strong> — scenario, contract/theory hashes, link and implementation digests, theorem, axiom list, checker identity and grade. There are two vocabularies and they must not be conflated: the acceptance-certificate document carries <code>grade: refined</code> for a verifier-checked theorem (Aeneas or generated-rules); the <code>proof.link_grade</code> column and <code>proof_policy.required_link_grade</code> use the ordered schema vocabulary <strong><code>assumed &lt; traced &lt; extracted</code></strong> (<code>migrations/0173_proof_link_grade.sql</code>). <code>refined</code> is not a proof-row grade: a verifier-record-backed refined certificate maps to <code>extracted</code> only through the verified ingestion path (<code>scripts/proof/ingest.py</code>).</li>
+</ol>
+<h2 id="contract-ir-v1-proofcontractscontractsjson">Contract IR v1 (<code>proof/contracts/contracts.json</code>)</h2>
+<pre class="json"><code>{
+  &quot;schema&quot;: &quot;conveyor.acceptance-contracts/v1&quot;,
+  &quot;sources&quot;: [{&quot;path&quot;: &quot;docs/plans/architecture/services/AS-10-board-and-card.md&quot;, &quot;sha256&quot;: &quot;…&quot;, &quot;scenarios&quot;: 4}],
+  &quot;contracts&quot;: [{
+    &quot;verify&quot;: &quot;svc-10.2&quot;,
+    &quot;service&quot;: &quot;AS-10&quot;,
+    &quot;feature&quot;: &quot;Board and card&quot;,
+    &quot;scenario&quot;: &quot;an invalid transition is refused&quot;,
+    &quot;source&quot;: &quot;docs/plans/architecture/services/AS-10-board-and-card.md&quot;,
+    &quot;verification&quot;: &quot;cargo test -p conveyor-actions --test board&quot;,
+    &quot;action&quot;: &quot;cards.move&quot;,
+    &quot;given&quot;: [{&quot;kind&quot;: &quot;precondition&quot;, &quot;name&quot;: &quot;card_unmovable&quot;, &quot;args&quot;: {&quot;target&quot;: &quot;requested&quot;}}],
+    &quot;then&quot;: [{&quot;kind&quot;: &quot;clause&quot;, &quot;name&quot;: &quot;refused&quot;, &quot;args&quot;: {&quot;status&quot;: &quot;409&quot;}},
+             {&quot;kind&quot;: &quot;clause&quot;, &quot;name&quot;: &quot;row_unchanged&quot;, &quot;args&quot;: {&quot;entity&quot;: &quot;card&quot;}}]
+  }],
+  &quot;gaps&quot;: [{&quot;verify&quot;: &quot;svc-10.1&quot;, &quot;service&quot;: &quot;AS-10&quot;, &quot;scenario&quot;: &quot;…&quot;, &quot;reason&quot;: &quot;no binding for given step \&quot;…\&quot;&quot;}]
+}</code></pre>
+<p>Deterministic: sources sorted by path, contracts and gaps by <code>verify</code>, two-space JSON with a trailing newline, no timestamps or absolute paths. One row per <code>@verify</code> id, either in <code>contracts</code> or in <code>gaps</code>. A scenario may carry several When steps (<code>And</code> after <code>When</code> inherits <code>When</code>, e.g. <code>svc-06.1</code> and <code>svc-29.1</code>); <code>action</code> is the first action (kept for compatibility) and <code>actions</code> lists every resolved When action in authored order (<code>actions[0] == action</code>).</p>
+<h2 id="bindings-proofbindingstoml">Bindings (<code>proof/bindings/*.toml</code>)</h2>
+<pre class="toml"><code>[[step]]
+kind = &quot;when&quot;                      # given | when | then
+pattern = &quot;{action} is invoked&quot;    # anchored segments; {name} captures non-empty text
+[step.params]
+action = &quot;action&quot;                  # action | int | entity | string
+[step.emit]
+kind = &quot;when&quot;
+action = &quot;{action}&quot;</code></pre>
+<ul>
+<li>Matching is anchored: the whole trimmed step text. Exact patterns win over parameterised ones; two equally specific matches are an error.</li>
+<li><code>And</code>/<code>But</code> inherit the preceding Given/When/Then kind.</li>
+<li>Substitution is into the <code>emit</code> value; an undeclared placeholder, a parameter that does not parse as its type, or a contract with no action / no Then clause is a compile error.</li>
+<li>Adding a binding is a reviewed spec change; it never changes a scenario id.</li>
+</ul>
+<h2 id="lean-obligations">Lean obligations</h2>
+<p><code>proof/lean/Conveyor/Contract.lean</code> defines the generic <code>Clause</code>/<code>Scenario</code> kernel and the structural proposition <code>Scenario.WellFormed</code> (S0: the contract names an action and carries well-formed Given/Then clauses). A compiled contract emits <code>proof/lean/Conveyor/Scenarios.lean</code>, importing only <code>Conveyor.Contract</code> (domain theories and bridge modules are separate layers; CI checks import direction). S1 adds the Board domain theory that gives clauses their normative semantics and the theorem shape <code>∀ s a i, c.pre s a i → c.post s a i (Impl.action s a i)</code>, composed from a spec lemma and an implementation-refinement theorem. A leaf theorem alone never marks a scenario proved.</p>
+<h2 id="bridge-adapters">Bridge adapters</h2>
+<ul>
+<li><strong>rust-aeneas</strong>: handler decision logic is a pure <code>decide : State → Actor → Input → Decision</code> (<code>refuse Code | plan (List Effect)</code>), used by the runtime. Link descriptors under <code>proof/links/*.toml</code> generate the Charon <code>--start-from</code> list; Aeneas emits Lean; the adapter proves <code>Impl.action</code> refines <code>Spec.action</code>. The refusal-code → status table and the generic effect executor are generated from the theory; the executor/DB/HTTP boundary is a declared trusted runtime, exercised by observations.</li>
+<li><strong>generated-rules</strong>: a total decision table compiled to Lean and to target-language data + a small interpreter, with generated vectors. Language-neutral for pure policy logic.</li>
+<li><strong>trace-observer</strong>: JSONL events from the running app (HTTP capture + DB snapshots), with requirement predicates derived from the contract; grade <code>traced</code>, proves the observed run.</li>
+</ul>
+<h2 id="verifier-and-certificate">Verifier and certificate</h2>
+<p>One pinned Lean version and <code>Conveyor.Proof</code> library across <code>proof/</code> CI and the HTTP checker. The verifier runs a real build, requires the named theorem, rejects <code>sorry</code>/<code>admit</code>, reads <code>#print axioms</code> and refuses anything outside the standard kernel axioms (no custom axioms, no per-proof native axioms), and returns the axiom list + toolchain/library digests. Today's <code>lean4-prover</code> accepts <code>sorry</code> and custom axioms as valid and cannot import Aeneas; producing a <code>refined</code> certificate requires that fix (separate repo unit).</p>
+<p><code>proof/scripts/verify-slice.sh &lt;theorem&gt;</code> writes the verifier record <code>proof/verifier/&lt;theorem&gt;.json</code> (verdict, axioms, checker identity and sha256 digests of <code>proof/Proof.lean</code>, <code>proof/extracted/ProofCore.lean</code>, <code>proof/lean/Conveyor/Domain/Board.lean</code>, the generated Lean and the verifier). <code>scripts/proof/certificate.py --check</code> accepts only a fresh record whose axioms equal the certificate's <code>axioms</code> list and whose digests match the tree, and requires an exact theorem declaration (not a substring). The standalone check and <code>verify-slice.sh</code> run the same certificate check, so a hand-edited axiom list or proof cannot pass as <code>refined</code>.</p>
+<h2 id="computed-classification">Computed classification</h2>
+<p>Each contract is <code>proved</code>, <code>traced</code>, <code>contradicted</code> (code violates the criterion; generated witness), <code>unimplemented</code> (no action/handler), <code>extraction-wall</code> (no adapter covers it), <code>unformalised</code> (binding/theory gap) or <code>spec-mismatch</code> (theory does not entail the contract). The committed classification is <code>proof/classification.json</code>; <code>scripts/proof/bridge-report.py --check</code> recomputes it and fails a stale or hand-edited file. Measured here: proved 2 (<code>svc-08.2</code>, <code>svc-10.2</code>), extraction-wall 53, contradicted 1 (<code>svc-31.2</code>), spec-mismatch 1 (<code>svc-41.4</code>), traced 0, unimplemented 0, unformalised 0. A <code>traced</code> status is reserved for a scenario whose only certificate is a trace certificate; the pilot's <code>svc-10.2</code> already carries the stronger extracted proof, so it stays <code>proved</code> and the <code>traced</code> count is zero.</p>
+<h2 id="build-order">Build order</h2>
+<p>S0 (#2649) contract compiler + Lean contract kernel + verifier controls · S1 Rust vertical slice (first proven <code>svc-*</code>) · S2 effects + observed runs · S3 classification over the 57 corpus · S4 generated-rules and a non-Rust demonstration (#2912: <code>proof/links/*.toml</code> descriptors drive extraction, <code>spec-ir rules</code> compiles decision tables to Lean and Python, <code>verify_route</code> is emitted from the table and certified, and <code>svc-08.2</code> is proved over the extracted <code>approval::decide_separation</code> kernel) · S5 rollout and gate policies.</p>
+<h2 id="s5--gate-policy-rollout-and-certificate-path">S5 — gate policy rollout and certificate path</h2>
+<p>S5 makes the proof gate policy live and visible instead of advisory by default.</p>
+<ul>
+<li><strong>Policy on the seeded unit.</strong> A chartered <code>development_project</code> may carry <code>proof_policy</code> (<code>spec_name</code>, <code>spec_sha256</code>, <code>required</code>, <code>required_link_grade</code>), written by <code>development_projects.charter</code> into the <code>proof_policy</code> row. The seeded project carrying a required policy is chartered through that action (<code>support::proof::charter_unit(..., required=true)</code>); no production seed file attaches a policy to the <code>seed/programme.json</code> projects — <code>development_projects.charter</code> is the one seeding action. <code>spec_sha256</code> is frozen at charter, and <code>required</code> may be toggled only in the safe direction (the implementer may tighten, never loosen).</li>
+<li><strong>A required policy refuses close without a certificate.</strong> <code>development_projects.close</code> resolves <code>proof_policy</code> through the same <code>lean_proof</code> gate arm a PM gate uses. Advisory mode (<code>required: false</code>) records <code>lean_proof: "missing"</code> in the closure <code>dod</code>; required mode refuses with <code>422 gate_evidence_missing</code> naming <code>lean_proof</code> and the policy pin until a proven certificate exists over the engine-derived current <code>facts_sha256</code>, the pinned <code>spec_sha256</code>, intact certificate and facts digests, and a <code>proof.link_grade</code> at or above <code>required_link_grade</code> (default <code>assumed</code>).</li>
+<li><strong>Canonical link-grade vocabulary.</strong> <code>proof.link_grade</code> is <code>assumed | traced | extracted</code>, ordered <code>assumed &lt; traced &lt; extracted</code>. <code>assumed</code> is the default and the grade of every hand-written model; <code>traced</code> is derived by <code>proofs.record</code> from a facts document with <code>kind = "trace"</code> (the observed-run trace tier; never from a caller field); <code>extracted</code> is code-level evidence and is not produced on this action plane. The acceptance-certificate schema's <code>grade: "refined"</code> (with <code>method</code> <code>aeneas</code> or <code>generated-rules</code>) is a separate attribute of <code>proof/certificates/*.json</code>, not a link grade.</li>
+<li><strong>Honest ingestion.</strong> <code>proofs.record</code> refuses any facts document claiming <code>extracted</code> (<code>link_grade</code>, <code>grade</code> or <code>backend</code> at top level or under <code>link</code>) with <code>422 proof_link_grade_not_produced</code>; extraction is admitted only through the cross-repo producer record (<code>proof/verifier/&lt;theorem&gt;.json</code> checked by <code>scripts/proof/certificate.py --check</code> over the extracted Aeneas tree), which no action on this plane writes. A caller's grade claim cannot upgrade a stored row: <code>proofs.record</code> derives the stored <code>link_grade</code> from the facts <code>kind</code>.</li>
+<li><strong>Proof surfaces show the gap.</strong> <code>proofs.catalogue</code> appends one named <code>policy_gap</code> entry to its <code>gaps</code> array for every development project whose <code>proof_policy.required</code> is true and has no valid certificate — the same evaluation the close refuses with. The entry carries <code>verify: "PROOF-POLICY"</code>, <code>classification: "policy_gap"</code>, the refusal <code>code</code>, the <code>development_project_id</code>, the pinned <code>spec_name</code>/<code>spec_sha256</code>, <code>required_link_grade</code> and a <code>reason</code>. <code>proofs.list</code> with <code>subject_type: "unit"</code> returns no row until a certificate exists, and the catalogue gap clears once a valid certificate is recorded.</li>
+</ul>
+<h3 id="s5-scope-acceptance-and-recorded-blockers-3002-rollup-2446">S5 scope, acceptance and recorded blockers (#3002, rollup #2446)</h3>
+<p>Status: the repo-actionable subset is implemented on this tree; the prover-image and live deployment pieces are recorded blockers, not claims.</p>
+<p><strong>Scope.</strong></p>
+<ol type="1">
+<li><strong>Gate policy on a unit.</strong> A development charter can pin <code>proof_policy</code> (<code>docs/SPEC_V2.md</code> + digest + <code>required</code> + <code>required_link_grade</code> floor). <code>development_projects.close</code> resolves the unit's Definition of done against the engine's rows (<code>proofs.attest</code> facts → newest proven certificate over the same facts/spec). Required refuses a close with <code>422 gate_evidence_missing</code> when no valid certificate exists and refuses weaker evidence with <code>422 gate_evidence_proof_link_grade</code>; advisory records the outcome in <code>closure.dod</code> and lets the close proceed. The specification pin is frozen at charter and only a principal other than the implementer may loosen <code>required</code>.</li>
+<li><strong>Seeded project policy.</strong> <code>seed_programme</code> (<code>crates/store/src/seed_programme.rs</code>) charters the seeded <code>T6</code> ("Development project", issue #80) for a tenant that has a member and pins a real <code>proof_policy</code> (<code>docs/SPEC_V2.md</code>, digest computed from the embedded spec bytes, <code>required: true</code>, floor <code>assumed</code>). It is idempotent, never rewrites a charter or policy that already exists, and skips with a warning when the tenant has no member to implement it.</li>
+<li><strong>Certificate and trace ingestion.</strong> <code>scripts/proof/ingest.py</code> verifies every <code>proof/certificates/*.json</code> through <code>scripts/proof/certificate.py</code> (fresh verifier record in <code>proof/verifier/</code>, tree digests, exact theorem declaration, standard axioms only). Only a verified <code>grade: refined</code> certificate is emitted with <code>link_grade: extracted</code>, backed by its verifier-record link document; a stale or missing record lands under <code>refused</code> with no grade. The trace producer <code>scripts/proof/trace.py</code> drives <code>proofs.render</code> → <code>lean4.check</code> → <code>proofs.record</code> and requires the engine to return <code>link_grade = traced</code>; it refuses any other answer instead of claiming a trace.</li>
+<li><strong>Proof surfaces.</strong> Recorded surfaces are <code>proofs.catalogue</code> (tenant certificates + installed extraction index), the pack's <code>proofs.json</code>, <code>proof/classification.json</code> / <code>scripts/proof/bridge-report.py</code>, and <code>scripts/proof/ingest.py --status</code>. F (studio proofs pane in <code>docs/design/</code>) and G (the product <code>/proofs</code> screen) remain scoped follow-ons (#3026, #3027); this change does not touch the studio JS.</li>
+</ol>
+<p><strong>Acceptance commands.</strong></p>
+<ul>
+<li><code>bash scripts/ci/tests/proof_policy.sh</code> (attests <code>REM.3</code> offline: plan truth, certificate ingestion, certificate checks and the current classification; wired in <code>.github/workflows/proof.yml</code> alongside <code>python3 scripts/proof/tests/test_s5_rollout.py</code> and <code>python3 scripts/proof/ingest.py --check</code>);</li>
+<li><code>python3 -m pytest scripts/proof/tests</code> (offline: plan/classification consistency, verifier ingestion controls, trace producer controls; <code>test_conformance.test_witness_suite_passes</code> is the CI-side witness run);</li>
+<li><code>cargo test -p conveyor-actions --test pm_gate_unit_proof --test proof_seed_policy</code> in the PR CI Rust suite (the nextest shards of <code>ci-public.yml</code>) — required refusal, advisory reporting and the seeded <code>T6</code> policy. <code>preflight.yml</code> is the compile gate only (fmt and clippy, no test suite), so the Rust tests never run there.</li>
+</ul>
+<p><strong>Recorded blockers (not claimed as delivered).</strong></p>
+<ul>
+<li><strong>C — prover image.</strong> The HTTP prover (<code>nonagenticai/lean4-prover</code>) still lacks Lean 4.36 + Aeneas, so it cannot import extracted modules and <code>proofs.record</code> still refuses a caller-authored <code>extracted</code> facts claim with <code>422 proof_link_grade_not_produced</code>. Extracted proof-tree certificates are verified and linked by <code>scripts/proof/ingest.py</code>, not yet written as <code>proof</code> rows through the prover path.</li>
+<li><strong>Traced certificate row.</strong> The <code>svc-10.2</code> pilot trace is real (the Rust board test emits and pins it) and its facts/render path is tested with a stub engine, but no Lean run or live engine exists on this branch, so no traced certificate row is committed and <code>traced</code> stays 0.</li>
+<li><strong>Live deployed evidence.</strong> Migration application (<code>0081</code>, <code>0173</code>) and the live refusal drill against a deployed engine are deployment evidence, not measured here.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/proof-bridge.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

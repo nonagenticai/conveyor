@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Re-author governance outputs — the governed batch · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/tranche-02-authoring/reauth.json.evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="re-author-governance-outputs--the-governed-batch">Re-author governance outputs — the governed batch</h1>
+<p>Every write this run made through <code>scripts/programme-record.py</code> (the deployed engine's operator path: ssh + <code>conveyor admin action invoke</code>, as the tenant's service actor) and the row each write read back.</p>
+<pre><code>== write: documents.compose ==
+{
+  &quot;body&quot;: &quot;# Correction \u2014 conformance baseline v4&#39;s snapshot hash (2026-11-21)\n\n## Context\n\nThe v4 acceptance document `01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7` cited the snapshot&#39;s manifest hash\nas `None`: the snapshot&#39;s `manifest.json` carries per-file hashes, not a single `manifest_sha256`,\nand the acceptance template read the wrong field. The snapshot bytes existed and can be hashed; the\nempty value came from the template asking the manifest for a single field it does not carry, so the\nhash was recorded as `None` instead of the digest of the manifest itself.\n\n## Decision\n\nThe snapshot that baseline v4 was derived from hashes to `ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4` \u2014 the sha256 of its\n`manifest.json`, at `git_sha` `d7293f96082dbf2f99f53bb8fd765834dddf6858`, generated\n`2026-11-21T18:17:55.718331+00:00`, 116 outputs. The ledger&#39;s `snapshot.manifest_sha256` carries it.\nThis is a correction to the evidence line, not a re-acceptance: the acceptance and its decision\nstand unchanged.\n\n## Consequences\n\nThe v4 baseline is traceable to the exact snapshot bytes. No entry changes, no disposition changes.\nThe correction records the manifest hash on the evidence line only; the acceptance and its decision\nremain as recorded, and no baseline entry or disposition is reopened or altered.\n\n## Evidence\n\n- the snapshot&#39;s `manifest.json`, sha256 `ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4`\n- acceptance document `01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7`\n\nThe cited hash is the sha256 of the snapshot&#39;s `manifest.json` (116 outputs, generated\n`2026-11-21T18:17:55.718331+00:00` at `git_sha` `d7293f96082dbf2f99f53bb8fd765834dddf6858`), and the\nacceptance document above is the one whose evidence line it corrects.\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;decision&quot;,
+  &quot;content_hash&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-14T13:05:11.844570Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a274a8-3aff-74a7-b50f-fcd4135f070d&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;category&quot;: &quot;decision&quot;,
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;decision&quot;,
+      &quot;claim_id&quot;: &quot;output:01a1ff58-b79a-70dc-a429-20345ad49214&quot;,
+      &quot;document_id&quot;: &quot;01a1ff58-b79a-70dc-a429-20345ad49214&quot;,
+      &quot;recovered&quot;: {
+        &quot;body_file&quot;: &quot;docs/evidence/reauthor/2026-12-14/tranche-02-authoring/bodies/01a1ff58-b79a-70dc-a429-20345ad49214.md&quot;,
+        &quot;rationale&quot;: &quot;authored by a fresh authoring agent from the live document; validated by a fresh independent validator&quot;,
+        &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+        &quot;source&quot;: &quot;worklist:docs/evidence/reauthor/2026-12-14/worklist&quot;
+      },
+      &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;
+    },
+    &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+    &quot;size_bytes&quot;: 1756,
+    &quot;unit&quot;: &quot;#526&quot;
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a1dcb8-d24b-76de-b901-56fd56e001bc&quot;,
+  &quot;publish_requested_at&quot;: null,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 1756,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;Correction \u2014 conformance baseline v4&#39;s snapshot hash (2026-11-21)&quot;,
+  &quot;unit&quot;: &quot;#526&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-14T13:05:11.844570Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: documents.get ==
+{
+  &quot;body&quot;: &quot;# Correction \u2014 conformance baseline v4&#39;s snapshot hash (2026-11-21)\n\n## Context\n\nThe v4 acceptance document `01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7` cited the snapshot&#39;s manifest hash\nas `None`: the snapshot&#39;s `manifest.json` carries per-file hashes, not a single `manifest_sha256`,\nand the acceptance template read the wrong field. The snapshot bytes existed and can be hashed; the\nempty value came from the template asking the manifest for a single field it does not carry, so the\nhash was recorded as `None` instead of the digest of the manifest itself.\n\n## Decision\n\nThe snapshot that baseline v4 was derived from hashes to `ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4` \u2014 the sha256 of its\n`manifest.json`, at `git_sha` `d7293f96082dbf2f99f53bb8fd765834dddf6858`, generated\n`2026-11-21T18:17:55.718331+00:00`, 116 outputs. The ledger&#39;s `snapshot.manifest_sha256` carries it.\nThis is a correction to the evidence line, not a re-acceptance: the acceptance and its decision\nstand unchanged.\n\n## Consequences\n\nThe v4 baseline is traceable to the exact snapshot bytes. No entry changes, no disposition changes.\nThe correction records the manifest hash on the evidence line only; the acceptance and its decision\nremain as recorded, and no baseline entry or disposition is reopened or altered.\n\n## Evidence\n\n- the snapshot&#39;s `manifest.json`, sha256 `ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4`\n- acceptance document `01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7`\n\nThe cited hash is the sha256 of the snapshot&#39;s `manifest.json` (116 outputs, generated\n`2026-11-21T18:17:55.718331+00:00` at `git_sha` `d7293f96082dbf2f99f53bb8fd765834dddf6858`), and the\nacceptance document above is the one whose evidence line it corrects.\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;decision&quot;,
+  &quot;content_hash&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-14T13:05:11.844570Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a274a8-3aff-74a7-b50f-fcd4135f070d&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;category&quot;: &quot;decision&quot;,
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;decision&quot;,
+      &quot;claim_id&quot;: &quot;output:01a1ff58-b79a-70dc-a429-20345ad49214&quot;,
+      &quot;document_id&quot;: &quot;01a1ff58-b79a-70dc-a429-20345ad49214&quot;,
+      &quot;recovered&quot;: {
+        &quot;body_file&quot;: &quot;docs/evidence/reauthor/2026-12-14/tranche-02-authoring/bodies/01a1ff58-b79a-70dc-a429-20345ad49214.md&quot;,
+        &quot;rationale&quot;: &quot;authored by a fresh authoring agent from the live document; validated by a fresh independent validator&quot;,
+        &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+        &quot;source&quot;: &quot;worklist:docs/evidence/reauthor/2026-12-14/worklist&quot;
+      },
+      &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;
+    },
+    &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+    &quot;size_bytes&quot;: 1756,
+    &quot;unit&quot;: &quot;#526&quot;
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a1dcb8-d24b-76de-b901-56fd56e001bc&quot;,
+  &quot;publish_requested_at&quot;: null,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 1756,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;Correction \u2014 conformance baseline v4&#39;s snapshot hash (2026-11-21)&quot;,
+  &quot;unit&quot;: &quot;#526&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-14T13:05:11.844570Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: documents.request_publish ==
+{
+  &quot;body&quot;: &quot;# Correction \u2014 conformance baseline v4&#39;s snapshot hash (2026-11-21)\n\n## Context\n\nThe v4 acceptance document `01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7` cited the snapshot&#39;s manifest hash\nas `None`: the snapshot&#39;s `manifest.json` carries per-file hashes, not a single `manifest_sha256`,\nand the acceptance template read the wrong field. The snapshot bytes existed and can be hashed; the\nempty value came from the template asking the manifest for a single field it does not carry, so the\nhash was recorded as `None` instead of the digest of the manifest itself.\n\n## Decision\n\nThe snapshot that baseline v4 was derived from hashes to `ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4` \u2014 the sha256 of its\n`manifest.json`, at `git_sha` `d7293f96082dbf2f99f53bb8fd765834dddf6858`, generated\n`2026-11-21T18:17:55.718331+00:00`, 116 outputs. The ledger&#39;s `snapshot.manifest_sha256` carries it.\nThis is a correction to the evidence line, not a re-acceptance: the acceptance and its decision\nstand unchanged.\n\n## Consequences\n\nThe v4 baseline is traceable to the exact snapshot bytes. No entry changes, no disposition changes.\nThe correction records the manifest hash on the evidence line only; the acceptance and its decision\nremain as recorded, and no baseline entry or disposition is reopened or altered.\n\n## Evidence\n\n- the snapshot&#39;s `manifest.json`, sha256 `ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4`\n- acceptance document `01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7`\n\nThe cited hash is the sha256 of the snapshot&#39;s `manifest.json` (116 outputs, generated\n`2026-11-21T18:17:55.718331+00:00` at `git_sha` `d7293f96082dbf2f99f53bb8fd765834dddf6858`), and the\nacceptance document above is the one whose evidence line it corrects.\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;decision&quot;,
+  &quot;content_hash&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-14T13:05:11.844570Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a274a8-3aff-74a7-b50f-fcd4135f070d&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;category&quot;: &quot;decision&quot;,
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;decision&quot;,
+      &quot;claim_id&quot;: &quot;output:01a1ff58-b79a-70dc-a429-20345ad49214&quot;,
+      &quot;document_id&quot;: &quot;01a1ff58-b79a-70dc-a429-20345ad49214&quot;,
+      &quot;recovered&quot;: {
+        &quot;body_file&quot;: &quot;docs/evidence/reauthor/2026-12-14/tranche-02-authoring/bodies/01a1ff58-b79a-70dc-a429-20345ad49214.md&quot;,
+        &quot;rationale&quot;: &quot;authored by a fresh authoring agent from the live document; validated by a fresh independent validator&quot;,
+        &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+        &quot;source&quot;: &quot;worklist:docs/evidence/reauthor/2026-12-14/worklist&quot;
+      },
+      &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;
+    },
+    &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+    &quot;size_bytes&quot;: 1756,
+    &quot;unit&quot;: &quot;#526&quot;
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a1dcb8-d24b-76de-b901-56fd56e001bc&quot;,
+  &quot;publish_requested_at&quot;: &quot;2026-12-14T13:05:15.420467Z&quot;,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 1756,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;Correction \u2014 conformance baseline v4&#39;s snapshot hash (2026-11-21)&quot;,
+  &quot;unit&quot;: &quot;#526&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-14T13:05:15.420467Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: documents.get ==
+{
+  &quot;body&quot;: &quot;# Correction \u2014 conformance baseline v4&#39;s snapshot hash (2026-11-21)\n\n## Context\n\nThe v4 acceptance document `01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7` cited the snapshot&#39;s manifest hash\nas `None`: the snapshot&#39;s `manifest.json` carries per-file hashes, not a single `manifest_sha256`,\nand the acceptance template read the wrong field. The snapshot bytes existed and can be hashed; the\nempty value came from the template asking the manifest for a single field it does not carry, so the\nhash was recorded as `None` instead of the digest of the manifest itself.\n\n## Decision\n\nThe snapshot that baseline v4 was derived from hashes to `ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4` \u2014 the sha256 of its\n`manifest.json`, at `git_sha` `d7293f96082dbf2f99f53bb8fd765834dddf6858`, generated\n`2026-11-21T18:17:55.718331+00:00`, 116 outputs. The ledger&#39;s `snapshot.manifest_sha256` carries it.\nThis is a correction to the evidence line, not a re-acceptance: the acceptance and its decision\nstand unchanged.\n\n## Consequences\n\nThe v4 baseline is traceable to the exact snapshot bytes. No entry changes, no disposition changes.\nThe correction records the manifest hash on the evidence line only; the acceptance and its decision\nremain as recorded, and no baseline entry or disposition is reopened or altered.\n\n## Evidence\n\n- the snapshot&#39;s `manifest.json`, sha256 `ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4`\n- acceptance document `01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7`\n\nThe cited hash is the sha256 of the snapshot&#39;s `manifest.json` (116 outputs, generated\n`2026-11-21T18:17:55.718331+00:00` at `git_sha` `d7293f96082dbf2f99f53bb8fd765834dddf6858`), and the\nacceptance document above is the one whose evidence line it corrects.\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;decision&quot;,
+  &quot;content_hash&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-14T13:05:11.844570Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a274a8-3aff-74a7-b50f-fcd4135f070d&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;category&quot;: &quot;decision&quot;,
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;decision&quot;,
+      &quot;claim_id&quot;: &quot;output:01a1ff58-b79a-70dc-a429-20345ad49214&quot;,
+      &quot;document_id&quot;: &quot;01a1ff58-b79a-70dc-a429-20345ad49214&quot;,
+      &quot;recovered&quot;: {
+        &quot;body_file&quot;: &quot;docs/evidence/reauthor/2026-12-14/tranche-02-authoring/bodies/01a1ff58-b79a-70dc-a429-20345ad49214.md&quot;,
+        &quot;rationale&quot;: &quot;authored by a fresh authoring agent from the live document; validated by a fresh independent validator&quot;,
+        &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+        &quot;source&quot;: &quot;worklist:docs/evidence/reauthor/2026-12-14/worklist&quot;
+      },
+      &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;
+    },
+    &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+    &quot;size_bytes&quot;: 1756,
+    &quot;unit&quot;: &quot;#526&quot;
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a1dcb8-d24b-76de-b901-56fd56e001bc&quot;,
+  &quot;publish_requested_at&quot;: &quot;2026-12-14T13:05:15.420467Z&quot;,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 1756,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;Correction \u2014 conformance baseline v4&#39;s snapshot hash (2026-11-21)&quot;,
+  &quot;unit&quot;: &quot;#526&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-14T13:05:15.420467Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: approvals.request ==
+{
+  &quot;approvals&quot;: 0,
+  &quot;card_id&quot;: null,
+  &quot;created_at&quot;: &quot;2026-12-14T13:05:19.423112Z&quot;,
+  &quot;decisions&quot;: [],
+  &quot;description&quot;: &quot;Re-author the decision output 01a1ff58-b79a-70dc-a429-20345ad49214 as a new version with the same body (sha256 7c65d787bfe6), then publish 01a274a8-3aff-74a7-b50f-fcd4135f070d under this gate.&quot;,
+  &quot;expires_at&quot;: null,
+  &quot;gate&quot;: &quot;documents.publish&quot;,
+  &quot;id&quot;: &quot;01a274a8-5978-7b64-a93e-7e339d721f75&quot;,
+  &quot;kind&quot;: &quot;gate&quot;,
+  &quot;project_id&quot;: null,
+  &quot;proposed_input&quot;: {
+    &quot;id&quot;: &quot;01a274a8-3aff-74a7-b50f-fcd4135f070d&quot;,
+    &quot;publish&quot;: true
+  },
+  &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;requested_by_label&quot;: &quot;georgiedekker&quot;,
+  &quot;required_decisions&quot;: 1,
+  &quot;requires_answer&quot;: false,
+  &quot;run_id&quot;: null,
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;target&quot;: &quot;document/01a274a8-3aff-74a7-b50f-fcd4135f070d&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: approvals.list ==
+{
+  &quot;approvals&quot;: 0,
+  &quot;card_id&quot;: null,
+  &quot;created_at&quot;: &quot;2026-12-14T13:05:19.423112Z&quot;,
+  &quot;decisions&quot;: [],
+  &quot;description&quot;: &quot;Re-author the decision output 01a1ff58-b79a-70dc-a429-20345ad49214 as a new version with the same body (sha256 7c65d787bfe6), then publish 01a274a8-3aff-74a7-b50f-fcd4135f070d under this gate.&quot;,
+  &quot;expires_at&quot;: null,
+  &quot;gate&quot;: &quot;documents.publish&quot;,
+  &quot;id&quot;: &quot;01a274a8-5978-7b64-a93e-7e339d721f75&quot;,
+  &quot;kind&quot;: &quot;gate&quot;,
+  &quot;project_id&quot;: null,
+  &quot;proposed_input&quot;: {
+    &quot;id&quot;: &quot;01a274a8-3aff-74a7-b50f-fcd4135f070d&quot;,
+    &quot;publish&quot;: true
+  },
+  &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;requested_by_label&quot;: &quot;georgiedekker&quot;,
+  &quot;required_decisions&quot;: 1,
+  &quot;requires_answer&quot;: false,
+  &quot;run_id&quot;: null,
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;target&quot;: &quot;document/01a274a8-3aff-74a7-b50f-fcd4135f070d&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: documents.compose ==
+{
+  &quot;body&quot;: &quot;# Correction \u2014 conformance baseline v4&#39;s snapshot hash (2026-11-21)\n\n## Context\n\nThe v4 acceptance document `01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7` cited the snapshot&#39;s manifest hash\nas `None`: the snapshot&#39;s `manifest.json` carries per-file hashes, not a single `manifest_sha256`,\nand the acceptance template read the wrong field. The snapshot bytes existed and can be hashed; the\nempty value came from the template asking the manifest for a single field it does not carry, so the\nhash was recorded as `None` instead of the digest of the manifest itself.\n\n## Decision\n\nThe snapshot that baseline v4 was derived from hashes to `ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4` \u2014 the sha256 of its\n`manifest.json`, at `git_sha` `d7293f96082dbf2f99f53bb8fd765834dddf6858`, generated\n`2026-11-21T18:17:55.718331+00:00`, 116 outputs. The ledger&#39;s `snapshot.manifest_sha256` carries it.\nThis is a correction to the evidence line, not a re-acceptance: the acceptance and its decision\nstand unchanged.\n\n## Consequences\n\nThe v4 baseline is traceable to the exact snapshot bytes. No entry changes, no disposition changes.\nThe correction records the manifest hash on the evidence line only; the acceptance and its decision\nremain as recorded, and no baseline entry or disposition is reopened or altered.\n\n## Evidence\n\n- the snapshot&#39;s `manifest.json`, sha256 `ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4`\n- acceptance document `01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7`\n\nThe cited hash is the sha256 of the snapshot&#39;s `manifest.json` (116 outputs, generated\n`2026-11-21T18:17:55.718331+00:00` at `git_sha` `d7293f96082dbf2f99f53bb8fd765834dddf6858`), and the\nacceptance document above is the one whose evidence line it corrects.\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;decision&quot;,
+  &quot;content_hash&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-14T13:05:24.567513Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a274a8-6cb5-7199-939f-88383aaf4b9a&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;category&quot;: &quot;decision&quot;,
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;decision&quot;,
+      &quot;claim_id&quot;: &quot;output:01a26649-76dc-741f-802e-0426b974265e&quot;,
+      &quot;document_id&quot;: &quot;01a26649-76dc-741f-802e-0426b974265e&quot;,
+      &quot;recovered&quot;: {
+        &quot;body_file&quot;: &quot;docs/evidence/reauthor/2026-12-14/tranche-02-authoring/bodies/01a26649-76dc-741f-802e-0426b974265e.md&quot;,
+        &quot;rationale&quot;: &quot;authored by a fresh authoring agent from the live document; validated by a fresh independent validator&quot;,
+        &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+        &quot;source&quot;: &quot;worklist:docs/evidence/reauthor/2026-12-14/worklist&quot;
+      },
+      &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;
+    },
+    &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+    &quot;size_bytes&quot;: 1756,
+    &quot;unit&quot;: &quot;#526&quot;
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a1dcb8-d24b-76de-b901-56fd56e001bc&quot;,
+  &quot;publish_requested_at&quot;: null,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 1756,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;Correction \u2014 conformance baseline v4&#39;s snapshot hash (2026-11-21)&quot;,
+  &quot;unit&quot;: &quot;#526&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-14T13:05:24.567513Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: documents.get ==
+{
+  &quot;body&quot;: &quot;# Correction \u2014 conformance baseline v4&#39;s snapshot hash (2026-11-21)\n\n## Context\n\nThe v4 acceptance document `01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7` cited the snapshot&#39;s manifest hash\nas `None`: the snapshot&#39;s `manifest.json` carries per-file hashes, not a single `manifest_sha256`,\nand the acceptance template read the wrong field. The snapshot bytes existed and can be hashed; the\nempty value came from the template asking the manifest for a single field it does not carry, so the\nhash was recorded as `None` instead of the digest of the manifest itself.\n\n## Decision\n\nThe snapshot that baseline v4 was derived from hashes to `ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4` \u2014 the sha256 of its\n`manifest.json`, at `git_sha` `d7293f96082dbf2f99f53bb8fd765834dddf6858`, generated\n`2026-11-21T18:17:55.718331+00:00`, 116 outputs. The ledger&#39;s `snapshot.manifest_sha256` carries it.\nThis is a correction to the evidence line, not a re-acceptance: the acceptance and its decision\nstand unchanged.\n\n## Consequences\n\nThe v4 baseline is traceable to the exact snapshot bytes. No entry changes, no disposition changes.\nThe correction records the manifest hash on the evidence line only; the acceptance and its decision\nremain as recorded, and no baseline entry or disposition is reopened or altered.\n\n## Evidence\n\n- the snapshot&#39;s `manifest.json`, sha256 `ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4`\n- acceptance document `01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7`\n\nThe cited hash is the sha256 of the snapshot&#39;s `manifest.json` (116 outputs, generated\n`2026-11-21T18:17:55.718331+00:00` at `git_sha` `d7293f96082dbf2f99f53bb8fd765834dddf6858`), and the\nacceptance document above is the one whose evidence line it corrects.\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;decision&quot;,
+  &quot;content_hash&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-14T13:05:24.567513Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a274a8-6cb5-7199-939f-88383aaf4b9a&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;category&quot;: &quot;decision&quot;,
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;decision&quot;,
+      &quot;claim_id&quot;: &quot;output:01a26649-76dc-741f-802e-0426b974265e&quot;,
+      &quot;document_id&quot;: &quot;01a26649-76dc-741f-802e-0426b974265e&quot;,
+      &quot;recovered&quot;: {
+        &quot;body_file&quot;: &quot;docs/evidence/reauthor/2026-12-14/tranche-02-authoring/bodies/01a26649-76dc-741f-802e-0426b974265e.md&quot;,
+        &quot;rationale&quot;: &quot;authored by a fresh authoring agent from the live document; validated by a fresh independent validator&quot;,
+        &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+        &quot;source&quot;: &quot;worklist:docs/evidence/reauthor/2026-12-14/worklist&quot;
+      },
+      &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;
+    },
+    &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+    &quot;size_bytes&quot;: 1756,
+    &quot;unit&quot;: &quot;#526&quot;
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a1dcb8-d24b-76de-b901-56fd56e001bc&quot;,
+  &quot;publish_requested_at&quot;: null,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 1756,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;Correction \u2014 conformance baseline v4&#39;s snapshot hash (2026-11-21)&quot;,
+  &quot;unit&quot;: &quot;#526&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-14T13:05:24.567513Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: documents.request_publish ==
+{
+  &quot;body&quot;: &quot;# Correction \u2014 conformance baseline v4&#39;s snapshot hash (2026-11-21)\n\n## Context\n\nThe v4 acceptance document `01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7` cited the snapshot&#39;s manifest hash\nas `None`: the snapshot&#39;s `manifest.json` carries per-file hashes, not a single `manifest_sha256`,\nand the acceptance template read the wrong field. The snapshot bytes existed and can be hashed; the\nempty value came from the template asking the manifest for a single field it does not carry, so the\nhash was recorded as `None` instead of the digest of the manifest itself.\n\n## Decision\n\nThe snapshot that baseline v4 was derived from hashes to `ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4` \u2014 the sha256 of its\n`manifest.json`, at `git_sha` `d7293f96082dbf2f99f53bb8fd765834dddf6858`, generated\n`2026-11-21T18:17:55.718331+00:00`, 116 outputs. The ledger&#39;s `snapshot.manifest_sha256` carries it.\nThis is a correction to the evidence line, not a re-acceptance: the acceptance and its decision\nstand unchanged.\n\n## Consequences\n\nThe v4 baseline is traceable to the exact snapshot bytes. No entry changes, no disposition changes.\nThe correction records the manifest hash on the evidence line only; the acceptance and its decision\nremain as recorded, and no baseline entry or disposition is reopened or altered.\n\n## Evidence\n\n- the snapshot&#39;s `manifest.json`, sha256 `ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4`\n- acceptance document `01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7`\n\nThe cited hash is the sha256 of the snapshot&#39;s `manifest.json` (116 outputs, generated\n`2026-11-21T18:17:55.718331+00:00` at `git_sha` `d7293f96082dbf2f99f53bb8fd765834dddf6858`), and the\nacceptance document above is the one whose evidence line it corrects.\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;decision&quot;,
+  &quot;content_hash&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-14T13:05:24.567513Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a274a8-6cb5-7199-939f-88383aaf4b9a&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;category&quot;: &quot;decision&quot;,
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;decision&quot;,
+      &quot;claim_id&quot;: &quot;output:01a26649-76dc-741f-802e-0426b974265e&quot;,
+      &quot;document_id&quot;: &quot;01a26649-76dc-741f-802e-0426b974265e&quot;,
+      &quot;recovered&quot;: {
+        &quot;body_file&quot;: &quot;docs/evidence/reauthor/2026-12-14/tranche-02-authoring/bodies/01a26649-76dc-741f-802e-0426b974265e.md&quot;,
+        &quot;rationale&quot;: &quot;authored by a fresh authoring agent from the live document; validated by a fresh independent validator&quot;,
+        &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+        &quot;source&quot;: &quot;worklist:docs/evidence/reauthor/2026-12-14/worklist&quot;
+      },
+      &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;
+    },
+    &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+    &quot;size_bytes&quot;: 1756,
+    &quot;unit&quot;: &quot;#526&quot;
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a1dcb8-d24b-76de-b901-56fd56e001bc&quot;,
+  &quot;publish_requested_at&quot;: &quot;2026-12-14T13:05:28.389700Z&quot;,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 1756,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;Correction \u2014 conformance baseline v4&#39;s snapshot hash (2026-11-21)&quot;,
+  &quot;unit&quot;: &quot;#526&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-14T13:05:28.389700Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: documents.get ==
+{
+  &quot;body&quot;: &quot;# Correction \u2014 conformance baseline v4&#39;s snapshot hash (2026-11-21)\n\n## Context\n\nThe v4 acceptance document `01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7` cited the snapshot&#39;s manifest hash\nas `None`: the snapshot&#39;s `manifest.json` carries per-file hashes, not a single `manifest_sha256`,\nand the acceptance template read the wrong field. The snapshot bytes existed and can be hashed; the\nempty value came from the template asking the manifest for a single field it does not carry, so the\nhash was recorded as `None` instead of the digest of the manifest itself.\n\n## Decision\n\nThe snapshot that baseline v4 was derived from hashes to `ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4` \u2014 the sha256 of its\n`manifest.json`, at `git_sha` `d7293f96082dbf2f99f53bb8fd765834dddf6858`, generated\n`2026-11-21T18:17:55.718331+00:00`, 116 outputs. The ledger&#39;s `snapshot.manifest_sha256` carries it.\nThis is a correction to the evidence line, not a re-acceptance: the acceptance and its decision\nstand unchanged.\n\n## Consequences\n\nThe v4 baseline is traceable to the exact snapshot bytes. No entry changes, no disposition changes.\nThe correction records the manifest hash on the evidence line only; the acceptance and its decision\nremain as recorded, and no baseline entry or disposition is reopened or altered.\n\n## Evidence\n\n- the snapshot&#39;s `manifest.json`, sha256 `ba8129181a213aa76e642f9a83673c26ed82dabec3f8eeaa364fe825e18968c4`\n- acceptance document `01a1ff54-eb5c-7581-91c6-4e1ea2cde8c7`\n\nThe cited hash is the sha256 of the snapshot&#39;s `manifest.json` (116 outputs, generated\n`2026-11-21T18:17:55.718331+00:00` at `git_sha` `d7293f96082dbf2f99f53bb8fd765834dddf6858`), and the\nacceptance document above is the one whose evidence line it corrects.\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: &quot;decision&quot;,
+  &quot;content_hash&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-14T13:05:24.567513Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a274a8-6cb5-7199-939f-88383aaf4b9a&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;category&quot;: &quot;decision&quot;,
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;decision&quot;,
+      &quot;claim_id&quot;: &quot;output:01a26649-76dc-741f-802e-0426b974265e&quot;,
+      &quot;document_id&quot;: &quot;01a26649-76dc-741f-802e-0426b974265e&quot;,
+      &quot;recovered&quot;: {
+        &quot;body_file&quot;: &quot;docs/evidence/reauthor/2026-12-14/tranche-02-authoring/bodies/01a26649-76dc-741f-802e-0426b974265e.md&quot;,
+        &quot;rationale&quot;: &quot;authored by a fresh authoring agent from the live document; validated by a fresh independent validator&quot;,
+        &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+        &quot;source&quot;: &quot;worklist:docs/evidence/reauthor/2026-12-14/worklist&quot;
+      },
+      &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;
+    },
+    &quot;sha256&quot;: &quot;7c65d787bfe6115618ab871823cd07d02b70b5289015d5585acedf2058ad1bbd&quot;,
+    &quot;size_bytes&quot;: 1756,
+    &quot;unit&quot;: &quot;#526&quot;
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: &quot;01a1dcb8-d24b-76de-b901-56fd56e001bc&quot;,
+  &quot;publish_requested_at&quot;: &quot;2026-12-14T13:05:28.389700Z&quot;,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 1756,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;Correction \u2014 conformance baseline v4&#39;s snapshot hash (2026-11-21)&quot;,
+  &quot;unit&quot;: &quot;#526&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-14T13:05:28.389700Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: approvals.request ==
+{
+  &quot;approvals&quot;: 0,
+  &quot;card_id&quot;: null,
+  &quot;created_at&quot;: &quot;2026-12-14T13:05:32.882735Z&quot;,
+  &quot;decisions&quot;: [],
+  &quot;description&quot;: &quot;Re-author the decision output 01a26649-76dc-741f-802e-0426b974265e as a new version with the same body (sha256 7c65d787bfe6), then publish 01a274a8-6cb5-7199-939f-88383aaf4b9a under this gate.&quot;,
+  &quot;expires_at&quot;: null,
+  &quot;gate&quot;: &quot;documents.publish&quot;,
+  &quot;id&quot;: &quot;01a274a8-8ddf-7d07-8cf7-63b059c5da20&quot;,
+  &quot;kind&quot;: &quot;gate&quot;,
+  &quot;project_id&quot;: null,
+  &quot;proposed_input&quot;: {
+    &quot;id&quot;: &quot;01a274a8-6cb5-7199-939f-88383aaf4b9a&quot;,
+    &quot;publish&quot;: true
+  },
+  &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;requested_by_label&quot;: &quot;georgiedekker&quot;,
+  &quot;required_decisions&quot;: 1,
+  &quot;requires_answer&quot;: false,
+  &quot;run_id&quot;: null,
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;target&quot;: &quot;document/01a274a8-6cb5-7199-939f-88383aaf4b9a&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: approvals.list ==
+{
+  &quot;approvals&quot;: 0,
+  &quot;card_id&quot;: null,
+  &quot;created_at&quot;: &quot;2026-12-14T13:05:32.882735Z&quot;,
+  &quot;decisions&quot;: [],
+  &quot;description&quot;: &quot;Re-author the decision output 01a26649-76dc-741f-802e-0426b974265e as a new version with the same body (sha256 7c65d787bfe6), then publish 01a274a8-6cb5-7199-939f-88383aaf4b9a under this gate.&quot;,
+  &quot;expires_at&quot;: null,
+  &quot;gate&quot;: &quot;documents.publish&quot;,
+  &quot;id&quot;: &quot;01a274a8-8ddf-7d07-8cf7-63b059c5da20&quot;,
+  &quot;kind&quot;: &quot;gate&quot;,
+  &quot;project_id&quot;: null,
+  &quot;proposed_input&quot;: {
+    &quot;id&quot;: &quot;01a274a8-6cb5-7199-939f-88383aaf4b9a&quot;,
+    &quot;publish&quot;: true
+  },
+  &quot;requested_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;requested_by_label&quot;: &quot;georgiedekker&quot;,
+  &quot;required_decisions&quot;: 1,
+  &quot;requires_answer&quot;: false,
+  &quot;run_id&quot;: null,
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;target&quot;: &quot;document/01a274a8-6cb5-7199-939f-88383aaf4b9a&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/tranche-02-authoring/reauth.json.evidence.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

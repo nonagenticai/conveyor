@@ -1,0 +1,89 @@
+{
+  "audited_at": "2026-12-18",
+  "audited_sha": "e8e55be70dd111e8a83532858960434af875ed60",
+  "findings": [
+    {
+      "acceptance": "std-safe-epic-blog-b-023-visual-management-visible-without-asking: evidence the missing section(s) Epic, Features, Enablers, WSJF of Epic — Commissioned from docs/blog/BACKLOG.md row B-023. from artefacts.json#/documents, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+      "area": "epic",
+      "audited_sha": "e8e55be70dd111e8a83532858960434af875ed60",
+      "category": "epic",
+      "evidence": [
+        {
+          "artefact": "std-safe-epic-blog-b-023-visual-management-visible-without-asking",
+          "section": "Epic",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-blog-b-023-visual-management-visible-without-asking",
+          "section": "Features",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-blog-b-023-visual-management-visible-without-asking",
+          "section": "Enablers",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        },
+        {
+          "artefact": "std-safe-epic-blog-b-023-visual-management-visible-without-asking",
+          "section": "WSJF",
+          "snapshot": [
+            [
+              "artefacts.json",
+              "/documents",
+              0
+            ]
+          ],
+          "source": "artefact"
+        }
+      ],
+      "failure_scenario": "The published record claims a SAFe artefact the row set does not support, or omits a mandatory one without a work package.",
+      "id": "std-safe-epic-blog-b-023-visual-management-visible-without-asking",
+      "kind": "RECORD",
+      "missing": [
+        "Epic",
+        "Features",
+        "Enablers",
+        "WSJF"
+      ],
+      "owner_project": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+      "package_key": "std-safe-epic-blog-b-023-visual-management-visible-without-asking:BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+      "problem": "The epic artefact for Commissioned from docs/blog/BACKLOG.md row B-023. is absent; missing required sections: Epic, Features, Enablers, WSJF.",
+      "severity": "P1",
+      "source": "artefact",
+      "spec": "§8.2",
+      "standard": "SAFe",
+      "subject": {
+        "id": "01a289fa-bfcd-7993-b813-6b3737433ae9",
+        "key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "kind": "project",
+        "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+        "project_key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+        "title": "Commissioned from docs/blog/BACKLOG.md row B-023."
+      },
+      "title": "SAFe artefact absent: epic"
+    }
+  ],
+  "method": "generate-standards.py resolves every declared source and every section of every applicable standards artefact against the published snapshot, its documents and the artefact standard; an unresolvable source or an unresolved mandatory section becomes a finding.",
+  "schema": "conveyor-v1-findings/v1"
+}

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Delivery Contract — M2 the merqi consolidation increment&#39;s target architecture · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="delivery-contract" data-provenance-version="1" data-provenance-hash="7e34c03d927d64a958eeabe49ce9919cd9727c6152ec29e24c59be0ca4698558" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759d-5a3d-7acc-9650-9d23066dea1b" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>delivery-contract</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>7e34c03d927d64a958eeabe49ce9919cd9727c6152ec29e24c59be0ca4698558</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759d-5a3d-7acc-9650-9d23066dea1b</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Delivery Contract — M2 the merqi consolidation increment's target architecture</h1>
+<p>The live delivery contract is <code>01a26100-44bd-70f7-bd43-3d1701600ed8</code>, kind <code>delivery_contract</code>,
+phase F, status <code>live</code>, titled "Delivery Contract — M2 content capability and fabric
+orchestration". Project M2 (<code>01a260f9-567f-7bf9-a803-d62df315f434</code>) is <code>paused</code>; the contract
+remains the governing design authority.</p>
+<h2>Commitments</h2>
+<ul>
+<li><strong>Flows.</strong> Content creation (M5A): brief/script/storyboard → stills/decks/speech →
+compile/render → deliver/publish. Content analysis (M5B): capture/scan → assess/critique →
+report → QC. Website review/redesign (M5C): capture → assess → redesign → screenshot →
+deliver. App review: capture → inspect/assess → report (#1992 flow, #2121 family proof).
+Video studio (M5V): edit → preview → render/propose → collaborate → export (#1749).</li>
+<li><strong>One fabric.</strong> No second scheduler, run store, provider store, secret store or event bus;
+the worker and run queue stay the only execution path. Primitives: projects → work packages →
+processes → procedures → agents → tools, with the run ledger and events.</li>
+<li><strong>Aggregates and actions.</strong> Existing primitives only; baseline action families (analyse 9,
+media 19, produce 9, decks 1, youtube 10, runs 7, storyboards 11, service_endpoint 5 and
+others) plus the named gap units #2105–#2112, #2121, #2122 and the fabric-run unit.</li>
+<li><strong>Integrations.</strong> Tenant BYO GPU services (inference, tts, asr, image_gen, video_gen, vlm,
+ocr, laya) as <code>service_endpoint</code> rows with tenant → environment → typed unconfigured
+resolution; video provider dialects (Kling/Runway/Veo/Sora/Seedance) with the live leg
+NOT-RUN until a provider is designated; YouTube publishing credential-gated; the probe
+bounded and SSRF-refusing (#2039).</li>
+<li><strong>Tools and knowledge.</strong> Registered action families; <code>knowledge</code> rows for 5 presets and 21
+prompt templates; procedures/processes for the 157 inventory rows that are not blueprint
+phases (fabric-procedures unit).</li>
+<li><strong>Licence and budget.</strong> Paid actions keep their sealed licence token or BYO credential
+resolution; every <code>captures_usage</code> action passes <code>enforce_run_budget</code> (D9/D45); an
+unconfigured destination is a typed refusal.</li>
+<li><strong>Modules.</strong> <code>crates/actions</code>, <code>crates/produce</code> (16 blueprints, 70 phases, 27 distinct
+actions), <code>apps/media</code> (21 compile refusals), <code>crates/store</code>, <code>crates/render</code>, <code>apps/web</code>,
+<code>apps/walk</code>, and the agent layer (#1921).</li>
+</ul>
+<h2>Compliance method</h2>
+<ul>
+<li>Delivery is held to the contract through the typed artefacts: <code>architecture.artifacts_create</code>,
+<code>architecture.artifacts_link</code> and <code>architecture.reviews_record</code> are the enacting actions.</li>
+<li>The design must pass Phase G against this contract, with a fresh-agent validation recorded
+before the owner's implementation decision (D6). A deviation from D2/D4/D5/D6/D7/D9/D10 is a
+decision record, never a silent fork.</li>
+<li>The acceptance scenarios M2.1–M2.5 and their <code>Verify:</code> commands are the evidence route; an
+empty design-pack file fails.</li>
+</ul>
+<h2>Approval</h2>
+<ul>
+<li>Approved by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (the conveyor-approver seat) at
+2026-12-10T17:29:03.342818Z; approval row <code>01a26100-5124-79b6-92ca-b57568c73da5</code>;
+requested by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>. The contract has no superseding row.</li>
+<li>No session writes the approval; the human/approver seat signs, and the SRO owns the later
+implementation decision. The live contract is the record of that approval, not a substitute
+for it.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Full capability design — content workspace and fabric orchestration · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

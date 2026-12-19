@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>wp4-delivery-adapters-governance · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/content-production/issues/wp4-delivery-adapters-governance.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><blockquote>
+<p>Live issue: #2944 — the live GitHub issue body is authoritative; this file preserves the design baseline.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>Deliver checked content through the governed channel adapters — a repo-native website adapter beside W1's seam, the git delivery lane with governance and cleanup, the approval-gated newsletter send and the video-input pack hand-off — so each channel receives files or approvals without a new renderer, transport or render action.</p>
+<h2 id="plan--audit-source">Plan / audit source</h2>
+<ul>
+<li>Plan: <code>docs/plans/content-production.md</code> § Requirements R11, R14, R16–R17; § Target design § Git delivery lane, § Channel adapters; § Milestones M1–M2.</li>
+<li>Inception: <code>docs/plans/inception/CONTENT/00-project-brief.md</code>, <code>01-inception-analysis.md</code>, <code>02-architecture-design.md</code> § Requirements, § Aggregates, tables and actions (I10, I11, I12), § Decisions AD3, AD4, AD5, AD10.</li>
+<li>Queue: <code>docs/plans/content-production/issue-map.md</code> (design lane) — WP4 absorbs U4, U13, U14, CA1, CA2 and CA3.</li>
+</ul>
+<h2 id="programme">Programme</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tranche</td>
+<td>15 (design #2914 / PR #2927; WP1 registers the CONTENT row)</td>
+</tr>
+<tr>
+<td>Brief</td>
+<td><code>docs/plans/inception/CONTENT/00-project-brief.md</code> and <code>docs/plans/content-production.md</code></td>
+</tr>
+<tr>
+<td>ADM phase/plateau</td>
+<td>A · PSA/HLD — adds homepage_manifest_v1, content.page_render/commit/open_pr/status, public link check, newsletter gate and video-input pack (AD3, AD4, AD5, AD10)</td>
+</tr>
+<tr>
+<td>Benefits</td>
+<td>enabling — closes the gap that no governed channel delivery path exists beside W1's seam; enables CONTENT.7–CONTENT.10</td>
+</tr>
+</tbody>
+</table>
+<h2 id="claim">Claim</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Branch</td>
+<td>—</td>
+</tr>
+<tr>
+<td>HEAD</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Session</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Updated</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Adopted-from</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="references">References</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Reference</th>
+<th>Resolves at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plan</td>
+<td><code>docs/plans/content-production.md</code> § Target design § Git delivery lane, § Channel adapters</td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Architecture</td>
+<td><code>docs/plans/inception/CONTENT/02-architecture-design.md</code> § Aggregates, tables and actions</td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Register</td>
+<td><code>docs/architecture/content/manifest.json</code></td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Issue map</td>
+<td><code>docs/plans/content-production/issue-map.md</code></td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/actions/src/site/page_spec.rs</code> (<code>site.page_spec/1</code>, <code>prepare_page_spec_tx</code>), <code>crates/actions/src/site/publish.rs</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Action</td>
+<td><code>site.inventory_list</code>, <code>site.publish_page</code>, <code>site.plan</code>, <code>site.publish</code>, <code>site.verify</code></td>
+<td>main@ea4b8d2f7b (<code>docs/design/data/actions.json</code>)</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/actions/src/email.rs</code> (<code>email.send</code>), <code>crates/actions/src/integrations/github.rs</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Action</td>
+<td><code>approvals.request</code>, <code>approvals.decide</code>, <code>email.send</code>, <code>produce.script</code>, <code>produce.speech</code>, <code>media.captions</code>, <code>media.export_captions</code>, <code>storyboards.*</code>, <code>narration.*</code>, <code>music.*</code>, <code>decks.*</code>, <code>studio.timeline_*</code></td>
+<td>main@ea4b8d2f7b (<code>docs/design/data/actions.json</code>)</td>
+</tr>
+<tr>
+<td>Table</td>
+<td><code>migrations/0191_site_publish.sql:site_publish</code>, <code>0193_email_sender.sql</code>, <code>0194_email_suppression.sql</code>, <code>0195_email_send.sql</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Doc</td>
+<td><code>docs/plans/merqi/M0/decisions/D12-merqi-v2-posture.md</code> (rulings 5, 11, 13), <code>D11-video-editing-studio.md</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>External</td>
+<td>the <code>websites</code> repository (private) renderer contract</td>
+<td>external (not edited)</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/content_website_adapter.rs::manifest_body_assets_handoff</code>, <code>content_delivery.rs::build_verify_one_pr_no_merge</code>, <code>content_newsletter.rs::approval_gated_send_no_transport</code>, <code>content_video_inputs.rs::pack_handoff_without_render</code></td>
+<td>to create (this WP)</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#2914 (closed, PR #2927), #2927 (merged), #1290, #2433, #2738, #2746, #2742, #2484, #2711, #2935, #2439, #2944</td>
+<td>open</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#2652</td>
+<td>closed</td>
+</tr>
+</tbody>
+</table>
+<h2 id="baseline">Baseline</h2>
+<ul>
+<li>Code: <code>main@ea4b8d2f7b13cbe41121376be05b175c78f43eb6</code>, measured 2026-12-16.</li>
+<li>Design docs resolve at main@ea4b8d2f7b (design PR #2927 merged); re-pin this baseline and the doc blobs to the design merge sha when this issue is created after #2914 merges.</li>
+</ul>
+<h2 id="current-state-measured">Current state (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1 website adapter and contract fixture</td>
+<td>PARTIAL</td>
+<td>W1 <code>site.page_spec/1</code> hook, <code>site.inventory_list</code> and <code>site.publish_page</code> exist (<code>crates/actions/src/site/page_spec.rs</code>); no <code>content.page_render</code> or <code>homepage_manifest_v1</code> adapter</td>
+</tr>
+<tr>
+<td>P2 git delivery lane and governance</td>
+<td>PARTIAL</td>
+<td><code>site.plan</code>, <code>site.publish</code>, <code>site.verify</code> and <code>migrations/0191_site_publish.sql:site_publish</code> are the plan/sha and RLS patterns; <code>content.page_commit</code>, <code>content.page_open_pr</code>, <code>content.page_status</code>, <code>content.public_link_check</code> and <code>content_delivery</code> are absent</td>
+</tr>
+<tr>
+<td>P3 newsletter issue and gate</td>
+<td>ABSENT (composition to build)</td>
+<td><code>email.send</code> is single-recipient with <code>email_suppression</code> (<code>crates/actions/src/email.rs</code>, <code>migrations/0194_email_suppression.sql</code>); no <code>content.newsletter_send</code> or newsletter issue format</td>
+</tr>
+<tr>
+<td>P4 video-input pack hand-off</td>
+<td>ABSENT</td>
+<td><code>produce.*</code>, <code>storyboards.*</code>, <code>narration.*</code>, <code>music.*</code>, <code>media.captions</code>, <code>media.export_captions</code>, <code>decks.*</code> and <code>studio.timeline_*</code> exist; no <code>content.video_input_pack/1</code> or hand-off action</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a tenant content owner, I want checked content delivered to its channel through one governed lane — website files opened as a single PR never merged, a newsletter sent only behind approval and suppression, and a video-input pack handed to the studio without rendering, so that no channel can receive unreviewed or unsupported content.</p>
+<h2 id="parts-and-acceptance-criteria">Parts and acceptance criteria</h2>
+<h3 id="p1--website-adapter-homepage_manifest_v1-and-contract-fixture">P1 — Website adapter <code>homepage_manifest_v1</code> and contract fixture</h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § Website and landing pages; units U4, CA3; requirement R14. Requirement: add proposed <code>content.page_render</code> and the versioned repo-native website adapter <code>homepage_manifest_v1</code> emitting manifest front-matter, a closed-block <code>&lt;main&gt;</code> body, asset file plan and optional bounded index-entry patch with <code>page_plan_sha</code>, contract-tested against a fixture pinned to the <code>websites</code> repository (private) renderer commit, beside W1's unchanged <code>site.publish_page</code> seam.</p>
+<pre class="gherkin"><code>Feature: the website adapter emits the renderer contract and keeps the W1 seam
+
+  @verify=contentwp4.1
+  Scenario: the website adapter emits a manifest body and asset file plan
+    Given a site.page_spec/2 with channel website and its active brief, evidence ledger and figure plan
+    When content.page_render runs the homepage_manifest_v1 adapter
+    Then it emits the renderer contract manifest front-matter, a main body rendered from closed typed blocks only and an asset file plan with repo_path, sha256 and bytes
+    And the output contains no raw HTML, scripts, runtime Mermaid, external assets or inline event handlers and carries a deterministic page_plan_sha
+    And it edits no renderer build script, hosting or cluster configuration and synthesises no build output
+
+  @verify=contentwp4.2
+  Scenario: W1&#39;s publish seam stays unchanged beside the repo-native adapter
+    Given the landed W1 site.page_spec/1 hook, site.inventory_list and site.publish_page seam
+    When the website adapter is added beside them
+    Then W1&#39;s site.publish_page approval gate, harness URL post and page_bundle shape are unchanged
+    And the existing W1 page spec and publish tests pass unmodified
+
+  @verify=contentwp4.3
+  Scenario: the adapter contract is pinned to the renderer fixture commit
+    Given the contract fixture for the websites repository (private) pinned to a known renderer commit
+    When content.page_render output is checked against the fixture
+    Then a matching renderer contract passes the adapter contract check
+    And a changed renderer contract is reported as a harness request and never triggers a renderer edit from this project</code></pre>
+<p>Verify: <code>crates/actions/tests/content_website_adapter.rs::manifest_body_assets_handoff</code> — contentwp4.1 (to create in this WP) Verify: <code>crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned</code> — contentwp4.2 (exists at <code>main@ea4b8d2f7b</code>) Verify: <code>crates/actions/tests/content_website_adapter.rs::contract_fixture_pinned_commit</code> — contentwp4.3 (to create in this WP)</p>
+<h3 id="p2--git-delivery-lane-governance-public-links-and-cleanup">P2 — Git delivery lane, governance, public links and cleanup</h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § Git delivery lane, § Deterministic checks; units U13, U14; requirements R11 and the R8 public-link half. Requirement: add proposed <code>content.page_commit</code>, <code>content.page_open_pr</code>, <code>content.page_status</code>, <code>content.public_link_check</code> and the optional <code>content_delivery</code> ledger (expand-only RLS when measured), requiring checks and matching-sha QA, one non-draft PR never merged, one bounded status read, distinct-principal approval binding, public non-fork allowlisted-licence links, human-gated merge and cleanup after merge.</p>
+<pre class="gherkin"><code>Feature: the git delivery lane opens exactly one PR, never merges, and governance holds
+
+  @verify=contentwp4.4
+  Scenario: the delivery lane claims a branch, commits with bounded retry and adopts a same-plan branch
+    Given a passing content plan with rendered files and build outputs for one page_plan_sha
+    When content.page_commit runs for the target repository
+    Then it claims the branch first, applies the rendered file plan and commits content and build outputs through the GitHub transport
+    And a non-fast-forward commit retries at most twice after re-reading the base and never forces
+    And a repeat for the same plan adopts the existing branch and never opens a second branch
+
+  @verify=contentwp4.5
+  Scenario: open PR requires green checks and matching QA and opens exactly one non-draft PR
+    Given a committed branch with copy, evidence, figure and SEO checks ok and a passing content.qa_report/1 for the same page_plan_sha, plus any configured approval
+    When content.page_open_pr runs
+    Then it opens or adopts exactly one non-draft PR carrying the Closes line when configured, the BDD story, per-scenario DoD evidence and the plan sha
+    And it refuses when a check, a caveat or the matching-sha QA report is missing and refuses a changed plan on an open branch
+    And it never merges the PR
+
+  @verify=contentwp4.6
+  Scenario: status is one bounded read, merge is approval-gated and cleanup follows merge
+    Given an open delivery PR and its branch
+    When content.page_status runs, then a human-gated content.page_merge or cleanup runs
+    Then content.page_status performs one bounded read of branch head, PR state and check runs with no wait loop
+    And content.page_merge exists only behind an explicit approved gate with merge-queue semantics, never automatic, and refuses self-approval
+    And after merge the cleanup action removes the head branch and records the delivery closed under the stated retention policy
+
+  @verify=contentwp4.7
+  Scenario: public link check refuses private or unallowlisted repositories
+    Given repository chips and links collected from the rendered content
+    When content.public_link_check runs offline and optionally with GitHub metadata
+    Then a public, non-fork repository with an allowlisted licence passes
+    And a private repository, a fork, a non-allowlisted licence or a link resolving to a disallowed host fails with a stable finding</code></pre>
+<p>Verify: <code>crates/actions/tests/content_delivery.rs::commit_adopts_plan_bounded_retry</code> — contentwp4.4 (to create in this WP) Verify: <code>crates/actions/tests/content_delivery.rs::build_verify_one_pr_no_merge</code> — contentwp4.5 (to create in this WP) Verify: <code>crates/actions/tests/content_delivery.rs::status_approval_merge_cleanup</code> — contentwp4.6 (to create in this WP) Verify: <code>crates/actions/tests/content_public_links.rs::public_non_fork_allowlisted</code> — contentwp4.7 (to create in this WP)</p>
+<h3 id="p3--newsletter-issue-spec-previewqa-and-approval-gated-send">P3 — Newsletter issue spec, preview/QA and approval-gated send</h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § Newsletter and email issues; unit CA1; requirement R16. Requirement: add the newsletter channel's issue spec and brief, preview through the existing render path and QA runner profile, and proposed <code>content.newsletter_send</code> composing <code>approvals.request</code>, <code>approvals.decide</code>, existing <code>email.send</code>, server-side <code>email_suppression</code> and M4 consent with no new transport and no auto or bulk send.</p>
+<pre class="gherkin"><code>Feature: a newsletter issue sends only behind a distinct approval and suppression
+
+  @verify=contentwp4.8
+  Scenario: a newsletter issue previews and is QA-checked before send
+    Given a newsletter content brief and site.page_spec/2 with channel newsletter naming subject, recipients or audience rule, plain-text and optional HTML body, consent policy and caveats
+    When the issue preview renders through the existing render path and QA runner profile
+    Then a content.qa_report/1 is recorded for the issue version
+    And the issue spec refuses a missing subject, recipient rule, consent policy or plain-text body
+
+  @verify=contentwp4.9
+  Scenario: newsletter send requires distinct approval, consent and suppression
+    Given an approved issue version, an approved recipient set and the tenant consent state
+    When content.newsletter_send runs without approval, with self-approval or after approval
+    Then a send without a current distinct-reviewer approval for the issue version is refused with zero sends
+    And a suppressed recipient is refused server-side by email_suppression with zero network calls
+    And an approved send calls the existing single-recipient email.send once per recipient, writing one email_send and one usage_event per send with no new transport and no bulk or automatic send path</code></pre>
+<p>Verify: <code>crates/actions/tests/content_newsletter.rs::issue_preview_and_qa</code> — contentwp4.8 (to create in this WP) Verify: <code>crates/actions/tests/content_newsletter.rs::approval_gated_send_no_transport</code> — contentwp4.9 (to create in this WP)</p>
+<h3 id="p4--video-input-pack-and-m5v-hand-off">P4 — Video-input pack and M5V hand-off</h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § Video-input packs; unit CA2; requirement R17. Requirement: add proposed <code>content.video_input_pack/1</code> referencing the brief, script, storyboard, narration/VO, captions, music or audio, an asset manifest with source and render sha256 and the M5V timeline hand-off, adopting #2433, #2738, #2746, #2711 and #2935 with no video-rendering action or render output.</p>
+<pre class="gherkin"><code>Feature: a video-input pack hands off to the video studio without rendering
+
+  @verify=contentwp4.10
+  Scenario: the video-input pack references every input and renders nothing
+    Given a video brief and its referenced script, storyboard, narration or VO, captions and music items
+    When the video-input channel builds content.video_input_pack/1
+    Then the pack references the brief, script, storyboard, narration/VO, captions, music and audio, an asset manifest with source and render sha256 and the studio.timeline_* hand-off
+    And an incomplete pack with a missing referenced input is refused with the missing reference named
+    And the channel exposes no video-rendering action and creates no render output, and open units #2433, #2738, #2746, #2711 and #2935 are adopted and referenced, not duplicated</code></pre>
+<p>Verify: <code>crates/actions/tests/content_video_inputs.rs::pack_handoff_without_render</code> — contentwp4.10 (to create in this WP)</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why (source)</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>related</td>
+<td>#2914</td>
+<td>design issue defining CONTENT and the issue map; closed by merged design PR #2927</td>
+<td>closed</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1290</td>
+<td>programme backlog rollup (at its 100-sub-issue limit); the live CONTENT rollup is the parent</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#2433</td>
+<td>storyboards brief, panel authoring, assets and snapshots — adopted by the video-input pack, not duplicated (plan Dependencies)</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#2738</td>
+<td>timed film storyboards and chapter timelines — adopted/referenced by video-input (plan Dependencies)</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#2746</td>
+<td>scene-to-action manifests and derived readiness — adopted/referenced by video-input (plan Dependencies)</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#2711</td>
+<td>media demo film work package — referenced as a video-input neighbour (plan Dependencies)</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#2935</td>
+<td>produce demo-film integration, verification and hardening — referenced as a video-input/M5A neighbour, not duplicated (plan Dependencies)</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#2484</td>
+<td>analyse VLM/OCR actions — referenced as content-analysis reuse (plan Dependencies)</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#2439</td>
+<td>projects clone, draft, child ordering and deliverable CRUD — related platform surface (plan Dependencies)</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#2742</td>
+<td>decks theme tokens and Office export — owned by #2742, not implemented here (plan Dependencies)</td>
+<td>open</td>
+</tr>
+</tbody>
+</table>
+<p>Live issue #2944 is blocked by WP1 #2941, WP2 #2943 and WP3 #2942. Shared registry files (<code>docs/design/data/actions.json</code>, <code>served-spec.lock.json</code>, registry/parity tests) are sequenced through the WP order; no parallel issue is opened for the same WP or files.</p>
+<h2 id="definition-of-ready">Definition of ready</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" /><strong>Independent</strong> — no numeric <code>blocked-by</code> in the draft; lands <code>crates/actions/src/content/</code> website adapter, delivery, newsletter and video-input modules with planned tests <code>content_website_adapter.rs</code>, <code>content_delivery.rs</code>, <code>content_public_links.rs</code>, <code>content_newsletter.rs</code> and <code>content_video_inputs.rs</code>; shares registry files sequenced through the WP order and edits no W1 or blog file.</label></li>
+<li><label><input type="checkbox" /><strong>Negotiable</strong> — the outcome fixed is the website adapter, the git delivery lane and governance, the newsletter gate and the video-input pack; internal module names, contract fixture layout and adapter helper structure are settled at delivery.</label></li>
+<li><label><input type="checkbox" /><strong>Valuable</strong> — closes the named gaps that no repo-native website adapter, governed git delivery lane, approval-gated newsletter send or video-input hand-off exists (R11, R14, R16–R17 and the R8 public-link half; CONTENT.7–CONTENT.10).</label></li>
+<li><label><input type="checkbox" /><strong>Estimable</strong> — baseline <code>main@ea4b8d2f7b</code> measured 2026-12-16; files named: <code>crates/actions/src/site/page_spec.rs</code>, <code>crates/actions/src/site/publish.rs</code>, <code>crates/actions/src/email.rs</code>, <code>crates/actions/src/integrations/github.rs</code>, <code>migrations/0191_site_publish.sql</code>, <code>migrations/0193_email_sender.sql</code>, <code>0194_email_suppression.sql</code>, <code>0195_email_send.sql</code>, new <code>crates/actions/src/content/</code> modules and the five test files.</label></li>
+<li><label><input type="checkbox" /><strong>Small</strong> — one issue, one branch, one PR for the six absorbed units (U4, U13, U14, CA1, CA2, CA3); the parts share the delivery-readiness and registry files so they stay in one package.</label></li>
+<li><label><input type="checkbox" /><strong>Testable</strong> — ten scenarios <code>contentwp4.1</code>–<code>contentwp4.10</code>, each with a <code>Verify:</code> route: planned <code>content_website_adapter.rs</code>, <code>content_delivery.rs</code>, <code>content_public_links.rs</code>, <code>content_newsletter.rs</code> and <code>content_video_inputs.rs</code> targets plus existing <code>crates/actions/tests/w1.rs::w1_publish_is_gated_and_versioned</code>.</label></li>
+</ul>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contentwp4.1</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp4.2</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp4.3</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp4.4</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp4.5</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp4.6</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp4.7</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp4.8</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp4.9</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp4.10</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Editing the <code>websites</code> repository (private), the homepage build contract, the shared harness, hosting or cluster configuration; owning any renderer or site build.</li>
+<li>A new email transport, bulk or automatic send, or consent capture (M4 owns consent and campaigns); sending without a current distinct-reviewer approval.</li>
+<li>Video rendering or editing (M5V owns rendering under merqi D11; the SPEC_V2 D84 tension is recorded for an owner/SRO decision, AD5); any video-render action or output.</li>
+<li>Auto-merge; official leaderboard rank or submission; content tables beyond the optional measured <code>content_delivery</code> ledger; old-system shutdown/parity, 348-flow retirement, old-ledger import, 218-item parity and local compiling Cargo.</li>
+</ul>
+<h2 id="deployment-prerequisite">Deployment prerequisite</h2>
+<p>No — the unit lands behind the repo gate; tests use transport doubles and fixtures, and no live send, PR merge or external channel action is performed by this unit.</p>
+<h2 id="open-questions">Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Owner</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Video authority: SPEC_V2 D84 (video/render deferred; needs a new owner decision) sits beside merqi D10/D11 (video in v1 via M5V). Which governs?</td>
+<td>SRO / owner</td>
+<td>CONTENT supplies video-input packs and hand-off only, exposes no render action; M5V renders under D11; record a dated reconciling decision (AD5)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Website renderer target: the <code>websites</code> repository (private), the homepage manifest contract, or both beside W1's seam?</td>
+<td>solution-architect / SRO</td>
+<td>Versioned adapter interface; v1 concrete adapter targets the <code>websites</code> repository per D12 ruling 5; homepage manifest contract kept as fixture precedent; W1 seam unchanged (AD3)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Newsletter approval and recipient policy: one issue-level approval or per-batch/per-recipient, and where consent lives (M4)?</td>
+<td>solution-architect / M4</td>
+<td>One distinct-reviewer approval per issue version over an approved recipient set; per-recipient existing <code>email.send</code>; suppression checked server-side; no auto or bulk send (AD4)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Which repository/path/commit is the WP4 contract fixture? <code>nonagenticai/websites</code> default branch <code>lane/bootstrap@76186b9840c56d928077210fc43bf0cd9bdc56ea</code> has no manifest contract or site build script; <code>nonagenticai/nonagentic_homepage</code> <code>origin/main@92765fbd124eb23c296052b7fad7348a75ceb0f4</code> carries the front-matter manifest contract (<code>&lt;!--build ... --&gt;</code>, <code>scripts/assemble.py</code>) and build script (<code>scripts/build.py</code>, <code>make build</code> → committed <code>dist/</code>).</td>
+<td>solution-architect / SRO</td>
+<td>Pin the fixture to the homepage contract at <code>92765fbd124eb23c296052b7fad7348a75ceb0f4</code>, treat any renderer change as a harness request, and keep <code>websites</code> untouched until it has a renderer contract</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evidence-at-completion">Evidence at completion</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command / test</th>
+<th>Result</th>
+<th>SHA</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/content-production/issues/wp4-delivery-adapters-governance.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

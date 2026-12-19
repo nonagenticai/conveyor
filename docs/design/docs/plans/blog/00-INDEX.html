@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Blog programme — index · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/blog/00-INDEX.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="blog-programme--index">Blog programme — index</h1>
+<p>The blog programme turns <code>BLOG-SPEC.md</code> v1 (homepage <code>docs/BLOG-SPEC.md</code>, 2026-12-06) into a conveyor process: one project per article, one workflow run per article, builtin Rust tools for research, evidence, checking and publication, and a published architecture register.</p>
+<ul>
+<li>Rollup: #1709</li>
+<li>Inception unit: #1711</li>
+<li>Baseline: <code>main@d8bb574bb927b90678a7858af2de4b84db610d0c</code>, measured 2026-12-06</li>
+<li>Live tenant: <code>nonagentic</code>; public tenant slug resolved at publication time</li>
+<li>Programme: <code>conveyor buildout</code> (<code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>); tranche <code>pending</code></li>
+<li>Project: <code>BLOG-PROGRAMME</code> (<code>01a24d28-ff17-713e-9270-5e00b83ee86a</code>), project type <code>architecture</code>, created 2026-12-06; the architecture register attaches to it</li>
+<li>Register: <code>docs/architecture/blog-programme/</code> — 6 models, 9 diagram bindings, 4 BPMN processes</li>
+</ul>
+<h2 id="section-coverage">Section coverage</h2>
+<p>Every BLOG-SPEC section has exactly one owning plan. A section named twice is owned by the first plan and cited by the second.</p>
+<table>
+<thead>
+<tr>
+<th>BLOG-SPEC §</th>
+<th>Plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>§1 What the blog is for</td>
+<td>B01</td>
+</tr>
+<tr>
+<td>§2 The five series</td>
+<td>B05</td>
+</tr>
+<tr>
+<td>§3 The argument shape</td>
+<td>B05</td>
+</tr>
+<tr>
+<td>§4 Citation discipline</td>
+<td>B03</td>
+</tr>
+<tr>
+<td>§5 Evidence discipline</td>
+<td>B03</td>
+</tr>
+<tr>
+<td>§6 Front-matter contract</td>
+<td>B09</td>
+</tr>
+<tr>
+<td>§7 Labels, chips and the reading experience</td>
+<td>B09</td>
+</tr>
+<tr>
+<td>§8 Retrieval discipline</td>
+<td>B07</td>
+</tr>
+<tr>
+<td>§9 Role relevance</td>
+<td>B09</td>
+</tr>
+<tr>
+<td>§10 Sharing</td>
+<td>B09</td>
+</tr>
+<tr>
+<td>§11 Styling and accessibility</td>
+<td>B09</td>
+</tr>
+<tr>
+<td>§12 Naming and URLs</td>
+<td>B09</td>
+</tr>
+<tr>
+<td>§13 The review checklist</td>
+<td>B06</td>
+</tr>
+<tr>
+<td>§14 Anti-patterns</td>
+<td>B06</td>
+</tr>
+<tr>
+<td>§15 Workflow</td>
+<td>B01</td>
+</tr>
+<tr>
+<td>§16 Governance of this spec</td>
+<td>B10</td>
+</tr>
+</tbody>
+</table>
+<p>Research questions, the backlog and the taxonomy stay in the homepage repo; B01 reads them at a pinned ref and B07 writes them only through the publish PR.</p>
+<h2 id="plans">Plans</h2>
+<table>
+<thead>
+<tr>
+<th>Plan</th>
+<th>File</th>
+<th>Area</th>
+<th>Depends on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B01</td>
+<td><code>B01-programme-and-delivery-model.md</code></td>
+<td>Programme and delivery model</td>
+<td>—</td>
+</tr>
+<tr>
+<td>B02</td>
+<td><code>B02-commissioning-and-claim.md</code></td>
+<td>Commissioning and claim</td>
+<td>B01</td>
+</tr>
+<tr>
+<td>B03</td>
+<td><code>B03-research-and-evidence.md</code></td>
+<td>Research and evidence acquisition</td>
+<td>B01, B04</td>
+</tr>
+<tr>
+<td>B04</td>
+<td><code>B04-dossier-data-model.md</code></td>
+<td>Dossier and evidence data model</td>
+<td>B01</td>
+</tr>
+<tr>
+<td>B05</td>
+<td><code>B05-divergent-authoring.md</code></td>
+<td>Divergent authoring</td>
+<td>B04, B09</td>
+</tr>
+<tr>
+<td>B06</td>
+<td><code>B06-review-and-validation.md</code></td>
+<td>Review and fact validation</td>
+<td>B04, B09</td>
+</tr>
+<tr>
+<td>B07</td>
+<td><code>B07-publish-and-retrieval.md</code></td>
+<td>Publish and retrieval verification</td>
+<td>B01, B08</td>
+</tr>
+<tr>
+<td>B08</td>
+<td><code>B08-engine-enablers.md</code></td>
+<td>Engine and platform enablers</td>
+<td>—</td>
+</tr>
+<tr>
+<td>B09</td>
+<td><code>B09-content-contract.md</code></td>
+<td>Content contract, taxonomy and site furniture</td>
+<td>—</td>
+</tr>
+<tr>
+<td>B10</td>
+<td><code>B10-programme-governance.md</code></td>
+<td>Programme governance, metrics and spec change</td>
+<td>B01, B04, B06, B07</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-2--the-production-seam">Phase 2 — the production seam</h2>
+<p>The five phase-2 plans close the blog production seam that phase 1 left open: prose becomes the homepage article HTML, figures splice from a committed source-and-render pair, research ingestion is typed, the two phase-1 defects are closed, and a deterministic recorded run proves the seam end to end.</p>
+<ul>
+<li>Rollup: #1940</li>
+<li>Unit: #1941</li>
+<li>Baseline: <code>main@6a5199d1b4fea99af0d1515156b5977184a55908</code>, measured 2026-12-09</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Plan</th>
+<th>File</th>
+<th>Area</th>
+<th>Depends on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R01</td>
+<td><code>R01-render.md</code></td>
+<td>Render prose into the homepage article shape</td>
+<td>B05, B09</td>
+</tr>
+<tr>
+<td>R02</td>
+<td><code>R02-figures.md</code></td>
+<td>Figures and the committed source/render pair</td>
+<td>R01, B07, B09</td>
+</tr>
+<tr>
+<td>R03</td>
+<td><code>R03-ingestion.md</code></td>
+<td>Typed research ingestion on the dossier seam</td>
+<td>B03, B04</td>
+</tr>
+<tr>
+<td>R04</td>
+<td><code>R04-defects.md</code></td>
+<td>Phase-1 defects: slice ids and the OG fourth line</td>
+<td>B05, B07</td>
+</tr>
+<tr>
+<td>R05</td>
+<td><code>R05-integration.md</code></td>
+<td>End-to-end deterministic run and artefacts</td>
+<td>R01, R02, R03, B07</td>
+</tr>
+</tbody>
+</table>
+<h2 id="phase-3--fan-out-convergence-and-typed-evidence">Phase 3 — fan-out, convergence and typed evidence</h2>
+<p>The six phase-3 plans lift the v1 ceilings B05 and B02 named (B08's <code>foreach</code> landed 2026-12-07), give research and review one isolated step per claim and per sentence, and move the evidence ledger from a document-only store to the five typed tables B04 designed.</p>
+<ul>
+<li>Unit: #1979</li>
+<li>Baseline: <code>main@78f0eb1ff11d13edd3cb672ec0c59980b05c2e47</code>, measured 2026-12-09</li>
+<li>Depends on: PR #1959 (phase-2 lane) merging before the lane is based on main</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Plan</th>
+<th>File</th>
+<th>Area</th>
+<th>Depends on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R06</td>
+<td><code>R06-framings-fanout.md</code></td>
+<td>N-framing divergence by <code>foreach</code>, collected cores, bounded judge prompt</td>
+<td>B05, B08</td>
+</tr>
+<tr>
+<td>R07</td>
+<td><code>R07-research-fanout.md</code></td>
+<td>Per-claim research plan and <code>blog.research</code> workflow</td>
+<td>B03, B04, B08</td>
+</tr>
+<tr>
+<td>R08</td>
+<td><code>R08-review-convergence.md</code></td>
+<td>One verifier per unresolved sentence and deterministic convergence</td>
+<td>B06, B08</td>
+</tr>
+<tr>
+<td>R09</td>
+<td><code>R09-typed-evidence.md</code></td>
+<td>Five typed tables, rows authoritative, evidence at the gate</td>
+<td>B04, B06, B07</td>
+</tr>
+<tr>
+<td>R10</td>
+<td><code>R10-defects.md</code></td>
+<td>OG reintroduction guard and publish plan validation</td>
+<td>R01, B07</td>
+</tr>
+<tr>
+<td>R11</td>
+<td><code>R11-integration.md</code></td>
+<td>Variable-N deterministic run, model and studio</td>
+<td>R06, R07, R08, R09</td>
+</tr>
+</tbody>
+</table>
+<h2 id="plan-template-every-b-file">Plan template (every B## file)</h2>
+<ol type="1">
+<li><code>## Context</code> — the spec sections owned, and what the area is for. One paragraph.</li>
+<li><code>## Current state</code> — what exists today, with <code>path:symbol</code> evidence. Name the Python script or agent behaviour being replaced where one exists.</li>
+<li><code>## Target design</code> — how the area runs in conveyor: projects/cards, processes, procedures, agents, workflows, tools, documents, gates. Concrete names.</li>
+<li><code>## Critical assessment</code> — what conveyor does not yet have, what must be built, what is rejected and why. This section is the value of the plan; a plan without it is a wish list.</li>
+<li><code>## Tools and engine changes</code> — the builtin actions and platform changes this area owns, with inputs/outputs. Reference <code>B08</code> for shared platform changes rather than restating them.</li>
+<li><code>## Acceptance criteria</code> — one Gherkin <code>Feature:</code>, 4–8 <code>Scenario:</code>s, each with <code>@verify=B0N.M</code>, <code>Given</code>/<code>When</code>/<code>Then</code>, followed by a <code>Verify:</code> line immediately after the block.</li>
+<li><code>## Dependencies</code> — typed edges to the other B## plans and to the unit issue.</li>
+<li><code>## Out of scope</code> — what this area explicitly does not do.</li>
+<li><code>## Open questions</code> — anything the design cannot settle.</li>
+</ol>
+<h2 id="evidence-rules">Evidence rules</h2>
+<ul>
+<li>Every conveyor capability claim names a path at a commit, a PR, a migration or a dated metric. A capability that does not exist is written as absent.</li>
+<li>No private repository slug, hostname or credential in these plans.</li>
+<li>Scenario ids are <code>B01.1</code> … <code>B10.9</code>, unique across the programme.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/blog/00-INDEX.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

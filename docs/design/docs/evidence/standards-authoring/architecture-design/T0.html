@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Design — T0 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/architecture-design/T0.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-design--t0">Architecture Design — T0</h1>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>T0 is the first V2 spine slice, "Model and contracts": approve V2, install the ownership matrix, the <code>industry</code>/<code>department</code>/<code>job_catalogue</code>/<code>job_release</code>/<code>job_binding</code> model, the decision-ladder types and the internal <code>Executor</code> contract with two live kinds and an extensible <code>executor_kind</code>. It sits at the front of §12's order — T1 after T0, T2 after T1, T3 after T2, T13 after T2 — and T0–T3 plus T13 are named as the first three months of work. The gate is executable: a job is created in the conveyor, a release is published, a binding pins its hash, a run on a retired binding refuses <code>409 job_binding_stale</code>, no concept has two stores, and a test-only third executor kind registers without editing the run path. The boundary is the model and its contracts, not the roles or features that bind to them; later slices may not invent their own store or executor.</p>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<p>The slice installs the organisation spine's five tables — <code>industry</code>, <code>department</code>, <code>job_catalogue</code> (the position: key, placement, status; not V1's durable <code>job</code> queue), <code>job_release</code> (immutable compiled release with content hash, snapshot and status) and <code>job_binding</code> (<code>job_key</code>, <code>release_hash</code>, capability/procedure/executor, <code>status ∈ draft|active|retired</code>, <code>version</code>, <code>meta { department_scope[], authority, limits_override? }</code>) — plus the decision-ladder types. <code>job_binding</code> is the join of a position to its release, capability, procedure and executor: it is tenant-scoped, pins one immutable release through <code>release_hash</code> + <code>release_snapshot</code> JSONB, stores <code>executor_kind</code>, and refuses creation with neither a <code>procedure_id</code> nor a <code>capability_agent_id</code>. The Executor contract has two live kinds: <code>procedure</code> (a deterministic sequence of steps, no model of its own) and <code>internal_agent</code> (generation over a compiled prompt from knowledge, episodic memory, the PDDL request and the curated tool list). §12 names no individual action for T0; the observable lifecycle is the one §10.4's organisation family exposes — <code>industries.*</code>, <code>departments.*</code>, <code>jobs.create|update|release|retire</code>, <code>job_releases.publish|retire</code>, <code>job_bindings.create|retire|list</code> — with a release change being a new binding and a gate rather than an in-place update. The decision-ladder types are defined here; T2 builds the <code>decision</code> tables and the laya client.</p>
+<h2 id="decisions">Decisions</h2>
+<p>The first decision is the approval of V2 itself, with the ownership matrix as the contract: one record per fact (P1/D33), no concept stored in two systems, and systems joining by pinned reference. The second is the binding decision D38: <code>job_key</code> + <code>release_hash</code> + immutable <code>release_snapshot</code> + capability/procedure/executor, with a retired binding or a release that is not the binding's pin refused <code>409 job_binding_stale</code> before any model call, and the check internal — no catalogue call, no caller-declared hash. The third is the executor seam D61: one internal <code>Executor</code> contract, <code>procedure</code> and <code>internal_agent</code> as two implementations, and <code>executor_kind</code> as an extensible enum rather than a branch through the run path; adding a kind is a new implementation plus one enum value. An external runtime is an explicit non-goal until four conditions hold: a generic work-packet ingress returning per-step evidence the conveyor can verify, governance at the boundary, separate owners and roadmaps, and beating the internal agent on the conveyor's own benchmark. The design also fixes the authoring rule: a job is one record with one owner (D33), every field lives in the conveyor's catalogue or immutable release, and a draft catalogue may be generated from the derivation chain but a person curates it into published jobs.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>The gate has four properties: a job is created, a release is published, and a binding pins its hash; a run on a retired binding refuses <code>409 job_binding_stale</code>; no concept has two stores; and a test-only third executor kind registers without editing the run path. The slicing rule adds the local proof requirement — compose + real Postgres + integration tests before the slice is called done — and the release-drift refusal must happen before any model call with the refusal naming the binding's release hash and the requested one. The no-duplicate-store property is the gate's check that a concept is not stored twice, and the executor property is the first check that adding a kind does not edit the run loop. No later slice owns a second executor, a second decision store or a second owner for the spine's facts.</p>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<p>The artefacts are the ownership matrix, the <code>job_catalogue</code>/<code>job_release</code>/<code>job_binding</code> schema, the decision-ladder types and the <code>Executor</code> contract; they are the architecture contract to which T1–T17 bind. The binding's frozen <code>release_snapshot</code> is the pinned artefact, like a lockfile, and the run records the binding and the resolved release it actually used. The §4.4 binding shape, the §4.5 executor table and the §10.3 data-model rows are the design record; no diagram or typed <code>architecture_artifact</code> row is named by §12 for T0. The proof artefacts are the gate's job/release/binding scenario, the <code>409 job_binding_stale</code> test and the test-only third-kind registration.</p>
+<p>Sources: docs/SPEC_V2.md §12, §3, §4.2, §4.4–§4.5, §10.1, §10.3–§10.4</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/architecture-design/T0.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

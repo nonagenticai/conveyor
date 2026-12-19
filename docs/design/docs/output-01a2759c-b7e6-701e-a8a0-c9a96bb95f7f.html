@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project registers — T20 Org charts, the chain of command and RACI · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-registers" data-provenance-version="1" data-provenance-hash="467422fbcb95f153474b9c340c2f660843dfe4562d3ca893c5461fafbbd1485b" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759c-e2b6-7e5e-83dc-2d7f262c7e6a" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>project-registers</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>467422fbcb95f153474b9c340c2f660843dfe4562d3ca893c5461fafbbd1485b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759c-e2b6-7e5e-83dc-2d7f262c7e6a</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Project registers — T20 Org charts, the chain of command and RACI</h1>
+<h2>Risks</h2>
+<p>From <code>docs/plans/T20/project-wbs-baseline-registers.md</code> §4.1, all open:</p>
+<ul>
+<li><strong>R-T20-1</strong> a second role store grows beside <code>membership</code>/<code>tenant_role_scope</code> — owner programme-architect; the resolver reads position → meta-role → compiled scope, no action takes a position id where it takes a role, U2's refusal proves the withholding.</li>
+<li><strong>R-T20-2</strong> the four charts drift via a stored structure — owner solution-architect; <code>positions.chart</code> is the only chart read, views are not tables.</li>
+<li><strong>R-T20-3</strong> messaging becomes a chat — owner solution-architect; a note carries no assignment, a thread resolves into a card or an approval, a vacant seat is refused.</li>
+<li><strong>R-T20-4</strong> the seed row and SPEC_V2 §12 disagree — owner programme-manager; both written in U6 in one PR, seed test validates, seed frozen.</li>
+<li><strong>R-T20-5</strong> a delegation is forgotten into permanence — owner pmo-lead; <code>ends_at</code> mandatory, lapsed rows ignored.</li>
+</ul>
+<h2>Issues</h2>
+<p>No live <code>register_item</code> row references T20 project <code>01a249bc-6380-7de8-bf09-8367397aa880</code> in <code>/tmp/u3-live/data/msp.json</code> (0 matches by key or id). The issues the evidence register names are evidence gaps, not register items: the live-Postgres apply of <code>0119</code>/<code>0121</code>/<code>0122</code>; U2's HTTP-transport proof; U5's Playwright execution and walk-route parity; U6's tranche-review copy; and the absent <code>docs/evidence/t20/</code> tree. Determination: no issue register row is recorded; each gap is tracked in <code>docs/plans/T20/evidence.md</code> "What evidence is still missing for closure".</p>
+<h2>Assumptions</h2>
+<p>From §4.2: <strong>A-T20-1</strong> T0's <code>job</code>, <code>job_binding</code>, <code>job_authority</code> stay the principal/authority defaults; <strong>A-T20-2</strong> <code>meeting_attendance.delegated_from</code> remains the delegation vocabulary; <strong>A-T20-3</strong> the seed is frozen and T20's registration is a repository PR, never a publish; <strong>A-T20-4</strong> the live T20 row stays active at phase G through delivery; <strong>A-T20-5</strong> <code>0119</code>/<code>0121</code>/<code>0122</code> stay recorded in the ledger and are never edited; <strong>A-T20-6</strong> the one-active-human-member case U7 tests is representable through existing tenant actions with no tenancy change. If an assumption fails, the affected unit is re-estimated and the change request amends the baseline.</p>
+<h2>Dependencies</h2>
+<p>From §4.3: <strong>D-T20-1</strong> T0 (job/authority, <code>0074</code> scoped-row pattern → U1, U2); <strong>D-T20-2</strong> T1 (scope chain, <code>board.project_id</code>, <code>card.assignee_id</code>/<code>job_binding_id</code> → U1, U4, U5); <strong>D-T20-3</strong> T2 (approval rows and the <code>approve</code> class → U7); <strong>D-T20-4</strong> T9 (artefact repository, standard categories, typed links → registration, closure); <strong>D-T20-5</strong> T10 (tranche review recording U6's T12 re-run); <strong>D-T20-6</strong> T19 (approval primitive, <code>delegated_from</code> → U2, U4, U7); <strong>D-T20-7</strong> P0 (engine untouched); <strong>D-T20-8</strong> T12 (accountable-seat acceptance re-run → U6, closure); <strong>D-T20-9</strong> #302 (close-gate evidence → 2.1, 2.2). A dependency that moves is a change under §5 and the touched WBS row is re-baselined.</p>
+<h2>Benefits</h2>
+<p>The plan's <code>docs/plans/T20/msp-profile.md</code> §2 defines benefit profile <strong>B7</strong> (a commanded organisation with an accountable seat per benefit). The live <code>/tmp/u3-live/data/msp.json</code> carries 9 benefit profiles (B1–B6, B8 and others), and <strong>none</strong> has <code>project_id</code> <code>01a249bc-6380-7de8-bf09-8367397aa880</code> or reference <code>B7</code>. Determination: T20 has no live benefit profile row; B7 is a plan-level definition only, and its baseline, target and realisation measurement are <strong>to record</strong>. T12's re-run names the accountable seat per benefit (<code>docs/plans/T12/evidence.md</code> :41), but the realisation increment is not claimed.</p>
+<h2>Changes</h2>
+<p>No live change item: <code>register_items</code> has 0 T20 rows, and no <code>change_item_id</code> or <code>CR-T20-00n</code> is recorded. The rule and the template are <code>docs/plans/T20/project-wbs-baseline-registers.md</code> §5 and <code>docs/plans/T20/change-control.md</code>; a change is one <code>change-request</code> document with driver, from → to, options, impact, decision (never the requester), implementation order, per-scenario acceptance and rollback. Determination: no change has been requested; corrections are versioned edits while the baseline is draft, and a post-approval change would be a new contract version.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Org charts, the chain of command and RACI · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — T13 Tool platform · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="15efba465d5022b92487153a51bb3b220828db79108d28b9225df41ae4d54210" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a28060-1d61-786d-9600-1926064288d8" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>15efba465d5022b92487153a51bb3b220828db79108d28b9225df41ae4d54210</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a28060-1d61-786d-9600-1926064288d8</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — T13 Tool platform</h1>
+<h2>Epic</h2>
+<p>T13 delivers the tool platform of SPEC_V2 §12: the broker <code>tools.call</code> is the only path from a
+conveyor-internal run to a job backend; one call writes one <code>tool_call</code> ledger row; a destructive
+call without the tenant's configured approvals is refused before dispatch; schema-invalid input
+is refused before the backend call; and a job writes and reads a tenant-prefixed MinIO object
+with no S3 key in the prompt.</p>
+<p>The outcome is observable end to end through the executable acceptance manifest
+<code>acceptance/programme/T13.toml</code> and its capability check <code>T13-tool-platform-gate</code> (5 clauses, 15
+named tests mapped and bound): a bound job calls coding through the registered broker
+destination and never <code>nonagenticai_mcp_server</code>; the ledger records the version, credential
+alias and evidence; a destructive tool without approvals is refused <code>403 approval_required</code> with
+zero destination requests; a closed-schema violation is refused <code>422 tool_input_invalid</code> with
+zero network calls; and the storage adapter keys every object under <code>tenant/&lt;tenant_id&gt;/</code> while
+the compiled prompt carries no access key, secret or S3 URL. The live project row
+<code>01a1d039-0d37-730f-8f8a-2f50e5a0933d</code> is <code>active</code> at version 18 (phase G, tranche 3,
+<code>measured_status: built</code>), reopened on the 2026-12-16 output-provenance gap tracked by #2918.</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature</th><th>Acceptance</th><th>Test / evidence</th></tr></thead><tbody>
+<tr><td>A development job calls coding through the broker, not <code>nonagenticai_mcp_server</code></td><td>a bound job dispatches to the registered coding destination alias and no runtime crate or app names <code>nonagenticai_mcp_server</code></td><td><code>crates/actions/tests/tool_platform.rs::a_bound_job_calls_coding_through_the_broker</code>, <code>crates/actions/tests/coding_jobs.rs::a_granted_agent_reaches_coding_through_the_broker</code>, <code>crates/actions/tests/tool_job_path.rs::the_job_path_decision_is_recorded</code>, <code>crates/api/tests/externals_declared.rs::no_handler_calls_a_service_directly</code></td></tr>
+<tr><td>A <code>tool_call</code> is recorded</td><td>one successful broker call writes exactly one <code>tool_call</code> row and one <code>tool.called</code> event, and the ledger names the version, credential alias and evidence</td><td><code>crates/actions/tests/tool_platform.rs::one_call_is_one_ledger_row</code>, <code>crates/actions/tests/tool_ledger.rs::the_ledger_names_the_version_alias_and_evidence</code></td></tr>
+<tr><td>A destructive call without the tenant's configured approvals is refused</td><td>a destructive effect with no approved matching approval is refused <code>403 approval_required</code> before dispatch, with an empty ledger; an authorised destructive call executes under its gate</td><td><code>crates/actions/tests/tool_platform.rs::a_destructive_call_without_approvals_is_refused</code>, <code>crates/actions/tests/tool_execution_destructive.rs::a_destructive_tool_executes_under_its_gate</code></td></tr>
+<tr><td>Schema-invalid input is refused before the backend call</td><td>undeclared properties, pattern violations and numeric-bound violations are refused <code>422 tool_input_invalid</code> with zero destination calls and no <code>tool_call</code> row</td><td><code>crates/actions/tests/tool_platform.rs::a_closed_schema_refuses_before_the_call</code>, <code>crates/actions/tests/tool_input_schema.rs::a_schema_invalid_call_is_refused_and_writes_no_tool_call_row</code>, <code>crates/actions/tests/tool_input_schema.rs::an_extra_input_field_is_refused</code></td></tr>
+<tr><td>A job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt</td><td>the storage adapter round-trips an object under <code>tenant/&lt;tenant_id&gt;/</code> (including across processes and over the S3 wire) and the compiled prompt carries no S3 access key, secret or <code>CONVEYOR_S3_</code> name</td><td><code>crates/actions/tests/tool_platform.rs::a_job_round_trips_a_tenant_prefixed_object</code>, <code>crates/actions/tests/tool_platform.rs::the_compiled_prompt_carries_no_s3_key</code>, <code>crates/actions/tests/tool_job_storage.rs::a_job_storage_round_trip_survives_a_new_process</code>, <code>crates/actions/tests/s3_wire.rs::the_job_storage_adapter_round_trips_under_the_tenant_prefix</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>The single broker path <code>crates/actions/src/broker.rs</code>: <code>validate_input(</code> before dispatch,
+<code>require_approval_tx</code> for destructive effects, and <code>insert_call</code> for the ledger row.</li>
+<li>The tool tables (<code>tool</code>, <code>toolkit</code>, <code>tool_binding</code>, <code>tool_call</code>) over the single PostgreSQL
+store, with effect classes <code>read</code>, <code>write</code>, <code>destructive</code> and <code>spend</code> and binding-scoped
+credential aliases over sealed secrets.</li>
+<li>The storage adapter <code>crates/actions/src/storage.rs</code> with <code>TENANT_PREFIX = "tenant"</code> and the
+<code>key_for</code> builder used by the MinIO/S3 adapter.</li>
+<li>The executable acceptance instrument: <code>acceptance/programme/T13.toml</code> with
+<code>scripts/check-t13-tool-platform-gate.py --self-test</code>, mapping every clause of the declared
+gate to the named tests above, plus <code>scripts/ci/tests/test_audit_t13.py</code>.</li>
+<li>The delivery contract <code>01a27ffa-a293-702a-a99b-cd608e1fe6ed</code> (supersedes
+<code>01a23ac9-b976-7eed-bc32-d398849c9fff</code>) and its Phase-G review
+<code>01a27ffb-911a-7198-bcc4-ad149b06de33</code> (level <code>compliant</code>), recorded under the published
+standing delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>8</td></tr>
+<tr><td>Time criticality</td><td>5</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>8</td></tr>
+<tr><td>Job size</td><td>5</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(8 + 5 + 8) / 5 = 4.2</strong></td></tr>
+</tbody></table>
+<p>The inputs are the T13 WBS deliverable <code>01a20277-8d10-702f-a975-4dd6469e7b1d</code> (accepted) and
+its counterpart <code>01a20279-82b3-77d7-afb4-19c99e62330b</code>, re-estimated in the tranche-3
+refinement cadence <code>01a20280-d52b-7791-a9b1-ebc2a10b5c3d</code> ("one open P1 plus closure").
+Ordering: the tranche-3 PI plan <code>01a20280-a739-7bb9-823f-232f34b32aaa</code> delivers T13 with S04
+and T3; T13 follows its prerequisites T2 and P0.</p>
+<h2>Dependencies</h2>
+<p>Upstream (kind <code>needs</code>): T2 Decision ladder and P0 Programme definition (<code>meta.depends_on</code>:
+<code>needs</code> T2, <code>needs</code> P0).</p>
+<p>Downstream tools built on the T13 platform include T14 Estate toolkits, T15 Content studio,
+T16 SOP/RDF/OWL ingestion and T17 Tenant asset authoring.</p>
+<h2>PI objectives</h2>
+<p>The tranche-3 PI plan cadence <code>01a20280-a739-7bb9-823f-232f34b32aaa</code> commits T13 to:</p>
+<ul>
+<li><strong>O1</strong> (committed, business value 10): "T13 proves the governed call path: release-grant
+enforcement at tools.call, job storage over the broker, retirement over the zero-use report,
+and long-op resume"</li>
+</ul>
+<h2>Demo evidence</h2>
+<p>The accepted WBS deliverable <code>01a20277-8d10-702f-a975-4dd6469e7b1d</code> carries demo credit
+<code>01a202c3-3e75-7861-94f3-d4773631bc04</code> from the tranche-3 demo cadence
+<code>01a20280-ef3f-7aac-8fad-3840a7995847</code>, credited 2026-11-22T10:17:58Z, with evidence
+<code>acceptance/programme/T13.toml</code>, <code>docs/evidence/rework/T13.json</code> and
+<code>docs/evidence/rework/T13/acts.md</code>. The demonstration is the five gate clauses above: the bound
+coding call through the broker, one ledger row, the destructive approval refusal, the closed
+schema refusal before the backend call, and the tenant-prefixed storage round trip with no S3 key
+in the prompt. The published acceptance evidence is document
+<code>01a2757d-73e9-74ec-bec7-69221c231e52</code> ("T13 — Evidence"); the executable gate check
+<code>T13-tool-platform-gate</code> exits 0 with 5 clauses and 15 tests mapped and bound.</p>
+<h2>Inspect &amp; adapt</h2>
+<p>The tranche-3 retrospective produced lesson <code>01a22210-371f-727c-b652-c4668587b45a</code>: a clean
+build before a lock regeneration is the only trustworthy verdict — the shared target answered
+with another session's metadata and the first lock was hashed from a stale binary.</p>
+<p>The 2026-12-16 acceptance repair (issue #2893) re-issued the T13 delivery contract under the
+published standing delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> after the prior review
+cited the unpublished <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>, recorded the same compliant
+verdict on the new live contract <code>01a27ffa-a293-702a-a99b-cd608e1fe6ed</code>, bound the executable
+<code>T13-tool-platform-gate</code> capability check into the manifest, and reopened the row to <code>active</code>
+because output commit provenance (<code>provenance.commit=null</code> on all 42 published T13 outputs)
+remains pending the shared output-provenance mechanism (#2918 / batch branch). The change
+produced: T13's acceptance now rests on an executable clause-bound gate and a published
+delegation rather than retrospective document-only claims.</p>
+<h2>Links</h2>
+<ul>
+<li>Project: T13 <code>01a1d039-0d37-730f-8f8a-2f50e5a0933d</code> (active), programme
+<code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, tranche 3 <code>01a1e9e0-eb54-74d8-a2b5-44fb2b87eb52</code>.</li>
+<li>Plan and acceptance: <code>docs/SPEC_V2.md</code> §11.3, §11.4, §11.10, §12;
+<code>acceptance/programme/T13.toml</code>; <code>scripts/check-t13-tool-platform-gate.py</code>;
+<code>scripts/ci/tests/test_audit_t13.py</code>.</li>
+<li>Contracts and review: delivery contract <code>01a27ffa-a293-702a-a99b-cd608e1fe6ed</code> (supersedes
+<code>01a23ac9-b976-7eed-bc32-d398849c9fff</code>), Phase-G review <code>01a27ffb-911a-7198-bcc4-ad149b06de33</code>,
+published delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>.</li>
+<li>Published record: acceptance evidence <code>01a2757d-73e9-74ec-bec7-69221c231e52</code>, project brief
+<code>01a2757e-5e51-7651-90e6-09b672fdcbd1</code>, closure review <code>01a2757f-2280-7649-b591-91eaf27a5f2c</code>.</li>
+<li>Issues: #76, #2893.</li>
+<li>Evidence: <code>docs/evidence/rework/T13.json</code> and <code>docs/evidence/rework/T13/</code>.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tool platform · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

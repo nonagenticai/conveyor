@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Live connections — 2026-12-14 (tenant nonagentic, unit #2441) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/live-connections/2026-12-14/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="live-connections--2026-12-14-tenant-nonagentic-unit-2441">Live connections — 2026-12-14 (tenant <code>nonagentic</code>, unit #2441)</h1>
+<p>Every value below is a real engine output recorded from <code>https://conveyor.nonagentic.ai/api/actions/&lt;action&gt;/invocations</code> as the designated <code>conveyor-approver</code> user (admin in <code>nonagentic</code>) with <code>X-Active-Tenant: nonagentic</code>. The raw outputs are in <code>rows.json</code>, <code>probes.json</code> and <code>calls.json</code> beside this file; internal hostnames are redacted in those files, and base64 payloads are replaced by their length.</p>
+<h2 id="p1--the-rows-and-their-probes-conp11p13">P1 — the rows and their probes (CON.P1.1–P1.3)</h2>
+<p><code>service_endpoint.set</code> was called once per service with the public route as its destination and no <code>credential</code> member (the tenant's sealed <code>&lt;service&gt;.token</code> is kept). Final <code>service_endpoint.list</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Source</th>
+<th>Credential sealed</th>
+<th>Probe state</th>
+<th>HTTP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>inference</td>
+<td>tenant</td>
+<td>yes</td>
+<td>reachable</td>
+<td>200</td>
+</tr>
+<tr>
+<td>tts</td>
+<td>tenant</td>
+<td>yes</td>
+<td>reachable</td>
+<td>200</td>
+</tr>
+<tr>
+<td>asr</td>
+<td>tenant</td>
+<td>yes</td>
+<td>reachable</td>
+<td>200</td>
+</tr>
+<tr>
+<td>image_gen</td>
+<td>env (rolled back — see below)</td>
+<td>no</td>
+<td>reachable</td>
+<td>200</td>
+</tr>
+<tr>
+<td>laya</td>
+<td>tenant</td>
+<td>yes</td>
+<td>reachable</td>
+<td>200</td>
+</tr>
+<tr>
+<td>vlm</td>
+<td>tenant</td>
+<td>no</td>
+<td>unexpected_status</td>
+<td>404</td>
+</tr>
+<tr>
+<td>ocr</td>
+<td>tenant</td>
+<td>no</td>
+<td>unexpected_status</td>
+<td>404</td>
+</tr>
+<tr>
+<td>video_gen</td>
+<td>unconfigured</td>
+<td>no</td>
+<td>unconfigured</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>vlm and ocr answer 404 at <code>https://api.nonagentic.ai/{vlm,ocr}/health</code>: their public routes do not exist (the tool-estate spec records "none verified"). They are registered, probed and <strong>recorded, not counted</strong> (CON.P1.3). Their missing consumer action is owned by #2474.</li>
+<li>image_gen was set to <code>https://api.nonagentic.ai/image-gen/</code>, probed reachable (health is unauthenticated), but <code>media.generate_image</code> then answered <code>403 action-upstream-unauthenticated — upstream service "image_gen" refused with 401 (entitlement)</code>. The tenant holds no image-gen entitlement token. The row was <strong>deleted</strong>, so the env leg (the internal image-gen service, <code>AUTH_ENABLED=false</code>) is restored and the probe answers <code>source: env, reachable 200</code>. The BYO public row for image_gen is NOT-RUN with that typed refusal.</li>
+<li>video_gen: no provider is configured anywhere; <code>service_endpoint.test</code> answers <code>unconfigured</code> (CON.P3.2). Recorded last, as the owner ordered.</li>
+</ul>
+<h2 id="p2--the-consumer-calls-conp21p25">P2 — the consumer calls (CON.P2.1–P2.5)</h2>
+<table>
+<thead>
+<tr>
+<th>Verify</th>
+<th>Call</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CON.P2.1</td>
+<td><code>produce.speech {text, voice:"af_heart"}</code></td>
+<td>PASS — WAV document <code>01a27399-0b8b-7378-908c-278250d05c3b</code>, 314,528 B, 6.55 s, provider <code>kokoro</code>, through the tts row</td>
+</tr>
+<tr>
+<td>CON.P2.2</td>
+<td><code>media.transcribe {document}</code> on that WAV</td>
+<td>PASS — text document <code>01a27399-6fdb-7589-8632-51891f10ac02</code>, 87 B; verbatim: "Convey are live proof, 2026-12-14. The remaining tools answer through the tenant rouse."</td>
+</tr>
+<tr>
+<td>CON.P2.3</td>
+<td><code>media.generate_image {prompt, size:"512x512"}</code></td>
+<td>NOT-RUN through the public row — upstream 401 (entitlement); row rolled back. On the env leg the call exceeded Cloudflare's edge timeout (HTTP 524) and a 600 s in-cluster attempt timed out, so no 512×512 artefact is claimed today. The action itself was proven on this deployed build on 2026-12-13 (PNG document <code>01a27051-7ed0…</code>, 199,236 B).</td>
+</tr>
+<tr>
+<td>CON.P2.4</td>
+<td><code>produce.script {brief, target_duration_ms:8000}</code></td>
+<td>PASS — 8 shots, 11.1 s. A 20 s brief returned <code>502</code> at the edge (the generation exceeded the ~100 s edge budget): recorded as a known limit of the public inference route, not a pass.</td>
+</tr>
+<tr>
+<td>CON.P2.5</td>
+<td><code>laya.classify {model:"jev-latest", state, questions}</code></td>
+<td>PASS — choice <code>pass</code>, confidence 0.6326, probabilities <code>{fail:0.1837, pass:0.8163}</code>, model <code>laya-english-0.4.2</code>. The bridge requires <code>instructions</code> on every question (a missing one is 422).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="p3--honest-records-conp31p32">P3 — honest records (CON.P3.1–P3.2)</h2>
+<ul>
+<li>vlm/ocr: registered, probed 404, no consumer action exists; the gap is named for #2474.</li>
+<li>video_gen: <code>unconfigured</code>, NOT-RUN, owner-ordered last. Probe command: <code>POST /api/actions/service_endpoint.test/invocations {"input":{"service":"video_gen"}}</code>.</li>
+</ul>
+<h2 id="re-running">Re-running</h2>
+<p><code>bash scripts/ci/tests/service_connections_live.sh</code> re-reads the rows and probes every service and asserts each answers a typed state. It needs <code>CONVEYOR_BASE_URL</code> and <code>CONVEYOR_TOKEN</code> and without them exits 77. It never writes a row and never makes a paid consumer call.</p>
+<h2 id="post-deploy-mint-this-pr">Post-deploy mint (this PR)</h2>
+<p>The image_gen bearer is now mintable: <code>conveyor admin upstream-token --tenant nonagentic --service image_gen --mint</code> seals <code>image_gen.token</code> on the tenant's <code>conveyor</code> app licence (<code>UpstreamService::ImageGen</code>), and <code>upstream_token.refresh</code> re-mints it every 15 minutes. After the image rolls, <code>service_endpoint.set {"service":"image_gen","destination_url":"https://api.nonagentic.ai/image-gen/"}</code> moves the row to the tenant leg; the live <code>media.generate_image</code> 512x512 receipt is recorded on #2441.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/live-connections/2026-12-14/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

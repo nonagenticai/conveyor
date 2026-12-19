@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement Of Intent — MCP tasks — a long-running project asks for input · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-coverage-2356/bodies/S06c/statement-of-intent.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-intent--mcp-tasks--a-long-running-project-asks-for-input">Statement Of Intent — MCP tasks — a long-running project asks for input</h1>
+<h2 id="intended-use">Intended use</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:42:42.40845+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S06c adds the MCP tasks extension (SEP-2663) to the existing `/mcp` surface, so a long-running project can return a durable task, wait on a human approval and be answered with `tasks/update`. The task id is the run id; the input request is the pending approval; there is no new table.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S06c-mcp-tasks.md` \u00a77: the extension is advertised at `initialize`; `projects.execute` returns `resultType:\&quot;task\&quot;`; a pending approval appears as `inputRequests`; `tasks/update` decides it; terminal status maps with `isError` on failure; the same update twice writes one `approval_decision`; a blank-reason reject leaves the input open; `tasks/cancel` voids pending approvals; cross-tenant ids are `-32602`; a restart mid-wait still answers; a one-hour wait leases no job. Targets: `mcp_tasks_contract`, `mcp_tasks`, `approval_dual`, `parity_http_mcp`, `only_projects_execute_is_task_capable`, `--check-lock`.&quot;,
+        &quot;Ownership&quot;: &quot;S06c is the owning programme project and was built 2026-11-09. The task lifecycle is the run state machine, the answer is `approvals.decide`, and `projects.execute` is the only task-capable action; `mcp_server` keeps its own task runtime for other backends.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:42:37.824973+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-7483-79ff-9793-b057b57554bc&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7542-9574-e961ffd1b597&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S06c&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:42:42.40845+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="ownership">Ownership</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:42:42.40845+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S06c adds the MCP tasks extension (SEP-2663) to the existing `/mcp` surface, so a long-running project can return a durable task, wait on a human approval and be answered with `tasks/update`. The task id is the run id; the input request is the pending approval; there is no new table.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S06c-mcp-tasks.md` \u00a77: the extension is advertised at `initialize`; `projects.execute` returns `resultType:\&quot;task\&quot;`; a pending approval appears as `inputRequests`; `tasks/update` decides it; terminal status maps with `isError` on failure; the same update twice writes one `approval_decision`; a blank-reason reject leaves the input open; `tasks/cancel` voids pending approvals; cross-tenant ids are `-32602`; a restart mid-wait still answers; a one-hour wait leases no job. Targets: `mcp_tasks_contract`, `mcp_tasks`, `approval_dual`, `parity_http_mcp`, `only_projects_execute_is_task_capable`, `--check-lock`.&quot;,
+        &quot;Ownership&quot;: &quot;S06c is the owning programme project and was built 2026-11-09. The task lifecycle is the run state machine, the answer is `approvals.decide`, and `projects.execute` is the only task-capable action; `mcp_server` keeps its own task runtime for other backends.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:42:37.824973+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-7483-79ff-9793-b057b57554bc&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7542-9574-e961ffd1b597&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S06c&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:42:42.40845+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+<h2 id="measures-of-effectiveness">Measures of effectiveness</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;statement-of-intent&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approval_id&quot;: null,
+      &quot;approved_at&quot;: &quot;2026-12-04T05:42:42.40845+00:00&quot;,
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;body&quot;: {
+        &quot;Intended use&quot;: &quot;S06c adds the MCP tasks extension (SEP-2663) to the existing `/mcp` surface, so a long-running project can return a durable task, wait on a human approval and be answered with `tasks/update`. The task id is the run id; the input request is the pending approval; there is no new table.&quot;,
+        &quot;Measures of effectiveness&quot;: &quot;`docs/plans/slices/S06c-mcp-tasks.md` \u00a77: the extension is advertised at `initialize`; `projects.execute` returns `resultType:\&quot;task\&quot;`; a pending approval appears as `inputRequests`; `tasks/update` decides it; terminal status maps with `isError` on failure; the same update twice writes one `approval_decision`; a blank-reason reject leaves the input open; `tasks/cancel` voids pending approvals; cross-tenant ids are `-32602`; a restart mid-wait still answers; a one-hour wait leases no job. Targets: `mcp_tasks_contract`, `mcp_tasks`, `approval_dual`, `parity_http_mcp`, `only_projects_execute_is_task_capable`, `--check-lock`.&quot;,
+        &quot;Ownership&quot;: &quot;S06c is the owning programme project and was built 2026-11-09. The task lifecycle is the run state machine, the answer is `approvals.decide`, and `projects.execute` is the only task-capable action; `mcp_server` keeps its own task runtime for other backends.&quot;
+      },
+      &quot;created_at&quot;: &quot;2026-12-04T05:42:37.824973+00:00&quot;,
+      &quot;enacting_actions&quot;: [],
+      &quot;id&quot;: &quot;01a23f93-7483-79ff-9793-b057b57554bc&quot;,
+      &quot;kind&quot;: &quot;statement_of_intent&quot;,
+      &quot;links&quot;: {},
+      &quot;meta&quot;: {},
+      &quot;phase_code&quot;: &quot;a&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2b-7542-9574-e961ffd1b597&quot;,
+      &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+      &quot;status&quot;: &quot;live&quot;,
+      &quot;superseded_by_id&quot;: null,
+      &quot;supersedes_id&quot;: null,
+      &quot;terminal_reason&quot;: null,
+      &quot;title&quot;: &quot;Statement of Intent \u2014 S06c&quot;,
+      &quot;updated_at&quot;: &quot;2026-12-04T05:42:42.40845+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/contracts&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-coverage-2356/bodies/S06c/statement-of-intent.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

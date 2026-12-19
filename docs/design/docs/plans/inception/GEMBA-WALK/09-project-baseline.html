@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>GEMBA-WALK — Project baseline · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/09-project-baseline.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="gemba-walk--project-baseline">GEMBA-WALK — Project baseline</h1>
+<blockquote>
+<p>The three baselines the closure reads, taken through <code>projects.baseline</code> and approved by a seat other than the requester. The approval ids are filled from the live read-back at the act; this document is the reviewed statement of what each baseline freezes.</p>
+</blockquote>
+<h2 id="scope">Scope</h2>
+<p>The route and action census frozen at <code>docs/evidence/walk-census.json</code> (56 route patterns, the action registry), the five wings (G0, S1–S4), the retained V1 surfaces, the game-host dispatch and boundary, the parity instrument, the completeness gate, and P7 (the nine-floor building, roles, andon, basements, presence gated, the 3D adapter). A scope change is a change request with a <code>baseline_ref</code>, never a silent edit.</p>
+<h2 id="schedule">Schedule</h2>
+<p>Stage order and gates, not calendar dates: G0 (foundation, instrument, serving) → S1–S4 (the wings) → the closure chain (charter → scope baseline → registers → schedule/cost baselines → the accepted deliverable → the close) → P7 (the building). Each stage starts only when the previous gate is green.</p>
+<h2 id="cost">Cost</h2>
+<p>One static tree, one browser suite, one instrument, one public Keycloak client and one host route on the existing image and service, plus one 3D adapter module and its nine-floor spike. No new runtime or service cost. <strong>No token-spend KPI</strong> (owner decision 2026-11-25).</p>
+<h2 id="approval">Approval</h2>
+<table>
+<thead>
+<tr>
+<th>Baseline</th>
+<th>id</th>
+<th>approved_by</th>
+<th>taken_at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>scope</td>
+<td>to fill at the live act</td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td>schedule</td>
+<td>to fill at the live act</td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td>cost</td>
+<td>to fill at the live act</td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+</tbody>
+</table>
+<p>A re-baseline needs an approved change request citing the current baseline (<code>change_id</code>), as the engine's <code>baseline_change_guard</code> requires.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/GEMBA-WALK/09-project-baseline.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

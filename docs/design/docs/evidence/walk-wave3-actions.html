@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave 3 — the organisation and tools floors, and a versioned row action — unit #2391 evidence · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-wave3-actions.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-3--the-organisation-and-tools-floors-and-a-versioned-row-action--unit-2391-evidence">Wave 3 — the organisation and tools floors, and a versioned row action — unit #2391 evidence</h1>
+<p>Head of record: <code>issue/2391-org-tools-actions@9266745a8d</code>. Baseline <code>origin/main@0e64230ebc</code> (2026-12-13). Scenario ids: <code>W3.1</code>–<code>W3.4</code> in the unit issue. Parity reference: <code>apps/walk/src/destinations/{organisation,org-chart,seat,raci,tools}.js</code>.</p>
+<h2 id="the-gap-measured">The gap, measured</h2>
+<p>Wave 2 gave every destination a screen-level action row. Two shapes were still missing: a row action that carries the row's <strong>held version</strong> (so a stale edit is refused by the server instead of overwriting someone else's change), and the <strong>destructive confirmation gate</strong> on the action form (the one the write form already had). Without them the parity controls for <code>tool_bindings.update|retire</code> and <code>raci.revoke</code> could not be ported, and the twelve <code>/tools</code> controls had no surface at all.</p>
+<h2 id="the-change">The change</h2>
+<ul>
+<li><strong><code>destinations/screens.rs</code></strong> — <code>RowActionSpec</code> gained <code>if_match_key: Option&lt;String&gt;</code> and <code>prefill_from_row: Vec&lt;(String, String)&gt;</code> (serde defaults, so wave 1/2 data parses unchanged).</li>
+<li><strong><code>data/screens.json</code></strong> — <code>/organisation</code> 3 screen actions; <code>/organisation/raci</code> <code>raci.assign</code> plus the <code>raci.revoke</code> row action on <code>if_match_key: "version"</code>; <code>/tools</code> 12 screen actions and the <code>tool_bindings.update|retire</code> row actions (versioned; <code>update</code> prefills <code>effect_ceiling</code>/<code>credential_alias</code> from its row).</li>
+<li><strong><code>destinations/state.rs</code></strong> — <code>row_action_open</code> resolves the row, the <code>If-Match</code> value and the extra prefill; <code>action_submit</code> strips <code>approval_id</code> out of the input and <strong>refuses a destructive submit with no approval id</strong> in the shell's own words, before any request; <code>action_open_spec</code> marks a form destructive from the spec or the describe's effect.</li>
+<li><strong><code>destinations/screen.rs</code></strong> — the open form appends the approval-id field when destructive; <code>dest.action.close</code> closes it; row-action keys are the <strong>drawn</strong> cell ordinal (the callback keeps the spec's own index).</li>
+<li><strong><code>tests/wave3_catalog.rs</code></strong> — the catalog parse tests (W3.2).</li>
+<li><strong><code>e2e/wave3.spec.ts</code></strong> — W3.3/W3.4; <code>playwright.config.ts</code>'s interaction regex includes <code>wave3</code>.</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p>Head measured: <code>9266745a8d</code>. Run <a href="https://github.com/nonagenticai/conveyor/actions/runs/49148172912">49148172912</a> (<code>bevy.yml</code>, <code>e2e_profile=full</code>, <code>e2e_project=interaction</code>, <code>e2e_grep=@verify=W3</code>): <strong>native success (78 s) · wasm success (7.1 m) · e2e success — 2 passed (5.7 m).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W3.1</td>
+<td>PASS — the schema carries the version slot (<code>RowActionSpec.if_match_key</code>); the live proof is W3.3's asserted <code>If-Match: 4</code> header</td>
+</tr>
+<tr>
+<td>W3.2</td>
+<td>PASS — <code>wave3_catalog::the_wave3_organisation_action_surface_and_raci_revoke_parse_in_order</code> and <code>the_wave3_tools_actions_and_bindings_row_actions_parse_in_order</code>; coverage <code>routes 71 · actions 925 · gaps 0</code></td>
+</tr>
+<tr>
+<td>W3.3</td>
+<td>PASS 4.3 m — the retire control opens from the binding row; a submit with no approval id shows the shell's sentence and sends <strong>no</strong> invocation; with <code>apr-1</code> the invocation carries <code>If-Match: 4</code> and the id at the body's top level, absent from <code>input</code></td>
+</tr>
+<tr>
+<td>W3.4</td>
+<td>PASS 1.3 m — with <code>approval_policies.set</code> ungranted, <code>/organisation</code> draws no control for it and issues no describe or invocation</td>
+</tr>
+</tbody>
+</table>
+<h2 id="defects-the-instrument-caught-recorded-not-hidden">Defects the instrument caught (recorded, not hidden)</h2>
+<p>The unit's acceptance was red three times before green; each red was a real defect in the instrument, fixed on the branch:</p>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Red</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/nonagenticai/conveyor/actions/runs/49132125875">49132125875</a></td>
+<td>W3.3 timed out</td>
+<td>a row-action cell keyed by its <strong>pre-filter</strong> catalog index; on <code>/tools</code> the ungranted <code>tool_bindings.update</code> (index 0) shifted Retire to <code>dest.row.1.1.0…</code>, so the contract key never appeared</td>
+<td>key by drawn ordinal, callback keeps the spec index (<code>084e5b5045</code>)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nonagenticai/conveyor/actions/runs/49141073578">49141073578</a></td>
+<td>W3.3 timed out</td>
+<td>the spec asserted the Rust constant's <em>name</em> (<code>APPROVAL_REQUIRED</code>); the player's copy is <code>shell.js</code>'s verbatim sentence</td>
+<td>assert the sentence exactly (<code>4435b310ec</code>)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nonagenticai/conveyor/actions/runs/49145722378">49145722378</a></td>
+<td>W3.3 <code>ReferenceError: bodyOf</code></td>
+<td>Playwright transpiles without type-checking; the helper was called but never defined</td>
+<td>define it; the spec now type-checks with <code>tsc --noEmit</code> (<code>9266745a8d</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Regression note: every green run also executed W3.4 and, on the first fix run, JOBS.2–JOBS.6; no regression was observed in either.</p>
+<h2 id="not-this-unit">Not this unit</h2>
+<ul>
+<li>The missing catalogue reads (<code>approval_policies</code> on <code>/organisation</code>, the <code>tool_calls.list</code> ledger on <code>/tools</code>) — their own unit.</li>
+<li>A CI type-check for <code>crates/walk-game/e2e</code> (Playwright does not type-check; <code>tsc --noEmit</code> before a dispatch is the current guard) — an observation for the CI owner, not a schema change.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/walk-wave3-actions.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

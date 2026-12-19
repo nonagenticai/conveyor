@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>R03 — Typed research ingestion · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/blog/R03-ingestion.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="r03--typed-research-ingestion">R03 — Typed research ingestion</h1>
+<p>Unit: #1941. Programme rollup: #1940. Baseline: <code>main@6a5199d1b4fea99af0d1515156b5977184a55908</code>, measured 2026-12-09. Depends on B03 and B04.</p>
+<h2 id="context">Context</h2>
+<p>R03 owns the typed interface between research capture and the dossier. BLOG-SPEC §4 requires a citation to rest on a captured source with a locator, and a claim drawn from a book to be secondary evidence. Today <code>blog.dossier_merge</code> accepts a dossier document or inline TOML and trusts whatever an agent wrote. R03 makes the research reference typed on <code>blog.dossier_merge</code>: a captured source is required, a locator is required, and a book claim needs <code>kind = secondary</code>.</p>
+<h2 id="current-state">Current state</h2>
+<ul>
+<li><code>blog.dossier_merge</code> accepts a dossier as a document or inline TOML (<code>crates/actions/src/blog/mod.rs:222-263</code>); nothing builds a typed reference from a <code>research.*</code> result — the agent writes the TOML by hand.</li>
+<li>The research evidence actions exist (<code>crates/actions/src/integrations/research_evidence.rs:4,16,73,87</code>): <code>research.web_capture</code>, <code>research.book_query</code>, <code>research.repo_read</code>, <code>research.repo_snapshot</code>.</li>
+<li>The merge therefore accepts a citation whose captured source is missing, whose locator is missing, or whose book claim is not secondary, because nothing at the seam checks those §4 rules.</li>
+</ul>
+<h2 id="target-design">Target design</h2>
+<p>A typed research reference on <code>blog.dossier_merge</code>.</p>
+<ul>
+<li><strong>Captured source required.</strong> A reference carries the captured source id (or document) the claim rests on; a reference without one is refused.</li>
+<li><strong>Locator required.</strong> A reference carries a locator (chapter and/or pages); a reference without one is refused.</li>
+<li><strong>Book claims are secondary.</strong> A claim drawn from a book requires <code>kind = secondary</code> (§4); a direct book reference (<code>kind = "book"</code>) is refused with <code>secondary_source_required</code>.</li>
+<li><strong>Only <code>kind = "secondary"</code> is accepted.</strong> Any research reference whose <code>kind</code> is not <code>secondary</code> (<code>primary</code>, an empty kind, or a value outside the closed set) is refused with the 422 code <code>source_kind_invalid</code>, which names the kind.</li>
+<li><strong>Content-addressed dossier id.</strong> The stored merged dossier's document id is UUIDv5 over the tenant and the canonical TOML's sha256, so two identical merges store one row and return the same <code>document_id</code>; a merge whose id already exists returns it without inserting.</li>
+<li><strong>Built, not hand-written.</strong> The reference is built from a <code>research.*</code> result, so the TOML is produced by the action rather than typed by an agent.</li>
+</ul>
+<p>Refusals: missing captured source, missing locator, a direct book reference (<code>secondary_source_required</code>), and any <code>kind</code> other than <code>secondary</code> (<code>source_kind_invalid</code>).</p>
+<h2 id="critical-assessment">Critical assessment</h2>
+<ul>
+<li>The merge already accepts documents; the gap is that nothing validates their shape. R03 adds validation at the seam instead of trusting the agent.</li>
+<li>Building the reference from a <code>research.*</code> result removes a class of hand-written TOML defects; it does not verify that the captured source actually supports the claim, which stays a review concern (B06).</li>
+<li>Requiring a locator for every reference is a deliberate cost: a claim with no page is refused even if it is true, because §4 asks for a locator, not a plausible sentence.</li>
+<li><code>kind = secondary</code> for book claims is the §4 rule; R03 enforces it structurally rather than as prose instruction.</li>
+<li>The research actions are reads (except <code>research.web_capture</code>, which writes a capture); R03 consumes their results and adds no network call.</li>
+</ul>
+<h2 id="tools-and-engine-changes">Tools and engine changes</h2>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Kind</th>
+<th>Input → output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>typed research reference</td>
+<td>change on <code>blog.dossier_merge</code> (to create)</td>
+<td><code>research.*</code> result → a reference with source id, locator and kind</td>
+</tr>
+<tr>
+<td><code>blog.dossier_merge</code> validation</td>
+<td>change (<code>crates/actions/src/blog/mod.rs:222-263</code>)</td>
+<td>refuses missing source, missing locator, non-secondary book claim</td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/blog_ingestion.rs</code></td>
+<td>test (to create)</td>
+<td>the four acceptance scenarios</td>
+</tr>
+</tbody>
+</table>
+<p>No new research action; the existing <code>research.*</code> actions are reused.</p>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: blog.dossier_merge ingests a typed research reference
+
+  @verify=R03.1
+  Scenario: A complete reference is accepted
+    Given a research result with a captured source, a locator and a kind
+    When blog.dossier_merge builds the reference
+    Then the reference carries the captured source id, the locator and the kind
+    Verify: crates/actions/tests/blog_ingestion.rs::complete_reference_accepted asserts all three fields on the built reference.
+
+  @verify=R03.2
+  Scenario: A missing captured source is refused
+    Given a reference with no captured source
+    When blog.dossier_merge validates it
+    Then it is refused with a stable code
+    Verify: crates/actions/tests/blog_ingestion.rs::missing_capture_refused asserts the typed refusal.
+
+  @verify=R03.3
+  Scenario: A missing locator is refused
+    Given a reference with a captured source but no locator
+    When blog.dossier_merge validates it
+    Then it is refused with a stable code
+    Verify: crates/actions/tests/blog_ingestion.rs::missing_locator_refused asserts the typed refusal.
+
+  @verify=R03.4
+  Scenario: A book claim must be secondary
+    Given a claim drawn from a book whose kind is not secondary
+    When blog.dossier_merge validates it
+    Then it is refused with a stable code
+    And a book claim whose kind is secondary is accepted
+    Verify: crates/actions/tests/blog_ingestion.rs::book_claim_requires_secondary asserts the refusal for a non-secondary kind and acceptance for secondary.</code></pre>
+<p>Verify R03.1: <code>crates/actions/tests/blog_ingestion.rs::complete_reference_accepted</code> (to create) Verify R03.2: <code>crates/actions/tests/blog_ingestion.rs::missing_capture_refused</code> (to create) Verify R03.3: <code>crates/actions/tests/blog_ingestion.rs::missing_locator_refused</code> (to create) Verify R03.4: <code>crates/actions/tests/blog_ingestion.rs::book_claim_requires_secondary</code> (to create)</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Edge</th>
+<th>Type</th>
+<th>What R03 needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B03</td>
+<td>hard</td>
+<td>the <code>research.*</code> result shape (capture id, locator fields) that the reference is built from</td>
+</tr>
+<tr>
+<td>B04</td>
+<td>hard</td>
+<td>the dossier data model the reference lands in</td>
+</tr>
+<tr>
+<td>B06</td>
+<td>downstream</td>
+<td>review consumes the typed references; it does not re-validate the §4 shape</td>
+</tr>
+<tr>
+<td>#1941</td>
+<td>unit</td>
+<td>this plan is a slice of the phase-2 delivery unit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Acquiring new evidence or adding a research action (B03).</li>
+<li>Judging whether a source supports a claim (B06 review).</li>
+<li>The dossier schema beyond the reference fields (B04).</li>
+<li>Any online verification of a captured source.</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li><strong>Locator shape.</strong> Is a locator a free string, or a typed <code>{chapter, pages}</code> the reference validates?</li>
+<li><strong>Existing dossiers.</strong> Do hand-written TOML dossiers need a migration to the typed reference, or does the seam refuse them and force a rebuild?</li>
+<li><strong>Kind enumeration.</strong> Where does the <code>kind</code> enumeration live, so <code>secondary</code> is one value of a closed set rather than a free string?</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/blog/R03-ingestion.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

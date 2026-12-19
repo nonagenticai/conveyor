@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M2 — the content workspace architecture · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M2/architecture-design.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m2--the-content-workspace-architecture">M2 — the content workspace architecture</h1>
+<h2 id="1-context-and-scope">1. Context and scope</h2>
+<p>The legacy w2v application produced sixteen project types over an orchestrator service, media services and a Studio SPA. M1 measured the current conveyor state (capability inventory 107 rows; procedure inventory 183 rows) and the duplication/gap map. This design fixes the target: <strong>one fabric</strong>, no second scheduler, no legacy service. Its companions are <code>capability-map.md</code> (the partition), <code>procedure-conversion-design.md</code> (the row schema), <code>orchestration-design.md</code> (the run mapping), <code>client-surface-map.md</code> and <code>dependency-decisions.md</code>.</p>
+<p>Owner decisions 2026-12-10 bound this design: capability slices + family proofs; every GPU service always BYO; legacy implementations not carried but their functions are; M2 is the single design for M5A/M5B/M5C; the full video studio is in scope.</p>
+<h2 id="2-the-flows">2. The flows</h2>
+<table>
+<thead>
+<tr>
+<th>Flow</th>
+<th>Input</th>
+<th>Steps (conceptual)</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>content creation (M5A)</td>
+<td>brief, sources, tenant settings</td>
+<td>brief/script/storyboard → stills/decks/speech → compile/render → deliver/publish</td>
+<td>documents, media, deliverable manifest</td>
+</tr>
+<tr>
+<td>content analysis (M5B)</td>
+<td>stored content, research sources</td>
+<td>capture/scan → assess/critique → report → QC</td>
+<td>findings documents, scorecards</td>
+</tr>
+<tr>
+<td>website review/redesign (M5C)</td>
+<td>target URL, brief</td>
+<td>capture → assess → redesign → screenshot → deliver</td>
+<td>review report + redesign specification/mockup (documents only)</td>
+</tr>
+<tr>
+<td>app review</td>
+<td>app screen captures</td>
+<td>capture → inspect/assess → report</td>
+<td>review document</td>
+</tr>
+<tr>
+<td>video studio (M5V)</td>
+<td>media, timeline</td>
+<td>edit (timeline) → preview → render/propose → collaborate → export</td>
+<td>final video + manifest</td>
+</tr>
+</tbody>
+</table>
+<p>Each flow runs as a <strong>project</strong> with a project-type code; its work packages run published <strong>processes</strong> whose steps are judged <strong>procedures</strong> calling registered <strong>actions</strong>.</p>
+<h2 id="3-aggregates-and-modules">3. Aggregates and modules</h2>
+<table>
+<thead>
+<tr>
+<th>Aggregate</th>
+<th>Store</th>
+<th>Actions</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>project</td>
+<td>existing board/project aggregate</td>
+<td><code>projects.*</code></td>
+<td>the content project; the type row selects the process</td>
+</tr>
+<tr>
+<td>work package</td>
+<td>existing planning family</td>
+<td><code>work_packages.*</code></td>
+<td>the assigned unit</td>
+</tr>
+<tr>
+<td>process</td>
+<td>existing process aggregate</td>
+<td><code>processes.*</code>, <code>process_runs.start</code></td>
+<td>the ordered steps</td>
+</tr>
+<tr>
+<td>procedure</td>
+<td>existing procedure aggregate</td>
+<td><code>procedures.*</code></td>
+<td>the judged step body</td>
+</tr>
+<tr>
+<td>run</td>
+<td>existing run ledger</td>
+<td><code>runs.*</code></td>
+<td>the execution record and events</td>
+</tr>
+<tr>
+<td>document</td>
+<td>existing document store</td>
+<td><code>documents.*</code></td>
+<td>every artefact, evidence and report</td>
+</tr>
+<tr>
+<td>knowledge</td>
+<td>capability-bound packs</td>
+<td><code>knowledge.query</code></td>
+<td>presets and prompt templates</td>
+</tr>
+<tr>
+<td>content projects (M5V)</td>
+<td><code>video_project</code> card + timeline document</td>
+<td><code>studio.*</code> (on #1749)</td>
+<td>the editing surface</td>
+</tr>
+<tr>
+<td>connections</td>
+<td><code>tenant_service_endpoint</code></td>
+<td><code>service_endpoint.*</code></td>
+<td>the BYO GPU rows</td>
+</tr>
+</tbody>
+</table>
+<p>No new aggregate duplicates one above. The content family rides the existing board, document, run, process, procedure and knowledge aggregates; a bundle that needs a new field is a contract change, not a new store.</p>
+<h2 id="4-the-tool-catalogue-presentgap">4. The tool catalogue (present/gap)</h2>
+<p>The measured families at <code>main@2d21f4d61a</code>: <code>analyse.*</code> 9, <code>media.*</code> 19, <code>produce.*</code> 9, <code>decks.*</code> 1, <code>youtube.*</code> 10, <code>webscraper.*</code> 2, <code>music.*</code> 3, <code>media_discovery.*</code> 5, <code>storyboards.*</code> 11, <code>annotations.*</code> 5, <code>review.*</code> 6, <code>procedures.*</code> 6+7 ingest, <code>processes.*</code> 6, <code>runs.*</code> 7, <code>service_endpoint.*</code> 5. The gaps this design closes, by unit:</p>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>executor fidelity (compile/mux/audio/music/captions/transitions/loudness)</td>
+<td>#2108</td>
+</tr>
+<tr>
+<td>browser capture fields, recording order, authenticated capture</td>
+<td>#2109</td>
+</tr>
+<tr>
+<td>stills, SVG, generated video and per-dialect transport</td>
+<td>#2110</td>
+</tr>
+<tr>
+<td>produce script/brief/storyboard/QC/deliver as procedures</td>
+<td>produce unit (backlog)</td>
+</tr>
+<tr>
+<td>deck slides and animation consumption</td>
+<td>#2111</td>
+</tr>
+<tr>
+<td>storyboard/annotation/review reachability</td>
+<td>#2112</td>
+</tr>
+<tr>
+<td>YouTube publish live leg</td>
+<td>publish unit</td>
+</tr>
+<tr>
+<td>analysis actions on tenant evidence and audit_video</td>
+<td>#2107</td>
+</tr>
+<tr>
+<td>BYO vlm/ocr, video dialect, owner URLs</td>
+<td>#2106</td>
+</tr>
+<tr>
+<td>fabric procedures/processes/knowledge rows</td>
+<td>#2105</td>
+</tr>
+<tr>
+<td>fabric run lifecycle gaps (pause/checkpoint/restart/regenerate)</td>
+<td>fabric-run unit</td>
+</tr>
+<tr>
+<td>artifact review surface</td>
+<td>artifact-review unit</td>
+</tr>
+<tr>
+<td>video studio W3–W8</td>
+<td>#1749</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-orchestration-connections-licences-and-budget">5. Orchestration, connections, licences and budget</h2>
+<ul>
+<li><strong>Orchestration</strong>: <code>orchestration-design.md</code>. No second scheduler; the run/process primitives carry the lifecycle, and the named gaps are actions over the existing tables.</li>
+<li><strong>Connections</strong>: <code>service_endpoint.*</code>; every GPU service is a tenant BYO row; the owner's rows may be <code>https://api.nonagentic.ai/&lt;service&gt;</code>; <code>vlm</code>/<code>ocr</code> are registrable; the video registration carries its dialect; the probe is bounded and SSRF-refusing (#2039).</li>
+<li><strong>Licence gates</strong>: the paid actions (<code>produce.speech</code>, <code>media.transcribe</code>, <code>media.generate_image</code>, <code>media.generate_video</code>, <code>media.generate_svg</code>, the LLM compose actions) keep their sealed <code>licence.token</code>/BYO credential resolution and the run budget gate every <code>captures_usage</code> action adds (D45). No action bypasses the gate.</li>
+<li><strong>Budget</strong> (D9): autonomous content is allowed with an audit; each programme carries a spend budget and crossing it needs a person. The enforcement point remains <code>enforce_run_budget</code>; the content design adds no second meter.</li>
+</ul>
+<h2 id="6-the-client-surfaces">6. The client surfaces</h2>
+<p><code>client-surface-map.md</code>: every screen reuses an existing <code>apps/web</code> or walk destination; the run-scoped review pane is #2112; the fabric-wide artifact review surface is the measured gap the artifact-review unit closes; the video editing surface is #1749's studio; no new walk room (D5).</p>
+<h2 id="7-typed-artefacts-and-the-contract">7. Typed artefacts and the contract</h2>
+<p>The design is delivered with its typed artefacts and a live <code>delivery_contract</code> in the programme record. The artefacts are <code>architecture_artifact</code> rows of the live project M2 (<code>01a260f9-567f-7bf9-a803-d62df315f434</code>, created by <code>projects.create</code> with the seed identity and its programme-owned meta applied through <code>projects.programme_meta</code>; <code>programme_id</code>, <code>tranche_id</code> and the seed-only <code>issues</code>/<code>gate</code> keys land at the next <code>programmes.refresh</code> when the M2 seed row deploys).</p>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Standard type (kind, phase/plateau)</th>
+<th>Live id</th>
+<th>Document</th>
+<th>Model / view</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Capability map and coverage partition</td>
+<td><code>business_capability_map</code> (matrix, b/hld)</td>
+<td><code>01a260fa-6e53-704a-96ce-2d3ef382b150</code></td>
+<td>— (a matrix carries its entries)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Content run orchestration</td>
+<td><code>process_application_realization</code> (diagram, c/hld)</td>
+<td><code>01a260fd-7e99-7e6a-972b-7f098c56d620</code></td>
+<td><code>01a260fd-582d-7168-bad5-525aaef11cfe</code></td>
+<td><code>01a260fa-a5c7-76cc-accc-8c53afea9b61</code> / <code>01a260fb-e09d-7392-a131-49cade15241b</code></td>
+</tr>
+<tr>
+<td>Client surfaces and destinations</td>
+<td><code>application_communication</code> (diagram, c/hld)</td>
+<td><code>01a260ff-f65e-77ad-a04d-a9a341eeb1d9</code></td>
+<td><code>01a260ff-cf3b-7450-ab0e-2c6e1953c2d0</code></td>
+<td><code>01a260fd-9b99-7033-9828-c83ff2a8414a</code> / <code>01a260fe-9c9b-7d78-b3c3-320c14ebea81</code></td>
+</tr>
+</tbody>
+</table>
+<p>The matrix carries its 183 entries — 17 project types, 140 stages, 5 presets and 21 prompt templates; family counts video 108, audit 35, design 7, app_review 7 and fabric 26 — and names every row's one family owner and one destination kind.</p>
+<p>The two diagrams use the model lifecycle <code>models.create</code> → <code>model_elements.create</code> → <code>models.validate</code> → <code>models.publish</code> → <code>models.render</code>; each published render was stored as a byte-backed <code>documents.create</code> row (<code>architecture-artifact-instance</code>, <code>image/svg+xml</code>), request-published and published, and the artefact row was created through <code>architecture.artifacts_create</code> with one entry per drawn element, <code>meta.viewpoint</code>, <code>meta.graph_hash</code> and <code>meta.render_sha256</code>. Both models validated against <code>conveyor-archimate-3.2-v1</code> with status <code>ok</code>, and each render's <code>graph_hash</code> equals its published revision's <code>content_hash</code> (orchestration <code>491101a4…</code>, client surfaces <code>546f8588…</code>). Each diagram is linked to the capability matrix by a <code>realization</code> edge (<code>01a26100-2354-79c6-a903-e0b98e37fd49</code>, <code>01a26100-2ef5-7590-afbf-7fc2bcb297b8</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Contract</th>
+<th>Kind</th>
+<th>Phase</th>
+<th>Live id</th>
+<th>Status</th>
+<th>Version</th>
+<th>Board approval</th>
+<th>Approved by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Delivery Contract — M2 content capability and fabric orchestration</td>
+<td><code>delivery_contract</code></td>
+<td><code>f</code></td>
+<td><code>01a26100-44bd-70f7-bd43-3d1701600ed8</code></td>
+<td><code>live</code></td>
+<td>2</td>
+<td><code>01a26100-5124-79b6-92ca-b57568c73da5</code></td>
+<td><code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (conveyor-approver)</td>
+</tr>
+</tbody>
+</table>
+<p>The contract was requested with <code>architecture.contracts_request</code> and read back with <code>architecture.contracts_get</code>; the Board decision is an <code>architecture.board_decide</code> on <code>conveyor-architecture-board</code> (<code>01a1f2c0-b22a-7e27-a6cc-1a8e48db327e</code>) under the published standing delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code> (the owner decision of 2026-11-22), recorded as a <code>rule</code> decision. The contract was approved by the tenant's <code>conveyor-approver</code> seat, a distinct actor from the requester (<code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>); the session wrote no <code>owner</code>, <code>approved_by</code> or approval field — the engine recorded the approver from the actor identity.</p>
+<ul>
+<li>Phase advance (<code>architecture.phases_advance</code>) only when the phase's mandatory artefacts are approved; this unit does not advance a phase.</li>
+<li>The design pack is the document set in <code>docs/plans/merqi/M2/</code> and the published documents.</li>
+</ul>
+<h2 id="8-non-functional-requirements">8. Non-functional requirements</h2>
+<ul>
+<li><strong>Tenant isolation</strong>: every row is RLS-scoped (the existing pattern); a cross-tenant read is a 404/403, never a leak.</li>
+<li><strong>Determinism</strong>: a render is reproducible from its plan; segment caching keys on the plan hash.</li>
+<li><strong>Secrets</strong>: write-only end to end; never in a response, event, document or log.</li>
+<li><strong>Spend</strong>: every paid call is licence-gated and budget-checked; an unconfigured destination is a visible typed refusal, never a guess.</li>
+<li><strong>Failure</strong>: a stage refuses before dispatch when its action is unregistered; a partial run stores no false deliverable.</li>
+</ul>
+<h2 id="9-deviations-and-risks">9. Deviations and risks</h2>
+<p>A deviation from D2/D4/D5/D6/D7/D9/D10 is a decision record, never a silent fork. The known risks are carried by the units: the video live leg is blocked with evidence; the ASR has no word timing (per-shot captions only); the five refused measurements are declared out with an owner decision; the editor's W7/W8 work is on the #1749 lane.</p>
+<h2 id="10-references">10. References</h2>
+<p><code>M1/capability-inventory.md</code>, <code>M1/procedure-inventory.md</code>, <code>M1/disposition-register.md</code>, <code>M1/duplication-map.md</code>, <code>M1/drop-register.md</code>, <code>M5T/tool-estate-spec.md</code>, <code>docs/plans/08-W2V-GAP-REGISTER.md</code>, <code>docs/plans/05-W2V-ABSORPTION.md</code>, the owner decisions of 2026-12-10, and the build units recorded in the programme backlog.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M2/architecture-design.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

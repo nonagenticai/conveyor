@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>V4 release receipt — the deployed revision fa3f6da2fb · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/v4-release-receipt.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="v4-release-receipt--the-deployed-revision-fa3f6da2fb">V4 release receipt — the deployed revision <code>fa3f6da2fb</code></h1>
+<p>Measured 2026-12-15T04:27Z at <code>CONVEYOR_GIT_SHA</code> <code>fa3f6da2fb350f00c7049eccaa9f2069f14ff692</code> (image <code>ghcr.io/nonagenticai/conveyor:latest@sha256:26d09414cf78…7c80700c</code>, build time <code>2026-12-15T03:40:55Z</code>; <code>conveyor</code> 2/2 ready, <code>conveyor-worker</code> 1/1 ready).</p>
+<p>The machine receipt is <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/v4-release-receipt.json"><code>v4-release-receipt.json</code></a>; <code>scripts/release-receipt.py</code> validates it and <code>python3 scripts/verify-claims.py --claim REL.1</code> is its gate. The narrative receipt is <a href="RELEASE-fa3f6da2fb350f00c7049eccaa9f2069f14ff692.html"><code>RELEASE-fa3f6da2fb350f00c7049eccaa9f2069f14ff692.md</code></a> and the rollback drill is <a href="S14-rollback-2026-11-27.html"><code>S14-rollback-2026-11-27.md</code></a> (165 s).</p>
+<p>All eight probes PASS (api-health, ready, actions-list, web-root, worker, auth-realm, registry-count 925 actions with <code>documents.ingest</code>, evidence-ratchet ci-public run 49454829404). The earlier 2026-12-10 receipt at <code>a2c2b72</code> is superseded.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/v4-release-receipt.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

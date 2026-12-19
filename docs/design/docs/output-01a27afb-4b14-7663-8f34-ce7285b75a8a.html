@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>S21 — Closure review (record completed, 2026-12-04) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="5404e086b424313577097205532e9a0f6cb4fe2d2ade24bc5f99d3c4b0aeba3a" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a27afb-695e-7354-b0a8-3bea2404f7b9" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5404e086b424313577097205532e9a0f6cb4fe2d2ade24bc5f99d3c4b0aeba3a</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a27afb-695e-7354-b0a8-3bea2404f7b9</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Closure Review — S21 Message construction (the compiled prompt)</h1>
+<h2>Outcome vs acceptance</h2>
+<table><thead><tr><th>Acceptance gate</th><th>Outcome</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>A required source fails by name before a model call</td><td>Met in the delivered head's CI</td><td><code>crates/domain/tests/prompt_memory.rs</code> and the readiness tests</td></tr>
+<tr><td>The same recipe and facts compile byte-identically</td><td>Met in the delivered head's CI</td><td><code>prompt_memory.rs::the_same_recipe_and_facts_compile_byte_identically_and_a_changed_selection_changes_the_hash</code></td></tr>
+<tr><td>Changing the card changes the hash; an unrelated tenant's card does not</td><td>Met in the delivered head's CI</td><td>the same hash test, plus the tenant-scoped store read and its RLS suite</td></tr>
+<tr><td>An over-budget section refuses with the measurement</td><td>Met in the delivered head's CI</td><td><code>prompt_compile.rs</code>, <code>prompt_memory.rs</code> and <code>prompt_request.rs</code> budget tests</td></tr>
+<tr><td>The prompt audit names the compiled text by <code>(prompt_ref, prompt_sha256)</code></td><td>Met in the delivered head's CI</td><td><code>crates/api/tests/copilot_identity.rs</code></td></tr>
+<tr><td>The build-step receipts</td><td>Receipts checked in for steps 3–11; the offline gate command is in the plan's <code>## Gate</code></td><td><code>docs/evidence/S21-WORKPACKAGE.md</code>, <code>S21-EXECUTOR.md</code>, <code>S21-APPLY.md</code>, <code>S21-RUN.md</code>, <code>S21-MEMORY.md</code>, <code>S21-REQUEST.md</code>, <code>S21-HANDOFF.md</code>, <code>S21-LAYA.md</code>, <code>S21-EXECUTION.md</code>, <code>T0-RELEASE-LAYERS.md</code>; <code>bash scripts/ci/tests/licence_gated_proofs.sh</code></td></tr>
+<tr><td>The live model and laya proofs</td><td>Script checked in; recorded run receipt absent</td><td>two <code>#[ignore]</code>d tests in <code>internal_agent_runtime</code>; <code>S21-RUN.md</code> records the run blocked on a caller licence</td></tr>
+</tbody></table>
+<p>The plan has no single gate section; its acceptance is §9 and the per-step receipts. The compiled
+prompt, the executor, the applying gate, the work-package run, the episodic memory, the Request
+source, the handoff, the L1 laya gate and the release layers are present at the head. The live
+register carries no open rework package for S21.</p>
+<h2>Evidence</h2>
+<ul>
+<li><code>migrations/0030_prompt_catalogue.sql</code>, <code>0031_s21_prompt_budget.sql</code>, <code>0032_s21_plan_outputs.sql</code>,
+<code>0062_s21_prompt_selection.sql</code>, <code>0071_ladder_option_sets.sql</code> and <code>0074_organisation_layers.sql</code>;
+the <code>prompt</code>, <code>prompt_section</code>, <code>decision_option_set</code>, <code>decision_option_set_option</code> and
+<code>organisation_layer</code> tables — present at the head.</li>
+<li><code>crates/domain/src/{prompt,plan,prompt_audit,ladder}.rs</code>; <code>crates/store/src/{prompt,memory,run}.rs</code>;
+<code>crates/actions/src/prompt/*</code>, <code>executor/*</code> and <code>memory/*</code> — present at the head.</li>
+<li>The checked-in test targets and the per-step receipts above.</li>
+<li>Statement of Architecture Work and Delivery Contract — live, board-approved; Phase-G compliance
+reviews recorded; scope, schedule and cost baselines approved; zero waivers; zero open rework
+packages.</li>
+</ul>
+<h2>Open items</h2>
+<p>None. Former open item 1 (the two live model and laya proofs) is delivered: with 1-day licence tokens on tenant <code>nonagentic</code> (inference-router <code>01a1e15d-f642-7793-b794-4a22f67b20d4</code>, laya <code>01a1e252-ae03-7306-bb48-a82cd9dd76f3</code>), <code>internal_agent_runtime --ignored</code> ran both legs green at deployed <code>fa3f6da2fb</code> (2 passed, 0 failed, 89.25 s; <code>docs/evidence/receipts/2237/S21-live-legs.md</code>; <code>verify-claims.py --claim REL.3</code> OK). Former items 2 and 3 are delivered as recorded on 2026-12-14: <code>docs/plans/slices/S21-message-construction.md</code> §Gate carries <code>bash scripts/ci/tests/licence_gated_proofs.sh</code>, and the marker test exists at <code>crates/actions/tests/card_handoff.rs::moving_an_unbound_delivery_card_into_active_is_refused</code>. No open item remains for S21.</p>
+<h2>Decision</h2>
+<p>Close the S21 rework project. The five §9 acceptance criteria are checked in and run in CI, the
+step receipts are in the tree, the architecture contracts and Phase-G review are live, and the
+rework register is zero. The blocked live model/laya proof, the absent gate section and the
+lane-refusal residual are recorded as open items, not fabricated as passes.</p>
+<p>Decision owner: the programme's delegated approver (SRO delegation, 2026-11-30). Recorded 2026-12-04.</p>
+<h2>Evidence added 2026-12-14</h2>
+<ul>
+<li>Former item 2 (no <code>## Gate</code>): <code>docs/plans/slices/S21-message-construction.md</code> §Gate carries one
+reproducing command, <code>bash scripts/ci/tests/licence_gated_proofs.sh</code>, asserted by <code>receipts_check.py licence</code>.</li>
+<li>Former item 3 (v1-p66-1 marker): the marker test exists at
+<code>crates/actions/tests/card_handoff.rs::moving_an_unbound_delivery_card_into_active_is_refused</code>
+(<code>card_unassigned</code>), named in <code>v1-conformance-findings.json</code>'s <code>v1-p66-1.resolved_by</code>.</li>
+<li>Open item 1 remains: the two live legs are GATED on the owner-minted sealed
+<code>inference.token</code>/<code>laya.token</code> (#2237 P5).</li>
+</ul>
+<h2>Evidence added 2026-12-15</h2>
+<ul>
+<li>Former item 1 (the two live proofs) delivered: with 1-day licence tokens on tenant <code>nonagentic</code>
+(inference-router <code>01a1e15d-f642-7793-b794-4a22f67b20d4</code>, laya
+<code>01a1e252-ae03-7306-bb48-a82cd9dd76f3</code>), <code>internal_agent_runtime --ignored</code> ran both legs green
+at deployed <code>fa3f6da2fb</code>: <code>the_live_run_executes_against_the_real_router_and_laya ... ok</code> and
+<code>the_live_model_executes_the_compiled_prompt ... ok</code> (2 passed, 0 failed, 89.25 s). Provider
+responses and requests: <code>docs/evidence/rel3-model-leg.json</code>,
+<code>docs/evidence/rel3-router-laya-leg.json</code>; receipt
+<code>docs/evidence/receipts/2237/S21-live-legs.md</code>; <code>verify-claims.py --claim REL.3</code> OK;
+<code>docs/evidence/receipts/2094/P2-licence-gated.md</code> MEASURED; <code>licence_gated_proofs.sh</code> green.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Message construction (the compiled prompt) · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

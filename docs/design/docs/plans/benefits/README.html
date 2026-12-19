@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Benefits — profiles, strategy and realization · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/benefits/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="benefits--profiles-strategy-and-realization">Benefits — profiles, strategy and realization</h1>
+<p>This is the index of the programme's benefits documentation: <strong>B1–B12 and B-LOOP</strong>, all 13 registered in the live record (B9–B12 as draft profiles baselined on 2026-12-16). The measurement method for every benefit is in <a href="BENEFITS-STRATEGY.html"><code>BENEFITS-STRATEGY.md</code></a>; the transition, embedding and post-closure measurement plan is in <a href="REALIZATION-PLAN.html"><code>REALIZATION-PLAN.md</code></a>; the narrative definition is <a href="../P0-programme-definition.html"><code>../P0-programme-definition.md</code></a> §6 and the live programme record is <a href="../PROGRAMME-PROGRESS.html"><code>../PROGRAMME-PROGRESS.md</code></a> §5.</p>
+<p><strong>The benefits baseline at the 2026-12-16 live snapshot</strong> (<code>docs/design/data/msp.json</code>): <strong>13 registered benefit profiles</strong> (B1–B12, B-LOOP: 3 <code>realized</code>, 4 <code>active</code>, 6 <code>draft</code>), <strong>31 measurements</strong> (19 baseline, 3 interim, 9 post), <strong>13 transitions</strong>, <strong>18 benefit links</strong> and <strong>13 realisation rows</strong> — 4 <code>realised</code> (B-LOOP, B3, B7, B8), 4 <code>transitioned</code> (B1, B2, B5, B6) and 5 <code>baselined</code> (B4, B9, B10, B11, B12).</p>
+<h2 id="the-profiles">The profiles</h2>
+<table>
+<thead>
+<tr>
+<th>Ref</th>
+<th>Project / output</th>
+<th>Profile</th>
+<th>Live registration</th>
+<th>Live realization state</th>
+<th>Document</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B-LOOP</td>
+<td>T12 one-organisation loop</td>
+<td>The loop's operational improvement: from a failed deploy to a resolved incident with a promoted lesson</td>
+<td>Registered live (<code>01a24254-95b3-7965-a84b-7db46e35d455</code>, status <code>draft</code>); live-only — not in <code>seed/programme-definition.json</code></td>
+<td><code>realised</code>: baseline 10.0 h, target 15.0 h, latest post 34.51 h, delta +24.51 h</td>
+<td>live profile only (no standalone doc or published benefit-profile output)</td>
+</tr>
+<tr>
+<td>B1</td>
+<td>T2 decision ladder; T18 real V2 UI</td>
+<td>Auditable decisions</td>
+<td>Registered live (<code>01a1e9de-4e4f-757e-a8c8-bf3522e5adcf</code>, status <code>realized</code>)</td>
+<td><code>transitioned</code>: baseline 0.15861 decisions/run (105/662), post 1.33835 (890/665); delta not recorded on the realisation row</td>
+<td>published output <a href="https://conveyor.nonagentic.ai/design/docs/output-01a2757c-c301-7265-baa0-9107c0f70fc9.html">01a2757c-c301-7265-baa0-9107c0f70fc9</a></td>
+</tr>
+<tr>
+<td>B2</td>
+<td>T13 tool platform</td>
+<td>Less bespoke tooling</td>
+<td>Registered live (<code>01a1e9df-0308-7fdc-8492-32db1e582a2d</code>, status <code>active</code>)</td>
+<td><code>transitioned</code>: baseline 18 <code>tool_call</code> rows</td>
+<td>published output <a href="https://conveyor.nonagentic.ai/design/docs/output-01a275a9-ae40-759c-8c40-f2f6e692eacf.html">01a275a9-ae40-759c-8c40-f2f6e692eacf</a></td>
+</tr>
+<tr>
+<td>B3</td>
+<td>T6 development project</td>
+<td>Self-development</td>
+<td>Registered live (<code>01a1e9df-0c4b-7807-b35c-5810ec418d45</code>, status <code>draft</code>)</td>
+<td><code>realised</code>: baseline 0, latest 1.0, delta +1.0</td>
+<td>published output <a href="https://conveyor.nonagentic.ai/design/docs/output-01a275a9-ad9a-7434-9097-e645fd71cc0e.html">01a275a9-ad9a-7434-9097-e645fd71cc0e</a></td>
+</tr>
+<tr>
+<td>B4</td>
+<td>DESIGN-PUBLISH public site</td>
+<td>Public collaboration</td>
+<td>Registered live (<code>01a1e9df-1592-79a5-839e-037d8fe4251b</code>, status <code>active</code>)</td>
+<td><code>baselined</code>: baseline 0 outside contributions; no post reading</td>
+<td>published output <a href="https://conveyor.nonagentic.ai/design/docs/output-01a275a9-afb1-77b9-861a-7980d5b0e25d.html">01a275a9-afb1-77b9-861a-7980d5b0e25d</a></td>
+</tr>
+<tr>
+<td>B5</td>
+<td>T0 model and contracts</td>
+<td>One model</td>
+<td>Registered live (<code>01a1e9df-1e42-7199-87e1-23c577c62f8e</code>, status <code>realized</code>)</td>
+<td><code>transitioned</code>: baseline 1 store</td>
+<td>published output <a href="https://conveyor.nonagentic.ai/design/docs/output-01a275a9-ae40-76a4-9ae9-1e69c94838bd.html">01a275a9-ae40-76a4-9ae9-1e69c94838bd</a></td>
+</tr>
+<tr>
+<td>B6</td>
+<td>P0 + T1 plan spine</td>
+<td>Predictable delivery</td>
+<td>Registered live (<code>01a1e9df-27b8-7827-ae4e-6d48ca5904e8</code>, status <code>active</code>)</td>
+<td><code>transitioned</code>: baseline 28 open register findings</td>
+<td>published output <a href="https://conveyor.nonagentic.ai/design/docs/output-01a275a9-ae9b-773c-b475-3c1dbac4e5a2.html">01a275a9-ae9b-773c-b475-3c1dbac4e5a2</a></td>
+</tr>
+<tr>
+<td>B7</td>
+<td>T19 decision forums; T19F forum governance</td>
+<td>Deliberated cross-department decisions</td>
+<td>Registered live (<code>01a20c80-c0c3-7788-9cc2-bb18a102a2f7</code>, status <code>active</code>)</td>
+<td><code>realised</code>: baseline 0, latest 1.0, delta +1.0</td>
+<td>live profile only (no standalone doc or published benefit-profile output)</td>
+</tr>
+<tr>
+<td>B8</td>
+<td><strong>Collision:</strong> M3/M4 marketing and sales (seed definition) vs GEMBA-WALK (live profile)</td>
+<td>Seed definition: Marketing and sales outcomes for product applications. Live profile: Enabling benefit — the Gemba Walk proves the action contract is UI-independent</td>
+<td>Live record's B8 is the <strong>Gemba Walk</strong> profile (<code>01a21af9-cfcd-73ab-8eff-39cab33f7525</code>, project GEMBA-WALK); the M3/M4 marketing B8 is seed-defined but has <strong>no live profile</strong></td>
+<td><code>realised</code> (Gemba Walk): baseline 0, target 52 destinations, latest 59.0, delta +59.0</td>
+<td><a href="B8.html"><code>B8.md</code></a> — the M3/M4 seed definition, with the collision named</td>
+</tr>
+<tr>
+<td>B9</td>
+<td>W1 web presence</td>
+<td>Website content authored and published through one governed path</td>
+<td>Registered live (<code>01a27f47-4863-7268-b892-d3468bebd96b</code>, status <code>draft</code>)</td>
+<td><code>baselined</code> 2026-12-16; no post reading</td>
+<td><a href="B9.html"><code>B9.md</code></a></td>
+</tr>
+<tr>
+<td>B10</td>
+<td>M5A content creation</td>
+<td>Content production (text, stills, audio) usable in campaigns</td>
+<td>Registered live (<code>01a27f47-4899-7328-aeee-80f416ff1699</code>, status <code>draft</code>)</td>
+<td><code>baselined</code> 2026-12-16; no post reading</td>
+<td><a href="B10.html"><code>B10.md</code></a></td>
+</tr>
+<tr>
+<td>B11</td>
+<td>C1 measurement and improvement</td>
+<td>Configuration improvement measured before adoption</td>
+<td>Registered live (<code>01a27f47-48cc-7737-a4fd-3c90e580de5d</code>, status <code>draft</code>)</td>
+<td><code>baselined</code> 2026-12-16; no post reading</td>
+<td><a href="B11.html"><code>B11.md</code></a></td>
+</tr>
+<tr>
+<td>B12</td>
+<td>A1 agent layer</td>
+<td>One governed integration boundary for the agent platform and its product application</td>
+<td>Registered live (<code>01a27f47-48ff-7731-8531-75c4fb1eac5c</code>, status <code>draft</code>)</td>
+<td><code>baselined</code> 2026-12-16; no post reading</td>
+<td><a href="B12.html"><code>B12.md</code></a></td>
+</tr>
+</tbody>
+</table>
+<p>The live record carries 18 benefit links, 4 benefit dependencies (B-LOOP → B3, B6 → B4, B7 → B1, B8 → B2) and the profile statuses shown above; the profile <code>status</code> field, the realisation <code>state</code> field and the benefit <code>realised</code> count are different axes and are reported separately.</p>
+<h2 id="the-b8-collision">The B8 collision</h2>
+<p>Two different benefits carry the reference <strong>B8</strong>:</p>
+<ul>
+<li><strong>Seed definition (<code>seed/programme-definition.json</code>, <code>docs/plans/benefits/B8.md</code>):</strong> B8 — <em>Marketing and sales outcomes for product applications</em> — the M3/M4 strategic benefit, measured through M1 baselines BL-01, BL-02, BL-03 and BL-05. It is <code>status: draft</code> in the documentation and has <strong>no row in the live <code>benefit_profiles</code> record</strong>.</li>
+<li><strong>Live record (<code>docs/design/data/msp.json</code>, <code>benefit_profiles</code>):</strong> B8 — <em>Enabling benefit: the Gemba Walk proves the action contract is UI-independent, so a future UI change is a client change and never a backend change</em> — profile <code>01a21af9-cfcd-73ab-8eff-39cab33f7525</code>, project GEMBA-WALK, status <code>realized</code>, measured 59 destinations with a passing spec against a target of 52.</li>
+</ul>
+<p><strong>Resolution (2026-12-16 owner default on issue #2841):</strong> the reference is kept, not renumbered, so existing M3/M4 references stay valid; the collision is documented here and in <code>B8.md</code> rather than silently rewritten. Any consumer of "B8" must say which meaning it refers to: the studio's live Benefits view renders the <strong>live Gemba Walk profile</strong>; the <strong>M3/M4 marketing B8</strong> is the seed definition in <a href="B8.html"><code>B8.md</code></a>. Renumbering the seed or the live profile is a governed change for a follow-up decision, not a documentation edit.</p>
+<h2 id="draft-profiles-b9b12">Draft profiles B9–B12</h2>
+<p>B9–B12 are complete profiles in <code>seed/programme-definition.json</code> and this directory, mapped to W1, M5A, C1 and A1 respectively. The 2026-12-16 live snapshot registers all four as <code>draft</code> profiles with baselined measurements and transitions (state <code>baselined</code>), no post reading yet; each profile document carries a status note saying so.</p>
+<h2 id="related-documents">Related documents</h2>
+<ul>
+<li><a href="BENEFITS-STRATEGY.html"><code>BENEFITS-STRATEGY.md</code></a> — measurement methods, review cycle, roles and realization process.</li>
+<li><a href="REALIZATION-PLAN.html"><code>REALIZATION-PLAN.md</code></a> — per-benefit transition, embedding and post-closure measurement.</li>
+<li><a href="../PROGRAMME-PROGRESS.html"><code>../PROGRAMME-PROGRESS.md</code></a> — the dated live-record dossier (benefits section).</li>
+<li><a href="../P0-programme-definition.html"><code>../P0-programme-definition.md</code></a> — the definition set's benefit requirement (§6).</li>
+<li><a href="../CAPABILITY-PROGRAMME-DOSSIER.html"><code>../CAPABILITY-PROGRAMME-DOSSIER.md</code></a> — the project context each benefit maps to.</li>
+<li><a href="../../design/Program_Architecture_and_Benefits_Realization.html"><code>../../design/Program_Architecture_and_Benefits_Realization.md</code></a> — the architecture-and-benefits realization study.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/benefits/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

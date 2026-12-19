@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — T7 Operations · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="e1a8467ddaeac27d696a619ba413fae9103b5493fd5a20966b7812930005e442" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2805f-c089-7a6b-b70f-6e907922261f" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e1a8467ddaeac27d696a619ba413fae9103b5493fd5a20966b7812930005e442</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2805f-c089-7a6b-b70f-6e907922261f</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — T7 Operations</h1>
+<h2>Epic</h2>
+<p>An injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable.</p>
+<p>The project row <code>01a1d039-0d34-7f89-a0be-f3de3c9f540e</code> is <code>active</code> at version 16 (tranche 5, phase G). SPEC_V2 slice T7 (docs/SPEC_V2.md §12)</p>
+<p>Acceptance is discharged by <code>acceptance/programme/T7.toml</code> and its executable capability check <code>T7-ops-gate</code> (<code>scripts/check-t7-ops-gate.py --self-test</code>): the named tests and ops actions exercise the declared gate clause by clause: an injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable.</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature / clause</th><th>Acceptance</th><th>Evidence (named tests)</th></tr></thead><tbody>
+<tr><td>an injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed</td><td>proved by the named executable tests, bound by <code>T7-ops-gate</code></td><td><code>crates/actions/tests/ops.rs::an_incident_is_triaged_with_no_write</code>, <code>crates/actions/tests/ops.rs::an_approved_mitigation_sets_mitigated_at_with_a_read_back</code>, <code>crates/actions/tests/ops.rs::an_incident_resolves_with_a_linked_postmortem</code>, <code>crates/api/tests/ops_incident.rs::an_incident_resolves_with_a_linked_postmortem</code></td></tr>
+<tr><td>a destructive action without the tenant's configured approvals is refused</td><td>proved by the named executable tests, bound by <code>T7-ops-gate</code></td><td><code>crates/actions/tests/ops_write.rs::a_destructive_call_without_approval_is_refused</code>, <code>crates/actions/tests/destructive_gate.rs::every_destructive_action_refuses_without_an_approval</code>, <code>crates/actions/tests/ops_write.rs::an_approval_for_another_target_is_refused</code>, <code>crates/actions/tests/ops.rs::the_tenant_policy_sets_the_quorum</code></td></tr>
+<tr><td>restart, scale, rollback and flag-flip are callable</td><td>proved by the named executable tests, bound by <code>T7-ops-gate</code></td><td><code>crates/actions/tests/ops.rs::the_four_write_verbs_are_callable_and_read_back</code>, <code>crates/actions/tests/ops.rs::an_undeclared_verb_is_refused</code>, <code>crates/actions/tests/ops_host.rs::the_restart_reads_back</code></td></tr>
+<tr><td><code>T7-closure-gate</code></td><td>the closure gate was decided by an approver other than its requester</td><td><code>closure_gate</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>
+<p>Execution: <code>scripts/check-t7-ops-gate.py</code> binds the manifest's clauses to the named repository tests; <code>scripts/ci/tests/test_audit_t7.py</code> checks the manifest, receipt and live read-back.</p>
+</li>
+<li>
+<p>Acceptance manifest: <code>acceptance/programme/T7.toml</code> (18 checks, 18 gate_checks).</p>
+</li>
+<li>
+<p>Live delivery contract <code>01a23ac3-799a-75d9-908d-20a02759e99d</code> (version 2, status <code>live</code>).</p>
+</li>
+<li>
+<p>Phase-G compliance review <code>01a27ff7-cf06-7977-a57b-f2817604d413</code> (level <code>compliant</code>), recorded under published delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>.</p>
+</li>
+<li>
+<p>Published record: 36 outputs for <code>T7</code> across 22 categories (acceptance-criteria, architecture-analysis, architecture-artifact, architecture-artifact-instance, architecture-design, change-control, closure-review, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, ...).</p>
+</li>
+<li>
+<p>Evidence: <code>docs/evidence/rework/T7.json</code> and <code>docs/evidence/rework/T7/</code>; coverage model status <code>built</code>.</p>
+</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>50</td></tr>
+<tr><td>Time criticality</td><td>43</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>43</td></tr>
+<tr><td>Job size</td><td>13</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(50 + 43 + 43) / 13 = 10.5</strong></td></tr>
+</tbody></table>
+<p>The inputs are 6 accepted WBS deliverable(s): <code>01a22214-5780-780f-9424-3dd00c0aaf79</code> — Incidents are opened and triaged on the board from the operations queue; <code>01a22214-5783-7d9a-858d-df7627e81f50</code> — Runbooks and postmortems are governed documents linked to the incident; <code>01a22214-5786-7e64-8923-b8ac9eb99008</code> — The four write verbs are callable and read back; an undeclared verb is refused; <code>01a22214-578a-7060-be05-258dc32b6f18</code> — A destructive call without the tenant's configured approvals is refused; <code>01a22214-578d-7a38-85bb-af59ed8216aa</code> — An approved mitigation sets mitigated_at with a read-back; <code>01a22214-5790-7b32-9da0-513a3cbf2af3</code> — Hosts are registered before use and a systemic finding opens exactly one kata.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>needs <code>T2</code> Decision ladder</li>
+<li>needs <code>T4</code> Kanban coach</li>
+<li>needs <code>T13</code> Tool platform</li>
+<li>needs <code>P0</code> Programme definition — vision, blueprint, plan and project briefs</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>
+<p>Plan: <code>docs/SPEC_V2.md#12</code>.</p>
+</li>
+<li>
+<p>Acceptance: <code>acceptance/programme/T7.toml</code>, <code>scripts/check-t7-ops-gate.py</code>, <code>scripts/ci/tests/test_audit_t7.py</code>, evidence <code>docs/evidence/rework/T7.json</code>.</p>
+</li>
+<li>
+<p>Issues: #78, #170, #171, #172.</p>
+</li>
+<li>
+<p>Review and contract: review <code>01a27ff7-cf06-7977-a57b-f2817604d413</code>, contract <code>01a23ac3-799a-75d9-908d-20a02759e99d</code>.</p>
+</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Operations · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Statement Of Intent — Skeleton — workspace, tenancy, auth, jobs, SSE · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-intent" data-provenance-version="1" data-provenance-hash="aa324c346dd58713308ca14c62f3b75879980bad1925d578036186a2b19b6c28" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a275b4-16e5-7b83-9fd5-be1a2654819a" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>statement-of-intent</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>aa324c346dd58713308ca14c62f3b75879980bad1925d578036186a2b19b6c28</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a275b4-16e5-7b83-9fd5-be1a2654819a</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Statement Of Intent — Skeleton — workspace, tenancy, auth, jobs, SSE</h1>
+<h2>Intended use</h2>
+<p>S02 builds the ten-member workspace and the single binary (<code>serve | migrate | worker | admin</code>) over Postgres 18: eleven platform tables, forced RLS, OIDC/dev auth, a fail-closed licence gate, a fenced job runner, a replaying SSE stream, and the compose stack with the same port inside and outside.</p>
+<p>This statement is recorded on the live <code>statement_of_intent</code> contract <code>01a23f92-a685-77f9-916b-ffe7399b2a51</code> titled "Statement of Intent — S02" at phase <code>a</code>, version 2, for project <code>01a1d039-0d27-7b45-abb5-bf851a4c3d4a</code>. It was requested by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> and approved by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> on 2026-12-04T05:41:49.211992+00:00; the record was created at 2026-12-04T05:41:45.089571+00:00 and last updated at 2026-12-04T05:41:49.211992+00:00, with status <code>live</code> and approval id not recorded. The live meta gate for this record is <code>01a26900-c065-72da-8e41-0d0fc0aa39b7</code>. Supersession is recorded as <code>supersedes_id</code> null and <code>superseded_by_id</code> null; links are {} and meta is {}. The terminal reason is null. Enacting actions are [] (empty list). The live meta gate for this record is <code>01a26900-c065-72da-8e41-0d0fc0aa39b7</code>.</p>
+<pre><code class="language-json">{
+  "category": "statement-of-intent",
+  "count": 1,
+  "rows": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:41:49.211992+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "S02 builds the ten-member workspace and the single binary (`serve | migrate | worker | admin`) over Postgres 18: eleven platform tables, forced RLS, OIDC/dev auth, a fail-closed licence gate, a fenced job runner, a replaying SSE stream, and the compose stack with the same port inside and outside.",
+        "Measures of effectiveness": "`docs/plans/slices/S02-skeleton.md` \u00a77: two tenants are isolated including RLS (runtime role sees 0 of the other tenant; a forged `tenant_id` fails `WITH CHECK`; the owner also sees 0, proving `FORCE`; the superuser sees both); login works (`Bearer dev:alice` \u2192 200 `/api/me`, production exits non-zero); a job survives `kill -9` and is reclaimed on lease expiry with the stale token writing nothing; SSE replays e2, e3 once each in `seq` order; `UPDATE audit_event` is permission-denied; no licence row or unknown status is 403. The gate runs fmt, clippy `-D warnings`, the workspace tests, `--print-openapi`, `migrate`, and `docker compose up -d --build` then `/health/ready`.",
+        "Ownership": "S02 is the owning programme project (issues #12) and a fresh session is its executor. The database roles are `conveyor_migrate` (owner, superuser-created) and `conveyor_runtime` (NOSUPERUSER NOBYPASSRLS); `migrate` asserts `rolsuper = false AND rolbypassrls = false` and aborts otherwise."
+      },
+      "created_at": "2026-12-04T05:41:45.089571+00:00",
+      "enacting_actions": [],
+      "id": "01a23f92-a685-77f9-916b-ffe7399b2a51",
+      "kind": "statement_of_intent",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "terminal_reason": null,
+      "title": "Statement of Intent \u2014 S02",
+      "updated_at": "2026-12-04T05:41:49.211992+00:00",
+      "version": 2
+    }
+  ],
+  "source": "architecture.json#/contracts"
+}
+</code></pre>
+<h2>Ownership</h2>
+<p>S02 is the owning programme project (issues #12) and a fresh session is its executor. The database roles are <code>conveyor_migrate</code> (owner, superuser-created) and <code>conveyor_runtime</code> (NOSUPERUSER NOBYPASSRLS); <code>migrate</code> asserts <code>rolsuper = false AND rolbypassrls = false</code> and aborts otherwise.</p>
+<p>Ownership of this intent is recorded against contract <code>01a23f92-a685-77f9-916b-ffe7399b2a51</code> ("Statement of Intent — S02", status <code>live</code>, phase <code>a</code>, version 2, project <code>01a1d039-0d27-7b45-abb5-bf851a4c3d4a</code>). The requesting principal is <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> and the approving actor is <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> at 2026-12-04T05:41:49.211992+00:00; the record was created at 2026-12-04T05:41:45.089571+00:00 and updated at 2026-12-04T05:41:49.211992+00:00. The live meta gate for this record is <code>01a26900-c065-72da-8e41-0d0fc0aa39b7</code>.</p>
+<pre><code class="language-json">{
+  "category": "statement-of-intent",
+  "count": 1,
+  "rows": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:41:49.211992+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "S02 builds the ten-member workspace and the single binary (`serve | migrate | worker | admin`) over Postgres 18: eleven platform tables, forced RLS, OIDC/dev auth, a fail-closed licence gate, a fenced job runner, a replaying SSE stream, and the compose stack with the same port inside and outside.",
+        "Measures of effectiveness": "`docs/plans/slices/S02-skeleton.md` \u00a77: two tenants are isolated including RLS (runtime role sees 0 of the other tenant; a forged `tenant_id` fails `WITH CHECK`; the owner also sees 0, proving `FORCE`; the superuser sees both); login works (`Bearer dev:alice` \u2192 200 `/api/me`, production exits non-zero); a job survives `kill -9` and is reclaimed on lease expiry with the stale token writing nothing; SSE replays e2, e3 once each in `seq` order; `UPDATE audit_event` is permission-denied; no licence row or unknown status is 403. The gate runs fmt, clippy `-D warnings`, the workspace tests, `--print-openapi`, `migrate`, and `docker compose up -d --build` then `/health/ready`.",
+        "Ownership": "S02 is the owning programme project (issues #12) and a fresh session is its executor. The database roles are `conveyor_migrate` (owner, superuser-created) and `conveyor_runtime` (NOSUPERUSER NOBYPASSRLS); `migrate` asserts `rolsuper = false AND rolbypassrls = false` and aborts otherwise."
+      },
+      "created_at": "2026-12-04T05:41:45.089571+00:00",
+      "enacting_actions": [],
+      "id": "01a23f92-a685-77f9-916b-ffe7399b2a51",
+      "kind": "statement_of_intent",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "terminal_reason": null,
+      "title": "Statement of Intent \u2014 S02",
+      "updated_at": "2026-12-04T05:41:49.211992+00:00",
+      "version": 2
+    }
+  ],
+  "source": "architecture.json#/contracts"
+}
+</code></pre>
+<h2>Measures of effectiveness</h2>
+<p><code>docs/plans/slices/S02-skeleton.md</code> §7: two tenants are isolated including RLS (runtime role sees 0 of the other tenant; a forged <code>tenant_id</code> fails <code>WITH CHECK</code>; the owner also sees 0, proving <code>FORCE</code>; the superuser sees both); login works (<code>Bearer dev:alice</code> → 200 <code>/api/me</code>, production exits non-zero); a job survives <code>kill -9</code> and is reclaimed on lease expiry with the stale token writing nothing; SSE replays e2, e3 once each in <code>seq</code> order; <code>UPDATE audit_event</code> is permission-denied; no licence row or unknown status is 403. The gate runs fmt, clippy <code>-D warnings</code>, the workspace tests, <code>--print-openapi</code>, <code>migrate</code>, and <code>docker compose up -d --build</code> then <code>/health/ready</code>.</p>
+<p>These measures are attached to the same contract <code>01a23f92-a685-77f9-916b-ffe7399b2a51</code> in status <code>live</code> at version 2 and phase <code>a</code>. Supersession is recorded as <code>supersedes_id</code> null and <code>superseded_by_id</code> null; links are {} and meta is {}. The terminal reason is null. Enacting actions are [] (empty list). The live meta gate for this record is <code>01a26900-c065-72da-8e41-0d0fc0aa39b7</code>.</p>
+<pre><code class="language-json">{
+  "category": "statement-of-intent",
+  "count": 1,
+  "rows": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:41:49.211992+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "S02 builds the ten-member workspace and the single binary (`serve | migrate | worker | admin`) over Postgres 18: eleven platform tables, forced RLS, OIDC/dev auth, a fail-closed licence gate, a fenced job runner, a replaying SSE stream, and the compose stack with the same port inside and outside.",
+        "Measures of effectiveness": "`docs/plans/slices/S02-skeleton.md` \u00a77: two tenants are isolated including RLS (runtime role sees 0 of the other tenant; a forged `tenant_id` fails `WITH CHECK`; the owner also sees 0, proving `FORCE`; the superuser sees both); login works (`Bearer dev:alice` \u2192 200 `/api/me`, production exits non-zero); a job survives `kill -9` and is reclaimed on lease expiry with the stale token writing nothing; SSE replays e2, e3 once each in `seq` order; `UPDATE audit_event` is permission-denied; no licence row or unknown status is 403. The gate runs fmt, clippy `-D warnings`, the workspace tests, `--print-openapi`, `migrate`, and `docker compose up -d --build` then `/health/ready`.",
+        "Ownership": "S02 is the owning programme project (issues #12) and a fresh session is its executor. The database roles are `conveyor_migrate` (owner, superuser-created) and `conveyor_runtime` (NOSUPERUSER NOBYPASSRLS); `migrate` asserts `rolsuper = false AND rolbypassrls = false` and aborts otherwise."
+      },
+      "created_at": "2026-12-04T05:41:45.089571+00:00",
+      "enacting_actions": [],
+      "id": "01a23f92-a685-77f9-916b-ffe7399b2a51",
+      "kind": "statement_of_intent",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "terminal_reason": null,
+      "title": "Statement of Intent \u2014 S02",
+      "updated_at": "2026-12-04T05:41:49.211992+00:00",
+      "version": 2
+    }
+  ],
+  "source": "architecture.json#/contracts"
+}
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Skeleton — workspace, tenancy, auth, jobs, SSE · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>merqi v2 — studio roadmap · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="programme-plan" data-provenance-version="1" data-provenance-hash="ce05a036abaec1066cb5f8de2d09102e4a5ab9a8804a2d9e04526e514edbcaa0" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a28a20-f4ff-7bcb-9c48-687791dc49dc" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>programme-plan</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ce05a036abaec1066cb5f8de2d09102e4a5ab9a8804a2d9e04526e514edbcaa0</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a28a20-f4ff-7bcb-9c48-687791dc49dc</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><hr />
+<h2>document: merqi/V2-ROADMAP
+version: 1
+status: active
+owner: solution-architect
+reviewer: SRO
+review_date: 2027-01-15
+category: programme-plan</h2>
+<h1>merqi v2 — studio roadmap (merqi v2 + w2v + blog + web + agent/CRM)</h1>
+<h2>Vision</h2>
+<p>merqi v2 is <strong>usable for strategy and marketing</strong> — for <strong>conveyor itself first (tenant A)</strong>, then
+for <strong>commonpractice (tenant C)</strong> and the other client tenants — with pull-based marketing as
+described on merqi.nl: study the target, build a relevant hyper-personal asset, place it where the
+target already spends time; consent at capture, no bought lists, no bulk spam; diagnostics grade
+the loop. <strong>Sales is deferred</strong> (ruling 26): V1 stops at <strong>lead capture + qualification + a
+handover record</strong> to a manual sales process.</p>
+<p>The whole roadmap lives on the <strong>existing project rows</strong> — M4, W1, BLOG-PROGRAMME, M5A, M5B, M5C,
+M5T, M5V, M6, M7 and C1 — each extended with its plan link, linked GitHub issues and WBS
+milestone. There is <strong>no umbrella <code>MERQI-V2</code> row</strong> (rulings 25 and 33). The strategy capability is
+its own project row, <strong>M8</strong> (ruling 31), and its first delivery is the <strong>strategy + brand set</strong>
+(ruling 35). The studio roadmap, the M8 row/plan and the M8 implementation are <strong>one combined
+lane</strong> — one issue (#2779), one branch, one PR (ruling 34). The roadmap is <strong>public</strong> in the
+published studio pack: rows, plan document and output, open issue numbers and paths only, visible
+signed out at <code>conveyor.nonagentic.ai/design/</code> (ruling 36).</p>
+<p><strong>The book is a separate product</strong> with its own platform and its own GTM (ruling 29): the <code>book.*</code>
+actions and migrations that shipped on PR #2460 stay as shipped, but the book is out of this
+merqi v2 strategy/marketing roadmap and out of the studio roadmap. commonpractice remains the
+second strategy subject (ruling 31) through the same capability actions.</p>
+<p>The programme pack index is <a href="00-INDEX.md">00-INDEX.md</a>; the row set is
+<a href="M0/projects-dossier.md">projects-dossier.md</a>; the strategy gap this roadmap closes is G8 in
+<a href="M0/owner-vision-coverage.md">owner-vision-coverage.md</a>. The M8 brief and design is
+<a href="M8/strategy-capability.md">M8 strategy capability</a>.</p>
+<h2>Rulings 25–36</h2>
+<table><thead><tr><th>#</th><th>ruling</th><th>consequence</th></tr></thead><tbody>
+<tr><td>25</td><td>The roadmap is rendered by <strong>extending the existing project rows</strong> — M4, W1, BLOG-PROGRAMME, M5A–M5C, M5T, M5V, M6, M7, C1 — with <strong>no new umbrella <code>MERQI-V2</code> project row</strong></td><td>each row carries its part (plan link, linked GitHub issues, WBS nodes, status); the full roadmap is this plan document plus a published output linked from those rows and visible in <code>docs/design/studio.html</code></td></tr>
+<tr><td>26</td><td><strong>Sales boundary for V1: stop at lead capture + scoring/qualification + a handover record</strong> to a manual sales process</td><td>conversational SDR, pricing/proposals/contracts and the M3 pipeline are deferred; <code>sales_crm</code> stays in the nine-domain seed but has no V1 unit</td></tr>
+<tr><td>27</td><td><strong>First proving ground is conveyor's own GTM — tenant A (<code>nonagentic</code>)</strong></td><td>positioning, ICP, claims, blog + site content, lead capture/qualification and measurement for conveyor itself; client tenants (B, C) reuse the same procedures afterwards</td></tr>
+<tr><td>28</td><td>The next unit after #2460 is the studio roadmap; the first new capability is the strategy domain (the G8 gap)</td><td>register the existing rows live, rebuild the roadmap plan/output and WBS, link the real issues; build strategy artefacts as governed conveyor documents/actions</td></tr>
+<tr><td>29</td><td><strong>The book is a fully separate product</strong> with its own platform and separate GTM</td><td>taken out of the merqi v2 strategy/marketing roadmap and U9; <code>book.*</code> on PR #2460 stays as shipped; commonpractice stays the second strategy subject</td></tr>
+<tr><td>30</td><td><strong>Strategy comes first</strong></td><td>the strategy capability precedes the marketing/content-creation work already in flight (w2v flows, blog pipeline, website content)</td></tr>
+<tr><td>31</td><td>The strategy capability is <strong>its own project row M8</strong> (track <code>merqi</code>, tranche 15)</td><td>M8 seed row, M8 plan document, first issue and WBS; first subject conveyor itself (tenant A), then commonpractice</td></tr>
+<tr><td>32</td><td>The strategy capability's <strong>first delivery includes brand identity</strong></td><td>positioning, ICP, personas, evidence-backed claims, messaging plus brand identity (name, voice, visuals, narrative and the Perceived Value Index candidate identity, person-approved) as governed conveyor documents, each claim citing its source</td></tr>
+<tr><td>33</td><td><strong>Studio roadmap shape: extend the existing rows only</strong></td><td>ruling 25 stands — no umbrella <code>MERQI-V2</code> row; the roadmap is one plan document, a published output and each existing row extended with its plan link, linked issues and WBS milestone</td></tr>
+<tr><td>34</td><td><strong>One lane: studio roadmap + M8 row/plan + M8 implementation</strong></td><td>one issue, one branch, one PR after #2460 merges; supersedes ruling 30's ordering</td></tr>
+<tr><td>35</td><td><strong>M8 first delivery = the strategy + brand set</strong></td><td>positioning, ICP, personas, evidence-backed claims, messaging and brand identity (name, voice, visuals, narrative, PVI candidate) as governed documents/actions; each claim cites an approved source; a person approves claims and identity; first subject conveyor (tenant A), then commonpractice; the first pull campaign is the following wave (D)</td></tr>
+<tr><td>36</td><td><strong>Roadmap is public</strong></td><td>the roadmap rows, plan document and published output are emitted in the public studio snapshot (open issue numbers and paths only, no secrets), visible signed out at <code>conveyor.nonagentic.ai/design/</code></td></tr>
+</tbody></table>
+<h2>The merqi.nl motion → conveyor home map</h2>
+<p>Measured 2026-12-15: the published live pack (<code>docs/design/data/programme.json</code>, built from the
+live tenant snapshot) lists <strong>58 projects</strong>, while <code>seed/programme.json</code> carries <strong>70 projects</strong>.
+This lane (#2779) adds the <strong>M8</strong> project row, so the seed becomes <strong>71 projects</strong>; after
+<code>programmes.refresh</code> the live tenant lists the 14 seed-only rows plus M8 (15 rows) with their
+boards. The 14 seed-only rows are <code>A1, ASSET, C1, M1, M3, M4, M5A, M5B, M5C, M5T, M5V, M6, M7, W1</code> — the
+#2450-registered merqi rows are not installed in the live tenant yet, so the studio Projects page
+cannot show them until <code>programmes.refresh</code> runs and the pack data is refreshed (ruling 25 / issue
+#2779 P4). The motion below is the merqi.nl ten-stage pull motion; <strong>Lead qualification +
+handover</strong> is carried as its own row (ruling 26).</p>
+<table><thead><tr><th>merqi.nl motion stage</th><th>conveyor home (measured actions)</th><th>state 2026-12-15</th><th>owning row</th></tr></thead><tbody>
+<tr><td><strong>Strategy</strong> — positioning, ICP, personas, claims, messaging; evidence-backed, claims approved</td><td><strong>none</strong> (G8 gate)</td><td><strong>absent — first new build (M8, next unit)</strong></td><td><strong>M8 (new project row)</strong></td></tr>
+<tr><td><strong>Brand</strong> — name, voice, visuals, narrative (Perceived Value Index candidate identity)</td><td><code>analyse.brand</code> (#2435 OPEN), <code>analyse.assess</code>, <code>webdesign.*</code></td><td>partial — brand identity documents are in M8's first delivery (ruling 32)</td><td><strong>M8</strong> + M5B</td></tr>
+<tr><td><strong>Prospecting</strong> — ICP → ranked evidenced accounts; discovery only</td><td><code>webscraper.*</code>, <code>research.*</code>, <code>analyse.*</code>; M4 campaign programmes (#2454 merged)</td><td>partial</td><td>M4 + M5B</td></tr>
+<tr><td><strong>Reconnaissance</strong> — dossier from public signals; robots.txt; no scraping/bought lists</td><td><code>research.*</code> (<code>web_capture</code>, <code>media_search</code>/transcript, <code>papers_search</code>, <code>repo_read</code>/snapshot, <code>book_query</code>), <code>webscraper.*</code>, <code>analyse.site</code>/<code>analyse.content</code></td><td>partial</td><td>M5B</td></tr>
+<tr><td><strong>Creative &amp; content plan</strong> — text, stills, audio; editorial/placement plan; policy-checked</td><td><code>produce.*</code> (brief, script, storyboard, still, qc, render, run, blueprints, deliver, deck), <code>decks.*</code>, <code>media.*</code> (20), <code>storyboards.*</code>, <code>narration.*</code>, <code>music.*</code>, <code>captions.*</code>, <code>blog.*</code> (33)</td><td>built / in flight: M5T #1725 CLOSED, M5V #1749 CLOSED; flow units #2477–#2484 (PRs #2760, #2763); blog phase 4 #2574 claimed</td><td>M5A, BLOG-PROGRAMME, M5T/M5V</td></tr>
+<tr><td><strong>Placement</strong> — adapt to surface, time to cadence, place where they pay attention</td><td><code>site.plan</code>/<code>site.publish</code>/<code>site.verify</code> (main's #2383/#2577 family, adopted by #2377 at <code>2104926af8</code>), <code>blog.publish</code> pipeline, <code>youtube.*</code> (credential-gated), <code>channels.*</code></td><td>converging; the <code>site.*</code> collision was resolved on the lane</td><td>W1, BLOG-PROGRAMME</td></tr>
+<tr><td><strong>Demand generation</strong> — owned content, newsletter, lead magnets, nurture, landing pages; consent, caps, unsubscribe</td><td><code>site.plan</code>/<code>site.publish</code> (landing), <code>lead.capture</code>, <code>email.send</code> + <code>email_suppression</code>, <code>conversations.*</code> (#2572 merged)</td><td>capture + email on the #2377 branch; landing pages via W1; newsletter/nurture procedures absent</td><td>W1, M4, BLOG-PROGRAMME</td></tr>
+<tr><td><strong>Lead qualification + handover</strong> (ruling 26)</td><td><code>lead.capture</code> card + scoring procedure + handover record</td><td>absent — V1 build</td><td>M4</td></tr>
+<tr><td><strong>Conversational SDR</strong></td><td>agent site channel/webchat (agent #128/#131/#132 merged — website actions, conversation export, CSP-safe widget), <code>conversations.*</code> (#2572 merged)</td><td><strong>deferred (ruling 26)</strong></td><td>— (deferred)</td></tr>
+<tr><td><strong>Sales</strong> — discovery→close, proposals, pricing, contracts</td><td>M3 lead cards (#2453 merged); #2719 sales surfaces ready</td><td><strong>deferred (ruling 26)</strong></td><td>M3 (seed row, deferred)</td></tr>
+<tr><td><strong>Diagnostics &amp; optimization</strong> — grade own surfaces, name the highest-ROI fix</td><td><code>analyse.site</code>/<code>analyse.content</code>/<code>analyse.app</code>/<code>analyse.assess</code>/<code>analyse.report</code>/<code>analyse.brand</code>, <code>media.analyze_video</code>/<code>media.analyze_audio</code>, <code>media.ocr</code>; M5C review; C1 #2458</td><td>partial</td><td>M5B, M5C, C1</td></tr>
+</tbody></table>
+<p><strong>Row ownership (rulings 25, 31):</strong> the strategy capability is its own new row <strong>M8</strong>; no umbrella
+<code>MERQI-V2</code> row exists. Autonomy substrate/console → <strong>M6</strong> (the autonomy-governance gap, G6);
+lead capture / email / campaigns / qualification → <strong>M4</strong>; <code>site.*</code> → <strong>W1</strong>; blog →
+<strong>BLOG-PROGRAMME</strong>; content production tools → <strong>M5T/M5V</strong>; content creation/analysis/website
+review → <strong>M5A/M5B/M5C</strong>; measurement → <strong>C1</strong>; w2v retirement → <strong>M7</strong>. M3 stays a seed row marked
+deferred (ruling 26).</p>
+<h2>The waves (WBS milestones)</h2>
+<p>Each wave is a <code>wbs.create</code> milestone node on its owning project; the plan and row links are
+rerendered in the studio's Plan &amp; WBS tab from <code>wbs_nodes</code>.</p>
+<ul>
+<li><strong>Wave A — Foundation (landing):</strong> #2377 with U2/U3 on <strong>PR #2460</strong> — the nine capability
+domains, stored autonomy ceiling and derived mode, halt, the autonomy console, three-tenant
+provisioning, <code>site.plan</code>/<code>site.publish</code>/<code>site.verify</code>, <code>lead.capture</code> and <code>email.send</code>. Owning
+rows: <strong>M6</strong> (autonomy substrate and console), <strong>W1</strong> (<code>site.*</code>), <strong>M4</strong> (<code>lead.capture</code> /
+<code>email.send</code> / campaigns). The <code>book.*</code> code ships with #2460 but is a <strong>separate product</strong>
+(ruling 29), not a merqi v2 wave.</li>
+<li><strong>Wave M8 — Strategy capability + studio roadmap (this lane, NEXT):</strong> issue <strong>#2779</strong> — the
+combined lane (ruling 34): this roadmap document and the published roadmap output, the extended
+existing rows plus the new <strong>M8</strong> row, and the <strong>strategy + brand set</strong> (positioning, ICP,
+personas, evidence-backed claims, messaging and brand identity) as governed documents/actions
+with person approval; first subject conveyor (tenant A), then commonpractice. Owning rows:
+<strong>M8</strong> (with <strong>M5B</strong> for <code>analyse.brand</code> input, <strong>#2435</strong>). See
+<a href="M8/strategy-capability.md">M8 strategy capability</a>.</li>
+<li><strong>Wave B — Content &amp; web publishing (for conveyor's own GTM):</strong> land W1 (#2652 / PR #2707);
+land the blog pipeline (#2574); land the w2v flows (#2477–#2484, #2492, #2441, #2648); produce
+conveyor's own pages (<code>nonagentic.ai</code>, <code>conveyor.nonagentic.ai</code>), the first article and the
+deck/still assets. Owning rows: <strong>W1</strong>, <strong>BLOG-PROGRAMME</strong>, <strong>M5A</strong>, <strong>M5B</strong>, <strong>M5C</strong>, <strong>M5T</strong>,
+<strong>M5V</strong>.</li>
+<li><strong>Wave D — Pull demand generation (the following pull marketing wave, not this lane):</strong>
+discovery + reconnaissance + content plan + placement + landing/lead capture +
+newsletter/email with consent/suppression + qualification + handover record + diagnostics
+measurement. Owning rows: <strong>M8</strong> (the strategy + brand set it runs from), <strong>M4</strong>, <strong>W1</strong>,
+<strong>BLOG-PROGRAMME</strong>, <strong>M5A</strong>, <strong>M5T</strong>, <strong>M5V</strong>, <strong>C1</strong>, <strong>M5B</strong>.</li>
+<li><strong>Wave E — Deferred (later):</strong> conversational SDR, the sales pipeline (<strong>M3</strong>),
+proposals/pricing/contracts, client-tenant (B/C) campaigns, the remaining seven locales,
+<code>merqi-site</code> retirement (U7), w2v retirement (<strong>M7</strong>), the GTM engine (U8), and the book
+product's own separate plan and GTM (ruling 29).</li>
+</ul>
+<h2>The split definition of "usable for strategy and marketing"</h2>
+<p>Per ruling 35 the outcome splits into two parts — M8 delivers the <strong>strategy + brand set</strong>, and
+the following pull wave (Wave D) proves the loop end to end.</p>
+<h3>M8 (this lane) — the strategy + brand set</h3>
+<p>Positioning, ICP, personas, evidence-backed claims, messaging and <strong>brand identity</strong> (name, voice,
+visuals, narrative, Perceived Value Index candidate identity) as governed conveyor documents and
+actions. Every claim cites an approved source; a person approves every claim and the identity; an
+unapproved claim cannot be used or published. First subject conveyor (tenant A), then
+commonpractice through the same actions. The design is in
+<a href="M8/strategy-capability.md">M8 strategy capability</a>.</p>
+<h3>Wave D (the following pull marketing wave, not this lane) — acceptance, one row each</h3>
+<table><thead><tr><th>#</th><th>Wave D acceptance row</th></tr></thead><tbody>
+<tr><td>D1</td><td>One conveyor-owned page planned and published through <code>site.plan</code>/<code>site.publish</code>, with <code>site.verify</code> green on the live marker.</td></tr>
+<tr><td>D2</td><td>One article through the blog pipeline (research → authoring → review → publish PR → merge-SHA verification).</td></tr>
+<tr><td>D3</td><td>One asset produced through <code>produce.*</code>/<code>decks.*</code> (deck or still or audio) and policy-checked.</td></tr>
+<tr><td>D4</td><td>One lead captured (<code>lead.capture</code>), scored/qualified, with a <strong>handover record</strong> to a manual sales process (ruling 26) and consent/suppression enforced.</td></tr>
+<tr><td>D5</td><td>One diagnostics measurement (<code>analyse.*</code>) tied to the campaign, closing publish → proof.</td></tr>
+<tr><td>D6</td><td>Every step an <code>action_invocation</code> row visible in the console audit.</td></tr>
+</tbody></table>
+<h2>Standing queue (measured 2026-12-15)</h2>
+<p>The live join of issues to rows is the studio Boards tab; this table is the dated record the plan
+was baselined on. Never claim an item without re-measuring its state first.</p>
+<table><thead><tr><th>Owning row</th><th>Open issues / PRs</th><th>measured state 2026-12-15</th><th>link</th></tr></thead><tbody>
+<tr><td>W1</td><td>#2652; PR #2707</td><td>PR #2707 (<code>issue/2652-w1-web-presence</code> @ <code>4b3a500c42</code>, +2728/-584) is BLOCKED; closes #2652</td><td><a href="../web-presence.md">web presence plan</a></td></tr>
+<tr><td>BLOG-PROGRAMME</td><td>#2574 claimed; #2573 rollup; #2716 claimed</td><td>phases 1–3 delivered; phase 4 (article pipeline), branch <code>issue/2574-blog-article-pipeline</code>, in flight</td><td><a href="../blog/00-INDEX.md">blog programme index</a></td></tr>
+<tr><td>M4</td><td>#2454; #2719 <code>status:ready</code> T1</td><td>#2454 (campaign programmes, content governance, measurement) MERGED; #2719 (campaign/lead, sales and contract-metadata acceptance surfaces) ready</td><td><a href="M0/briefs/M4-marketing-capability.md">M4 marketing capability brief</a></td></tr>
+<tr><td>M3</td><td>#2453</td><td>#2453 (lead cards, tenant isolation, procedure run) MERGED; row marked deferred (ruling 26)</td><td><a href="M0/briefs/M3-sales-capability.md">M3 sales brief</a></td></tr>
+<tr><td>M5A</td><td>#2433, #2435, #2436, #2438, #2439, #2711, #2738–#2748, #2117, #2118</td><td>units open</td><td><a href="M0/briefs/M5A-content-creation.md">M5A content creation brief</a></td></tr>
+<tr><td>M5B</td><td>#2435, #2436, #2119, #2121</td><td>units open; <code>analyse.brand</code> (#2435) is M8's brand input</td><td><a href="M0/briefs/M5B-content-analysis.md">M5B content analysis brief</a></td></tr>
+<tr><td>M5C</td><td>#2409, #2120</td><td>units open</td><td><a href="M0/briefs/M5C-website-review-redesign.md">M5C website review brief</a></td></tr>
+<tr><td>M5T</td><td>#1725 CLOSED; #2477–#2484 (PRs #2760, #2763 open), #2492, #2441, #2648; #2435</td><td>tool estate delivered; flow units #2477–#2484, spec v2 #2492, vlm/ocr #2484, GPU registrations #2441 and image_gen licence #2648 open</td><td><a href="M0/briefs/M5T-content-tool-estate.md">M5T content tool estate brief</a></td></tr>
+<tr><td>M5V</td><td>#1749 CLOSED; #2418</td><td>video editing studio delivered; remaining units in flight</td><td><a href="M0/briefs/M5V-video-editing-studio.md">M5V video editing studio brief</a></td></tr>
+<tr><td>M6</td><td>#2455</td><td>seed row, status paused; autonomy substrate and console delivered on #2377/PR #2460</td><td><a href="M0/briefs/M6-growth-and-twenty.md">M6 growth and Twenty brief</a></td></tr>
+<tr><td>M7</td><td>#2456</td><td>seed row, status draft; w2v retirement after the content projects</td><td><a href="M0/briefs/M7-cutover-decommission.md">M7 cutover and decommission brief</a></td></tr>
+<tr><td>C1</td><td>#2458</td><td>measurement and improvement unit open</td><td><a href="../maturity/C1-measurement-and-improvement.md">C1 measurement plan</a></td></tr>
+<tr><td>M8</td><td>#2779</td><td>this combined lane — roadmap + M8 plan/row + strategy + brand capability (rulings 33–36)</td><td><a href="M8/strategy-capability.md">M8 strategy capability</a></td></tr>
+</tbody></table>
+<h2>Tranches</h2>
+<ul>
+<li><strong>Tranche 15 — strategy and studio roadmap:</strong> the M8 strategy + brand capability and the merqi v2
+studio roadmap, with the existing project rows extended (M4, W1, BLOG-PROGRAMME, M5A–M5C, M5T,
+M5V, M6, M7, C1), the new M8 row, the published roadmap output (this document) and the wave
+milestones. The strategy capability's first delivery is the strategy + brand set for conveyor
+(tenant A), then commonpractice.</li>
+<li><strong>Following tranche — Wave D pull demand generation:</strong> the first pull campaign end to end
+(page, article, asset, lead capture + qualification handover, diagnostics); sales stays deferred
+(ruling 26). The book product is a separate platform and GTM (ruling 29).</li>
+</ul>
+<h2>Projects and sequencing</h2>
+<table><thead><tr><th>Project row</th><th>Part in the roadmap</th><th>Wave</th><th>Sequenced after</th></tr></thead><tbody>
+<tr><td>M6</td><td>autonomy substrate, console, halt and derived modes</td><td>A</td><td>—</td></tr>
+<tr><td>W1</td><td><code>site.*</code> governed publish seam and conveyor's own pages</td><td>A, B</td><td>—</td></tr>
+<tr><td>M4</td><td><code>lead.capture</code>, <code>email.send</code>, campaigns, qualification and handover</td><td>A, D</td><td>M6, W1</td></tr>
+<tr><td>M8</td><td>strategy + brand set: positioning, ICP, personas, claims, messaging, brand identity</td><td>M8</td><td>#2377 substrate</td></tr>
+<tr><td>BLOG-PROGRAMME</td><td>article pipeline and first article</td><td>B, D</td><td>W1</td></tr>
+<tr><td>M5A, M5B, M5C</td><td>content creation, analysis (<code>analyse.brand</code> input to M8) and website review</td><td>B, D</td><td>—</td></tr>
+<tr><td>M5T, M5V</td><td>content tool estate and video editing studio (w2v flows)</td><td>B, D</td><td>—</td></tr>
+<tr><td>C1</td><td>diagnostics and measurement closing publish → proof</td><td>D</td><td>M4, W1</td></tr>
+<tr><td>M7</td><td>w2v retirement after the content projects</td><td>E</td><td>M5T, M5V</td></tr>
+<tr><td>M3</td><td>sales pipeline — seed row marked deferred (ruling 26)</td><td>E</td><td>—</td></tr>
+<tr><td>A1, ASSET, M1</td><td>supporting seed rows installed by <code>programmes.refresh</code></td><td>—</td><td>—</td></tr>
+</tbody></table>
+<p>There is no umbrella <code>MERQI-V2</code> row (rulings 25 and 33); the roadmap lives on these rows.</p>
+<h2>Gates</h2>
+<ul>
+<li><strong>Every unit's gate:</strong> one issue, one branch, one PR with a declared Definition of Ready and
+Definition of Done; the diff-scoped local gate is <code>scripts/ci/gate-affected.sh</code>, and the PR's CI
+is the final gate.</li>
+<li><strong>Strategy gates:</strong> every claim is refused without an active, published tenant source document;
+a person approves every claim (<code>strategy.claim.approve</code>, target <code>strategy_claim/&lt;id&gt;</code>) and the
+brand identity (<code>strategy.brand_identity.approve</code>, target <code>strategy_brand_identity/&lt;id&gt;</code>); an
+unapproved claim or identity cannot be used (<code>409 claim_unapproved</code>) or published.</li>
+<li><strong>Output gate:</strong> a public output enters the public window only on a completed approving
+decision for its <code>documents.publish</code> gate (<code>document/&lt;id&gt;</code>) and, for a strategy document, only
+after every claim and the identity are approved.</li>
+<li><strong>Wave D closes the loop:</strong> each Wave D acceptance row (D1–D6) is the gate that proves merqi v2
+is usable for strategy and marketing.</li>
+</ul>
+<h2>First three months</h2>
+<ul>
+<li><strong>Weeks 1–2:</strong> land Wave A (#2377 on PR #2460) — capability domains, autonomy dial and console,
+three-tenant provisioning, <code>site.*</code>, <code>lead.capture</code> and <code>email.send</code>.</li>
+<li><strong>Weeks 2–4:</strong> land Wave M8 — this studio roadmap on the extended rows, the M8 row, the
+strategy + brand set for conveyor (tenant A) with person-approved claims and brand identity.</li>
+<li><strong>Months 2–3:</strong> Wave B content and web publishing for conveyor's own GTM (W1, blog pipeline,
+content tools) and begin Wave D pull demand generation with D1–D6 as its acceptance rows.</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li><a href="docs/plans/merqi/00-INDEX.md">merqi programme index</a></li>
+<li><a href="docs/plans/merqi/M0/projects-dossier.md">M0 project dossier</a></li>
+<li><a href="docs/plans/merqi/M8/strategy-capability.md">M8 strategy capability</a></li>
+<li><a href="docs/plans/merqi/M0/owner-vision-coverage.md">owner vision coverage</a></li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Marketing capability · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

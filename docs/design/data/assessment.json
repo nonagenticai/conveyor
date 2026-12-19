@@ -1,0 +1,3496 @@
+{
+ "clocks": {
+  "assessment": "2026-12-19T08:16:16Z",
+  "control": {
+   "age_seconds": 0,
+   "measured_at": "2026-12-19T08:16:16Z",
+   "source_sha": "719bff5352e90226e2359c1d81599ee4d15ca36e",
+   "stale_after_seconds": 21600
+  },
+  "skew_seconds": 54298,
+  "snapshot": {
+   "age_seconds": 54298,
+   "generated_at": "2026-12-18T17:11:17.022881+00:00",
+   "git_sha": "e8e55be70dd111e8a83532858960434af875ed60"
+  }
+ },
+ "flags": [
+  {
+   "id": "over_cap",
+   "label": "WIP over cap",
+   "source": "control.wip",
+   "tone": "bad",
+   "value": "63 lanes vs cap 50"
+  },
+  {
+   "id": "failing_prs",
+   "label": "Failing PRs / checks",
+   "source": "control.wip + control.check_counts",
+   "tone": "bad",
+   "value": "3 PRs; 10 failing checks"
+  },
+  {
+   "id": "closure_blind",
+   "label": "Unit closure evidence",
+   "source": "snapshot.delivery.units",
+   "tone": "ok",
+   "value": "delivery.units = 0; 1458 closed units"
+  },
+  {
+   "id": "scenarios",
+   "label": "Portfolio scenarios evidenced",
+   "source": "snapshot.work.progress.portfolio",
+   "tone": "bad",
+   "value": "0 / 18"
+  },
+  {
+   "id": "no_baseline",
+   "label": "Plan model (kanban)",
+   "source": "snapshot.programme + snapshot.msp",
+   "tone": "info",
+   "value": "138 of 138 WBS nodes sized (703 pts) · longest chain 13 · widest layer 18"
+  },
+  {
+   "id": "clock_skew",
+   "label": "Snapshot / control clocks",
+   "source": "snapshot.generated_at vs control.measured_at",
+   "tone": "ok",
+   "value": "15 h 4 m apart"
+  },
+  {
+   "id": "merge_latency",
+   "label": "Merge latency (median)",
+   "source": "control.merge_latency",
+   "tone": "info",
+   "value": "7412 s (n=30)"
+  },
+  {
+   "id": "record_duplicates",
+   "label": "Shared output titles",
+   "source": "docs/outputs.js",
+   "tone": "info",
+   "value": "283 title(s) shared by >1 output row"
+  }
+ ],
+ "generated_at": "2026-12-19T08:16:16Z",
+ "plan": {
+  "baseline": false,
+  "dated_baselines": 0,
+  "kanban": {
+   "effort": {
+    "nodes": 138,
+    "open_points": 231,
+    "points": 703,
+    "sized": 138,
+    "state": "measured",
+    "unreadable": 0,
+    "unsized": 0
+   },
+   "note": "kanban: work is done when it is done — effort, sequencing and parallel width are the plan; dates are not required",
+   "parallel": {
+    "cycle": false,
+    "depth": 14,
+    "projects": 67,
+    "state": "measured",
+    "width": 18
+   },
+   "sequence": {
+    "chain": [
+     "T12",
+     "T15",
+     "T6",
+     "T5",
+     "S18",
+     "S13",
+     "S15",
+     "S11",
+     "S06",
+     "S05",
+     "S04",
+     "S03",
+     "S02",
+     "S00"
+    ],
+    "chain_length": 13,
+    "cycle": false,
+    "edges": 203,
+    "projects": 67,
+    "state": "measured"
+   },
+   "state": "measured"
+  },
+  "note": "No project or tranche planned start/end exists in the pack",
+  "planned_rows": 0,
+  "schedule_baseline_rows": 44
+ },
+ "record": {
+  "dead_links": {
+   "count": 0,
+   "sample": []
+  },
+  "duplicates": {
+   "content_groups": 0,
+   "rows": 2203,
+   "sample": [],
+   "shared_titles": 283
+  },
+  "families": [
+   {
+    "dead": 0,
+    "id": "standards",
+    "indexed": 2694,
+    "label": "Standards artefacts",
+    "orphans": 1,
+    "pages": 2695,
+    "reason": null,
+    "record": 2694,
+    "source": "data/standards.json ↔ docs/standards/*.html",
+    "state": "measured"
+   },
+   {
+    "dead": 0,
+    "id": "outputs",
+    "indexed": 2203,
+    "label": "Platform outputs",
+    "orphans": 0,
+    "pages": 2203,
+    "reason": null,
+    "record": 2203,
+    "source": "docs/outputs.js ↔ docs/output-*.html",
+    "state": "measured"
+   },
+   {
+    "dead": 0,
+    "id": "documents",
+    "indexed": 2217,
+    "label": "Tracked documents",
+    "orphans": 0,
+    "pages": 2217,
+    "reason": null,
+    "record": 2217,
+    "source": "docs/documents.js ↔ docs/**",
+    "state": "measured"
+   }
+  ],
+  "generated_at": "2026-12-18T17:11:17.022881+00:00",
+  "schema": "design-record/v1",
+  "totals": [
+   {
+    "count": 935,
+    "id": "architecture",
+    "label": "Architecture artefacts",
+    "reason": null,
+    "route": "#architecture",
+    "source": "data/architecture.json",
+    "state": "measured"
+   },
+   {
+    "count": 138,
+    "id": "wbs",
+    "label": "WBS nodes",
+    "reason": null,
+    "route": "#plan",
+    "source": "data/msp.json",
+    "state": "measured"
+   },
+   {
+    "count": 577,
+    "id": "cards",
+    "label": "Work cards",
+    "reason": null,
+    "route": "#execution",
+    "source": "data/work.json",
+    "state": "measured"
+   },
+   {
+    "count": 713,
+    "id": "register",
+    "label": "Register items",
+    "reason": null,
+    "route": "#standards",
+    "source": "data/msp.json",
+    "state": "measured"
+   },
+   {
+    "count": 2191,
+    "id": "evidence",
+    "label": "Evidence files",
+    "reason": null,
+    "route": "#documents",
+    "source": "data/evidence.json",
+    "state": "measured"
+   }
+  ]
+ },
+ "schema": "design-pack-assessment/v1",
+ "source_sha": "719bff5352e90226e2359c1d81599ee4d15ca36e",
+ "sources": {
+  "control": "docs/control.json",
+  "github": "measured",
+  "record": "data/*.json + docs indexes and pages",
+  "snapshot": "data/snapshot.js"
+ },
+ "tiers": {
+  "active": {
+   "count": 18,
+   "reason": null,
+   "state": "measured"
+  },
+  "blocked": {
+   "count": 0,
+   "reason": null,
+   "state": "measured"
+  },
+  "claimed_only": {
+   "count": 5,
+   "reason": null,
+   "state": "measured"
+  },
+  "documented_only": {
+   "count": 0,
+   "reason": null,
+   "state": "measured"
+  },
+  "merged": {
+   "count": 116,
+   "reason": null,
+   "sampled": 120,
+   "state": "measured",
+   "total": 1458,
+   "unproven": 4
+  },
+  "not_measured": {
+   "reasons": []
+  },
+  "verified": {
+   "count": 0,
+   "note": "1 unit closure row(s) in the snapshot",
+   "reason": null,
+   "state": "measured"
+  }
+ },
+ "units": [
+  {
+   "closed_at": null,
+   "created_at": "2026-12-19T07:50:25Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3099"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed"
+   ],
+   "number": 3099,
+   "prs": [],
+   "state": "open",
+   "tier": "claimed_only",
+   "title": "feat(inference-router): trustworthy Laya shadow enablers, binary rubric and dynamic policy",
+   "updated_at": "2026-12-19T07:50:53Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T21:11:26Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3095"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "BLOG-PROGRAMME"
+   ],
+   "number": 3095,
+   "prs": [
+    {
+     "merged_at": null,
+     "number": 3097,
+     "state": "open",
+     "url": "https://github.com/nonagenticai/conveyor/pull/3097"
+    }
+   ],
+   "state": "open",
+   "tier": "active",
+   "title": "fix: blog publish persists RQ status and blog.start requires a complete brief",
+   "updated_at": "2026-12-18T22:04:52Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T19:51:50Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3093"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "BLOG-PROGRAMME"
+   ],
+   "number": 3093,
+   "prs": [
+    {
+     "merged_at": null,
+     "number": 3094,
+     "state": "open",
+     "url": "https://github.com/nonagenticai/conveyor/pull/3094"
+    }
+   ],
+   "state": "open",
+   "tier": "active",
+   "title": "fix: refresh stale BLOG-PROGRAMME test pins and prove drifted pins are refused",
+   "updated_at": "2026-12-19T08:10:57Z"
+  },
+  {
+   "closed_at": "2026-12-18T21:51:50Z",
+   "created_at": "2026-12-18T18:25:05Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3083"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "M5T"
+   ],
+   "number": 3083,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T21:51:48Z",
+     "number": 3090,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3090"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "fix: upstream token refresh covers tts, asr, vlm and ocr",
+   "updated_at": "2026-12-18T21:51:50Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T18:09:01Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3081"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "BLOG-PROGRAMME"
+   ],
+   "number": 3081,
+   "prs": [
+    {
+     "merged_at": null,
+     "number": 3092,
+     "state": "open",
+     "url": "https://github.com/nonagenticai/conveyor/pull/3092"
+    }
+   ],
+   "state": "open",
+   "tier": "active",
+   "title": "fix: blog research and review parsing, retired book query, capture response and repo allow-list",
+   "updated_at": "2026-12-18T22:18:40Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T17:59:08Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3079"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "M5T"
+   ],
+   "number": 3079,
+   "prs": [
+    {
+     "merged_at": null,
+     "number": 3091,
+     "state": "open",
+     "url": "https://github.com/nonagenticai/conveyor/pull/3091"
+    }
+   ],
+   "state": "open",
+   "tier": "active",
+   "title": "fix: analyse.vision and analyse.ocr send provider-shaped requests",
+   "updated_at": "2026-12-18T20:33:59Z"
+  },
+  {
+   "closed_at": "2026-12-18T22:26:21Z",
+   "created_at": "2026-12-18T17:43:17Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3077"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "S13"
+   ],
+   "number": 3077,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T22:26:19Z",
+     "number": 3088,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3088"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "fix: reconcile published seed workflows and processes and align served model aliases",
+   "updated_at": "2026-12-18T22:26:21Z"
+  },
+  {
+   "closed_at": "2026-12-18T21:51:50Z",
+   "created_at": "2026-12-18T17:39:20Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3076"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "BLOG-PROGRAMME"
+   ],
+   "number": 3076,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T21:51:48Z",
+     "number": 3085,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3085"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "fix: a rejected cached GitHub App installation token is invalidated and retried once",
+   "updated_at": "2026-12-18T21:51:50Z"
+  },
+  {
+   "closed_at": "2026-12-18T19:47:26Z",
+   "created_at": "2026-12-18T17:39:14Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3075"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "number": 3075,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T19:47:25Z",
+     "number": 3082,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3082"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "fix(store): key the test tenant by fixture id and refuse slug collisions",
+   "updated_at": "2026-12-18T19:47:27Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T17:38:10Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3074"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed"
+   ],
+   "number": 3074,
+   "prs": [
+    {
+     "merged_at": null,
+     "number": 3089,
+     "state": "open",
+     "url": "https://github.com/nonagenticai/conveyor/pull/3089"
+    }
+   ],
+   "state": "open",
+   "tier": "active",
+   "title": "fix(inference-router): refusal frame, policy alias, BYO validation and failover attribution defects",
+   "updated_at": "2026-12-19T08:14:47Z"
+  },
+  {
+   "closed_at": "2026-12-18T19:26:41Z",
+   "created_at": "2026-12-18T17:34:27Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3073"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed"
+   ],
+   "number": 3073,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T19:26:39Z",
+     "number": 3078,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3078"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "fix(inference-router): effort dialect mapping, Anthropic thinking output and graceful-shutdown stream ledger finalisation",
+   "updated_at": "2026-12-18T19:26:41Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T17:27:00Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3071"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "BLOG-PROGRAMME"
+   ],
+   "number": 3071,
+   "prs": [
+    {
+     "merged_at": null,
+     "number": 3087,
+     "state": "open",
+     "url": "https://github.com/nonagenticai/conveyor/pull/3087"
+    }
+   ],
+   "state": "open",
+   "tier": "active",
+   "title": "fix: blog verify sends the care-bus knowledge tenant on resync and run reads",
+   "updated_at": "2026-12-19T06:24:30Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T17:06:44Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3069"
+   ],
+   "labels": [
+    "unit",
+    "status:ready",
+    "T0"
+   ],
+   "number": 3069,
+   "prs": [],
+   "state": "open",
+   "tier": "active",
+   "title": "closure: remaining open closure-review items have one open catch-all owner unit",
+   "updated_at": "2026-12-18T17:06:44Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T17:06:42Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3068"
+   ],
+   "labels": [
+    "unit",
+    "status:ready",
+    "S07"
+   ],
+   "number": 3068,
+   "prs": [],
+   "state": "open",
+   "tier": "active",
+   "title": "closure: S07 artefact standard owns the two P1 findings",
+   "updated_at": "2026-12-18T17:06:42Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T17:06:40Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3067"
+   ],
+   "labels": [
+    "unit",
+    "status:ready",
+    "T9"
+   ],
+   "number": 3067,
+   "prs": [],
+   "state": "open",
+   "tier": "active",
+   "title": "closure: T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4",
+   "updated_at": "2026-12-18T17:06:40Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T17:06:37Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3066"
+   ],
+   "labels": [
+    "unit",
+    "status:ready",
+    "T4"
+   ],
+   "number": 3066,
+   "prs": [],
+   "state": "open",
+   "tier": "active",
+   "title": "closure: T4 systemic and kata owns the three P1 findings v1-p6-2, v1-p6-4 and v1-p6-5",
+   "updated_at": "2026-12-18T17:06:37Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T17:06:35Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3065"
+   ],
+   "labels": [
+    "unit",
+    "status:ready",
+    "T2"
+   ],
+   "number": 3065,
+   "prs": [],
+   "state": "open",
+   "tier": "active",
+   "title": "closure: T2 decision ladder owns the two P1 findings v1-t2-3 and v1-t2-6",
+   "updated_at": "2026-12-18T17:06:35Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T17:06:32Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3064"
+   ],
+   "labels": [
+    "unit",
+    "status:ready",
+    "T10"
+   ],
+   "number": 3064,
+   "prs": [],
+   "state": "open",
+   "tier": "active",
+   "title": "closure: T10 governance gates own the five P1 findings v1-p83-1..5",
+   "updated_at": "2026-12-18T17:06:32Z"
+  },
+  {
+   "closed_at": "2026-12-18T21:51:50Z",
+   "created_at": "2026-12-18T17:04:19Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3063"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "BLOG-PROGRAMME"
+   ],
+   "number": 3063,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T21:51:48Z",
+     "number": 3080,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3080"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "fix: B-023 research capture, research compose parsing and seeded workflow timeouts",
+   "updated_at": "2026-12-18T21:51:50Z"
+  },
+  {
+   "closed_at": "2026-12-18T18:42:26Z",
+   "created_at": "2026-12-18T16:50:48Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3062"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "number": 3062,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T18:42:24Z",
+     "number": 3070,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3070"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "claims: live action and screen sweep clears deploy-lag rows and re-classifies the new unclassified actions",
+   "updated_at": "2026-12-18T18:42:26Z"
+  },
+  {
+   "closed_at": "2026-12-18T22:12:54Z",
+   "created_at": "2026-12-18T16:29:42Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3061"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed"
+   ],
+   "number": 3061,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T22:12:52Z",
+     "number": 3072,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3072"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "duplication: verified artifact evidence, least-privilege writer, /6 exhaustive profile and live proof",
+   "updated_at": "2026-12-18T22:12:54Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T16:29:15Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3060"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed"
+   ],
+   "number": 3060,
+   "prs": [
+    {
+     "merged_at": null,
+     "number": 3086,
+     "state": "open",
+     "url": "https://github.com/nonagenticai/conveyor/pull/3086"
+    }
+   ],
+   "state": "open",
+   "tier": "active",
+   "title": "proof: cover coding_jobs.artifacts in the Lean coding-action surface (28→29)",
+   "updated_at": "2026-12-18T22:44:12Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T16:28:47Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3059"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "M5A"
+   ],
+   "number": 3059,
+   "prs": [],
+   "state": "open",
+   "tier": "claimed_only",
+   "title": "Production unblock: seeded demo_video flow, deck output and YouTube upload",
+   "updated_at": "2026-12-18T19:44:36Z"
+  },
+  {
+   "closed_at": "2026-12-18T14:59:59Z",
+   "created_at": "2026-12-18T12:15:00Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3056"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed"
+   ],
+   "number": 3056,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T14:59:58Z",
+     "number": 3057,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3057"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "feat(inference-router): guarded deterministic-hint enforce canary to mini3-local",
+   "updated_at": "2026-12-18T14:59:59Z"
+  },
+  {
+   "closed_at": "2026-12-18T15:08:27Z",
+   "created_at": "2026-12-18T10:10:49Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3050"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed"
+   ],
+   "number": 3050,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T15:08:25Z",
+     "number": 3054,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3054"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "coding: duplication dispatch, artifacts action and code_duplication_analysis process",
+   "updated_at": "2026-12-18T15:08:27Z"
+  },
+  {
+   "closed_at": "2026-12-18T11:29:32Z",
+   "created_at": "2026-12-18T09:43:35Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3048"
+   ],
+   "labels": [
+    "unit"
+   ],
+   "number": 3048,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T11:29:30Z",
+     "number": 3049,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3049"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "router: long-turn hardening for /v1/messages (reasoning controls, SSE ping, ledger observability)",
+   "updated_at": "2026-12-18T12:22:32Z"
+  },
+  {
+   "closed_at": "2026-12-18T13:50:12Z",
+   "created_at": "2026-12-18T09:42:39Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3047"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed"
+   ],
+   "number": 3047,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T13:50:10Z",
+     "number": 3051,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3051"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "fix: Laya shadow dedupe, deterministic saturation sampling, tool signal and labelled metrics",
+   "updated_at": "2026-12-18T13:50:12Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T08:06:18Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3046"
+   ],
+   "labels": [
+    "unit",
+    "status:ready",
+    "GEMBA-WALK"
+   ],
+   "number": 3046,
+   "prs": [],
+   "state": "open",
+   "tier": "active",
+   "title": "walk: the cinematic world, model and directory rework is unpushed and 84 commits behind main",
+   "updated_at": "2026-12-18T08:06:18Z"
+  },
+  {
+   "closed_at": "2026-12-19T08:06:59Z",
+   "created_at": "2026-12-18T08:04:14Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3045"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T18"
+   ],
+   "number": 3045,
+   "prs": [
+    {
+     "merged_at": "2026-12-19T08:06:57Z",
+     "number": 3098,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3098"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "conversation: the seat-scoped surface, wire contract and renderer sit as 12 unpushed commits",
+   "updated_at": "2026-12-19T08:06:59Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T08:02:01Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3044"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "number": 3044,
+   "prs": [],
+   "state": "open",
+   "tier": "claimed_only",
+   "title": "memory: the MEM-1…MEM-11 repairs sit unpushed and untested on one worktree",
+   "updated_at": "2026-12-18T22:45:48Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T08:00:26Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3043"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "number": 3043,
+   "prs": [],
+   "state": "open",
+   "tier": "active",
+   "title": "claims: 466 of 503 non-PROVEN rows name a closed owner and 37 name none",
+   "updated_at": "2026-12-18T22:14:52Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T07:59:09Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3042"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "number": 3042,
+   "prs": [
+    {
+     "merged_at": null,
+     "number": 3096,
+     "state": "open",
+     "url": "https://github.com/nonagenticai/conveyor/pull/3096"
+    }
+   ],
+   "state": "open",
+   "tier": "active",
+   "title": "closure: 327 open closure-review items are carried by 41 closed issues and block 62 projects",
+   "updated_at": "2026-12-18T22:14:50Z"
+  },
+  {
+   "closed_at": "2026-12-18T17:54:19Z",
+   "created_at": "2026-12-18T07:57:34Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3041"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "number": 3041,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T17:54:17Z",
+     "number": 3052,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3052"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "registry: nothing refreshes the published issue registry since #1083 retired its workflow",
+   "updated_at": "2026-12-18T17:54:19Z"
+  },
+  {
+   "closed_at": "2026-12-18T12:39:07Z",
+   "created_at": "2026-12-18T07:55:47Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3040"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "number": 3040,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T12:39:05Z",
+     "number": 3053,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3053"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "coverage: the open-unit set names 238 closed and container issues as open work",
+   "updated_at": "2026-12-18T12:39:07Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-18T06:02:44Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3038"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "S21"
+   ],
+   "number": 3038,
+   "prs": [
+    {
+     "merged_at": null,
+     "number": 3058,
+     "state": "open",
+     "url": "https://github.com/nonagenticai/conveyor/pull/3058"
+    }
+   ],
+   "state": "open",
+   "tier": "active",
+   "title": "prompt management: recipe audit, finding apply, ledger roles, catalogue hardening, prompt eval subjects and budget feedback",
+   "updated_at": "2026-12-18T13:53:36Z"
+  },
+  {
+   "closed_at": "2026-12-18T13:19:54Z",
+   "created_at": "2026-12-18T05:57:01Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3037"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "M5A"
+   ],
+   "number": 3037,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T13:19:52Z",
+     "number": 3055,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3055"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "Media executor: macOS Chrome keychain flags for SSH browser sessions",
+   "updated_at": "2026-12-18T13:19:54Z"
+  },
+  {
+   "closed_at": "2026-12-18T06:53:30Z",
+   "created_at": "2026-12-18T05:25:54Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3034"
+   ],
+   "labels": [
+    "unit",
+    "T0"
+   ],
+   "number": 3034,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T06:53:29Z",
+     "number": 3035,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3035"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "web: UI parity ledger covers the risk and governance mock pages and runs in checks-fast",
+   "updated_at": "2026-12-18T12:22:32Z"
+  },
+  {
+   "closed_at": "2026-12-17T23:29:57Z",
+   "created_at": "2026-12-17T21:24:22Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3031"
+   ],
+   "labels": [
+    "unit"
+   ],
+   "number": 3031,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T23:29:56Z",
+     "number": 3032,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3032"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "coding: mirror the coding analyze duplication v4 request contract",
+   "updated_at": "2026-12-18T12:22:31Z"
+  },
+  {
+   "closed_at": "2026-12-18T08:01:24Z",
+   "created_at": "2026-12-17T21:05:55Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3028"
+   ],
+   "labels": [
+    "unit"
+   ],
+   "number": 3028,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T08:01:22Z",
+     "number": 3039,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3039"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "proof: verifier-record-backed certificate ingestion, S5 rollout controls and pilot trace facts (#3002)",
+   "updated_at": "2026-12-18T12:22:31Z"
+  },
+  {
+   "closed_at": "2026-12-18T00:38:43Z",
+   "created_at": "2026-12-17T21:04:54Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3027"
+   ],
+   "labels": [
+    "unit",
+    "T1"
+   ],
+   "number": 3027,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T00:38:41Z",
+     "number": 3033,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3033"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "web: a /proofs screen lists proof certificates and named gaps",
+   "updated_at": "2026-12-18T12:22:31Z"
+  },
+  {
+   "closed_at": "2026-12-18T00:38:42Z",
+   "created_at": "2026-12-17T21:04:52Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3026"
+   ],
+   "labels": [
+    "unit",
+    "T1"
+   ],
+   "number": 3026,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T00:38:41Z",
+     "number": 3033,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3033"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "studio: a Proofs pane renders the published proof certificates",
+   "updated_at": "2026-12-18T12:22:31Z"
+  },
+  {
+   "closed_at": "2026-12-17T21:34:41Z",
+   "created_at": "2026-12-17T19:18:03Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3023"
+   ],
+   "labels": [
+    "unit"
+   ],
+   "number": 3023,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T21:34:39Z",
+     "number": 3024,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3024"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "feat(inference-router): preserve four model identifiers and tenant/app/licence attribution on usage records",
+   "updated_at": "2026-12-18T12:22:31Z"
+  },
+  {
+   "closed_at": "2026-12-17T22:31:34Z",
+   "created_at": "2026-12-17T16:37:54Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3014"
+   ],
+   "labels": [
+    "unit"
+   ],
+   "number": 3014,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T22:31:30Z",
+     "number": 3030,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3030"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "fix: the compose-artefact-bodies self-test fixture carries a non-empty Purpose page",
+   "updated_at": "2026-12-18T12:22:31Z"
+  },
+  {
+   "closed_at": "2026-12-17T22:31:34Z",
+   "created_at": "2026-12-17T16:37:52Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3013"
+   ],
+   "labels": [
+    "unit"
+   ],
+   "number": 3013,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T22:31:30Z",
+     "number": 3030,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3030"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "fix: unit readiness fixtures and the Rust port carry the scenario verify routes",
+   "updated_at": "2026-12-18T12:22:30Z"
+  },
+  {
+   "closed_at": "2026-12-17T19:14:02Z",
+   "created_at": "2026-12-17T16:01:27Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3011"
+   ],
+   "labels": [
+    "unit",
+    "T0"
+   ],
+   "number": 3011,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T19:14:01Z",
+     "number": 3012,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3012"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "claims: re-probe and synthesize action residuals; move non-read rows to write ownership",
+   "updated_at": "2026-12-18T12:22:31Z"
+  },
+  {
+   "closed_at": "2026-12-17T22:31:32Z",
+   "created_at": "2026-12-17T15:58:18Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3009"
+   ],
+   "labels": [
+    "bug",
+    "unit"
+   ],
+   "number": 3009,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T22:31:30Z",
+     "number": 3030,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3030"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "bug: record_refresh backlog saturates pgbouncer and sqlx WARN on stdout breaks admin-action JSON output",
+   "updated_at": "2026-12-18T12:22:30Z"
+  },
+  {
+   "closed_at": "2026-12-17T22:40:35Z",
+   "created_at": "2026-12-17T15:57:00Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3008"
+   ],
+   "labels": [
+    "unit",
+    "T13"
+   ],
+   "number": 3008,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T22:40:33Z",
+     "number": 3029,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3029"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "ci: disambiguate the LIVE.1 and LIVE.2 @verify bindings",
+   "updated_at": "2026-12-18T12:22:30Z"
+  },
+  {
+   "closed_at": "2026-12-17T20:51:00Z",
+   "created_at": "2026-12-17T14:51:47Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3005"
+   ],
+   "labels": [
+    "unit",
+    "T0"
+   ],
+   "number": 3005,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T20:50:56Z",
+     "number": 3022,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3022"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "hooks: install-hooks.sh links the shared hook libraries so a fresh worktree can commit",
+   "updated_at": "2026-12-18T12:22:30Z"
+  },
+  {
+   "closed_at": "2026-12-17T20:50:59Z",
+   "created_at": "2026-12-17T14:51:45Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3004"
+   ],
+   "labels": [
+    "unit",
+    "T0"
+   ],
+   "number": 3004,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T20:50:56Z",
+     "number": 3022,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3022"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "ci: acceptance accepts the by-design main-push skip of service-image",
+   "updated_at": "2026-12-18T12:22:30Z"
+  },
+  {
+   "closed_at": "2026-12-17T22:31:32Z",
+   "created_at": "2026-12-17T14:37:23Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3003"
+   ],
+   "labels": [
+    "unit",
+    "T15",
+    "programme",
+    "CONTENT"
+   ],
+   "number": 3003,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T22:31:30Z",
+     "number": 3030,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3030"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "content: restore the dropped CONTENT project registration seed test",
+   "updated_at": "2026-12-18T12:22:29Z"
+  },
+  {
+   "closed_at": "2026-12-17T20:50:58Z",
+   "created_at": "2026-12-17T14:36:06Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3002"
+   ],
+   "labels": [
+    "unit"
+   ],
+   "number": 3002,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T20:50:56Z",
+     "number": 3022,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3022"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "remaining: shortcut guard, studio roadmap truth, proof S5 rollout and conformance gate",
+   "updated_at": "2026-12-18T12:22:29Z"
+  },
+  {
+   "closed_at": "2026-12-17T17:49:46Z",
+   "created_at": "2026-12-17T14:35:07Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3001"
+   ],
+   "labels": [
+    "unit",
+    "T13"
+   ],
+   "number": 3001,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T17:49:43Z",
+     "number": 3007,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3007"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "coding: refresh the #2785 live evidence and allow the pending_live grant in LIVE.1",
+   "updated_at": "2026-12-18T12:22:29Z"
+  },
+  {
+   "closed_at": "2026-12-17T17:49:45Z",
+   "created_at": "2026-12-17T14:35:05Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/3000"
+   ],
+   "labels": [
+    "unit",
+    "T0"
+   ],
+   "number": 3000,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T17:49:43Z",
+     "number": 3007,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3007"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "proof: digest-pin the Ubuntu base image in the proof toolchain",
+   "updated_at": "2026-12-18T12:22:29Z"
+  },
+  {
+   "closed_at": "2026-12-17T17:49:44Z",
+   "created_at": "2026-12-17T14:35:01Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2999"
+   ],
+   "labels": [
+    "unit",
+    "T15",
+    "M5A"
+   ],
+   "number": 2999,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T17:49:43Z",
+     "number": 3007,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3007"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "demo-film: restore the burn-in cue empty-words assertion guard",
+   "updated_at": "2026-12-18T12:22:29Z"
+  },
+  {
+   "closed_at": "2026-12-17T17:46:07Z",
+   "created_at": "2026-12-17T14:31:25Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2998"
+   ],
+   "labels": [
+    "unit",
+    "T0"
+   ],
+   "number": 2998,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T17:46:05Z",
+     "number": 3006,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3006"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "record: the claims ledger names an open owner and the live screen probe is recorded",
+   "updated_at": "2026-12-18T12:22:29Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-17T14:31:11Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2997"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "number": 2997,
+   "prs": [],
+   "state": "open",
+   "tier": "active",
+   "title": "claims: the residual non-PROVEN action and screen claims stay owned by an open unit",
+   "updated_at": "2026-12-17T21:03:43Z"
+  },
+  {
+   "closed_at": "2026-12-17T17:11:22Z",
+   "created_at": "2026-12-17T13:48:10Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2993"
+   ],
+   "labels": [
+    "unit"
+   ],
+   "number": 2993,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T17:11:20Z",
+     "number": 2996,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2996"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "licenses: plan entitlements and inference-router large-model plan",
+   "updated_at": "2026-12-18T12:22:29Z"
+  },
+  {
+   "closed_at": "2026-12-17T17:20:31Z",
+   "created_at": "2026-12-17T13:46:00Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2992"
+   ],
+   "labels": [
+    "unit"
+   ],
+   "number": 2992,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T17:20:30Z",
+     "number": 2995,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2995"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "feat(inference-router): default local-llm, small/medium/large identifiers and entitlement-gated large/deepseek",
+   "updated_at": "2026-12-18T12:22:28Z"
+  },
+  {
+   "closed_at": "2026-12-18T09:15:45Z",
+   "created_at": "2026-12-17T13:08:44Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2991"
+   ],
+   "labels": [
+    "unit",
+    "M5A"
+   ],
+   "number": 2991,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T09:15:44Z",
+     "number": 3036,
+     "url": "https://github.com/nonagenticai/conveyor/pull/3036"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "Media residuals: mastering pairing, studio loudness bounds and Chrome candidate",
+   "updated_at": "2026-12-18T12:22:28Z"
+  },
+  {
+   "closed_at": "2026-12-18T03:32:11Z",
+   "created_at": "2026-12-17T10:24:11Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2987"
+   ],
+   "labels": [
+    "unit"
+   ],
+   "number": 2987,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T03:32:03Z",
+     "number": 2994,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2994"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "signup: intake, Telegram approval decision and approval-driven provisioning (#2441 P3–P4)",
+   "updated_at": "2026-12-18T12:22:28Z"
+  },
+  {
+   "closed_at": "2026-12-18T03:32:11Z",
+   "created_at": "2026-12-17T10:17:55Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2986"
+   ],
+   "labels": [
+    "unit",
+    "BLOG-PROGRAMME"
+   ],
+   "number": 2986,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T03:32:03Z",
+     "number": 2994,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2994"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "blog: active-only commission claims and capture publication in the publish PR",
+   "updated_at": "2026-12-18T12:22:28Z"
+  },
+  {
+   "closed_at": "2026-12-18T03:32:10Z",
+   "created_at": "2026-12-17T10:16:30Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2985"
+   ],
+   "labels": [
+    "unit",
+    "BLOG-PROGRAMME"
+   ],
+   "number": 2985,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T03:32:03Z",
+     "number": 2994,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2994"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "fix: blog verify matches live care-bus resync and webchat contracts",
+   "updated_at": "2026-12-18T12:22:28Z"
+  },
+  {
+   "closed_at": "2026-12-18T03:32:09Z",
+   "created_at": "2026-12-17T10:11:03Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2984"
+   ],
+   "labels": [
+    "unit",
+    "T13"
+   ],
+   "number": 2984,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T03:32:03Z",
+     "number": 2994,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2994"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "analysis: a code-analysis work package dispatches a pinned coding analyze/scan job, waits durably and composes evidence",
+   "updated_at": "2026-12-18T12:22:28Z"
+  },
+  {
+   "closed_at": "2026-12-18T03:32:09Z",
+   "created_at": "2026-12-17T10:08:45Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2983"
+   ],
+   "labels": [
+    "unit",
+    "T9"
+   ],
+   "number": 2983,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T03:32:03Z",
+     "number": 2994,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2994"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "governance & compliance: compliance domain, lifecycles, dashboards, web screen and studio publication",
+   "updated_at": "2026-12-18T12:22:27Z"
+  },
+  {
+   "closed_at": "2026-12-17T11:06:11Z",
+   "created_at": "2026-12-17T09:00:06Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2973"
+   ],
+   "labels": [
+    "unit",
+    "S14"
+   ],
+   "number": 2973,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T11:06:10Z",
+     "number": 2978,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2978"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "licenses: retire FR app catalogue and owner; seed conveyor against agent",
+   "updated_at": "2026-12-18T12:22:27Z"
+  },
+  {
+   "closed_at": "2026-12-18T03:32:08Z",
+   "created_at": "2026-12-17T08:57:08Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2972"
+   ],
+   "labels": [
+    "unit",
+    "T15",
+    "M5T"
+   ],
+   "number": 2972,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T03:32:03Z",
+     "number": 2994,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2994"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "media: image_gen uses the tenant DB row, sealed token, settings and conveyor licence mapping",
+   "updated_at": "2026-12-18T12:22:27Z"
+  },
+  {
+   "closed_at": "2026-12-18T03:32:07Z",
+   "created_at": "2026-12-17T08:56:48Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2971"
+   ],
+   "labels": [
+    "unit",
+    "BLOG-PROGRAMME"
+   ],
+   "number": 2971,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T03:32:03Z",
+     "number": 2994,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2994"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "fix: blog publish and repository reads accept a GitHub App installation credential",
+   "updated_at": "2026-12-18T12:22:27Z"
+  },
+  {
+   "closed_at": "2026-12-18T03:32:07Z",
+   "created_at": "2026-12-17T08:54:46Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2970"
+   ],
+   "labels": [
+    "unit",
+    "T0"
+   ],
+   "number": 2970,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T03:32:03Z",
+     "number": 2994,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2994"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "seed: retire seedproof and register the conveyor-test tenant in the database",
+   "updated_at": "2026-12-18T12:22:27Z"
+  },
+  {
+   "closed_at": "2026-12-18T03:32:06Z",
+   "created_at": "2026-12-17T08:53:31Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2969"
+   ],
+   "labels": [
+    "unit"
+   ],
+   "number": 2969,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T03:32:03Z",
+     "number": 2994,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2994"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "feat(inference-router): BYO LLM provider registration and 1–3 policy tiers",
+   "updated_at": "2026-12-18T12:22:27Z"
+  },
+  {
+   "closed_at": "2026-12-17T10:27:43Z",
+   "created_at": "2026-12-17T08:28:35Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2966"
+   ],
+   "labels": [
+    "documentation",
+    "unit",
+    "T0"
+   ],
+   "number": 2966,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T10:27:42Z",
+     "number": 2974,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2974"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "studio: the portfolio page becomes a portfolio dashboard — duration, completion, portfolio-level issues and action items",
+   "updated_at": "2026-12-18T12:22:26Z"
+  },
+  {
+   "closed_at": "2026-12-18T03:32:05Z",
+   "created_at": "2026-12-17T08:06:17Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2965"
+   ],
+   "labels": [
+    "unit",
+    "T9"
+   ],
+   "number": 2965,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T03:32:03Z",
+     "number": 2994,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2994"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "risk: mitigation plans, linked mitigation work packages and a served risk dashboard, published in studio",
+   "updated_at": "2026-12-18T12:22:26Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:52Z",
+   "created_at": "2026-12-17T07:39:31Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2964"
+   ],
+   "labels": [
+    "unit"
+   ],
+   "number": 2964,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "ci: land the post-U6 CI follow-ups in one work package",
+   "updated_at": "2026-12-18T12:22:26Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:52Z",
+   "created_at": "2026-12-17T07:04:54Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2962"
+   ],
+   "labels": [
+    "unit",
+    "BLOG-PROGRAMME"
+   ],
+   "number": 2962,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "fix: the strata client reads the deployment's external-service URL variable",
+   "updated_at": "2026-12-18T12:22:26Z"
+  },
+  {
+   "closed_at": "2026-12-18T03:32:04Z",
+   "created_at": "2026-12-17T07:00:29Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2961"
+   ],
+   "labels": [
+    "unit",
+    "T15"
+   ],
+   "number": 2961,
+   "prs": [
+    {
+     "merged_at": "2026-12-18T03:32:03Z",
+     "number": 2994,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2994"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "quality: rolled-up delivery shortcuts — 13 verified gaps from closed issues and PRs",
+   "updated_at": "2026-12-18T12:22:26Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:51Z",
+   "created_at": "2026-12-17T06:42:26Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2960"
+   ],
+   "labels": [
+    "unit",
+    "M5A"
+   ],
+   "number": 2960,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "media: virtual-time page recordings honour bypass_csp and hide_css",
+   "updated_at": "2026-12-18T12:22:26Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:51Z",
+   "created_at": "2026-12-17T06:33:29Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2959"
+   ],
+   "labels": [
+    "unit",
+    "M5A"
+   ],
+   "number": 2959,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "media: muxed narration is not loudness-mastered — master media.mux_video narration to -14 LUFS",
+   "updated_at": "2026-12-18T12:22:26Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:50Z",
+   "created_at": "2026-12-17T06:33:23Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2958"
+   ],
+   "labels": [
+    "unit",
+    "M5A"
+   ],
+   "number": 2958,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "media: a walkthrough recording runs past 120 s — raise the recording ceiling to 600 s",
+   "updated_at": "2026-12-18T12:22:25Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:50Z",
+   "created_at": "2026-12-17T04:26:17Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2953"
+   ],
+   "labels": [
+    "unit",
+    "github_actions"
+   ],
+   "number": 2953,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "ci: coding-claude-ci pins merged ci-workflows main and proves workflow_dispatch",
+   "updated_at": "2026-12-18T12:22:25Z"
+  },
+  {
+   "closed_at": "2026-12-17T05:42:00Z",
+   "created_at": "2026-12-16T20:18:26Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2945"
+   ],
+   "labels": [
+    "unit",
+    "programme"
+   ],
+   "number": 2945,
+   "prs": [],
+   "state": "closed",
+   "tier": "closed_unproven",
+   "title": "content: WP5 — orchestration, roles, UI and end-to-end proof",
+   "updated_at": "2026-12-18T12:22:25Z"
+  },
+  {
+   "closed_at": "2026-12-17T05:41:57Z",
+   "created_at": "2026-12-16T20:18:20Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2944"
+   ],
+   "labels": [
+    "unit",
+    "programme"
+   ],
+   "number": 2944,
+   "prs": [],
+   "state": "closed",
+   "tier": "closed_unproven",
+   "title": "content: WP4 — delivery adapters and governance (website, delivery lane, newsletter, video hand-off)",
+   "updated_at": "2026-12-18T12:22:25Z"
+  },
+  {
+   "closed_at": "2026-12-17T05:41:54Z",
+   "created_at": "2026-12-16T20:18:13Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2943"
+   ],
+   "labels": [
+    "unit",
+    "programme"
+   ],
+   "number": 2943,
+   "prs": [],
+   "state": "closed",
+   "tier": "closed_unproven",
+   "title": "content: WP2 — figures, deterministic checks and shared multimedia assets",
+   "updated_at": "2026-12-18T12:22:25Z"
+  },
+  {
+   "closed_at": "2026-12-17T05:41:52Z",
+   "created_at": "2026-12-16T20:18:06Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2942"
+   ],
+   "labels": [
+    "unit",
+    "programme"
+   ],
+   "number": 2942,
+   "prs": [],
+   "state": "closed",
+   "tier": "closed_unproven",
+   "title": "content: WP3 — browser QA report/gate and sandboxed build/verify",
+   "updated_at": "2026-12-18T12:22:24Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:49Z",
+   "created_at": "2026-12-16T20:18:03Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2941"
+   ],
+   "labels": [
+    "unit",
+    "programme"
+   ],
+   "number": 2941,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "content: WP1 — content contract, evidence and corrections, plus project registration",
+   "updated_at": "2026-12-18T12:22:24Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:48Z",
+   "created_at": "2026-12-16T19:37:52Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2938"
+   ],
+   "labels": [
+    "unit"
+   ],
+   "number": 2938,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "ci: skip the duplicate service-image build on push main when publish-service-images selects rows",
+   "updated_at": "2026-12-18T12:22:24Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:48Z",
+   "created_at": "2026-12-16T19:11:52Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2935"
+   ],
+   "labels": [
+    "unit",
+    "M5A"
+   ],
+   "number": 2935,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "Demo-film integration, verification and hardening — committed assets, film wiring, selector documents, verify-recording",
+   "updated_at": "2026-12-18T12:22:24Z"
+  },
+  {
+   "closed_at": "2026-12-16T20:49:23Z",
+   "created_at": "2026-12-16T18:22:35Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2932"
+   ],
+   "labels": [
+    "unit"
+   ],
+   "number": 2932,
+   "prs": [
+    {
+     "merged_at": "2026-12-16T20:49:21Z",
+     "number": 2933,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2933"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "ci: re-measure the verify-claims expectations after #2920",
+   "updated_at": "2026-12-18T12:22:24Z"
+  },
+  {
+   "closed_at": "2026-12-16T19:40:23Z",
+   "created_at": "2026-12-16T17:17:03Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2925"
+   ],
+   "labels": [
+    "bug",
+    "unit",
+    "S13",
+    "S06c"
+   ],
+   "number": 2925,
+   "prs": [
+    {
+     "merged_at": "2026-12-16T19:40:21Z",
+     "number": 2928,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2928"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "fix: project-start runs carry a validated spend ceiling",
+   "updated_at": "2026-12-18T12:22:24Z"
+  },
+  {
+   "closed_at": "2026-12-17T03:36:44Z",
+   "created_at": "2026-12-16T16:11:33Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2918"
+   ],
+   "labels": [
+    "unit",
+    "T0"
+   ],
+   "number": 2918,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T03:36:38Z",
+     "number": 2924,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2924"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "record: published outputs record their commit and the output check enforces gate + commit provenance",
+   "updated_at": "2026-12-18T12:22:24Z"
+  },
+  {
+   "closed_at": "2026-12-17T03:45:41Z",
+   "created_at": "2026-12-16T15:47:18Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2917"
+   ],
+   "labels": [
+    "unit"
+   ],
+   "number": 2917,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T03:45:39Z",
+     "number": 2919,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2919"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "ci: validate a merge-queue group once — ruleset reconcile and superseded-generation sweep",
+   "updated_at": "2026-12-18T12:22:23Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:47Z",
+   "created_at": "2026-12-16T15:40:36Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2916"
+   ],
+   "labels": [
+    "unit",
+    "T15",
+    "M4"
+   ],
+   "number": 2916,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "lead: a qualified lead becomes one evidence-backed handover record (M4, Wave D D4)",
+   "updated_at": "2026-12-18T12:22:23Z"
+  },
+  {
+   "closed_at": "2026-12-16T20:14:38Z",
+   "created_at": "2026-12-16T15:36:38Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2914"
+   ],
+   "labels": [
+    "unit",
+    "programme"
+   ],
+   "number": 2914,
+   "prs": [
+    {
+     "merged_at": "2026-12-16T20:14:37Z",
+     "number": 2927,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2927"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "design: content production — project definition, architecture register and BDD build queue",
+   "updated_at": "2026-12-18T12:22:23Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:47Z",
+   "created_at": "2026-12-16T15:16:23Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2912"
+   ],
+   "labels": [
+    "unit",
+    "T1"
+   ],
+   "number": 2912,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "proof: the bridge runs a declared pipeline — links, generated rules, a non-Rust consumer and the next Rust kernel",
+   "updated_at": "2026-12-18T12:22:23Z"
+  },
+  {
+   "closed_at": "2026-12-17T08:10:05Z",
+   "created_at": "2026-12-16T15:15:36Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2910"
+   ],
+   "labels": [
+    "unit",
+    "WEBSITE-PROSPECTS"
+   ],
+   "number": 2910,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T08:09:58Z",
+     "number": 2934,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2934"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: WEBSITE-PROSPECTS Website prospects — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:23Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:46Z",
+   "created_at": "2026-12-16T15:15:34Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2909"
+   ],
+   "labels": [
+    "unit",
+    "T9"
+   ],
+   "number": 2909,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T9 TOGAF ADM capability — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:22Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:45Z",
+   "created_at": "2026-12-16T15:15:32Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2908"
+   ],
+   "labels": [
+    "unit",
+    "T8"
+   ],
+   "number": 2908,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T8 Organisational memory — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:22Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:45Z",
+   "created_at": "2026-12-16T15:15:29Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2907"
+   ],
+   "labels": [
+    "unit",
+    "T7"
+   ],
+   "number": 2907,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T7 Operations — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:22Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:44Z",
+   "created_at": "2026-12-16T15:15:27Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2906"
+   ],
+   "labels": [
+    "unit",
+    "T6"
+   ],
+   "number": 2906,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T6 Development project — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:22Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:44Z",
+   "created_at": "2026-12-16T15:15:25Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2905"
+   ],
+   "labels": [
+    "unit",
+    "T5"
+   ],
+   "number": 2905,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T5 Kata — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:22Z"
+  },
+  {
+   "closed_at": "2026-12-17T03:36:43Z",
+   "created_at": "2026-12-16T15:15:23Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2904"
+   ],
+   "labels": [
+    "unit",
+    "T4"
+   ],
+   "number": 2904,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T03:36:38Z",
+     "number": 2924,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2924"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T4 Kanban coach — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:22Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:43Z",
+   "created_at": "2026-12-16T15:15:21Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2903"
+   ],
+   "labels": [
+    "unit",
+    "T3"
+   ],
+   "number": 2903,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T3 PM job — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:22Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:43Z",
+   "created_at": "2026-12-16T15:15:19Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2902"
+   ],
+   "labels": [
+    "unit",
+    "T20"
+   ],
+   "number": 2902,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T20 Org charts, the chain of command and RACI — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:21Z"
+  },
+  {
+   "closed_at": "2026-12-17T03:36:43Z",
+   "created_at": "2026-12-16T15:15:17Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2901"
+   ],
+   "labels": [
+    "unit",
+    "T2"
+   ],
+   "number": 2901,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T03:36:38Z",
+     "number": 2924,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2924"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T2 Decision ladder — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:21Z"
+  },
+  {
+   "closed_at": "2026-12-17T03:36:42Z",
+   "created_at": "2026-12-16T15:15:14Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2900"
+   ],
+   "labels": [
+    "unit",
+    "T19F"
+   ],
+   "number": 2900,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T03:36:38Z",
+     "number": 2924,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2924"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T19F Decision-forum governance (follow-on) — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:21Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:42Z",
+   "created_at": "2026-12-16T15:15:11Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2899"
+   ],
+   "labels": [
+    "unit",
+    "T19"
+   ],
+   "number": 2899,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T19 Decision forums (meetings) — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:21Z"
+  },
+  {
+   "closed_at": "2026-12-17T03:36:42Z",
+   "created_at": "2026-12-16T15:15:09Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2898"
+   ],
+   "labels": [
+    "unit",
+    "T18"
+   ],
+   "number": 2898,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T03:36:38Z",
+     "number": 2924,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2924"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T18 The real V2 UI — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:21Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:41Z",
+   "created_at": "2026-12-16T15:15:07Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2897"
+   ],
+   "labels": [
+    "unit",
+    "T17"
+   ],
+   "number": 2897,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T17 Tenant asset authoring — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:21Z"
+  },
+  {
+   "closed_at": "2026-12-17T03:36:41Z",
+   "created_at": "2026-12-16T15:15:04Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2896"
+   ],
+   "labels": [
+    "unit",
+    "T16"
+   ],
+   "number": 2896,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T03:36:38Z",
+     "number": 2924,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2924"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T16 SOP, RDF/OWL and process-document ingestion — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:20Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:41Z",
+   "created_at": "2026-12-16T15:15:02Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2895"
+   ],
+   "labels": [
+    "unit",
+    "T15"
+   ],
+   "number": 2895,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T15 Tool authoring and BYO — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:20Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:40Z",
+   "created_at": "2026-12-16T15:14:59Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2894"
+   ],
+   "labels": [
+    "unit",
+    "T14"
+   ],
+   "number": 2894,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T14 Estate toolkits — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:20Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:40Z",
+   "created_at": "2026-12-16T15:14:57Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2893"
+   ],
+   "labels": [
+    "unit",
+    "T13"
+   ],
+   "number": 2893,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T13 Tool platform — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:20Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:39Z",
+   "created_at": "2026-12-16T15:14:55Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2892"
+   ],
+   "labels": [
+    "unit",
+    "T12"
+   ],
+   "number": 2892,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T12 One organisation loop — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:20Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:39Z",
+   "created_at": "2026-12-16T15:14:53Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2891"
+   ],
+   "labels": [
+    "unit",
+    "T11"
+   ],
+   "number": 2891,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T11 Metrics, metering and maturity — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:20Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:38Z",
+   "created_at": "2026-12-16T15:14:50Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2890"
+   ],
+   "labels": [
+    "unit",
+    "T10"
+   ],
+   "number": 2890,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T10 SAFe cadence and MSP tranches — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:20Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:37Z",
+   "created_at": "2026-12-16T15:14:48Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2889"
+   ],
+   "labels": [
+    "unit",
+    "T1"
+   ],
+   "number": 2889,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T1 Plan spine — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:19Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:37Z",
+   "created_at": "2026-12-16T15:14:46Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2888"
+   ],
+   "labels": [
+    "unit",
+    "T0"
+   ],
+   "number": 2888,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: T0 Model and contracts — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:19Z"
+  },
+  {
+   "closed_at": "2026-12-17T08:10:04Z",
+   "created_at": "2026-12-16T15:14:43Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2887"
+   ],
+   "labels": [
+    "unit",
+    "SPEC-V2"
+   ],
+   "number": 2887,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T08:09:58Z",
+     "number": 2934,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2934"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: SPEC-V2 SPEC V2 — the organisational operating model — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:19Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:36Z",
+   "created_at": "2026-12-16T15:14:41Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2886"
+   ],
+   "labels": [
+    "unit",
+    "S21"
+   ],
+   "number": 2886,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S21 Message construction (the compiled prompt) — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:19Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:36Z",
+   "created_at": "2026-12-16T15:14:39Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2885"
+   ],
+   "labels": [
+    "unit",
+    "S20"
+   ],
+   "number": 2885,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S20 Eval hillclimb — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:19Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:35Z",
+   "created_at": "2026-12-16T15:14:36Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2884"
+   ],
+   "labels": [
+    "unit",
+    "S19"
+   ],
+   "number": 2884,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S19 Eval builder — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:19Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:35Z",
+   "created_at": "2026-12-16T15:14:34Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2883"
+   ],
+   "labels": [
+    "unit",
+    "S18"
+   ],
+   "number": 2883,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S18 Kata continuous improvement — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:18Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:34Z",
+   "created_at": "2026-12-16T15:14:31Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2882"
+   ],
+   "labels": [
+    "unit",
+    "S17"
+   ],
+   "number": 2882,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S17 Native benchmark harness — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:18Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:34Z",
+   "created_at": "2026-12-16T15:14:29Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2881"
+   ],
+   "labels": [
+    "unit",
+    "S16"
+   ],
+   "number": 2881,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S16 Inference ledger and prompt audit — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:18Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:33Z",
+   "created_at": "2026-12-16T15:14:27Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2880"
+   ],
+   "labels": [
+    "unit",
+    "S15"
+   ],
+   "number": 2880,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S15 Capability, knowledge and memory — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:18Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:32Z",
+   "created_at": "2026-12-16T15:14:25Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2879"
+   ],
+   "labels": [
+    "unit",
+    "S14"
+   ],
+   "number": 2879,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S14 Cutover — deploy, seed, rehearse, decommission fr / RM / Planka — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:18Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:32Z",
+   "created_at": "2026-12-16T15:14:22Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2878"
+   ],
+   "labels": [
+    "unit",
+    "S13"
+   ],
+   "number": 2878,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S13 Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:18Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:31Z",
+   "created_at": "2026-12-16T15:14:20Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2877"
+   ],
+   "labels": [
+    "unit",
+    "S12"
+   ],
+   "number": 2877,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S12 UI build-out — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:17Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:31Z",
+   "created_at": "2026-12-16T15:14:17Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2876"
+   ],
+   "labels": [
+    "unit",
+    "S11"
+   ],
+   "number": 2876,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S11 Processes, steps and SOPs — executable documentation — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:17Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:30Z",
+   "created_at": "2026-12-16T15:14:15Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2875"
+   ],
+   "labels": [
+    "unit",
+    "S10"
+   ],
+   "number": 2875,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S10 Copilot / AG-UI — one action surface, proposals, conversations — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:17Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:30Z",
+   "created_at": "2026-12-16T15:14:13Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2874"
+   ],
+   "labels": [
+    "unit",
+    "S09"
+   ],
+   "number": 2874,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S09 Documents, repositories, secrets, workers UI, reports/metrics, billing display — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:17Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:29Z",
+   "created_at": "2026-12-16T15:14:10Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2873"
+   ],
+   "labels": [
+    "unit",
+    "S08"
+   ],
+   "number": 2873,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S08 Governance, modelling, render and export — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:17Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:29Z",
+   "created_at": "2026-12-16T15:14:08Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2872"
+   ],
+   "labels": [
+    "unit",
+    "S07"
+   ],
+   "number": 2872,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S07 Requirements, catalogues, revisions, quality scoring, search — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:17Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:28Z",
+   "created_at": "2026-12-16T15:14:06Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2871"
+   ],
+   "labels": [
+    "unit",
+    "S06d"
+   ],
+   "number": 2871,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S06d Interaction connector standard — web, Telegram, MCP first — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:16Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:27Z",
+   "created_at": "2026-12-16T15:14:04Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2870"
+   ],
+   "labels": [
+    "unit",
+    "S06c"
+   ],
+   "number": 2870,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S06c MCP tasks — a long-running project asks for input — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:16Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:27Z",
+   "created_at": "2026-12-16T15:14:02Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2869"
+   ],
+   "labels": [
+    "unit",
+    "S06b"
+   ],
+   "number": 2869,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S06b Agent direct interface — the conveyor's own MCP surface — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:16Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:26Z",
+   "created_at": "2026-12-16T15:13:59Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2868"
+   ],
+   "labels": [
+    "unit",
+    "S06"
+   ],
+   "number": 2868,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S06 Control plane — claims, runs, approvals, andon, comms and notifications — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:16Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:26Z",
+   "created_at": "2026-12-16T15:13:57Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2867"
+   ],
+   "labels": [
+    "unit",
+    "S05"
+   ],
+   "number": 2867,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S05 Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:16Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:25Z",
+   "created_at": "2026-12-16T15:13:55Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2866"
+   ],
+   "labels": [
+    "unit",
+    "S04"
+   ],
+   "number": 2866,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S04 Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:16Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:25Z",
+   "created_at": "2026-12-16T15:13:52Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2865"
+   ],
+   "labels": [
+    "unit",
+    "S03"
+   ],
+   "number": 2865,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S03 Domain and schema — aggregates, state machines, baseline domain migration — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:15Z"
+  },
+  {
+   "closed_at": "2026-12-17T03:36:40Z",
+   "created_at": "2026-12-16T15:13:48Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2863"
+   ],
+   "labels": [
+    "unit",
+    "S01"
+   ],
+   "number": 2863,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T03:36:38Z",
+     "number": 2924,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2924"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S01 UI spike — Leptos CSR vs Leptos SSR — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:15Z"
+  },
+  {
+   "closed_at": "2026-12-17T12:53:24Z",
+   "created_at": "2026-12-16T15:13:45Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2862"
+   ],
+   "labels": [
+    "unit",
+    "S00"
+   ],
+   "number": 2862,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T12:53:09Z",
+     "number": 2968,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2968"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: S00 Usage inventory → parity/parity.yaml — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:15Z"
+  },
+  {
+   "closed_at": "2026-12-17T08:10:04Z",
+   "created_at": "2026-12-16T15:13:43Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2861"
+   ],
+   "labels": [
+    "unit",
+    "PLATFORM"
+   ],
+   "number": 2861,
+   "prs": [
+    {
+     "merged_at": "2026-12-17T08:09:58Z",
+     "number": 2934,
+     "url": "https://github.com/nonagenticai/conveyor/pull/2934"
+    }
+   ],
+   "state": "closed",
+   "tier": "merged",
+   "title": "audit: PLATFORM CI, runners and platform — executable acceptance and remaining delivery",
+   "updated_at": "2026-12-18T12:22:15Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-13T06:08:20Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/2441"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "M5T"
+   ],
+   "number": 2441,
+   "prs": [],
+   "state": "open",
+   "tier": "claimed_only",
+   "title": "connections: TENANT-PROVISIONING chunk — live registrations and tenant provisioning",
+   "updated_at": "2026-12-17T09:03:28Z"
+  },
+  {
+   "closed_at": null,
+   "created_at": "2026-12-08T19:15:07Z",
+   "evidence": [
+    "https://github.com/nonagenticai/conveyor/issues/1923"
+   ],
+   "labels": [
+    "unit",
+    "status:claimed",
+    "GEMBA-WALK"
+   ],
+   "number": 1923,
+   "prs": [],
+   "state": "open",
+   "tier": "claimed_only",
+   "title": "walk: WALK-GEMBA chunk — executed evidence, coverage and walk wave 8",
+   "updated_at": "2026-12-17T12:01:56Z"
+  }
+ ],
+ "window": {
+  "closed_units_sampled": 120,
+  "closed_units_total": 1458,
+  "merged_prs_sampled": 300,
+  "merged_prs_total": 1405,
+  "note": "rows are capped; totals are the search API's total_count",
+  "open_units_sampled": 23,
+  "open_units_total": 23
+ }
+}

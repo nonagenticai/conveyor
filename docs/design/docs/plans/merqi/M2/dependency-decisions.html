@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M2 — dependency decisions and the input-only posture · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M2/dependency-decisions.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m2--dependency-decisions-and-the-input-only-posture">M2 — dependency decisions and the input-only posture</h1>
+<h2 id="1-the-posture">1. The posture</h2>
+<p>D4 (owner, 2026-12-04): the four source repositories — sales, marketing, growth and the CRM (Twenty) — are <strong>read-only inputs</strong>. Conveyor takes no runtime dependency on any of them: no call, no schema, no deployment, no credential. The w2v repositories are read-only inputs for the same reason. The migration source is their measured behaviour, recorded by M1, and the destination is the conveyor fabric.</p>
+<p>The M1 first unit audited the content/production slice only; the sales, marketing, growth and CRM surfaces are later M1 units, so no claim about their coverage is made here.</p>
+<h2 id="2-the-runtime-dependencies-this-design-does-take">2. The runtime dependencies this design does take</h2>
+<table>
+<thead>
+<tr>
+<th>Dependency</th>
+<th>Kind</th>
+<th>Why it is not a violation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PostgreSQL (the estate primary)</td>
+<td>runtime store</td>
+<td>conveyor's own store; the programme's data architecture</td>
+</tr>
+<tr>
+<td>Redis</td>
+<td>job/lease substrate</td>
+<td>the existing worker; no second scheduler</td>
+</tr>
+<tr>
+<td>the model hosts (<code>tts</code>, <code>asr</code>, <code>image_gen</code>, <code>vlm</code>, <code>ocr</code>, <code>video_gen</code>, <code>inference</code>)</td>
+<td>external HTTP, <strong>tenant BYO</strong></td>
+<td>ADR 0007: the model servers stay outside the repository; the tenant registers its own destination and token</td>
+</tr>
+<tr>
+<td>the licences service</td>
+<td>mint and read</td>
+<td>the existing platform service; the M5T mint chain</td>
+</tr>
+<tr>
+<td>the strata knowledge packs</td>
+<td>retrieval</td>
+<td><code>knowledge.query</code>; the conveyor owns the binding, strata the retrieval</td>
+</tr>
+</tbody>
+</table>
+<p>None of these is a sales, marketing, growth or Twenty dependency.</p>
+<h2 id="3-reopen-conditions">3. Reopen conditions</h2>
+<p>A dependency on an input repository reopens only with:</p>
+<ol type="1">
+<li>a measured M1 case naming the surface, the measured use and the cost of not carrying it; and</li>
+<li>a recorded owner decision (never a session's recommendation) that names the reopened surface and its retirement path.</li>
+</ol>
+<p>A reopen that lands without both is a defect the design gate refuses. The same rule applies to the w2v repositories: a runtime call to one is a reopen, not an implementation detail.</p>
+<h2 id="4-the-decision-for-this-delivery">4. The decision for this delivery</h2>
+<ul>
+<li>No runtime dependency on sales, marketing, growth or Twenty is introduced by the content capability.</li>
+<li>The w2v stack is read-only input; its functions convert to conveyor actions, procedures and knowledge (D2), and its services are not carried.</li>
+<li>The video provider is the tenant's own external endpoint; no local video service is built (owner decision 2026-12-10).</li>
+<li>The six predecessor microservices are processes/procedures in conveyor, not dependencies.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M2/dependency-decisions.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

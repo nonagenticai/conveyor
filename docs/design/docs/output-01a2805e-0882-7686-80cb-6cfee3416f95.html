@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — S11 Processes, steps and SOPs — executable documentation · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="143418d163531a882c5055812166b2fd10a438dcba8200a280de3b216d76b910" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2805e-2637-73d1-8edd-6bc46f4f46c9" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>143418d163531a882c5055812166b2fd10a438dcba8200a280de3b216d76b910</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2805e-2637-73d1-8edd-6bc46f4f46c9</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — S11 Processes, steps and SOPs — executable documentation</h1>
+<h2>Epic</h2>
+<p>S11's gate is author → publish → execute a procedure run; §7 adds the gate, refusal, retry and publish-time proofs.</p>
+<p>The project row <code>01a1d039-0d2d-7ec6-aef0-4096ea66e7a4</code> is <code>active</code> at version 16 (tranche 6, phase G). Plan: docs/plans/slices/S11-procedures.md</p>
+<p>Acceptance is discharged by <code>acceptance/programme/S11.toml</code> and its executable capability check <code>S11-procedure-gate</code> (<code>scripts/check-s11-procedure-gate.py --self-test</code>): the named tests exercise the declared gate clause by clause: author → publish → execute a procedure run; §7 adds the gate, refusal, retry and publish-time proofs.</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature / clause</th><th>Acceptance</th><th>Evidence (named tests)</th></tr></thead><tbody>
+<tr><td>S11's gate is author → publish → execute a procedure run</td><td>proved by the named executable tests, bound by <code>S11-procedure-gate</code></td><td><code>crates/actions/tests/process.rs::the_family_lifecycle_over_http</code>, <code>crates/actions/tests/procedures.rs::create_update_publish_and_retire_over_http</code>, <code>crates/actions/tests/process.rs::publish_freezes_the_revision_and_emits_one_event</code>, <code>crates/actions/tests/procedures.rs::one_published_version_per_key_and_only_one_draft</code>, <code>crates/actions/tests/process_start.rs::start_materialises_the_run_and_enqueues_the_first_step</code>, <code>crates/actions/tests/process_start.rs::only_the_published_version_can_start</code>, <code>crates/actions/tests/process_step.rs::a_step_claims_runs_and_records_its_resolved_input_and_output</code>, <code>crates/actions/tests/process_step.rs::a_step_chains_the_next_position_and_the_last_step_succeeds_the_run</code></td></tr>
+<tr><td>§7 adds the gate, refusal, retry and publish-time proofs.</td><td>proved by the named executable tests, bound by <code>S11-procedure-gate</code></td><td><code>crates/actions/tests/process_step.rs::a_gated_step_parks_on_an_approval_without_invoking_anything</code>, <code>crates/actions/tests/process_step.rs::an_approved_gate_records_the_step_once_without_invoking_an_action</code>, <code>crates/actions/tests/process_step.rs::a_rejected_gate_with_fail_closes_the_run_and_skips_the_rest</code>, <code>crates/actions/tests/process_step.rs::an_expired_gate_applies_the_steps_on_error</code>, <code>crates/actions/tests/process.rs::publish_refusals_are_named_slugs</code>, <code>crates/actions/tests/process_step.rs::an_unresolved_template_is_a_recorded_failure_not_a_crash</code>, <code>crates/actions/tests/process_start.rs::a_card_type_mismatch_is_refused_and_a_typeless_process_is_not</code>, <code>crates/actions/tests/process_start.rs::a_second_start_for_the_same_card_is_refused</code>, <code>crates/actions/tests/process_step.rs::retry_appends_a_new_attempt_and_stops_at_the_cap</code>, <code>crates/actions/tests/process_step.rs::a_member_may_not_publish_an_action_they_cannot_invoke</code>, <code>crates/actions/tests/process_publish_audit_gate.rs::a_high_finding_refuses_the_first_publish_and_an_acknowledgement_overrides_it</code></td></tr>
+<tr><td><code>S11-closure-gate</code></td><td>the closure gate was decided by an approver other than its requester</td><td><code>closure_gate</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>
+<p>Execution: <code>scripts/check-s11-procedure-gate.py</code> binds the manifest's clauses to the named repository tests; <code>scripts/ci/tests/test_audit_s11.py</code> checks the manifest, receipt and live read-back.</p>
+</li>
+<li>
+<p>Acceptance manifest: <code>acceptance/programme/S11.toml</code> (18 checks, 18 gate_checks).</p>
+</li>
+<li>
+<p>Live delivery contract <code>01a23cfe-ac60-7dd3-afd2-5f75864eb34e</code> (version 2, status <code>live</code>).</p>
+</li>
+<li>
+<p>Phase-G compliance review <code>01a28000-7dbd-7699-b8cf-6001bea1e0df</code> (level <code>compliant</code>), recorded under published delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>.</p>
+</li>
+<li>
+<p>Published record: 34 outputs for <code>S11</code> across 22 categories (acceptance-criteria, architecture-analysis, architecture-artifact, architecture-artifact-instance, architecture-design, change-control, closure-review, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, ...).</p>
+</li>
+<li>
+<p>Evidence: <code>docs/evidence/rework/S11.json</code> and <code>docs/evidence/rework/S11/</code>; coverage model status <code>built</code>.</p>
+</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>8</td></tr>
+<tr><td>Time criticality</td><td>7</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>7</td></tr>
+<tr><td>Job size</td><td>8</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(8 + 7 + 7) / 8 = 2.8</strong></td></tr>
+</tbody></table>
+<p>The inputs are 1 accepted WBS deliverable(s): <code>01a2286d-ec76-7a48-8d93-036454d9df3c</code> — Executable documentation — a published process of steps, a versioned SOP per step, and an immutable run trace.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>needs <code>S03</code> Domain and schema — aggregates, state machines, baseline domain migration</li>
+<li>needs <code>S04</code> Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest</li>
+<li>needs <code>S06</code> Control plane — claims, runs, approvals, andon, comms and notifications</li>
+<li>needs <code>S07</code> Requirements, catalogues, revisions, quality scoring, search</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>
+<p>Plan: <code>docs/plans/slices/S11-procedures.md</code>.</p>
+</li>
+<li>
+<p>Acceptance: <code>acceptance/programme/S11.toml</code>, <code>scripts/check-s11-procedure-gate.py</code>, <code>scripts/ci/tests/test_audit_s11.py</code>, evidence <code>docs/evidence/rework/S11.json</code>.</p>
+</li>
+<li>
+<p>Issues: #5.</p>
+</li>
+<li>
+<p>Review and contract: review <code>01a28000-7dbd-7699-b8cf-6001bea1e0df</code>, contract <code>01a23cfe-ac60-7dd3-afd2-5f75864eb34e</code>.</p>
+</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Processes, steps and SOPs — executable documentation · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

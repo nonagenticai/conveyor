@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>SPEC-V2 — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/SPEC-V2/2026-12-16-status-reopen.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="spec-v2--status-reconciled-to-the-measured-acceptance-2026-12-16">SPEC-V2 — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2887, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Fresh live snapshot bundle installed from <code>refs/heads/design-pack-data</code> (<code>e399b0e908221b11c44ce4db6040e431d34720c8</code>; snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z, 19 data files + 2,168 rendered pages verified against the manifest).</li>
+<li><code>python3 scripts/verify-project.py --project SPEC-V2 --snapshot docs/design/data --evidence-dir docs/evidence/rework</code> (with the live transport env for the charter read) → red: 16 checks, 3 failures on <code>SPEC-V2-review</code>, <code>gate</code> and <code>closed-on-red</code>. The new executable capability check <code>SPEC-V2-acceptance-gate</code> passes: 2 clauses and 12 tests mapped and bound, the snapshot carries the closure review, every declared closure output and the distinct-approver closure gate, exit 0.</li>
+<li><code>SPEC-V2-review</code> fails: the live delivery contract <code>01a23d05-95e0-7ddc-8a7d-ee113a8f850e</code>'s Phase-G review <code>01a2420e-56c3-7ed9-8dda-3d5b44926043</code> cites the unpublished delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>; the governed repair through <code>architecture.reviews_record</code> was refused 409 ("this delivery contract already records its one level") — see <code>2026-12-16-review-delegation.md</code>.</li>
+<li>P2 fails: 57/57 published SPEC-V2 outputs carry a recorded gate and owner <code>georgiedekker</code>, but <code>provenance.commit</code> is <code>null</code> and 57/57 pages render <code>data-provenance-commit="unrecorded"</code>; 0 placeholder or thin bodies remain, while 34 outputs carry retrospective titles from the #526 rework. The shared provenance fix is #2918 / commit <code>d2427cfadf</code>, outside this unit's file scope. Evidence: <code>2026-12-16-output-provenance.json</code>.</li>
+<li>The live row was <code>closed</code> at version 17 (<code>meta.viability = "rework"</code>).</li>
+</ul>
+<h2 id="governed-action">Governed action</h2>
+<p><code>projects.reopen</code> through <code>scripts/programme-record.py</code>, with the reason, decision reference (<code>01a2757d-b30b-7256-990c-b6bed029befa</code>, the published re-authored standing delegation), cost and scope recorded on the row's <code>meta</code>.</p>
+<h2 id="result--reopened-read-back-verified">Result — reopened (read-back verified)</h2>
+<p><code>projects.reopen</code> exited 0 and <code>programme-record.py</code> read the row back with <code>projects.get</code>. The row now reads:</p>
+<ul>
+<li><code>status</code>: <code>active</code> (version 18, previously <code>closed</code> at version 17)</li>
+<li><code>meta.reopen_reason</code>: the measured P1/P2 gaps (the live delivery contract's Phase-G review <code>01a2420e-56c3-7ed9-8dda-3d5b44926043</code> cites unpublished delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code> and the governed repair was refused 409; 57/57 outputs carry <code>provenance.commit=null</code> and pages render unrecorded, pending the shared output-provenance mechanism #2918; 34 outputs carry retrospective titles from #526)</li>
+<li><code>meta.reopen_decision_ref</code>: <code>01a2757d-b30b-7256-990c-b6bed029befa</code></li>
+<li><code>meta.reopen_cost</code>: <code>one acceptance repair unit (#2887); no scope or delivery change</code></li>
+<li><code>meta.reopen_scope</code>: the standing <code>SPEC-V2-acceptance-gate</code> capability check and closure output content; the Phase-G review delegation reference, output commit provenance and retrospective output authoring remain open</li>
+<li><code>meta.reopened_at</code>: <code>2026-12-16T17:55:26.79292+00:00</code></li>
+</ul>
+<p>The read-back is stored at <code>docs/evidence/rework/SPEC-V2/2026-12-16-projects-get.json</code>.</p>
+<h2 id="remaining-gaps-recorded-on-the-reopened-row">Remaining gaps recorded on the reopened row</h2>
+<p>The refreshed receipt <code>docs/evidence/rework/SPEC-V2.json</code> (fresh snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z) is red at 16 checks, 3 failures:</p>
+<ul>
+<li><code>SPEC-V2-review</code> (P0) — the live delivery contract's Phase-G review <code>01a2420e-56c3-7ed9-8dda-3d5b44926043</code> cites the unpublished delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>; the governed repair through <code>architecture.reviews_record</code> was refused 409 (one review per contract, no update action).</li>
+<li><code>gate</code> (P0) — aggregates <code>SPEC-V2-review</code>.</li>
+<li><code>closed-on-red</code> (P0) — the snapshot row was still <code>closed</code> while its manifest was red; the live row is now <code>active</code>.</li>
+</ul>
+<p>Passing: <code>SPEC-V2-project</code>, <code>SPEC-V2-baseline</code>, <code>SPEC-V2-charter</code>, <code>SPEC-V2-closure-outputs</code>, <code>SPEC-V2-contract</code>, <code>SPEC-V2-closure-gate</code>, <code>SPEC-V2-waivers</code>, <code>SPEC-V2-pi-cadence</code>, <code>SPEC-V2-wsjf</code>, <code>SPEC-V2-demo-credits</code>, <code>SPEC-V2-product</code>, <code>SPEC-V2-artefact-standard</code>, <code>SPEC-V2-rework</code> and the new executable capability check <code>SPEC-V2-acceptance-gate</code> (<code>python3 -I scripts/check-spec-v2-acceptance-gate.py --self-test</code> → 2 clauses and 12 tests mapped and bound, snapshot closure review, every declared closure output and distinct-approver closure gate, exit 0).</p>
+<p>P2 output provenance fails on the measured pack: 57/57 SPEC-V2 outputs carry a recorded gate and owner <code>georgiedekker</code>, 0 placeholder or thin bodies remain, but <code>provenance.commit</code> is <code>null</code> and 57/57 pages render <code>data-provenance-commit="unrecorded"</code>; the shared fix is #2918 / commit <code>d2427cfadf</code>. 34 outputs carry retrospective titles from #526. <code>node docs/design/scripts/check-outputs.cjs</code> reports 2,167 page(s) and the index agree.</p>
+<h2 id="post-repair-addendum-2026-12-16">Post-repair addendum (2026-12-16)</h2>
+<p>The <code>SPEC-V2-review</code> delegation gap recorded above has been repaired live by the governed contract re-issue chain in <code>review-repair.md</code>: the live delivery contract is now <code>01a2800e-332c-75a1-8e14-aa98d1f89e8c</code> with Phase-G review <code>01a2800e-a419-704e-9ba9-1425db10df30</code> citing the published delegation <code>01a2757d-b30b-7256-990c-b6bed029befa</code> (read-backs in <code>post-live-readback.json</code> and <code>reissue-*.json</code>). The regenerated <code>SPEC-V2.json</code> still shows <code>SPEC-V2-review</code>, <code>gate</code> and <code>closed-on-red</code> red only because the installed snapshot bundle predates the reopen and these writes; the next published bundle carries the repaired rows. The P2 output-provenance gap above remains open and outside this repair.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/SPEC-V2/2026-12-16-status-reopen.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

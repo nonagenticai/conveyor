@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S08 ArchiMate round trip — Archi 5.12.1, 2026-12-10 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/archimate/2026-12-10-s08-archi-roundtrip.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s08-archimate-round-trip--archi-5121-2026-12-10">S08 ArchiMate round trip — Archi 5.12.1, 2026-12-10</h1>
+<p>This record is #2100/STD.1's evidence: the conveyor's XMI export of the two live S08 models is imported by a third-party ArchiMate tool, exported again, and re-imported by the conveyor codec with nothing out of profile and the same canonical multiset.</p>
+<h2 id="environment">Environment</h2>
+<ul>
+<li>Tool: <strong>Archi 5.12.1</strong> (<code>/Applications/Archi.app</code>), commandline application <code>com.archimatetool.commandline.app</code> with the <code>org.opengroup.archimate.xmlexchange.commandline</code> providers.</li>
+<li>Schema: the ArchiMate 3.1 exchange XSD (<code>archimate3_Model.xsd</code>, version 3.1, namespace <code>http://www.opengroup.org/xsd/archimate/3.0/</code>) shipped inside the Archi plugin.</li>
+<li>The owner installed 5.12.1 and directed its use on 2026-12-10; it is newer than the 5.10 the unit text names, and it is the tool that validated the documents.</li>
+</ul>
+<h2 id="steps">Steps</h2>
+<ol type="1">
+<li><p>Export each live S08 model through the sanctioned operator path:</p>
+<pre><code>conveyor admin action invoke --tenant nonagentic --name models.export_xmi \
+  --input &#39;{&quot;model_id&quot;:&quot;&lt;id&gt;&quot;}&#39;</code></pre>
+<p>Model ids: <code>a_psa</code> <code>01a23ae8-99ca-7d09-9e4a-29b43473394e</code>; <code>b_hld</code> <code>01a23aef-3790-79da-ac94-8e3b5273c31c</code>. Both exports report <code>unsupported: []</code>.</p></li>
+<li><p>Import and re-export in Archi:</p>
+<pre><code>/Applications/Archi.app/Contents/MacOS/Archi -application \
+  com.archimatetool.commandline.app -nosplash -consoleLog \
+  --xmlexchange.import &lt;conveyor.xmi&gt; --xmlexchange.export &lt;archi.xmi&gt;</code></pre>
+<p>Both runs report <code>[XML Exchange] Validating...</code>, <code>XML Imported!</code>, <code>XML Exported!</code> and a second <code>Validating...</code> with no schema error.</p></li>
+<li><p>Re-import each Archi document in the conveyor codec and compare the canonical element and relationship multiset with the conveyor export: the test <code>the_archi_5_12_round_trip_preserves_the_s08_models</code> in <code>crates/render/tests/xmi_roundtrip.rs</code>.</p></li>
+</ol>
+<h2 id="the-defect-this-round-trip-found">The defect this round trip found</h2>
+<p>The first import was refused by Archi's schema validator: <code>cvc-elt.4.2: Cannot resolve 'ServingRelationship' to a type definition for element 'relationship'</code>. The exporter wrote prose relationship names (<code>ServingRelationship</code>, <code>CompositionRelationship</code>, …); the XSD's complexType names carry no suffix (<code>Serving</code>, <code>Composition</code>, …). Fixed in <code>crates/render/src/xmi.rs</code> (<code>ARCHIMATE_RELATIONSHIP_TYPES</code>), with the import fixture corrected and a unit test (<code>every_archimate_relationship_type_is_a_schema_type</code>) that refuses any name outside the schema's set. Commit <code>b4294bb9</code> on branch <code>issue/2113-package-a-truths</code>.</p>
+<h2 id="files">Files</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>sha256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>s08-a-psa.conveyor.xmi</code></td>
+<td><code>b524b55addf6848f9ef9dc8516d53cd86556e17d472ce885170d84bc8dd5435a</code></td>
+</tr>
+<tr>
+<td><code>s08-a-psa.archi.xmi</code></td>
+<td><code>26daa7e2f4b3c1ee7148a3f138e9739de64c7d918352b022671e435ab4b9cdf2</code></td>
+</tr>
+<tr>
+<td><code>s08-b-hld.conveyor.xmi</code></td>
+<td><code>c5b79c3fcc14b056cc3cf001b88ec44e0527007d3933f3c97ecff57f878e4110</code></td>
+</tr>
+<tr>
+<td><code>s08-b-hld.archi.xmi</code></td>
+<td><code>c6da0a4347317b773ceb715a51e81a381ee4bc2a49fa7438dc85e1c5a936896c</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="imported-multiset-derived-from-the-committed-documents">Imported multiset (derived from the committed documents)</h2>
+<p>Element and relationship <code>xsi:type</code> counts, recomputed from the four files above. The conveyor export and Archi 5.12.1's re-export agree in both models.</p>
+<table>
+<thead>
+<tr>
+<th>Model-half</th>
+<th>Elements</th>
+<th>Relationships</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>s08-a-psa.conveyor.xmi</code></td>
+<td><code>ApplicationComponent 7; BusinessActor 7; BusinessService 4; Node 1</code> (19)</td>
+<td><code>Access 1; Composition 6; Realization 4; Serving 10</code> (21)</td>
+</tr>
+<tr>
+<td><code>s08-a-psa.archi.xmi</code></td>
+<td><code>ApplicationComponent 7; BusinessActor 7; BusinessService 4; Node 1</code> (19)</td>
+<td><code>Access 1; Composition 6; Realization 4; Serving 10</code> (21)</td>
+</tr>
+<tr>
+<td><code>s08-b-hld.conveyor.xmi</code></td>
+<td><code>Capability 7</code> (7)</td>
+<td><code>Composition 6</code> (6)</td>
+</tr>
+<tr>
+<td><code>s08-b-hld.archi.xmi</code></td>
+<td><code>Capability 7</code> (7)</td>
+<td><code>Composition 6</code> (6)</td>
+</tr>
+</tbody>
+</table>
+<p><code>unsupported[]</code> is <code>[]</code> in all four directions (both exports and both re-imports).</p>
+<h2 id="verification">Verification</h2>
+<ul>
+<li>Codec round trip: <code>cargo-guard.py test -p conveyor-render --test xmi_roundtrip</code> — 17 passed, including <code>the_archi_5_12_round_trip_preserves_the_s08_models</code>; both directions report <code>unsupported: []</code>.</li>
+<li>Source-of-record verifier: <code>CONVEYOR_SSH_KEY=&lt;operator key&gt; CONVEYOR_HOST=&lt;control-plane host&gt; python3 scripts/model-artefacts.py --verify --project S08</code> → exit 0, <code>verify S08: ok</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/archimate/2026-12-10-s08-archi-roundtrip.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

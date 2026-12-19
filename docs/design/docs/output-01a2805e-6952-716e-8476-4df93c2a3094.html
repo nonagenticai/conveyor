@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — S16 Inference ledger and prompt audit · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="12df8af9b498ff9471bbd31d14e31b7c32799f4a4b72f3981adcf408ed59b1ba" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2805e-87b3-7fcb-b530-2aade45433e0" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>12df8af9b498ff9471bbd31d14e31b7c32799f4a4b72f3981adcf408ed59b1ba</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2805e-87b3-7fcb-b530-2aade45433e0</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — S16 Inference ledger and prompt audit</h1>
+<h2>Epic</h2>
+<p>Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token counts and the provider's prompt-cache classes, so "what did this cost and was it cached" is a query rather than a guess.</p>
+<p>The project row <code>01a1d039-0d30-72a1-9bba-29fadf6170cf</code> is <code>active</code> at version 16 (tranche 7, phase G). Plan: docs/plans/slices/S16-inference-audit.md</p>
+<p>Acceptance is discharged by <code>acceptance/programme/S16.toml</code> and its executable capability check <code>S16-ledger-gate</code> (<code>scripts/check-s16-ledger-gate.py --self-test</code>): the named tests exercise the declared gate clause by clause: every model call the conveyor makes becomes a durable, tenant-scoped row; carrying the prompt's identity, the token counts and the provider's prompt-cache classes; so "what did this cost and was it cached" is a query rather than a guess</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature / clause</th><th>Acceptance</th><th>Evidence (named tests)</th></tr></thead><tbody>
+<tr><td>Every model call the conveyor makes becomes a durable, tenant-scoped row</td><td>proved by the named executable tests, bound by <code>S16-ledger-gate</code></td><td><code>crates/actions/tests/inference_capture.rs::a_real_external_call_records_the_router_usage_field_for_field</code>, <code>crates/actions/tests/inference_capture.rs::a_call_without_a_usage_context_writes_no_row</code>, <code>crates/api/tests/inference_capture_http.rs::http_and_mcp_calls_each_write_one_ledger_row</code>, <code>crates/actions/tests/inference_live.rs::one_real_call_through_the_router_writes_one_ledger_row_with_a_served_model</code>, <code>crates/store/tests/s16_schema.rs::three_tables_rls_forced_0024_applied_and_cache_check_refuses_a_bad_hit</code></td></tr>
+<tr><td>carrying the prompt's identity, the token counts and the provider's prompt-cache classes</td><td>proved by the named executable tests, bound by <code>S16-ledger-gate</code></td><td><code>crates/actions/tests/inference_capture.rs::a_real_external_call_records_the_router_usage_field_for_field</code>, <code>crates/actions/tests/inference_capture.rs::the_committed_live_capture_receipt_names_a_derived_cache_class</code>, <code>crates/actions/tests/prompt_identity.rs::the_compiled_hash_is_the_prompt_identity_not_the_full_request</code>, <code>crates/domain/src/inference.rs::usage_parses_the_router_fields_and_derives_a_missing_total</code>, <code>crates/domain/src/inference.rs::cache_class_is_exhaustive</code>, <code>crates/domain/src/inference.rs::the_prompt_hash_is_stable_across_key_order</code>, <code>crates/store/tests/inference_.rs::the_cache_check_refuses_a_hit_with_no_read_tokens</code>, <code>crates/store/tests/inference_.rs::insert_list_and_aggregate</code></td></tr>
+<tr><td>so "what did this cost and was it cached" is a query rather than a guess</td><td>proved by the named executable tests, bound by <code>S16-ledger-gate</code></td><td><code>crates/actions/tests/inference.rs::the_list_filters_and_the_report_groups_on_the_served_model</code>, <code>crates/actions/tests/inference.rs::a_refused_rows_status_and_cause_are_listed</code>, <code>crates/store/tests/inference_.rs::insert_list_and_aggregate</code>, <code>crates/store/tests/inference_.rs::usage_cost_is_derived_at_read_time_and_projects_are_visible</code>, <code>crates/store/tests/inference_.rs::the_extended_dimensions_group_by_programme_job_and_run</code></td></tr>
+<tr><td><code>S16-closure-gate</code></td><td>the closure gate was decided by an approver other than its requester</td><td><code>closure_gate</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>
+<p>Execution: <code>scripts/check-s16-ledger-gate.py</code> binds the manifest's clauses to the named repository tests; <code>scripts/ci/tests/test_audit_s16.py</code> checks the manifest, receipt and live read-back.</p>
+</li>
+<li>
+<p>Acceptance manifest: <code>acceptance/programme/S16.toml</code> (18 checks, 18 gate_checks).</p>
+</li>
+<li>
+<p>Live delivery contract <code>01a23d02-3e5c-7827-9923-3af83d87f2c1</code> (version 2, status <code>live</code>).</p>
+</li>
+<li>
+<p>Phase-G compliance review <code>01a28011-bb3c-7dd5-8065-00aa0ea47dc9</code> (level <code>compliant</code>), recorded under published delegation <code>01a2757d-b30b-7256-990c-b6bed029befa</code>.</p>
+</li>
+<li>
+<p>Published record: 34 outputs for <code>S16</code> across 22 categories (acceptance-criteria, architecture-analysis, architecture-artifact, architecture-artifact-instance, architecture-design, change-control, closure-review, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, ...).</p>
+</li>
+<li>
+<p>Evidence: <code>docs/evidence/rework/S16.json</code> and <code>docs/evidence/rework/S16/</code>; coverage model status <code>built</code>.</p>
+</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>9</td></tr>
+<tr><td>Time criticality</td><td>7</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>9</td></tr>
+<tr><td>Job size</td><td>8</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(9 + 7 + 9) / 8 = 3.1</strong></td></tr>
+</tbody></table>
+<p>The inputs are 1 accepted WBS deliverable(s): <code>01a22919-6874-7475-a125-0459d491f6ea</code> — A queryable cost record — one ledger row per model call carrying the prompt's identity, the token counts and both cache classes, with a blocking prompt audit.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>needs <code>S02</code> Skeleton — workspace, tenancy, auth, jobs, SSE</li>
+<li>needs <code>S03</code> Domain and schema — aggregates, state machines, baseline domain migration</li>
+<li>needs <code>S04</code> Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest</li>
+<li>needs <code>S10</code> Copilot / AG-UI — one action surface, proposals, conversations</li>
+<li>needs <code>S11</code> Processes, steps and SOPs — executable documentation</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>
+<p>Plan: <code>docs/plans/slices/S16-inference-audit.md</code>.</p>
+</li>
+<li>
+<p>Acceptance: <code>acceptance/programme/S16.toml</code>, <code>scripts/check-s16-ledger-gate.py</code>, <code>scripts/ci/tests/test_audit_s16.py</code>, evidence <code>docs/evidence/rework/S16.json</code>.</p>
+</li>
+<li>
+<p>Issues: #10.</p>
+</li>
+<li>
+<p>Review and contract: review <code>01a28011-bb3c-7dd5-8065-00aa0ea47dc9</code>, contract <code>01a23d02-3e5c-7827-9923-3af83d87f2c1</code>.</p>
+</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Inference ledger and prompt audit · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

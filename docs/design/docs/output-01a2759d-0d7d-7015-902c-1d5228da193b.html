@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Tranche plan — M0 Programme registration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="tranche-plan" data-provenance-version="1" data-provenance-hash="94efd2599576310947a59685ebae9f135bacda48962ffc8a9696cd61b185733b" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759d-2a59-751b-ba4a-1b7d06a59c48" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>tranche-plan</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>94efd2599576310947a59685ebae9f135bacda48962ffc8a9696cd61b185733b</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759d-2a59-751b-ba4a-1b7d06a59c48</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Tranche plan — M0 Programme registration</h1>
+<p>The plan adopts the live seed in <code>msp.json</code> (<code>tranches</code>, numbers 14–16) and
+<code>docs/plans/merqi/M0-programme-registration.md</code> §7; it does not invent a parallel list.</p>
+<h2>Tranches</h2>
+<table><thead><tr><th>Tranche</th><th>Theme</th><th>Projects</th><th>Live id</th><th>State</th></tr></thead><tbody>
+<tr><td>14</td><td>Define</td><td>M0, M1, M2</td><td><code>01a249bc-72b2-7dbc-9d64-14e3fb7f962e</code></td><td>planned; <code>authorised: false</code></td></tr>
+<tr><td>15</td><td>Deliver</td><td>M3, M4, M5A, M5B, M5C, M5T, M5V, M6</td><td><code>01a249bc-72cf-700f-b323-eea5181a52b1</code></td><td>planned; <code>authorised: false</code></td></tr>
+<tr><td>16</td><td>Retire</td><td>M7</td><td><code>01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6</code></td><td>planned; <code>authorised: false</code></td></tr>
+</tbody></table>
+<p>All three carry the <code>tranche_reconciliation</code> flag <code>review_missing</code> and <code>declared_state: "planned"</code>. The live tranche-14 project count is two rows (M0 active, M2 paused); the other
+projects register when their first unit opens.</p>
+<h2>Entry and exit criteria</h2>
+<table><thead><tr><th>Tranche</th><th>Entry (live <code>entry_criteria</code>)</th><th>Exit (live <code>exit_criteria</code>)</th></tr></thead><tbody>
+<tr><td>14</td><td>"the owner authorises the merqi increment; M0 is registered"</td><td>"M0's definition set is accepted; M1 and M2 publish their inception outputs; the review records continue, pause or stop"</td></tr>
+<tr><td>15</td><td>"the tranche-14 review decides continue"</td><td>"M3, M4, M5 and M6 meet their BDD acceptance with published evidence; the review records continue, pause or stop"</td></tr>
+<tr><td>16</td><td>"the tranche-15 review decides continue"</td><td>"M7 retires the old applications and the remaining w2v services, the drop register is signed, and live probes pass"</td></tr>
+</tbody></table>
+<p><strong>Record inconsistency (determination):</strong> the plan of record (<code>M0-programme-registration.md</code> §7)
+and the dossier give tranche 15 as M3, M4, M5A, M5B, M5C, M5T, M5V and M6, while the live tranche-15
+exit text says "M3, M4, M5 and M6". The live tranche-16 exit text says M7 "retires the old
+applications", while D4 and the plan say the old sales, marketing, growth and Twenty applications
+stay untouched and only the remaining w2v services are retired. The plan is the authority; the live
+rows need a correction through change control, not a silent rewrite.</p>
+<p>The D6 design gate sits inside tranche 15: no delivery project starts without a live architecture
+contract. M5T is the documented exception (D10, 2026-12-06), authorised for its definition/SAFe unit
+before the M2 gate.</p>
+<h2>Review dates</h2>
+<table><thead><tr><th>Tranche</th><th><code>review_at</code> in the record</th><th>Review row</th></tr></thead><tbody>
+<tr><td>14</td><td>2026-12-06T00:00:00Z</td><td><code>review: null</code>; no merqi entry in <code>msp.json</code> <code>tranche_reviews</code></td></tr>
+<tr><td>15</td><td>null</td><td>none</td></tr>
+<tr><td>16</td><td>null</td><td>none</td></tr>
+</tbody></table>
+<p><strong>Determination: only the tranche-14 date is recorded, and it has passed relative to today
+(2026-12-13) without a review entry.</strong> The pack's own document review date is 2027-01-15
+(<code>M0-programme-registration.md</code> header). The tranche-14 review is the owner's act; the
+<code>programme-manager</code> prepares the evidence and does not sign it (<code>governance.md</code> §1). No calendar
+date exists for tranches 15 and 16.</p>
+<h2>Sequencing</h2>
+<ol>
+<li><strong>M0 first, always:</strong> the definition set must be accepted before any M1–M7 unit is claimed
+(<code>M0-programme-registration.md</code> §7–§9).</li>
+<li><strong>M1 before M2:</strong> M2's current-state analysis and boundary decisions depend on M1's evidenced
+inventory, dispositions and duplication map.</li>
+<li><strong>M2 before delivery:</strong> the live architecture contract gates M3, M4, M5A, M5B, M5C and M6 (D6).</li>
+<li><strong>M5T exception:</strong> D10 authorises the tool estate's definition now; M5A–M5C and M5V consume it.</li>
+<li><strong>M7 last:</strong> retirement needs M5A/M5B/M5C parity evidence; render retirement waits until the
+capability exists (D10).</li>
+</ol>
+<p>The forced dependency is evidence → design → build → retire. Any other order would let a delivery
+project start on an unmeasured current state or an unapproved design, which the tranche reviews
+exist to prevent.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

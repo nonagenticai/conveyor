@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Statement Of Intent — Tenant asset authoring · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-intent" data-provenance-version="1" data-provenance-hash="0b1e8ed848766325c6f26a5efeea58e48d0184b4786fd4028d226c85be7f108e" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a275b4-72df-7d6b-a0d3-2bbc7e2186aa" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>statement-of-intent</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>0b1e8ed848766325c6f26a5efeea58e48d0184b4786fd4028d226c85be7f108e</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a275b4-72df-7d6b-a0d3-2bbc7e2186aa</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Statement Of Intent — Tenant asset authoring</h1>
+<h2>Intended use</h2>
+<p>The statement of intent records the intended use of the work as follows: T17 generalises the intake pipeline to every tenant asset: chat and documents produce drafts of the organisation, jobs, capabilities, procedures, knowledge packs, project templates, policies and tool requests, through a review queue and a publication gate. Asset creation is dependency-ordered: industry → department → job/capability → procedure → knowledge pack → policies/templates → tools. The statement is recorded in <code>architecture.json#/contracts</code> as contract <code>01a23f95-ff9f-7023-957e-0be810737f0e</code> (titled "Statement of Intent — T17", kind <code>statement_of_intent</code>, phase code <code>a</code>, status <code>live</code>, version 2) for project <code>01a1d039-0d38-7db1-b685-d76bd4cebf47</code>. It was requested by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> and approved by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> at <code>2026-12-04T05:45:28.412747+00:00</code>.</p>
+<h2>Ownership</h2>
+<p>The statement records ownership as follows: T17 is the owning V2 delivery project; every output is a draft behind a review gate, the authoring job family is ordinary jobs on the two executors, and a chat message or document can never grant a tool, widen an effect ceiling, approve its own artefact or change an approval policy. The contract record for this statement has <code>approval_id</code> <code>null</code>, <code>enacting_actions</code> <code>[]</code>, <code>links</code> <code>{}</code>, and <code>meta</code> <code>{}</code>. It was created at <code>2026-12-04T05:45:24.510331+00:00</code> and updated at <code>2026-12-04T05:45:28.412747+00:00</code>, with <code>superseded_by_id</code> <code>null</code>, <code>supersedes_id</code> <code>null</code> and <code>terminal_reason</code> <code>null</code>. The gate recorded for this statement in its metadata is <code>01a26900-f322-7e37-8518-fd8400f96546</code>. The live record fields are reproduced verbatim below:</p>
+<pre><code class="language-json">{
+  "category": "statement-of-intent",
+  "count": 1,
+  "rows": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:45:28.412747+00:00",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "T17 generalises the intake pipeline to every tenant asset: chat and documents produce drafts of the organisation, jobs, capabilities, procedures, knowledge packs, project templates, policies and tool requests, through a review queue and a publication gate. Asset creation is dependency-ordered: industry \u2192 department \u2192 job/capability \u2192 procedure \u2192 knowledge pack \u2192 policies/templates \u2192 tools.",
+        "Measures of effectiveness": "`docs/SPEC_V2.md` \u00a712 T17 gate: a tenant supplies a short brief plus documents, and a reviewed catalogue of departments, jobs, procedures and policies is published; no asset can publish itself or widen a tool grant. The instruments are drafts accepted vs rejected, revisions per artefact and time from intake to first published job; an asset no procedure uses is retired (P10).",
+        "Ownership": "T17 is the owning V2 delivery project; every output is a draft behind a review gate, the authoring job family is ordinary jobs on the two executors, and a chat message or document can never grant a tool, widen an effect ceiling, approve its own artefact or change an approval policy."
+      },
+      "created_at": "2026-12-04T05:45:24.510331+00:00",
+      "enacting_actions": [],
+      "id": "01a23f95-ff9f-7023-957e-0be810737f0e",
+      "kind": "statement_of_intent",
+      "links": {},
+      "meta": {},
+      "phase_code": "a",
+      "project_id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "terminal_reason": null,
+      "title": "Statement of Intent \u2014 T17",
+      "updated_at": "2026-12-04T05:45:28.412747+00:00",
+      "version": 2
+    }
+  ],
+  "source": "architecture.json#/contracts"
+}
+</code></pre>
+<h2>Measures of effectiveness</h2>
+<p>The statement's measures of effectiveness are: <code>docs/SPEC_V2.md</code> §12 T17 gate: a tenant supplies a short brief plus documents, and a reviewed catalogue of departments, jobs, procedures and policies is published; no asset can publish itself or widen a tool grant. The instruments are drafts accepted vs rejected, revisions per artefact and time from intake to first published job; an asset no procedure uses is retired (P10). The statement is the Phase <code>a</code> contract <code>01a23f95-ff9f-7023-957e-0be810737f0e</code> for project <code>01a1d039-0d38-7db1-b685-d76bd4cebf47</code>, approved by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> at <code>2026-12-04T05:45:28.412747+00:00</code>; it is <code>live</code> at version 2 and its source is <code>architecture.json#/contracts</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Tenant asset authoring · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

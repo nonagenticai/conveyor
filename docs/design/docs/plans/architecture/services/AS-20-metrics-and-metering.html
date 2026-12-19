@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-20 — Metrics and metering · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-20-metrics-and-metering.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-20--metrics-and-metering">AS-20 — Metrics and metering</h1>
+<p>Layer: application · Capability: <strong>C-07</strong> Measurement and improvement · Business service: <strong>BS-07</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>metrics.flow</code>, <code>metrics.job</code>, <code>metrics.programme</code>, <code>metrics.maturity</code>, <code>metrics.predictability</code></td>
+<td>computed process metrics</td>
+</tr>
+<tr>
+<td><code>metrics.usage</code>, <code>billing.rollup</code>, <code>billing.summary</code></td>
+<td>metering roll-ups and billing reads</td>
+</tr>
+<tr>
+<td><code>metrics.reconcile</code>, <code>metrics.reconciliation</code></td>
+<td>reconciliation with the billing service</td>
+</tr>
+<tr>
+<td><code>metrics.threshold_get</code>, <code>metrics.threshold_update</code></td>
+<td>C0–C5 thresholds as configuration</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>quality manager</strong>, I want <strong>process metrics and metering that recompute from the run and approval rows, reconciled with billing</strong>, so that <strong>a threshold or an adoption decision rests on measured evidence rather than on a stored aggregate</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Metrics and metering
+  # source: capability-model.md §5 (AS-20); action family metrics.*, billing.*
+
+  @verify=svc-20.1
+  Scenario: a flow metric recomputes from rows
+    Given a set of cards, runs and approvals in a tenant scope
+    When metrics.flow is invoked for the period
+    Then the returned figures equal a fresh computation over those rows
+    And no aggregate row is written
+
+  @verify=svc-20.2
+  Scenario: a threshold change without measured evidence is refused
+    Given a C0–C5 threshold with no crossing measurement
+    When metrics.threshold_update is invoked to change the level
+    Then the call is refused
+    And the stored threshold is unchanged
+
+  @verify=svc-20.3
+  Scenario: a billing mismatch opens an incident
+    Given a metering total that differs from the billing service&#39;s total
+    When metrics.reconcile is invoked
+    Then the mismatch is reported as non-exact
+    And an incident is opened rather than silently adjusted
+
+  @verify=svc-20.4
+  Scenario: a usage read is tenant-scoped
+    Given metering rows for two tenants
+    When a caller scoped to one tenant reads metrics.usage
+    Then only that tenant&#39;s rows are counted</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-20.1</code></td>
+<td><code>cargo test -p conveyor-actions --test metrics</code></td>
+</tr>
+<tr>
+<td><code>svc-20.2</code></td>
+<td><code>cargo test -p conveyor-actions --test metrics</code></td>
+</tr>
+<tr>
+<td><code>svc-20.3</code></td>
+<td><code>cargo test -p conveyor-actions --test metrics</code></td>
+</tr>
+<tr>
+<td><code>svc-20.4</code></td>
+<td><code>cargo test -p conveyor-store --test metrics_</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>metrics are reads over existing rows; the change touches the metrics module and its tests, not the run writer</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the figures and their source rows are fixed; the report shape settles at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-07; T11 and every C0–C5 gate read it</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td><code>metrics.*</code> and <code>billing.*</code> are in <code>actions.json</code>; <code>crates/actions/tests/metrics.rs</code> is the baseline</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-20.1</code></td>
+<td>figures equal a fresh computation; no aggregate row</td>
+<td><code>cargo test -p conveyor-actions --test metrics</code></td>
+</tr>
+<tr>
+<td><code>svc-20.2</code></td>
+<td>refusal, threshold unchanged</td>
+<td><code>cargo test -p conveyor-actions --test metrics</code></td>
+</tr>
+<tr>
+<td><code>svc-20.3</code></td>
+<td>non-exact result and one incident</td>
+<td><code>cargo test -p conveyor-actions --test metrics</code></td>
+</tr>
+<tr>
+<td><code>svc-20.4</code></td>
+<td>one tenant's rows only</td>
+<td><code>cargo test -p conveyor-store --test metrics_</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-3</strong> and <strong>INV-SVC-5</strong> (no speculative aggregate store).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-20-metrics-and-metering.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

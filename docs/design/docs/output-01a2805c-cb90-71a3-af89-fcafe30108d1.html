@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — S06 Control plane — claims, runs, approvals, andon, comms and notifications · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="f7c355222a42ad601452fdca515e2d0b5f305744c1c9d71e8d3e902a833613d7" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2805c-e8b6-7bca-8005-8bfaa62c75e8" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>f7c355222a42ad601452fdca515e2d0b5f305744c1c9d71e8d3e902a833613d7</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2805c-e8b6-7bca-8005-8bfaa62c75e8</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — S06 Control plane — claims, runs, approvals, andon, comms and notifications</h1>
+<h2>Epic</h2>
+<p>S06's gate is the golden card-type×list path, dual-control approval and retry.</p>
+<p>The project row <code>01a1d039-0d2a-7007-bcd8-29bb24f36b54</code> is <code>active</code> at version 17 (tranche 5, phase G). Plan: docs/plans/slices/S06-control-plane.md</p>
+<p>Acceptance is discharged by <code>acceptance/programme/S06.toml</code> and its executable capability check <code>S06-control-gate</code> (<code>scripts/check-s06-control-gate.py --self-test</code>): the named tests exercise the declared gate clause by clause: the golden card-type×list path, dual-control approval and retry</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature / clause</th><th>Acceptance</th><th>Evidence (named tests)</th></tr></thead><tbody>
+<tr><td>golden card-type×list path</td><td>proved by the named executable tests, bound by <code>S06-control-gate</code></td><td><code>crates/api/tests/golden_path.rs::the_golden_path_claim_run_gate_approve_finish_and_move_to_done</code>, <code>crates/api/tests/claim_race.rs::twenty_concurrent_claims_with_one_if_match_produce_one_winner_and_one_fence</code>, <code>crates/actions/tests/board_satellites.rs::cards_move_obeys_the_matrix_emits_one_event_and_races_on_one_if_match</code></td></tr>
+<tr><td>dual-control approval</td><td>proved by the named executable tests, bound by <code>S06-control-gate</code></td><td><code>crates/api/tests/approval_dual.rs::dual_control_needs_two_distinct_approvers_and_announces_only_the_terminal_decision</code>, <code>crates/api/tests/approval_dual.rs::the_requester_cannot_decide_their_own_gate</code>, <code>crates/api/tests/approval_dual.rs::decided_by_kind_is_derived_from_the_actor_never_from_the_input</code>, <code>crates/api/tests/channel_inbound.rs::a_mapped_senders_reply_is_that_principals_decision_with_its_transport</code></td></tr>
+<tr><td>retry</td><td>proved by the named executable tests, bound by <code>S06-control-gate</code></td><td><code>apps/server/tests/run_retry.rs::a_dead_driving_job_is_reaped_as_crashed_and_the_next_attempt_is_two</code>, <code>apps/server/tests/run_retry.rs::duplicate_retry_dispatches_once</code>, <code>apps/server/tests/delivery_retry.rs::a_failing_telegram_transport_exhausts_the_budget_and_the_backoff_grows</code>, <code>apps/server/tests/delivery_retry.rs::messages_send_writes_one_delivery_and_one_deduped_job_per_recipient</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>
+<p>Execution: <code>scripts/check-s06-control-gate.py</code> binds the manifest's clauses to the named repository tests; <code>scripts/ci/tests/test_audit_s06.py</code> checks the manifest, receipt and live read-back.</p>
+</li>
+<li>
+<p>Acceptance manifest: <code>acceptance/programme/S06.toml</code> (16 checks, 16 gate_checks).</p>
+</li>
+<li>
+<p>Live delivery contract <code>01a23cf9-8be4-75d1-a738-a3c29038b0ca</code> (version 2, status <code>live</code>).</p>
+</li>
+<li>
+<p>Phase-G compliance review <code>01a27fff-8de5-7280-99d4-598c4ac39d60</code> (level <code>compliant</code>), recorded under published delegation <code>01a2757e-5905-778d-bf46-25155d50a106</code>.</p>
+</li>
+<li>
+<p>Published record: 34 outputs for <code>S06</code> across 22 categories (acceptance-criteria, architecture-analysis, architecture-artifact, architecture-artifact-instance, architecture-design, change-control, closure-review, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, ...).</p>
+</li>
+<li>
+<p>Evidence: <code>docs/evidence/rework/S06.json</code> and <code>docs/evidence/rework/S06/</code>; coverage model status <code>built</code>.</p>
+</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>9</td></tr>
+<tr><td>Time criticality</td><td>13</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>8</td></tr>
+<tr><td>Job size</td><td>6</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(9 + 13 + 8) / 6 = 5.0</strong></td></tr>
+</tbody></table>
+<p>The inputs are 1 accepted WBS deliverable(s): <code>01a2282d-77ad-7071-83f8-c5015a5f0c60</code> — The control plane — claims, runs, approvals, andon, comms and notifications.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>needs <code>S03</code> Domain and schema — aggregates, state machines, baseline domain migration</li>
+<li>needs <code>S04</code> Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest</li>
+<li>needs <code>S05</code> Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>
+<p>Plan: <code>docs/plans/slices/S06-control-plane.md</code>.</p>
+</li>
+<li>
+<p>Acceptance: <code>acceptance/programme/S06.toml</code>, <code>scripts/check-s06-control-gate.py</code>, <code>scripts/ci/tests/test_audit_s06.py</code>, evidence <code>docs/evidence/rework/S06.json</code>.</p>
+</li>
+<li>
+<p>Issues: #4, #604.</p>
+</li>
+<li>
+<p>Review and contract: review <code>01a27fff-8de5-7280-99d4-598c4ac39d60</code>, contract <code>01a23cf9-8be4-75d1-a738-a3c29038b0ca</code>.</p>
+</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Control plane — claims, runs, approvals, andon, comms and notifications · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

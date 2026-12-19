@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Site and chat-bridge inventory — Wave 0 · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/web-presence/site-parity-inventory.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="site-and-chat-bridge-inventory--wave-0">Site and chat-bridge inventory — Wave 0</h1>
+<p>Unit: conveyor #2383. Measured 2026-12-12. Every row carries the command that produced it; a claim without a command is a gap, not an observation. This document sizes the web-presence delivery (<code>~/.claude/plans/claude-plans-do-a-critical-review-stage-composed-locket.md</code>) and is the gate for chat-bridge's retirement.</p>
+<p>Scope: nonagentic.ai, raisemytickets.com and merqi.nl and the hosts that serve their chat, book, coaching, Poppy, agent-discovery and edge features. Excluded by owner ruling: the Athens brands (<code>tsymeon-site</code>, <code>tsymeon-booking</code>, <code>tsymeon_chat</code>) — untouched. Excluded as product consoles, not web presence: <code>agent.nonagentic.ai</code>, <code>portal.nonagentic.ai</code>, <code>auth</code>/<code>login</code>, <code>conveyor</code>/<code>game</code>, Grafana, Helpdesk, <code>svg-demo</code>, <code>api</code>/<code>api-origin</code>, <code>hooks</code>.</p>
+<h2 id="1-hosts--tunnel--virtualservice--backend--source">1. Hosts → tunnel → VirtualService → backend → source</h2>
+<p>Command: <code>git -C gitops-production grep -n ... origin/main -- clusters/strato/services/cloudflared*/configmap.yaml clusters/strato/istio/app-hosts clusters/strato/services-istio clusters/strato/istio/n8n-access</code> (2026-12-12).</p>
+<table>
+<thead>
+<tr>
+<th>host</th>
+<th>tunnel</th>
+<th>VirtualService</th>
+<th>backend (ns/svc:port)</th>
+<th>repo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nonagentic.ai, <a href="http://www.nonagentic.ai">www.nonagentic.ai</a>, commonpractice.nonagentic.ai</td>
+<td>core <code>823ad3a8</code></td>
+<td><code>services-istio/nonagentic-homepage</code></td>
+<td><code>nonagentic-homepage/nonagentic-homepage:80</code></td>
+<td>nonagentic_homepage</td>
+</tr>
+<tr>
+<td>web-chat.nonagentic.ai</td>
+<td>apps <code>9612957a</code></td>
+<td><code>istio/app-hosts</code></td>
+<td><code>chat-bridge/chat-bridge:8080</code></td>
+<td>chat-bridge</td>
+</tr>
+<tr>
+<td>commonpractice-app.nonagentic.ai</td>
+<td>apps</td>
+<td><code>istio/app-hosts</code></td>
+<td><code>commonpractice-backend:8790</code> + <code>commonpractice-frontend:3000</code></td>
+<td>commonpractice</td>
+</tr>
+<tr>
+<td>books.nonagentic.ai</td>
+<td>apps</td>
+<td><code>istio/app-hosts</code></td>
+<td><code>book-fulfillment/book-fulfillment:8080</code></td>
+<td>book-fulfillment</td>
+</tr>
+<tr>
+<td>coaching.nonagentic.ai</td>
+<td>apps</td>
+<td><code>istio/app-hosts</code></td>
+<td><code>commonpractice-coaching/…:8080</code></td>
+<td>commonpractice-coaching</td>
+</tr>
+<tr>
+<td>raisemytickets.com, <a href="http://www.raisemytickets.com">www.raisemytickets.com</a>, <strong>chat.raisemytickets.com</strong></td>
+<td>rmt <code>a3dd0f36</code></td>
+<td><code>services-istio/raisemytickets-site</code></td>
+<td><code>raisemytickets-site:80</code> (nginx; <code>chat.</code> has its own server block serving <code>chat.html</code> at <code>/</code>)</td>
+<td>raisemytickets-site</td>
+</tr>
+<tr>
+<td>merqi.nl, <a href="http://www.merqi.nl">www.merqi.nl</a></td>
+<td>merqi <code>1b5c0ff2</code></td>
+<td><code>services-istio/merqi-site</code></td>
+<td><code>merqi-site:80</code>, path-routed <code>merqi-edge:80</code></td>
+<td>merqi-site, merqi-edge (archived)</td>
+</tr>
+<tr>
+<td>api.merqi.nl</td>
+<td>merqi</td>
+<td><code>services-istio/merqi-edge</code></td>
+<td><code>merqi-edge:80</code></td>
+<td>merqi-edge (archived)</td>
+</tr>
+<tr>
+<td>chat.merqi.nl</td>
+<td>merqi</td>
+<td><code>istio/app-hosts</code></td>
+<td><code>chat-bridge-merqi:8080</code></td>
+<td>chat-bridge-merqi (archived fork)</td>
+</tr>
+<tr>
+<td>newsletter.merqi.nl</td>
+<td>merqi</td>
+<td><code>services-istio/listmonk</code></td>
+<td><code>oauth2-proxy</code> → <code>listmonk:9000</code></td>
+<td>upstream listmonk</td>
+</tr>
+<tr>
+<td><code>*.merqi.nl</code></td>
+<td>merqi</td>
+<td><code>istio/app-hosts</code></td>
+<td>redirect → <code>merqi.nl</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>poppy.nonagentic.ai</td>
+<td>apps</td>
+<td><code>istio/app-hosts</code></td>
+<td><code>poppy-connector/poppy-connector:8791</code></td>
+<td>poppy-connector</td>
+</tr>
+<tr>
+<td>chat.nonagentic.ai</td>
+<td>apps</td>
+<td><code>services-istio/agent</code></td>
+<td><code>agent-edge:8099</code></td>
+<td>agent</td>
+</tr>
+<tr>
+<td>cust.nonagentic.ai</td>
+<td>apps</td>
+<td><code>istio/n8n-access/virtualservices-hosts.yaml:409</code></td>
+<td><code>care-bus/carebus-web</code> + <code>carebus-api:8095</code></td>
+<td>care-bus-agents</td>
+</tr>
+</tbody>
+</table>
+<p>Build command and image digest per site: §4. Gaps are named there, not assumed.</p>
+<p>Live images, dumped from the cluster (<code>kubectl get deploy -A -o json</code>, 2026-12-12). The registry host is private infrastructure and is not published here: <code>&lt;registry&gt;</code> is the estate registry named in the machine table, not a placeholder for a missing fact.</p>
+<table>
+<thead>
+<tr>
+<th>workload</th>
+<th>image</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nonagentic-homepage/nonagentic-homepage</code></td>
+<td><code>&lt;registry&gt;/nonagentic-homepage:latest@sha256:f29a5866…</code></td>
+</tr>
+<tr>
+<td><code>chat-bridge/chat-bridge</code></td>
+<td><code>&lt;registry&gt;/chat-bridge:latest@sha256:2cbe49e9…</code>; env <code>CAREBUS_ENABLED=true</code>, channel key <code>wc_76ef…</code> (redacted)</td>
+</tr>
+<tr>
+<td><code>raisemytickets-site/raisemytickets-site</code></td>
+<td><code>&lt;registry&gt;/raisemytickets-site:latest@sha256:6f402378…</code></td>
+</tr>
+<tr>
+<td><code>merqi-site/merqi-site</code></td>
+<td><code>&lt;registry&gt;/merqi-site:latest@sha256:7cf7ef7b…</code></td>
+</tr>
+<tr>
+<td><code>book-fulfillment/book-fulfillment</code></td>
+<td><code>&lt;registry&gt;/book-fulfillment:latest@sha256:4875469b…</code></td>
+</tr>
+<tr>
+<td><code>commonpractice-coaching/commonpractice-coaching</code></td>
+<td><code>&lt;registry&gt;/commonpractice-coaching:latest@sha256:f18a9947…</code></td>
+</tr>
+<tr>
+<td><code>poppy-connector/poppy-connector</code></td>
+<td><code>&lt;registry&gt;/poppy-connector:latest@sha256:81389a6e…</code></td>
+</tr>
+<tr>
+<td><code>commonpractice/commonpractice</code></td>
+<td>backend <code>ghcr.io/nonagenticai/commonpractice-backend@sha256:96f1315b…</code>, frontend <code>…-frontend@sha256:8528ea1c…</code></td>
+</tr>
+</tbody>
+</table>
+<p>Two facts the drain must carry that the plan's "one Deployment" phrasing hides:</p>
+<ul>
+<li><strong>chat-bridge is a transport today.</strong> Its live env has <code>CAREBUS_ENABLED=true</code> with a care-bus channel key, so a nonagentic turn is answered on care-bus and chat-bridge relays it (and owns the Poppy/TAP/UCP/funnel paths in front of it). Cutover therefore moves both the transport contract and the turn's runtime.</li>
+<li><strong>care-bus is a stack, not one Deployment</strong>: <code>carebus-api</code>, <code>carebus-web</code>, <code>carebus-interaction</code>, <code>carebus-orchestrator</code>, <code>carebus-researcher</code>, <code>carebus-tool-executor</code>, and ten named workers (<code>business-rules</code>, <code>crm</code>, <code>delivery</code>, <code>early-access</code>, <code>ebook</code>, <code>faq</code>, <code>handover</code>, <code>order</code>, <code>procedures</code>, …) plus Redis and <code>demo-backends</code> — 18 workloads. "Delete the namespace" is a multi-workload retirement, and the workers are where ebook/early-access/care logic actually runs today.</li>
+<li><code>agent</code> runs 7 workloads (<code>api</code>, <code>edge</code>, <code>interaction</code>, <code>orchestrator</code>, <code>runner</code>, <code>web</code>, Redis) on one image <code>ghcr.io/nonagenticai/agent-api@sha256:0a9ddefa…</code> (+ <code>agent-web</code>), which is where the website channel and its surfaces would land.</li>
+</ul>
+<p>Named gaps in this table (not assumed away): the three Bun/Node services (<code>commonpractice</code>, <code>book-fulfillment</code>, <code>commonpractice-coaching</code>) do not have a static-site build command — their build and test commands are their own repo CI, and the <code>websites</code> replacement does not inherit them; §4 covers only the three static sites. The care-bus channel key is redacted by policy, not missing.</p>
+<h2 id="2-live-capability-probes">2. Live capability probes</h2>
+<p>One row per capability per host, each with the literal command and the observed result. Probe results are recorded with their date; a redacted token appears as <code>tok…redacted</code>.</p>
+<h3 id="21-nonagenticai--chat-bridge-transport-agent-facing-documents">2.1 nonagentic.ai — chat-bridge transport, agent-facing documents</h3>
+<p>Measured 2026-12-12. Tokens redacted; no handover, no studio write, no email.</p>
+<table>
+<thead>
+<tr>
+<th>probe</th>
+<th>command</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>llms.txt</td>
+<td><code>curl -sS https://nonagentic.ai/llms.txt</code></td>
+<td><code>200 text/plain</code>, 3,750 B, real content</td>
+</tr>
+<tr>
+<td>agents.md</td>
+<td><code>curl -sS https://nonagentic.ai/agents.md</code></td>
+<td><code>200 text/markdown</code>, 12,832 B</td>
+</tr>
+<tr>
+<td>agent hints</td>
+<td><code>curl 'https://nonagentic.ai/agent/hints?slot=head'</code></td>
+<td><strong><code>404</code></strong> (site 404 page)</td>
+</tr>
+<tr>
+<td>agent files</td>
+<td><code>curl https://nonagentic.ai/agent/files/llms.txt</code></td>
+<td><strong><code>404</code></strong></td>
+</tr>
+<tr>
+<td>health</td>
+<td><code>curl https://web-chat.nonagentic.ai/health</code></td>
+<td><code>200 {"ok":true}</code></td>
+</tr>
+<tr>
+<td>healthz</td>
+<td><code>curl https://web-chat.nonagentic.ai/healthz</code></td>
+<td><code>200 ok</code></td>
+</tr>
+<tr>
+<td>Poppy discovery</td>
+<td><code>curl https://nonagentic.ai/.well-known/poppy.json</code></td>
+<td><code>200</code>, protocol 1.0, <strong><code>auth.disabled: true</code></strong></td>
+</tr>
+<tr>
+<td>UCP discovery</td>
+<td><code>curl https://nonagentic.ai/.well-known/ucp</code></td>
+<td><code>200</code>, version <code>2026-08-25</code>, REST endpoint</td>
+</tr>
+<tr>
+<td>TAP directory</td>
+<td><code>curl https://nonagentic.ai/.well-known/http-message-signatures-directory</code></td>
+<td><code>200</code>, one Ed25519/EdDSA key, 168 B</td>
+</tr>
+<tr>
+<td>session create</td>
+<td><code>curl -X POST https://web-chat.nonagentic.ai/api/sessions -H 'origin: https://nonagentic.ai' -H 'content-type: application/json' -d '{}'</code></td>
+<td><code>200</code>; keys <code>session_id</code>, <code>session_token</code> (redacted), <code>opening_message</code>; no body required</td>
+</tr>
+<tr>
+<td>stream</td>
+<td><code>curl -N -m 8 'https://web-chat.nonagentic.ai/api/stream?t=tok…redacted'</code></td>
+<td><code>200</code>; one <code>ready</code> frame, then no events for an empty session</td>
+</tr>
+<tr>
+<td>AG-UI, bare prompt</td>
+<td><code>POST /api/agui</code> with <code>{"prompt":"…"}</code></td>
+<td><strong><code>400 {"error":"thread_mismatch"}</code></strong></td>
+</tr>
+<tr>
+<td>AG-UI, real run</td>
+<td><code>POST /api/agui</code> with <code>{"threadId":"&lt;session_id&gt;","runId":"…","messages":[…]}</code></td>
+<td><code>200</code>; 75 frames: <code>RUN_STARTED</code>, <code>RUN_FINISHED</code>, <code>TEXT_MESSAGE_START/CONTENT/END</code>, <code>STATE_SNAPSHOT</code>, <code>CUSTOM</code></td>
+</tr>
+<tr>
+<td>messages (SSE)</td>
+<td><code>POST /api/messages</code> with <code>{"message":"…"}</code></td>
+<td><code>200</code>; events <code>note</code>, <code>replace</code>, <code>delta</code>, <code>done</code></td>
+</tr>
+<tr>
+<td>messages (JSON)</td>
+<td>same + <code>accept: application/json</code></td>
+<td><code>200</code>; keys <code>reply</code>, <code>notes</code>, <code>actions</code>, <code>relayed</code>, <code>state</code></td>
+</tr>
+<tr>
+<td>history</td>
+<td><code>GET /api/history?t=tok…redacted</code></td>
+<td><code>200</code>; keys <code>messages</code>, <code>cursor</code>, <code>state</code>, <code>awaiting_operator</code>, <code>truncated</code></td>
+</tr>
+<tr>
+<td>CORS</td>
+<td><code>OPTIONS /api/sessions</code> with <code>origin: https://example.com</code></td>
+<td><code>204</code>; <strong>allow-origin pinned to <code>https://nonagentic.ai</code></strong>, origin not reflected, <code>vary: origin</code></td>
+</tr>
+</tbody>
+</table>
+<p>Findings that size the port:</p>
+<ul>
+<li>The markdown layer is served statically by the site nginx (<code>llms.txt</code>, <code>agents.md</code>), while the dynamic <code>/agent/hints</code> and <code>/agent/files/*</code> routes are <strong>absent live</strong> — the gateway is not proxied today. Only the static half of agent discovery exists.</li>
+<li>Poppy, UCP and TAP discovery documents are all live (their DB flags are on in the deployment), and Poppy announces <code>auth.disabled: true</code>; the defaults in source (<code>pap</code>/<code>ucp</code>/<code>tap</code> OFF) are not the live state. The inventory records the live state.</li>
+<li>AG-UI requires <code>threadId === session_id</code> and a non-empty <code>messages[]</code>; a bare prompt is refused. That is a contract the Rust adapter must reproduce.</li>
+<li>The CORS allowlist is pinned per site, not reflected — the CORS header is defence in depth, not a selector.</li>
+<li><code>/api/messages</code> has two response shapes (SSE frames vs folded JSON on <code>accept: application/json</code>), both consumed by the homepage widget.</li>
+</ul>
+<h3 id="22-raisemyticketscom--the-widget-is-already-on-agent">2.2 raisemytickets.com — the widget is already on <code>agent</code></h3>
+<p>Measured 2026-12-12:</p>
+<table>
+<thead>
+<tr>
+<th>probe</th>
+<th>command</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RMT chat demo page</td>
+<td><code>curl -sS -o /tmp/rmt-chat.html -w '%{http_code} %{size_download}' https://chat.raisemytickets.com/</code></td>
+<td><code>200 9485</code>; <code>&lt;title&gt;Ask RaiseMyTickets — live demo&lt;/title&gt;</code></td>
+</tr>
+<tr>
+<td>widget script</td>
+<td><code>curl -sS -o /dev/null -w '%{http_code} %{size_download}' https://chat.nonagentic.ai/webchat/widget.js</code></td>
+<td><code>200 68456</code></td>
+</tr>
+<tr>
+<td>agent health</td>
+<td><code>curl -sS -o /dev/null -w '%{http_code}' https://chat.nonagentic.ai/health</code></td>
+<td><code>200</code></td>
+</tr>
+<tr>
+<td>session create</td>
+<td><code>curl -sS -X POST https://chat.nonagentic.ai/api/webchat/sessions -H 'content-type: application/json' -H 'origin: https://raisemytickets.com' -d '{"widget_key":"wk_qmkj2…"}'</code></td>
+<td><code>201</code>; body has <code>display.title = "RaiseMyTickets"</code>, <code>display.colour = "#0B1437"</code>, <code>csat_enabled: true</code>, <code>attachments: true</code>, <code>session_token</code> redacted</td>
+</tr>
+</tbody>
+</table>
+<p>Consequence: <code>chat.raisemytickets.com</code> is a static <code>chat.html</code> served by the RMT site's own nginx, and its widget is the <strong>agent</strong> platform widget (<code>chat.nonagentic.ai/webchat/widget.js</code>, <code>data-widget=wk_qmkj2…</code>; the demo page uses a second key, <code>wk_xbcuzyp…</code>). RMT does <strong>not</strong> consume chat-bridge or care-bus today. Stale comments in <code>snippets/security-headers*.conf</code> still name <code>webchat.raisemytickets.com</code> as the backend; the live CSP points at <code>chat.nonagentic.ai</code>.</p>
+<h3 id="23-merqinl--static-site-forked-bridge-live-edge">2.3 merqi.nl — static site, forked bridge, live edge</h3>
+<p>Measured 2026-12-12:</p>
+<table>
+<thead>
+<tr>
+<th>probe</th>
+<th>command</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>site</td>
+<td><code>curl -sS -o /dev/null -w '%{http_code}' https://merqi.nl/</code></td>
+<td><code>200</code></td>
+</tr>
+<tr>
+<td>chat host root</td>
+<td><code>... https://chat.merqi.nl/</code></td>
+<td><code>302</code> → <code>https://merqi.nl/</code> (nginx redirect)</td>
+</tr>
+<tr>
+<td>chat bridge health</td>
+<td><code>... https://chat.merqi.nl/health</code> and <code>/healthz</code></td>
+<td><code>200</code>, <code>200</code></td>
+</tr>
+<tr>
+<td>chat CORS</td>
+<td><code>curl -X OPTIONS https://chat.merqi.nl/api/sessions -H 'origin: https://merqi.nl' -H 'access-control-request-method: POST'</code></td>
+<td><code>204</code></td>
+</tr>
+<tr>
+<td>edge health</td>
+<td><code>... https://api.merqi.nl/health</code></td>
+<td><code>200</code></td>
+</tr>
+<tr>
+<td>newsletter</td>
+<td><code>... https://newsletter.merqi.nl/</code> and <code>/health</code></td>
+<td><strong><code>503</code></strong> — Listmonk/oauth2-proxy path is not serving</td>
+</tr>
+<tr>
+<td>widget</td>
+<td><code>git grep</code> in merqi-site</td>
+<td>site-local <code>/chat-widget.js</code> (forked), no chat-bridge widget asset</td>
+</tr>
+</tbody>
+</table>
+<h3 id="24-booksnonagenticai-and-coachingnonagenticai--api-hosts-behind-site-pages">2.4 books.nonagentic.ai and coaching.nonagentic.ai — API hosts behind site pages</h3>
+<p>Measured 2026-12-12:</p>
+<table>
+<thead>
+<tr>
+<th>probe</th>
+<th>command</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>book fulfilment root</td>
+<td><code>curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' https://books.nonagentic.ai/</code></td>
+<td><code>302</code> → <code>https://nonagentic.ai/</code> (only <code>/api/*</code> is served)</td>
+</tr>
+<tr>
+<td>book fulfilment health/stats</td>
+<td><code>...</code> <code>/health</code>, <code>/api/stats</code></td>
+<td><code>200</code>, <code>200</code></td>
+</tr>
+<tr>
+<td>coaching root</td>
+<td><code>... https://coaching.nonagentic.ai/</code></td>
+<td><code>302</code> → <code>https://nonagentic.ai/</code></td>
+</tr>
+<tr>
+<td>coaching health/stats</td>
+<td><code>...</code> <code>/health</code>, <code>/api/stats</code></td>
+<td><code>200</code>, <code>200</code></td>
+</tr>
+<tr>
+<td>poppy connector root</td>
+<td><code>... https://poppy.nonagentic.ai/</code></td>
+<td><code>404</code> at <code>/</code> — the MCP app has no root page; discovery is the Poppy path on the site hosts</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-retirement-permission-and-branch-disposition">3. Retirement permission and branch disposition</h2>
+<h3 id="31-capability--home">3.1 Capability → home</h3>
+<p>Measured from chat-bridge <code>origin/main</code> on 2026-12-12 (<code>git show origin/main:src/…</code>, <code>git grep</code>). "Home" is the owner-approved destination; "permission" is granted only where §2's probe passes.</p>
+<table>
+<thead>
+<tr>
+<th>capability</th>
+<th>routes</th>
+<th>size</th>
+<th>flag + default</th>
+<th>tables</th>
+<th>external calls</th>
+<th>home</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>widget chat: session, message, stream, ack, history</td>
+<td><code>POST /api/sessions</code>, <code>/api/messages</code>, <code>GET /api/stream</code>, <code>POST /api/ack</code>, <code>/api/history</code>, <code>/health</code>, <code>/healthz</code></td>
+<td><code>routes/sessions.ts</code> 1,423 + <code>bridge.ts</code>; <code>index.ts</code> 429</td>
+<td>no flag; <code>TELEGRAM_ENABLED=true</code>; <code>CAREBUS_ENABLED</code> <strong>default false, live true</strong></td>
+<td><code>sessions</code>, <code>messages</code>, <code>blocked_ips</code></td>
+<td>inference-router, Telegram, care-bus when on</td>
+<td>agent site channel (Wave 1 A1)</td>
+</tr>
+<tr>
+<td>AG-UI + surface translation</td>
+<td><code>POST /api/agui</code></td>
+<td><code>src/agui/*</code> 596</td>
+<td>no flag</td>
+<td><code>session_surfaces</code></td>
+<td>inference-router; Telegram escalation</td>
+<td>agent (A2 + A3)</td>
+</tr>
+<tr>
+<td>Poppy 1.0</td>
+<td><code>.well-known/poppy.json</code>, oauth metadata, <code>/poppy-test-agent/*</code>, <code>POST /poppy/{token,revoke,conversations,feedback}</code>, <code>GET /poppy/tasks</code>, <code>/poppy/conversations/:id/{messages,events,handoff,handoff/cancel,close}</code></td>
+<td><code>src/poppy/*</code> ≈2,000</td>
+<td><code>pap</code> <strong>OFF</strong></td>
+<td><code>poppy_clients/jti/sessions/tokens/events/message_ids/requests</code></td>
+<td>external client metadata/JWKS (safe-fetch), inference-router, Telegram</td>
+<td>agent (Wave 2 P0–P3)</td>
+</tr>
+<tr>
+<td>A2UI under Poppy</td>
+<td><code>/poppy/ui/card/:v.png</code>, <code>/poppy/ui/surface/:v.json</code>, <code>/poppy/ui/book/:lang</code>, <code>/poppy/ui/proof/:v.json</code></td>
+<td><code>src/a2ui/*</code> 490</td>
+<td><code>pap</code> <strong>OFF</strong></td>
+<td>none</td>
+<td>none (local)</td>
+<td>agent (A2 registry)</td>
+</tr>
+<tr>
+<td>TAP signed agents</td>
+<td><code>GET /.well-known/http-message-signatures-directory</code>, verification on <code>/api/sessions</code>, <code>/api/messages</code>, <code>/api/agui</code>, <code>/ucp/*</code>, <code>/poppy/token</code></td>
+<td><code>src/tap/*</code> 636</td>
+<td><code>tap</code> <strong>OFF</strong></td>
+<td><code>tap_nonces</code>, <code>sessions.agent_fetches</code></td>
+<td>external Signature-Agent directories</td>
+<td>agent (Wave 3 T1)</td>
+</tr>
+<tr>
+<td>UCP zero-price checkout</td>
+<td><code>GET /.well-known/ucp</code>, <code>/ucp-test-agent/profile.json</code>, <code>POST /ucp/catalog/{search,lookup}</code>, <code>/ucp/checkout-sessions</code>, <code>GET/PUT /ucp/checkout-sessions/:id</code>, <code>POST …/:id/{complete,cancel}</code></td>
+<td><code>src/ucp/*</code> 1,257</td>
+<td><code>ucp</code> <strong>OFF</strong></td>
+<td><code>ucp_checkouts</code>, <code>ucp_idempotency</code></td>
+<td>external platform profile fetch, inference-router</td>
+<td>agent (T1)</td>
+</tr>
+<tr>
+<td>ebook</td>
+<td>action inside <code>/api/messages</code></td>
+<td><code>ebook.ts</code> 402, <code>ebook-editions.ts</code> 160, <code>book-links.ts</code> 145</td>
+<td><code>EBOOK_ACTION_ENABLED</code> default <strong>true</strong>; <code>booklink</code> <strong>OFF</strong></td>
+<td><code>agent_actions</code></td>
+<td>book-fulfillment, book-links OAuth, inference-router</td>
+<td>agent action + plan/attachment (T2)</td>
+</tr>
+<tr>
+<td>early access</td>
+<td>classifier inside <code>/api/messages</code></td>
+<td><code>early-access.ts</code> 574</td>
+<td><code>ea</code> <strong>OFF</strong> + env</td>
+<td><code>agent_actions</code></td>
+<td>EA app endpoint, Keycloak CC, inference-router</td>
+<td>agent action (T2)</td>
+</tr>
+<tr>
+<td>signup decisions</td>
+<td><code>/api/telegram/webhook</code> callbacks (<code>ea1:</code>)</td>
+<td><code>signup-decisions.ts</code> 369, <code>keycloak-cc.ts</code></td>
+<td>Telegram on + decision env; no <code>ea</code> flag</td>
+<td>none</td>
+<td>Telegram, Keycloak CC, app decision endpoints</td>
+<td>agent action + Telegram (T2)</td>
+</tr>
+<tr>
+<td>studio authoring</td>
+<td><code>POST /api/site/{compile,author,critique,media/search}</code>, <code>/api/site/pages[/:slug]</code> CRUD, <code>/api/site/assets/:sha[/vectorize]</code>, <code>/api/site/vectorize-jobs/:uuid</code></td>
+<td><code>routes/site.ts</code> 464, <code>site/*</code> ≈4,000</td>
+<td><code>SITE_PUBLISH_ENABLED</code> default <strong>true</strong>; media/vectorize <strong>false</strong></td>
+<td><code>site_pages</code>, <code>site_assets</code>, <code>site_vectorize_jobs</code></td>
+<td>inference-router, media-discovery, webscraper, unlimited-svg, Openverse</td>
+<td><strong>not ported</strong> — conveyor <code>site.plan</code>/<code>site.publish</code> + <code>websites</code> build</td>
+</tr>
+<tr>
+<td>visitor intel</td>
+<td>none (runs in the bridge)</td>
+<td><code>geo.ts</code> 361</td>
+<td><code>VISITOR_INTEL_ENABLED</code> default <strong>true</strong></td>
+<td><code>sessions.geo_json</code></td>
+<td>MaxMind local, ip-api.com, Nominatim</td>
+<td>agent event enrichment → conveyor CRM (T3)</td>
+</tr>
+<tr>
+<td>agent discovery</td>
+<td><code>GET /agent/files/{llms.txt,agents.md,skills/nonagentic-chat/SKILL.md}</code>, <code>GET /agent/hints?slot=head|body</code></td>
+<td><code>agent-gateway.ts</code> 217</td>
+<td><code>md</code> <strong>OFF</strong></td>
+<td><code>agent_fetches</code>, <code>agent_protocol_flags</code>, <code>agent_flag_changes</code></td>
+<td>none</td>
+<td>static files from the <code>websites</code> build + agent fetch evidence</td>
+</tr>
+</tbody>
+</table>
+<p>Care-bus coupling, measured: only <code>CAREBUS_ENABLED</code> (+ channel key/secret) and the <code>carebus_*</code> session columns (<code>0013</code>); when on, <code>/api/messages</code> sends via <code>carebusSend</code> and polls <code>carebusEvents</code> instead of answering locally, care-bus owns the ebook action, and <code>/api/telegram/webhook</code> relays operator replies. Poppy, A2UI, AG-UI, TAP, UCP, studio and discovery are <strong>not</strong> care-bus-gated — they work with care-bus off. So the cutover has two independent halves: the widget/turn path (care-bus → agent) and the protocol/funnel paths (chat-bridge → agent).</p>
+<h3 id="31a-retirement-permission--the-answer-today">3.1a Retirement permission — the answer today</h3>
+<p>The permission is granted per capability only by a passing probe at its new home. <strong>No capability is fully homed today</strong>, which is the sizing result this wave exists to produce.</p>
+<table>
+<thead>
+<tr>
+<th>capability</th>
+<th>live today (probe)</th>
+<th>planned home</th>
+<th>permission now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>widget chat</td>
+<td>live on chat-bridge for nonagentic.ai (§2.1 session/turn/stream/history all 200); live on <code>agent</code> for RMT (§2.2)</td>
+<td>agent site channel, Wave 1 A1</td>
+<td><strong>no</strong> — bridge stays; RMT already on the target</td>
+</tr>
+<tr>
+<td>AG-UI</td>
+<td>live (§2.1 real run 200, 75 frames)</td>
+<td>agent, A3</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td>Poppy 1.0</td>
+<td>discovery live with <code>auth.disabled:true</code> (§2.1)</td>
+<td>agent, Wave 2 P1–P3</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td>A2UI under Poppy</td>
+<td>routes exist behind the live <code>pap</code> state; not probed individually</td>
+<td>agent, A2</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td>TAP</td>
+<td>directory live (§2.1)</td>
+<td>agent, T1</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td>UCP</td>
+<td>discovery live (§2.1)</td>
+<td>agent, T1</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td>ebook action</td>
+<td>not probed (no turn with an ebook request in this wave)</td>
+<td>agent action, T2</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td>early access</td>
+<td>not probed (classifier inside a turn)</td>
+<td>agent action, T2</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td>signup decisions</td>
+<td>not probed (Telegram webhook; <code>TELEGRAM_ENABLED=true</code> live)</td>
+<td>agent action + Telegram, T2</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td>studio authoring</td>
+<td>live by default (<code>SITE_PUBLISH_ENABLED=true</code>); not probed</td>
+<td><strong>not ported</strong> — conveyor <code>site.plan</code>/<code>site.publish</code> + <code>websites</code></td>
+<td><strong>no</strong> — retire only when conveyor publishes</td>
+</tr>
+<tr>
+<td>visitor intel</td>
+<td>live by default (<code>VISITOR_INTEL_ENABLED=true</code>); internal, not a route</td>
+<td>agent enrichment → conveyor CRM, T3</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td>agent discovery</td>
+<td><code>llms.txt</code>/<code>agents.md</code> static 200; <code>/agent/hints</code> and <code>/agent/files/*</code> <strong>404</strong></td>
+<td>static files from the <code>websites</code> build; hints route on agent</td>
+<td><strong>partial</strong> — the static half is already satisfied by generated files</td>
+</tr>
+</tbody>
+</table>
+<p>Consequence: chat-bridge can be archived only after Waves 1–3 and the conveyor publish path exist. Until then the honest state is "chat-bridge keeps the protocol and funnel paths; care-bus keeps the nonagentic turn", and the plan's cutover order (A1–A3, then P1–P3, then T1–T3, then archive) holds.</p>
+<h3 id="32-branch-disposition">3.2 Branch disposition</h3>
+<p>Measured with <code>git ls-remote --heads origin</code>, <code>git fetch origin '+refs/heads/*:refs/remotes/origin/*' --prune</code>, <code>git rev-list --count</code>, <code>git merge-base --is-ancestor</code>, <code>gh pr list --state all</code> (2026-12-12). <code>merged</code> column: <code>a</code> = ancestor of origin/main, <code>s</code> = exact-head PR merged but ancestry NO (squash), <code>-</code> = neither. Disposition: <strong>drop</strong> (merged or probe), <strong>join</strong> (open PR, work continues), <strong>inspect</strong> (unmerged, no PR — port or drop at the owning wave).</p>
+<p>chat-bridge — 27 live branches, 26 merged:</p>
+<table>
+<thead>
+<tr>
+<th>branch</th>
+<th>last commit</th>
+<th>merged</th>
+<th>PR</th>
+<th>disposition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>chore/p7-portal-staff-only</td>
+<td>2026-10-25</td>
+<td>s</td>
+<td>#53</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>feat/booklink-widget</td>
+<td>2026-10-22</td>
+<td>s</td>
+<td>#50</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>feat/early-access-tool</td>
+<td>2026-10-21</td>
+<td>s</td>
+<td>#44</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>feat/ebook-ready-editions</td>
+<td>2026-10-21</td>
+<td>s</td>
+<td>#48</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>feat/poppy-guest-auth</td>
+<td>2026-10-21</td>
+<td>s</td>
+<td>#40</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>feat/privacy-terms-links</td>
+<td>2026-10-21</td>
+<td>s</td>
+<td>#47</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>feat/realm-p1-per-target-token-url</td>
+<td>2026-10-21</td>
+<td>s</td>
+<td>#49</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>feat/router-identity-headers</td>
+<td>2026-10-07</td>
+<td>s</td>
+<td>#34</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>feat/tap-ucp</td>
+<td>2026-10-21</td>
+<td>s</td>
+<td>#46</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>fix/db-connection-blip-not-fatal-rebased</td>
+<td>2026-09-22</td>
+<td>-</td>
+<td>none at head; same work merged as #29 under <code>fix/db-connection-blip-not-fatal</code></td>
+<td>drop</td>
+</tr>
+<tr>
+<td>fix/extract-transcript-framing</td>
+<td>2026-10-22</td>
+<td>s</td>
+<td>#51</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>fix/link-note-copy</td>
+<td>2026-10-22</td>
+<td>s</td>
+<td>#52</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>fix/signal-group-id-and-retry</td>
+<td>2026-06-11</td>
+<td>s</td>
+<td>#1</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>fix/stream-error-frame</td>
+<td>2026-11-24</td>
+<td>s</td>
+<td>#57</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/agui-phase2</td>
+<td>2026-12-05</td>
+<td>s</td>
+<td>#77</td>
+<td>drop (content merged; AG-UI is ported from <code>main</code>, not this branch)</td>
+</tr>
+<tr>
+<td>lane/card-etag</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#86</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/carebus-cutover</td>
+<td>2026-11-27</td>
+<td>a</td>
+<td>#61</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/deps-latest</td>
+<td>2026-11-18</td>
+<td>s</td>
+<td>#55</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/drain-window-flake</td>
+<td>2026-12-12</td>
+<td>s</td>
+<td>#96</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/f012-input-validation</td>
+<td>2026-12-03</td>
+<td>a</td>
+<td>#69</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/game-demo-agent</td>
+<td>2026-11-27</td>
+<td>a</td>
+<td>#58</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/handoff-compound-guard</td>
+<td>2026-11-29</td>
+<td>s</td>
+<td>#63</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/page-canvas</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#84</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/patch-metadata</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#85</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/poppy-handoff-flake</td>
+<td>2026-12-05</td>
+<td>s</td>
+<td>#75</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/poppy-visual</td>
+<td>2026-12-04</td>
+<td>a</td>
+<td>#71</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/site-elements</td>
+<td>2026-12-10</td>
+<td>a</td>
+<td>#83</td>
+<td>drop</td>
+</tr>
+</tbody>
+</table>
+<p>nonagentic_homepage — 32 live branches, 27 merged, 2 open PRs, 3 unmerged:</p>
+<table>
+<thead>
+<tr>
+<th>branch</th>
+<th>last commit</th>
+<th>merged</th>
+<th>PR</th>
+<th>disposition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>issue/200-blog-dist</td>
+<td>2026-12-10</td>
+<td>a</td>
+<td>#221</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>issue/238-dist-gate-errors</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#240</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/a2ui-canvas</td>
+<td>2026-12-10</td>
+<td>a</td>
+<td>#234</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/agui-widget</td>
+<td>2026-12-05</td>
+<td>s</td>
+<td>#169</td>
+<td>drop</td>
+</tr>
+<tr>
+<td><strong>lane/authoring-contract</strong></td>
+<td>2026-12-12</td>
+<td>-</td>
+<td><strong>OPEN #269</strong> (4 ahead, 0 behind)</td>
+<td><strong>join</strong></td>
+</tr>
+<tr>
+<td>lane/blog-b005</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#242</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/blog-mechanism-followup</td>
+<td>2026-12-12</td>
+<td>a</td>
+<td>#268</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/blog-mechanism-hardening</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#256</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/blog-progress-2026-12</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#260</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/canvas-entry</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#239</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/canvas-hardening</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#248</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/card-honesty</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#237</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/chat-widget-links</td>
+<td>2026-11-28</td>
+<td>s</td>
+<td>#153</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/css-bust</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#244</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/dist-repair</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#243</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/dist-sync</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#245</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/game-delivery-standard</td>
+<td>2026-11-30</td>
+<td>s</td>
+<td>#157</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/game-demo</td>
+<td>2026-11-27</td>
+<td>a</td>
+<td>#149</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/game-diagrams</td>
+<td>2026-11-30</td>
+<td>a</td>
+<td>#159</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/knowledge-proof</td>
+<td>2026-12-10</td>
+<td>s</td>
+<td>#204</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/lang-banner-chat-layering</td>
+<td>2026-11-29</td>
+<td>s</td>
+<td>#154</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/live-canvas</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#235</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/org-chart-raci</td>
+<td>2026-11-30</td>
+<td>s</td>
+<td>#155</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/poppy-dist-refresh</td>
+<td>2026-11-19</td>
+<td>s</td>
+<td>#148</td>
+<td>drop (divergent lineage, 237 ahead; content merged)</td>
+</tr>
+<tr>
+<td>lane/probe-evidence</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#247</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/refresh-dispatch-truth</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#266</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/refresh-durability</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#236</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/refresh-rollout</td>
+<td>2026-12-11</td>
+<td>a</td>
+<td>#246</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>lane/svg-demo-widget</td>
+<td>2026-12-07</td>
+<td>s</td>
+<td>#196</td>
+<td>drop</td>
+</tr>
+<tr>
+<td><strong>lane/truth-claims</strong></td>
+<td>2026-12-12</td>
+<td>-</td>
+<td><strong>OPEN #241</strong> (3 ahead, 9 behind)</td>
+<td><strong>join</strong></td>
+</tr>
+<tr>
+<td>probe/fresh-dist-nocommit</td>
+<td>2026-12-11</td>
+<td>-</td>
+<td>CLOSED #263 (probe)</td>
+<td>drop</td>
+</tr>
+<tr>
+<td>slice/lineage-article</td>
+<td>2026-12-07</td>
+<td>-</td>
+<td>none (5 ahead)</td>
+<td><strong>inspect</strong> — port the article content or drop at the site-port wave</td>
+</tr>
+</tbody>
+</table>
+<p>Consequence for the plan: branch debt does <strong>not</strong> block the archives. Only three branches need a human decision before the site port (<code>slice/lineage-article</code>) or are live work to join (<code>lane/authoring-contract</code>, <code>lane/truth-claims</code>); the other 56 are merged or probes and can be deleted with their repo. The clone trap is recorded so the next session fetches all heads: <code>git fetch origin '+refs/heads/*:refs/remotes/origin/*' --prune</code>.</p>
+<h2 id="4-per-site-recreation-checklist">4. Per-site recreation checklist</h2>
+<p>Measured from each repo's <code>origin/main</code> on 2026-12-12 (<code>git ls-tree -r --name-only origin/main</code>, <code>git show origin/main:&lt;path&gt;</code>). Counts are the file's own output, not the earlier plans' quotes.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>nonagentic.ai</th>
+<th>raisemytickets.com</th>
+<th>merqi.nl</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>repo HEAD measured</td>
+<td><code>649c505f</code></td>
+<td><code>1d7a014</code></td>
+<td><code>edb061a</code></td>
+</tr>
+<tr>
+<td>source HTML pages (excl. <code>dist/</code>)</td>
+<td>409</td>
+<td>11</td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>dist/</code> HTML files</td>
+<td>764</td>
+<td>6</td>
+<td>32</td>
+</tr>
+<tr>
+<td>locales</td>
+<td>10 (<code>ar de es fr he nl pl ru zh</code> + <code>en</code> at root)</td>
+<td>1 (<code>en</code>)</td>
+<td>8 (<code>ar de en es fr he nl pl</code>)</td>
+</tr>
+<tr>
+<td>pages per locale</td>
+<td>44</td>
+<td>1</td>
+<td>4</td>
+</tr>
+<tr>
+<td>sitemap <code>&lt;loc&gt;</code></td>
+<td>421</td>
+<td>4</td>
+<td>32</td>
+</tr>
+<tr>
+<td>hreflang alternates</td>
+<td>present (4,070 occurrences)</td>
+<td>none</td>
+<td>none</td>
+</tr>
+<tr>
+<td>nginx <code>location</code> blocks</td>
+<td>25</td>
+<td>5</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>return 301</code></td>
+<td>18 (locale-aware; <code>.html</code>→extensionless; <code>w2v</code>/<code>studio</code>→applications, <code>system</code>→non-agentic, <code>demo</code>→commonpractice, <code>early-access</code>→applications, <code>lineage</code>→<code>/blog/lineage</code>, <code>/design</code>→conveyor.nonagentic.ai, <code>/blog/</code>→<code>/blog</code>, <code>game.html</code>→<code>/game</code>, commonpractice→subdomain)</td>
+<td>1 (http→https)</td>
+<td>1 (http→https)</td>
+</tr>
+<tr>
+<td><code>try_files</code> / <code>alias</code></td>
+<td>9 / 0</td>
+<td>3 / 0</td>
+<td>1 / 0</td>
+</tr>
+<tr>
+<td>security headers</td>
+<td><code>snippets/security-headers.conf</code> (CSP, XFO, XCTO, Referrer, Permissions, COOP, CORP, Reporting-Endpoints); <code>image-cors.conf</code>, <code>poppy.conf</code> carry narrower sets</td>
+<td><code>security-headers.conf</code> + <code>security-headers-chat.conf</code> (chat adds <code>unsafe-inline</code> and <code>chat.nonagentic.ai</code>)</td>
+<td><code>security-headers.conf</code> (CSP allows <code>api</code>/<code>chat.merqi.nl</code>); no HSTS</td>
+</tr>
+<tr>
+<td>build</td>
+<td><code>make build</code> → <code>scripts/build.py</code></td>
+<td>same</td>
+<td>same</td>
+</tr>
+<tr>
+<td>QA</td>
+<td><code>make verify</code> = build + audit + repos-check + python unittest + <code>node --test</code> (5) + <code>a2ui_check</code> + <code>blog_check</code> + <code>blog_index</code> + <code>link_check</code> + <code>perf_check</code> + visuals + dist-drift</td>
+<td><code>make verify</code> = build + i18n extract/audit/leak + dist-drift</td>
+<td><code>make verify</code> = build + audit + <code>node --test</code> + python unittest + staged dist diff</td>
+</tr>
+<tr>
+<td>CI</td>
+<td><code>ci-cd.yaml</code>, <code>dist-sync.yaml</code>, <code>knowledge-refresh.yaml</code>, <code>main-andon.yaml</code></td>
+<td><code>ci-cd.yaml</code></td>
+<td><code>ci-cd.yaml</code></td>
+</tr>
+<tr>
+<td>Python to remove</td>
+<td>20,470 LOC / 60 files</td>
+<td>2,163 LOC / 10 files</td>
+<td>3,040 LOC / 14 files</td>
+</tr>
+</tbody>
+</table>
+<p>What the new stack must support, taken from the differences rather than assumed:</p>
+<ul>
+<li>Locale fan-out is 10 / 1 / 8 with <code>en</code> implicit at the root; route generation is per site.</li>
+<li>hreflang alternates exist only on nonagentic.ai; the sitemap generator must emit them per site, not as a global rule.</li>
+<li>nonagentic.ai carries 18 locale-aware legacy 301s plus extensionless and cross-subdomain hand-offs; the other two carry only http→https. Redirects are content, per site.</li>
+<li>One shared header-snippet pattern with divergent CSP/HSTS; the generator must allow a per-site CSP, and the chat variant is a separate server block (RMT's <code>chat.</code> host serves <code>chat.html</code>).</li>
+<li>All three builds are Python with a committed <code>dist/</code> and a drift gate; the replacement must keep a drift gate per site, and the main site's gate is the strictest (it also runs link/perf/a2ui).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/web-presence/site-parity-inventory.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Compliance Review — UI build-out · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-10/S12-bodies/S12/compliance-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="compliance-review--ui-build-out">Compliance Review — UI build-out</h1>
+<h2 id="relationship">Relationship</h2>
+<p>Exactly one of irrelevant, consistent, compliant, conformant, fully conformant or non-conformant.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22b5a-934e-7e56-b818-034eb537bd5d&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:30:05.164591+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;audit&quot;: &quot;the per-spec empty/error/happy table read at 9ef678e0f (the audit begun in #965)&quot;,
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;harness&quot;: &quot;apps/web/playwright.config.ts; oidc.setup.ts&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S12.toml&quot;,
+        &quot;parity&quot;: &quot;scripts/check-parity.py --require-native \u2014 signed, 1300 rows, native map present&quot;,
+        &quot;sha&quot;: &quot;3b18ffbd6e910c8402fe31ba7d2e5cf767d4b753&quot;,
+        &quot;suite&quot;: &quot;apps/web/e2e/*.spec.ts (52 files at 9ef678e0f; 22 for the declared screens)&quot;
+      },
+      &quot;findings&quot;: [
+        {
+          &quot;code&quot;: &quot;PG-1&quot;,
+          &quot;note&quot;: &quot;The gate&#39;s coverage half is met: the parity contract is signed and its native map present; check-parity --require-native is green.&quot;
+        },
+        {
+          &quot;code&quot;: &quot;PG-2&quot;,
+          &quot;note&quot;: &quot;The gate&#39;s state half is met at `9ef678e0f`: #965 (PR #973) repaired the three happy-path-only specs, the six missing an empty state, the two missing a rendered refusal and added screen 16&#39;s dedicated eval-run.spec.ts. Four empty tests are dev-auth-gated \u2014 the gate command&#39;s own mode.&quot;
+        },
+        {
+          &quot;code&quot;: &quot;PG-3&quot;,
+          &quot;note&quot;: &quot;The record&#39;s closed row has no published closure review and no declared closure outputs; this pack authors the closure and its review, and the factory&#39;s steps 3/8/11 declare, publish and decide them.&quot;
+        }
+      ],
+      &quot;id&quot;: &quot;01a22b5c-66cd-7d6c-a741-e4f9339e9778&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T07:30:05.164591+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:30:05.164591+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22b5a-934e-7e56-b818-034eb537bd5d&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:30:05.164591+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;audit&quot;: &quot;the per-spec empty/error/happy table read at 9ef678e0f (the audit begun in #965)&quot;,
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;harness&quot;: &quot;apps/web/playwright.config.ts; oidc.setup.ts&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S12.toml&quot;,
+        &quot;parity&quot;: &quot;scripts/check-parity.py --require-native \u2014 signed, 1300 rows, native map present&quot;,
+        &quot;sha&quot;: &quot;3b18ffbd6e910c8402fe31ba7d2e5cf767d4b753&quot;,
+        &quot;suite&quot;: &quot;apps/web/e2e/*.spec.ts (52 files at 9ef678e0f; 22 for the declared screens)&quot;
+      },
+      &quot;findings&quot;: [
+        {
+          &quot;code&quot;: &quot;PG-1&quot;,
+          &quot;note&quot;: &quot;The gate&#39;s coverage half is met: the parity contract is signed and its native map present; check-parity --require-native is green.&quot;
+        },
+        {
+          &quot;code&quot;: &quot;PG-2&quot;,
+          &quot;note&quot;: &quot;The gate&#39;s state half is met at `9ef678e0f`: #965 (PR #973) repaired the three happy-path-only specs, the six missing an empty state, the two missing a rendered refusal and added screen 16&#39;s dedicated eval-run.spec.ts. Four empty tests are dev-auth-gated \u2014 the gate command&#39;s own mode.&quot;
+        },
+        {
+          &quot;code&quot;: &quot;PG-3&quot;,
+          &quot;note&quot;: &quot;The record&#39;s closed row has no published closure review and no declared closure outputs; this pack authors the closure and its review, and the factory&#39;s steps 3/8/11 declare, publish and decide them.&quot;
+        }
+      ],
+      &quot;id&quot;: &quot;01a22b5c-66cd-7d6c-a741-e4f9339e9778&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T07:30:05.164591+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:30:05.164591+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<h2 id="findings">Findings</h2>
+<p>The evidence for each finding, against the contract.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22b5a-934e-7e56-b818-034eb537bd5d&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:30:05.164591+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;audit&quot;: &quot;the per-spec empty/error/happy table read at 9ef678e0f (the audit begun in #965)&quot;,
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;harness&quot;: &quot;apps/web/playwright.config.ts; oidc.setup.ts&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S12.toml&quot;,
+        &quot;parity&quot;: &quot;scripts/check-parity.py --require-native \u2014 signed, 1300 rows, native map present&quot;,
+        &quot;sha&quot;: &quot;3b18ffbd6e910c8402fe31ba7d2e5cf767d4b753&quot;,
+        &quot;suite&quot;: &quot;apps/web/e2e/*.spec.ts (52 files at 9ef678e0f; 22 for the declared screens)&quot;
+      },
+      &quot;findings&quot;: [
+        {
+          &quot;code&quot;: &quot;PG-1&quot;,
+          &quot;note&quot;: &quot;The gate&#39;s coverage half is met: the parity contract is signed and its native map present; check-parity --require-native is green.&quot;
+        },
+        {
+          &quot;code&quot;: &quot;PG-2&quot;,
+          &quot;note&quot;: &quot;The gate&#39;s state half is met at `9ef678e0f`: #965 (PR #973) repaired the three happy-path-only specs, the six missing an empty state, the two missing a rendered refusal and added screen 16&#39;s dedicated eval-run.spec.ts. Four empty tests are dev-auth-gated \u2014 the gate command&#39;s own mode.&quot;
+        },
+        {
+          &quot;code&quot;: &quot;PG-3&quot;,
+          &quot;note&quot;: &quot;The record&#39;s closed row has no published closure review and no declared closure outputs; this pack authors the closure and its review, and the factory&#39;s steps 3/8/11 declare, publish and decide them.&quot;
+        }
+      ],
+      &quot;id&quot;: &quot;01a22b5c-66cd-7d6c-a741-e4f9339e9778&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T07:30:05.164591+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:30:05.164591+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22b5a-934e-7e56-b818-034eb537bd5d&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:30:05.164591+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;audit&quot;: &quot;the per-spec empty/error/happy table read at 9ef678e0f (the audit begun in #965)&quot;,
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;harness&quot;: &quot;apps/web/playwright.config.ts; oidc.setup.ts&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S12.toml&quot;,
+        &quot;parity&quot;: &quot;scripts/check-parity.py --require-native \u2014 signed, 1300 rows, native map present&quot;,
+        &quot;sha&quot;: &quot;3b18ffbd6e910c8402fe31ba7d2e5cf767d4b753&quot;,
+        &quot;suite&quot;: &quot;apps/web/e2e/*.spec.ts (52 files at 9ef678e0f; 22 for the declared screens)&quot;
+      },
+      &quot;findings&quot;: [
+        {
+          &quot;code&quot;: &quot;PG-1&quot;,
+          &quot;note&quot;: &quot;The gate&#39;s coverage half is met: the parity contract is signed and its native map present; check-parity --require-native is green.&quot;
+        },
+        {
+          &quot;code&quot;: &quot;PG-2&quot;,
+          &quot;note&quot;: &quot;The gate&#39;s state half is met at `9ef678e0f`: #965 (PR #973) repaired the three happy-path-only specs, the six missing an empty state, the two missing a rendered refusal and added screen 16&#39;s dedicated eval-run.spec.ts. Four empty tests are dev-auth-gated \u2014 the gate command&#39;s own mode.&quot;
+        },
+        {
+          &quot;code&quot;: &quot;PG-3&quot;,
+          &quot;note&quot;: &quot;The record&#39;s closed row has no published closure review and no declared closure outputs; this pack authors the closure and its review, and the factory&#39;s steps 3/8/11 declare, publish and decide them.&quot;
+        }
+      ],
+      &quot;id&quot;: &quot;01a22b5c-66cd-7d6c-a741-e4f9339e9778&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T07:30:05.164591+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:30:05.164591+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+<h2 id="waivers">Waivers</h2>
+<p>Each accepted deviation with its owner, reason, cost, risk and reassessment date.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;kind&quot;: &quot;waiver_status&quot;,
+      &quot;title&quot;: &quot;None recorded \u2014 0 waivers for this project&quot;,
+      &quot;waivers&quot;: 0
+    }
+  ],
+  &quot;source&quot;: &quot;computed:waiver_status&quot;
+}</code></pre>
+<h2 id="decision">Decision</h2>
+<p>The outcome and the conditions that attach to it.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;conditions&quot;: &quot;none recorded&quot;,
+      &quot;decision&quot;: &quot;consistent&quot;,
+      &quot;findings&quot;: [
+        {
+          &quot;code&quot;: &quot;PG-1&quot;,
+          &quot;note&quot;: &quot;The gate&#39;s coverage half is met: the parity contract is signed and its native map present; check-parity --require-native is green.&quot;
+        },
+        {
+          &quot;code&quot;: &quot;PG-2&quot;,
+          &quot;note&quot;: &quot;The gate&#39;s state half is met at `9ef678e0f`: #965 (PR #973) repaired the three happy-path-only specs, the six missing an empty state, the two missing a rendered refusal and added screen 16&#39;s dedicated eval-run.spec.ts. Four empty tests are dev-auth-gated \u2014 the gate command&#39;s own mode.&quot;
+        },
+        {
+          &quot;code&quot;: &quot;PG-3&quot;,
+          &quot;note&quot;: &quot;The record&#39;s closed row has no published closure review and no declared closure outputs; this pack authors the closure and its review, and the factory&#39;s steps 3/8/11 declare, publish and decide them.&quot;
+        }
+      ],
+      &quot;id&quot;: &quot;01a22b5c-66cd-7d6c-a741-e4f9339e9778&quot;,
+      &quot;kind&quot;: &quot;governing_review&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;phase_h_outcome&quot;: null,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T07:30:05.164591+00:00&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;title&quot;: &quot;governing review 01a22b5c-66cd-7d6c-a741-e4f9339e9778: consistent governs; phase-H outcome not recorded (a phase-G decision is its level)&quot;
+    }
+  ],
+  &quot;source&quot;: &quot;computed:governing_review&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;compliance-review&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;contract_id&quot;: &quot;01a22b5a-934e-7e56-b818-034eb537bd5d&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T07:30:05.164591+00:00&quot;,
+      &quot;evidence&quot;: {
+        &quot;audit&quot;: &quot;the per-spec empty/error/happy table read at 9ef678e0f (the audit begun in #965)&quot;,
+        &quot;delegation_ref&quot;: &quot;01a1ff1f-e4ba-72dc-9c1a-13049933cf14&quot;,
+        &quot;harness&quot;: &quot;apps/web/playwright.config.ts; oidc.setup.ts&quot;,
+        &quot;manifest&quot;: &quot;acceptance/programme/S12.toml&quot;,
+        &quot;parity&quot;: &quot;scripts/check-parity.py --require-native \u2014 signed, 1300 rows, native map present&quot;,
+        &quot;sha&quot;: &quot;3b18ffbd6e910c8402fe31ba7d2e5cf767d4b753&quot;,
+        &quot;suite&quot;: &quot;apps/web/e2e/*.spec.ts (52 files at 9ef678e0f; 22 for the declared screens)&quot;
+      },
+      &quot;findings&quot;: [
+        {
+          &quot;code&quot;: &quot;PG-1&quot;,
+          &quot;note&quot;: &quot;The gate&#39;s coverage half is met: the parity contract is signed and its native map present; check-parity --require-native is green.&quot;
+        },
+        {
+          &quot;code&quot;: &quot;PG-2&quot;,
+          &quot;note&quot;: &quot;The gate&#39;s state half is met at `9ef678e0f`: #965 (PR #973) repaired the three happy-path-only specs, the six missing an empty state, the two missing a rendered refusal and added screen 16&#39;s dedicated eval-run.spec.ts. Four empty tests are dev-auth-gated \u2014 the gate command&#39;s own mode.&quot;
+        },
+        {
+          &quot;code&quot;: &quot;PG-3&quot;,
+          &quot;note&quot;: &quot;The record&#39;s closed row has no published closure review and no declared closure outputs; this pack authors the closure and its review, and the factory&#39;s steps 3/8/11 declare, publish and decide them.&quot;
+        }
+      ],
+      &quot;id&quot;: &quot;01a22b5c-66cd-7d6c-a741-e4f9339e9778&quot;,
+      &quot;level&quot;: &quot;consistent&quot;,
+      &quot;outcome&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d2e-7585-8cb4-ab197d2e6dab&quot;,
+      &quot;reviewed_at&quot;: &quot;2026-11-30T07:30:05.164591+00:00&quot;,
+      &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;reviewed_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T07:30:05.164591+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;architecture.json#/compliance_reviews&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-10/S12-bodies/S12/compliance-review.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

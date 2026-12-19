@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ASSET — Project brief · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/ASSET/00-project-brief.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="asset--project-brief">ASSET — Project brief</h1>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1.0</li>
+<li><strong>Author / date:</strong> conveyor programme session (business-analyst role) / 2026-12-13</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15</li>
+<li><strong>Related project:</strong> ASSET — the asset-authoring register · programme row · plan <code>docs/plans/asset-authoring-synthesis.md</code></li>
+<li><strong>Rationale:</strong> state the inception basis for the asset-authoring register: every approved architecture row resolves to a governed output, and every tenant asset is drafted, reviewed and published only through the authoring gate.</li>
+<li><strong>Published document:</strong> not yet published — this record is the inception body; the live document id is recorded at publication.</li>
+<li><strong>Contract:</strong> pending — the programme row depends on T17 and is active at tranche 15 with measured status <code>proposed</code>; this record authorises no tranche and no delivery contract.</li>
+<li><strong>ADM phase / plateau:</strong> G / PSA for the artefact; the register carries each project's PSA, HLD and SD sources.</li>
+<li><strong>Entries:</strong> outcome, boundary, reuse sources, inception units, dependencies, acceptance, capabilities, plan, risks, links.</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from the register and its synthesis; reuses T17's authoring capability and the model/artefact/document/procedure primitives; depends on T17.</li>
+<li><strong>Links:</strong> <code>docs/plans/asset-authoring.md</code>; <code>docs/plans/asset-authoring-synthesis.md</code>; <code>docs/plans/asset-authoring-exceptions.json</code>; <code>01-inception-analysis.md</code>; <code>02-architecture-design.md</code>.</li>
+</ul>
+<h2 id="outcome">Outcome</h2>
+<p>Every approved architecture row in the programme resolves to a governed output: a profile-legal, model-backed artefact with a published render, typed entries and links, approved by a distinct approver. The register is the live matrix, not a wish list. In the same standard, every tenant asset — industry, department, job, capability, procedure, knowledge pack, project template, policy or tool request — is drafted from an intake, queued for review, reviewed by a human decision and published only through the authoring gate. No register row stays prose with empty metadata, and no asset publishes itself.</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> the lane register and its coverage gate; the per-unit standard (offline check, idempotent apply, hash chain, byte-backed render, entries and links, supersede, the procedure review/publish gate where a process exists); the tenant asset life cycle from intake to publication; the review queue; the named exceptions record.</p>
+<p><strong>Out:</strong> each project's own ADM subject matter and design; the model, artefact, document, procedure and authoring primitives themselves (T9, T13 and T17 own the tools); the published-pack refresh (a separate pack lane); the drawing of each diagram (each unit authors its project's source); the estate's websites and their build.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Question the analysis answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/plans/asset-authoring.md</code> and <code>docs/plans/asset-authoring-synthesis.md</code></td>
+<td>what the register is, how many projects it covers and what each unit must prove</td>
+</tr>
+<tr>
+<td><code>docs/plans/asset-authoring-exceptions.json</code></td>
+<td>which out-of-profile types are named rather than silently accepted</td>
+</tr>
+<tr>
+<td><code>scripts/model-artefacts.py</code></td>
+<td>the offline check, apply, verify, inventory and coverage instrument</td>
+</tr>
+<tr>
+<td><code>crates/actions/src/model/models.rs</code>, <code>model/exchange.rs</code></td>
+<td>the model create, validate, publish and render lifecycle</td>
+</tr>
+<tr>
+<td><code>crates/actions/src/architecture.rs</code></td>
+<td>artefact create, approve and supersede</td>
+</tr>
+<tr>
+<td><code>crates/actions/src/documents/actions.rs</code>, <code>documents/revisions.rs</code></td>
+<td>byte-backed render submission and publication</td>
+</tr>
+<tr>
+<td><code>crates/actions/src/procedure/procedures.rs</code>, <code>procedure/ingest.rs</code></td>
+<td>the procedure source review and human publish gate</td>
+</tr>
+<tr>
+<td><code>crates/actions/src/authoring/mod.rs</code>, <code>crates/store/src/authoring.rs</code></td>
+<td>the tenant asset intake, draft, review and publish life cycle</td>
+</tr>
+<tr>
+<td><code>migrations/0009_s08_models.sql</code>, <code>0054_architecture.sql</code>, <code>0064_authoring.sql</code></td>
+<td>the tables the two standards use</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inception-units">Inception units</h2>
+<p><code>analysis</code> — the measured register state, the reuse/build split and the exceptions. <code>architecture</code> — the delivery design that applies one standard to both the architecture register and the tenant asset life cycle.</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue / project</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>blocked-by</td>
+<td>T17</td>
+<td>the programme row's <code>depends_on</code>; tenant asset authoring is T17's capability</td>
+</tr>
+<tr>
+<td>relation</td>
+<td>T9</td>
+<td>the ADM and artefact capability the register reads</td>
+</tr>
+<tr>
+<td>relation</td>
+<td>T13</td>
+<td>the tool platform and the operator transport a live apply needs</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1289</td>
+<td>the issue the programme row records for the register lane</td>
+</tr>
+</tbody>
+</table>
+<h2 id="acceptance">Acceptance</h2>
+<p>The acceptance follows the programme row's gate — <em>every register row resolves to governed outputs and no asset publishes itself</em> — and applies the register's own per-unit standard.</p>
+<pre class="gherkin"><code>Feature: every register row resolves to a governed output and no asset publishes itself
+
+  @verify=ASSET.1
+  Scenario: the register is complete and agrees with the record
+    Given the committed register and the record pack
+    When the coverage gate runs
+    Then every row is satisfied and every determination is recorded
+    And the command exits zero
+
+  @verify=ASSET.2
+  Scenario: a unit is offline-checked and its second apply is a no-op
+    Given a project&#39;s canonical source
+    When the offline check passes and the unit is applied twice
+    Then the first apply writes the artefacts
+    And the second apply reports no writes
+
+  @verify=ASSET.3
+  Scenario: the model, publish and render hashes agree and the render is public
+    Given a validated model and its artefact row
+    When the row is read back
+    Then the validation, publish and render hashes are one value
+    And the render is byte-backed, published and served
+
+  @verify=ASSET.4
+  Scenario: an approved row is superseded, never edited
+    Given an approved artefact row that needs a change
+    When the change is made
+    Then a supersede writes the next draft
+    And a distinct approver approves it, never the author
+
+  @verify=ASSET.5
+  Scenario: a process unit publishes its procedure behind the human gate
+    Given a project with a process flow
+    When the process is ingested, validated and its source reviewed
+    Then the procedure publishes only through the human gate
+    And the process-flow row carries its step table
+
+  @verify=ASSET.6
+  Scenario: a tenant asset publishes only after a human review decision
+    Given an intake brief and a drafted asset
+    When the asset is published without an authoring review approval
+    Then publication is refused
+    And an authoring job cannot publish its own asset, nor a non-human decision complete the gate</code></pre>
+<p>Verify: <code>python3 -I scripts/model-artefacts.py --coverage --complete</code> — ASSET.1.</p>
+<p>Verify: <code>python3 -I scripts/model-artefacts.py --check --project &lt;KEY&gt;</code> and the idempotent second apply recorded in <code>docs/evidence/asset-authoring/&lt;project&gt;/&lt;UTC&gt;/README.md</code> — ASSET.2.</p>
+<p>Verify: <code>python3 -I scripts/model-artefacts.py --verify --project &lt;KEY&gt;</code> (hash chain and published render) — ASSET.3.</p>
+<p>Verify: <code>crates/actions/tests/architecture_supersede_entries.rs::the_action_supersede_keeps_the_catalogue_complete</code> and <code>--verify --project &lt;KEY&gt;</code> — ASSET.4.</p>
+<p>Verify: <code>crates/actions/tests/procedure_versioning.rs::the_published_procedure_keeps_its_source_and_pack</code> and <code>--verify --project &lt;KEY&gt;</code> — ASSET.5.</p>
+<p>Verify: <code>crates/actions/tests/asset_review.rs::the_authoring_job_cannot_publish_its_own_asset</code> and <code>crates/actions/tests/asset_review.rs::a_non_human_decision_cannot_complete_an_asset_gate</code> — ASSET.6 (the T17 capability this row depends on).</p>
+<p>Unit mapping: ASSET.1 is the programme gate over the register's rows; ASSET.2–ASSET.5 are the register's per-unit acceptance, so each open unit inherits them; ASSET.6 is the tenant asset gate T17 delivers and this row depends on.</p>
+<h2 id="capabilities">Capabilities</h2>
+<p>Solution architecture, Rust delivery, the BDD delivery item, release operations, diagram modelling (ArchiMate, UML and BPMN) and process authoring.</p>
+<h2 id="plan">Plan</h2>
+<p>The project registers when its first unit is opened. The register is the split: one unit per project, in the register's order. The synthesis records 51 projects and 51 determinations at 2026-12-03; the register's generated header now reports 58 projects, 54 authored and 54 evidenced with 0 outstanding. The programme row is <code>proposed</code> at tranche 15 and records issue #1289. No tranche authorisation is claimed. Session starter: <code>docs/plans/asset-authoring-synthesis.md</code> and the register's per-unit standard.</p>
+<h2 id="risks">Risks</h2>
+<ul>
+<li>The record drifts to prose when delivery outpaces authoring → check: <code>--coverage --complete</code> exits zero and names every outstanding row.</li>
+<li>The published pack lags the live record → check: <code>--verify --project &lt;KEY&gt;</code> and <code>--coverage --live</code>; the pack refresh is a separate lane.</li>
+<li>A deployment rollout kills a running apply → check: the deployment's rollout state before a long apply; a partial view is not rebuilt silently.</li>
+<li>An out-of-profile type enters the record → check: <code>--coverage --non-diagram --check</code> refuses it unless the exceptions file records it.</li>
+<li>An approved row is edited in place → check: <code>--verify</code> and the supersede path.</li>
+<li>A tenant asset publishes itself → check: the review gate tests; a non-human decision cannot complete the gate.</li>
+<li>T17 is treated as delivered before it is live → check: the programme row's <code>depends_on</code> and the authoring capability's own unit record.</li>
+<li>A required notation block is accepted without a reason → check: the harness's required-notation rule; a false green is recorded, not waived.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li>Register: <code>docs/plans/asset-authoring.md</code>.</li>
+<li>Synthesis and risks: <code>docs/plans/asset-authoring-synthesis.md</code>.</li>
+<li>Named exceptions: <code>docs/plans/asset-authoring-exceptions.json</code>.</li>
+<li>Instrument: <code>scripts/model-artefacts.py</code>.</li>
+<li><code>01-inception-analysis.md</code>; <code>02-architecture-design.md</code>.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/ASSET/00-project-brief.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

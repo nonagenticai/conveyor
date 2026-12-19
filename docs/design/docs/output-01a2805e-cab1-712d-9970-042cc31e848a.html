@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — S19 Eval builder · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="8075a8a262352be647348980a28bfa5b5296b4b90dcd8d0d33ef63989ca8b7e8" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2805e-ea09-7f08-95e4-358d6748b87e" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>8075a8a262352be647348980a28bfa5b5296b4b90dcd8d0d33ef63989ca8b7e8</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2805e-ea09-7f08-95e4-358d6748b87e</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — S19 Eval builder</h1>
+<h2>Epic</h2>
+<p>S19 is accepted when its twelve-step gate is green: ten tables RLS-forced and <code>0026</code> in the ledger, the second pending sign-off refused, no run without both sign-offs, the answer key unreachable from the subject input, the held-out wall enforced by access, a failed attempt unable to occupy its <code>(case,rep)</code> slot, cost derived with no cost column, the oracle ≈100% and null ≈0% controls, the variant grammar and grade shape enforced as database invariants, no answer-key or sign-off action machine-reachable, the served surface matching the lock, and <code>rbuild --gate</code>.</p>
+<p>The project row <code>01a1d039-0d31-77b6-80e2-1c7205d63f99</code> is <code>active</code> at version 16 (tranche 8, phase G). Plan: docs/plans/slices/S19-eval-builder.md</p>
+<p>Acceptance is discharged by <code>acceptance/programme/S19.toml</code> and its executable capability check <code>S19-eval-gate</code> (<code>scripts/check-s19-eval-gate.py --self-test</code>): the twelve-step gate is bound clause by clause to named executable tests and actions: ten tables RLS-forced and 0026 in the ledger, the second pending sign-off refused, no run without both sign-offs, the answer key unreachable from the subject input, the held-out wall enforced by access, a failed attempt unable to occupy its <code>(case,rep)</code> slot, cost derived with no cost column, the oracle ≈100% and null ≈0% controls, the variant grammar and grade shape enforced as database invariants, no answer-key or sign-off action machine-reachable, the served surface matching the lock, and the current CI equivalent of the retired <code>rbuild --gate</code></p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature / clause</th><th>Acceptance</th><th>Evidence (named tests)</th></tr></thead><tbody>
+<tr><td>ten tables RLS-forced and <code>0026</code> in the ledger</td><td>proved by the named executable tests, bound by <code>S19-eval-gate</code></td><td><code>crates/store/tests/eval_schema.rs::ten_tables_rls_forced_and_0026_applied</code></td></tr>
+<tr><td>the second pending sign-off refused</td><td>proved by the named executable tests, bound by <code>S19-eval-gate</code></td><td><code>crates/store/tests/eval_signoff_idx.rs::a_second_pending_signoff_is_refused</code></td></tr>
+<tr><td>no run without both sign-offs</td><td>proved by the named executable tests, bound by <code>S19-eval-gate</code></td><td><code>crates/actions/tests/eval_signoff_gate.rs::both_signoffs_a_metric_and_a_locked_split_are_what_makes_an_eval_ready</code>, <code>crates/actions/tests/eval_runs.rs::start_names_every_missing_gate_in_one_answer</code></td></tr>
+<tr><td>the answer key unreachable from the subject input</td><td>proved by the named executable tests, bound by <code>S19-eval-gate</code></td><td><code>crates/domain/tests/eval_isolation.rs::subject_input_carries_no_expected_bytes</code>, <code>crates/domain/tests/eval_grade.rs::the_answer_key_never_reaches_the_subject_request</code></td></tr>
+<tr><td>the held-out wall enforced by access</td><td>proved by the named executable tests, bound by <code>S19-eval-gate</code></td><td><code>crates/api/tests/eval_heldout.rs::an_agent_reads_the_instrument_but_never_the_held_out_half</code></td></tr>
+<tr><td>a failed attempt unable to occupy its <code>(case,rep)</code> slot</td><td>proved by the named executable tests, bound by <code>S19-eval-gate</code></td><td><code>crates/store/tests/eval_slot.rs::a_result_slot_is_unique_and_a_failed_attempt_never_fills_it</code>, <code>apps/server/tests/eval_controls.rs::an_induced_error_is_a_classified_attempt_and_never_a_slot</code></td></tr>
+<tr><td>cost derived with no cost column</td><td>proved by the named executable tests, bound by <code>S19-eval-gate</code></td><td><code>crates/store/tests/eval_constraints.rs::no_eval_table_has_a_cost_column</code>, <code>crates/actions/tests/eval_report.rs::every_amount_is_derived_from_the_ledger_and_the_remainder_is_explicit</code>, <code>crates/actions/tests/eval_accounting.rs::the_report_and_the_climb_agree_to_the_cent_on_the_same_model</code></td></tr>
+<tr><td>the oracle ≈100% and null ≈0% controls</td><td>proved by the named executable tests, bound by <code>S19-eval-gate</code></td><td><code>apps/server/tests/eval_controls.rs::the_oracle_scores_one_through_the_runner_and_grader</code>, <code>apps/server/tests/eval_controls.rs::the_null_scores_zero_through_the_runner_and_grader</code>, <code>crates/domain/tests/eval_grade.rs::the_oracle_scores_every_case_and_the_null_scores_none</code></td></tr>
+<tr><td>the variant grammar and grade shape enforced as database invariants</td><td>proved by the named executable tests, bound by <code>S19-eval-gate</code></td><td><code>crates/store/tests/eval_constraints.rs::a_bad_variant_a_scalar_grade_and_a_long_label_are_refused_by_name</code></td></tr>
+<tr><td>no answer-key or sign-off action machine-reachable</td><td>proved by the named executable tests, bound by <code>S19-eval-gate</code></td><td><code>crates/actions/tests/registry.rs::no_eval_signoff_or_answer_key_action_is_machine_reachable</code></td></tr>
+<tr><td>the served surface matching the lock</td><td>proved by the named executable tests, bound by <code>S19-eval-gate</code></td><td><code>crates/actions/tests/schema_contract.rs::the_lock_matches_the_served_document</code>, <code>scripts/ci/served-spec-lock.sh::--check</code></td></tr>
+<tr><td><code>rbuild --gate</code></td><td>proved by the named executable tests, bound by <code>S19-eval-gate</code></td><td><code>scripts/ci/tests/gate_text.sh::check_route docs/plans/slices/S19-eval-builder.md S19</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>
+<p>Execution: <code>scripts/check-s19-eval-gate.py</code> binds the manifest's clauses to the named repository tests; <code>scripts/ci/tests/test_audit_s19.py</code> checks the manifest, receipt and live read-back.</p>
+</li>
+<li>
+<p>Acceptance manifest: <code>acceptance/programme/S19.toml</code> (16 checks, 16 gate_checks).</p>
+</li>
+<li>
+<p>Live delivery contract <code>01a23d04-14bb-7770-9346-b8dd7e7fe874</code> (version 2, status <code>live</code>).</p>
+</li>
+<li>
+<p>Phase-G compliance review <code>01a28011-55c9-71a6-8c01-ad254058f119</code> (level <code>compliant</code>), recorded under published delegation <code>01a2757e-5905-778d-bf46-25155d50a106</code>.</p>
+</li>
+<li>
+<p>Published record: 35 outputs for <code>S19</code> across 22 categories (acceptance-criteria, architecture-analysis, architecture-artifact, architecture-artifact-instance, architecture-design, change-control, closure-review, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, ...).</p>
+</li>
+<li>
+<p>Evidence: <code>docs/evidence/rework/S19.json</code> and <code>docs/evidence/rework/S19/</code>; coverage model status <code>built</code>.</p>
+</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>8</td></tr>
+<tr><td>Time criticality</td><td>6</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>8</td></tr>
+<tr><td>Job size</td><td>8</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(8 + 6 + 8) / 8 = 2.8</strong></td></tr>
+</tbody></table>
+<p>The inputs are 1 accepted WBS deliverable(s): <code>01a22942-0301-7741-8577-7f9d31e64a75</code> — The eval builder — a versioned eval instrument with signed inputs and grading, pilot and baseline runs, per-case transcripts, a recomputable report with a confidence interval and an audit, the answer key unreachable and cost derived from the inference ledger.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>needs <code>S02</code> Skeleton — workspace, tenancy, auth, jobs, SSE</li>
+<li>needs <code>S03</code> Domain and schema — aggregates, state machines, baseline domain migration</li>
+<li>needs <code>S04</code> Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest</li>
+<li>needs <code>S06</code> Control plane — claims, runs, approvals, andon, comms and notifications</li>
+<li>needs <code>S09</code> Documents, repositories, secrets, workers UI, reports/metrics, billing display</li>
+<li>needs <code>S10</code> Copilot / AG-UI — one action surface, proposals, conversations</li>
+<li>needs <code>S11</code> Processes, steps and SOPs — executable documentation</li>
+<li>needs <code>S16</code> Inference ledger and prompt audit</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>
+<p>Plan: <code>docs/plans/slices/S19-eval-builder.md</code>.</p>
+</li>
+<li>
+<p>Acceptance: <code>acceptance/programme/S19.toml</code>, <code>scripts/check-s19-eval-gate.py</code>, <code>scripts/ci/tests/test_audit_s19.py</code>, evidence <code>docs/evidence/rework/S19.json</code>.</p>
+</li>
+<li>
+<p>Issues: #13, #31.</p>
+</li>
+<li>
+<p>Review and contract: review <code>01a28011-55c9-71a6-8c01-ad254058f119</code>, contract <code>01a23d04-14bb-7770-9346-b8dd7e7fe874</code>.</p>
+</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Eval builder · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

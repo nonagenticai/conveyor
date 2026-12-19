@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S19 — the eval-authoring lifecycle, live · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/asset-authoring/s19/20261203T045940Z/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s19--the-eval-authoring-lifecycle-live">S19 — the eval-authoring lifecycle, live</h1>
+<p>Unit: conveyor#1327 (part P39) · branch <code>issue/1327-retrofit-sweep</code> Measured 2026-12-03 against the live record (operator path, tenant <code>nonagentic</code>).</p>
+<h2 id="what-was-created">What was created</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source asset (<code>governed_asset</code> SOP source)</td>
+<td><code>01a23a44-4aae-71bf-b3df-43c5f323522e</code></td>
+</tr>
+<tr>
+<td>Procedure (published)</td>
+<td><code>01a23a44-4b4d-76c7-bed8-a035c2e882b2</code></td>
+</tr>
+<tr>
+<td>Process</td>
+<td><code>01a23a44-4bb6-7533-9c6d-ac45fad57e75</code></td>
+</tr>
+<tr>
+<td>Step-table document (published)</td>
+<td><code>01a23a46-17a5-7624-958c-9a9d5899ed3f</code></td>
+</tr>
+<tr>
+<td>Typed artefact <code>process_flow</code> (approved)</td>
+<td><code>01a23a46-52ba-7b44-be41-a9b00c7383b9</code></td>
+</tr>
+<tr>
+<td><code>procedures.publish</code> approval</td>
+<td><code>01a23a45-4be1-74be-b03a-f3a44b467642</code> — approved, human decision</td>
+</tr>
+</tbody>
+</table>
+<p>The source is <code>docs/architecture/s19/processes/eval_authoring_lifecycle.bpmn</code>; the binding is <code>processes/eval_authoring_lifecycle.json</code>. The act receipts are <code>01-…</code>–<code>07-…</code> in this directory.</p>
+<h2 id="the-acts-in-order">The acts, in order</h2>
+<p><code>procedures.ingest_process</code> → <code>procedures.validate</code> (valid) → <code>procedures.review_source</code> (approved by the designated seat under its standing delegation, with the binding's review note) → the publish refused until the human gate → <code>approvals.request</code> (approved by the designated <code>conveyor-approver</code> over the user-token route) → <code>procedures.publish</code> → <code>documents.compose</code> (step table) → <code>documents.request_publish</code> → <code>documents.publish</code> → <code>architecture.artifacts_create</code> (renderer <code>none</code>, one entry per step) → <code>architecture.artifacts_approve</code>. <code>writes=7</code>.</p>
+<h2 id="verified">Verified</h2>
+<ul>
+<li><code>--verify --project S19</code>: <code>OK solution_concept</code>, <code>OK business_capability_map</code>, <code>OK process_flow</code>; <code>verify S19: ok</code>.</li>
+<li>Second <code>--apply --process eval_authoring_lifecycle</code>: <code>writes=0</code> (the idempotence run).</li>
+</ul>
+<h2 id="discrepancies-named-not-repaired">Discrepancies named (not repaired)</h2>
+<ol type="1">
+<li><strong>The pack lags the live record.</strong> The register's <code>backed</code> column follows the committed pack; the live verify is the truth until the pack lane refreshes.</li>
+<li><strong>The register's authored numerator mixes denominators.</strong> The process binding counts in the numerator against the project's approved ArchiMate keys — the instrument display quirk first named in Unit 2.</li>
+<li><strong>The step table's action text is the BPMN element id and every kind is <code>computed</code>.</strong> The converter's documented gap; the ids are readable by design.</li>
+<li><strong>No BPMN image renderer.</strong> The artefact carries <code>renderer: none</code>; the XML and the step table are the record (#1235 is a separate lane).</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/asset-authoring/s19/20261203T045940Z/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

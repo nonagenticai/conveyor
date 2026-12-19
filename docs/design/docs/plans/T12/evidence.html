@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T12 — One organisation loop: evidence · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T12/evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t12--one-organisation-loop-evidence">T12 — One organisation loop: evidence</h1>
+<h2 id="claim">Claim</h2>
+<p>T12's loop is constructed and proven in the server harness: request → PM → delivery jobs → coach interruption → kata → development project → deploy/live verify → operations incident → lesson, with every transition audited and the loop within budget, and one benefit baselined before its transition and read by the acceptance harness. The project's <strong>acceptance is open</strong>: the live half of P7 was not exercised at the owner ruling of 2026-11-24, and the live readings recorded under <strong>Correction</strong> below do not close it.</p>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li><code>apps/server/tests/organisation_loop.rs</code> (12 scenarios), including <code>request_to_pm</code>, <code>development_project_deploy_and_live_verify</code>, <code>deploy_failure_to_incident</code>, <code>incident_to_promoted_lesson</code>, <code>every_loop_transition_audited</code>, <code>loop_within_budget</code> and <code>architecture_and_benefits_acceptance</code>.</li>
+<li>PR #670, merge <code>64f3d6ec370da089cefa46b4d8b6b80092ac98ad</code> (head <code>e65552f0</code>).</li>
+<li>The deployed P6 service answered <code>GET /health</code> 200 at digest <code>sha256:84c75723…</code>, tag <code>sha-64f3d6e</code>, 2026-11-24T21:00:07Z.</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p><code>cargo test -p conveyor-server --test organisation_loop</code> on a checked-out main; the deployment probe is <code>curl -fsS https://&lt;deployed-host&gt;/health</code> at the tag above (recorded in the unit's evidence, not repeated here).</p>
+<h2 id="t20-re-run--the-loops-benefits-name-their-accountable-seat">T20 re-run — the loop's benefits name their accountable seat</h2>
+<p>T20's organisation chart is in place (positions, the two chains, RACI and the change-chain escalation), so the acceptance re-ran with it. <code>architecture_and_benefits_acceptance</code> now provisions the programme's RACI <code>A</code>, re-reads the loop's benefit through <code>benefits.accountable_seat</code> and asserts the named seat (<code>via: raci</code>); with no RACI <code>A</code> the programme change chain's lowest <code>approve</code> holder answers (<code>via: chain</code>); a benefit with no seat in its chain is refused <code>409 no_authority_in_chain</code>. <code>architecture_and_benefits_acceptance_one_human</code> narrows the tenant to one human member and proves the same seat resolves without the refusal.</p>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Accountable seat</th>
+<th>Resolution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>B-LOOP</code> — the loop's operational improvement</td>
+<td>the programme's accountable seat, held by <code>dev:alice</code></td>
+<td><code>raci</code> — the programme's <code>A</code></td>
+</tr>
+<tr>
+<td><code>B-LOOP-SOLE</code> — the one-human tenant's benefit</td>
+<td>the sole human's change-chain seat</td>
+<td><code>chain</code>, depth 0 — the seat itself holds <code>approve</code></td>
+</tr>
+</tbody>
+</table>
+<p>The live half was <strong>not exercised at this re-run</strong> (owner ruling 2026-11-24): this re-run is the harness acceptance, claims no live benefit delta and does not close T12 or issue #88. The live half was exercised later (issue #1471, PR #1638); its readings are recorded under <strong>Correction</strong> below.</p>
+<h2 id="correction-2026-12-11--the-live-benefit-readings">Correction (2026-12-11) — the live benefit readings</h2>
+<p>The B-LOOP baseline is <strong>withdrawn as evidence</strong>. The live benefit row <code>01a24254-95b3-7965-a84b-7db46e35d455</code> carries a 10.0 h baseline (measurement <code>01a24254-aa61-79ae-83fe-5e9671069ca9</code>) whose cited source is this document. No committed version of this document carries that reading: every blob of <code>docs/plans/T12/evidence.md</code> was checked and none contains a 10.0 h B-LOOP baseline. The baseline therefore has no supporting source and is not evidence. This document does not edit the live benefit row, the transition or any verdict; correcting them is the T12/BCM owners' act.</p>
+<p>The post reading is measured, not inferred. The transition <code>01a249be-4bfd-74b8-8bc5-4aaa434d58d6</code> carries the 34.51 h post measurement <code>01a249be-43e0-7fd6-b9b7-e87836dadb71</code> (detected 2026-12-04T18:33:40Z, resolved 2026-12-06T05:04:30Z) on incident <code>01a24255-5f16-77b0-babe-502652edd438</code>. The 15 h target is missed; the live benefit row remains <code>draft</code> (read 2026-12-11). Because the baseline half is unsupported, the 10.0 → 34.51 h delta is not claimed as evidence; the measured post is recorded on its own.</p>
+<p>Two live deltas are sound and are recorded here:</p>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Delta</th>
+<th>Post measurement and source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>B8</code> <code>01a21af9-cfcd-73ab-8eff-39cab33f7525</code></td>
+<td>0.0 → 59.0 against target 52</td>
+<td><code>01a23f7d-9cb6-7cc8-83c5-d039e092f6ac</code>, run <code>47209893212</code>, commit <code>54f68ade537e5cd3fc63015c4e54ef6b94cfc706</code>, measured 2026-12-03T21:59:39Z</td>
+</tr>
+<tr>
+<td><code>B7</code> <code>01a20c80-c0c3-7788-9cc2-bb18a102a2f7</code></td>
+<td>0.0 → 1.0</td>
+<td><code>01a2426b-4fcb-7bfc-ac2c-7378bf1e14c2</code>, meeting <code>01a24269-efc6-7a65-b3f4-99f093d53f90</code>, measured 2026-12-04T18:57:30Z</td>
+</tr>
+</tbody>
+</table>
+<p>The verdicts are not changed here: <code>acceptance/programme/T12.toml</code> and the P4 runtime receipt (<code>docs/evidence/receipts/2094/P4-runtime-rollback.md</code>) still record no live delta; the T12/BCM owners update them with this evidence.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>docs/plans/inception/T12/00-project-brief.md</code>, <code>01-inception-analysis.md</code>, <code>02-architecture-design.md</code></li>
+<li><code>docs/evidence/t12-live-953ee444.md</code> — the live run's receipt (issue #1471, PR #1638).</li>
+<li>Issue #88 (open); PR #670; <code>docs/evidence/v2-coverage.md</code>.</li>
+</ul>
+<h2 id="gap">Gap</h2>
+<p>The acceptance is open and this document does not claim it:</p>
+<ul>
+<li>P7's live half was <strong>not exercised</strong> at the 2026-11-24 ruling; it was exercised on 2026-12-04 → 2026-12-06 (issue #1471, PR #1638; receipt <code>docs/evidence/t12-live-953ee444.md</code>). The acceptance verdict remains the T12/BCM owners' and is not claimed here.</li>
+<li>The rollback exercise was not run.</li>
+<li>The budget binding is an open question (tenant, programme or job binding; default tenant with per-binding defaults); the observed refusal is the inference router's <code>429 budget_exceeded</code>, not a conveyor-side spend gate.</li>
+<li>The B-LOOP baseline is <strong>withdrawn as evidence</strong> (no supporting source), so no B-LOOP delta is claimed. The B8 and B7 live deltas under <strong>Correction</strong> are measured; the acceptance verdict is not changed here.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T12/evidence.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

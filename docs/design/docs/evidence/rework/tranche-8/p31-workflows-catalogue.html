@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>P3.1 — the reusable workflows catalogue ships · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-8/p31-workflows-catalogue.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="p31--the-reusable-workflows-catalogue-ships">P3.1 — the reusable workflows catalogue ships</h1>
+<p>Issue #952's P3.1 resolves <code>v1-s13-1</code> by the <strong>ship</strong> route (the issue's default). This note is the evidence the ledger's <code>resolved_by</code> cites.</p>
+<h2 id="what-shipped">What shipped</h2>
+<p><code>seed/processes/workflows/catalogue.yaml</code> — three reusable tool sequences, each a two-node <code>{schema: 1, nodes, edges}</code> document whose templates address the caller's input (<code>run.inputs.*</code>):</p>
+<table>
+<thead>
+<tr>
+<th>key</th>
+<th>sequence</th>
+<th>actions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>flow.card-brief</code></td>
+<td>read a card, attach a Markdown brief to it</td>
+<td><code>cards.get</code> → <code>documents.compose</code></td>
+</tr>
+<tr>
+<td><code>flow.card-note</code></td>
+<td>read a card, record a note on it</td>
+<td><code>cards.get</code> → <code>cards.comment</code></td>
+</tr>
+<tr>
+<td><code>flow.document-revise</code></td>
+<td>read a document, replace its body</td>
+<td><code>documents.get</code> → <code>documents.update</code></td>
+</tr>
+</tbody>
+</table>
+<p>The loader (<code>crates/store/src/process_seed.rs</code>) reads <code>workflows/*.yaml</code> the way it reads <code>maps.yaml</code>: the directory is embedded with <code>include_dir!</code>, every file is parsed in path order, the document's own shape is checked (schema 1, at least one node, unique node ids, edges naming existing nodes), a key the tenant already published is skipped, and each remaining key is created and published then counted in <code>SeedCounts::workflows</code>. Workflows are applied <strong>before</strong> the type files, because a <code>call</code> step resolves its target at apply time (<code>apply_type_file</code>'s <code>UnknownCallTarget</code> rule).</p>
+<p>Scope boundary, recorded in <code>seed/processes/README.md</code>: the 348 n8n flows are not being ported (owner audit 2026-11-10). A sequence earns a row here only when more than one process needs it as one step. The workflow-second limb of <code>call</code> was already implemented and tested for API-created rows; what was missing was the catalogue path from a process, which this ships.</p>
+<h2 id="proof">Proof</h2>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/store/tests/process_seed.rs::the_workflows_catalogue_loads</code></td>
+<td>1 passed — each key is a published <code>workflow</code> row carrying the file's own document; a second apply inserts nothing and creates no version 2</td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/call_step.rs::a_call_step_resolves_a_catalogue_workflow</code></td>
+<td>1 passed — a real <code>call</code> step targets <code>flow.card-note</code> with no workflow created through the API, and the child run's <code>workflow_id</code> is that catalogue row</td>
+</tr>
+</tbody>
+</table>
+<p>Both ran through <code>cargo-guard.py</code> on m4 against a fresh <code>postgres:18</code>; the branch's compile/lint verdict is <code>preflight.yml</code>'s.</p>
+<h2 id="ledger">Ledger</h2>
+<p><code>docs/evidence/v1-conformance-findings.json</code> → <code>v1-s13-1.resolved_by = {commit 4c74f39ee, test, evidence}</code>. <code>resolve_tranche_review_evidence</code> does not read the ledger; the S13 receipt's <code>S13-rework</code> check (P0) does, and fails on any unresolved P1 — so this resolution is what lets the S13 receipt be green, not the pack alone.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-8/p31-workflows-catalogue.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

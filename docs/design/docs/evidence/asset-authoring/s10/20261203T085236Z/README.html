@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S10 — Copilot / AG-UI's two diagrams, live (after a rollout-killed first pass) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/asset-authoring/s10/20261203T085236Z/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s10--copilot--ag-uis-two-diagrams-live-after-a-rollout-killed-first-pass">S10 — Copilot / AG-UI's two diagrams, live (after a rollout-killed first pass)</h1>
+<p>Unit: conveyor#1327 · branch <code>issue/1327-retrofit-sweep</code> · slice P13 (register row 28) Measured 2026-12-03 against the live record (operator path, tenant <code>nonagentic</code>).</p>
+<h2 id="what-was-created">What was created</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Artefact</th>
+<th>Document</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>solution_concept</code></td>
+<td><code>01a23b11-446b-737f-aa28-b858086e04cf</code> (approved)</td>
+<td><code>01a23b11-2260-778f-9601-5cf6818e8565</code> (published)</td>
+<td><code>models/a_psa.archimate.json</code> / <code>view-solution-concept</code></td>
+</tr>
+<tr>
+<td><code>business_capability_map</code></td>
+<td><code>01a23b1c-f51f-7cbb-965d-1a0bc55f443f</code> (approved)</td>
+<td><code>01a23b1c-b66f-75de-a6d3-59a808b966ca</code> (published)</td>
+<td><code>models/b_hld.archimate.json</code> / <code>view-capability-map</code></td>
+</tr>
+</tbody>
+</table>
+<p>Both rows supersede the approved prose rows they replace. The capability map carries a <code>derivation</code> link to the solution concept (<code>01a23b1d-1698-76fd-a08c-8ebc713dea86</code>).</p>
+<p>Models: <code>s10-archimate-a-psa-v1</code> <code>01a23b06-5446-7f8a-b893-5c6da2f06150</code> (graph <code>6bddccafc34a3c4e7814788f4306b894d0beea11a3f22db6abc6c444f78abaee</code>, render <code>a96981ef7e52ae035114100950ab4b8aed85e5a1047e6eb7dade9b24915e4e8b</code>); <code>s10-archimate-b-hld-v1</code> <code>01a23b11-8e61-7107-924a-d47663c9170d</code> (graph <code>dd531aea9f70b26cc437aba8b0be32d4bfa52c06f001feabdbe37688b5527a88</code>, render <code>e49cdb729ef7b4cd20051ce8aa0f370bf4b4b61808cb401b95ce9a7e33126262</code>).</p>
+<h2 id="acts-and-verification">Acts and verification</h2>
+<p>The successful run (20261203T085236Z) wrote the remaining 27 acts: model B's view rebuild, validate/publish, <code>documents.create</code> + <strong><code>documents.publish</code></strong> (the render is a public output), the artefact supersede/update/link/approve for the capability map. <code>--verify --project S10</code>: OK ×2, <code>verify S10: ok</code>. Second apply <code>writes=0</code> (run 20261203T085545Z).</p>
+<h2 id="discrepancies-named-not-repaired-silently">Discrepancies named (not repaired silently)</h2>
+<ol type="1">
+<li><strong>Two conveyor deployment rollouts killed the apply.</strong> At 08:28:49Z and 08:43:35Z (main's merge queue rolling the conveyor image) the <code>kubectl exec</code> recorder was killed — transport exit 137, <code>FAILED: models.create</code> / <code>view_objects.create</code>. The record held no partial model at the first kill; the second left model B's <code>view-capability-map</code> <strong>partially placed</strong> (4 of 7 objects).</li>
+<li><strong>The partial view needed the destructive view gate.</strong> The harness refuses to rebuild a placed view silently. Approval <code>01a23b1a-7a40-7ea6-81c5-bc14b21982d9</code> (gate <code>model_views.delete</code>, target <code>model_view/01a23b12-f66e-79e0-9f5f-c81b8a07abda</code>, evidence waiver naming this run's record) was decided by the designated <code>conveyor-approver</code>; the gated delete removed the partial view; the re-apply rebuilt it from the checked source. The earlier failed-attempt run dirs are kept as they are.</li>
+<li><strong>The renders are public outputs now.</strong> Since #1352 (merged 07:53Z) the harness publishes the stored document after the model loop; S10's two documents are published (S00–S09 predate the merge and heal on their next apply).</li>
+<li><strong>The pack lags the live record.</strong> The register's <code>backed</code> column follows the committed pack; <code>--verify</code> is the truth until the pack lane refreshes.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/asset-authoring/s10/20261203T085236Z/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

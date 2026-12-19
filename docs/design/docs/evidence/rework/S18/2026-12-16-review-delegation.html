@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S18 — Phase-G review delegation reference repair (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S18/2026-12-16-review-delegation.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s18--phase-g-review-delegation-reference-repair-2026-12-16">S18 — Phase-G review delegation reference repair (2026-12-16)</h1>
+<p>Unit #2883. The live delivery contract <code>01a23d03-271b-7424-9b7e-27c87ae9e65b</code> carries Phase-G review <code>01a2420e-4ca8-7a90-be7e-9334dc2096ab</code> (level <code>consistent</code>), whose <code>evidence.delegation_ref</code> is <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code> — a standing-delegation document that is no longer published after the 2026-12 re-authoring. <code>verify-project.py</code> <code>S18-review</code> therefore fails because <code>check_review</code> requires the cited delegation to be a published output.</p>
+<p>The published re-authored replacement is document <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> ("Standing delegation extension — the U5 programme rework (2026-11-21)", decision, active, published).</p>
+<h2 id="planned-governed-action">Planned governed action</h2>
+<p><code>architecture.reviews_record</code> through <code>scripts/programme-record.py</code> as the distinct approver <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>) — never the contract requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> — with the review's existing <code>project_id</code>, <code>contract_id</code>, <code>level</code>, <code>findings</code> and <code>outcome</code>, and the published <code>delegation_ref</code> <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>.</p>
+<h2 id="result--refused-409-one-review-per-contract">Result — refused (409, one review per contract)</h2>
+<p>The governed write was invoked live through <code>scripts/programme-record.py</code>:</p>
+<pre><code>python3 scripts/programme-record.py \
+  --actor-id 01a1e8a7-8b23-76a9-9114-aafb95f7a545 \
+  --action architecture.reviews_record \
+  --input @/tmp/s18-review-fix.json \
+  --evidence docs/evidence/rework/S18/2026-12-16-review-delegation.md</code></pre>
+<p>The action refused (exit 1; raw stderr in <code>2026-12-16-review-repair.err</code>, stdout in <code>2026-12-16-review-repair.json</code>):</p>
+<pre><code>error: architecture.reviews_record refused (409): the compliance review: this delivery
+contract already records its one level</code></pre>
+<p><code>store::architecture::record_review_tx</code> inserts with <code>ON CONFLICT (tenant_id, project_id, contract_id) DO NOTHING RETURNING …</code> and refuses a second review on the same contract (<code>crates/store/src/architecture.rs</code>; one compliance review per contract). No review-update action is registered. The write changed nothing: the read-back <code>architecture.reviews_get</code> for <code>01a2420e-4ca8-7a90-be7e-9334dc2096ab</code> (2026-12-16, <code>2026-12-16-review-get.json</code>) still carries <code>evidence.delegation_ref</code> <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>, and <code>verify-project.py</code> still reds <code>S18-review</code>.</p>
+<p>Repair route (not taken here, outside this unit's scope): a governed action that can amend a review's evidence, or superseding the live delivery contract and recording a fresh contract and review; neither is authorised by issue #2883.</p>
+<h2 id="repair-completed-2026-12-16">Repair completed (2026-12-16)</h2>
+<p>The earlier note named <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> as the replacement. Live title/re-author match shows that decision re-authors <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code> (the extension, which is the project's <code>meta.reopen_decision_ref</code>), while the review evidence cited <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>, whose published re-authoring is <code>01a2757d-b30b-7256-990c-b6bed029befa</code>.</p>
+<p>The live delivery contract was re-issued as <code>01a28012-152f-769d-a596-01be59460570</code> (superseding <code>01a23d03-271b-7424-9b7e-27c87ae9e65b</code>), approved by board decision <code>01a28012-2465-7e48-a98c-29574a8a5f51</code> under <code>01a2757d-b30b-7256-990c-b6bed029befa</code>, and the unchanged <code>consistent</code> Phase-G review was recorded on the new live contract as <code>01a28012-4c32-7967-9981-49677fd78b63</code> citing <code>01a2757d-b30b-7256-990c-b6bed029befa</code>. See <code>review-repair.md</code>; <code>S18-review</code> and <code>S18-contract</code> pass on a fresh read-only live snapshot.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S18/2026-12-16-review-delegation.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

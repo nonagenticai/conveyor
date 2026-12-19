@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T12 — the one organisation loop's two diagrams and its process, live · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/asset-authoring/t12/20261203T103028Z/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t12--the-one-organisation-loops-two-diagrams-and-its-process-live">T12 — the one organisation loop's two diagrams and its process, live</h1>
+<p>Unit: conveyor#1327 · branch <code>issue/1327-retrofit-sweep</code> · slice P24 (register row 39) Measured 2026-12-03 against the live record (operator path, tenant <code>nonagentic</code>).</p>
+<h2 id="what-was-created">What was created</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Artefact</th>
+<th>Document</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>solution_concept</code></td>
+<td><code>01a23b77-0229-731e-aa63-b1b1db3e0176</code> (approved)</td>
+<td><code>01a23b76-e422-7721-b30c-61cb2dd27253</code> (published)</td>
+<td><code>models/a_psa.archimate.json</code> / <code>view-solution-concept</code></td>
+</tr>
+<tr>
+<td><code>business_capability_map</code></td>
+<td><code>01a23b78-5a62-7e64-9708-037135033d47</code> (approved)</td>
+<td><code>01a23b78-3ac4-70c5-830c-a0f01d999df1</code> (published)</td>
+<td><code>models/b_hld.archimate.json</code> / <code>view-capability-map</code></td>
+</tr>
+<tr>
+<td><code>process_flow</code></td>
+<td><code>01a23b79-adda-7aaf-9a81-192dbd069f4e</code> (approved)</td>
+<td>procedure <code>01a23b78-b64d-71e8-b8f1-15a5e7cab008</code> (published)</td>
+<td><code>processes/organisation_loop.json</code> + <code>.bpmn</code></td>
+</tr>
+</tbody>
+</table>
+<p>The capability map carries a <code>derivation</code> link to the solution concept (<code>01a23b78-7263-7f02-8e77-4b3aeb051edb</code>). The process_flow binds the record's ordered organisation loop (request → PM charter → bound run → coach card → kata → development project → deploy → incident → lesson, audited and within budget).</p>
+<h2 id="the-acts">The acts</h2>
+<p><code>models.create</code> → elements/relationships → views → validate → publish → render → <code>documents.create</code> → <strong><code>documents.publish</code></strong> → artefacts → link → approve for both ArchiMate keys; <code>procedures.ingest_process</code> → <code>procedures.validate</code> → <code>procedures.review_source</code> → <strong><code>procedures.publish</code></strong> (human gate) → <code>architecture.artifacts_create</code> + approve for the process_flow. First apply (run 20261203T103028Z) stopped at the publication gate — nothing was published. The re-apply under approval <code>01a23b79-1a0c-7da4-b34d-cce06dd42cfe</code> wrote 7 acts (run 20261203T103530Z).</p>
+<h2 id="verified">Verified</h2>
+<ul>
+<li><code>--verify --project T12</code>: <code>OK solution_concept</code>, <code>OK business_capability_map</code>, <code>OK process_flow</code>; <code>verify T12: ok</code>.</li>
+<li>Idempotence: second full apply <code>writes=0</code> (run 20261203T103632Z).</li>
+</ul>
+<h2 id="discrepancies-named-not-repaired">Discrepancies named (not repaired)</h2>
+<ol type="1">
+<li><strong>The converted SOP's publish is a human gate.</strong> Approval <code>01a23b79-1a0c-7da4-b34d-cce06dd42cfe</code> (gate <code>procedures.publish</code>, target = the procedure id) was decided by the designated <code>conveyor-approver</code> under the 2026-11-30 directive.</li>
+<li><strong>The pack lags the live record.</strong> The register's <code>backed</code> column follows the committed pack; <code>--verify</code> is the truth until the pack lane refreshes.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/asset-authoring/t12/20261203T103028Z/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

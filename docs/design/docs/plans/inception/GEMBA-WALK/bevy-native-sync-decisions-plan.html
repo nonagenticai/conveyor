@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Bevy: the floor controls' decisions move natively — plan (written 2026-12-11, after #2147) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/bevy-native-sync-decisions-plan.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="bevy-the-floor-controls-decisions-move-natively--plan-written-2026-12-11-after-2147">Bevy: the floor controls' decisions move natively — plan (written 2026-12-11, after #2147)</h1>
+<p>Status: <strong>follow-up unit, not yet claimed.</strong> Written because #2147's verification exposed the gap and the crate's architecture makes the obvious fix (native tests for the two floor-control systems) impossible without this refactor. Do not fold into #2147 or any shipping PR.</p>
+<h2 id="why-this-exists">Why this exists</h2>
+<p>While validating #2147 (<code>issue/2147-walk-parity-gaps</code>), two e2e scenarios died together (<code>G1970.P2.1</code> seat control, <code>G1970.P2.2</code> zone chips) with <strong>no native signal anywhere</strong>: neither <code>sync_seat_controls</code> nor <code>sync_zone_chips</code> has a single test. A debugging card tried to add them and hit three hard blockers, all verified at <code>326c34934e</code>:</p>
+<ol type="1">
+<li><strong>Module gating.</strong> <code>crates/walk-game/src/lib.rs:29-30</code> — <code>#[cfg(target_arch = "wasm32")] pub mod world;</code>. The whole <code>world</code> module, including <code>world::input</code> where both systems live (<code>input.rs:989</code>, <code>input.rs:1116</code>), is not compiled by a native <code>cargo test -p walk-game</code>. A <code>#[cfg(test)] mod</code> inside it is dead code natively; an integration test under <code>tests/</code> cannot see it at all.</li>
+<li><strong>Dependency gating.</strong> <code>crates/walk-game/Cargo.toml</code> puts <code>bevy</code> (with <code>bevy_ui</code>, <code>bevy_text</code>, <code>bevy_ui_widgets</code>) under <code>[target.'cfg(target_arch = "wasm32")'.dependencies]</code>. Both systems consume <code>bevy::prelude::*</code> UI types (<code>Node</code>, <code>GlobalZIndex</code>, <code>Text</code>, the <code>spawn_button</code>/ <code>spawn_line</code> bundles). Even un-gated, they cannot link natively.</li>
+<li><strong>UI-layer gating.</strong> <code>crates/walk-game/src/ui/mod.rs:16</code> gates <code>render</code> (hence <code>Theme</code>, <code>UiKey</code>, <code>button</code>, <code>style</code>) behind <code>wasm32</code>.</li>
+</ol>
+<p>The crate's design is deliberate — "a host build never links a renderer" — so un-gating is <strong>not</strong> the remedy. The remedy is the doctrine the crate already follows and #2147's own commit <code>2f88f440d2</code> ("the floor's decisions move to the natively compiled model") already applied once: <strong>decisions live in natively compiled <code>model/*</code>; the wasm layer is a thin shell.</strong></p>
+<h2 id="what-is-already-native-do-not-re-extract">What is already native (do not re-extract)</h2>
+<ul>
+<li><code>model/seating.rs</code> — <code>seat_offer(position, stations, range)</code> (filters empty roles, nearest within range), <code>stand_offered(phase)</code>, <code>PlayerSeat</code> machine (<code>Free/Sitting/Seated/Standing</code>, <code>claim</code>, <code>release</code>, <code>walks</code>), <code>advance_paces</code>. Native tests exist.</li>
+<li><code>model/building.rs</code> — <code>ZoneFilter::{chips, toggle, active, highlights}</code>, the six-zone palette from <code>Building::load()</code>. Native tests exist (<code>the_floor_renders_one_chip_per_zone_and_each_toggles</code>).</li>
+</ul>
+<h2 id="what-is-still-wasm-only-and-untested-the-refactor">What is still wasm-only and untested (the refactor)</h2>
+<p>In <code>world/input.rs</code>, the shell between those model decisions and the ECS:</p>
+<ul>
+<li><code>sync_seat_controls</code> — chooses <code>SeatFamily::{Seated, Take, None}</code> from the seat phase + the offer result, writes the <code>SeatOffer</code> resource, and rebuilds the keyed control layer (<code>world.seat.take</code>, <code>world.seat.stand</code>, <code>world.seat.role</code>) only when the family changes; <code>seatable_stations</code> maps <code>rooms_on(level)</code> room ids to roles and filters <code>StationMarker</code> entities.</li>
+<li><code>sync_zone_chips</code> — maps <code>filter.chips(&amp;building.0)</code> to <code>floor.zone.&lt;slug&gt;</code> buttons plus the keyed state line <code>floor.zone.&lt;slug&gt;.state</code> ("on"/"off"), into the <code>ZoneChips</code> layer.</li>
+</ul>
+<h2 id="the-refactor">The refactor</h2>
+<ol type="1">
+<li>Extract the two remaining decisions into pure native functions in <code>model/*</code>:
+<ul>
+<li><code>seating::seat_family(phase, offer: Option&lt;Seat&gt;) -&gt; SeatFamily</code> (or the enum the shell uses) — seated → Seated; walking with an offer → Take; otherwise None.</li>
+<li><code>building::chip_states(zones, active) -&gt; [(id, on)]</code> — the chip key + state-line fact per zone. Both pure, both in natively compiled modules, both unit-tested there.</li>
+</ul></li>
+<li>Reduce <code>world/input.rs</code> to the shell: read the model decision, spawn/cull the keyed layer, write the state line. No decision logic left in the shell.</li>
+<li>Add the coverage that was impossible before: integration tests under <code>crates/walk-game/tests/</code> (a new <code>test_*</code>-named file, no <code>@verify=</code> id — these are not contract scenarios) asserting the extracted decisions, and — if the shell's spawn/cull is ever extracted further — its keys.</li>
+<li>Leave the e2e scenarios (<code>G1970.P2.1</code>, <code>G1970.P2.2</code> in <code>workstation.world.spec.ts</code>) untouched: they remain the end-to-end proof of the shell.</li>
+</ol>
+<h2 id="acceptance">Acceptance</h2>
+<ul>
+<li><code>cargo-guard test -p walk-game</code> green, including the new native decision tests.</li>
+<li>The two e2e scenarios still green in the interaction batch.</li>
+<li>No behavioural change in the game: the shell's family selection and chip state lines are byte-identical before/after (the e2e bridge facts prove it).</li>
+<li>One issue, one branch, one PR under rollup #1288; files touched: <code>model/seating.rs</code>, <code>model/building.rs</code>, <code>world/input.rs</code>, one new native test file.</li>
+</ul>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Un-gating <code>world</code>/<code>ui</code>/<code>bevy</code> for native tests (rejected: against the crate's design, and it would drag a renderer dependency into every host build).</li>
+<li>Any change to the wasm size recipe (CR-WALK-005) or to #2147's six scenarios.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/GEMBA-WALK/bevy-native-sync-decisions-plan.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

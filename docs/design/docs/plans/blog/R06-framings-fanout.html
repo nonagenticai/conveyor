@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>R06 — Framings fan out to five · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/blog/R06-framings-fanout.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="r06--framings-fan-out-to-five">R06 — Framings fan out to five</h1>
+<p>Unit: #1979 (phase 3). Baseline: <code>main@78f0eb1ff11d13edd3cb672ec0c59980b05c2e47</code>, measured 2026-12-09. Depends on B05 (hard) and B08 (hard).</p>
+<h2 id="context">Context</h2>
+<p>R06 owns the divergence step of BLOG-SPEC §3 and §15 step 3 as amended by phase 3: a commission may ask for up to five argument framings instead of the fixed three, one loop writes and collects N argument cores, and a deterministic composer feeds them to the judge under the prompt budget. It replaces B05's three fixed slots without changing what a core is (beats 1, 3, 4 and 6 only) or who judges it (a fresh run seeing cores and rubric, never writer transcripts). Research, review and typing the evidence belong to R07, R08 and R09.</p>
+<h2 id="current-state">Current state</h2>
+<ul>
+<li><code>crates/workflow/src/blog.rs:33</code> declares <code>FRAMING_CAP = 3</code>; the module comment at <code>:7-10</code> states the cap lifts only with B08's item binding.</li>
+<li><code>crates/workflow/src/blog.rs:77-93</code> <code>FRAMINGS</code> is a three-entry fixed array (<code>constraint-first</code>, <code>practitioner-lesson</code>, <code>measured-mechanism</code>).</li>
+<li><code>crates/workflow/src/blog.rs:700-770</code> declares three fixed writer nodes <code>core.a</code>, <code>core.b</code>, <code>core.c</code>; the judge node's input is assembled inline from exactly those three.</li>
+<li><code>blog.framings_plan</code> returns a terminal <code>NEEDS-SPLIT</code> above the cap (B05 § Framing count); it never returns a partial plan or drops a requested framing.</li>
+<li><code>blog.check_merge_plan</code> validates the judge's A/B/C merge plan; its slot vocabulary is the three fixed ids, so a plan naming any other slot is not representable.</li>
+<li>No <code>blog.cores_compose</code> action exists. Nothing bounds the size of the judge prompt as the number of cores grows; today three cores are concatenated directly into the judge node input.</li>
+<li>The enabler is on the lane: <code>crates/workflow/src/engine.rs:72</code> carries <code>NodeOutcome::LoopItems(Vec&lt;Value&gt;)</code>; <code>crates/workflow/src/scheduler.rs:319-327</code> records <code>{"items": n, "foreach": [...]}</code>; <code>crates/workflow/src/engine.rs:722-752</code> binds <code>loops.&lt;id&gt;.item</code> and collects <code>loops.&lt;id&gt;.outputs</code> (<code>engine.rs:665-685</code>; <code>crates/workflow/tests/foreach_binding.rs:124-133</code> asserts the item binding). B05's fixed nodes predate this and have not been lifted.</li>
+<li>The prompt budget refuses rather than truncates: <code>crates/actions/src/prompt/mod.rs</code> (<code>prompt_over_budget</code>).</li>
+</ul>
+<h2 id="target-design">Target design</h2>
+<ul>
+<li><code>FRAMING_CAP = 5</code>. <code>blog.framings_plan</code> returns 1..=5 seeds; each seed is <code>{slot, framing_id, argument_from}</code>. The three measured ids stay. Two added ids are proposed — <code>contrarian-case</code> (argue from the strongest objection and what survives it) and <code>decision-trajectory</code> (argue from the sequence of choices an operator faces) — with the ids settled at delivery; the count and the deterministic derivation are fixed here.</li>
+<li>Above five the plan returns <code>NEEDS-SPLIT {requested, cap: 5}</code> and starts no writer.</li>
+<li>The workflow replaces <code>core.a</code>/<code>core.b</code>/<code>core.c</code> with one loop node <code>cores</code>: <code>items = {{steps.1.output.plan.seeds}}</code>, <code>max_iterations = 5</code>. The body is one writer agent node <code>core</code> whose input binds <code>{{loops.cores.item}}</code>; the collected array is <code>loops.cores.outputs</code>. The loop is serial (B08): five framings are five sequential runs.</li>
+<li>New builtin action <code>blog.cores_compose</code>: input <code>{cores, rubric}</code>; output one judge prompt in iteration order; refuses <code>prompt_over_budget</code> when the composed prompt exceeds the budget and starts no judge. The judge node's input is the composer output; it still sees core documents only, never a writer transcript.</li>
+<li><strong>A completed node is addressable by id.</strong> <code>steps.&lt;n&gt;</code> is a recorded-position index, and each loop iteration records fresh positions and resets the body's attempts, so after an N-item loop every downstream position depends on N (<code>crates/domain/src/template.rs:14</code>, <code>:250-275</code>; <code>crates/actions/src/workflow/node.rs:912</code>). The workflow therefore gains the <code>nodes.&lt;id&gt;.output</code> root: a completed node's recorded output, keyed by the node id in the document. The chain after the loop names nodes, never positions: composer input <code>{{loops.cores.outputs}}</code> → judge input <code>{{nodes.cores_compose.output.prompt}}</code> → merge guard <code>{{nodes.judge.output.output}}</code> → synthesiser <code>{{nodes.judge.output.output}}</code> / <code>{{nodes.cores_compose.output.prompt}}</code> → shape guard <code>{{nodes.synthesise.output.output}}</code>. A reference to an id that has not run is a typed refusal, never an empty value. The synthesiser reads the composed prompt as a string because the resolver refuses an array embedded in text.</li>
+<li><code>blog.check_merge_plan</code> takes its slot vocabulary from the collected core slot ids. A plan naming an unknown slot is refused <code>slot_unknown</code>; a selected core with no boundary or no falsifier is still disqualified <code>boundary_missing</code> / <code>falsifier_missing</code>, with the slot named.</li>
+<li>A one-framing commission runs a one-item loop; the plan records <code>divergence_slots: 1</code>. There is no separate single-framing path, so the same guards run.</li>
+<li>The seeded <code>blog.divergent_authoring</code> row (<code>seed/processes/workflows/catalogue.yaml:79</code>) is re-seeded with the new graph, and the workflow drift test compares the seed to <code>blog::definition()</code> in the same change.</li>
+</ul>
+<h2 id="critical-assessment">Critical assessment</h2>
+<ul>
+<li><strong>Foreach is serial.</strong> B08's binding carries values through a loop but does not parallelise it (<code>crates/workflow/src/engine.rs:256-294</code> still emits one step per advance). Five framings buy divergence and context isolation, not wall-clock. The plan must not claim a speedup.</li>
+<li><strong>The composer is the only honest budget gate.</strong> If the judge input were concatenated ad hoc, the overrun would surface at the model provider or not at all. Refusing at compose time is the one place the N-core prompt size is known before a run starts.</li>
+<li><strong>Five cores can simply not fit.</strong> A five-framing commission may end in <code>prompt_over_budget</code>. That is accepted: the remedy is narrower cores on B05's slice contract, not truncation and not dropping a core before ranking. Dropping a core would silently reintroduce the three-slot cap.</li>
+<li><strong>The two new framings are a design act.</strong> <code>blog.framings_plan</code> must derive them deterministically from the commission and beat map; if it merely paraphrases the existing three, "five framings" is five copies of the same argument. The framing ids and their <code>argument_from</code> contract are what the test inspects.</li>
+<li><strong>The merge guard is only as good as its slot vocabulary.</strong> A lazy change that still validates A/B/C would pass a plan that never ranked slot E. Slot ids must be checked against the collected outputs, not against a constant list.</li>
+<li><strong>Seed drift is live hazard, not a future one.</strong> The code graph changes under a key that already exists; an unmodified catalogue row runs the old three-node graph while the code claims five.</li>
+<li><strong><code>NEEDS-SPLIT</code> stays a result, not an error.</strong> Above five the card returns to commissioning; the workflow does not start a partial batch and call it divergence.</li>
+</ul>
+<h2 id="tools-and-engine-changes">Tools and engine changes</h2>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Kind</th>
+<th>Input → output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>blog.framings_plan</code></td>
+<td>builtin action (change)</td>
+<td>commission + beat map → 1..=5 seeds, or <code>NEEDS-SPLIT {requested, cap: 5}</code></td>
+</tr>
+<tr>
+<td><code>blog.cores_compose</code></td>
+<td>builtin action (to create)</td>
+<td>collected cores + rubric → one judge prompt; <code>prompt_over_budget</code> refusal</td>
+</tr>
+<tr>
+<td><code>blog.check_merge_plan</code></td>
+<td>builtin action (change)</td>
+<td>merge plan + collected cores → pass; <code>slot_unknown</code>, <code>boundary_missing</code>, <code>falsifier_missing</code></td>
+</tr>
+<tr>
+<td><code>blog.divergent_authoring</code></td>
+<td>workflow (change)</td>
+<td>loop <code>framings</code> (body <code>core</code>) replaces <code>core.a/b/c</code>; judge consumes the composer output</td>
+</tr>
+<tr>
+<td><code>nodes.&lt;id&gt;.output</code></td>
+<td>platform change (to create)</td>
+<td><code>TemplateCtx.nodes</code> + <code>Engine::completed_outputs()</code>; a completed node's output by id, typed refusal for an id that has not run</td>
+</tr>
+<tr>
+<td><code>catalogue.yaml</code></td>
+<td>seed (change)</td>
+<td>re-seeded <code>blog.divergent_authoring</code> row; drift test compares it to <code>blog::definition()</code></td>
+</tr>
+<tr>
+<td><code>crates/workflow/tests/blog_fanout.rs</code></td>
+<td>test (to create)</td>
+<td>the six acceptance scenarios</td>
+</tr>
+</tbody>
+</table>
+<p>B08's foreach binding is referenced, not restated: the loop, <code>loops.&lt;id&gt;.item</code> and <code>loops.&lt;id&gt;.outputs</code> are B08's contract. No parallel node is added. The <code>nodes.&lt;id&gt;</code> root is this plan's own small platform change: <code>TemplateCtx</code> gains the map, <code>bound_ctx</code> fills it from the engine's recorded outputs, and the resolver refuses an id that has not run — without it the post-loop chain cannot name the composer or the judge at all.</p>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: Divergence scales with the commission
+
+  @verify=R06.1
+  Scenario: Five framings fan out and collect
+    Given a commission requesting five framings and a resolved beat map
+    When blog.divergent_authoring runs
+    Then the plan carries five framing seeds and the loop writes five distinct cores
+    And the judge prompt carries all five collected cores
+
+  @verify=R06.2
+  Scenario: Above the cap is a typed split
+    Given a commission requesting six framings and a cap of five
+    When the framings plan runs
+    Then it returns NEEDS-SPLIT with requested and cap and no writer starts
+
+  @verify=R06.3
+  Scenario: The judge prompt is bounded
+    Given five collected cores whose composed prompt exceeds the character budget
+    When blog.cores_compose runs
+    Then it refuses with prompt_over_budget and no judge run starts
+
+  @verify=R06.4
+  Scenario: The merge guard sees N cores
+    Given a merge plan naming a core with no boundary or no falsifier
+    When blog.check_merge_plan runs
+    Then it disqualifies that core and the synthesiser does not start
+
+  @verify=R06.5
+  Scenario: A one-framing commission is explicit
+    Given requested_framings is one
+    When the workflow runs
+    Then one writer, one core, the judge and the synthesiser proceed and the plan records that divergence was one slot
+
+  @verify=R06.6
+  Scenario: A completed node is addressable by id
+    Given a five-item loop followed by a composer, a judge and a merge guard
+    When the judge&#39;s template names nodes.cores_compose.output and the guard names nodes.judge.output
+    Then each resolves to the named node&#39;s recorded output
+    And a reference to an id that has not run is refused with a typed error</code></pre>
+<p>Verify: R06.1 — <code>crates/workflow/tests/blog_fanout.rs::five_framings_fan_out_and_collect</code> (to create) Verify: R06.2 — <code>crates/workflow/tests/blog_fanout.rs::above_cap_is_a_typed_split</code> (to create) Verify: R06.3 — <code>crates/workflow/tests/blog_fanout.rs::judge_prompt_budget_refused</code> (to create) Verify: R06.4 — <code>crates/workflow/tests/blog_fanout.rs::merge_guard_sees_n_cores</code> (to create) Verify: R06.5 — <code>crates/workflow/tests/blog_fanout.rs::one_framing_is_explicit</code> (to create) Verify: R06.6 — <code>crates/workflow/tests/blog_fanout.rs::completed_node_is_addressable_by_id</code> and <code>::post_loop_templates_resolve_with_the_builtin_resolver</code> (to create)</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Edge</th>
+<th>Type</th>
+<th>What R06 needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B05</td>
+<td>hard</td>
+<td>the framing, writer, judge and merge-guard contract; only the slot count and node shape change</td>
+</tr>
+<tr>
+<td>B08</td>
+<td>hard</td>
+<td>foreach binding (<code>loops.&lt;id&gt;.item</code>, <code>loops.&lt;id&gt;.outputs</code>); without it the cap stays 3</td>
+</tr>
+<tr>
+<td>B09</td>
+<td>soft</td>
+<td>the prompt budget the composer enforces</td>
+</tr>
+<tr>
+<td>R07</td>
+<td>none</td>
+<td>research precedes authoring but R06 consumes a resolved beat map either way</td>
+</tr>
+<tr>
+<td>R08</td>
+<td>downstream</td>
+<td>review consumes the synthesised draft; unchanged by the framing count</td>
+</tr>
+<tr>
+<td>R09</td>
+<td>soft</td>
+<td>the merge guard's findings feed the typed evidence ledger</td>
+</tr>
+<tr>
+<td>R11</td>
+<td>downstream</td>
+<td>the variable-N integration run exercises five framings</td>
+</tr>
+<tr>
+<td>#1979</td>
+<td>unit</td>
+<td>this plan is a slice of the phase-3 delivery unit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Parallel execution of framings; B08's engine stays serial and this plan does not build one.</li>
+<li>More than five framings, and any framing selector beyond the requested count.</li>
+<li>Changing the writer's core beats, the judge rubric or the synthesiser's prompt.</li>
+<li>Research partitioning and evidence acquisition (R07).</li>
+<li>Per-sentence review and convergence (R08).</li>
+<li>Writing the judge prompt as a stored document rather than the node input (see open questions).</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li><strong>The two added framing ids.</strong> <code>contrarian-case</code> and <code>decision-trajectory</code> are proposals; the owner settles the ids and their <code>argument_from</code> contracts before the plan is estimated.</li>
+<li><strong>The composer budget.</strong> Is it the same character budget as the writer prompt, or a distinct judge-prompt budget? The refusal code is shared; the value is not.</li>
+<li><strong>Prompt as document.</strong> Should <code>blog.cores_compose</code> store the composed prompt as a <code>text/plain</code> document so the judge input has a hash in the trace, or return it inline into the node input?</li>
+<li><strong>One-item loop.</strong> Does B08's binding accept a one-element array and take <code>Done</code> after the single iteration? A one-framing commission depends on it; if not, R06 blocks on B08.</li>
+<li><strong>Re-seed mechanics.</strong> Does catalogue seeding rewrite the <code>blog.divergent_authoring</code> row in place or append a new published row, and which drift test asserts the seeded graph equals <code>blog::definition()</code>?</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/blog/R06-framings-fanout.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

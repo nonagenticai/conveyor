@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>T3 — PM job lifecycle — step table · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="e27663295c6d348e56a74d60a792443a7d574dc5752d9bff0934770af8588d89" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a275b0-e7d6-71ab-81e4-d836f31621be" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e27663295c6d348e56a74d60a792443a7d574dc5752d9bff0934770af8588d89</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a275b0-e7d6-71ab-81e4-d836f31621be</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>T3 — PM job lifecycle — step table</h1>
+<h2>Metadata</h2>
+<ul>
+<li>artefact type: <code>process_flow</code> (BPMN 2.0)</li>
+<li>process key: <code>pm_job_lifecycle</code></li>
+<li>renderer: <code>none</code> — no BPMN-to-image renderer exists; the ingested XML and this table are the record</li>
+</ul>
+<p>This instance is a <code>process_flow</code> (BPMN 2.0) artefact for process key <code>pm_job_lifecycle</code> in unit <code>T3</code>. It was produced by converter <code>bpmn@1</code> from source asset <code>01a23bac-7026-72c0-9074-b70584e46253</code> under authoring key <code>t3-process_flow-pm-job-lifecycle-v1</code>, with process id <code>01a23bac-703a-70ac-9904-185bc0f8cac1</code> recorded on the instance. The fields above are the live metadata of the instance; the step table under Entries is the record of its flow, because the renderer is <code>none</code> and no BPMN-to-image renderer exists.</p>
+<h2>Entries</h2>
+<p>The step table records the 8 steps of <code>pm_job_lifecycle</code> in sequence-flow order, from step 1 (<code>Charter the project</code>) to step 8 (<code>Publish the closure outputs and close on the record</code>). Each row gives the step number, the step name, its kind (<code>computed</code>, <code>gate</code>) and the action text, rendered from the ingested BPMN model in sequence-flow order.</p>
+<table><thead><tr><th>#</th><th>Step</th><th>Kind</th><th>Action text</th></tr></thead><tbody>
+<tr><td>1</td><td>Charter the project</td><td>computed</td><td>Charter the project</td></tr>
+<tr><td>2</td><td>Decompose the scope into WBS deliverables with WSJF inputs</td><td>computed</td><td>Decompose the scope into WBS deliverables with WSJF inputs</td></tr>
+<tr><td>3</td><td>Take the scope baseline</td><td>computed</td><td>Take the scope baseline</td></tr>
+<tr><td>4</td><td>Baseline change requested?</td><td>gate</td><td>Baseline change requested?</td></tr>
+<tr><td>5</td><td>Record the change request and its approval</td><td>computed</td><td>Record the change request and its approval</td></tr>
+<tr><td>6</td><td>Name an owner for every deliverable</td><td>computed</td><td>Name an owner for every deliverable</td></tr>
+<tr><td>7</td><td>Route the gate to an approver other than the requester</td><td>computed</td><td>Route the gate to an approver other than the requester</td></tr>
+<tr><td>8</td><td>Publish the closure outputs and close on the record</td><td>computed</td><td>Publish the closure outputs and close on the record</td></tr>
+</tbody></table>
+<h2>Links</h2>
+<p>No typed link row is recorded for this instance in the live body. The instance is a process flow for process key <code>pm_job_lifecycle</code> in unit <code>T3</code>, produced by converter <code>bpmn@1</code> from source asset <code>01a23bac-7026-72c0-9074-b70584e46253</code> under authoring key <code>t3-process_flow-pm-job-lifecycle-v1</code>; its traceable references are those named in Metadata and the source BPMN document named under Document.</p>
+<h2>Document</h2>
+<p>The source of record is the ingested BPMN document <code>processes/pm_job_lifecycle.bpmn</code> (the published <code>sop_source</code> governed asset) and the procedure derived from it; this table is a deterministic rendering of the steps in sequence-flow order.</p>
+<p>It renders the steps of <code>pm_job_lifecycle</code> for unit <code>T3</code> in sequence-flow order from that BPMN source, so the table and the ingested XML together form the record.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>PM job · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

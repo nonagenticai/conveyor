@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Baseline — Decision-forum governance (follow-on) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-baseline" data-provenance-version="1" data-provenance-hash="11bd8e477e0c4be785d91773dfba6e0320af0ca64ccc3963859a9724e9750dc7" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a275ae-af35-749f-a0af-95d59bc17fc4" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>project-baseline</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>11bd8e477e0c4be785d91773dfba6e0320af0ca64ccc3963859a9724e9750dc7</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a275ae-af35-749f-a0af-95d59bc17fc4</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1># Project Baseline — Decision-forum governance (follow-on)</h1>
+<h2>Scope</h2>
+<p>This project baseline is the frozen scope snapshot for the Decision-forum governance (follow-on) delivery (T19F), recorded against project <code>01a210ba-b6cb-76cc-82a3-a2b45cfb498f</code> and claimed under the unit <code>artefact:T19F:project-baseline:0fe09981bec5021c</code>. The baseline owner is <strong>georgiedekker</strong> (<code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>). The scope record (<code>kind: scope</code>, baseline ID <code>01a22872-7915-7078-81c6-532c8b9bcf86</code>) was taken at <code>2026-11-29T17:55:20.441335+00:00</code> by <code>georgiedekker</code> (<code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>), carries <code>version: 1</code>, and is marked <code>frozen: true</code>. It was approved by <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>).</p>
+<p>The frozen snapshot binds the project's WBS deliverable and its full twelve-entry register of benefits, dependencies, assumptions, issues and risks. That register is reproduced verbatim below, including each code, identifier, status, severity and impact.</p>
+<table><thead><tr><th>Code</th><th>ID</th><th>Kind</th><th>Status</th><th>Severity</th><th>Impact</th><th>Title</th></tr></thead><tbody>
+<tr><td>T19F-B3</td><td>01a22872-7126-77e4-982d-6cc2f8439e00</td><td>benefit</td><td>open</td><td>—</td><td>—</td><td>One meeting per cadence slot, without a stronger scheduling contract</td></tr>
+<tr><td>T19F-B2</td><td>01a22872-69af-7ea1-bfce-7f7cd881f6d3</td><td>benefit</td><td>open</td><td>—</td><td>—</td><td>Board decisions are bound to the forum that took them</td></tr>
+<tr><td>T19F-B1</td><td>01a22872-6318-711f-88cd-6e8ba17dbf4e</td><td>benefit</td><td>open</td><td>—</td><td>—</td><td>Forum policy changes without mutating history</td></tr>
+<tr><td>T19F-D2</td><td>01a22872-5c70-7583-844a-3f0122b35652</td><td>dependency</td><td>open</td><td>—</td><td>—</td><td>T19F is the last delivery member of tranche 6</td></tr>
+<tr><td>T19F-D1</td><td>01a22872-5606-7e0a-a980-0d61e6d115cf</td><td>dependency</td><td>met</td><td>—</td><td>—</td><td>T19F depends on T19 and T17 and on the tranche-5 authority</td></tr>
+<tr><td>T19F-A3</td><td>01a22872-4ff8-7e6e-b123-0185b7e597fe</td><td>assumption</td><td>held</td><td>—</td><td>—</td><td>T19's uq_meeting_live remains the slot rule</td></tr>
+<tr><td>T19F-A2</td><td>01a22872-49e6-704b-b81b-d207996dc1c8</td><td>assumption</td><td>held</td><td>—</td><td>—</td><td>The direct architecture.board_decide path stays unchanged</td></tr>
+<tr><td>T19F-A1</td><td>01a22872-436d-7826-b7d0-678493c1863f</td><td>assumption</td><td>held</td><td>—</td><td>—</td><td>The 2026-11-27 rework snapshot is the authoritative record for T19F</td></tr>
+<tr><td>T19F-I2</td><td>01a22872-3d40-7326-91ed-0327a149898b</td><td>issue</td><td>open</td><td>low</td><td>—</td><td>Closure is deferred to the tranche-6 review by the plan's own §10</td></tr>
+<tr><td>T19F-I1</td><td>01a22872-369f-7096-9ae5-45934db7675e</td><td>issue</td><td>open</td><td>medium</td><td>—</td><td>The record carried no lifecycle set for T19F; this pack supplies it retrospectively</td></tr>
+<tr><td>T19F-R2</td><td>01a22872-3031-7394-8e59-ecd04920293a</td><td>risk</td><td>open</td><td>medium</td><td>3</td><td>The live gate depends on the record the transport reaches, not on a hermetic fixture</td></tr>
+<tr><td>T19F-R1</td><td>01a22872-28e6-7c75-9e52-eb6e92969297</td><td>risk</td><td>open</td><td>medium</td><td>2</td><td>The live gate's approval lookup does not page, so a busy record can hide the sitting's row</td></tr>
+</tbody></table>
+<p>The single WBS deliverable captured by this baseline is:</p>
+<table><thead><tr><th>ID</th><th>Kind</th><th>Title</th><th>Position</th><th>Status</th><th>Business value</th><th>Risk reduction</th><th>Time criticality</th><th>Job size</th></tr></thead><tbody>
+<tr><td>01a22872-790a-7458-bb0c-cdcfa4cfff33</td><td>deliverable</td><td>Decision-forum governance — versioned policy, bound board sittings and cadence materialisation</td><td>1.0</td><td>open</td><td>9</td><td>10</td><td>6</td><td>14</td></tr>
+</tbody></table>
+<p>The scope baseline row in the record is:</p>
+<table><thead><tr><th>Kind</th><th>ID</th><th>Version</th><th>Status</th><th>Taken at</th><th>Taken by</th><th>Approved by</th><th>Created at</th></tr></thead><tbody>
+<tr><td>scope</td><td>01a22872-7915-7078-81c6-532c8b9bcf86</td><td>1</td><td>frozen snapshot</td><td>2026-11-29T17:55:20.441335+00:00</td><td>georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e)</td><td>conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545)</td><td>2026-11-29T17:55:20.441335+00:00</td></tr>
+</tbody></table>
+<p>"</p>
+<p>The register contains 12 entries: 3 benefits, 2 dependencies, 3 assumptions, 2 issues and 2 risks. Their identifiers and statuses are properties of this frozen baseline and must not be altered without a new baseline version.</p>
+<h2>Schedule</h2>
+<p>The schedule baseline (<code>kind: schedule</code>, baseline ID <code>01a22872-8145-7f25-80b2-0505ed64d41d</code>) was taken at <code>2026-11-29T17:55:22.537075+00:00</code> by <code>georgiedekker</code> (<code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>), carries <code>version: 1</code>, and was approved by <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>).</p>
+<table><thead><tr><th>Kind</th><th>ID</th><th>Version</th><th>Status</th><th>Taken at</th><th>Taken by</th><th>Approved by</th><th>Created at</th></tr></thead><tbody>
+<tr><td>schedule</td><td>01a22872-8145-7f25-80b2-0505ed64d41d</td><td>1</td><td>frozen snapshot</td><td>2026-11-29T17:55:22.537075+00:00</td><td>georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e)</td><td>conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545)</td><td>2026-11-29T17:55:22.537075+00:00</td></tr>
+</tbody></table>
+<p>The schedule is expressed through the frozen WBS deliverable <code>01a22872-790a-7458-bb0c-cdcfa4cfff33</code> (“Decision-forum governance — versioned policy, bound board sittings and cadence materialisation”), which sits at <code>position: 1.0</code> with status <code>open</code>. Its schedule-weighting metrics are <code>business_value: 9</code>, <code>risk_reduction: 10</code>, <code>time_criticality: 6</code> and <code>job_size: 14</code>. Dependency entries in the register record the scheduling order: <code>T19F-D2</code> (open): T19F is the last delivery member of tranche 6, <code>T19F-D1</code> (met): T19F depends on T19 and T17 and on the tranche-5 authority. The schedule snapshot is identical to the scope and cost snapshots; all three share the same frozen register and WBS rows.</p>
+<h2>Cost</h2>
+<p>The cost baseline (<code>kind: cost</code>, baseline ID <code>01a22872-8fd7-77d9-93ca-b50edc7872ca</code>) was taken at <code>2026-11-29T17:55:26.2709+00:00</code> by <code>georgiedekker</code> (<code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>), carries <code>version: 1</code>, and was approved by <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>).</p>
+<table><thead><tr><th>Kind</th><th>ID</th><th>Version</th><th>Status</th><th>Taken at</th><th>Taken by</th><th>Approved by</th><th>Created at</th></tr></thead><tbody>
+<tr><td>cost</td><td>01a22872-8fd7-77d9-93ca-b50edc7872ca</td><td>1</td><td>frozen snapshot</td><td>2026-11-29T17:55:26.2709+00:00</td><td>georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e)</td><td>conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545)</td><td>2026-11-29T17:55:26.2709+00:00</td></tr>
+</tbody></table>
+<p>The cost baseline is carried by the same frozen snapshot as scope and schedule: the WBS deliverable <code>01a22872-790a-7458-bb0c-cdcfa4cfff33</code> has <code>job_size: 14</code>, <code>business_value: 9</code>, <code>risk_reduction: 10</code> and <code>time_criticality: 6</code>. The record contains no monetary amount, so cost is represented only through these WBS estimates plus the risk register entries with their impact and severity: <code>T19F-R2</code> (severity medium, impact 3), <code>T19F-R1</code> (severity medium, impact 2). The open issues carried at this baseline are <code>T19F-I2</code> (severity low): Closure is deferred to the tranche-6 review by the plan's own §10, <code>T19F-I1</code> (severity medium): The record carried no lifecycle set for T19F; this pack supplies it retrospectively.</p>
+<h2>Approval</h2>
+<p>Each of the three baselines was put through a <code>baseline</code> gate approval card of kind <code>pm</code>. All three cards are <code>approved</code> at <code>version: 2</code>, each with <code>required_decisions: 1</code>, <code>approver_kind: human</code>, and gate policy <code>floor: 1</code>, <code>source: default</code>. The cards were requested by <code>georgiedekker</code> (<code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>) and the baselines carry the approving identity <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>).</p>
+<table><thead><tr><th>Card ID</th><th>Gate</th><th>Kind</th><th>Description</th><th>Baseline ID</th><th>Status</th><th>Version</th><th>Required decisions</th><th>Requested by</th><th>Created at</th><th>Updated at</th></tr></thead><tbody>
+<tr><td>01a22872-791b-73a2-b502-80fa6c1373a4</td><td>baseline</td><td>pm</td><td>Approve the scope baseline</td><td>01a22872-7915-7078-81c6-532c8b9bcf86</td><td>approved</td><td>2</td><td>1</td><td>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker)</td><td>2026-11-29T17:55:20.441335+00:00</td><td>2026-11-29T17:56:22.934782+00:00</td></tr>
+<tr><td>01a22872-814f-7608-8187-777fb3729471</td><td>baseline</td><td>pm</td><td>Approve the schedule baseline</td><td>01a22872-8145-7f25-80b2-0505ed64d41d</td><td>approved</td><td>2</td><td>1</td><td>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker)</td><td>2026-11-29T17:55:22.537075+00:00</td><td>2026-11-29T17:55:24.440552+00:00</td></tr>
+<tr><td>01a22872-8fde-72e7-bb1a-8208ed1c99f4</td><td>baseline</td><td>pm</td><td>Approve the cost baseline</td><td>01a22872-8fd7-77d9-93ca-b50edc7872ca</td><td>approved</td><td>2</td><td>1</td><td>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e (georgiedekker)</td><td>2026-11-29T17:55:26.2709+00:00</td><td>2026-11-29T17:55:27.863764+00:00</td></tr>
+</tbody></table>
+<p>The three approvals are: <code>Approve the scope baseline</code> (card <code>01a22872-791b-73a2-b502-80fa6c1373a4</code>), <code>Approve the schedule baseline</code> (card <code>01a22872-814f-7608-8187-777fb3729471</code>), <code>Approve the cost baseline</code> (card <code>01a22872-8fde-72e7-bb1a-8208ed1c99f4</code>). The baseline owner of record is georgiedekker (<code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>), and each card's baseline ID matches the scope, schedule or cost baseline row in the same snapshot.</p>
+<h2>Links</h2>
+<p>The baseline record is sourced from <code>msp.json#/project_baselines</code> for the frozen snapshots and <code>work.json#/approvals</code> for the three approval cards. The project identifier is <code>01a210ba-b6cb-76cc-82a3-a2b45cfb498f</code>, the owning member is <code>georgiedekker</code> (<code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>), and the delivering unit is <code>artefact:T19F:project-baseline:0fe09981bec5021c</code>. The three baseline revisions are scope <code>01a22872-7915-7078-81c6-532c8b9bcf86</code>, schedule <code>01a22872-8145-7f25-80b2-0505ed64d41d</code> and cost <code>01a22872-8fd7-77d9-93ca-b50edc7872ca</code>, all at <code>version: 1</code>; the approval cards are <code>01a22872-791b-73a2-b502-80fa6c1373a4</code>, <code>01a22872-814f-7608-8187-777fb3729471</code>, <code>01a22872-8fde-72e7-bb1a-8208ed1c99f4</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision-forum governance (follow-on) · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M2 — the capability map and the coverage partition · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M2/capability-map.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m2--the-capability-map-and-the-coverage-partition">M2 — the capability map and the coverage partition</h1>
+<h2 id="1-method-and-authority">1. Method and authority</h2>
+<p>The map partitions every row of the measured current state into exactly one owner and one conveyor destination. The source of record is <code>docs/plans/merqi/M1/procedure-inventory.md</code> (merged by #2081):</p>
+<table>
+<thead>
+<tr>
+<th>Source set</th>
+<th>Rows</th>
+<th>M1 table</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>project types</td>
+<td>17</td>
+<td>§1 (16 w2v types plus the conveyor-only <code>audit_video</code>)</td>
+</tr>
+<tr>
+<td>stage/step definitions</td>
+<td>140</td>
+<td>§2</td>
+</tr>
+<tr>
+<td>authoring presets</td>
+<td>5</td>
+<td>§3</td>
+</tr>
+<tr>
+<td>prompt templates</td>
+<td>21</td>
+<td>§4</td>
+</tr>
+<tr>
+<td><strong>total</strong></td>
+<td><strong>183</strong></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The partition rules:</p>
+<ol type="1">
+<li><strong>Family owner.</strong> A project type belongs to exactly one family: <strong>video</strong>, <strong>audit</strong>, <strong>design</strong> or <strong>app_review</strong>. A stage row inherits the family of the project type it is declared in. The authoring rows belong to the fabric-procedures unit.</li>
+<li><strong>Destination kind.</strong> Every row names exactly one conveyor home: a <strong>blueprint phase</strong> (the committed blueprint data binds a registered action) or a <strong>procedure/knowledge row</strong> (the M2 storage design in <code>procedure-conversion-design.md</code>), with the action it calls where one is cited.</li>
+<li><strong>No second owner.</strong> A row that appears in two families is a defect; the check refuses it.</li>
+<li><strong>Deployment boundary.</strong> A destination that needs a live external service is recorded with its blocked state (<code>video_gen</code> has no platform service; the live leg is BYO with evidence).</li>
+</ol>
+<p>The instrument is <code>scripts/ci/check-m2-coverage.py</code> (no network, no database): it parses the M1 tables, applies the family map and asserts the destination kind and the measured counts. Exit 0 is the row-level proof of this map; the map below is its readable form.</p>
+<h2 id="2-the-family-partition-measured">2. The family partition (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Family</th>
+<th>Project types</th>
+<th>Type rows</th>
+<th>Stage rows</th>
+<th>Total</th>
+<th>Family proof (backlog)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>video</td>
+<td><code>action_reel</code>, <code>audiobook</code>, <code>course</code>, <code>demo_video</code>, <code>generic</code>, <code>lesson</code>, <code>promo</code>, <code>showcase</code></td>
+<td>8</td>
+<td>100</td>
+<td>108</td>
+<td>#2118 — video family: eight project types prove record → edit → publish end to end</td>
+</tr>
+<tr>
+<td>audit</td>
+<td><code>cro_audit</code>, <code>growth_bundle</code>, <code>marketing_scorecard</code>, <code>seo_audit</code>, <code>website_review</code>, <code>audit_video</code> (conveyor-only)</td>
+<td>6</td>
+<td>29</td>
+<td>35</td>
+<td>#2119 — audit family: five project types prove capture → assess → report end to end</td>
+</tr>
+<tr>
+<td>design</td>
+<td><code>web_design</code>, <code>web_design_v2</code></td>
+<td>2</td>
+<td>5</td>
+<td>7</td>
+<td>#2120 — design family: web_design and web_design_v2 prove redesign → document end to end</td>
+</tr>
+<tr>
+<td>app_review</td>
+<td><code>app_review</code></td>
+<td>1</td>
+<td>6</td>
+<td>7</td>
+<td>#2121 — app_review: the mobile-app review proves capture → assess → report on #1992's flow</td>
+</tr>
+<tr>
+<td><strong>total</strong></td>
+<td></td>
+<td><strong>17</strong></td>
+<td><strong>140</strong></td>
+<td><strong>157</strong></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Every one of the 16 w2v types appears once; <code>audit_video</code> is the conveyor-only addition recorded by M1. The 26 authoring rows (5 presets + 21 prompt templates) are a fifth set, owned by the fabric-procedures unit, and are not a project type.</p>
+<h2 id="3-destinations">3. Destinations</h2>
+<h3 id="31-blueprint-phases">3.1 Blueprint phases</h3>
+<p>The committed blueprint data (<code>crates/produce/blueprints/</code>, the manifest type in <code>crates/produce/src/manifest.rs:BLUEPRINT_JSON</code>) holds 16 blueprints and 79 phases binding 28 distinct actions; <code>unresolved.json</code> is measured <code>[]</code>. The M2 baseline measured 70/27; #1976 added the three animation phases and <code>decks.animate</code>, and #2111 adds the six slide stages (five <code>slides</code> phases plus the website-review <code>slide_plan</code>) without a new action name. A stage row whose M1 conversion target names a blueprint phase is carried by that phase (e.g. <code>demo_video/screen_capture</code> → <code>media.record_browser</code>).</p>
+<h3 id="32-procedures-and-knowledge-rows">3.2 Procedures and knowledge rows</h3>
+<p>A stage row whose M1 target says "procedure row (M2 storage)" or "procedure/knowledge row" is not a blueprint phase. Its home is a database-resident procedure or knowledge row, designed in <code>procedure-conversion-design.md</code> and built by the fabric-procedures unit. This is the largest destination class: the direction, selection, reconciliation, evaluation and manifest stages that are not a single action call.</p>
+<p>The six predecessor microservices convert as processes/procedures, not as services:</p>
+<table>
+<thead>
+<tr>
+<th>Predecessor</th>
+<th>Function</th>
+<th>Conveyor destination</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>analyzer</td>
+<td>site/video/app/content analysis</td>
+<td><code>analyse.*</code> actions + procedure rows</td>
+</tr>
+<tr>
+<td>brand</td>
+<td>brand and ICP extraction</td>
+<td><code>analyse.brand</code> + procedure rows</td>
+</tr>
+<tr>
+<td>critique</td>
+<td>scored assessment</td>
+<td><code>analyse.assess</code> + procedure rows</td>
+</tr>
+<tr>
+<td>review</td>
+<td>review queue and findings</td>
+<td><code>review.*</code>, <code>produce.qc</code> + procedure rows</td>
+</tr>
+<tr>
+<td>narrative</td>
+<td>storyline and narration text</td>
+<td><code>produce.script</code>, <code>produce.storyboard</code> + procedure rows</td>
+</tr>
+<tr>
+<td>script</td>
+<td>script generation and repair</td>
+<td><code>produce.script</code> + procedure rows</td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-authoring-rows">3.3 Authoring rows</h3>
+<p>The 5 presets (default, launch_film_punchy, explainer_calm, demo_forward, founder_story) and the 21 prompt templates (17 script templates, 2 storyline templates, 1 analysis, 1 editing) become knowledge rows. A template in a repository file is out of contract (D2); the knowledge row is the destination, and the fabric-procedures unit owns their conversion.</p>
+<h2 id="4-present-state-and-the-gap">4. Present state and the gap</h2>
+<table>
+<thead>
+<tr>
+<th>Destination class</th>
+<th>State at <code>main@2d21f4d61a</code></th>
+<th>Owning unit (backlog)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>analyse.*</code> actions (9) and media measurement</td>
+<td>registered</td>
+<td>#2107</td>
+</tr>
+<tr>
+<td><code>media.*</code> executor kinds (19)</td>
+<td>registered; 21 compile refusals + the produce refusals remain</td>
+<td>#2108; #2109; #2110</td>
+</tr>
+<tr>
+<td><code>produce.*</code> (9), <code>decks.*</code> (1)</td>
+<td>registered</td>
+<td>#2114; #2111</td>
+</tr>
+<tr>
+<td><code>youtube.*</code> (10)</td>
+<td>registered; the live leg is credential-gated</td>
+<td>#2116</td>
+</tr>
+<tr>
+<td><code>webscraper.*</code> (2)</td>
+<td>registered; <code>scrape_url</code> is bound by no blueprint phase</td>
+<td>#2107 (the research inputs the scan stages call)</td>
+</tr>
+<tr>
+<td><code>storyboards.*</code>, <code>annotations.*</code>, <code>review.*</code></td>
+<td>registered; the branch screen is #2064 P7</td>
+<td>#2112</td>
+</tr>
+<tr>
+<td>procedures/knowledge rows</td>
+<td><strong>absent as rows</strong>; the M1 targets are the design input</td>
+<td>#2105</td>
+</tr>
+<tr>
+<td>run/scheduling over procedures</td>
+<td>partially present (<code>runs.*</code>); the lifecycle mapping is designed in <code>orchestration-design.md</code></td>
+<td>#2117</td>
+</tr>
+<tr>
+<td>BYO GPU connections</td>
+<td>6 registrable; <code>vlm</code>/<code>ocr</code> absent; video has no platform service</td>
+<td>#2106</td>
+</tr>
+<tr>
+<td>artifact review surface (fabric-wide)</td>
+<td>existing inbox/annotations/documents measured by <code>client-surface-map.md</code></td>
+<td>#2122</td>
+</tr>
+<tr>
+<td>M5V studio (video editing)</td>
+<td>W1–W2 and W5 on the lane; W3–W8 open</td>
+<td>#1749 (existing)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-the-check">5. The check</h2>
+<pre class="bash"><code>python3 -I scripts/ci/check-m2-coverage.py
+# rows: 17 project types + 140 stages + 5 presets + 21 templates = 183
+# family counts: app_review=7, audit=35, design=7, video=108
+# PASS: every row has exactly one family owner and one destination kind</code></pre>
+<p>A row added to the M1 inventory without a family or destination reds the check; the fix is the map, never a silent omission.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M2/capability-map.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

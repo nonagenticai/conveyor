@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Delivery contract — T20 Org charts, the chain of command and RACI · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="delivery-contract" data-provenance-version="1" data-provenance-hash="df9a4c5562742538b31c27eb2e56436f1f35c4676df745c4450e8b831b63b647" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759c-cabc-796a-a77b-a46d8ef2008c" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>delivery-contract</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>df9a4c5562742538b31c27eb2e56436f1f35c4676df745c4450e8b831b63b647</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759c-cabc-796a-a77b-a46d8ef2008c</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Delivery contract — T20 Org charts, the chain of command and RACI</h1>
+<h2>Commitments</h2>
+<p>The project is accepted when the SPEC_V2 §12 T20 gate holds in all nine clauses (<code>docs/plans/T20/delivery-contract.md</code> §2.1):</p>
+<ol>
+<li>A programme and a project each render their chart from the one graph.</li>
+<li>A seat resolves <code>accept</code> to the lowest ancestor holding it, refusing <code>409 no_authority_in_chain</code>.</li>
+<li>A second <code>A</code> on a subject is <code>409 accountable_exists</code>.</li>
+<li>One seat as both <code>R</code> and <code>A</code> is <code>422 dual_control_same_holder</code>, while a tenant with exactly one active human member may carry both letters on two seats held by that member.</li>
+<li>A benefit resolves to its accountable seat through the RACI <code>A</code> or the change chain's <code>approve</code> class.</li>
+<li>The implementer of a work package cannot be the seat that accepts it.</li>
+<li>A lapsed delegation stops resolving on its own date.</li>
+<li>A note to a vacant seat is <code>409 position_vacant</code>.</li>
+<li>No note moves a card.</li>
+</ol>
+<p>Each clause is owned by at least one unit and evidenced through that unit's scenarios, never by prose. Units: U1 seats/chain (#1130), U2 resolver/escalation (#1136), U3 RACI (#1141), U4 collaboration/queues (#1169, PR #1294), U5 destinations (#1182, PR #1323), U6 registration (#1183, PR #1353), U7 sole holder/accountable seat (#1194, PR #1309). The issue/PR facts are measured in <code>docs/plans/T20/evidence.md</code>; the live contract row, Board decision and approval are <strong>to record</strong>.</p>
+<p>Delivery method: one issue = one branch <code>issue/&lt;n&gt;-&lt;slug&gt;</code> = one non-draft PR with <code>Closes #&lt;n&gt;</code>; work in <code>.worktrees/issue-&lt;n&gt;</code>; local gate (<code>gate-affected.sh</code>, <code>gate.sh</code>, docs link check) green before the PR; two full CI runs per issue plus at most one fix run.</p>
+<h2>Compliance method</h2>
+<ol>
+<li><strong>Subject.</strong> The Phase-G review reads the live delivery contract (<code>kind=delivery_contract</code>, phase <code>f</code>), not the SoAW; the contract is recorded through <code>architecture.contracts_request</code> → <code>architecture.board_decide</code> → <code>architecture.contracts_approve</code>.</li>
+<li><strong>Exactly one level</strong> per delivery project, from <code>irrelevant</code>, <code>consistent</code>, <code>compliant</code>, <code>conformant</code>, <code>fully_conformant</code>, <code>non_conformant</code>, with findings and evidence refs; a second level is refused.</li>
+<li><strong>Measurement.</strong> Each §2 clause is checked against its cited evidence, the unit DoD and the live read-backs. A clause without cited evidence is a finding, and the level names it.</li>
+<li><strong>Waivers.</strong> A deviation is rejected, mitigated, or accepted through <code>architecture_waiver</code> for a defined period, naming the accepting asset owner, reason, additional cost and risk and reassessment date. No session records an owner, approval or verdict on the owner's behalf.</li>
+<li><strong>Definition of done.</strong> <code>docs/plans/T20/bdd-pack.md</code> (T20-A13–A16): one story per unit, Gherkin with one <code>@verify</code> per scenario, INVEST DoR, and a DoD as one row per scenario with command and result.</li>
+</ol>
+<h2>Approval</h2>
+<p>The live <code>architecture_contract</code> row, the Board decision and the distinct-approver approval are <strong>to record</strong>. The contract derives from the Statement of Architecture Work (<code>docs/plans/T20/statement-of-architecture-work.md</code>) and the plan's objective and gate; it commits the delivery to U1–U7 and to the SPEC §12 T20 gate and authorises nothing outside the plan's §3 scope and §11 not-claimed list.</p>
+<p>A scope change is a change request plus a new contract version: the approved body is immutable, the change is recorded as <code>project_register_item(kind='change')</code>, and the new version re-opens its gate (<code>docs/plans/T20/delivery-contract.md</code> §6). No approval or verdict is claimed by the current draft; the Architecture Board reviews and a distinct approver approves.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Org charts, the chain of command and RACI · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

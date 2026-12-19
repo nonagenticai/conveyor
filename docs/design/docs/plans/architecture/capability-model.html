@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Capability model — ArchiMate 3.2 · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/capability-model.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="capability-model--archimate-32">Capability model — ArchiMate 3.2</h1>
+<p>This is the programme's capability model: the business capabilities the envelope registers (<code>docs/SPEC_V2.md</code> §0.2, D80), the resources that realise them, and the layered service map between them. It is a <strong>model document</strong>, not a <code>models.*</code> row: the ArchiMate artefact is authored and published under a delivery project's ADM unit (<code>archimate-modeller</code> skill; §8.1), and this page is the derivation it will be checked against. The two diagrams are <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/architecture/diagrams/capability-resource-map.mmd"><code>capability-resource-map.mmd</code></a> and <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/design/architecture/diagrams/layered-services.mmd"><code>layered-services.mmd</code></a>.</p>
+<h2 id="1-scope-method-and-layers">1. Scope, method and layers</h2>
+<p><strong>Envelope.</strong> The conveyor is one multi-agent framework that carries strategy → tactical programme and architecture management → operational project execution → work-package completion, for its own estate and the product applications its tenants own (<code>docs/SPEC_V2.md</code> §0.1, §0.2, D80). The model stops at that envelope: it claims capabilities the spec registers, not capabilities the organisation might one day want.</p>
+<p><strong>Layers used.</strong></p>
+<table>
+<thead>
+<tr>
+<th>ArchiMate layer</th>
+<th>How it is used here</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Strategy</strong></td>
+<td>the four-layer outcome chain and the capability aggregate</td>
+<td><code>docs/SPEC_V2.md</code> §0.1, §0.2</td>
+</tr>
+<tr>
+<td><strong>Business</strong></td>
+<td>business capabilities, business services and the human seats that own them</td>
+<td>§0.1, §4.1, §4.7, §6</td>
+</tr>
+<tr>
+<td><strong>Application</strong></td>
+<td>the one binary's components, application services and data objects</td>
+<td>§2, §10.3, §10.4</td>
+</tr>
+<tr>
+<td><strong>Technology</strong></td>
+<td>nodes and technology services the application runs on</td>
+<td>§10.1, §10.6, §11</td>
+</tr>
+<tr>
+<td><strong>Implementation &amp; Migration</strong></td>
+<td><strong>delivery mapping only</strong> — a project key is a <code>work_package</code>, an absent service is a <code>gap</code>. Never a modelled capability.</td>
+<td>§12, §8.1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Method.</strong> Each capability is named only where the spec or a plan names it; each resource is named only where a spec section or a resolving repository path supports it. Relationship direction is semantic: <code>source → target</code> points realizer → realized for <code>realization</code>, and holder → held for <code>access</code>/<code>assignment</code> (<code>archimate-modeller</code> skill). The kinds used are the profile's 11, never a free-text kind.</p>
+<p><strong>What the relationship kinds mean in this model.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Reading</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>realization</code></td>
+<td>an application component or business service makes the capability behave</td>
+</tr>
+<tr>
+<td><code>serving</code></td>
+<td>a technology node or external system provides a service the capability consumes</td>
+</tr>
+<tr>
+<td><code>assignment</code></td>
+<td>a human seat or job is accountable for performing the capability</td>
+</tr>
+<tr>
+<td><code>access</code></td>
+<td>a component or capability reads or writes a data object</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Status is not here.</strong> Live status is the coverage record (<code>docs/design/data/coverage.json</code>) and the programme seed (<code>seed/programme.json</code>), per §0.2/§0.7. A project key in this model is a delivery mapping, not a claim that the project is built.</p>
+<h2 id="2-capability-catalogue">2. Capability catalogue</h2>
+<p>Seventeen business capabilities. The six organisational-management capabilities are required by the brief and the spec's own domain split (§0.2); the rest are the domains and sub-capabilities the spec and the delivery plan name. Maturity is the §8.1 0–5 scale (none, initial, under development, defined, managed, measured).</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Capability</th>
+<th>Definition (one sentence)</th>
+<th>Owner seat / job</th>
+<th>Delivered by</th>
+<th>Maturity target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>C-01</strong></td>
+<td>Portfolio and programme management</td>
+<td>Holds the portfolio, programme, tranche, WBS, baseline and benefit rows that set what is in flight and how it is reviewed.</td>
+<td>SRO, BCM, programme manager (§0.1)</td>
+<td>T1, T10, T11</td>
+<td>4 — managed</td>
+</tr>
+<tr>
+<td><strong>C-02</strong></td>
+<td>Architecture management (ADM)</td>
+<td>Runs the tailored TOGAF ADM as a capability and a project, producing typed artefacts, contracts, compliance verdicts and waivers.</td>
+<td>programme architect; Architecture Board (§0.1, §8.1)</td>
+<td>T9, T19F, T20</td>
+<td>4 — managed</td>
+</tr>
+<tr>
+<td><strong>C-03</strong></td>
+<td>Project delivery</td>
+<td>Charters, plans, baselines, gates and closes a project of any project type.</td>
+<td>project manager; PM job (§0.1, §6.1)</td>
+<td>T3, T6, T10</td>
+<td>4 — managed</td>
+</tr>
+<tr>
+<td><strong>C-04</strong></td>
+<td>Work-package completion</td>
+<td>Carries a work package as a §5.8 story, Gherkin acceptance, INVEST readiness and acceptance DoD through card, run, approval and evidence.</td>
+<td>the bound job; implementer seat (§0.1, §5.8)</td>
+<td>T0, T1, T18</td>
+<td>5 — measured</td>
+</tr>
+<tr>
+<td><strong>C-05</strong></td>
+<td>Decision forums</td>
+<td>Convenes a typed meeting that resolves agenda items into approvals, with quorum, decision rule and minutes.</td>
+<td>meeting chair; <code>governance_body</code> (§6.8)</td>
+<td>T19, T19F</td>
+<td>4 — managed</td>
+</tr>
+<tr>
+<td><strong>C-06</strong></td>
+<td>Accountability assignment (RACI)</td>
+<td>Names one accountable and at least one responsible seat per subject, with the solver and delegation that resolve who may decide.</td>
+<td>accountable seat (RACI <code>A</code>); position holder (§4.7, D70–D77)</td>
+<td>T20</td>
+<td>4 — managed</td>
+</tr>
+<tr>
+<td><strong>C-07</strong></td>
+<td>Measurement and improvement</td>
+<td>Baselines process performance, analyses measured deviation, versions a configuration change and records the adoption decision (the CMMI-5 loop).</td>
+<td>quality manager; kata owner (§0.1, §6.3, §9)</td>
+<td>T5, T11, S17–S21, C1, C2</td>
+<td>5 — measured</td>
+</tr>
+<tr>
+<td><strong>C-08</strong></td>
+<td>Tool governance</td>
+<td>Owns the tool estate — toolkit versions, bindings, credential profiles, effect classes and the <code>tool_call</code> ledger — through one broker.</td>
+<td>toolkit owner per service (§11.2, §11.3)</td>
+<td>T13, T14, T15</td>
+<td>4 — managed</td>
+</tr>
+<tr>
+<td><strong>C-09</strong></td>
+<td>Software delivery</td>
+<td>Runs a development project through lane → PR → CI → review → merge → deploy → live verify, with rollback.</td>
+<td>development job; release gate (§6.4, §5.2)</td>
+<td>T6, T13, T16</td>
+<td>4 — managed</td>
+</tr>
+<tr>
+<td><strong>C-10</strong></td>
+<td>Marketing</td>
+<td>Turns a tenant brief into pull-based campaign and content work whose leads are typed cards.</td>
+<td>M4/M6 accountable seat (§0.2)</td>
+<td>M4, M6, BLOG-PROGRAMME</td>
+<td>3 — defined</td>
+</tr>
+<tr>
+<td><strong>C-11</strong></td>
+<td>Sales</td>
+<td>Turns a qualified lead into a governed typed sales card and runs the sales procedure.</td>
+<td>M3/M6 accountable seat (§0.2)</td>
+<td>M3, M6</td>
+<td>3 — defined</td>
+</tr>
+<tr>
+<td><strong>C-12</strong></td>
+<td>Content production</td>
+<td>Produces text, documents, stills, audio and website content, and the asset and editing studio around them.</td>
+<td>M5A/M5T/M5V/ASSET accountable seat (§0.2)</td>
+<td>M5A, M5T, M5V, ASSET, BLOG-PROGRAMME</td>
+<td>4 — managed</td>
+</tr>
+<tr>
+<td><strong>C-13</strong></td>
+<td>Content analysis</td>
+<td>Analyses the content it was asked to look at — QC, performance and research — as evidence for a gate.</td>
+<td>M5B accountable seat (§0.2; §10.4.1)</td>
+<td>M5B</td>
+<td>4 — managed</td>
+</tr>
+<tr>
+<td><strong>C-14</strong></td>
+<td>Website review and redesign</td>
+<td>Reviews an existing site or application and produces a redesign, without owning the runtime.</td>
+<td>M5C accountable seat (§0.2, D82)</td>
+<td>M5C, W1</td>
+<td>3 — defined</td>
+</tr>
+<tr>
+<td><strong>C-15</strong></td>
+<td>Web presence</td>
+<td>Authors a page spec, reviews it and publishes versioned content into the shared website harness.</td>
+<td>W1 accountable seat (§0.4, D82)</td>
+<td>W1</td>
+<td>3 — defined</td>
+</tr>
+<tr>
+<td><strong>C-16</strong></td>
+<td>Knowledge and memory</td>
+<td>Pins knowledge packs, queries domain knowledge and promotes lessons into reviewed organisational memory.</td>
+<td>knowledge owner; T8 job (§7.6, §9.1)</td>
+<td>T8, T16, S15</td>
+<td>4 — managed</td>
+</tr>
+<tr>
+<td><strong>C-17</strong></td>
+<td>Agent integration</td>
+<td>Serves the agent platform as an MCP consumer and binds agent capabilities through channels, without absorbing its runtime.</td>
+<td>A1 accountable seat; channel owner (§0.3, §10.2, D81)</td>
+<td>A1, S06b, S06c, S06d</td>
+<td>4 — managed</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-resource-catalogue">3. Resource catalogue</h2>
+<h3 id="31-application-components">3.1 Application components</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Resource</th>
+<th>Kind</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>R-A01</strong></td>
+<td><code>apps/server</code> — the one binary: action registry, domain, workflow, executors, broker, instruments</td>
+<td>application component</td>
+<td>§0.3, §10.6; path resolves</td>
+</tr>
+<tr>
+<td><strong>R-A02</strong></td>
+<td><code>apps/web</code> — the Leptos operator UI</td>
+<td>application component</td>
+<td>§0.3, §10.5; path resolves</td>
+</tr>
+<tr>
+<td><strong>R-A03</strong></td>
+<td><code>apps/walk</code> — the Bevy Gemba Walk client</td>
+<td>application component</td>
+<td>§0.3, §10.5.11; ADR 0021; path resolves</td>
+</tr>
+<tr>
+<td><strong>R-A04</strong></td>
+<td><code>apps/media</code> — the media tool backend</td>
+<td>application component</td>
+<td>§10.1 (media path); path resolves</td>
+</tr>
+<tr>
+<td><strong>R-A05</strong></td>
+<td><code>crates/actions</code> — the <code>ActionSpec</code> registry and action families</td>
+<td>application component</td>
+<td>§8.1, §10.4; path resolves</td>
+</tr>
+<tr>
+<td><strong>R-A06</strong></td>
+<td><code>crates/bus</code> — the Redis event bus / outbox relay</td>
+<td>application component</td>
+<td>§10.6; path resolves</td>
+</tr>
+</tbody>
+</table>
+<h3 id="32-technology-nodes-and-services">3.2 Technology nodes and services</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Resource</th>
+<th>Kind</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>R-T01</strong></td>
+<td>PostgreSQL 19 — the only system of record for conveyor rows</td>
+<td>node / technology service</td>
+<td>§1.4, §10.1, §10.6</td>
+</tr>
+<tr>
+<td><strong>R-T02</strong></td>
+<td>MinIO — object storage for document bytes under tenant prefixes</td>
+<td>node / technology service</td>
+<td>§10.1, §11.10</td>
+</tr>
+<tr>
+<td><strong>R-T03</strong></td>
+<td>Redis — the event bus (a nudge, never the record)</td>
+<td>node</td>
+<td>§10.6</td>
+</tr>
+<tr>
+<td><strong>R-T04</strong></td>
+<td>inference-router — L2 text generation</td>
+<td>technology service</td>
+<td>§10.1, §10.2, §7.1</td>
+</tr>
+<tr>
+<td><strong>R-T05</strong></td>
+<td>laya — System-1 choice and score service</td>
+<td>technology service</td>
+<td>§7.2, §10.2</td>
+</tr>
+<tr>
+<td><strong>R-T06</strong></td>
+<td>strata (<code>strata_ingest</code> / <code>strata_rag</code>) — domain-knowledge bytes and embeddings</td>
+<td>technology service</td>
+<td>§10.1, §10.2, §7.6</td>
+</tr>
+<tr>
+<td><strong>R-T07</strong></td>
+<td>Keycloak — identity</td>
+<td>technology service</td>
+<td>§10.2</td>
+</tr>
+<tr>
+<td><strong>R-T08</strong></td>
+<td>Kubernetes cluster — the workload, reached only through the ops toolkit</td>
+<td>node</td>
+<td>§10.1, §10.6, §11.2</td>
+</tr>
+<tr>
+<td><strong>R-T09</strong></td>
+<td><code>licenses</code> / <code>billing_service</code> — entitlement, charging and metering reconciliation</td>
+<td>technology service</td>
+<td>§10.1, §11.9</td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-data-objects">3.3 Data objects</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Resource</th>
+<th>Kind</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>R-D01</strong></td>
+<td>Organisation spine: <code>industry</code>, <code>department</code>, <code>job_catalogue</code>, <code>job_release</code></td>
+<td>data object</td>
+<td>§4.1, §10.3</td>
+</tr>
+<tr>
+<td><strong>R-D02</strong></td>
+<td><code>job_binding</code> — position to pinned release/capability/procedure/executor</td>
+<td>data object</td>
+<td>§4.4, §10.3</td>
+</tr>
+<tr>
+<td><strong>R-D03</strong></td>
+<td>Work rows: <code>card</code>, <code>run</code>, <code>approval</code></td>
+<td>data object</td>
+<td>§2, §5, §10.3</td>
+</tr>
+<tr>
+<td><strong>R-D04</strong></td>
+<td>Project/programme rows: <code>project</code>, <code>wbs_node</code>, <code>project_baseline</code>, <code>programme_tranche</code>, <code>programme_cadence</code></td>
+<td>data object</td>
+<td>§5.1, §8.2–§8.3, §10.3</td>
+</tr>
+<tr>
+<td><strong>R-D05</strong></td>
+<td>Benefit rows: <code>benefit_profile</code>, <code>benefit_link</code>, <code>benefit_transition</code></td>
+<td>data object</td>
+<td>§8.3, §10.3</td>
+</tr>
+<tr>
+<td><strong>R-D06</strong></td>
+<td>Governance rows: <code>architecture_artifact</code>, <code>architecture_contract</code>, <code>governance_body</code>, <code>meeting</code></td>
+<td>data object</td>
+<td>§8.1, §6.8, §10.3</td>
+</tr>
+<tr>
+<td><strong>R-D07</strong></td>
+<td>Position rows: <code>position</code>, <code>position_authority</code>, <code>position_delegation</code>, <code>raci_assignment</code>, <code>collaboration_request</code>, <code>message_thread</code></td>
+<td>data object</td>
+<td>§4.7, §10.3</td>
+</tr>
+<tr>
+<td><strong>R-D08</strong></td>
+<td>Decision rows: <code>decision</code>, <code>decision_option</code>, <code>decision_policy</code>, <code>decision_policy_refinement</code></td>
+<td>data object</td>
+<td>§7, §10.3</td>
+</tr>
+<tr>
+<td><strong>R-D09</strong></td>
+<td>Procedure and capability rows: <code>procedure</code>, <code>procedure_step</code>, <code>capability</code>, <code>business_capability</code></td>
+<td>data object</td>
+<td>§5.6, §10.3</td>
+</tr>
+<tr>
+<td><strong>R-D10</strong></td>
+<td>Document and bytes: <code>document</code> + one MinIO object</td>
+<td>data object</td>
+<td>§10.1, §11.10</td>
+</tr>
+<tr>
+<td><strong>R-D11</strong></td>
+<td>Tool estate rows: <code>tool</code>, <code>toolkit</code>, <code>tool_binding</code>, <code>tool_call</code></td>
+<td>data object</td>
+<td>§11.8</td>
+</tr>
+<tr>
+<td><strong>R-D12</strong></td>
+<td><code>lesson</code> — organisational memory proposal and promotion state</td>
+<td>data object</td>
+<td>§9.1, §10.3</td>
+</tr>
+</tbody>
+</table>
+<h3 id="34-human-seats-and-jobs">3.4 Human seats and jobs</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Resource</th>
+<th>Kind</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>R-H01</strong></td>
+<td>SRO — sponsoring group seat</td>
+<td>business actor</td>
+<td>§0.1, §8.3</td>
+</tr>
+<tr>
+<td><strong>R-H02</strong></td>
+<td>BCM — benefits realization seat</td>
+<td>business actor</td>
+<td>§0.1, §8.3</td>
+</tr>
+<tr>
+<td><strong>R-H03</strong></td>
+<td>programme manager</td>
+<td>business actor</td>
+<td>§0.1, §8.3</td>
+</tr>
+<tr>
+<td><strong>R-H04</strong></td>
+<td>programme architect</td>
+<td>business actor</td>
+<td>§0.1, §8.1</td>
+</tr>
+<tr>
+<td><strong>R-H05</strong></td>
+<td>PMO lead and quality manager</td>
+<td>business actor</td>
+<td>§0.1, §8.1</td>
+</tr>
+<tr>
+<td><strong>R-H06</strong></td>
+<td>project manager and PM job</td>
+<td>business actor</td>
+<td>§0.1, §6.1</td>
+</tr>
+<tr>
+<td><strong>R-H07</strong></td>
+<td>kanban coach</td>
+<td>business actor</td>
+<td>§6.2</td>
+</tr>
+<tr>
+<td><strong>R-H08</strong></td>
+<td>kata owner</td>
+<td>business actor</td>
+<td>§6.3</td>
+</tr>
+<tr>
+<td><strong>R-H09</strong></td>
+<td>operations / SRE seat</td>
+<td>business actor</td>
+<td>§6.5</td>
+</tr>
+<tr>
+<td><strong>R-H10</strong></td>
+<td>implementer seat / bound job</td>
+<td>business actor</td>
+<td>§0.1, §4.2</td>
+</tr>
+<tr>
+<td><strong>R-H11</strong></td>
+<td>tenant seat holder</td>
+<td>business actor</td>
+<td>§4.7; T20</td>
+</tr>
+<tr>
+<td><strong>R-H12</strong></td>
+<td>accountable seat (RACI <code>A</code>)</td>
+<td>business actor</td>
+<td>§4.7</td>
+</tr>
+</tbody>
+</table>
+<h3 id="35-external-systems">3.5 External systems</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Resource</th>
+<th>Kind</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>R-E01</strong></td>
+<td>the agent platform — a separate product and MCP consumer; no shared runtime</td>
+<td>external system</td>
+<td>§0.3, §0.6, §10.1; D81</td>
+</tr>
+<tr>
+<td><strong>R-E02</strong></td>
+<td>the shared website harness — scaffolding and hosting the conveyor publishes into</td>
+<td>external system</td>
+<td>§0.4; D82</td>
+</tr>
+<tr>
+<td><strong>R-E03</strong></td>
+<td>the coding fleet and the tool backends (w2v, AHTAPol, k8s/git APIs)</td>
+<td>external system</td>
+<td>§10.1, §11.2</td>
+</tr>
+<tr>
+<td><strong>R-E04</strong></td>
+<td>the owner's private development fleet — reference input only, never a dependency</td>
+<td>external system</td>
+<td><code>docs/plans/reuse/fleet-reference-inputs.md</code>; programme-architecture §12</td>
+</tr>
+<tr>
+<td><strong>R-E05</strong></td>
+<td>the product applications — merqi.nl, raisemytickets.com, the w2v media estate</td>
+<td>external system</td>
+<td>§0.4; D82</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-capability--resource-realization-matrix">4. Capability → resource realization matrix</h2>
+<p>One row per capability; the relationship kind is tagged on each resource. Where a capability has no application component of its own, its realisation is the shared <code>apps/server</code> registry plus a business service — the absence of a dedicated component is stated, not hidden.</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Realizing resources (kind)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>C-01</strong></td>
+<td>R-A01 (realization), R-A05 (realization), R-D04 (access), R-D05 (access), R-H01/R-H02/R-H03 (assignment), R-T01 (serving), R-T09 (serving)</td>
+</tr>
+<tr>
+<td><strong>C-02</strong></td>
+<td>R-A01 (realization), R-A05 (realization), R-D06 (access), R-H04/R-H05 (assignment), R-T01 (serving), R-T02 (serving)</td>
+</tr>
+<tr>
+<td><strong>C-03</strong></td>
+<td>R-A01 (realization), R-D03 (access), R-D04 (access), R-H06 (assignment), R-T01 (serving)</td>
+</tr>
+<tr>
+<td><strong>C-04</strong></td>
+<td>R-A01 (realization), R-A02/R-A03 (serving), R-D03 (access), R-D09 (access), R-H10 (assignment), R-T01 (serving), R-T03 (serving)</td>
+</tr>
+<tr>
+<td><strong>C-05</strong></td>
+<td>R-A01 (realization), R-A02 (serving), R-D03 (access), R-D06 (access), R-H11 (assignment), R-T01 (serving)</td>
+</tr>
+<tr>
+<td><strong>C-06</strong></td>
+<td>R-A01 (realization), R-A02 (serving), R-D07 (access), R-H12 (assignment), R-T01 (serving)</td>
+</tr>
+<tr>
+<td><strong>C-07</strong></td>
+<td>R-A01 (realization), R-D08 (access), R-D11 (access), R-H05/R-H07/R-H08 (assignment), R-T01 (serving), R-T09 (serving)</td>
+</tr>
+<tr>
+<td><strong>C-08</strong></td>
+<td>R-A01 (realization), R-D11 (access), R-E03 (serving), R-T01 (serving), R-T02 (serving)</td>
+</tr>
+<tr>
+<td><strong>C-09</strong></td>
+<td>R-A01 (realization), R-D03 (access), R-E03 (serving), R-T01 (serving), R-T08 (serving)</td>
+</tr>
+<tr>
+<td><strong>C-10</strong></td>
+<td>R-A01 (realization), R-A04 (serving), R-D03 (access), R-D10 (access), R-E02 (serving), R-E05 (serving), R-T04 (serving)</td>
+</tr>
+<tr>
+<td><strong>C-11</strong></td>
+<td>R-A01 (realization), R-D03 (access), R-E01 (serving), R-E05 (serving), R-T01 (serving)</td>
+</tr>
+<tr>
+<td><strong>C-12</strong></td>
+<td>R-A01 (realization), R-A04 (serving), R-D10 (access), R-E05 (serving), R-T02 (serving), R-T04 (serving)</td>
+</tr>
+<tr>
+<td><strong>C-13</strong></td>
+<td>R-A01 (realization), R-A04 (serving), R-D10 (access), R-T04 (serving), R-T06 (serving)</td>
+</tr>
+<tr>
+<td><strong>C-14</strong></td>
+<td>R-A01 (realization), R-A02 (serving), R-D10 (access), R-E02 (serving), R-T04 (serving)</td>
+</tr>
+<tr>
+<td><strong>C-15</strong></td>
+<td>R-A01 (realization), R-D10 (access), R-E02 (serving), R-E05 (serving), R-T02 (serving)</td>
+</tr>
+<tr>
+<td><strong>C-16</strong></td>
+<td>R-A01 (realization), R-D12 (access), R-H08 (assignment), R-T01 (serving), R-T06 (serving)</td>
+</tr>
+<tr>
+<td><strong>C-17</strong></td>
+<td>R-A01 (realization), R-D01 (access), R-D03 (access), R-E01 (serving), R-H11 (assignment), R-T01 (serving), R-T07 (serving)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-layered-service-map">5. Layered service map</h2>
+<p>Business service → application service → technology service. <strong>Every application service names the action family that exposes it</strong>, taken from <code>docs/design/data/actions.json</code> (1002 actions, version 1) or, where the spec names an action the registry does not yet serve, from §10.4/§12. A service with no action family is marked <strong><code>ABSENT — gap</code></strong>; it is a design target, not a claim.</p>
+<h3 id="51-organisational-management">5.1 Organisational management</h3>
+<table>
+<thead>
+<tr>
+<th>Business service</th>
+<th>Application service</th>
+<th>Action family</th>
+<th>Technology services</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BS-01</strong> Portfolio and programme (C-01)</td>
+<td>AS-01 Portfolio and in-flight read</td>
+<td><code>portfolios.*</code>, <code>portfolio.in_flight</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-02 Programme, tranche and cadence</td>
+<td><code>programmes.*</code>, <code>tranches.*</code>, <code>programme_config.*</code>, <code>cadences.*</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-03 WBS, baseline, register and dependency</td>
+<td><code>wbs.*</code>, <code>baselines.*</code>, <code>registers.*</code>, <code>project_dependencies.*</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-04 Benefits</td>
+<td><code>benefits.*</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-05 Capability register</td>
+<td><code>capabilities.*</code>, <code>business_capabilities.*</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td><strong>BS-02</strong> Architecture management (C-02)</td>
+<td>AS-06 Architecture repository and ADM</td>
+<td><code>architecture.*</code></td>
+<td>TS-01, TS-02</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-07 Models, elements and views</td>
+<td><code>models.*</code>, <code>model_elements.*</code>, <code>model_relationships.*</code>, <code>model_views.*</code>, <code>view_objects.*</code>, <code>view_connections.*</code></td>
+<td>TS-01, TS-02</td>
+</tr>
+<tr>
+<td><strong>BS-03</strong> Project delivery (C-03)</td>
+<td>AS-08 Project lifecycle and PM</td>
+<td><code>projects.*</code>, <code>pm.*</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-09 Delivery project record</td>
+<td><code>development_projects.*</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td><strong>BS-04</strong> Work-package completion (C-04)</td>
+<td>AS-10 Board and card</td>
+<td><code>cards.*</code>, <code>boards.*</code></td>
+<td>TS-01, TS-03</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-11 Run</td>
+<td><code>runs.*</code></td>
+<td>TS-01, TS-03</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-12 Approval</td>
+<td><code>approvals.*</code>, <code>approval_policies.*</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-13 Proof and evidence</td>
+<td><code>proofs.*</code></td>
+<td>TS-01, TS-02</td>
+</tr>
+<tr>
+<td><strong>BS-05</strong> Decision forums (C-05)</td>
+<td>AS-14 Meeting</td>
+<td><code>meetings.*</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-15 Architecture Board sitting</td>
+<td><code>architecture.board_*</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td><strong>BS-06</strong> Accountability / RACI (C-06)</td>
+<td>AS-16 Position and authority</td>
+<td><code>positions.*</code>, <code>authority.*</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-17 RACI</td>
+<td><code>raci.*</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-18 Collaboration and messaging</td>
+<td><code>collaboration.*</code>, <code>messages.*</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-19 Queues</td>
+<td><code>queues.*</code></td>
+<td>TS-01</td>
+</tr>
+</tbody>
+</table>
+<h3 id="52-improvement-tooling-and-delivery">5.2 Improvement, tooling and delivery</h3>
+<table>
+<thead>
+<tr>
+<th>Business service</th>
+<th>Application service</th>
+<th>Action family</th>
+<th>Technology services</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BS-07</strong> Measurement and improvement (C-07)</td>
+<td>AS-20 Metrics and metering</td>
+<td><code>metrics.*</code>, <code>billing.*</code></td>
+<td>TS-01, TS-09</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-21 Eval and benchmark</td>
+<td><code>evals.*</code>, <code>eval_*</code>, <code>benchmark_*</code></td>
+<td>TS-01, TS-04, TS-05</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-22 Coach</td>
+<td><code>coach.*</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-23 Kata</td>
+<td><code>kata.*</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-24 Lessons</td>
+<td><code>lessons.*</code>, <code>programme_lessons.*</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td><strong>BS-08</strong> Tool governance (C-08)</td>
+<td>AS-25 Tool estate and broker</td>
+<td><code>tools.*</code>, <code>toolkits.*</code>, <code>tool_bindings.*</code>, <code>tool_calls.*</code></td>
+<td>TS-01, TS-08</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-26 Tool authoring</td>
+<td><code>tool_authoring.*</code></td>
+<td>TS-01</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-27 Credentials and endpoints</td>
+<td><code>secrets.*</code>, <code>service_endpoint.*</code></td>
+<td>TS-01, TS-07</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-28 Procedures and asset authoring</td>
+<td><code>procedures.*</code>, <code>authoring.*</code></td>
+<td>TS-01, TS-02</td>
+</tr>
+<tr>
+<td><strong>BS-09</strong> Software delivery (C-09)</td>
+<td>AS-29 Development execution</td>
+<td><code>dev.*</code></td>
+<td>TS-01, TS-08</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-30 Operations</td>
+<td><code>ops.*</code></td>
+<td>TS-01, TS-08</td>
+</tr>
+</tbody>
+</table>
+<h3 id="53-marketing-sales-content-and-web">5.3 Marketing, sales, content and web</h3>
+<table>
+<thead>
+<tr>
+<th>Business service</th>
+<th>Application service</th>
+<th>Action family</th>
+<th>Technology services</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BS-10</strong> Marketing (C-10)</td>
+<td>AS-31 Marketing campaign and lead intake</td>
+<td><strong><code>ABSENT — gap</code></strong> — no <code>campaign.*</code>/<code>lead.*</code> family in <code>docs/design/data/actions.json</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-32 Blog</td>
+<td><code>blog.*</code></td>
+<td>TS-01, TS-02, TS-04</td>
+</tr>
+<tr>
+<td><strong>BS-11</strong> Sales (C-11)</td>
+<td>AS-33 Sales lead-to-order</td>
+<td><strong><code>ABSENT — gap</code></strong> — a lead is a typed card (<code>cards.*</code> with <code>card_types.*</code>/<code>custom_fields.*</code>); no <code>sales.*</code> family</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>BS-12</strong> Content production (C-12)</td>
+<td>AS-34 Production</td>
+<td><code>produce.*</code></td>
+<td>TS-04, R-A04</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-35 Media and studio</td>
+<td><code>media.*</code>, <code>studio.*</code></td>
+<td>R-A04, TS-02</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-36 Documents</td>
+<td><code>documents.*</code></td>
+<td>TS-01, TS-02</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-37 Decks, sheets, music and speech</td>
+<td><code>decks.*</code>, <code>sheets.*</code>, <code>music.*</code>, <code>speech.*</code></td>
+<td>TS-02</td>
+</tr>
+<tr>
+<td><strong>BS-13</strong> Content analysis (C-13)</td>
+<td>AS-38 Analysis</td>
+<td><code>analyse.*</code></td>
+<td>TS-04, TS-06, R-A04</td>
+</tr>
+<tr>
+<td><strong>BS-14</strong> Website review and redesign (C-14)</td>
+<td>AS-39 Web design and scrape</td>
+<td><code>webdesign.*</code>, <code>webscraper.*</code></td>
+<td>R-A04, TS-04</td>
+</tr>
+<tr>
+<td><strong>BS-15</strong> Web presence (C-15)</td>
+<td>AS-40 Publication seam</td>
+<td><code>publish.start</code>, <code>publish.status</code></td>
+<td>TS-02, R-E02</td>
+</tr>
+</tbody>
+</table>
+<h3 id="54-knowledge-memory-and-agent-integration">5.4 Knowledge, memory and agent integration</h3>
+<table>
+<thead>
+<tr>
+<th>Business service</th>
+<th>Application service</th>
+<th>Action family</th>
+<th>Technology services</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BS-16</strong> Knowledge and memory (C-16)</td>
+<td>AS-41 Knowledge query</td>
+<td><code>knowledge.query</code>, <code>retrieval.query</code></td>
+<td>TS-04, TS-06</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-42 Memory</td>
+<td><code>memory.*</code></td>
+<td>TS-01, TS-06</td>
+</tr>
+<tr>
+<td><strong>BS-17</strong> Agent integration (C-17)</td>
+<td>AS-43 MCP task surface</td>
+<td><code>projects.execute</code></td>
+<td>TS-01, TS-07</td>
+</tr>
+<tr>
+<td></td>
+<td>AS-44 Channels and agent capability</td>
+<td><code>channels.*</code>, <code>capability_agents.*</code></td>
+<td>TS-01, TS-07</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Technology services.</strong></p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Technology service</th>
+<th>Node</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TS-01</td>
+<td>Application database</td>
+<td>R-T01 PostgreSQL 19</td>
+<td>§10.1, §10.6</td>
+</tr>
+<tr>
+<td>TS-02</td>
+<td>Object storage</td>
+<td>R-T02 MinIO</td>
+<td>§10.1, §11.10</td>
+</tr>
+<tr>
+<td>TS-03</td>
+<td>Event bus</td>
+<td>R-T03 Redis</td>
+<td>§10.6</td>
+</tr>
+<tr>
+<td>TS-04</td>
+<td>Text generation</td>
+<td>R-T04 inference-router</td>
+<td>§10.2, §7.1</td>
+</tr>
+<tr>
+<td>TS-05</td>
+<td>System-1 choice/score</td>
+<td>R-T05 laya</td>
+<td>§7.2</td>
+</tr>
+<tr>
+<td>TS-06</td>
+<td>Domain knowledge</td>
+<td>R-T06 strata</td>
+<td>§7.6, §10.2</td>
+</tr>
+<tr>
+<td>TS-07</td>
+<td>Identity</td>
+<td>R-T07 Keycloak</td>
+<td>§10.2</td>
+</tr>
+<tr>
+<td>TS-08</td>
+<td>Workload / operations</td>
+<td>R-T08 Kubernetes</td>
+<td>§10.1, §11.2</td>
+</tr>
+<tr>
+<td>TS-09</td>
+<td>Entitlement and metering</td>
+<td>R-T09 licenses / billing_service</td>
+<td>§10.1, §11.9</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-bdd-handoff">6. BDD handoff</h2>
+<p>Each application service in §5 is the unit a service-oriented architecture and its BDD are built against. The template below is the per-service contract; a service may not be called delivered until each scenario has a <code>@verify</code> id that a command or probe can resolve.</p>
+<p><strong>User story.</strong></p>
+<pre><code>As a &lt;seat or job from the catalogue&gt;
+I want &lt;the application service and its action family&gt;
+So that &lt;the capability outcome it realizes&gt;</code></pre>
+<p><strong>Gherkin template.</strong></p>
+<pre class="gherkin"><code>Feature: &lt;application service name&gt;
+  # source: docs/plans/architecture/capability-model.md §5 (&lt;AS-id&gt;); action family &lt;family&gt;
+
+  @verify=svc-&lt;as-id&gt;-1
+  Scenario: happy path
+    Given a tenant-scoped &lt;row&gt; exists under the &lt;capability&gt; contract
+    When &lt;action family call&gt; is invoked by an authorised seat
+    Then exactly one &lt;typed row&gt; is written and one event is recorded
+
+  @verify=svc-&lt;as-id&gt;-2
+  Scenario: refusal
+    Given a caller without the required authority or a schema-invalid input
+    When &lt;action family call&gt; is invoked
+    Then the call is refused with a typed error and no row is written
+
+  @verify=svc-&lt;as-id&gt;-3
+  Scenario: fail-closed
+    Given the service&#39;s required configuration is missing
+    When &lt;action family call&gt; is invoked
+    Then the call fails before any backend or model call, naming the missing configuration</code></pre>
+<p><strong>INV-Service criteria</strong> — every service scenario set asserts these invariants, or cites the service scenario that carries the exception.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Invariant</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>INV-SVC-1</td>
+<td>One record per fact; joined by pinned reference, never copied</td>
+<td>P1, §3</td>
+</tr>
+<tr>
+<td>INV-SVC-2</td>
+<td>No state transition without a typed action; no mutation bypasses the registry</td>
+<td>P3, §10.4</td>
+</tr>
+<tr>
+<td>INV-SVC-3</td>
+<td>Every read and write is tenant-scoped (RLS)</td>
+<td>§10.3</td>
+</tr>
+<tr>
+<td>INV-SVC-4</td>
+<td>Fail closed on missing configuration, before the first model call or action</td>
+<td>P8, §3</td>
+</tr>
+<tr>
+<td>INV-SVC-5</td>
+<td>No second store and no second workflow engine</td>
+<td>P1, P10, §5.8</td>
+</tr>
+<tr>
+<td>INV-SVC-6</td>
+<td>No completion without evidence</td>
+<td>P3, §5.4</td>
+</tr>
+<tr>
+<td>INV-SVC-7</td>
+<td>The executor never approves its own work (the D77 sole-holder exception only)</td>
+<td>P4, §5.4</td>
+</tr>
+<tr>
+<td>INV-SVC-8</td>
+<td>Every model call is ledgered and budgeted</td>
+<td>P9, §7.5</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Services that need a BDD description first</strong> — because they have no action family to build against, or they carry a registered open unit and no service-level BDD yet:</p>
+<ol type="1">
+<li><strong>AS-31 Marketing campaign and lead intake</strong> — <code>ABSENT — gap</code>; must be designed before a BDD can be written.</li>
+<li><strong>AS-33 Sales lead-to-order</strong> — <code>ABSENT — gap</code>; the typed-card substitution must be decided first.</li>
+<li><strong>AS-40 Publication seam</strong> (W1, unit #2457) — the page-spec-to-harness contract has no service-level BDD.</li>
+<li><strong>AS-43 MCP task surface</strong> (A1) — a task-level <code>projects.execute</code> contract, no action-level BDD.</li>
+<li><strong>AS-41 Knowledge query</strong> (T8/T16) — <code>knowledge.query</code> and <code>retrieval.query</code> are pinned-leaf reads with no service-level BDD.</li>
+</ol>
+<h2 id="7-what-the-model-does-not-claim">7. What the model does not claim</h2>
+<ul>
+<li><strong>Not a full ArchiMate metamodel.</strong> Only the <code>conveyor-archimate-3.2-v1</code> profile's 30 element kinds and 11 relationships are in play; the other 31 registered concepts are out (<code>archimate-modeller</code> skill; §8.6).</li>
+<li><strong>No <code>models.*</code> row until the project's ADM unit.</strong> This is the derivation document. The model, its validation, its published revision, its render and its typed <code>architecture_artifact</code> row are authored under a delivery project's ADM unit (§8.1, T9).</li>
+<li><strong>Not delivery status.</strong> A capability's presence and a project key are the envelope; the built state is the coverage record, never this page (§0.2, §0.7).</li>
+<li><strong>Not a second store.</strong> The catalogue, matrix and service map are views over the cited rows; no table is added by this document (P1, P10).</li>
+<li><strong>Not the product runtimes, the harness or the agent platform.</strong> The conveyor authors and publishes content and serves MCP; it owns none of those runtimes (§0.4, §0.6, D81, D82).</li>
+<li><strong>Not a maturity claim.</strong> The column is a 0–5 target on the §8.1 scale, not a measured score; the measurement is <code>architecture.maturity_assess</code> and the coverage record.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/capability-model.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

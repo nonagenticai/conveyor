@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>BLOG-PROGRAMME — Inception analysis · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/BLOG-PROGRAMME/01-inception-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="blog-programme--inception-analysis">BLOG-PROGRAMME — Inception analysis</h1>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1.0</li>
+<li><strong>Author / date:</strong> conveyor programme session (business-analyst role) / 2026-12-13</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15</li>
+<li><strong>Related project:</strong> BLOG-PROGRAMME — the conveyor-native blog programme · programme row · plan <code>docs/plans/blog/00-INDEX.md</code></li>
+<li><strong>Rationale:</strong> establish the measured current state and the reuse/build split for the blog programme before the architecture design.</li>
+<li><strong>Published document:</strong> not yet published — the live document id is recorded at publication.</li>
+<li><strong>Contract:</strong> pending — the programme row is active at tranche 15 with measured status <code>proposed</code>.</li>
+<li><strong>ADM phase / plateau:</strong> G / PSA for the artefact.</li>
+<li><strong>Entries:</strong> current state, reuse sources, build vs reuse, risks.</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from the plan set and the fleet reference input by role; every current-state row cites a path that resolves; every future item is plan.</li>
+<li><strong>Links:</strong> <code>00-project-brief.md</code>; <code>02-architecture-design.md</code>; <code>docs/plans/blog/00-INDEX.md</code>.</li>
+</ul>
+<h2 id="current-state">Current state</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Evidence</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The blog programme and article project types exist as catalogue data.</td>
+<td><code>seed/catalogue.json:project_type[code=blog_programme]</code>; <code>seed/catalogue.json:project_type[code=blog_article]</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>Commissioning and claim are registered actions.</td>
+<td><code>crates/actions/src/blog_start.rs:blog.start</code>; <code>crates/actions/src/blog_commission.rs:blog.commission_check</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>The manifest, contract and dossier actions are registered.</td>
+<td><code>crates/actions/src/blog/mod.rs:blog.manifest_parse</code>, <code>:blog.contract_check</code>, <code>:blog.dossier_merge</code>, <code>:blog.dossier_validate</code>, <code>:blog.dossier_export</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>Research fan-out, divergent authoring and review exist as named workflow data.</td>
+<td><code>seed/processes/workflows/catalogue.yaml:key=blog.research</code>; <code>:key=blog.divergent_authoring</code>; <code>:key=blog.review</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>Render, social card, publish and retrieval are registered actions.</td>
+<td><code>crates/actions/src/blog/render.rs:blog.render</code>; <code>crates/actions/src/blog/og.rs:blog.og_render</code>; <code>crates/actions/src/blog/publish.rs:blog.publish</code>; <code>crates/actions/src/blog/verify.rs:blog.verify_retrieval</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>The five typed evidence tables exist.</td>
+<td><code>migrations/0167_blog_evidence.sql:blog_claim</code>, <code>:blog_artefact</code>, <code>:blog_open_question</code>, <code>:blog_article_evidence</code>, <code>:blog_review</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>Integration tests exercise commission, review, publish and retrieval.</td>
+<td><code>crates/actions/tests/blog_start.rs</code>; <code>crates/actions/tests/blog_review.rs</code>; <code>crates/actions/tests/blog_publish.rs</code>; <code>crates/actions/tests/blog_verify_retrieval.rs</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>Variable-N research and review convergence are tested.</td>
+<td><code>crates/actions/tests/blog_seam_variable.rs:research_lane_drives_eight_items_through_real_actions</code>; <code>:review_lane_drives_six_verifiers_through_real_actions</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>The architecture register exists as sources, models, artefacts and process definitions.</td>
+<td><code>docs/architecture/blog-programme/manifest.json</code> (8 models, 11 artefacts, 5 processes); <code>docs/architecture/blog-programme/processes/blog-publish-verify.bpmn</code></td>
+<td>measured; the live row state is to measure at the first unit</td>
+</tr>
+<tr>
+<td>The plan set and its section ownership exist.</td>
+<td><code>docs/plans/blog/00-INDEX.md</code>; <code>docs/plans/blog/B01-programme-and-delivery-model.md</code> … <code>B10-programme-governance.md</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>The plan-set checker exists.</td>
+<td><code>scripts/ci/check-blog-plans.py</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>The fleet authoring pipeline is recorded as a reference input, by role.</td>
+<td><code>docs/plans/reuse/fleet-reference-inputs.md</code></td>
+<td>measured; input only</td>
+</tr>
+<tr>
+<td>The programme row is <code>proposed</code> at tranche 15 and records issue #1940.</td>
+<td><code>seed/programme.json:BLOG-PROGRAMME</code></td>
+<td>measured</td>
+</tr>
+<tr>
+<td>The backlog, source, taxonomy, research-question and role registers live in the estate website repository.</td>
+<td><code>docs/plans/blog/00-INDEX.md</code> §Section coverage</td>
+<td>decided; read at a pinned ref, written only through the publish pull request</td>
+</tr>
+<tr>
+<td>No external CMS is part of the seam.</td>
+<td><code>docs/plans/reuse/fleet-reference-inputs.md</code> §2 (publish); <code>docs/plans/blog/B07-publish-and-retrieval.md</code></td>
+<td>decided</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reuse-sources">Reuse sources</h2>
+<ul>
+<li><code>crates/actions/src/blog/mod.rs</code> — the manifest, contract, dossier, research, framing, review and metric actions the seam composes.</li>
+<li><code>crates/actions/src/blog_start.rs:blog.start</code> and <code>crates/actions/src/blog_commission.rs</code> — the commissioning transition and its claim signals.</li>
+<li><code>crates/actions/src/blog/render.rs:blog.render</code>, <code>blog/og.rs:blog.og_render</code>, <code>blog/publish.rs:blog.publish</code>, <code>blog/verify.rs:blog.verify_retrieval</code> — the publication seam and its proof.</li>
+<li><code>seed/processes/workflows/catalogue.yaml:key=blog.research</code>, <code>:key=blog.divergent_authoring</code>, <code>:key=blog.review</code> — the engine-side workflows.</li>
+<li><code>migrations/0167_blog_evidence.sql</code> — the five authoritative evidence tables.</li>
+<li><code>seed/catalogue.json:project_type[code=blog_programme]</code>, <code>[code=blog_article]</code> — the project and card shape of a delivered article.</li>
+<li><code>migrations/0002_domain.sql:project</code>, <code>:run</code>, <code>:approval</code>; <code>migrations/0123_portfolio_hierarchy.sql</code> — the programme placement and governance primitives.</li>
+<li><code>migrations/0013_documents.sql:document</code>, <code>:repository</code>; <code>crates/actions/src/documents</code> — the dossier document and publish target.</li>
+<li><code>docs/plans/reuse/fleet-reference-inputs.md</code> — the worked pipeline by role; an input to analyse, never a path to depend on.</li>
+<li>The plan set <code>docs/plans/blog/00-INDEX.md</code>, B01–B10 and R01–R11 — the area ownership and order.</li>
+</ul>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<p><strong>Reuse as-is.</strong> The project/board/card primitives, the run and approval records, documents and repositories, procedures and their review/publish gates, the five typed evidence tables, the registered <code>blog.*</code> actions and the three named workflows. The design composes these; it does not fork them.</p>
+<p><strong>Build (plan).</strong> The open seam units only: the phase-2 unit (#1941) for render, figures, typed ingestion and end-to-end integration, and the phase-3 unit (#1979) for N-framing fan-out, per-claim research, review convergence and typed evidence. Each unit's exact action or migration is fixed in that unit; this analysis names none it cannot cite.</p>
+<p><strong>Not built.</strong> A CMS, a second site build or deploy path, a second evidence store, a runtime dependency on the private fleet, and any copy of the fleet's house-specific taxonomy, thesis or prompts. The website's own scripts and registers remain outside this repository.</p>
+<p><strong>No new table is claimed by this analysis.</strong> If an open unit needs a migration, that unit owns it and the typed-evidence migration is its precedent.</p>
+<h2 id="risks">Risks</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Source</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The fleet is imported as a dependency instead of analysed as a model.</td>
+<td><code>docs/plans/reuse/fleet-reference-inputs.md</code> §Boundary</td>
+<td>The first unit reads the boundary; no path, credential, prompt or script crosses into this repository.</td>
+</tr>
+<tr>
+<td>Evidence remains prose while delivery advances.</td>
+<td>The five typed tables; R09</td>
+<td>The gate reads the typed rows; the typed-evidence unit owns any migration.</td>
+</tr>
+<tr>
+<td>A queued or unmerged revision is reported as retrieval proof.</td>
+<td><code>crates/actions/src/blog/verify.rs:blog.verify_retrieval</code></td>
+<td>The action reports an unmerged revision as unverified and pins the merge revision.</td>
+</tr>
+<tr>
+<td>The publish target becomes a CMS or an auto-merge.</td>
+<td><code>crates/actions/src/blog/publish.rs:blog.publish</code></td>
+<td>Publication opens one pull request and never merges; a second publish adopts it.</td>
+</tr>
+<tr>
+<td>The phase-2 unit starts on a lane that has not merged.</td>
+<td><code>docs/plans/blog/00-INDEX.md</code> phase 2</td>
+<td>The index's stated baseline is checked before the unit.</td>
+</tr>
+<tr>
+<td>The plan set and the register drift.</td>
+<td><code>scripts/ci/check-blog-plans.py</code>; <code>docs/architecture/blog-programme/manifest.json</code></td>
+<td>The plan-set gate runs; the register's live rows are measured at the unit.</td>
+</tr>
+<tr>
+<td>The programme row is treated as an authorised tranche.</td>
+<td><code>seed/programme.json:BLOG-PROGRAMME</code></td>
+<td>The row is <code>proposed</code> at tranche 15; no tranche authorisation is claimed.</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/BLOG-PROGRAMME/01-inception-analysis.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,1810 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Baseline — Eval hillclimb · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22b34-1948-762d-af8e-7c5b5f25384d.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-baseline--eval-hillclimb">Project Baseline — Eval hillclimb</h1>
+<p>This document is the frozen project baseline recorded for project <code>01a1d039-0d31-7d0f-ab1f-16240952e223</code> under the title "Project Baseline — Eval hillclimb". The artefact has natural key <code>artefact:S20:project-baseline:1c7f971f573a77ff</code>, unit <code>artefact:S20:project-baseline:1c7f971f573a77ff</code>, category <code>project-baseline</code> and content type <code>text/markdown</code>. The baseline is made up of three version 1 baseline records — scope (<code>01a22b2f-df80-715d-b913-f8736d10eec0</code>), schedule (<code>01a22b2f-f02b-7083-9937-46847b5ced8a</code>) and cost (<code>01a22b30-130b-72ce-ac07-81e5073f9db3</code>) — taken by <code>conveyor-e2e</code> (<code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>) and approved by <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), accompanied by three <code>baseline</code> gate approvals from <code>work.json#/approvals</code>. Every baseline record carries the same frozen snapshot (<code>frozen: true</code>): a 17-entry register (4 benefit, 3 dependency, 3 assumption, 3 issue and 4 risk) and a work breakdown structure with 1 deliverable (<code>01a22b2f-de76-7f9e-965c-393fa91636df</code>).</p>
+<h2 id="scope">Scope</h2>
+<p>The scope baseline is record <code>01a22b2f-df80-715d-b913-f8736d10eec0</code>: kind <code>scope</code>, version <code>1</code>, project <code>01a1d039-0d31-7d0f-ab1f-16240952e223</code>, taken at <code>2026-11-30T06:41:26.788681+00:00</code> by <code>conveyor-e2e</code> (<code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>) and approved by <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>). Its frozen snapshot fixes one work breakdown deliverable, <code>01a22b2f-de76-7f9e-965c-393fa91636df</code>, titled "The eval hillclimb — rounds over one eval that keep or revert on the held-out number, with stall triage, a cost goal and a final report", with kind <code>deliverable</code>, position 1.0, status <code>open</code>, parent_id null, business_value 7, job_size 5, risk_reduction 6 and time_criticality 5. The same frozen snapshot carries a 17-entry register made up of 4 benefit, 3 dependency, 3 assumption, 3 issue and 4 risk. The risks it records are: S20-R4 (A maintained spend counter would drift from the rows it counts; severity low, impact 2, status open); S20-R3 (A change smaller than the noise floor makes keep or revert a coin flip; severity medium, impact 3, status open); S20-R2 (The analyzer reads test transcripts and the round overfits the number it reports; severity medium, impact 4, status open); S20-R1 (A split redrawn by score destroys the held-out signal; severity medium, impact 4, status open). The issues it records are: S20-I3 (The plan's §6 step 1 cites migration 0027 while its §5 records the build-time correction to 0029; severity null, status open); S20-I2 (The plan's §7 gate text still names rbuild --gate, retired by the owner on 2026-11-20; severity null, status open); S20-I1 (The row is closed with no closure review and an empty closure-outputs declaration; severity null, status open). The complete register and work breakdown details are tabulated below, followed by the scope baseline source record exactly as returned from <code>msp.json#/project_baselines</code>.</p>
+<p><strong>Baseline records</strong></p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Record id</th>
+<th>Version</th>
+<th>Taken at</th>
+<th>Taken by</th>
+<th>Approved by</th>
+<th>Project id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>scope</td>
+<td>01a22b2f-df80-715d-b913-f8736d10eec0</td>
+<td>1</td>
+<td>2026-11-30T06:41:26.788681+00:00</td>
+<td>conveyor-e2e (01a1e607-17d9-77d3-98d3-a43a87c4633d)</td>
+<td>conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545)</td>
+<td>01a1d039-0d31-7d0f-ab1f-16240952e223</td>
+</tr>
+<tr>
+<td>schedule</td>
+<td>01a22b2f-f02b-7083-9937-46847b5ced8a</td>
+<td>1</td>
+<td>2026-11-30T06:41:31.190817+00:00</td>
+<td>conveyor-e2e (01a1e607-17d9-77d3-98d3-a43a87c4633d)</td>
+<td>conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545)</td>
+<td>01a1d039-0d31-7d0f-ab1f-16240952e223</td>
+</tr>
+<tr>
+<td>cost</td>
+<td>01a22b30-130b-72ce-ac07-81e5073f9db3</td>
+<td>1</td>
+<td>2026-11-30T06:41:40.116683+00:00</td>
+<td>conveyor-e2e (01a1e607-17d9-77d3-98d3-a43a87c4633d)</td>
+<td>conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545)</td>
+<td>01a1d039-0d31-7d0f-ab1f-16240952e223</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Frozen snapshot summary</strong></p>
+<p>Snapshot <code>frozen</code> is <code>true</code> for project <code>01a1d039-0d31-7d0f-ab1f-16240952e223</code>; <code>register</code> has 17 entries (4 benefit, 3 dependency, 3 assumption, 3 issue and 4 risk) and <code>wbs</code> has 1 deliverable.</p>
+<p><strong>Work breakdown structure</strong></p>
+<table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Kind</th>
+<th>Title</th>
+<th>Position</th>
+<th>Status</th>
+<th>business_value</th>
+<th>job_size</th>
+<th>risk_reduction</th>
+<th>time_criticality</th>
+<th>parent_id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01a22b2f-de76-7f9e-965c-393fa91636df</td>
+<td>deliverable</td>
+<td>The eval hillclimb — rounds over one eval that keep or revert on the held-out number, with stall triage, a cost goal and a final report</td>
+<td>1.0</td>
+<td>open</td>
+<td>7</td>
+<td>5</td>
+<td>6</td>
+<td>5</td>
+<td>null</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Register</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Kind</th>
+<th>Status</th>
+<th>Severity</th>
+<th>Impact</th>
+<th>Id</th>
+<th>Title</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S20-B4</td>
+<td>benefit</td>
+<td>open</td>
+<td>null</td>
+<td>null</td>
+<td>01a22b2f-ce7f-7ba3-824c-f66d42876088</td>
+<td>One McNemar implementation, so a published number cannot diverge</td>
+</tr>
+<tr>
+<td>S20-B3</td>
+<td>benefit</td>
+<td>open</td>
+<td>null</td>
+<td>null</td>
+<td>01a22b2f-bf59-7d19-926f-90a755b5dc79</td>
+<td>Cost search reuses the same rounds and comparison, with its gates registered first</td>
+</tr>
+<tr>
+<td>S20-B2</td>
+<td>benefit</td>
+<td>open</td>
+<td>null</td>
+<td>null</td>
+<td>01a22b2f-afe4-7b0a-8da8-cf2552cbcf2e</td>
+<td>Failures are classified by cause before more content is ground</td>
+</tr>
+<tr>
+<td>S20-B1</td>
+<td>benefit</td>
+<td>open</td>
+<td>null</td>
+<td>null</td>
+<td>01a22b2f-a067-7449-b2d2-ce762e314e03</td>
+<td>A hillclimb ends on a held-out verdict, not on a claim</td>
+</tr>
+<tr>
+<td>S20-D3</td>
+<td>dependency</td>
+<td>open</td>
+<td>null</td>
+<td>null</td>
+<td>01a22b2f-904a-7301-b5e6-9e78203c2f27</td>
+<td>S12 consumes screen 21's declared read model; the UI is out of S20</td>
+</tr>
+<tr>
+<td>S20-D2</td>
+<td>dependency</td>
+<td>met</td>
+<td>null</td>
+<td>null</td>
+<td>01a22b2f-8063-7ee5-af88-cca30e391eb9</td>
+<td>S20 calls S17's exact McNemar rather than porting it</td>
+</tr>
+<tr>
+<td>S20-D1</td>
+<td>dependency</td>
+<td>met</td>
+<td>null</td>
+<td>null</td>
+<td>01a22b2f-723c-7e4e-b36a-25bb7491e5d6</td>
+<td>S20 depends on S19's eval surface and its fixed split</td>
+</tr>
+<tr>
+<td>S20-A3</td>
+<td>assumption</td>
+<td>held</td>
+<td>null</td>
+<td>null</td>
+<td>01a22b2f-6286-7d6d-af5c-ec7bfb433e45</td>
+<td>The GitHub-hosted preflight, not a local command, is the compile and lint verdict</td>
+</tr>
+<tr>
+<td>S20-A2</td>
+<td>assumption</td>
+<td>held</td>
+<td>null</td>
+<td>null</td>
+<td>01a22b2f-538d-709b-8533-32150e47a8f3</td>
+<td>The record's measured built is the build state the tree still carries</td>
+</tr>
+<tr>
+<td>S20-A1</td>
+<td>assumption</td>
+<td>held</td>
+<td>null</td>
+<td>null</td>
+<td>01a22b2f-4510-7c82-885b-c902b814a950</td>
+<td>The 2026-11-28 rework snapshot is the authoritative record for S20</td>
+</tr>
+<tr>
+<td>S20-I3</td>
+<td>issue</td>
+<td>open</td>
+<td>null</td>
+<td>null</td>
+<td>01a22b2f-34f7-74a1-be7c-2f4c2ec909b4</td>
+<td>The plan's §6 step 1 cites migration 0027 while its §5 records the build-time correction to 0029</td>
+</tr>
+<tr>
+<td>S20-I2</td>
+<td>issue</td>
+<td>open</td>
+<td>null</td>
+<td>null</td>
+<td>01a22b2f-257b-75ab-b48b-03ee5bafdcf1</td>
+<td>The plan's §7 gate text still names rbuild --gate, retired by the owner on 2026-11-20</td>
+</tr>
+<tr>
+<td>S20-I1</td>
+<td>issue</td>
+<td>open</td>
+<td>null</td>
+<td>null</td>
+<td>01a22b2f-1287-7b0e-b6be-62cafeeb355f</td>
+<td>The row is closed with no closure review and an empty closure-outputs declaration</td>
+</tr>
+<tr>
+<td>S20-R4</td>
+<td>risk</td>
+<td>open</td>
+<td>low</td>
+<td>2</td>
+<td>01a22b2f-0323-7352-afb9-565a738ea474</td>
+<td>A maintained spend counter would drift from the rows it counts</td>
+</tr>
+<tr>
+<td>S20-R3</td>
+<td>risk</td>
+<td>open</td>
+<td>medium</td>
+<td>3</td>
+<td>01a22b2e-f3fd-7a77-82bc-3511fb611740</td>
+<td>A change smaller than the noise floor makes keep or revert a coin flip</td>
+</tr>
+<tr>
+<td>S20-R2</td>
+<td>risk</td>
+<td>open</td>
+<td>medium</td>
+<td>4</td>
+<td>01a22b2e-e61a-7991-bb79-1d97620ac686</td>
+<td>The analyzer reads test transcripts and the round overfits the number it reports</td>
+</tr>
+<tr>
+<td>S20-R1</td>
+<td>risk</td>
+<td>open</td>
+<td>medium</td>
+<td>4</td>
+<td>01a22b2e-d75a-7335-87f6-6f14d5d26d83</td>
+<td>A split redrawn by score destroys the held-out signal</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Scope baseline source record</strong></p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:41:26.788681+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b2f-df80-715d-b913-f8736d10eec0&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d31-7d0f-ab1f-16240952e223&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d31-7d0f-ab1f-16240952e223&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S20-B4&quot;,
+            &quot;id&quot;: &quot;01a22b2f-ce7f-7ba3-824c-f66d42876088&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One McNemar implementation, so a published number cannot diverge&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-bf59-7d19-926f-90a755b5dc79&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Cost search reuses the same rounds and comparison, with its gates registered first&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-afe4-7b0a-8da8-cf2552cbcf2e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Failures are classified by cause before more content is ground&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-a067-7449-b2d2-ce762e314e03&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hillclimb ends on a held-out verdict, not on a claim&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-904a-7301-b5e6-9e78203c2f27&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 consumes screen 21&#39;s declared read model; the UI is out of S20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-8063-7ee5-af88-cca30e391eb9&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S20 calls S17&#39;s exact McNemar rather than porting it&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-723c-7e4e-b36a-25bb7491e5d6&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S20 depends on S19&#39;s eval surface and its fixed split&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-6286-7d6d-af5c-ec7bfb433e45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The GitHub-hosted preflight, not a local command, is the compile and lint verdict&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-538d-709b-8533-32150e47a8f3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The record&#39;s measured built is the build state the tree still carries&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-4510-7c82-885b-c902b814a950&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-28 rework snapshot is the authoritative record for S20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-34f7-74a1-be7c-2f4c2ec909b4&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The plan&#39;s \u00a76 step 1 cites migration 0027 while its \u00a75 records the build-time correction to 0029&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-257b-75ab-b48b-03ee5bafdcf1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The plan&#39;s \u00a77 gate text still names rbuild --gate, retired by the owner on 2026-11-20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-1287-7b0e-b6be-62cafeeb355f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row is closed with no closure review and an empty closure-outputs declaration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R4&quot;,
+            &quot;id&quot;: &quot;01a22b2f-0323-7352-afb9-565a738ea474&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A maintained spend counter would drift from the rows it counts&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R3&quot;,
+            &quot;id&quot;: &quot;01a22b2e-f3fd-7a77-82bc-3511fb611740&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A change smaller than the noise floor makes keep or revert a coin flip&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R2&quot;,
+            &quot;id&quot;: &quot;01a22b2e-e61a-7991-bb79-1d97620ac686&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The analyzer reads test transcripts and the round overfits the number it reports&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R1&quot;,
+            &quot;id&quot;: &quot;01a22b2e-d75a-7335-87f6-6f14d5d26d83&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A split redrawn by score destroys the held-out signal&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 7,
+            &quot;id&quot;: &quot;01a22b2f-de76-7f9e-965c-393fa91636df&quot;,
+            &quot;job_size&quot;: 5,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;The eval hillclimb \u2014 rounds over one eval that keep or revert on the held-out number, with stall triage, a cost goal and a final report&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T06:41:26.788681+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="schedule">Schedule</h2>
+<p>The schedule baseline is record <code>01a22b2f-f02b-7083-9937-46847b5ced8a</code>: kind <code>schedule</code>, version <code>1</code>, project <code>01a1d039-0d31-7d0f-ab1f-16240952e223</code>, taken at <code>2026-11-30T06:41:31.190817+00:00</code> by <code>conveyor-e2e</code> (<code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>) and approved by <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>). It was created at <code>2026-11-30T06:41:31.190817+00:00</code> and carries the same frozen snapshot as the scope baseline: <code>frozen</code> is <code>true</code>, the register has 17 entries (4 benefit, 3 dependency, 3 assumption, 3 issue and 4 risk) and the work breakdown structure has the single deliverable <code>01a22b2f-de76-7f9e-965c-393fa91636df</code> ("The eval hillclimb — rounds over one eval that keep or revert on the held-out number, with stall triage, a cost goal and a final report") with business_value 7, job_size 5, risk_reduction 6, time_criticality 5, position 1.0 and status <code>open</code>. The schedule baseline is approved through approval record <code>01a22b2f-f0ca-743d-bf26-48d899bbfe70</code> (gate <code>baseline</code>, status <code>approved</code>, version 2, description "Approve the schedule baseline"), requested by <code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code> and updated at <code>2026-11-30T06:41:35.361879+00:00</code> with required_decisions 1 and approver_kind <code>human</code>. Its source record is reproduced below from <code>msp.json#/project_baselines</code>.</p>
+<p><strong>Schedule baseline record</strong></p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>kind</td>
+<td>schedule</td>
+</tr>
+<tr>
+<td>id</td>
+<td>01a22b2f-f02b-7083-9937-46847b5ced8a</td>
+</tr>
+<tr>
+<td>version</td>
+<td>1</td>
+</tr>
+<tr>
+<td>project_id</td>
+<td>01a1d039-0d31-7d0f-ab1f-16240952e223</td>
+</tr>
+<tr>
+<td>taken_at</td>
+<td>2026-11-30T06:41:31.190817+00:00</td>
+</tr>
+<tr>
+<td>created_at</td>
+<td>2026-11-30T06:41:31.190817+00:00</td>
+</tr>
+<tr>
+<td>taken_by</td>
+<td>conveyor-e2e (01a1e607-17d9-77d3-98d3-a43a87c4633d)</td>
+</tr>
+<tr>
+<td>approved_by</td>
+<td>conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Schedule approval record</strong></p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>01a22b2f-f0ca-743d-bf26-48d899bbfe70</td>
+</tr>
+<tr>
+<td>kind</td>
+<td>pm</td>
+</tr>
+<tr>
+<td>gate</td>
+<td>baseline</td>
+</tr>
+<tr>
+<td>status</td>
+<td>approved</td>
+</tr>
+<tr>
+<td>version</td>
+<td>2</td>
+</tr>
+<tr>
+<td>description</td>
+<td>Approve the schedule baseline</td>
+</tr>
+<tr>
+<td>baseline_id</td>
+<td>01a22b2f-f02b-7083-9937-46847b5ced8a</td>
+</tr>
+<tr>
+<td>approver_kind</td>
+<td>human</td>
+</tr>
+<tr>
+<td>gate_policy</td>
+<td>floor 1, source default</td>
+</tr>
+<tr>
+<td>requested_by</td>
+<td>01a1e607-17d9-77d3-98d3-a43a87c4633d</td>
+</tr>
+<tr>
+<td>required_decisions</td>
+<td>1</td>
+</tr>
+<tr>
+<td>project_id</td>
+<td>01a1d039-0d31-7d0f-ab1f-16240952e223</td>
+</tr>
+<tr>
+<td>created_at</td>
+<td>2026-11-30T06:41:31.190817+00:00</td>
+</tr>
+<tr>
+<td>updated_at</td>
+<td>2026-11-30T06:41:35.361879+00:00</td>
+</tr>
+<tr>
+<td>card_id</td>
+<td>null</td>
+</tr>
+<tr>
+<td>run_id</td>
+<td>null</td>
+</tr>
+<tr>
+<td>expires_at</td>
+<td>null</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Schedule baseline source record</strong></p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:41:31.190817+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b2f-f02b-7083-9937-46847b5ced8a&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d31-7d0f-ab1f-16240952e223&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d31-7d0f-ab1f-16240952e223&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S20-B4&quot;,
+            &quot;id&quot;: &quot;01a22b2f-ce7f-7ba3-824c-f66d42876088&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One McNemar implementation, so a published number cannot diverge&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-bf59-7d19-926f-90a755b5dc79&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Cost search reuses the same rounds and comparison, with its gates registered first&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-afe4-7b0a-8da8-cf2552cbcf2e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Failures are classified by cause before more content is ground&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-a067-7449-b2d2-ce762e314e03&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hillclimb ends on a held-out verdict, not on a claim&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-904a-7301-b5e6-9e78203c2f27&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 consumes screen 21&#39;s declared read model; the UI is out of S20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-8063-7ee5-af88-cca30e391eb9&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S20 calls S17&#39;s exact McNemar rather than porting it&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-723c-7e4e-b36a-25bb7491e5d6&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S20 depends on S19&#39;s eval surface and its fixed split&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-6286-7d6d-af5c-ec7bfb433e45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The GitHub-hosted preflight, not a local command, is the compile and lint verdict&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-538d-709b-8533-32150e47a8f3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The record&#39;s measured built is the build state the tree still carries&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-4510-7c82-885b-c902b814a950&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-28 rework snapshot is the authoritative record for S20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-34f7-74a1-be7c-2f4c2ec909b4&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The plan&#39;s \u00a76 step 1 cites migration 0027 while its \u00a75 records the build-time correction to 0029&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-257b-75ab-b48b-03ee5bafdcf1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The plan&#39;s \u00a77 gate text still names rbuild --gate, retired by the owner on 2026-11-20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-1287-7b0e-b6be-62cafeeb355f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row is closed with no closure review and an empty closure-outputs declaration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R4&quot;,
+            &quot;id&quot;: &quot;01a22b2f-0323-7352-afb9-565a738ea474&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A maintained spend counter would drift from the rows it counts&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R3&quot;,
+            &quot;id&quot;: &quot;01a22b2e-f3fd-7a77-82bc-3511fb611740&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A change smaller than the noise floor makes keep or revert a coin flip&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R2&quot;,
+            &quot;id&quot;: &quot;01a22b2e-e61a-7991-bb79-1d97620ac686&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The analyzer reads test transcripts and the round overfits the number it reports&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R1&quot;,
+            &quot;id&quot;: &quot;01a22b2e-d75a-7335-87f6-6f14d5d26d83&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A split redrawn by score destroys the held-out signal&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 7,
+            &quot;id&quot;: &quot;01a22b2f-de76-7f9e-965c-393fa91636df&quot;,
+            &quot;job_size&quot;: 5,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;The eval hillclimb \u2014 rounds over one eval that keep or revert on the held-out number, with stall triage, a cost goal and a final report&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T06:41:31.190817+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="cost">Cost</h2>
+<p>The cost baseline is record <code>01a22b30-130b-72ce-ac07-81e5073f9db3</code>: kind <code>cost</code>, version <code>1</code>, project <code>01a1d039-0d31-7d0f-ab1f-16240952e223</code>, taken at <code>2026-11-30T06:41:40.116683+00:00</code> by <code>conveyor-e2e</code> (<code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>) and approved by <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>). It was created at <code>2026-11-30T06:41:40.116683+00:00</code> and, like the scope and schedule baselines, carries the same frozen snapshot: <code>frozen</code> is <code>true</code>, with a 17-entry register (4 benefit, 3 dependency, 3 assumption, 3 issue and 4 risk) and the single work breakdown deliverable <code>01a22b2f-de76-7f9e-965c-393fa91636df</code> ("The eval hillclimb — rounds over one eval that keep or revert on the held-out number, with stall triage, a cost goal and a final report") scored business_value 7, job_size 5, risk_reduction 6, time_criticality 5, position 1.0, status <code>open</code>. The cost baseline is approved through approval record <code>01a22b30-13a7-7240-90da-12a89512f705</code> (gate <code>baseline</code>, status <code>approved</code>, version 2, description "Approve the cost baseline"), requested by <code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code> and updated at <code>2026-11-30T06:41:44.423912+00:00</code> with required_decisions 1 and approver_kind <code>human</code>. The cost source record is reproduced below from <code>msp.json#/project_baselines</code>.</p>
+<p><strong>Cost baseline record</strong></p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>kind</td>
+<td>cost</td>
+</tr>
+<tr>
+<td>id</td>
+<td>01a22b30-130b-72ce-ac07-81e5073f9db3</td>
+</tr>
+<tr>
+<td>version</td>
+<td>1</td>
+</tr>
+<tr>
+<td>project_id</td>
+<td>01a1d039-0d31-7d0f-ab1f-16240952e223</td>
+</tr>
+<tr>
+<td>taken_at</td>
+<td>2026-11-30T06:41:40.116683+00:00</td>
+</tr>
+<tr>
+<td>created_at</td>
+<td>2026-11-30T06:41:40.116683+00:00</td>
+</tr>
+<tr>
+<td>taken_by</td>
+<td>conveyor-e2e (01a1e607-17d9-77d3-98d3-a43a87c4633d)</td>
+</tr>
+<tr>
+<td>approved_by</td>
+<td>conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Cost approval record</strong></p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>01a22b30-13a7-7240-90da-12a89512f705</td>
+</tr>
+<tr>
+<td>kind</td>
+<td>pm</td>
+</tr>
+<tr>
+<td>gate</td>
+<td>baseline</td>
+</tr>
+<tr>
+<td>status</td>
+<td>approved</td>
+</tr>
+<tr>
+<td>version</td>
+<td>2</td>
+</tr>
+<tr>
+<td>description</td>
+<td>Approve the cost baseline</td>
+</tr>
+<tr>
+<td>baseline_id</td>
+<td>01a22b30-130b-72ce-ac07-81e5073f9db3</td>
+</tr>
+<tr>
+<td>approver_kind</td>
+<td>human</td>
+</tr>
+<tr>
+<td>gate_policy</td>
+<td>floor 1, source default</td>
+</tr>
+<tr>
+<td>requested_by</td>
+<td>01a1e607-17d9-77d3-98d3-a43a87c4633d</td>
+</tr>
+<tr>
+<td>required_decisions</td>
+<td>1</td>
+</tr>
+<tr>
+<td>project_id</td>
+<td>01a1d039-0d31-7d0f-ab1f-16240952e223</td>
+</tr>
+<tr>
+<td>created_at</td>
+<td>2026-11-30T06:41:40.116683+00:00</td>
+</tr>
+<tr>
+<td>updated_at</td>
+<td>2026-11-30T06:41:44.423912+00:00</td>
+</tr>
+<tr>
+<td>card_id</td>
+<td>null</td>
+</tr>
+<tr>
+<td>run_id</td>
+<td>null</td>
+</tr>
+<tr>
+<td>expires_at</td>
+<td>null</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Cost baseline source record</strong></p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:41:40.116683+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b30-130b-72ce-ac07-81e5073f9db3&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d31-7d0f-ab1f-16240952e223&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d31-7d0f-ab1f-16240952e223&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S20-B4&quot;,
+            &quot;id&quot;: &quot;01a22b2f-ce7f-7ba3-824c-f66d42876088&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One McNemar implementation, so a published number cannot diverge&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-bf59-7d19-926f-90a755b5dc79&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Cost search reuses the same rounds and comparison, with its gates registered first&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-afe4-7b0a-8da8-cf2552cbcf2e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Failures are classified by cause before more content is ground&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-a067-7449-b2d2-ce762e314e03&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hillclimb ends on a held-out verdict, not on a claim&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-904a-7301-b5e6-9e78203c2f27&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 consumes screen 21&#39;s declared read model; the UI is out of S20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-8063-7ee5-af88-cca30e391eb9&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S20 calls S17&#39;s exact McNemar rather than porting it&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-723c-7e4e-b36a-25bb7491e5d6&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S20 depends on S19&#39;s eval surface and its fixed split&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-6286-7d6d-af5c-ec7bfb433e45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The GitHub-hosted preflight, not a local command, is the compile and lint verdict&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-538d-709b-8533-32150e47a8f3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The record&#39;s measured built is the build state the tree still carries&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-4510-7c82-885b-c902b814a950&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-28 rework snapshot is the authoritative record for S20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-34f7-74a1-be7c-2f4c2ec909b4&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The plan&#39;s \u00a76 step 1 cites migration 0027 while its \u00a75 records the build-time correction to 0029&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-257b-75ab-b48b-03ee5bafdcf1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The plan&#39;s \u00a77 gate text still names rbuild --gate, retired by the owner on 2026-11-20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-1287-7b0e-b6be-62cafeeb355f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row is closed with no closure review and an empty closure-outputs declaration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R4&quot;,
+            &quot;id&quot;: &quot;01a22b2f-0323-7352-afb9-565a738ea474&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A maintained spend counter would drift from the rows it counts&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R3&quot;,
+            &quot;id&quot;: &quot;01a22b2e-f3fd-7a77-82bc-3511fb611740&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A change smaller than the noise floor makes keep or revert a coin flip&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R2&quot;,
+            &quot;id&quot;: &quot;01a22b2e-e61a-7991-bb79-1d97620ac686&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The analyzer reads test transcripts and the round overfits the number it reports&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R1&quot;,
+            &quot;id&quot;: &quot;01a22b2e-d75a-7335-87f6-6f14d5d26d83&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A split redrawn by score destroys the held-out signal&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 7,
+            &quot;id&quot;: &quot;01a22b2f-de76-7f9e-965c-393fa91636df&quot;,
+            &quot;job_size&quot;: 5,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;The eval hillclimb \u2014 rounds over one eval that keep or revert on the held-out number, with stall triage, a cost goal and a final report&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T06:41:40.116683+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="approval">Approval</h2>
+<p>The Approval section records the three <code>baseline</code> gate approvals returned from <code>work.json#/approvals</code>, one for each frozen baseline record: the scope approval is <code>01a22b2f-e020-76fe-a2b1-1279248bbbaa</code> (description "Approve the scope baseline", baseline_id <code>01a22b2f-df80-715d-b913-f8736d10eec0</code>), the schedule approval is <code>01a22b2f-f0ca-743d-bf26-48d899bbfe70</code> (description "Approve the schedule baseline", baseline_id <code>01a22b2f-f02b-7083-9937-46847b5ced8a</code>) and the cost approval is <code>01a22b30-13a7-7240-90da-12a89512f705</code> (description "Approve the cost baseline", baseline_id <code>01a22b30-130b-72ce-ac07-81e5073f9db3</code>). Each approval row is kind <code>pm</code>, gate <code>baseline</code>, status <code>approved</code>, version 2, required_decisions 1, with approver_kind <code>human</code> and gate_policy floor 1, source <code>default</code>; each names project_id <code>01a1d039-0d31-7d0f-ab1f-16240952e223</code>, requested_by <code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>, and has card_id, run_id and expires_at null. The approvals were created at <code>2026-11-30T06:41:26.788681+00:00</code>, <code>2026-11-30T06:41:31.190817+00:00</code> and <code>2026-11-30T06:41:40.116683+00:00</code>, and updated at <code>2026-11-30T06:42:50.021828+00:00</code>, <code>2026-11-30T06:41:35.361879+00:00</code> and <code>2026-11-30T06:41:44.423912+00:00</code> respectively. All three baseline rows name <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>) as approved_by.</p>
+<p><strong>Baseline approvals</strong></p>
+<table>
+<thead>
+<tr>
+<th>Description</th>
+<th>Approval id</th>
+<th>Baseline id</th>
+<th>Gate</th>
+<th>Status</th>
+<th>Version</th>
+<th>required_decisions</th>
+<th>requested_by</th>
+<th>created_at</th>
+<th>updated_at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Approve the scope baseline</td>
+<td>01a22b2f-e020-76fe-a2b1-1279248bbbaa</td>
+<td>01a22b2f-df80-715d-b913-f8736d10eec0</td>
+<td>baseline</td>
+<td>approved</td>
+<td>2</td>
+<td>1</td>
+<td>01a1e607-17d9-77d3-98d3-a43a87c4633d</td>
+<td>2026-11-30T06:41:26.788681+00:00</td>
+<td>2026-11-30T06:42:50.021828+00:00</td>
+</tr>
+<tr>
+<td>Approve the schedule baseline</td>
+<td>01a22b2f-f0ca-743d-bf26-48d899bbfe70</td>
+<td>01a22b2f-f02b-7083-9937-46847b5ced8a</td>
+<td>baseline</td>
+<td>approved</td>
+<td>2</td>
+<td>1</td>
+<td>01a1e607-17d9-77d3-98d3-a43a87c4633d</td>
+<td>2026-11-30T06:41:31.190817+00:00</td>
+<td>2026-11-30T06:41:35.361879+00:00</td>
+</tr>
+<tr>
+<td>Approve the cost baseline</td>
+<td>01a22b30-13a7-7240-90da-12a89512f705</td>
+<td>01a22b30-130b-72ce-ac07-81e5073f9db3</td>
+<td>baseline</td>
+<td>approved</td>
+<td>2</td>
+<td>1</td>
+<td>01a1e607-17d9-77d3-98d3-a43a87c4633d</td>
+<td>2026-11-30T06:41:40.116683+00:00</td>
+<td>2026-11-30T06:41:44.423912+00:00</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Approval records</strong></p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T06:41:26.788681+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22b2f-e020-76fe-a2b1-1279248bbbaa&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22b2f-df80-715d-b913-f8736d10eec0&quot;,
+        &quot;description&quot;: &quot;Approve the scope baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d31-7d0f-ab1f-16240952e223&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:42:50.021828+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T06:41:31.190817+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22b2f-f0ca-743d-bf26-48d899bbfe70&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22b2f-f02b-7083-9937-46847b5ced8a&quot;,
+        &quot;description&quot;: &quot;Approve the schedule baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d31-7d0f-ab1f-16240952e223&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:41:35.361879+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T06:41:40.116683+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22b30-13a7-7240-90da-12a89512f705&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22b30-130b-72ce-ac07-81e5073f9db3&quot;,
+        &quot;description&quot;: &quot;Approve the cost baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d31-7d0f-ab1f-16240952e223&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T06:41:44.423912+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;work.json#/approvals&quot;
+}</code></pre>
+<p><strong>Baseline records agreement</strong></p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:41:26.788681+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b2f-df80-715d-b913-f8736d10eec0&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d31-7d0f-ab1f-16240952e223&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d31-7d0f-ab1f-16240952e223&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S20-B4&quot;,
+            &quot;id&quot;: &quot;01a22b2f-ce7f-7ba3-824c-f66d42876088&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One McNemar implementation, so a published number cannot diverge&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-bf59-7d19-926f-90a755b5dc79&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Cost search reuses the same rounds and comparison, with its gates registered first&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-afe4-7b0a-8da8-cf2552cbcf2e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Failures are classified by cause before more content is ground&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-a067-7449-b2d2-ce762e314e03&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hillclimb ends on a held-out verdict, not on a claim&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-904a-7301-b5e6-9e78203c2f27&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 consumes screen 21&#39;s declared read model; the UI is out of S20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-8063-7ee5-af88-cca30e391eb9&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S20 calls S17&#39;s exact McNemar rather than porting it&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-723c-7e4e-b36a-25bb7491e5d6&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S20 depends on S19&#39;s eval surface and its fixed split&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-6286-7d6d-af5c-ec7bfb433e45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The GitHub-hosted preflight, not a local command, is the compile and lint verdict&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-538d-709b-8533-32150e47a8f3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The record&#39;s measured built is the build state the tree still carries&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-4510-7c82-885b-c902b814a950&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-28 rework snapshot is the authoritative record for S20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-34f7-74a1-be7c-2f4c2ec909b4&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The plan&#39;s \u00a76 step 1 cites migration 0027 while its \u00a75 records the build-time correction to 0029&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-257b-75ab-b48b-03ee5bafdcf1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The plan&#39;s \u00a77 gate text still names rbuild --gate, retired by the owner on 2026-11-20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-1287-7b0e-b6be-62cafeeb355f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row is closed with no closure review and an empty closure-outputs declaration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R4&quot;,
+            &quot;id&quot;: &quot;01a22b2f-0323-7352-afb9-565a738ea474&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A maintained spend counter would drift from the rows it counts&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R3&quot;,
+            &quot;id&quot;: &quot;01a22b2e-f3fd-7a77-82bc-3511fb611740&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A change smaller than the noise floor makes keep or revert a coin flip&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R2&quot;,
+            &quot;id&quot;: &quot;01a22b2e-e61a-7991-bb79-1d97620ac686&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The analyzer reads test transcripts and the round overfits the number it reports&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R1&quot;,
+            &quot;id&quot;: &quot;01a22b2e-d75a-7335-87f6-6f14d5d26d83&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A split redrawn by score destroys the held-out signal&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 7,
+            &quot;id&quot;: &quot;01a22b2f-de76-7f9e-965c-393fa91636df&quot;,
+            &quot;job_size&quot;: 5,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;The eval hillclimb \u2014 rounds over one eval that keep or revert on the held-out number, with stall triage, a cost goal and a final report&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T06:41:26.788681+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:41:31.190817+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b2f-f02b-7083-9937-46847b5ced8a&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d31-7d0f-ab1f-16240952e223&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d31-7d0f-ab1f-16240952e223&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S20-B4&quot;,
+            &quot;id&quot;: &quot;01a22b2f-ce7f-7ba3-824c-f66d42876088&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One McNemar implementation, so a published number cannot diverge&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-bf59-7d19-926f-90a755b5dc79&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Cost search reuses the same rounds and comparison, with its gates registered first&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-afe4-7b0a-8da8-cf2552cbcf2e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Failures are classified by cause before more content is ground&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-a067-7449-b2d2-ce762e314e03&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hillclimb ends on a held-out verdict, not on a claim&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-904a-7301-b5e6-9e78203c2f27&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 consumes screen 21&#39;s declared read model; the UI is out of S20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-8063-7ee5-af88-cca30e391eb9&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S20 calls S17&#39;s exact McNemar rather than porting it&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-723c-7e4e-b36a-25bb7491e5d6&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S20 depends on S19&#39;s eval surface and its fixed split&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-6286-7d6d-af5c-ec7bfb433e45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The GitHub-hosted preflight, not a local command, is the compile and lint verdict&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-538d-709b-8533-32150e47a8f3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The record&#39;s measured built is the build state the tree still carries&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-4510-7c82-885b-c902b814a950&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-28 rework snapshot is the authoritative record for S20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-34f7-74a1-be7c-2f4c2ec909b4&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The plan&#39;s \u00a76 step 1 cites migration 0027 while its \u00a75 records the build-time correction to 0029&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-257b-75ab-b48b-03ee5bafdcf1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The plan&#39;s \u00a77 gate text still names rbuild --gate, retired by the owner on 2026-11-20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-1287-7b0e-b6be-62cafeeb355f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row is closed with no closure review and an empty closure-outputs declaration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R4&quot;,
+            &quot;id&quot;: &quot;01a22b2f-0323-7352-afb9-565a738ea474&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A maintained spend counter would drift from the rows it counts&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R3&quot;,
+            &quot;id&quot;: &quot;01a22b2e-f3fd-7a77-82bc-3511fb611740&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A change smaller than the noise floor makes keep or revert a coin flip&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R2&quot;,
+            &quot;id&quot;: &quot;01a22b2e-e61a-7991-bb79-1d97620ac686&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The analyzer reads test transcripts and the round overfits the number it reports&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R1&quot;,
+            &quot;id&quot;: &quot;01a22b2e-d75a-7335-87f6-6f14d5d26d83&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A split redrawn by score destroys the held-out signal&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 7,
+            &quot;id&quot;: &quot;01a22b2f-de76-7f9e-965c-393fa91636df&quot;,
+            &quot;job_size&quot;: 5,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;The eval hillclimb \u2014 rounds over one eval that keep or revert on the held-out number, with stall triage, a cost goal and a final report&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T06:41:31.190817+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T06:41:40.116683+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b30-130b-72ce-ac07-81e5073f9db3&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d31-7d0f-ab1f-16240952e223&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d31-7d0f-ab1f-16240952e223&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S20-B4&quot;,
+            &quot;id&quot;: &quot;01a22b2f-ce7f-7ba3-824c-f66d42876088&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One McNemar implementation, so a published number cannot diverge&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-bf59-7d19-926f-90a755b5dc79&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Cost search reuses the same rounds and comparison, with its gates registered first&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-afe4-7b0a-8da8-cf2552cbcf2e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Failures are classified by cause before more content is ground&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-B1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-a067-7449-b2d2-ce762e314e03&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hillclimb ends on a held-out verdict, not on a claim&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-904a-7301-b5e6-9e78203c2f27&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S12 consumes screen 21&#39;s declared read model; the UI is out of S20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-8063-7ee5-af88-cca30e391eb9&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S20 calls S17&#39;s exact McNemar rather than porting it&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-D1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-723c-7e4e-b36a-25bb7491e5d6&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;met&quot;,
+            &quot;title&quot;: &quot;S20 depends on S19&#39;s eval surface and its fixed split&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-6286-7d6d-af5c-ec7bfb433e45&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The GitHub-hosted preflight, not a local command, is the compile and lint verdict&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-538d-709b-8533-32150e47a8f3&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The record&#39;s measured built is the build state the tree still carries&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-A1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-4510-7c82-885b-c902b814a950&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;held&quot;,
+            &quot;title&quot;: &quot;The 2026-11-28 rework snapshot is the authoritative record for S20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I3&quot;,
+            &quot;id&quot;: &quot;01a22b2f-34f7-74a1-be7c-2f4c2ec909b4&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The plan&#39;s \u00a76 step 1 cites migration 0027 while its \u00a75 records the build-time correction to 0029&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I2&quot;,
+            &quot;id&quot;: &quot;01a22b2f-257b-75ab-b48b-03ee5bafdcf1&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The plan&#39;s \u00a77 gate text still names rbuild --gate, retired by the owner on 2026-11-20&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-I1&quot;,
+            &quot;id&quot;: &quot;01a22b2f-1287-7b0e-b6be-62cafeeb355f&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The row is closed with no closure review and an empty closure-outputs declaration&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R4&quot;,
+            &quot;id&quot;: &quot;01a22b2f-0323-7352-afb9-565a738ea474&quot;,
+            &quot;impact&quot;: 2,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;low&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A maintained spend counter would drift from the rows it counts&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R3&quot;,
+            &quot;id&quot;: &quot;01a22b2e-f3fd-7a77-82bc-3511fb611740&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A change smaller than the noise floor makes keep or revert a coin flip&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R2&quot;,
+            &quot;id&quot;: &quot;01a22b2e-e61a-7991-bb79-1d97620ac686&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The analyzer reads test transcripts and the round overfits the number it reports&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S20-R1&quot;,
+            &quot;id&quot;: &quot;01a22b2e-d75a-7335-87f6-6f14d5d26d83&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;medium&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A split redrawn by score destroys the held-out signal&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 7,
+            &quot;id&quot;: &quot;01a22b2f-de76-7f9e-965c-393fa91636df&quot;,
+            &quot;job_size&quot;: 5,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 6,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 5,
+            &quot;title&quot;: &quot;The eval hillclimb \u2014 rounds over one eval that keep or revert on the held-out number, with stall triage, a cost goal and a final report&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T06:41:40.116683+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="links">Links</h2>
+<p>The baseline facts originate from two source queries carried in the live record: <code>msp.json#/project_baselines</code> for the scope, schedule and cost baseline rows and their frozen snapshot, and <code>work.json#/approvals</code> for the three <code>baseline</code> gate approval rows. The artefact is identified by natural key <code>artefact:S20:project-baseline:1c7f971f573a77ff</code> and unit <code>artefact:S20:project-baseline:1c7f971f573a77ff</code>; its category is <code>project-baseline</code>, its content type is <code>text/markdown</code>, and its recorded size in metadata is 104043 bytes with SHA-256 <code>1c7f971f573a77ff6c14c15983f7197e02a673afbc3d4370bf483ed6c7919cff</code> and skeleton SHA-256 <code>867f2ff6871888a0419142381b8cf4e10506ee1da0017d3e5d6776613f6eb7db</code>. The three baseline record identifiers are <code>01a22b2f-df80-715d-b913-f8736d10eec0</code>, <code>01a22b2f-f02b-7083-9937-46847b5ced8a</code> and <code>01a22b30-130b-72ce-ac07-81e5073f9db3</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a22b34-1948-762d-af8e-7c5b5f25384d.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

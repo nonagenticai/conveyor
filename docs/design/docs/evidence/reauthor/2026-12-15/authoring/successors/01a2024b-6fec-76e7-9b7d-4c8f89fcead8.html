@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>01a2024b-6fec-76e7-9b7d-4c8f89fcead8 · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-15/authoring/successors/01a2024b-6fec-76e7-9b7d-4c8f89fcead8.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h2 id="metadata">Metadata</h2>
+<ul>
+<li>Artefact: Principle realization — principles to the code and gates that enforce them</li>
+<li>Phase: preliminary</li>
+<li>Kind: diagram</li>
+<li>Purpose: Show, per principle, the code or gate that enforces it; a principle with no realization is a slogan.</li>
+<li>Scope: The ten principles of PF-1 against the merged code at main@f14b7d36.</li>
+</ul>
+<h2 id="entries">Entries</h2>
+<ul>
+<li><strong>P1 / implementation</strong> - {"evidence": "crates/actions/src/lib.rs \u2014 the one compiled registry; crates/actions/tests/registry.rs asserts its exact set", "relation": "realization"}</li>
+<li><strong>P2 / implementation</strong> - {"evidence": "crates/actions/src/invoke.rs \u2014 dispatch, precondition, RFC 9457 errors", "relation": "realization"}</li>
+<li><strong>P3 / implementation</strong> - {"evidence": "crates/store/src/scope.rs and the tenant_isolation policies in every migration", "relation": "realization"}</li>
+<li><strong>P4 / implementation</strong> - {"evidence": "crates/actions/src/documents/revisions.rs (documents.publish) and crates/render/src/markdown.rs", "relation": "realization"}</li>
+<li><strong>P5 / implementation</strong> - {"evidence": "migrations/0042_document_workflow.sql and crates/store/src/document.rs", "relation": "realization"}</li>
+<li><strong>P6 / implementation</strong> - {"evidence": "scripts/build-coverage.py, scripts/build-programme-seed.py, scripts/check-output-standard.py", "relation": "realization"}</li>
+<li><strong>P7 / implementation</strong> - {"evidence": "crates/actions/tests/authoring_standard.rs and the programme gates in crates/actions/src/programme.rs", "relation": "realization"}</li>
+<li><strong>P8 / implementation</strong> - {"evidence": "migrations/0044_plan_spine.sql and crates/actions/tests/plan_spine.rs", "relation": "realization"}</li>
+<li><strong>P9 / implementation</strong> - {"evidence": "crates/actions/src/documents/secrets.rs and scripts/ci/no-private-refs.sh", "relation": "realization"}</li>
+<li><strong>P10 / implementation</strong> - {"evidence": "docs/decisions/0005-absorption-sequence-and-repo-scope.md and the absorbed modules under crates/", "relation": "realization"}</li>
+</ul>
+<h2 id="links">Links</h2>
+<p>The realization maps each of the ten PF-1 principles P1–P10 to the code or gate in this repository that enforces it, as the entries above name. It realizes the approved PF-1 <code>principles_catalog</code> artefact <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code> (version 3, phase preliminary, plateau psa, project PLATFORM, project id <code>01a1d039-0d39-79ce-84b6-1173b94bc67f</code>) and its live document <code>01a2757c-9199-7578-9358-31365340f499</code>. It depends on the code and test evidence named in each entry (<code>crates/actions/src/lib.rs</code>, <code>crates/actions/src/invoke.rs</code>, <code>crates/store/src/scope.rs</code>, <code>crates/actions/src/documents/revisions.rs</code>, <code>migrations/0042_document_workflow.sql</code>, <code>scripts/build-coverage.py</code>, <code>crates/actions/tests/authoring_standard.rs</code>, <code>migrations/0044_plan_spine.sql</code>, <code>crates/actions/src/documents/secrets.rs</code>, <code>docs/decisions/0005-absorption-sequence-and-repo-scope.md</code>) at main@f14b7d36.</p>
+<h2 id="document">Document</h2>
+<p>This document is the Preliminary-phase principle-realization diagram for the PLATFORM principles, an artifact-document mirror dated 2026-11-22 in the legacy output title. It states where each PF-1 principle shows in the merged code and gates, with one realization row per principle P1–P10. The governing PF-1 artefact in the live record is <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code> (approved, re-issued project-scoped on 2026-12-12 under owner direction, conveyor#2340) and its published document is <code>01a2757c-9199-7578-9358-31365340f499</code>; a principle with no code or gate path in the entries above is not claimed as realized by this diagram.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-15/authoring/successors/01a2024b-6fec-76e7-9b7d-4c8f89fcead8.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

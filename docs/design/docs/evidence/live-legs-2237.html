@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Live legs — issue #2237 (NEEDS-LIVE) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/live-legs-2237.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="live-legs--issue-2237-needs-live">Live legs — issue #2237 (NEEDS-LIVE)</h1>
+<p><strong>Status: NEEDS-LIVE — none of these legs is delivered.</strong> This file is the register only: each row names the exact command and the blocker that keeps it from running at this baseline. A leg is delivered when its command has run and its receipt is committed; nothing here claims a run, an exit 0, a live reading or an approval.</p>
+<h2 id="the-legs">The legs</h2>
+<table>
+<thead>
+<tr>
+<th>Leg</th>
+<th>Exact command</th>
+<th>Blocker</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S18 seed publish reconciliation</td>
+<td><code>bash scripts/ci/tests/seed_status_drift.sh</code> (live pass)</td>
+<td>blocked by deployment gate #18</td>
+</tr>
+<tr>
+<td>Duplicate assessment group retirement</td>
+<td><code>bash scripts/ops-live-proof.sh --claim duplicate-group</code> — group <code>01a1f2ca-fdf6-7698-b685-e1e94dd454be</code></td>
+<td>blocked by #18; the <code>--claim</code> mode lands with the B lane</td>
+</tr>
+<tr>
+<td>S14 native / health / auth / andon / coexistence</td>
+<td>(a) <code>python3 -I scripts/acceptance.py --sha a2c2b72af481a41b06967e6f69a7be176d568863 --branch main --skip-commands</code> — (b) <code>curl -s -o /dev/null -w '%{http_code}' https://conveyor.nonagentic.ai{/health,/health/ready,/mcp,/api/me,/api/issues,/design,/design/data/coverage.json}</code> — (c) <code>bash scripts/ops-live-proof.sh inject</code> then <code>open</code>, <code>triage</code>, <code>request</code>, <code>wait</code>, <code>mitigate</code>, <code>resolve</code>, <code>assert</code>, <code>cleanup</code>, around the human approval — (d) the coexistence run recorded in S14's plan under distinct tenant identities</td>
+<td>blocked: the deployed image predates <code>ca155fada</code></td>
+</tr>
+<tr>
+<td>S21 licence legs</td>
+<td><code>P2-licence-gated.md</code> commands (the model leg and the router-plus-laya leg, each run with a sealed token in the environment)</td>
+<td>blocked: sealed <code>inference.token</code> / <code>laya.token</code> absent</td>
+</tr>
+<tr>
+<td>T12 P7 half / budget binding / benefit delta</td>
+<td>the <code>P4-runtime-rollback.md</code> commands (T12 P7's recorded live invocation; the budget binding read-back; the benefit measurement against the live tenant)</td>
+<td>blocked: live record + deployment; #2244 records the live readings</td>
+</tr>
+<tr>
+<td>T7a cluster proof</td>
+<td>operator CLI</td>
+<td>blocked: the deployed image predates <code>ca155fada</code></td>
+</tr>
+<tr>
+<td>P0 acceptance record regeneration</td>
+<td><code>python3 scripts/verify-project.py --project P0 --snapshot docs/design/data</code> (with the live record reachable from the P0 checks)</td>
+<td>blocked: the P0 acceptance checks read the live record (<code>programme-record.py --check</code>), so the record cannot be regenerated at this baseline; deployment gate #18</td>
+</tr>
+<tr>
+<td>S07 artefact-standard re-run</td>
+<td><code>bash scripts/ci/tests/s07_artefact_standard.sh</code> (to create)</td>
+<td>follows the S07 pack publish</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reading">Reading</h2>
+<ul>
+<li><strong>NEEDS-LIVE, not delivered.</strong> Each blocker is a deployment gate (<code>#18</code>), a missing sealed licence token, or a live record/tenant this baseline does not carry.</li>
+<li>The S18 row's publish reconciliation and the duplicate-group claim both wait on deployment gate <code>#18</code>. The <code>--claim</code> mode for <code>ops-live-proof.sh</code> lands with the B lane (RESB), so the duplicate group <code>01a1f2ca-fdf6-7698-b685-e1e94dd454be</code> cannot be retired until then.</li>
+<li><code>ca155fada</code> is not an ancestor of the deployed revision, so the S14 probes that read the running build and the T7a cluster proof are both blocked until a deploy carries it.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/live-legs-2237.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

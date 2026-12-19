@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — S03 Domain and schema — aggregates, state machines, baseline domain migration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="8d669cf17cad2aacf443ff1c660173937311d58adb1fba45c1c26d5d77de8ebb" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2805c-ea6a-7c51-a74d-f2607d0f3d52" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>8d669cf17cad2aacf443ff1c660173937311d58adb1fba45c1c26d5d77de8ebb</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2805c-ea6a-7c51-a74d-f2607d0f3d52</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — S03 Domain and schema — aggregates, state machines, baseline domain migration</h1>
+<h2>Epic</h2>
+<p>proptest on transitions and schema review — no transition leaves <code>list.kind</code> and <code>archived_at</code> contradictory, a claim never succeeds twice without release or expiry, one pending approval per (run, gate), and truncate/archive invariants hold</p>
+<p>The project row <code>01a1d039-0d28-743b-86c7-0d0698ed69c1</code> is <code>active</code> at version 16 (tranche 2, phase G). Plan: docs/plans/slices/S03-domain-schema.md</p>
+<p>Acceptance is discharged by <code>acceptance/programme/S03.toml</code> and its executable capability check <code>S03-domain-gate</code> (<code>scripts/check-s03-domain-gate.py --self-test</code>): the named tests exercise the declared gate clause by clause: proptest on transitions and schema review — no transition leaves <code>list.kind</code> and <code>archived_at</code> contradictory, a claim never succeeds twice without release or expiry, one pending approval per (run, gate), and truncate/archive invariants hold</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature / clause</th><th>Acceptance</th><th>Evidence (named tests)</th></tr></thead><tbody>
+<tr><td>proptest on transitions and schema review</td><td>proved by the named executable tests, bound by <code>S03-domain-gate</code></td><td><code>crates/domain/src/run.rs::terminal_runs_never_transition</code>, <code>crates/domain/src/run.rs::non_terminal_transitions_follow_the_table</code>, <code>crates/domain/src/approval.rs::a_quorum_resolves_on_the_decision_that_reaches_it</code>, <code>crates/domain/src/governance.rs::retention_is_a_function_of_entity_type_and_depth</code>, <code>crates/store/tests/transitions.rs::a_terminal_run_rejects_every_transition_and_a_revision_is_dense</code>, <code>crates/store/tests/rls_domain.rs::the_fourteen_domain_tables_isolate_runtime_owner_and_superuser</code></td></tr>
+<tr><td>no transition leaves <code>list.kind</code> and <code>archived_at</code> contradictory</td><td>proved by the named executable tests, bound by <code>S03-domain-gate</code></td><td><code>crates/domain/src/board.rs::archived_implies_the_card_sits_in_an_archive_list</code>, <code>crates/domain/src/board.rs::restore_off_a_non_archive_list_is_an_error</code>, <code>crates/domain/src/board.rs::archive_requires_an_archive_lane_and_restore_requires_a_stamp</code>, <code>crates/store/tests/transitions.rs::a_move_keeps_the_boards_in_agreement_and_refuses_a_stale_version</code></td></tr>
+<tr><td>a claim never succeeds twice without release or expiry</td><td>proved by the named executable tests, bound by <code>S03-domain-gate</code></td><td><code>crates/store/tests/claim_race.rs::thirty_two_racers_get_exactly_one_grant_and_the_fence_is_monotonic</code>, <code>crates/store/tests/claim_race.rs::thirty_two_app_users_race_one_live_lease</code>, <code>crates/store/tests/claim_race.rs::thirty_two_app_users_race_one_live_lease_holder_wins</code></td></tr>
+<tr><td>one pending approval per (run, gate)</td><td>proved by the named executable tests, bound by <code>S03-domain-gate</code></td><td><code>crates/store/tests/approval_race.rs::sixteen_racers_create_exactly_one_pending_approval</code>, <code>crates/store/tests/approval_race.rs::dual_control_needs_two_distinct_approvers_and_one_decision_each</code>, <code>crates/store/tests/approval_race.rs::a_refused_decision_writes_no_decision_row_even_when_committed</code>, <code>crates/domain/src/approval.rs::expire_needs_a_due_pending_gate_and_void_withdraws</code></td></tr>
+<tr><td>truncate/archive invariants hold</td><td>proved by the named executable tests, bound by <code>S03-domain-gate</code></td><td><code>crates/store/tests/privileges.rs::the_runtime_role_cannot_rewrite_facts_or_delete_the_anchor</code>, <code>crates/store/tests/s03_schema.rs::every_hot_card_index_excludes_archived_rows</code>, <code>crates/domain/src/governance.rs::only_model_revisions_are_prunable_and_only_past_fifty</code></td></tr>
+<tr><td><code>S03-closure-gate</code></td><td>the closure gate was decided by an approver other than its requester</td><td><code>closure_gate</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>
+<p>Execution: <code>scripts/check-s03-domain-gate.py</code> binds the manifest's clauses to the named repository tests; <code>scripts/ci/tests/test_audit_s03.py</code> checks the manifest, receipt and live read-back.</p>
+</li>
+<li>
+<p>Acceptance manifest: <code>acceptance/programme/S03.toml</code> (18 checks, 18 gate_checks).</p>
+</li>
+<li>
+<p>Live delivery contract <code>01a23cf7-af02-707d-a640-03a588d3e851</code> (version 2, status <code>live</code>).</p>
+</li>
+<li>
+<p>Phase-G compliance review <code>01a27ffe-999c-7e31-8aba-1e812f2d55f2</code> (level <code>compliant</code>), recorded under published delegation <code>01a2757d-b30b-7256-990c-b6bed029befa</code>.</p>
+</li>
+<li>
+<p>Published record: 32 outputs for <code>S03</code> across 22 categories (acceptance-criteria, architecture-analysis, architecture-artifact, architecture-artifact-instance, architecture-design, change-control, closure-review, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, ...).</p>
+</li>
+<li>
+<p>Evidence: <code>docs/evidence/rework/S03.json</code> and <code>docs/evidence/rework/S03/</code>; coverage model status <code>built</code>.</p>
+</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>8</td></tr>
+<tr><td>Time criticality</td><td>5</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>8</td></tr>
+<tr><td>Job size</td><td>8</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(8 + 5 + 8) / 8 = 2.6</strong></td></tr>
+</tbody></table>
+<p>The inputs are 1 accepted WBS deliverable(s): <code>01a20063-7a23-7454-b5b6-0fedd41baf93</code> — The domain and schema — aggregates, state machines, leases and the baseline domain migration.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>needs <code>S02</code> Skeleton — workspace, tenancy, auth, jobs, SSE</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>
+<p>Plan: <code>docs/plans/slices/S03-domain-schema.md</code>.</p>
+</li>
+<li>
+<p>Acceptance: <code>acceptance/programme/S03.toml</code>, <code>scripts/check-s03-domain-gate.py</code>, <code>scripts/ci/tests/test_audit_s03.py</code>, evidence <code>docs/evidence/rework/S03.json</code>.</p>
+</li>
+<li>
+<p>Review and contract: review <code>01a27ffe-999c-7e31-8aba-1e812f2d55f2</code>, contract <code>01a23cf7-af02-707d-a640-03a588d3e851</code>.</p>
+</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Domain and schema — aggregates, state machines, baseline domain migration · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

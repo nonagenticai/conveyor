@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>tr13-exec — the canonical execution-time readiness inputs · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/record/inputs/tr13-exec/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tr13-exec--the-canonical-execution-time-readiness-inputs">tr13-exec — the canonical execution-time readiness inputs</h1>
+<p>The ten slots <code>scripts/rework-readiness.py</code> re-applies to the record execution actually reads. They are the <strong>final</strong> layer of the historical inputs under <code>../tr13/</code>, which is left untouched as history. No correction layer exists for tranche 13, so every slot is a verbatim copy except the lesson, whose evidence is rebuilt for the live engine.</p>
+<table>
+<thead>
+<tr>
+<th>file</th>
+<th>provenance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cadence_tranche-13_{pi,refinement,demo,retro}.json</code></td>
+<td><code>../tr13/cadence_tranche-13_&lt;kind&gt;.json</code>, verbatim</td>
+</tr>
+<tr>
+<td><code>cadence_tranche-13_pi_meta.json</code></td>
+<td><code>../tr13/cadence_tranche-13_pi_meta.json</code>, verbatim</td>
+</tr>
+<tr>
+<td><code>cadence_tranche-13_refinement_meta.json</code></td>
+<td><code>../tr13/cadence_tranche-13_refinement_meta.json</code>, verbatim</td>
+</tr>
+<tr>
+<td><code>pi-plan_tranche-13.json</code></td>
+<td><code>../tr13/pi-plan_tranche-13.json</code>, verbatim</td>
+</tr>
+<tr>
+<td><code>document_pi-plan_tranche-13.json</code></td>
+<td><code>../tr13/document_pi-plan_tranche-13.json</code>, verbatim (category <code>pi-plan</code>, <code>unit: tranche-13</code>, P0-scoped)</td>
+</tr>
+<tr>
+<td><code>document_pi-objectives_tranche-13.json</code></td>
+<td><code>../tr13/document_pi-objectives_tranche-13.json</code>, verbatim (category <code>pi-objectives</code>, <code>unit: tranche-13</code>, P0-scoped)</td>
+</tr>
+<tr>
+<td><code>lesson_tranche-13_k1.json</code></td>
+<td><code>../tr13/lesson_tranche-13_k1.json</code>, <strong>evidence replaced</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Why this directory exists: production carries <strong>zero</strong> <code>programme_cadence</code> rows at <code>period='tranche-13'</code>, zero <code>document</code> rows at <code>unit='tranche-13'</code> and no tranche-13 lesson (measured 2026-11-29 against the primary). The ten acts were written on the replay copy, which is destroyed/replaced whenever production is re-dumped; #852, the promotion unit the old gate named, closed before the 2026-11-28T19:20Z restage. The readiness rows reach the execution record through <strong>step 0</strong>, not through a promotion unit.</p>
+<p>The lesson's two <code>rework_key</code> refs are <code>mandatory_artefacts:tranche-13</code> and <code>contract_missing:tranche-13</code> — the tranche-13 member's artefact debts that the pack and readiness answer, and both present as cards on the live record. The driver resolves them to live card ids from the fresh execution snapshot. <code>lessons.propose</code> now requires <code>{kind: card|run, id}</code>; the historical <code>{kind: path}</code> evidence is refused. The readiness register's own keys (<code>pi_cadence_missing:tranche-13</code>, <code>backlog_refinement_missing:tranche-13</code>) have <strong>no cards</strong>, so they cannot be cited. If either card is absent at execution the driver fails loud — do not invent an id.</p>
+<p>The refinement's WSJF inputs are <strong>9,5,8,8</strong> for T12 (business value 9, time criticality 5, risk reduction 8, job size 8), and the PI cadence's <code>meta.documents</code> names both PI documents.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/record/inputs/tr13-exec/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

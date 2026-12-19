@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>S15 — Closure review (record completed, 2026-12-04) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="f09da6d1fe964ac2b4bdc3b4c065f86300a58a900659103e328ebbd2f866d3d8" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a27afb-a585-7a70-bec0-14a114909374" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>f09da6d1fe964ac2b4bdc3b4c065f86300a58a900659103e328ebbd2f866d3d8</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a27afb-a585-7a70-bec0-14a114909374</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Closure Review — S15 Capability, knowledge and memory</h1>
+<h2>Outcome vs acceptance</h2>
+<table><thead><tr><th>Acceptance gate</th><th>Outcome</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>(a) Domain knowledge hit carries <code>pack</code> and <code>layer</code></td><td>Met live (2026-12-15)</td><td><code>crates/actions/tests/strata_live.rs::a_document_is_ingested_queried_and_pruned_for_one_source</code> and <code>deployed_registry_serves_documents_ingest</code>; receipt <code>docs/evidence/receipts/2237/RESL.md</code> (STRATA.5/6)</td></tr>
+<tr><td>(b) Pinned version does not change the pinned hits</td><td>Met live (2026-12-15)</td><td><code>crates/actions/tests/strata_live.rs::pinned_version_does_not_change_pinned_hits</code> (<code>@verify=STRATA.1</code>); receipt <code>docs/evidence/receipts/2237/RESL.md</code></td></tr>
+<tr><td>(c) Unreachable required pack fails <code>knowledge_degraded</code></td><td>Met in the delivered head's CI</td><td><code>crates/api/tests/knowledge_degraded.rs::unreachable_pack_after_start_reports_degraded</code> (<code>@verify=STRATA.3</code>)</td></tr>
+<tr><td>(d) Hot memory, two writers and two transactions</td><td>Met in the delivered head's CI</td><td><code>crates/actions/tests/process_step.rs</code> memory tests; <code>crates/store/src/run.rs:record_run_memory</code></td></tr>
+<tr><td>(e) Cold memory digest by <code>source_ids</code></td><td>Met in the delivered head's CI</td><td><code>apps/server/tests/memory_consolidate.rs</code></td></tr>
+<tr><td>(f) Dedupe: two cards, two documents</td><td>Met live (2026-12-15)</td><td><code>crates/actions/tests/strata_live.rs::two_cards_yield_two_documents</code> (<code>@verify=STRATA.2</code>); receipt <code>docs/evidence/receipts/2237/RESL.md</code></td></tr>
+<tr><td>(g) Consolidation replay is idempotent</td><td>Met in the delivered head's CI</td><td><code>apps/server/tests/memory_consolidate.rs</code></td></tr>
+<tr><td>(h) Run binding and <code>allowed_actions</code> refusal</td><td>Met in the delivered head's CI</td><td><code>crates/actions/tests/run_capability.rs</code></td></tr>
+<tr><td>(i) No second vector store</td><td>Met by the standing CI gate</td><td><code>scripts/ci/tests/no_second_vector_store.sh</code> (<code>@verify=STRATA.4</code>), wired into the design-pack CI list (#2592)</td></tr>
+<tr><td>(j) Readiness blocks before the run</td><td>Met in the delivered head's CI</td><td><code>crates/api/tests/capability_readiness.rs</code></td></tr>
+<tr><td>(k) Caps and prompt validated at write</td><td>Met in the delivered head's CI</td><td><code>crates/actions/tests/capability.rs</code></td></tr>
+<tr><td>(l) The executor config is the only source</td><td>Met in the delivered head's CI</td><td><code>crates/actions/tests/agent_run_resolved.rs</code></td></tr>
+</tbody></table>
+<p>The aggregate is present at the head: the five tables, the four forward-reference columns, the ten
+actions, the two events, the consolidation job and the one <code>strata_rag</code> client. The live register
+carries no open rework package for S15.</p>
+<h2>Evidence</h2>
+<ul>
+<li><code>migrations/0020_capability.sql</code>, <code>migrations/0027_run_capability_fks.sql</code>,
+<code>seed/capability.json</code>, <code>crates/domain/src/{capability,memory}.rs</code>,
+<code>crates/store/src/{capability,memory}.rs</code>, <code>crates/store/src/jobs/memory_consolidate.rs</code>,
+<code>crates/actions/src/capability/*</code> and <code>crates/api/src/knowledge/*</code> — present at the head.</li>
+<li>The checked-in test targets above; the live strata targets are <code>#[ignore]</code>d by default.</li>
+<li>Statement of Architecture Work and Delivery Contract — live, board-approved; Phase-G compliance
+reviews recorded; scope, schedule and cost baselines approved; zero waivers; zero open rework
+packages.</li>
+</ul>
+<h2>Open items</h2>
+<p>None. Former open item 1 (the live strata proof) is delivered: the ignored live suite ran against the deployed <code>strata-rag</code> at revision <code>fa3f6da2fb350f00c7049eccaa9f2069f14ff692</code> with <code>4 passed; 0 failed</code> (ingest/query/prune for one source, <code>two_cards_yield_two_documents</code> <code>@verify=STRATA.2</code>/<code>STRATA.5</code>, <code>pinned_version_does_not_change_pinned_hits</code> <code>@verify=STRATA.1</code>, <code>deployed_registry_serves_documents_ingest</code> <code>@verify=STRATA.6</code>; receipt <code>docs/evidence/receipts/2237/RESL.md</code>). Former open items 2 and 3 are delivered by <code>crates/api/tests/knowledge_degraded.rs</code> (<code>@verify=STRATA.3</code>, non-ignored in CI) and <code>scripts/ci/tests/no_second_vector_store.sh</code> (<code>@verify=STRATA.4</code>, standing CI gate in the design-pack list, #2592). No open item remains for S15.</p>
+<h2>Decision</h2>
+<p>Close the S15 rework project. The CI-resident tests prove the memory, binding, readiness, caps and
+executor-config properties; the architecture contracts and Phase-G review are live; the rework
+register is zero. The live strata receipts and the stale no-vector-store grep are recorded as open
+items, not fabricated as passes.</p>
+<p>Decision owner: the programme's delegated approver (SRO delegation, 2026-11-30). Recorded 2026-12-04.</p>
+<h2>Evidence added 2026-12-14</h2>
+<ul>
+<li>Former open item 2 (runtime <code>knowledge_degraded</code>) is delivered: <code>crates/api/tests/knowledge_degraded.rs</code>
+(<code>@verify=STRATA.3</code>) runs non-ignored in CI.</li>
+<li>Former open item 3 (no-second-vector-store gate) is delivered: <code>scripts/ci/tests/no_second_vector_store.sh</code>
+(<code>@verify=STRATA.4</code>) scans SQL/migrations with a fixture self-test and is now a standing CI gate
+in the design-pack list (#2592).</li>
+<li>Open item 1 remains: the live strata proof (a) needs a reachable <code>strata_rag</code>; (b) and (f) targets
+exist but are <code>#[ignore]</code>d, and no run receipt (<code>receipts/2237/RESL.md</code>) is on main — owned by #2237 P8.</li>
+</ul>
+<h2>Evidence added 2026-12-15</h2>
+<ul>
+<li>Open item 1 is delivered: the ignored live strata suite ran against the deployed <code>strata-rag</code> at
+revision <code>fa3f6da2fb350f00c7049eccaa9f2069f14ff692</code> — <code>test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out</code>
+(<code>cargo-guard.py test -p conveyor-actions --test strata_live -- --ignored --nocapture</code>), with
+the owner token and tenant supplied through <code>CONVEYOR_STRATA_RAG_TOKEN</code> /
+<code>CONVEYOR_STRATA_RAG_TENANT</code> (never printed or committed):
+<ul>
+<li><code>a_document_is_ingested_queried_and_pruned_for_one_source</code> — ingest, query and prune one
+source, keeping the run named by <code>except_run</code>;</li>
+<li><code>two_cards_yield_two_documents</code> (<code>@verify=STRATA.2</code>, <code>STRATA.5</code>) — two cards with the same
+body produce two documents with distinct source ids; after card A's run-2 ingest, pruning
+card A's source leaves both card headers and does not delete card B's shared body;</li>
+<li><code>pinned_version_does_not_change_pinned_hits</code> (<code>@verify=STRATA.1</code>) — receipt
+<code>{"hit_count":1,"leaf_count":1,"pack":"s15-pinned-…@1","pinned_hits_unchanged":true}</code>;</li>
+<li><code>deployed_registry_serves_documents_ingest</code> (<code>@verify=STRATA.6</code>) — the deployed registry
+serves <code>documents.ingest</code>.
+Receipt: <code>docs/evidence/receipts/2237/RESL.md</code>.</li>
+</ul>
+</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Capability, knowledge and memory · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>0036 — M0: the merqi programme-registration decision record · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0036-m0-programme-registration-decision-record.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="0036--m0-the-merqi-programme-registration-decision-record">0036 — M0: the merqi programme-registration decision record</h1>
+<p><strong>Status:</strong> Accepted · Date: 2026-12-15</p>
+<ul>
+<li><strong>Project:</strong> M0 <code>01a249bc-6ac5-7a1d-afc3-1dca46207ebf</code> (active, tranche 14)</li>
+<li><strong>Scope:</strong> the project's governing decision record (<code>project_decision_record:M0</code>) and its tranche authorisation (<code>project_in_unauthorised_tranche:M0</code>, #2487)</li>
+<li><strong>Owner decision:</strong> 2026-12-15 — tranche 14 review decision continue; one approved ADR per project</li>
+</ul>
+<h2 id="context">Context</h2>
+<p>M0 is the "Programme registration — merqi consolidation increment" project, active in tranche 14 with plan <code>docs/plans/merqi/M0-programme-registration.md</code>. Its recorded gate is that the definition set is published and adopted at the tranche-14 review, and that no M1–M7 unit is claimed before it. Tranche 14 was <code>planned</code> (never reviewed or authorised) and the project had no approved decision row, so the conformance audit reported <code>project_in_unauthorised_tranche:M0</code> (P1) and <code>project_decision_record:M0</code> (P2).</p>
+<h2 id="decision">Decision</h2>
+<p>M0 is the merqi consolidation increment's programme-registration project and remains active in tranche 14; its definition set gates every M1–M7 unit. On 2026-12-15 the owner decided the tranche-14 end-of-tranche review is <strong>continue</strong>: the review closes tranche 14 with a recorded review and authorises tranche 15. This ADR is the project's approved decision record and the row carries its <code>project_id</code>.</p>
+<h2 id="alternatives-considered">Alternatives considered</h2>
+<ol type="1">
+<li>Pause M0 until its definition set is adopted — rejected: the tranche review records the authorising decision now and M0's own gate still holds M1–M7.</li>
+<li>Withdraw or archive M0 — rejected: the merqi increment depends on its registration.</li>
+<li>Place M0 in an already-closed tranche — rejected as history rather than a decision.</li>
+</ol>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Live project row <code>01a249bc-6ac5-7a1d-afc3-1dca46207ebf</code>: plan path, <code>meta.adm_phase = Preliminary</code>, <code>meta.gate</code>, <code>meta.expected_outputs</code>, <code>meta.tranche = 14</code>, status <code>active</code>.</li>
+<li>Owner decisions 2026-12-15: tranche 14 review continue; one approved ADR per project (#2487).</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<p>The tranche-14 review closes the P1 <code>project_in_unauthorised_tranche:M0</code> gap (tranche 14 is closed, an authorising state) and this row closes the decision-record gap; the tranche-15 state becomes authorised with the review as its authorisation link.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/decisions/0036-m0-programme-registration-decision-record.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

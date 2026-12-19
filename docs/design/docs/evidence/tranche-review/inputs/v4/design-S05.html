@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Design — S05 Board (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-S05.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-design--s05-board-retrospective-2026-11-28">Architecture Design — S05 Board (retrospective, 2026-11-28)</h1>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>The board slice of the plan: the nine tables (board_membership, label, card_label, comment, task_list, task, custom_field, custom_field_value, webhook_subscription), the 39 actions, the read projections and cursors, the SSE topics <code>board:{id}</code> and the resolved <code>card:{id}</code>, the webhook emitter and its <code>webhook.deliver</code> job, and the key-referenced <code>board-export/v1</code> CLI. Out of scope: attachments and card-level memberships, claims/assignee/stopwatch writes (S06), webhook delivery rows as actions, and the UI (S12).</p>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<p>The Data Entity/Data Component Catalog names the stores: board-export/v1, board_membership, card_label, comment, custom_field, custom_field_value, event emitter, label, may_move, task, task_list, webhook.deliver, webhook_subscription. The actions and read projections are the ones the Requirements Catalog scores (R1 Property (a) replay fidelity, R2 Property (b) one winner, R3 Property (c) 1k load, R4 Property (d) webhook shape, R5 Property (e) SSE, R6 Property (f) no second store), and every write is an action rather than a bespoke route.</p>
+<h2 id="decisions">Decisions</h2>
+<ul>
+<li>D1 One foreign-key read: project_type.meta.matrix through may_move</li>
+<li>D2 One comment table and one board_membership row</li>
+<li>D3 The group is carried in two columns, never joined</li>
+<li>D4 Emit from the event row through a job</li>
+<li>D5 Every write is an action</li>
+<li>D6 Numeric midpoints, append max+1024, board advisory lock</li>
+<li>D7 Internal register names owned by S05</li>
+<li>D8 A defined key-referenced export and generated fixtures</li>
+</ul>
+<h2 id="acceptance">Acceptance</h2>
+<p>Replay a board export, win a two-client race and survive the 1k-card load — zero deltas on 1,000 cards, one 200 and one 412 with the current representation, p95 ≤ 120 ms at 20 rps, the exact webhook shape, SSE within 200 ms, and no second store. The instrument is <code>acceptance/programme/S05.toml</code>; the expected state is <code>active</code>.</p>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<p>Stakeholder Map — S05 Board (Phase A); Driver/Goal/Objective Catalog — S05 Board (Phase A); Requirements Catalog — S05 Board (Phase A); Solution Concept Diagram — S05 Board (Phase A); Business Capability Map — S05 Board (Phase B); Data Entity/Data Component Catalog — S05 Board (Phase C); Technology Standards Catalog — S05 Board (Phase D)</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/v4/design-S05.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

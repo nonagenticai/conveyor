@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T15 — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T15/2026-12-16-status-reopen.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t15--status-reconciled-to-the-measured-acceptance-2026-12-16">T15 — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2895, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Live row <code>01a1d039-0d37-7f20-9959-979c31daeb5e</code> (<code>T15</code>) was <code>closed</code> at version 15, with <code>meta.close_reason</code> = <code>the retrospective rework of tranche 12 (#526)</code> and <code>meta.viability</code> = <code>rework</code>.</li>
+<li>P1: <code>acceptance/programme/T15.toml</code> now binds the executable capability check <code>T15-tool-gate</code> (<code>python3 -I scripts/check-t15-tool-gate.py --self-test</code> exits 0 with <code>4 clauses and 12 tests are mapped and bound</code>). The Phase-G review delegation was repaired by re-issuing the delivery contract under the published standing delegation (see <code>2026-12-16-review-repair.md</code>): contract <code>01a27ff8-0a4a-701d-83a9-f336f713abbf</code> superseding <code>01a23ac6-0a9a-70a0-87fb-77c7e341e0b3</code>, review <code>01a27ff9-512e-7e19-9133-fc8df3449af2</code>. On the refreshed live snapshot (<code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T17:09:45Z) <code>T15-contract</code>, <code>T15-review</code> and <code>T15-tool-gate</code> pass; the receipt is red at 17 checks, 2 failures: <code>T15-rework</code> — the derived <code>seed_live_drift:T15</code> (P1) package opened because the committed seed still marks T15 <code>closed</code> while the live row is <code>active</code> (seed sync is a shared register, outside this unit's scope) — and the aggregated <code>gate</code>.</li>
+<li>P2: measured on the installed 2026-12-16 bundle (<code>outputs.js</code> <code>generated_at</code> 2026-12-16T14:38:59Z): 36 T15 outputs; 36/36 carry <code>provenance.gate</code> and owner <code>georgiedekker</code>; <strong>0/36 carry a recorded commit</strong> (all pages render <code>Rendered from unrecorded</code>); <strong>11/36 are retrospective bulk authoring</strong>; 0 thin/placeholder. The shared commit-provenance mechanism is delivered by #2918 / <code>origin/issue/2918-output-provenance</code> and is outside this unit's scope. See <code>2026-12-16-provenance.md</code> and <code>output-provenance.json</code>.</li>
+</ul>
+<h2 id="governed-actions">Governed actions</h2>
+<ol type="1">
+<li><code>projects.reopen</code> through <code>scripts/programme-record.py</code> (version 15 → 16), with the measured reason, decision reference <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (the published re-authored standing delegation extension), measured cost and scope recorded on <code>meta</code>.</li>
+<li><code>projects.update</code> (<code>--if-match 16</code>, <code>meta</code> merge) to correct the review id named in <code>meta.reopen_reason</code> to the read-back id <code>01a27ff9-512e-7e19-9133-fc8df3449af2</code> (version 17).</li>
+<li><code>projects.update</code> (<code>--if-match 17</code>, <code>meta</code> merge) to record the derived <code>seed_live_drift:T15</code> gap in <code>meta.reopen_reason</code> and <code>meta.reopen_scope</code> (version 18).</li>
+</ol>
+<p>All three writes exited 0 and <code>programme-record.py</code> read the row back with <code>projects.get</code> (<code>docs/evidence/rework/T15/2026-12-16-projects-get.json</code>). The row now reads:</p>
+<ul>
+<li><code>status</code>: <code>active</code> (version 18, previously <code>closed</code> at version 15)</li>
+<li><code>meta.reopen_reason</code>: the P2 provenance gap (36/36 outputs carry <code>provenance.commit=null</code>, 11/36 retrospective bulk authoring, shared mechanism #2918), the standing P1 capability check, the repaired Phase-G review delegation, and the derived <code>seed_live_drift:T15</code> P1 package from the seed/live status drift</li>
+<li><code>meta.reopen_decision_ref</code>: <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></li>
+<li><code>meta.reopen_cost</code>: <code>one acceptance repair unit (#2895); no scope or delivery change</code></li>
+<li><code>meta.reopen_scope</code>: the <code>T15-tool-gate</code> check and the re-issued delivery contract with its Phase-G review stand; output commit provenance, retrospective bulk authoring and the derived <code>seed_live_drift:T15</code> seed-sync package remain open</li>
+<li><code>meta.reopened_at</code>: <code>2026-12-16T17:51:01.834253+00:00</code></li>
+</ul>
+<h2 id="remaining-gaps">Remaining gaps</h2>
+<ul>
+<li>P2 output provenance (shared mechanism #2918): 36/36 T15 outputs have <code>provenance.commit=null</code> and 11/36 are retrospective bulk-authored.</li>
+<li>P1 manifest red on the derived <code>seed_live_drift:T15</code> (P1) package: the committed seed still marks T15 closed; updating the seed is a shared register change outside this unit.</li>
+<li><code>T15-tool-gate</code> passes (4 clauses, 12 tests mapped and bound, exit 0); <code>T15-review</code> and <code>T15-contract</code> pass on the refreshed live snapshot.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T15/2026-12-16-status-reopen.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

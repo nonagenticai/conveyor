@@ -1,0 +1,1371 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Baseline — Capability, knowledge and memory · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-baseline" data-provenance-version="1" data-provenance-hash="fd59cdee29f7ad8736951c092ac3cf3b383a6fd4acec018312b0449f7424e8f2" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a275ae-e9e9-7c9f-b032-15709bc49237" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>project-baseline</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>fd59cdee29f7ad8736951c092ac3cf3b383a6fd4acec018312b0449f7424e8f2</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a275ae-e9e9-7c9f-b032-15709bc49237</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Project Baseline — Capability, knowledge and memory</h1>
+<p>This document is the frozen project baseline recorded for project <code>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</code> under the title "Project Baseline — Capability, knowledge and memory". The artefact has natural key <code>artefact:S15:project-baseline:8b243c154fa8f3bf</code>, unit <code>artefact:S15:project-baseline:8b243c154fa8f3bf</code>, category <code>project-baseline</code> and content type <code>text/markdown</code>. The baseline is made up of three version 1 baseline records — scope (<code>01a22912-5d90-7a53-b1e6-00b91a31bd70</code>), schedule (<code>01a22912-655b-7a20-83db-cc08e4cf69d2</code>) and cost (<code>01a22912-72b7-7b4e-b271-8f2d56fe08de</code>) — taken by <code>georgiedekker</code> (<code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>) and approved by <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), accompanied by three <code>baseline</code> gate approvals from <code>work.json#/approvals</code>. Every baseline record carries the same frozen snapshot (<code>frozen: true</code>): a 17-entry register (4 benefit, 3 dependency, 4 assumption, 3 issue and 3 risk) and a work breakdown structure with 1 deliverable (<code>01a22912-5d78-79aa-8d9a-c5b2534a8544</code>).</p>
+<h2>Scope</h2>
+<p>The scope baseline is record <code>01a22912-5d90-7a53-b1e6-00b91a31bd70</code>: kind <code>scope</code>, version <code>1</code>, project <code>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</code>, taken at <code>2026-11-29T20:49:59.122576+00:00</code> by <code>georgiedekker</code> (<code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>) and approved by <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>). Its frozen snapshot fixes one work breakdown deliverable, <code>01a22912-5d78-79aa-8d9a-c5b2534a8544</code>, titled "A resolved capability — one aggregate with an executor spec and a versioned knowledge binding, readiness checked before the run, with grounded retrieval and memory that consolidates and recalls by source_id", with kind <code>deliverable</code>, position 1.0, status <code>open</code>, parent_id null, business_value 10, job_size 13, risk_reduction 7 and time_criticality 8. The same frozen snapshot carries a 17-entry register made up of 4 benefit, 3 dependency, 4 assumption, 3 issue and 3 risk. The risks it records are: S15-R3 (Pack-bound retrieval and the run-transactional memory write are unproved; severity medium, impact 3, status open); S15-R2 (Seven actions of step 5 are still open, so the surface the gate names is partly unbuilt; severity high, impact 4, status open); S15-R1 (Cross-source dedupe on prune can delete a document two cards share; severity high, impact 4, status open). The issues it records are: S15-I3 (The build record's grep exclusion was wrong and hid capability files; severity P2, status open); S15-I2 (A declared output was unpublished, so the pack surface and the record disagreed; severity P1, status open); S15-I1 (The record carried no charter, baseline, contract or Phase-G review; severity P1, status open). The complete register and work breakdown details are tabulated below, followed by the scope baseline source record exactly as returned from <code>msp.json#/project_baselines</code>.</p>
+<p><strong>Baseline records</strong></p>
+<table><thead><tr><th>Kind</th><th>Record id</th><th>Version</th><th>Taken at</th><th>Taken by</th><th>Approved by</th><th>Project id</th></tr></thead><tbody>
+<tr><td>scope</td><td>01a22912-5d90-7a53-b1e6-00b91a31bd70</td><td>1</td><td>2026-11-29T20:49:59.122576+00:00</td><td>georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e)</td><td>conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545)</td><td>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</td></tr>
+<tr><td>schedule</td><td>01a22912-655b-7a20-83db-cc08e4cf69d2</td><td>1</td><td>2026-11-29T20:50:01.137958+00:00</td><td>georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e)</td><td>conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545)</td><td>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</td></tr>
+<tr><td>cost</td><td>01a22912-72b7-7b4e-b271-8f2d56fe08de</td><td>1</td><td>2026-11-29T20:50:04.573161+00:00</td><td>georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e)</td><td>conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545)</td><td>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</td></tr>
+</tbody></table>
+<p><strong>Frozen snapshot summary</strong></p>
+<p>Snapshot <code>frozen</code> is <code>true</code> for project <code>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</code>; <code>register</code> has 17 entries (4 benefit, 3 dependency, 4 assumption, 3 issue and 3 risk) and <code>wbs</code> has 1 deliverable.</p>
+<p><strong>Work breakdown structure</strong></p>
+<table><thead><tr><th>Id</th><th>Kind</th><th>Title</th><th>Position</th><th>Status</th><th>business_value</th><th>job_size</th><th>risk_reduction</th><th>time_criticality</th><th>parent_id</th></tr></thead><tbody>
+<tr><td>01a22912-5d78-79aa-8d9a-c5b2534a8544</td><td>deliverable</td><td>A resolved capability — one aggregate with an executor spec and a versioned knowledge binding, readiness checked before the run, with grounded retrieval and memory that consolidates and recalls by source_id</td><td>1.0</td><td>open</td><td>10</td><td>13</td><td>7</td><td>8</td><td>null</td></tr>
+</tbody></table>
+<p><strong>Register</strong></p>
+<table><thead><tr><th>Code</th><th>Kind</th><th>Status</th><th>Severity</th><th>Impact</th><th>Id</th><th>Title</th></tr></thead><tbody>
+<tr><td>S15-B4</td><td>benefit</td><td>open</td><td>null</td><td>null</td><td>01a22912-553c-741d-b96a-814d2b8f3df3</td><td>Work-package memory outlives the card</td></tr>
+<tr><td>S15-B3</td><td>benefit</td><td>open</td><td>null</td><td>null</td><td>01a22912-4e1e-72ec-9f2e-14ca3ea04593</td><td>A cited passage is reproducible from a pinned pack</td></tr>
+<tr><td>S15-B2</td><td>benefit</td><td>open</td><td>null</td><td>null</td><td>01a22912-4660-76cb-ab7f-b99c2e928fa8</td><td>Readiness fails before the run rather than during it</td></tr>
+<tr><td>S15-B1</td><td>benefit</td><td>open</td><td>null</td><td>null</td><td>01a22912-3f06-7c43-ae4d-da2167d556a9</td><td>A capability is a record rather than a catalogue word</td></tr>
+<tr><td>S15-D3</td><td>dependency</td><td>open</td><td>null</td><td>null</td><td>01a22912-3769-7915-90b8-109021ae3401</td><td>S19-B's lease and S20's reserved migration number constrain the lane</td></tr>
+<tr><td>S15-D2</td><td>dependency</td><td>open</td><td>null</td><td>null</td><td>01a22912-2e76-7fd1-8125-9ae3b0667936</td><td>S16 supplies the prompt-audit provenance the binding cites</td></tr>
+<tr><td>S15-D1</td><td>dependency</td><td>open</td><td>null</td><td>null</td><td>01a22912-26ac-71a5-8ebb-9a270543785a</td><td>S15 depends on S13, S10, S09 and S11</td></tr>
+<tr><td>S15-A4</td><td>assumption</td><td>open</td><td>null</td><td>null</td><td>01a22912-1f2d-7df0-abeb-b5500bd9d89e</td><td>Hot rows are the record and the digests are derived</td></tr>
+<tr><td>S15-A3</td><td>assumption</td><td>open</td><td>null</td><td>null</td><td>01a22912-1818-7ff1-b505-9e1dade4f4fb</td><td>Strata is the only retrieval store and the conveyor owns only the binding</td></tr>
+<tr><td>S15-A2</td><td>assumption</td><td>open</td><td>null</td><td>null</td><td>01a22912-107a-7564-bdfb-0aaa9a60b1f9</td><td>A capability is tenant-scoped and versioned immutably</td></tr>
+<tr><td>S15-A1</td><td>assumption</td><td>open</td><td>null</td><td>null</td><td>01a22912-09c6-72ae-99a6-6f9a2fb67731</td><td>The 2026-11-28 rework snapshot is the authoritative record for S15</td></tr>
+<tr><td>S15-I3</td><td>issue</td><td>open</td><td>P2</td><td>null</td><td>01a22912-01ff-7b5f-b318-145a8943da80</td><td>The build record's grep exclusion was wrong and hid capability files</td></tr>
+<tr><td>S15-I2</td><td>issue</td><td>open</td><td>P1</td><td>null</td><td>01a22911-fa03-7321-b662-f2b6ccefbc78</td><td>A declared output was unpublished, so the pack surface and the record disagreed</td></tr>
+<tr><td>S15-I1</td><td>issue</td><td>open</td><td>P1</td><td>null</td><td>01a22911-f266-7a8e-99e0-5b2f1976a8e5</td><td>The record carried no charter, baseline, contract or Phase-G review</td></tr>
+<tr><td>S15-R3</td><td>risk</td><td>open</td><td>medium</td><td>3</td><td>01a22911-eb58-7de3-9e93-6252ad391e21</td><td>Pack-bound retrieval and the run-transactional memory write are unproved</td></tr>
+<tr><td>S15-R2</td><td>risk</td><td>open</td><td>high</td><td>4</td><td>01a22911-e465-7299-9f7b-eed7b8137261</td><td>Seven actions of step 5 are still open, so the surface the gate names is partly unbuilt</td></tr>
+<tr><td>S15-R1</td><td>risk</td><td>open</td><td>high</td><td>4</td><td>01a22911-de1c-7121-99c0-606e3b97dd5c</td><td>Cross-source dedupe on prune can delete a document two cards share</td></tr>
+</tbody></table>
+<p><strong>Scope baseline source record</strong></p>
+<pre><code class="language-json">{
+  "category": "project-baseline",
+  "count": 1,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T20:49:59.122576+00:00",
+      "id": "01a22912-5d90-7a53-b1e6-00b91a31bd70",
+      "kind": "scope",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+        "register": [
+          {
+            "code": "S15-B4",
+            "id": "01a22912-553c-741d-b96a-814d2b8f3df3",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Work-package memory outlives the card"
+          },
+          {
+            "code": "S15-B3",
+            "id": "01a22912-4e1e-72ec-9f2e-14ca3ea04593",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "A cited passage is reproducible from a pinned pack"
+          },
+          {
+            "code": "S15-B2",
+            "id": "01a22912-4660-76cb-ab7f-b99c2e928fa8",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Readiness fails before the run rather than during it"
+          },
+          {
+            "code": "S15-B1",
+            "id": "01a22912-3f06-7c43-ae4d-da2167d556a9",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "A capability is a record rather than a catalogue word"
+          },
+          {
+            "code": "S15-D3",
+            "id": "01a22912-3769-7915-90b8-109021ae3401",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S19-B's lease and S20's reserved migration number constrain the lane"
+          },
+          {
+            "code": "S15-D2",
+            "id": "01a22912-2e76-7fd1-8125-9ae3b0667936",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S16 supplies the prompt-audit provenance the binding cites"
+          },
+          {
+            "code": "S15-D1",
+            "id": "01a22912-26ac-71a5-8ebb-9a270543785a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S15 depends on S13, S10, S09 and S11"
+          },
+          {
+            "code": "S15-A4",
+            "id": "01a22912-1f2d-7df0-abeb-b5500bd9d89e",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "Hot rows are the record and the digests are derived"
+          },
+          {
+            "code": "S15-A3",
+            "id": "01a22912-1818-7ff1-b505-9e1dade4f4fb",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "Strata is the only retrieval store and the conveyor owns only the binding"
+          },
+          {
+            "code": "S15-A2",
+            "id": "01a22912-107a-7564-bdfb-0aaa9a60b1f9",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "A capability is tenant-scoped and versioned immutably"
+          },
+          {
+            "code": "S15-A1",
+            "id": "01a22912-09c6-72ae-99a6-6f9a2fb67731",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-28 rework snapshot is the authoritative record for S15"
+          },
+          {
+            "code": "S15-I3",
+            "id": "01a22912-01ff-7b5f-b318-145a8943da80",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P2",
+            "status": "open",
+            "title": "The build record's grep exclusion was wrong and hid capability files"
+          },
+          {
+            "code": "S15-I2",
+            "id": "01a22911-fa03-7321-b662-f2b6ccefbc78",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P1",
+            "status": "open",
+            "title": "A declared output was unpublished, so the pack surface and the record disagreed"
+          },
+          {
+            "code": "S15-I1",
+            "id": "01a22911-f266-7a8e-99e0-5b2f1976a8e5",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P1",
+            "status": "open",
+            "title": "The record carried no charter, baseline, contract or Phase-G review"
+          },
+          {
+            "code": "S15-R3",
+            "id": "01a22911-eb58-7de3-9e93-6252ad391e21",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "Pack-bound retrieval and the run-transactional memory write are unproved"
+          },
+          {
+            "code": "S15-R2",
+            "id": "01a22911-e465-7299-9f7b-eed7b8137261",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "Seven actions of step 5 are still open, so the surface the gate names is partly unbuilt"
+          },
+          {
+            "code": "S15-R1",
+            "id": "01a22911-de1c-7121-99c0-606e3b97dd5c",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "Cross-source dedupe on prune can delete a document two cards share"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22912-5d78-79aa-8d9a-c5b2534a8544",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 7,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "A resolved capability \u2014 one aggregate with an executor spec and a versioned knowledge binding, readiness checked before the run, with grounded retrieval and memory that consolidates and recalls by source_id"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T20:49:59.122576+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+</code></pre>
+<h2>Schedule</h2>
+<p>The schedule baseline is record <code>01a22912-655b-7a20-83db-cc08e4cf69d2</code>: kind <code>schedule</code>, version <code>1</code>, project <code>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</code>, taken at <code>2026-11-29T20:50:01.137958+00:00</code> by <code>georgiedekker</code> (<code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>) and approved by <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>). It was created at <code>2026-11-29T20:50:01.137958+00:00</code> and carries the same frozen snapshot as the scope baseline: <code>frozen</code> is <code>true</code>, the register has 17 entries (4 benefit, 3 dependency, 4 assumption, 3 issue and 3 risk) and the work breakdown structure has the single deliverable <code>01a22912-5d78-79aa-8d9a-c5b2534a8544</code> ("A resolved capability — one aggregate with an executor spec and a versioned knowledge binding, readiness checked before the run, with grounded retrieval and memory that consolidates and recalls by source_id") with business_value 10, job_size 13, risk_reduction 7, time_criticality 8, position 1.0 and status <code>open</code>. The schedule baseline is approved through approval record <code>01a22912-6566-78a9-8e73-96adf912b85e</code> (gate <code>baseline</code>, status <code>approved</code>, version 2, description "Approve the schedule baseline"), requested by <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code> and updated at <code>2026-11-29T20:50:02.842479+00:00</code> with required_decisions 1 and approver_kind <code>human</code>. Its source record is reproduced below from <code>msp.json#/project_baselines</code>.</p>
+<p><strong>Schedule baseline record</strong></p>
+<table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>kind</td><td>schedule</td></tr>
+<tr><td>id</td><td>01a22912-655b-7a20-83db-cc08e4cf69d2</td></tr>
+<tr><td>version</td><td>1</td></tr>
+<tr><td>project_id</td><td>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</td></tr>
+<tr><td>taken_at</td><td>2026-11-29T20:50:01.137958+00:00</td></tr>
+<tr><td>created_at</td><td>2026-11-29T20:50:01.137958+00:00</td></tr>
+<tr><td>taken_by</td><td>georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e)</td></tr>
+<tr><td>approved_by</td><td>conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545)</td></tr>
+</tbody></table>
+<p><strong>Schedule approval record</strong></p>
+<table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>id</td><td>01a22912-6566-78a9-8e73-96adf912b85e</td></tr>
+<tr><td>kind</td><td>pm</td></tr>
+<tr><td>gate</td><td>baseline</td></tr>
+<tr><td>status</td><td>approved</td></tr>
+<tr><td>version</td><td>2</td></tr>
+<tr><td>description</td><td>Approve the schedule baseline</td></tr>
+<tr><td>baseline_id</td><td>01a22912-655b-7a20-83db-cc08e4cf69d2</td></tr>
+<tr><td>approver_kind</td><td>human</td></tr>
+<tr><td>gate_policy</td><td>floor 1, source default</td></tr>
+<tr><td>requested_by</td><td>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</td></tr>
+<tr><td>required_decisions</td><td>1</td></tr>
+<tr><td>project_id</td><td>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</td></tr>
+<tr><td>created_at</td><td>2026-11-29T20:50:01.137958+00:00</td></tr>
+<tr><td>updated_at</td><td>2026-11-29T20:50:02.842479+00:00</td></tr>
+<tr><td>card_id</td><td>null</td></tr>
+<tr><td>run_id</td><td>null</td></tr>
+<tr><td>expires_at</td><td>null</td></tr>
+</tbody></table>
+<p><strong>Schedule baseline source record</strong></p>
+<pre><code class="language-json">{
+  "category": "project-baseline",
+  "count": 1,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T20:50:01.137958+00:00",
+      "id": "01a22912-655b-7a20-83db-cc08e4cf69d2",
+      "kind": "schedule",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+        "register": [
+          {
+            "code": "S15-B4",
+            "id": "01a22912-553c-741d-b96a-814d2b8f3df3",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Work-package memory outlives the card"
+          },
+          {
+            "code": "S15-B3",
+            "id": "01a22912-4e1e-72ec-9f2e-14ca3ea04593",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "A cited passage is reproducible from a pinned pack"
+          },
+          {
+            "code": "S15-B2",
+            "id": "01a22912-4660-76cb-ab7f-b99c2e928fa8",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Readiness fails before the run rather than during it"
+          },
+          {
+            "code": "S15-B1",
+            "id": "01a22912-3f06-7c43-ae4d-da2167d556a9",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "A capability is a record rather than a catalogue word"
+          },
+          {
+            "code": "S15-D3",
+            "id": "01a22912-3769-7915-90b8-109021ae3401",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S19-B's lease and S20's reserved migration number constrain the lane"
+          },
+          {
+            "code": "S15-D2",
+            "id": "01a22912-2e76-7fd1-8125-9ae3b0667936",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S16 supplies the prompt-audit provenance the binding cites"
+          },
+          {
+            "code": "S15-D1",
+            "id": "01a22912-26ac-71a5-8ebb-9a270543785a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S15 depends on S13, S10, S09 and S11"
+          },
+          {
+            "code": "S15-A4",
+            "id": "01a22912-1f2d-7df0-abeb-b5500bd9d89e",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "Hot rows are the record and the digests are derived"
+          },
+          {
+            "code": "S15-A3",
+            "id": "01a22912-1818-7ff1-b505-9e1dade4f4fb",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "Strata is the only retrieval store and the conveyor owns only the binding"
+          },
+          {
+            "code": "S15-A2",
+            "id": "01a22912-107a-7564-bdfb-0aaa9a60b1f9",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "A capability is tenant-scoped and versioned immutably"
+          },
+          {
+            "code": "S15-A1",
+            "id": "01a22912-09c6-72ae-99a6-6f9a2fb67731",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-28 rework snapshot is the authoritative record for S15"
+          },
+          {
+            "code": "S15-I3",
+            "id": "01a22912-01ff-7b5f-b318-145a8943da80",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P2",
+            "status": "open",
+            "title": "The build record's grep exclusion was wrong and hid capability files"
+          },
+          {
+            "code": "S15-I2",
+            "id": "01a22911-fa03-7321-b662-f2b6ccefbc78",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P1",
+            "status": "open",
+            "title": "A declared output was unpublished, so the pack surface and the record disagreed"
+          },
+          {
+            "code": "S15-I1",
+            "id": "01a22911-f266-7a8e-99e0-5b2f1976a8e5",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P1",
+            "status": "open",
+            "title": "The record carried no charter, baseline, contract or Phase-G review"
+          },
+          {
+            "code": "S15-R3",
+            "id": "01a22911-eb58-7de3-9e93-6252ad391e21",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "Pack-bound retrieval and the run-transactional memory write are unproved"
+          },
+          {
+            "code": "S15-R2",
+            "id": "01a22911-e465-7299-9f7b-eed7b8137261",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "Seven actions of step 5 are still open, so the surface the gate names is partly unbuilt"
+          },
+          {
+            "code": "S15-R1",
+            "id": "01a22911-de1c-7121-99c0-606e3b97dd5c",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "Cross-source dedupe on prune can delete a document two cards share"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22912-5d78-79aa-8d9a-c5b2534a8544",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 7,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "A resolved capability \u2014 one aggregate with an executor spec and a versioned knowledge binding, readiness checked before the run, with grounded retrieval and memory that consolidates and recalls by source_id"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T20:50:01.137958+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+</code></pre>
+<h2>Cost</h2>
+<p>The cost baseline is record <code>01a22912-72b7-7b4e-b271-8f2d56fe08de</code>: kind <code>cost</code>, version <code>1</code>, project <code>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</code>, taken at <code>2026-11-29T20:50:04.573161+00:00</code> by <code>georgiedekker</code> (<code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>) and approved by <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>). It was created at <code>2026-11-29T20:50:04.573161+00:00</code> and, like the scope and schedule baselines, carries the same frozen snapshot: <code>frozen</code> is <code>true</code>, with a 17-entry register (4 benefit, 3 dependency, 4 assumption, 3 issue and 3 risk) and the single work breakdown deliverable <code>01a22912-5d78-79aa-8d9a-c5b2534a8544</code> ("A resolved capability — one aggregate with an executor spec and a versioned knowledge binding, readiness checked before the run, with grounded retrieval and memory that consolidates and recalls by source_id") scored business_value 10, job_size 13, risk_reduction 7, time_criticality 8, position 1.0, status <code>open</code>. The cost baseline is approved through approval record <code>01a22912-72c3-7217-9423-b05225467663</code> (gate <code>baseline</code>, status <code>approved</code>, version 2, description "Approve the cost baseline"), requested by <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code> and updated at <code>2026-11-29T20:50:06.33046+00:00</code> with required_decisions 1 and approver_kind <code>human</code>. The cost source record is reproduced below from <code>msp.json#/project_baselines</code>.</p>
+<p><strong>Cost baseline record</strong></p>
+<table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>kind</td><td>cost</td></tr>
+<tr><td>id</td><td>01a22912-72b7-7b4e-b271-8f2d56fe08de</td></tr>
+<tr><td>version</td><td>1</td></tr>
+<tr><td>project_id</td><td>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</td></tr>
+<tr><td>taken_at</td><td>2026-11-29T20:50:04.573161+00:00</td></tr>
+<tr><td>created_at</td><td>2026-11-29T20:50:04.573161+00:00</td></tr>
+<tr><td>taken_by</td><td>georgiedekker (01a1efd4-c3e5-7b74-b32b-1b15683a8c4e)</td></tr>
+<tr><td>approved_by</td><td>conveyor-approver (01a1e8a7-8b23-76a9-9114-aafb95f7a545)</td></tr>
+</tbody></table>
+<p><strong>Cost approval record</strong></p>
+<table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+<tr><td>id</td><td>01a22912-72c3-7217-9423-b05225467663</td></tr>
+<tr><td>kind</td><td>pm</td></tr>
+<tr><td>gate</td><td>baseline</td></tr>
+<tr><td>status</td><td>approved</td></tr>
+<tr><td>version</td><td>2</td></tr>
+<tr><td>description</td><td>Approve the cost baseline</td></tr>
+<tr><td>baseline_id</td><td>01a22912-72b7-7b4e-b271-8f2d56fe08de</td></tr>
+<tr><td>approver_kind</td><td>human</td></tr>
+<tr><td>gate_policy</td><td>floor 1, source default</td></tr>
+<tr><td>requested_by</td><td>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</td></tr>
+<tr><td>required_decisions</td><td>1</td></tr>
+<tr><td>project_id</td><td>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</td></tr>
+<tr><td>created_at</td><td>2026-11-29T20:50:04.573161+00:00</td></tr>
+<tr><td>updated_at</td><td>2026-11-29T20:50:06.33046+00:00</td></tr>
+<tr><td>card_id</td><td>null</td></tr>
+<tr><td>run_id</td><td>null</td></tr>
+<tr><td>expires_at</td><td>null</td></tr>
+</tbody></table>
+<p><strong>Cost baseline source record</strong></p>
+<pre><code class="language-json">{
+  "category": "project-baseline",
+  "count": 1,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T20:50:04.573161+00:00",
+      "id": "01a22912-72b7-7b4e-b271-8f2d56fe08de",
+      "kind": "cost",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+        "register": [
+          {
+            "code": "S15-B4",
+            "id": "01a22912-553c-741d-b96a-814d2b8f3df3",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Work-package memory outlives the card"
+          },
+          {
+            "code": "S15-B3",
+            "id": "01a22912-4e1e-72ec-9f2e-14ca3ea04593",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "A cited passage is reproducible from a pinned pack"
+          },
+          {
+            "code": "S15-B2",
+            "id": "01a22912-4660-76cb-ab7f-b99c2e928fa8",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Readiness fails before the run rather than during it"
+          },
+          {
+            "code": "S15-B1",
+            "id": "01a22912-3f06-7c43-ae4d-da2167d556a9",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "A capability is a record rather than a catalogue word"
+          },
+          {
+            "code": "S15-D3",
+            "id": "01a22912-3769-7915-90b8-109021ae3401",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S19-B's lease and S20's reserved migration number constrain the lane"
+          },
+          {
+            "code": "S15-D2",
+            "id": "01a22912-2e76-7fd1-8125-9ae3b0667936",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S16 supplies the prompt-audit provenance the binding cites"
+          },
+          {
+            "code": "S15-D1",
+            "id": "01a22912-26ac-71a5-8ebb-9a270543785a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S15 depends on S13, S10, S09 and S11"
+          },
+          {
+            "code": "S15-A4",
+            "id": "01a22912-1f2d-7df0-abeb-b5500bd9d89e",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "Hot rows are the record and the digests are derived"
+          },
+          {
+            "code": "S15-A3",
+            "id": "01a22912-1818-7ff1-b505-9e1dade4f4fb",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "Strata is the only retrieval store and the conveyor owns only the binding"
+          },
+          {
+            "code": "S15-A2",
+            "id": "01a22912-107a-7564-bdfb-0aaa9a60b1f9",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "A capability is tenant-scoped and versioned immutably"
+          },
+          {
+            "code": "S15-A1",
+            "id": "01a22912-09c6-72ae-99a6-6f9a2fb67731",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-28 rework snapshot is the authoritative record for S15"
+          },
+          {
+            "code": "S15-I3",
+            "id": "01a22912-01ff-7b5f-b318-145a8943da80",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P2",
+            "status": "open",
+            "title": "The build record's grep exclusion was wrong and hid capability files"
+          },
+          {
+            "code": "S15-I2",
+            "id": "01a22911-fa03-7321-b662-f2b6ccefbc78",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P1",
+            "status": "open",
+            "title": "A declared output was unpublished, so the pack surface and the record disagreed"
+          },
+          {
+            "code": "S15-I1",
+            "id": "01a22911-f266-7a8e-99e0-5b2f1976a8e5",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P1",
+            "status": "open",
+            "title": "The record carried no charter, baseline, contract or Phase-G review"
+          },
+          {
+            "code": "S15-R3",
+            "id": "01a22911-eb58-7de3-9e93-6252ad391e21",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "Pack-bound retrieval and the run-transactional memory write are unproved"
+          },
+          {
+            "code": "S15-R2",
+            "id": "01a22911-e465-7299-9f7b-eed7b8137261",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "Seven actions of step 5 are still open, so the surface the gate names is partly unbuilt"
+          },
+          {
+            "code": "S15-R1",
+            "id": "01a22911-de1c-7121-99c0-606e3b97dd5c",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "Cross-source dedupe on prune can delete a document two cards share"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22912-5d78-79aa-8d9a-c5b2534a8544",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 7,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "A resolved capability \u2014 one aggregate with an executor spec and a versioned knowledge binding, readiness checked before the run, with grounded retrieval and memory that consolidates and recalls by source_id"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T20:50:04.573161+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+</code></pre>
+<h2>Approval</h2>
+<p>The Approval section records the three <code>baseline</code> gate approvals returned from <code>work.json#/approvals</code>, one for each frozen baseline record: the scope approval is <code>01a22912-5d9b-75b5-b2ff-4f8574e038bf</code> (description "Approve the scope baseline", baseline_id <code>01a22912-5d90-7a53-b1e6-00b91a31bd70</code>), the schedule approval is <code>01a22912-6566-78a9-8e73-96adf912b85e</code> (description "Approve the schedule baseline", baseline_id <code>01a22912-655b-7a20-83db-cc08e4cf69d2</code>) and the cost approval is <code>01a22912-72c3-7217-9423-b05225467663</code> (description "Approve the cost baseline", baseline_id <code>01a22912-72b7-7b4e-b271-8f2d56fe08de</code>). Each approval row is kind <code>pm</code>, gate <code>baseline</code>, status <code>approved</code>, version 2, required_decisions 1, with approver_kind <code>human</code> and gate_policy floor 1, source <code>default</code>; each names project_id <code>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</code>, requested_by <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>, and has card_id, run_id and expires_at null. The approvals were created at <code>2026-11-29T20:49:59.122576+00:00</code>, <code>2026-11-29T20:50:01.137958+00:00</code> and <code>2026-11-29T20:50:04.573161+00:00</code>, and updated at <code>2026-11-29T20:50:56.686034+00:00</code>, <code>2026-11-29T20:50:02.842479+00:00</code> and <code>2026-11-29T20:50:06.33046+00:00</code> respectively. All three baseline rows name <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>) as approved_by.</p>
+<p><strong>Baseline approvals</strong></p>
+<table><thead><tr><th>Description</th><th>Approval id</th><th>Baseline id</th><th>Gate</th><th>Status</th><th>Version</th><th>required_decisions</th><th>requested_by</th><th>created_at</th><th>updated_at</th></tr></thead><tbody>
+<tr><td>Approve the scope baseline</td><td>01a22912-5d9b-75b5-b2ff-4f8574e038bf</td><td>01a22912-5d90-7a53-b1e6-00b91a31bd70</td><td>baseline</td><td>approved</td><td>2</td><td>1</td><td>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</td><td>2026-11-29T20:49:59.122576+00:00</td><td>2026-11-29T20:50:56.686034+00:00</td></tr>
+<tr><td>Approve the schedule baseline</td><td>01a22912-6566-78a9-8e73-96adf912b85e</td><td>01a22912-655b-7a20-83db-cc08e4cf69d2</td><td>baseline</td><td>approved</td><td>2</td><td>1</td><td>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</td><td>2026-11-29T20:50:01.137958+00:00</td><td>2026-11-29T20:50:02.842479+00:00</td></tr>
+<tr><td>Approve the cost baseline</td><td>01a22912-72c3-7217-9423-b05225467663</td><td>01a22912-72b7-7b4e-b271-8f2d56fe08de</td><td>baseline</td><td>approved</td><td>2</td><td>1</td><td>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</td><td>2026-11-29T20:50:04.573161+00:00</td><td>2026-11-29T20:50:06.33046+00:00</td></tr>
+</tbody></table>
+<p><strong>Approval records</strong></p>
+<pre><code class="language-json">{
+  "category": "project-baseline",
+  "count": 3,
+  "rows": [
+    {
+      "card_id": null,
+      "created_at": "2026-11-29T20:49:59.122576+00:00",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a22912-5d9b-75b5-b2ff-4f8574e038bf",
+      "kind": "pm",
+      "meta": {
+        "approver_kind": "human",
+        "baseline_id": "01a22912-5d90-7a53-b1e6-00b91a31bd70",
+        "description": "Approve the scope baseline",
+        "gate_policy": {
+          "floor": 1,
+          "source": "default"
+        }
+      },
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-29T20:50:56.686034+00:00",
+      "version": 2
+    },
+    {
+      "card_id": null,
+      "created_at": "2026-11-29T20:50:01.137958+00:00",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a22912-6566-78a9-8e73-96adf912b85e",
+      "kind": "pm",
+      "meta": {
+        "approver_kind": "human",
+        "baseline_id": "01a22912-655b-7a20-83db-cc08e4cf69d2",
+        "description": "Approve the schedule baseline",
+        "gate_policy": {
+          "floor": 1,
+          "source": "default"
+        }
+      },
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-29T20:50:02.842479+00:00",
+      "version": 2
+    },
+    {
+      "card_id": null,
+      "created_at": "2026-11-29T20:50:04.573161+00:00",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a22912-72c3-7217-9423-b05225467663",
+      "kind": "pm",
+      "meta": {
+        "approver_kind": "human",
+        "baseline_id": "01a22912-72b7-7b4e-b271-8f2d56fe08de",
+        "description": "Approve the cost baseline",
+        "gate_policy": {
+          "floor": 1,
+          "source": "default"
+        }
+      },
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-29T20:50:06.33046+00:00",
+      "version": 2
+    }
+  ],
+  "source": "work.json#/approvals"
+}
+</code></pre>
+<p><strong>Baseline records agreement</strong></p>
+<pre><code class="language-json">{
+  "category": "project-baseline",
+  "count": 3,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T20:49:59.122576+00:00",
+      "id": "01a22912-5d90-7a53-b1e6-00b91a31bd70",
+      "kind": "scope",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+        "register": [
+          {
+            "code": "S15-B4",
+            "id": "01a22912-553c-741d-b96a-814d2b8f3df3",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Work-package memory outlives the card"
+          },
+          {
+            "code": "S15-B3",
+            "id": "01a22912-4e1e-72ec-9f2e-14ca3ea04593",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "A cited passage is reproducible from a pinned pack"
+          },
+          {
+            "code": "S15-B2",
+            "id": "01a22912-4660-76cb-ab7f-b99c2e928fa8",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Readiness fails before the run rather than during it"
+          },
+          {
+            "code": "S15-B1",
+            "id": "01a22912-3f06-7c43-ae4d-da2167d556a9",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "A capability is a record rather than a catalogue word"
+          },
+          {
+            "code": "S15-D3",
+            "id": "01a22912-3769-7915-90b8-109021ae3401",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S19-B's lease and S20's reserved migration number constrain the lane"
+          },
+          {
+            "code": "S15-D2",
+            "id": "01a22912-2e76-7fd1-8125-9ae3b0667936",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S16 supplies the prompt-audit provenance the binding cites"
+          },
+          {
+            "code": "S15-D1",
+            "id": "01a22912-26ac-71a5-8ebb-9a270543785a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S15 depends on S13, S10, S09 and S11"
+          },
+          {
+            "code": "S15-A4",
+            "id": "01a22912-1f2d-7df0-abeb-b5500bd9d89e",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "Hot rows are the record and the digests are derived"
+          },
+          {
+            "code": "S15-A3",
+            "id": "01a22912-1818-7ff1-b505-9e1dade4f4fb",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "Strata is the only retrieval store and the conveyor owns only the binding"
+          },
+          {
+            "code": "S15-A2",
+            "id": "01a22912-107a-7564-bdfb-0aaa9a60b1f9",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "A capability is tenant-scoped and versioned immutably"
+          },
+          {
+            "code": "S15-A1",
+            "id": "01a22912-09c6-72ae-99a6-6f9a2fb67731",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-28 rework snapshot is the authoritative record for S15"
+          },
+          {
+            "code": "S15-I3",
+            "id": "01a22912-01ff-7b5f-b318-145a8943da80",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P2",
+            "status": "open",
+            "title": "The build record's grep exclusion was wrong and hid capability files"
+          },
+          {
+            "code": "S15-I2",
+            "id": "01a22911-fa03-7321-b662-f2b6ccefbc78",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P1",
+            "status": "open",
+            "title": "A declared output was unpublished, so the pack surface and the record disagreed"
+          },
+          {
+            "code": "S15-I1",
+            "id": "01a22911-f266-7a8e-99e0-5b2f1976a8e5",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P1",
+            "status": "open",
+            "title": "The record carried no charter, baseline, contract or Phase-G review"
+          },
+          {
+            "code": "S15-R3",
+            "id": "01a22911-eb58-7de3-9e93-6252ad391e21",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "Pack-bound retrieval and the run-transactional memory write are unproved"
+          },
+          {
+            "code": "S15-R2",
+            "id": "01a22911-e465-7299-9f7b-eed7b8137261",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "Seven actions of step 5 are still open, so the surface the gate names is partly unbuilt"
+          },
+          {
+            "code": "S15-R1",
+            "id": "01a22911-de1c-7121-99c0-606e3b97dd5c",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "Cross-source dedupe on prune can delete a document two cards share"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22912-5d78-79aa-8d9a-c5b2534a8544",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 7,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "A resolved capability \u2014 one aggregate with an executor spec and a versioned knowledge binding, readiness checked before the run, with grounded retrieval and memory that consolidates and recalls by source_id"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T20:49:59.122576+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T20:50:01.137958+00:00",
+      "id": "01a22912-655b-7a20-83db-cc08e4cf69d2",
+      "kind": "schedule",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+        "register": [
+          {
+            "code": "S15-B4",
+            "id": "01a22912-553c-741d-b96a-814d2b8f3df3",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Work-package memory outlives the card"
+          },
+          {
+            "code": "S15-B3",
+            "id": "01a22912-4e1e-72ec-9f2e-14ca3ea04593",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "A cited passage is reproducible from a pinned pack"
+          },
+          {
+            "code": "S15-B2",
+            "id": "01a22912-4660-76cb-ab7f-b99c2e928fa8",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Readiness fails before the run rather than during it"
+          },
+          {
+            "code": "S15-B1",
+            "id": "01a22912-3f06-7c43-ae4d-da2167d556a9",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "A capability is a record rather than a catalogue word"
+          },
+          {
+            "code": "S15-D3",
+            "id": "01a22912-3769-7915-90b8-109021ae3401",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S19-B's lease and S20's reserved migration number constrain the lane"
+          },
+          {
+            "code": "S15-D2",
+            "id": "01a22912-2e76-7fd1-8125-9ae3b0667936",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S16 supplies the prompt-audit provenance the binding cites"
+          },
+          {
+            "code": "S15-D1",
+            "id": "01a22912-26ac-71a5-8ebb-9a270543785a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S15 depends on S13, S10, S09 and S11"
+          },
+          {
+            "code": "S15-A4",
+            "id": "01a22912-1f2d-7df0-abeb-b5500bd9d89e",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "Hot rows are the record and the digests are derived"
+          },
+          {
+            "code": "S15-A3",
+            "id": "01a22912-1818-7ff1-b505-9e1dade4f4fb",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "Strata is the only retrieval store and the conveyor owns only the binding"
+          },
+          {
+            "code": "S15-A2",
+            "id": "01a22912-107a-7564-bdfb-0aaa9a60b1f9",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "A capability is tenant-scoped and versioned immutably"
+          },
+          {
+            "code": "S15-A1",
+            "id": "01a22912-09c6-72ae-99a6-6f9a2fb67731",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-28 rework snapshot is the authoritative record for S15"
+          },
+          {
+            "code": "S15-I3",
+            "id": "01a22912-01ff-7b5f-b318-145a8943da80",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P2",
+            "status": "open",
+            "title": "The build record's grep exclusion was wrong and hid capability files"
+          },
+          {
+            "code": "S15-I2",
+            "id": "01a22911-fa03-7321-b662-f2b6ccefbc78",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P1",
+            "status": "open",
+            "title": "A declared output was unpublished, so the pack surface and the record disagreed"
+          },
+          {
+            "code": "S15-I1",
+            "id": "01a22911-f266-7a8e-99e0-5b2f1976a8e5",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P1",
+            "status": "open",
+            "title": "The record carried no charter, baseline, contract or Phase-G review"
+          },
+          {
+            "code": "S15-R3",
+            "id": "01a22911-eb58-7de3-9e93-6252ad391e21",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "Pack-bound retrieval and the run-transactional memory write are unproved"
+          },
+          {
+            "code": "S15-R2",
+            "id": "01a22911-e465-7299-9f7b-eed7b8137261",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "Seven actions of step 5 are still open, so the surface the gate names is partly unbuilt"
+          },
+          {
+            "code": "S15-R1",
+            "id": "01a22911-de1c-7121-99c0-606e3b97dd5c",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "Cross-source dedupe on prune can delete a document two cards share"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22912-5d78-79aa-8d9a-c5b2534a8544",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 7,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "A resolved capability \u2014 one aggregate with an executor spec and a versioned knowledge binding, readiness checked before the run, with grounded retrieval and memory that consolidates and recalls by source_id"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T20:50:01.137958+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-29T20:50:04.573161+00:00",
+      "id": "01a22912-72b7-7b4e-b271-8f2d56fe08de",
+      "kind": "cost",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+        "register": [
+          {
+            "code": "S15-B4",
+            "id": "01a22912-553c-741d-b96a-814d2b8f3df3",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Work-package memory outlives the card"
+          },
+          {
+            "code": "S15-B3",
+            "id": "01a22912-4e1e-72ec-9f2e-14ca3ea04593",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "A cited passage is reproducible from a pinned pack"
+          },
+          {
+            "code": "S15-B2",
+            "id": "01a22912-4660-76cb-ab7f-b99c2e928fa8",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "Readiness fails before the run rather than during it"
+          },
+          {
+            "code": "S15-B1",
+            "id": "01a22912-3f06-7c43-ae4d-da2167d556a9",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "open",
+            "title": "A capability is a record rather than a catalogue word"
+          },
+          {
+            "code": "S15-D3",
+            "id": "01a22912-3769-7915-90b8-109021ae3401",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S19-B's lease and S20's reserved migration number constrain the lane"
+          },
+          {
+            "code": "S15-D2",
+            "id": "01a22912-2e76-7fd1-8125-9ae3b0667936",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S16 supplies the prompt-audit provenance the binding cites"
+          },
+          {
+            "code": "S15-D1",
+            "id": "01a22912-26ac-71a5-8ebb-9a270543785a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "open",
+            "title": "S15 depends on S13, S10, S09 and S11"
+          },
+          {
+            "code": "S15-A4",
+            "id": "01a22912-1f2d-7df0-abeb-b5500bd9d89e",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "Hot rows are the record and the digests are derived"
+          },
+          {
+            "code": "S15-A3",
+            "id": "01a22912-1818-7ff1-b505-9e1dade4f4fb",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "Strata is the only retrieval store and the conveyor owns only the binding"
+          },
+          {
+            "code": "S15-A2",
+            "id": "01a22912-107a-7564-bdfb-0aaa9a60b1f9",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "A capability is tenant-scoped and versioned immutably"
+          },
+          {
+            "code": "S15-A1",
+            "id": "01a22912-09c6-72ae-99a6-6f9a2fb67731",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-28 rework snapshot is the authoritative record for S15"
+          },
+          {
+            "code": "S15-I3",
+            "id": "01a22912-01ff-7b5f-b318-145a8943da80",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P2",
+            "status": "open",
+            "title": "The build record's grep exclusion was wrong and hid capability files"
+          },
+          {
+            "code": "S15-I2",
+            "id": "01a22911-fa03-7321-b662-f2b6ccefbc78",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P1",
+            "status": "open",
+            "title": "A declared output was unpublished, so the pack surface and the record disagreed"
+          },
+          {
+            "code": "S15-I1",
+            "id": "01a22911-f266-7a8e-99e0-5b2f1976a8e5",
+            "impact": null,
+            "kind": "issue",
+            "severity": "P1",
+            "status": "open",
+            "title": "The record carried no charter, baseline, contract or Phase-G review"
+          },
+          {
+            "code": "S15-R3",
+            "id": "01a22911-eb58-7de3-9e93-6252ad391e21",
+            "impact": 3,
+            "kind": "risk",
+            "severity": "medium",
+            "status": "open",
+            "title": "Pack-bound retrieval and the run-transactional memory write are unproved"
+          },
+          {
+            "code": "S15-R2",
+            "id": "01a22911-e465-7299-9f7b-eed7b8137261",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "Seven actions of step 5 are still open, so the surface the gate names is partly unbuilt"
+          },
+          {
+            "code": "S15-R1",
+            "id": "01a22911-de1c-7121-99c0-606e3b97dd5c",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "Cross-source dedupe on prune can delete a document two cards share"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22912-5d78-79aa-8d9a-c5b2534a8544",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 7,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "A resolved capability \u2014 one aggregate with an executor spec and a versioned knowledge binding, readiness checked before the run, with grounded retrieval and memory that consolidates and recalls by source_id"
+          }
+        ]
+      },
+      "taken_at": "2026-11-29T20:50:04.573161+00:00",
+      "taken_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "taken_by_name": "georgiedekker",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+</code></pre>
+<h2>Links</h2>
+<p>The baseline facts originate from two source queries carried in the live record: <code>msp.json#/project_baselines</code> for the scope, schedule and cost baseline rows and their frozen snapshot, and <code>work.json#/approvals</code> for the three <code>baseline</code> gate approval rows. The artefact is identified by natural key <code>artefact:S15:project-baseline:8b243c154fa8f3bf</code> and unit <code>artefact:S15:project-baseline:8b243c154fa8f3bf</code>; its category is <code>project-baseline</code>, its content type is <code>text/markdown</code>, and its recorded size in metadata is 102935 bytes with SHA-256 <code>8b243c154fa8f3bf2042c7da887706a1ec6e8100c26bcb510cfb66b5312a319d</code> and skeleton SHA-256 <code>867f2ff6871888a0419142381b8cf4e10506ee1da0017d3e5d6776613f6eb7db</code>. The three baseline record identifiers are <code>01a22912-5d90-7a53-b1e6-00b91a31bd70</code>, <code>01a22912-655b-7a20-83db-cc08e4cf69d2</code> and <code>01a22912-72b7-7b4e-b271-8f2d56fe08de</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Capability, knowledge and memory · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

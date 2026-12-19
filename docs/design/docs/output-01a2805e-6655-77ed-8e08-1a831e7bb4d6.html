@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — S15 Capability, knowledge and memory · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="85cbf7f56604cb81857dce58c1d635912ff9028c7b0e5a3b1f416979c7a9c101" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2805e-83b9-7c6d-9249-cae14d1675fa" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>85cbf7f56604cb81857dce58c1d635912ff9028c7b0e5a3b1f416979c7a9c101</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2805e-83b9-7c6d-9249-cae14d1675fa</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — S15 Capability, knowledge and memory</h1>
+<h2>Epic</h2>
+<p>At the end, a card's run resolves its capability and executor, the capability's readiness is reported before the run starts, a cited passage is retrieved from a pinned <code>strata</code> pack, work-package memory is written, consolidated into <code>strata_rag</code>, and recalled by <code>source_id</code>.</p>
+<p>The project row <code>01a1d039-0d2f-7ca0-9d3d-534ca7d673fb</code> is <code>active</code> at version 16 (tranche 7, phase G). Plan: docs/plans/slices/S15-capability-knowledge-memory.md</p>
+<p>Acceptance is discharged by <code>acceptance/programme/S15.toml</code> and its executable capability check <code>S15-capability-gate</code> (<code>scripts/check-s15-capability-gate.py --self-test</code>): the named executable tests exercise the declared gate clause by clause: a card's run resolves its capability and executor; readiness is reported before the run starts; a cited passage is retrieved from a pinned <code>strata</code> pack; work-package memory is written, consolidated into <code>strata_rag</code>, and recalled by <code>source_id</code>.</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature / clause</th><th>Acceptance</th><th>Evidence (named tests)</th></tr></thead><tbody>
+<tr><td>At the end, a card's run resolves its capability and executor</td><td>proved by the named executable tests, bound by <code>S15-capability-gate</code></td><td><code>crates/actions/tests/run_capability.rs::a_generic_run_resolves_its_capability_or_refuses</code>, <code>crates/actions/tests/run_capability.rs::a_ready_capability_records_the_run_binding</code>, <code>crates/actions/tests/agent_run_resolved.rs::the_run_declares_its_executor_and_the_step_resolves_the_config</code>, <code>crates/actions/tests/process_agent_resolved.rs::a_process_step_resolves_its_executor_and_compiles_the_prompt_from_the_run</code></td></tr>
+<tr><td>the capability's readiness is reported before the run starts</td><td>proved by the named executable tests, bound by <code>S15-capability-gate</code></td><td><code>crates/api/tests/capability_readiness.rs::a_blocked_capability_refuses_the_same_projection_before_any_run_row</code>, <code>crates/api/tests/capability_readiness.rs::a_ready_capability_starts</code>, <code>crates/actions/tests/capability.rs::readiness_reports_each_blocking_fact</code>, <code>crates/actions/tests/run_capability.rs::no_active_agent_refuses_before_any_run_row</code></td></tr>
+<tr><td>a cited passage is retrieved from a pinned <code>strata</code> pack</td><td>proved by the named executable tests, bound by <code>S15-capability-gate</code></td><td><code>crates/actions/tests/knowledge_binding.rs::a_pack_bound_capability_returns_a_hit_carrying_pack_and_layer</code>, <code>crates/actions/tests/prompt_knowledge.rs::the_compile_carries_the_pack_content_the_memory_rows_and_the_card</code></td></tr>
+<tr><td>work-package memory is written</td><td>proved by the named executable tests, bound by <code>S15-capability-gate</code></td><td><code>crates/actions/tests/process_step.rs::memory_remember_step_writes_row_and_event</code>, <code>crates/store/tests/memory.rs::a_memory_round_trips_its_structured_metadata</code>, <code>crates/store/tests/run_memory.rs::only_root_card_runs_record_memory</code></td></tr>
+<tr><td>consolidated into <code>strata_rag</code></td><td>proved by the named executable tests, bound by <code>S15-capability-gate</code></td><td><code>apps/server/tests/memory_consolidate.rs::a_digest_is_ingested_once_and_an_old_run_is_pruned</code>, <code>crates/store/tests/memory.rs::a_digest_covers_the_unconsolidated_rows_once</code></td></tr>
+<tr><td>and recalled by <code>source_id</code>.</td><td>proved by the named executable tests, bound by <code>S15-capability-gate</code></td><td><code>crates/actions/tests/process_step.rs::memory_remember_is_visible_to_recall</code>, <code>apps/server/tests/memory_consolidate.rs::a_digest_is_ingested_once_and_an_old_run_is_pruned</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>
+<p>Execution: <code>scripts/check-s15-capability-gate.py</code> binds the manifest's clauses to the named repository tests; <code>scripts/ci/tests/test_audit_s15.py</code> checks the manifest, receipt and live read-back.</p>
+</li>
+<li>
+<p>Acceptance manifest: <code>acceptance/programme/S15.toml</code> (16 checks, 16 gate_checks).</p>
+</li>
+<li>
+<p>Live delivery contract <code>01a23d01-a682-7bd4-885f-b497e50ffb15</code> (version 2, status <code>live</code>).</p>
+</li>
+<li>
+<p>Phase-G compliance review <code>01a28011-738c-7acf-a5e1-29e4c3342c8f</code> (level <code>consistent</code>), recorded under published delegation <code>01a2757e-5905-778d-bf46-25155d50a106</code>.</p>
+</li>
+<li>
+<p>Published record: 34 outputs for <code>S15</code> across 22 categories (acceptance-criteria, architecture-analysis, architecture-artifact, architecture-artifact-instance, architecture-design, change-control, closure-review, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, ...).</p>
+</li>
+<li>
+<p>Evidence: <code>docs/evidence/rework/S15.json</code> and <code>docs/evidence/rework/S15/</code>; coverage model status <code>built</code>.</p>
+</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>10</td></tr>
+<tr><td>Time criticality</td><td>8</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>7</td></tr>
+<tr><td>Job size</td><td>13</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(10 + 8 + 7) / 13 = 1.9</strong></td></tr>
+</tbody></table>
+<p>The inputs are 1 accepted WBS deliverable(s): <code>01a22912-5d78-79aa-8d9a-c5b2534a8544</code> — A resolved capability — one aggregate with an executor spec and a versioned knowledge binding, readiness checked before the run, with grounded retrieval and memory that consolidates and recalls by source_id.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>needs <code>S03</code> Domain and schema — aggregates, state machines, baseline domain migration</li>
+<li>needs <code>S04</code> Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest</li>
+<li>needs <code>S06</code> Control plane — claims, runs, approvals, andon, comms and notifications</li>
+<li>needs <code>S11</code> Processes, steps and SOPs — executable documentation</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>
+<p>Plan: <code>docs/plans/slices/S15-capability-knowledge-memory.md</code>.</p>
+</li>
+<li>
+<p>Acceptance: <code>acceptance/programme/S15.toml</code>, <code>scripts/check-s15-capability-gate.py</code>, <code>scripts/ci/tests/test_audit_s15.py</code>, evidence <code>docs/evidence/rework/S15.json</code>.</p>
+</li>
+<li>
+<p>Issues: #9.</p>
+</li>
+<li>
+<p>Review and contract: review <code>01a28011-738c-7acf-a5e1-29e4c3342c8f</code>, contract <code>01a23d01-a682-7bd4-885f-b497e50ffb15</code>.</p>
+</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Capability, knowledge and memory · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

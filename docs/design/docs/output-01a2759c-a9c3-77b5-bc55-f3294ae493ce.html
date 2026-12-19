@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Evidence — T20 Org charts, the chain of command and RACI · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="evidence" data-provenance-version="1" data-provenance-hash="fce0f210150a1c52b23ed4911c536d8da98ddb83a10d513ebdfca8d9e352983c" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759c-ce17-7d5e-97b1-995fb9975890" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>evidence</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>fce0f210150a1c52b23ed4911c536d8da98ddb83a10d513ebdfca8d9e352983c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759c-ce17-7d5e-97b1-995fb9975890</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Evidence — T20 Org charts, the chain of command and RACI</h1>
+<h2>Claim</h2>
+<p>The evidence register <code>docs/plans/T20/evidence.md</code> (T20-A1) records what the repository carries, measured in git and in the migration ledger. Two words are used exactly: <strong>recorded</strong> means the named commit is an ancestor of <code>origin/main</code>, or the file, ledger row, test function or spec exists in the tree; <strong>to record</strong> means the proof has no artefact yet. Recorded is not "passed here": a recorded test function is a scenario's evidence location; the pass is recorded only when a delivery session captures the run.</p>
+<p>The register does not assert a passing result that was not read: no suite, CI conclusion, live deployment, live database or live record was exercised by the preparation session.</p>
+<h2>Evidence</h2>
+<table><thead><tr><th>Unit</th><th>Issue / PR / merged commit</th><th>Migration</th><th>Scenario evidence in the tree</th></tr></thead><tbody>
+<tr><td>U1</td><td>#1130, PR #1133, <code>83651b379</code></td><td><code>0119_organisation_position.sql</code>; ledger <code>(119)</code> at <code>crates/store/src/migrate.rs:497–500</code></td><td><code>crates/actions/tests/positions.rs</code> (<code>a_vacant_seat_cannot_decide</code> :413); <code>crates/store/tests/position_graph.rs</code> (:247); <code>crates/api/tests/position.rs</code></td></tr>
+<tr><td>U2</td><td>#1136, PR #1164, <code>793e7c9e4</code></td><td>—</td><td><code>crates/actions/tests/positions.rs</code> (<code>409 authority_escalation_denied</code> :824–825; <code>a_vacant_seat_cannot_decide_on_the_escalation_path</code> :842); <code>crates/actions/src/authority.rs</code></td></tr>
+<tr><td>U3</td><td>#1141, integration PR #1150, <code>20262412a</code></td><td><code>0121_organisation_raci.sql</code>; ledger <code>(121)</code> at <code>migrate.rs:505–509</code></td><td><code>crates/actions/tests/raci.rs</code> (<code>a_second_accountable_is_refused</code> :274; <code>a_responsible_without_an_accountable_is_refused</code> :288; <code>one_holder_as_accountable_and_responsible_is_refused</code> :299)</td></tr>
+<tr><td>U4</td><td>#1169, PR #1294, <code>04bb6f531</code></td><td><code>0122_collaboration.sql</code>; ledger <code>(122)</code> at <code>migrate.rs:510–511</code></td><td><code>crates/actions/tests/collaboration.rs</code> (:279); <code>crates/actions/tests/messages.rs</code> (:321, :309 "No note moved the card")</td></tr>
+<tr><td>U5</td><td>#1182, PR #1323, <code>577580027</code></td><td>—</td><td><code>apps/web/e2e/{org-chart,organisation,positions,raci}.spec.ts</code></td></tr>
+<tr><td>U6</td><td>#1183, PR #1353, <code>c9f052929</code></td><td>—</td><td><code>apps/server/tests/organisation_loop.rs</code>; <code>docs/plans/T12/evidence.md</code> §"T20 re-run" :41; <code>scripts/ci/tests/t20_model_source.sh</code></td></tr>
+<tr><td>U7</td><td>#1194, PR #1309, <code>86adde91b</code></td><td>—</td><td><code>crates/actions/tests/benefits_accountability.rs</code> (:229, :267, :440, :455); <code>approval_policies.rs</code> :971; <code>development_project.rs</code> :822; <code>api/tests/pm_self_approval.rs</code> :331</td></tr>
+</tbody></table>
+<p>Migration ledger rows 119, 121, 122 are recorded; application on the live Postgres is to record. The plan §8 snapshot (2026-11-30) is superseded by the measured merge state.</p>
+<h2>Verification</h2>
+<p>Commands the delivery session must run and capture; none was run by this preparation:</p>
+<pre><code class="language-bash">cargo test -p conveyor-store --test position_graph
+cargo test -p conveyor-actions --test positions
+cargo test -p conveyor-actions --test raci
+cargo test -p conveyor-store --test raci_graph
+cargo test -p conveyor-actions --test collaboration
+cargo test -p conveyor-actions --test messages
+cargo test -p conveyor-store --test collaboration_graph
+cargo test -p conveyor-actions --test benefits_accountability
+cargo test -p conveyor-actions --test approval_policies
+cargo test -p conveyor-actions --test development_project
+cargo test -p conveyor-api --test pm_self_approval
+cargo test -p conveyor-api --test position
+cargo test -p conveyor-store migrate
+npx playwright test apps/web/e2e/org-chart.spec.ts apps/web/e2e/organisation.spec.ts apps/web/e2e/positions.spec.ts apps/web/e2e/raci.spec.ts
+bash scripts/ci/tests/t20_model_source.sh
+</code></pre>
+<p>Rust suites go through the sanctioned route (<code>preflight.yml</code> or <code>cargo-guard.py</code>), never a bare local compiling command. The model-source check <code>python3 scripts/model-artefacts.py --check --project t20</code> is gated on the live row and <code>--inventory</code> naming T20.</p>
+<h2>Links</h2>
+<p>Plan <code>docs/plans/T20-org-charts-and-chain-of-command.md</code>; artefact register <code>docs/plans/T20/artifact-register.md</code>; issues #1130, #1136, #1141, #1169, #1182, #1183, #1194, #1576; PRs #1133, #1164, #1150, #1294, #1323, #1353, #1309, #1582; migrations <code>migrations/0119_organisation_position.sql</code>, <code>0121_organisation_raci.sql</code>, <code>0122_collaboration.sql</code>, ledger <code>crates/store/src/migrate.rs</code>; T12 re-run <code>docs/plans/T12/evidence.md</code>; model source plan §12, <code>scripts/ci/tests/t20_model_source.sh</code>, <code>scripts/model-artefacts.py</code>. No T20 evidence tree exists: <code>find docs/evidence -maxdepth 2 -iname '*t20*'</code> returned nothing on 2026-12-07.</p>
+<h2>Gap</h2>
+<ol>
+<li>No T20 evidence tree and no live gate (<code>docs/evidence/t20/</code> absent); no deployed-build probe or live record read-back. 2. No executed result anywhere — every pass is to record. 3. No live-Postgres evidence that <code>0119</code>, <code>0121</code>, <code>0122</code> were applied forward-only. 4. U2's HTTP clause is unconfirmed (action-surface assertion only). 5. U5's Playwright execution and the <code>apps/walk</code> Organisation routes are unproven; only the four <code>apps/web</code> specs exist. 6. U6's tranche-review copy of the T12 re-run is missing. 7. The rest of the artefact set and the live contracts/board decisions/typed ids are to author or record. 8. Plan §8 text is stale (U4 "claimed", U7 "sequenced") and should be reconciled against the measured record.</li>
+</ol>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Org charts, the chain of command and RACI · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

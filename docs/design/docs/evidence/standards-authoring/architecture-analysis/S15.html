@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Analysis — S15 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/architecture-analysis/S15.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-analysis--s15">Architecture Analysis — S15</h1>
+<h2 id="current-state">Current state</h2>
+<p>At S15's start S03 supplied <code>card_type</code>, <code>card</code>, <code>run</code>, <code>catalogue_entry</code> (including <code>kind='capability'</code> with 17 seeded rows) and <code>approval</code>; S06 supplied runs and approvals; S11 supplied <code>procedure</code>, <code>procedure_step</code> and action/gate validation; and S09 supplied <code>documents.ingest</code> → <code>strata_ingest</code> plus the external <code>retrieval.query</code> action. The slice builds five tables — <code>capability</code>, <code>capability_agent</code>, <code>capability_knowledge</code>, <code>capability_relation</code> and <code>work_package_memory</code> — with ten actions, two events, one consolidation job and a <code>strata_rag</code> client, migrating the 17 catalogue rows into <code>capability</code> in <code>0020_capability.sql</code>. The design authority is <code>docs/KNOWLEDGE-MEMORY.md</code>, and the frontmatter records the slice as built 2026-11-28 with build records covering steps 1–5, step 12 readiness and property (d). The objective is the persisted executor spec and its resolution, not a model loop: <code>capability_agent</code> is consumed by S13's <code>agent.run</code>.</p>
+<h2 id="options-considered">Options considered</h2>
+<p>Five tables are kept rather than one: <code>capability</code> and <code>capability_relation</code> are the aggregate, <code>capability_agent</code> is configuration with its own lifecycle, <code>capability_knowledge</code> is a versioned binding on a different cadence, and <code>work_package_memory</code> is the only high-write table, so folding them would put a per-run write behind the same lock as an admin edit. Capability is a table rather than a catalogue kind because it is an FK target carrying executable definition, and one <code>capability</code> pack is used rather than one per capability because a pack is one root with immutable versions. The conveyor owns the binding while <code>strata</code> owns retrieval, hot rows are the record and digests are derived, and <code>retrieval.query</code> stays a raw passthrough while <code>knowledge.query</code> is the only capability-bound path a run uses. Readiness is a pre-run refusal (<code>409 capability_not_ready</code> with <code>blocking[]</code>) rather than a mid-run warning, and <code>prompt_ref</code> resolves a built-in <code>&lt;name&gt;@&lt;version&gt;</code> rather than a tenant-authored prompt table.</p>
+<h2 id="risks">Risks</h2>
+<p>Cross-source dedupe in <code>strata_rag</code> is the first trap: identical text belongs to the first source and pruning that source deletes the shared document, so the digest carries a <code>work-package: &lt;card_id&gt;</code> header as the defence. Immutable documents mean consolidation is ingest-new plus prune-old, never a PUT, and one document per request is embedded synchronously, so consolidation runs in a job rather than per event. Pack targeting is explicit because a default query searches only the caller's tree and platform leaves must be named in <code>leaf_ids</code>; a missing required pack fails the run <code>knowledge_degraded</code> after start, while readiness blocks it before the first step. Removing <code>catalogue_entry(kind='capability')</code> must move the seed and every lookup in the same migration, and every new table needs <code>tenant_id</code> plus RLS because a table without it is a cross-tenant leak. The slice must not become a second model loop: <code>capability_agent</code> is configuration and the loop is S13's <code>agent.run</code>.</p>
+<h2 id="dependency-map">Dependency map</h2>
+<p><code>depends_on: [S03, S04, S06, S11]</code>; S09's ingestion and <code>retrieval.query</code> are inputs, not capability bindings. Downstream, S13's <code>agent.run</code> consumes the resolved <code>{capability_agent_id, prompt_ref, model_ref}</code> step input, S16's prompt audit reads the same <code>prompt_ref</code> provenance key, and S10's copilot is the interactive surface. Migration ordering is load-bearing: S11's <code>0021_s11_run_capability</code> added <code>run.capability_id</code>/<code>run.capability_agent_id</code> as forward references, <code>0020</code> creates the capability tables, <code>0027</code> adds their foreign keys, and S13's <code>0030</code> owns the prompt catalogue the readiness check resolves. The edge direction is S11/S09 → S15 → S13's executor and S16's audit, never the reverse.</p>
+<p>Sources: docs/plans/slices/S15-capability-knowledge-memory.md</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/architecture-analysis/S15.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

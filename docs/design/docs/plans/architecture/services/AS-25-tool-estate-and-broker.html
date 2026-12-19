@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-25 — Tool estate and broker · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-25-tool-estate-and-broker.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-25--tool-estate-and-broker">AS-25 — Tool estate and broker</h1>
+<p>Layer: application · Capability: <strong>C-08</strong> Tool governance · Business service: <strong>BS-08</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tools.list</code>, <code>_get</code>, <code>_probe</code>, <code>_call</code>, <code>_publish</code>, <code>_retire</code>, <code>_dispatch</code>, <code>_resume</code>, <code>_usage</code>, <code>_contract_check</code></td>
+<td>the tool estate and the broker call</td>
+</tr>
+<tr>
+<td><code>toolkits.list</code>, <code>_publish</code>, <code>_import_openapi</code>, <code>_register_mcp</code>, <code>_discover_mcp</code></td>
+<td>toolkit versions</td>
+</tr>
+<tr>
+<td><code>tool_bindings.create</code>, <code>_update</code>, <code>_retire</code>, <code>_list</code></td>
+<td>the job's pinned binding</td>
+</tr>
+<tr>
+<td><code>tool_calls.list</code></td>
+<td>the call ledger</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>toolkit owner</strong>, I want <strong>one broker that resolves a pinned binding, checks effect and budget, validates the schema and records the call</strong>, so that <strong>no run reaches a backend except through the governed path</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Tool estate and broker
+  # source: capability-model.md §5 (AS-25); action family tools.*, tool_bindings.*
+
+  @verify=svc-25.1
+  Scenario: a governed call resolves, validates and is ledgered
+    Given a published toolkit with a pinned binding and a closed input schema
+    When tools.call is invoked with valid input by an authorised run
+    Then the backend alias is called once
+    And exactly one tool_call row and one event are recorded
+
+  @verify=svc-25.2
+  Scenario: schema-invalid input is refused before the backend
+    Given a call whose input violates the closed schema
+    When tools.call is invoked
+    Then the call is refused with a 422
+    And no backend call and no tool_call row occur
+
+  @verify=svc-25.3
+  Scenario: a destructive call without approval is refused
+    Given a tool whose effect class is destructive
+    And no matching approval exists
+    When tools.call is invoked
+    Then the call is refused
+    And no backend call is made
+
+  @verify=svc-25.4
+  Scenario: a missing credential alias fails closed
+    Given a binding whose credential alias is not configured
+    When tools.call is invoked
+    Then the call fails before any backend call
+    And the error names the missing alias</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-25.1</code></td>
+<td><code>cargo test -p conveyor-actions --test tool_platform</code></td>
+</tr>
+<tr>
+<td><code>svc-25.2</code></td>
+<td><code>cargo test -p conveyor-actions --test tool_input_schema</code></td>
+</tr>
+<tr>
+<td><code>svc-25.3</code></td>
+<td><code>cargo test -p conveyor-actions --test tool_execution_destructive</code></td>
+</tr>
+<tr>
+<td><code>svc-25.4</code></td>
+<td><code>cargo test -p conveyor-actions --test tool_credentials</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>the broker is in-process; the change touches the tool modules and their tests, not the run path</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the broker sequence is fixed; the effect-class names settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-08; AS-29 and AS-30 cannot reach a backend without it</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>tools.*</code>, <code>toolkits.*</code>, <code>tool_bindings.*</code> families are in <code>actions.json</code>; four matching tests exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one capability slice, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-25.1</code></td>
+<td>one backend call, one <code>tool_call</code>, one event</td>
+<td><code>cargo test -p conveyor-actions --test tool_platform</code></td>
+</tr>
+<tr>
+<td><code>svc-25.2</code></td>
+<td>422, no backend call</td>
+<td><code>cargo test -p conveyor-actions --test tool_input_schema</code></td>
+</tr>
+<tr>
+<td><code>svc-25.3</code></td>
+<td>refusal, no backend call</td>
+<td><code>cargo test -p conveyor-actions --test tool_execution_destructive</code></td>
+</tr>
+<tr>
+<td><code>svc-25.4</code></td>
+<td>refusal naming the alias</td>
+<td><code>cargo test -p conveyor-actions --test tool_credentials</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-2</strong>, <strong>INV-SVC-4</strong> and the §11.3 broker sequence.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-25-tool-estate-and-broker.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

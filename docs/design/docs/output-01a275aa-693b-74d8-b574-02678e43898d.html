@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Baseline — Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-baseline" data-provenance-version="1" data-provenance-hash="0ab87c96969b81f03b617854c9a0ab098aa764c99c643538082b26bd0577d719" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a275aa-8c93-73fd-9a51-3ae13eda0b8c" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>project-baseline</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>0ab87c96969b81f03b617854c9a0ab098aa764c99c643538082b26bd0577d719</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a275aa-8c93-73fd-9a51-3ae13eda0b8c</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Project Baseline — Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest</h1>
+<h2>Scope</h2>
+<p>The scope baseline for Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest is <code>project_baseline</code> row <code>01a20256-44d0-731d-b345-fffc5f3ac9e8</code> (kind <code>scope</code>, version 1), taken by <code>conveyor-e2e</code> at 2026-11-22T08:18:56.640334+00:00 and approved by <code>conveyor-approver</code> (approval <code>01a20256-466e-7670-9a2b-5fad19bc3e08</code>). Its frozen snapshot for project <code>01a1d039-0d28-7eb6-a62a-f420e742595c</code> is frozen=True and records no register entries; it holds 11 WBS nodes: ActionSpec derive crate (deliverable, status open, position 0.0; WSJF business value 8, time criticality 8, risk reduction 13, job size 5); Registry and spec vocabularies (deliverable, status open, position 1.0; WSJF business value 13, time criticality 8, risk reduction 13, job size 8); The 16 internal actions (work_package, status open, position 2.0; WSJF business value 8, time criticality 5, risk reduction 5, job size 8); Invocation path with idempotency and audit (work_package, status open, position 3.0; WSJF business value 13, time criticality 8, risk reduction 13, job size 8); Store transaction helpers (work_package, status open, position 4.0; WSJF business value 5, time criticality 5, risk reduction 8, job size 5); Migration 0003 action registry (work_package, status open, position 5.0; WSJF business value 5, time criticality 5, risk reduction 8, job size 3); Manifest endpoint (work_package, status open, position 6.0; WSJF business value 8, time criticality 5, risk reduction 5, job size 3); MCP endpoint (work_package, status open, position 7.0; WSJF business value 8, time criticality 5, risk reduction 8, job size 5); OpenAPI fold and ingest (work_package, status open, position 8.0; WSJF business value 8, time criticality 5, risk reduction 5, job size 8); Boot assertion and wiring (work_package, status open, position 9.0; WSJF business value 5, time criticality 3, risk reduction 8, job size 3); The gate proofs a-f (work_package, status open, position 10.0; WSJF business value 8, time criticality 8, risk reduction 13, job size 5).</p>
+<pre><code class="language-json">{
+  "category": "project-baseline",
+  "count": 1,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-22T08:18:56.640334+00:00",
+      "id": "01a20256-44d0-731d-b345-fffc5f3ac9e8",
+      "kind": "scope",
+      "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+        "register": [],
+        "wbs": [
+          {
+            "business_value": 8,
+            "id": "01a20255-94ae-76d9-9cbf-a9fe7eef56cb",
+            "job_size": 5,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 0.0,
+            "risk_reduction": 13,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "ActionSpec derive crate"
+          },
+          {
+            "business_value": 13,
+            "id": "01a20255-a3e5-7454-9f11-2ca19de99a6a",
+            "job_size": 8,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 13,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "Registry and spec vocabularies"
+          },
+          {
+            "business_value": 8,
+            "id": "01a20255-b2e2-70b9-89e9-e0ad09906d65",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 2.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 5,
+            "title": "The 16 internal actions"
+          },
+          {
+            "business_value": 13,
+            "id": "01a20255-c415-7518-a1d6-60954194e06f",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 3.0,
+            "risk_reduction": 13,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "Invocation path with idempotency and audit"
+          },
+          {
+            "business_value": 5,
+            "id": "01a20255-d447-7dbe-be52-d911f68c4f72",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 4.0,
+            "risk_reduction": 8,
+            "status": "open",
+            "time_criticality": 5,
+            "title": "Store transaction helpers"
+          },
+          {
+            "business_value": 5,
+            "id": "01a20255-e361-73f9-9671-f7378860f15f",
+            "job_size": 3,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 5.0,
+            "risk_reduction": 8,
+            "status": "open",
+            "time_criticality": 5,
+            "title": "Migration 0003 action registry"
+          },
+          {
+            "business_value": 8,
+            "id": "01a20255-f291-77c1-977c-6d0f211a48d1",
+            "job_size": 3,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 6.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 5,
+            "title": "Manifest endpoint"
+          },
+          {
+            "business_value": 8,
+            "id": "01a20256-0308-79d7-94e9-1aaccf4311a3",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 7.0,
+            "risk_reduction": 8,
+            "status": "open",
+            "time_criticality": 5,
+            "title": "MCP endpoint"
+          },
+          {
+            "business_value": 8,
+            "id": "01a20256-122d-71bc-a0b0-517791be4f50",
+            "job_size": 8,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 8.0,
+            "risk_reduction": 5,
+            "status": "open",
+            "time_criticality": 5,
+            "title": "OpenAPI fold and ingest"
+          },
+          {
+            "business_value": 5,
+            "id": "01a20256-20c9-7430-bdff-63db10f7704a",
+            "job_size": 3,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 9.0,
+            "risk_reduction": 8,
+            "status": "open",
+            "time_criticality": 3,
+            "title": "Boot assertion and wiring"
+          },
+          {
+            "business_value": 8,
+            "id": "01a20256-2ff6-7697-95cc-6fa50021a1a0",
+            "job_size": 5,
+            "kind": "work_package",
+            "parent_id": null,
+            "position": 10.0,
+            "risk_reduction": 13,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The gate proofs a-f"
+          }
+        ]
+      },
+      "taken_at": "2026-11-22T08:18:56.640334+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+</code></pre>
+<h2>Schedule</h2>
+<p>There is no schedule baseline for Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest: the record holds no <code>project_baseline</code> row of kind <code>schedule</code> for project <code>01a1d039-0d28-7eb6-a62a-f420e742595c</code>, and no schedule approval is recorded. The project's only baseline row is the scope baseline <code>01a20256-44d0-731d-b345-fffc5f3ac9e8</code>, approved through approval <code>01a20256-466e-7670-9a2b-5fad19bc3e08</code> (gate <code>baseline</code>, status <code>approved</code>, “Approve the scope baseline”), so no schedule snapshot exists for this project.</p>
+<h2>Cost</h2>
+<p>There is no cost baseline for Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest: the record holds no <code>project_baseline</code> row of kind <code>cost</code> for project <code>01a1d039-0d28-7eb6-a62a-f420e742595c</code>, and no cost approval is recorded. The project's only baseline row is the scope baseline <code>01a20256-44d0-731d-b345-fffc5f3ac9e8</code>, approved through approval <code>01a20256-466e-7670-9a2b-5fad19bc3e08</code> (gate <code>baseline</code>, status <code>approved</code>, “Approve the scope baseline”), so no cost snapshot exists for this project.</p>
+<h2>Approval</h2>
+<p>The baseline approval record for Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest holds 1 <code>pm</code> approval row, each on gate <code>baseline</code> with status <code>approved</code>: <code>01a20256-466e-7670-9a2b-5fad19bc3e08</code> — “Approve the scope baseline” for baseline <code>01a20256-44d0-731d-b345-fffc5f3ac9e8</code>, gate <code>baseline</code>, kind <code>pm</code>, status <code>approved</code>, approver kind <code>not recorded</code>, requested by <code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>, required decisions 1, version 2, created 2026-11-22T08:18:56.640334+00:00, updated 2026-11-22T08:19:02.106253+00:00. Every approval row listed is approved, and each names the baseline it approves in its <code>baseline_id</code> metadata field.</p>
+<pre><code class="language-json">{
+  "category": "project-baseline",
+  "count": 1,
+  "rows": [
+    {
+      "card_id": null,
+      "created_at": "2026-11-22T08:18:56.640334+00:00",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a20256-466e-7670-9a2b-5fad19bc3e08",
+      "kind": "pm",
+      "meta": {
+        "baseline_id": "01a20256-44d0-731d-b345-fffc5f3ac9e8",
+        "description": "Approve the scope baseline"
+      },
+      "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-22T08:19:02.106253+00:00",
+      "version": 2
+    }
+  ],
+  "source": "work.json#/approvals"
+}
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

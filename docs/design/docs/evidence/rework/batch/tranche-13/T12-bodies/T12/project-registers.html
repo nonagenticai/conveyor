@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Registers — One organisation loop · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-13/T12-bodies/T12/project-registers.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-registers--one-organisation-loop">Project Registers — One organisation loop</h1>
+<h2 id="risks">Risks</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 5,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;If any T slice the harness drives is unmerged, the harness cannot compile and no green suite may be claimed. The analysis names the check: the expected action names and the loop-test listing must resolve before each part is written, and the design states no test is claimed to pass from a grep.&quot;,
+      &quot;code&quot;: &quot;T12-R1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:54:30.987317+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-37e4-78e8-a997-c11677dd13c8&quot;,
+      &quot;impact&quot;: 3,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/inception/T12/02-architecture-design.md#acceptance&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;low&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: &quot;Check each driven action and the test listing before claiming a part; the harness landed only after its blockers merged.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-12&quot;,
+      &quot;severity&quot;: &quot;medium&quot;,
+      &quot;status&quot;: &quot;mitigated&quot;,
+      &quot;title&quot;: &quot;A blocker unmerged stops the harness compiling&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:54:30.987317+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The one audit writer exists, but coverage is a property of the transitions, not of the primitive. P9 must count `audit_event` per transition and fail on a missing row, or a green suite says nothing about the audit clause.&quot;,
+      &quot;code&quot;: &quot;T12-R2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:54:34.217645+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-4481-7928-96d4-41a9e9818b4e&quot;,
+      &quot;impact&quot;: 4,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/inception/T12/02-architecture-design.md#acceptance&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;medium&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: &quot;every_loop_transition_audited asserts one row per transition with tenant, actor kind and evidence ref.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-12&quot;,
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;status&quot;: &quot;mitigated&quot;,
+      &quot;title&quot;: &quot;The audit primitive is mistaken for coverage&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:54:34.217645+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The observed refusal is the inference router&#39;s `429 budget_exceeded`; `git grep -n budget_exceeded -- crates apps/server` found no conveyor-side run gate at analysis time. P10 therefore fails rather than passes until a spend gate exists, and the closure review records it as an open item.&quot;,
+      &quot;code&quot;: &quot;T12-R3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:54:37.344381+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-50bc-77e0-8cef-d4380481e4bf&quot;,
+      &quot;impact&quot;: 4,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/inception/T12/02-architecture-design.md#acceptance&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;high&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: &quot;Carried as an open acceptance item; the loop&#39;s budget sum is still derived from `inference_call` at call grain.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-12&quot;,
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;No conveyor-side budget refusal&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:54:37.344381+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;P6&#39;s and P7&#39;s live halves wait on #8 (S14), not #18, which is closed. A test that silently skips them would overstate the acceptance; the design instead keeps them as separate, visibly blocked tests that are not-run with #8.&quot;,
+      &quot;code&quot;: &quot;T12-R4&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:54:40.404829+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-5cb5-7a98-b750-c8eb24840aa1&quot;,
+      &quot;impact&quot;: 3,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/inception/T12/02-architecture-design.md#acceptance&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;medium&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: &quot;D4: visibly blocked, never skipped. The closure review names P7&#39;s live half as unexercised.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-12&quot;,
+      &quot;severity&quot;: &quot;medium&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The live halves wait on the deployment slice&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:54:40.404829+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;If &#39;operational area&#39; is not a field of the benefit profile, the delta cannot be attributed and the benefit clause becomes a narrative. The check is that the operational area is a `benefit_profile` field and that `benefits.transition_upsert` stores both measurements.&quot;,
+      &quot;code&quot;: &quot;T12-R5&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:54:43.656056+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-6962-7096-a41f-ff0b1c496656&quot;,
+      &quot;impact&quot;: 4,
+      &quot;kind&quot;: &quot;risk&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: [
+          &quot;docs/plans/inception/T12/02-architecture-design.md#acceptance&quot;
+        ]
+      },
+      &quot;meta&quot;: {
+        &quot;owner&quot;: &quot;the programme architect (conveyor-e2e)&quot;
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: &quot;medium&quot;,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: &quot;The BCM owns the field; no live delta is claimed until both measurements exist in one row.&quot;,
+      &quot;review_at&quot;: &quot;2026-12-12&quot;,
+      &quot;severity&quot;: &quot;high&quot;,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;Benefit attribution degrades to prose&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:54:43.656056+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="issues">Issues</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 4,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The record declares closure-review as T12&#39;s closure output while no closure-review document existed for it. The published snapshot says the project is closed, so the audit carries `closed_without_closure_review:T12`; this pack authors the review with its four open items and carries it as the `closure_review` a closing pack supplies, so the factory publishes it when it runs.&quot;,
+      &quot;code&quot;: &quot;T12-I1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:54:46.705773+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-754b-72e3-9c6a-9be00b37a44b&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The closure review was never published&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:54:46.705773+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;`acceptance/programme/T12.toml` said &#39;T12 is NOT built&#39; while the record carries `meta.measured_status: built` and the evidence records the merged harness. The pack reconciles the text to the delivered-acceptance statement and moves the `T12-project` pin to `closed`, the state the replay row carries.&quot;,
+      &quot;code&quot;: &quot;T12-I2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:54:49.799903+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-816d-762e-b3ca-7bc2bd00cf43&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The manifest&#39;s gate text contradicted the record&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:54:49.799903+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The owner ruled on 2026-11-24 that P7&#39;s live half would not be exercised in this acceptance. The harness therefore proves the card path but not the live effect; the closure review carries it as an open item rather than a pass.&quot;,
+      &quot;code&quot;: &quot;T12-I3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:54:52.926531+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-8da1-7226-9a00-ec77728bd566&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;P7&#39;s live half is unexercised by owner ruling&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:54:52.926531+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The published snapshot `docs/design/data/programme.json` records T12 as closed at version 12 while the pre-reset replay read `active`; the record was then replaced by a copy of the promoted production state and both now read `closed` at version 12. This pack edits neither record&#39;s status.&quot;,
+      &quot;code&quot;: &quot;T12-I4&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:54:55.938327+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-9961-724e-b37a-ffb93b170d8a&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;issue&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The published snapshot and the replay record disagree on the status&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:54:55.938327+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="assumptions">Assumptions</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;Where a refusal needs a row, the harness uses test-only fixtures through the existing helper, never a new seed entry. The analysis records the default and the design&#39;s boundary forbids a production seed change.&quot;,
+      &quot;code&quot;: &quot;T12-A1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:54:58.975021+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-a538-7cc0-82de-05bb599aa51a&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;met&quot;,
+      &quot;title&quot;: &quot;Fixtures are test-only&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:54:58.975021+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The benefit clause&#39;s attribution assumes the operational area is a field of `benefit_profile`, owned by the BCM, and that `benefits.transition_upsert` stores both the baseline and the measured value. If either is false, the benefit clause cannot be accepted.&quot;,
+      &quot;code&quot;: &quot;T12-A2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:02.023663+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-b124-7f89-bb24-e047c7f52390&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The operational area is a benefit-profile field&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:55:02.023663+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The harness reuses `apps/server/tests/organisation_gate.rs`&#39;s fixture pattern and `conveyor_actions::invoke` rather than standing up a second database harness. PR #670 landed on that assumption.&quot;,
+      &quot;code&quot;: &quot;T12-A3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:05.048541+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-bcf5-7f5b-bdc9-cd01467023af&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;assumption&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;met&quot;,
+      &quot;title&quot;: &quot;The organisation-gate fixture pattern is reusable unchanged&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:55:05.048541+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="dependencies">Dependencies</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 4,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The project row records needs edges to T0\u2013T11, T13\u2013T17 and P0. All are closed, so no construction ordering remains; the harness drives their actions in one process.&quot;,
+      &quot;code&quot;: &quot;T12-D1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:08.03975+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-c8a1-7951-9c52-d88ec1942dad&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;met&quot;,
+      &quot;title&quot;: &quot;T12 depends on every T slice and P0&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:55:08.03975+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;P6&#39;s and P7&#39;s live halves wait on #8 (S14), the deployment slice, and never on #18, which is closed. The dependency is recorded rather than resolved: the live halves remain visibly not-run.&quot;,
+      &quot;code&quot;: &quot;T12-D2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:11.034813+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-d456-7753-9c31-f4c4e46c8962&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The live halves depend on the deployment slice #8&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:55:11.034813+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;Tranche 13 is planned; only the tranche-12 review that #755 records may authorise it. The factory refuses a planned tranche, so this pack&#39;s execution waits on that act, not on any file.&quot;,
+      &quot;code&quot;: &quot;T12-D3&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:14.126857+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-e06e-7cfe-9b2a-42ff4b01cf6f&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;The tranche-13 authorisation depends on #755&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:55:14.126857+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;This pack writes the replay copy only. Production promotion belongs to #852; no write in this lane reaches production.&quot;,
+      &quot;code&quot;: &quot;T12-D4&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:17.208468+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-ec6d-7bf7-b48e-758ce59b276d&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;closed&quot;,
+      &quot;title&quot;: &quot;Promotion depends on #852&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:55:17.208468+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="benefits">Benefits</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 2,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;Every loop transition lands one `audit_event` with tenant, actor kind and evidence ref, so the organisation&#39;s decisions are auditable end to end. T12 is enabling: it proves the audit property the other slices implement, and B1 is realised through it rather than by it.&quot;,
+      &quot;code&quot;: &quot;T12-B1&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:20.233228+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2a-f84a-7f29-9b82-94e270faa590&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;benefit&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;Auditable decisions \u2014 B1, enabling&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:55:20.233228+00:00&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;baseline_ref&quot;: null,
+      &quot;body&quot;: &quot;The acceptance harness makes the whole delivery loop&#39;s status measurable at one sha: a missing stage fails its scenario and a missing join is a finding. T12 is enabling here too; the benefit accrues to the programme that runs the loop, and no live delta is claimed.&quot;,
+      &quot;code&quot;: &quot;T12-B2&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:55:23.424737+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2b-04c0-73e7-9773-a12af5b178ec&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;benefit&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {},
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;open&quot;,
+      &quot;title&quot;: &quot;Predictable delivery \u2014 B6, enabling&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:55:23.424737+00:00&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+<h2 id="changes">Changes</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-registers&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;baseline_ref&quot;: &quot;01a22d2b-1364-79f5-95b7-a043a8499d31&quot;,
+      &quot;body&quot;: &quot;The retrospective MSP/TOGAF/SAFe rework changed this project&#39;s record: its artefacts were re-versioned with documents and links, its register was written, and its schedule and cost baselines were taken. This change records that rework against the frozen scope baseline.&quot;,
+      &quot;code&quot;: &quot;CH-T12-1b2141&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T15:57:07.131964+00:00&quot;,
+      &quot;id&quot;: &quot;01a22d2c-9ae0-7f0a-a9e4-48d5e21b2141&quot;,
+      &quot;impact&quot;: null,
+      &quot;kind&quot;: &quot;change&quot;,
+      &quot;links&quot;: {
+        &quot;cards&quot;: [],
+        &quot;decisions&quot;: [],
+        &quot;requirements&quot;: []
+      },
+      &quot;meta&quot;: {
+        &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+        &quot;impact&quot;: {
+          &quot;scope&quot;: &quot;the retrospective rework&#39;s record acts&quot;
+        }
+      },
+      &quot;owner_job_id&quot;: null,
+      &quot;probability&quot;: null,
+      &quot;programme_id&quot;: null,
+      &quot;project_id&quot;: &quot;01a1d039-0d36-7de8-891c-4d3dcf110cf5&quot;,
+      &quot;response&quot;: null,
+      &quot;review_at&quot;: null,
+      &quot;severity&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;title&quot;: &quot;The retrospective rework of T12&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T15:57:15.138217+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/register_items&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-13/T12-bodies/T12/project-registers.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

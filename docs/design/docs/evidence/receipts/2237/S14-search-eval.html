@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S14 search-relevance receipt — the shipped search.query beats the ILIKE floor · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/receipts/2237/S14-search-eval.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s14-search-relevance-receipt--the-shipped-searchquery-beats-the-ilike-floor">S14 search-relevance receipt — the shipped <code>search.query</code> beats the ILIKE floor</h1>
+<p>Unit: conveyor#2237 · measured 2026-12-15 at <code>fa3f6da2fb350f00c7049eccaa9f2069f14ff692</code>.</p>
+<p>Command (<code>--ignored</code>, starts a <code>postgres:19</code> container and seeds the 128-asset corpus):</p>
+<pre class="sh"><code>~/.claude/scripts/cargo-guard.py test -p conveyor-api --test search_eval -- --ignored --nocapture</code></pre>
+<p>Result: <code>test full_text_beats_the_ilike_floor ... ok</code>; <code>1 passed; 0 failed; 0 ignored</code> (8.40 s).</p>
+<table>
+<thead>
+<tr>
+<th>intent</th>
+<th>n</th>
+<th>A recall@5</th>
+<th>B recall@5</th>
+<th>A MRR</th>
+<th>B MRR</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>exact_key</td>
+<td>10</td>
+<td>1.000</td>
+<td>1.000</td>
+<td>1.000</td>
+<td>1.000</td>
+</tr>
+<tr>
+<td>title</td>
+<td>10</td>
+<td>1.000</td>
+<td>1.000</td>
+<td>1.000</td>
+<td>1.000</td>
+</tr>
+<tr>
+<td>body_phrase</td>
+<td>8</td>
+<td>1.000</td>
+<td>1.000</td>
+<td>1.000</td>
+<td>0.729</td>
+</tr>
+<tr>
+<td>paraphrase</td>
+<td>6</td>
+<td>0.000</td>
+<td>1.000</td>
+<td>0.000</td>
+<td>1.000</td>
+</tr>
+<tr>
+<td>typo</td>
+<td>6</td>
+<td>0.167</td>
+<td>1.000</td>
+<td>0.167</td>
+<td>1.000</td>
+</tr>
+<tr>
+<td>overall</td>
+<td>40</td>
+<td>0.725</td>
+<td>1.000</td>
+<td>0.725</td>
+<td>0.946</td>
+</tr>
+</tbody>
+</table>
+<p>B−A recall@5 = 0.275 ≥ 0.20; no intent below 0.60 on the engine; the engine never loses to the floor on any intent; the typo/paraphrase floor guards hold (B floor recall 0.167/0.000).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/receipts/2237/S14-search-eval.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

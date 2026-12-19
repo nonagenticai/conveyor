@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Brief template — M0 Programme registration · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="brief-template" data-provenance-version="1" data-provenance-hash="b0553d76da106d07197dd3ed9e9f4af9e55bc58ccb3df802f7bb0506c2b09470" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759d-0880-7882-868c-886adc28ad37" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>brief-template</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b0553d76da106d07197dd3ed9e9f4af9e55bc58ccb3df802f7bb0506c2b09470</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759d-0880-7882-868c-886adc28ad37</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Brief template — M0 Programme registration</h1>
+<p>Source: <code>docs/plans/merqi/M0-programme-registration.md</code> §4–§5, and the briefs it produced in
+<code>docs/plans/merqi/M0/briefs/</code>. The template is the mandatory shape of a delivery brief, so every
+merqi project is described the same way (P0 §4).</p>
+<h2>Mandatory fields</h2>
+<p>Every candidate brief carries eight fields, in this order:</p>
+<table><thead><tr><th>Field</th><th>What it must contain</th></tr></thead><tbody>
+<tr><td>Outcome</td><td>one sentence: what is true after the project that is not true now</td></tr>
+<tr><td>Boundary</td><td>what is out of scope, and which existing surfaces the project must not fork</td></tr>
+<tr><td>Reuse sources</td><td>existing paths, estate services or upstream crates to analyse first, one line each with the question the analysis answers</td></tr>
+<tr><td>Inception units</td><td>the <code>analysis</code> and <code>architecture</code> pair (below)</td></tr>
+<tr><td>Dependencies</td><td>typed relations (<code>blocked-by</code>, <code>acceptance-blocked-by</code>, <code>relation</code>) with the issue or project and the reason</td></tr>
+<tr><td>Acceptance</td><td>BDD Gherkin with a <code>@verify=&lt;id&gt;</code> per scenario and a <code>Verify:</code> line per scenario</td></tr>
+<tr><td>Capabilities</td><td>the skills and roles the delivery needs</td></tr>
+<tr><td>Plan</td><td>where the project's plan lives and how it is kept current</td></tr>
+</tbody></table>
+<p>The exemplars are <code>M0/briefs/M1-as-is-analysis.md</code> and <code>M0/briefs/M3-sales-capability.md</code>; both
+carry all eight fields, a Definition of Ready with evidence for each INVEST letter, and a session
+starter pointing at <code>M0/session-playbook.md</code> §M&lt;key&gt;. The project-brief output category's own
+required headings (<code>seed/output-standard.json</code> <code>templates.project-brief</code>) match these fields
+exactly, so a brief that satisfies P0 §4 satisfies the output standard.</p>
+<h2>Inception units</h2>
+<p>Each project starts with an <strong>analysis</strong> unit and an <strong>architecture</strong> unit (P0 §5,
+<code>M0-programme-registration.md</code> §5):</p>
+<ul>
+<li><strong>Analysis:</strong> current state; reuse inventory with <code>path:symbol</code>; contract and licence constraints;
+the build-vs-reuse decision per candidate; risks. M1 is the exemplar: its outputs are the
+capability inventory, disposition register, duplication map and measured baselines
+(<code>M0/analysis-plan.md</code> §3).</li>
+<li><strong>Architecture:</strong> aggregates, tables, actions, modules, integrations, a decision record and
+acceptance; the PSA/HLD/SD artefacts its ADM phase and plateau require; a live
+<code>architecture_contract</code> or an explicit <code>pending #&lt;issue&gt;</code>.</li>
+</ul>
+<p>A project without both published is an <strong>inception gap</strong>, and its build units are not claimed. This
+is the gate that keeps a delivery project from starting on an unvalidated design. M2 is the
+increment-level architecture unit for M3, M4, M5A–M5C and M6; M5T is the documented exception under
+D10 (2026-12-06), authorised for definition/SAFe work before the M2 gate.</p>
+<h2>Plan</h2>
+<p>Each brief's Plan section names its plan path and the registration rule. A candidate project is
+registered only when its first unit is opened, because <code>docs/design/scripts/check-coverage.cjs</code>
+refuses a non-built project with no open unit; a placeholder issue is never used
+(<code>M0-programme-registration.md</code> §8). Today the seed rows exist for M0 (issue #1513), M5T (issue
+#1725) and M5V (issue #1749); the other candidates register when their first unit exists. The
+session that opens a project follows <code>M0/session-playbook.md</code>: the start gate, the first-unit recipe
+and the project card. M0 itself is the template's evidence that the shape is usable: its own plan is
+<code>docs/plans/merqi/M0-programme-registration.md</code> and its acceptance is §9 of that plan.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme registration — merqi consolidation increment · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

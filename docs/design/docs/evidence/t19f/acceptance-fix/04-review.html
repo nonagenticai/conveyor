@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T19F Phase-G compliance review on the revised live contract (2026-12-16, issue #2900) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t19f/acceptance-fix/04-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t19f-phase-g-compliance-review-on-the-revised-live-contract-2026-12-16-issue-2900">T19F Phase-G compliance review on the revised live contract (2026-12-16, issue #2900)</h1>
+<p>The same-contract <code>architecture.reviews_record</code> call was refused (<code>409 the compliance review: this delivery contract already records its one level</code>, <code>00-same-contract-review.md</code>). The live delivery contract was re-issued as <code>01a27f99-5245-701d-ab8b-667b14cb8608</code> (superseding <code>01a23d08-1fa2-72a2-86f5-71d99474aa9a</code>), approved by the board decision under the published standing delegation <code>01a2757e-5905-778d-bf46-25155d50a106</code>.</p>
+<p>This act records the same Phase-G verdict — same project_id, level <code>compliant</code>, findings and outcome — on the revised live contract via <code>architecture.reviews_record</code> through <code>scripts/programme-record.py</code>, acting as <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), distinct from the contract requester. The evidence object replaces <code>delegation_ref</code> with <code>01a2757e-5905-778d-bf46-25155d50a106</code> and retains the prior reference under <code>evidence.repoint</code>. Input: <code>04-review-input.json</code>.</p>
+<pre><code>== write: architecture.reviews_record ==
+{
+  &quot;contract_id&quot;: &quot;01a27f99-5245-701d-ab8b-667b14cb8608&quot;,
+  &quot;evidence&quot;: {
+    &quot;authoring_suite&quot;: &quot;crates/api/tests/meetings_authoring.rs&quot;,
+    &quot;binding_suite&quot;: &quot;crates/api/tests/meetings_binding.rs&quot;,
+    &quot;delegation_ref&quot;: &quot;01a2757e-5905-778d-bf46-25155d50a106&quot;,
+    &quot;live_gate&quot;: &quot;docs/evidence/t19f/live-gate-check.txt&quot;,
+    &quot;manifest&quot;: &quot;acceptance/programme/T19F.toml&quot;,
+    &quot;repoint&quot;: {
+      &quot;from_contract&quot;: &quot;01a23d08-1fa2-72a2-86f5-71d99474aa9a&quot;,
+      &quot;from_delegation_ref&quot;: &quot;01a2021d-cca2-757c-bfc2-21bd4e4b6d85&quot;,
+      &quot;from_review&quot;: &quot;01a23fc8-4359-779c-9b65-e352b911e71f&quot;,
+      &quot;reason&quot;: &quot;the prior delegation document was superseded and unpublished by the 2026-12 re-authoring; the replacement is the published decision 01a2757e-5905-778d-bf46-25155d50a106&quot;
+    },
+    &quot;sha&quot;: &quot;10a2e19f2a923849dae36459f9c21e49dd8264ec&quot;
+  },
+  &quot;findings&quot;: &quot;This Phase-G review is recorded against the live delivery contract 01a23d08-1fa2-72a2-86f5-71d99474aa9a (v2), created live by the 2026-12-03 standards campaign in place of the superseded contract 01a2288f-c1ba-7dcc-8df1-86379414add5 that the prior review assessed. The delivered content, the evidence and the level are unchanged: this row re-records the same verdict on the live contract; the prior review remains on the superseded row. This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3. The capability was delivered through #682\u2013#684 and re-read at the 2026-11-27 snapshot: the policy authoring route writes immutable versions while a pinned meeting resolves v1; the board sitting decides through T19&#39;s arithmetic with per-seat via=&#39;meeting&#39; rows; the cadence materialises one meeting; and the direct path is unchanged. The contemporaneous MSP/TOGAF/SAFe documents exist under docs/plans/T19F/, so this pack supplies the programme-record lifecycle set rather than substituting for the delivery&#39;s own documentation. The live gate&#39;s approval lookup paging fragility is recorded as T19F-R1 and fixed before the receipt is cited; the project stays active because its own plan defers closure to the tranche-6 review.&quot;,
+  &quot;id&quot;: &quot;01a27f9a-1dc3-731e-92c6-80d66cab5992&quot;,
+  &quot;level&quot;: &quot;compliant&quot;,
+  &quot;outcome&quot;: null,
+  &quot;project_id&quot;: &quot;01a210ba-b6cb-76cc-82a3-a2b45cfb498f&quot;,
+  &quot;reviewed_at&quot;: &quot;2026-12-16T16:05:36.001947Z&quot;,
+  &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: architecture.reviews_get ==
+{
+  &quot;contract_id&quot;: &quot;01a27f99-5245-701d-ab8b-667b14cb8608&quot;,
+  &quot;evidence&quot;: {
+    &quot;authoring_suite&quot;: &quot;crates/api/tests/meetings_authoring.rs&quot;,
+    &quot;binding_suite&quot;: &quot;crates/api/tests/meetings_binding.rs&quot;,
+    &quot;delegation_ref&quot;: &quot;01a2757e-5905-778d-bf46-25155d50a106&quot;,
+    &quot;live_gate&quot;: &quot;docs/evidence/t19f/live-gate-check.txt&quot;,
+    &quot;manifest&quot;: &quot;acceptance/programme/T19F.toml&quot;,
+    &quot;repoint&quot;: {
+      &quot;from_contract&quot;: &quot;01a23d08-1fa2-72a2-86f5-71d99474aa9a&quot;,
+      &quot;from_delegation_ref&quot;: &quot;01a2021d-cca2-757c-bfc2-21bd4e4b6d85&quot;,
+      &quot;from_review&quot;: &quot;01a23fc8-4359-779c-9b65-e352b911e71f&quot;,
+      &quot;reason&quot;: &quot;the prior delegation document was superseded and unpublished by the 2026-12 re-authoring; the replacement is the published decision 01a2757e-5905-778d-bf46-25155d50a106&quot;
+    },
+    &quot;sha&quot;: &quot;10a2e19f2a923849dae36459f9c21e49dd8264ec&quot;
+  },
+  &quot;findings&quot;: &quot;This Phase-G review is recorded against the live delivery contract 01a23d08-1fa2-72a2-86f5-71d99474aa9a (v2), created live by the 2026-12-03 standards campaign in place of the superseded contract 01a2288f-c1ba-7dcc-8df1-86379414add5 that the prior review assessed. The delivered content, the evidence and the level are unchanged: this row re-records the same verdict on the live contract; the prior review remains on the superseded row. This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3. The capability was delivered through #682\u2013#684 and re-read at the 2026-11-27 snapshot: the policy authoring route writes immutable versions while a pinned meeting resolves v1; the board sitting decides through T19&#39;s arithmetic with per-seat via=&#39;meeting&#39; rows; the cadence materialises one meeting; and the direct path is unchanged. The contemporaneous MSP/TOGAF/SAFe documents exist under docs/plans/T19F/, so this pack supplies the programme-record lifecycle set rather than substituting for the delivery&#39;s own documentation. The live gate&#39;s approval lookup paging fragility is recorded as T19F-R1 and fixed before the receipt is cited; the project stays active because its own plan defers closure to the tranche-6 review.&quot;,
+  &quot;id&quot;: &quot;01a27f9a-1dc3-731e-92c6-80d66cab5992&quot;,
+  &quot;level&quot;: &quot;compliant&quot;,
+  &quot;outcome&quot;: null,
+  &quot;project_id&quot;: &quot;01a210ba-b6cb-76cc-82a3-a2b45cfb498f&quot;,
+  &quot;reviewed_at&quot;: &quot;2026-12-16T16:05:36.001947Z&quot;,
+  &quot;reviewed_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t19f/acceptance-fix/04-review.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

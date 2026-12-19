@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>2026-12-09 — the six recorded S18 follow-ups · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/2026-12-09-s18-followups.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="2026-12-09--the-six-recorded-s18-follow-ups">2026-12-09 — the six recorded S18 follow-ups</h1>
+<p>Unit: #1942 · branch <code>issue/1942-s18-followups</code> · baseline <code>main@6a5199d1b4fea99af0d1515156b5977184a55908</code></p>
+<h2 id="source">Source</h2>
+<p>The S18 verdict run and its recorded follow-ups: <code>docs/evidence/2026-12-08-s18-verified50-verdict.md</code> §The counts and §Follow-ups.</p>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>run id</td>
+<td><code>01a253f0-1212-753b-93f2-4a0f48e6a19f</code></td>
+</tr>
+<tr>
+<td>cases</td>
+<td>50 (resolved 15, unresolved 1, withheld 34)</td>
+</tr>
+<tr>
+<td>snapshot</td>
+<td>v6: <code>local-llm</code>, <code>agent@1</code>, the three <code>benchmark_sandbox.*</code> tools, <code>max_iterations: 20</code>, <code>timeout_secs: 1200</code>, <code>concurrency: 6</code>, <code>with_failing_test: true</code></td>
+</tr>
+<tr>
+<td>deployed revision</td>
+<td><code>0e1f1d4c4f4d7020f0a5751dd729c36af34aee95</code></td>
+</tr>
+</tbody>
+</table>
+<p>The six follow-ups recorded at the close of the campaign: (1) <code>agent.turn_limit</code> is the dominant withheld mode; (2) one session-pod start timeout at concurrency 6; (3) producer notes are pod-log-only; (4) <code>edit_file</code> over the runtime's ~128 KiB argv limit fails opaquely; (5) the certificate keys ignore the waiver digest; (6) the model's <code>ciBudget ≤ 2</code> vs the contract's 2+1.</p>
+<h2 id="p1--the-turn-lever">P1 — the turn lever</h2>
+<p>Recorded split of the 34 withheld cases in the verdict run:</p>
+<ul>
+<li>mostly <code>agent.turn_limit</code> — the agent used its 20 of 20 turns without a usable patch; the sandbox tools were healthy (186 <code>read_file</code> ok, 35 <code>edit_file</code> ok, 76 <code>run_tests</code> ok, zero errors);</li>
+<li>one case's session pod did not start within 300 s at concurrency 6;</li>
+<li>four notes were lost when the worker pod restarted mid-run (migrations at 04:47Z).</li>
+</ul>
+<p>The per-case reason distribution of that run is <strong>not recoverable</strong>: no producer pod survives (checked 2026-12-09) and the notes were pod-log-only — which is the P3 defect. P1's scenario therefore counts the distribution of a run whose notes are persisted (post-P3), and the probe run below is that run.</p>
+<p>Pre-registered threshold (fixed before the probe): a 15-case run on a snapshot identical to the verified50 pin except <code>max_iterations: 32</code>; <strong>keep</strong> the lever iff at least 2 more cases resolve than the verified50 rate and the withheld count does not increase; otherwise record the null result and revert. One run is not a capability verdict.</p>
+<p>Probe: <strong>MEASURED 2026-12-10</strong> on the selection fixed before the runs (every third instance in seeded order: <code>astropy__astropy-13033</code>, <code>django__django-11149/11490/13112/13512/15104/16256/16527</code>, <code>matplotlib__matplotlib-23412</code>, <code>mwaskom__seaborn-3069</code>, <code>pydata__xarray-3095</code>, <code>pytest-dev__pytest-5787</code>, <code>scikit-learn__scikit-learn-25232</code>, <code>sphinx-doc__sphinx-7985</code>, <code>sympy__sympy-12096</code>), v6 snapshot pinned at 20 turns, concurrency 6, no <code>baseline_run_id</code>.</p>
+<ul>
+<li>Run <code>01a2616f-3fcf-7973-8895-66ef3b939b2b</code> is the <strong>environment record, not the lever</strong>: the sandbox pods cold-pulled multi-GB images for 16+ min against the 300 s session-ready wait, so 11 of 14 withheld cases exhausted the producer attempt budget (<code>the producer attempt budget is spent</code>) and 3 named <code>agent.turn_limit</code>; 1 resolved. The attempt-cap path drops the last cause — filed as #2184. Re-run with the images warm.</li>
+<li>Run <code>01a261a4-1352-7775-aa20-cd0dc420a84e</code> is <strong>the measurement</strong>: 6 resolved, 1 unresolved, 8 withheld (n_graded 7). The withheld-reason distribution, denominator 8: <code>agent.turn_limit: the agent used its 20 of 20 turns</code> <strong>7</strong>; <code>the agent produced no patch</code> 1. <code>agent.turn_limit</code> is the dominant withheld reason, so <strong>TURNLEVER.1 is met</strong>.</li>
+</ul>
+<p>32-turn lever probe: <strong>MEASURED 2026-12-11</strong> — run <code>01a26288-7fae-712e-a666-e65903afd8d9</code> (agent v7, <code>max_iterations: 32</code>, the identical 15-case selection, concurrency 6) finished <strong>succeeded: 5 resolved, 1 unresolved, 9 withheld</strong> (n_graded 6). The withheld-reason distribution moved: <code>agent.tool_limit: the agent asked for 25 tool calls with 24 allowed</code> <strong>8</strong>, <code>the agent produced no patch</code> 1.</p>
+<p><strong>Verdict against the pre-registered rule: keep is refused.</strong> The rule required resolved ≥ 7; the 32-turn run resolved 5 — one fewer than the 20-turn baseline's 6 — with 9 withheld against 8. The probe agent was reverted to <code>max_iterations: 20</code> (v8). One run is not a capability verdict, but the measured fact is that at 32 turns the turn ceiling was no longer the binding constraint: the producer's own per-case tool-call budget (24, <code>apps/server/src/benchmark_producer.rs</code> <code>MAX_TOOL_CALLS</code>; the loop itself allows 50) became it. An earlier attempt (<code>01a2625d-…</code>) was reaped <code>driver_stalled</code> when a deploy rolled the workers mid-run; its numbers are not used.</p>
+<h2 id="p2--session-start-timeout-is-retryable">P2 — session start timeout is retryable</h2>
+<p><code>drive_session</code> now logs the unready session with <code>tracing::warn!</code> and returns <code>JobFailure::retryable("the case session is not ready: …")</code> before any model call — the worker re-queues with backoff and the attempts cap bounds it; a terminal refusal still writes <code>no_attempt</code>. <code>session_not_ready_is_retryable</code> (<code>@verify=SESSRETRY.1</code>) proves attempt 1 is a non-permanent error with the case <code>pending</code>, no patch, <code>attempts == 1</code>, and the session deleted, then a ready re-delivery records the patch <code>ok</code> with <code>attempts == 2</code>; the whole producer target is <code>18 passed; 0 failed</code>. The old test that encoded the removed <code>no_attempt</code> behaviour was rewritten in place, its delete-on-error assertion kept. Commit <code>18aa5add8</code>. The live concurrency-6 scenario (<code>SESSRETRY.2</code>) is <strong>met</strong> on run <code>01a261a4-…</code>: zero session-start timeouts, hence no case withheld for a start timeout; the retry path itself was exercised on run <code>01a2616f-…</code> (attempts 1→3 observed on the same code), so the retry and its recorded outcome are both evidenced.</p>
+<h2 id="p3--producer-notes-are-persisted">P3 — producer notes are persisted</h2>
+<p>Migration <code>0160_benchmark_case_note.sql</code> adds a nullable <code>produce_note text</code>. <code>record_produced_tx</code> now takes the note and writes it; both callers pass one (the producer's <code>record()</code> with its own note; the worker's attempt-cap path with "the producer attempt budget is spent"). The case read path returns it (<code>Case</code>/<code>CaseRow</code>, the <code>finalise_case_tx</code> RETURNING row and <code>list_cases_tx</code>), and <code>crates/store/src/migrate.rs</code> registers migration 160. <code>produce_note_is_persisted</code> passes (<code>1 passed; 0 failed</code>), the server call sites compile, and <code>fmt --check</code> is clean. Commit <code>0dec8008a</code>.</p>
+<h2 id="p4--the-edit-payload-cap">P4 — the edit payload cap</h2>
+<p><code>EDIT_PAYLOAD_CAP_BYTES = 64 * 1024</code> (headroom under the runtime's per-argv limit, which the helper script also spends). <code>sandbox_edit_file</code> serialises the write request, then refuses a request over the cap with 422 <code>benchmark_edit_too_large</code> naming the actual size, the cap and "split the edit into smaller writes" — before any write exec. The cap and the guidance are in the edit_file input schema. <code>edit_over_cap_is_typed</code> pins the 422/code and that only the path check ran; the whole <code>benchmark_sandbox</code> target is 7 passed, 0 failed. The schema-description change moved the action spec hash, so <code>served-spec.lock.json</code> was regenerated (<code>--print-openapi --write-lock</code>) and <code>python3 scripts/build-coverage.py</code> was run. Commit <code>419efad01c</code>.</p>
+<h2 id="p5--the-certificate-scope-binds-the-waiver-digest">P5 — the certificate scope binds the waiver digest</h2>
+<p><code>certificate_scope(corpus)</code> returns <code>corpus_sha256</code> unchanged when there are no waivers, and <code>sha256(corpus_sha256:waiver_sha256)</code> otherwise. <code>certify</code> uses it in all seven key sites (the chunk render/check/record base, both subject uuid5s, the programme render/check/record keys). <code>test_certificate_scope_binds_waivers</code> pins divergence and identity; the proof test file reports <code>proof-waiver tests: 4 passed</code>, exit 0. Commit <code>0245f7ed8</code>.</p>
+<h2 id="p6--the-ci-budget-rule-is-pinned-to-its-fact-source">P6 — the ci budget rule is pinned to its fact source</h2>
+<p><code>count_ci_runs(runs, sha)</code> factors the existing filter (<code>name == "ci"</code>, <code>event == "pull_request"</code>) and its docstring cites <code>docs/plans/03-DELIVERY.md</code> § CI budget: the fact is PR-side (the initial run plus at most one fix), and merge-group runs carry the synthetic sha, so they are never attributed to a unit's head. <code>test_ci_budget_counts_pr_runs_only</code> pins the event split and the <code>≤ 2</code> bound (2 → true, 3 → false); the proof test file reports <code>5 passed</code>, exit 0. Commit <code>e4354a55e</code>. The Lean model, the Rust mirror and the threshold are unchanged — the gate is not loosened.</p>
+<h2 id="verification-log">Verification log</h2>
+<table>
+<thead>
+<tr>
+<th>when (UTC)</th>
+<th>check</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-12-09</td>
+<td>baseline <code>main@6a5199d1b</code>; all six defects re-measured on it</td>
+<td>confirmed</td>
+</tr>
+<tr>
+<td>2026-12-09</td>
+<td>producer pods for run <code>01a253f0</code></td>
+<td>none survive; the partial split above is the record</td>
+</tr>
+<tr>
+<td>2026-12-09</td>
+<td><code>python3 scripts/proof/tests/test_proof_waivers.py</code> (P5)</td>
+<td>4 passed, exit 0</td>
+</tr>
+<tr>
+<td>2026-12-09</td>
+<td><code>python3 scripts/proof/tests/test_proof_waivers.py</code> (P6)</td>
+<td>5 passed, exit 0</td>
+</tr>
+<tr>
+<td>2026-12-09</td>
+<td><code>cargo-guard test -p conveyor-store --test benchmark_session produce_note_is_persisted</code></td>
+<td>1 passed, exit 0</td>
+</tr>
+<tr>
+<td>2026-12-09</td>
+<td><code>cargo-guard test -p conveyor-actions --test benchmark_sandbox</code> (P4)</td>
+<td>7 passed, exit 0</td>
+</tr>
+<tr>
+<td>2026-12-09</td>
+<td><code>--print-openapi --write-lock</code> after the P4 schema description</td>
+<td>exit 0; lock regenerated</td>
+</tr>
+<tr>
+<td>2026-12-09</td>
+<td><code>python3 scripts/build-coverage.py</code></td>
+<td>exit 0; coverage rebuilt</td>
+</tr>
+<tr>
+<td>2026-12-09</td>
+<td><code>cargo-guard test -p conveyor-server --test benchmark_producer</code> (P2)</td>
+<td>18 passed, exit 0</td>
+</tr>
+<tr>
+<td>2026-12-09</td>
+<td><code>cargo-guard test -p conveyor-actions --test registry</code></td>
+<td>18 passed, exit 0</td>
+</tr>
+<tr>
+<td>2026-12-09</td>
+<td><code>cargo-guard test -p conveyor-actions --test parity_http_mcp</code></td>
+<td>9 passed, exit 0</td>
+</tr>
+<tr>
+<td>2026-12-09</td>
+<td><code>--print-openapi --check-lock</code></td>
+<td>exit 0</td>
+</tr>
+<tr>
+<td>2026-12-09</td>
+<td><code>cargo fmt --all -- --check</code> / <code>cargo metadata --locked</code> / <code>git diff --check</code></td>
+<td>0 / 0 / 0</td>
+</tr>
+<tr>
+<td>2026-12-09</td>
+<td><code>bash scripts/ci/gate-affected.sh</code> at <code>8d14dc9321</code></td>
+<td><strong>REFUSED check 1b</strong>: <code>check-evidence-ratchet.py</code> rejects <code>issue_review_overdue</code> (92 rows, <code>review_at 2026-12-08</code>) — the repo-wide register expiry, not this diff</td>
+</tr>
+<tr>
+<td>2026-12-09</td>
+<td>preflight run 48215272549 at <code>7620043b8</code></td>
+<td>red: <code>clippy::await_holding_lock</code> — the new sandbox test held a std mutex across awaits; fixed with a <code>tokio::sync::Mutex</code>; <code>cargo fmt</code>/<code>clippy -p conveyor-actions --all-targets -- -D warnings</code> 0, sandbox 7/7 after <code>clean -p conveyor-actions</code> (the shared target had served a pre-P4 rlib)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-merge-gate-external">The merge gate (external)</h2>
+<p>From 2026-12-09 the register rows carry <code>review_at 2026-12-08</code>, and the evidence ratchet refuses the resulting <code>issue_review_overdue</code> class as new. Every run — <code>gate-affected.sh</code> locally, a PR's <code>ci-public</code>, and the merge queue — reds on it before reaching this diff (measured on #1920's merge-group run 48206883411 and in the local gate above). The fix is a PMO review of the 92 issue rows and the risk rows with new <code>review_at</code> values; it is not part of this unit and no session edits the register. This unit holds at the gate: branch pushed, preflight dispatched, handoff on #1942. It opens its PR and merges once governance is green on a fresh main run.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/2026-12-09-s18-followups.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

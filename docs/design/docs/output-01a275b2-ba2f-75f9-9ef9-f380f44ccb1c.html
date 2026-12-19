@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>SPEC-V2 — Delivery-unit lifecycle — step table · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="e95e123df831f2002e36dcb87d7a89dae41a092885e25bc790cc312504b54eda" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a275b2-d588-7dac-a735-9f4e8f97dfbb" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e95e123df831f2002e36dcb87d7a89dae41a092885e25bc790cc312504b54eda</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a275b2-d588-7dac-a735-9f4e8f97dfbb</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>SPEC-V2 — Delivery-unit lifecycle — step table</h1>
+<h2>Metadata</h2>
+<ul>
+<li>artefact type: <code>process_flow</code> (BPMN 2.0)</li>
+<li>process key: <code>delivery_unit_lifecycle</code></li>
+<li>renderer: <code>none</code> — no BPMN-to-image renderer exists; the ingested XML and this table are the record</li>
+</ul>
+<p>This instance is a <code>process_flow</code> (BPMN 2.0) artefact for process key <code>delivery_unit_lifecycle</code> in unit <code>SPEC-V2</code>. It was produced by converter <code>bpmn@1</code> from source asset <code>01a2429b-b253-7ebf-9f58-5b7a17d1d000</code> under authoring key <code>spec-v2-process_flow-delivery-unit-lifecycle-v1</code>, with process id <code>01a237a6-0e14-78b5-a2c6-2f25a4933870</code> recorded on the instance. The fields above are the live metadata of the instance; the step table under Entries is the record of its flow, because the renderer is <code>none</code> and no BPMN-to-image renderer exists.</p>
+<h2>Entries</h2>
+<p>The step table records the 24 steps of <code>delivery_unit_lifecycle</code> in sequence-flow order, from step 1 (<code>Issue the unit brief</code>) to step 24 (<code>Roll back the deployment to the previous revision</code>). Each row gives the step number, the step name, its kind (<code>computed</code>, <code>gate</code>) and the action text, rendered from the ingested BPMN model in sequence-flow order.</p>
+<table><thead><tr><th>#</th><th>Step</th><th>Kind</th><th>Action text</th></tr></thead><tbody>
+<tr><td>1</td><td>Issue the unit brief</td><td>computed</td><td>Issue the unit brief</td></tr>
+<tr><td>2</td><td>Definition of ready met?</td><td>gate</td><td>Definition of ready met?</td></tr>
+<tr><td>3</td><td>Revise the brief</td><td>computed</td><td>Revise the brief</td></tr>
+<tr><td>4</td><td>Run the four claim checks</td><td>computed</td><td>Run the four claim checks</td></tr>
+<tr><td>5</td><td>Already claimed?</td><td>gate</td><td>Already claimed?</td></tr>
+<tr><td>6</td><td>Join the existing branch and PR</td><td>computed</td><td>Join the existing branch and PR</td></tr>
+<tr><td>7</td><td>Push the signed claim and label the issue</td><td>computed</td><td>Push the signed claim and label the issue</td></tr>
+<tr><td>8</td><td>Implement in the issue worktree</td><td>computed</td><td>Implement in the issue worktree</td></tr>
+<tr><td>9</td><td>Run the local gate</td><td>computed</td><td>Run the local gate</td></tr>
+<tr><td>10</td><td>Local gate green?</td><td>gate</td><td>Local gate green?</td></tr>
+<tr><td>11</td><td>Fix locally</td><td>computed</td><td>Fix locally</td></tr>
+<tr><td>12</td><td>Open the one non-draft PR</td><td>computed</td><td>Open the one non-draft PR</td></tr>
+<tr><td>13</td><td>CI runs the PR gate</td><td>computed</td><td>CI runs the PR gate</td></tr>
+<tr><td>14</td><td>CI green?</td><td>gate</td><td>CI green?</td></tr>
+<tr><td>15</td><td>Fix on the same branch</td><td>computed</td><td>Fix on the same branch</td></tr>
+<tr><td>16</td><td>Enqueue the merge</td><td>computed</td><td>Enqueue the merge</td></tr>
+<tr><td>17</td><td>Merge landed?</td><td>gate</td><td>Merge landed?</td></tr>
+<tr><td>18</td><td>Record the blocker and hand off</td><td>computed</td><td>Record the blocker and hand off</td></tr>
+<tr><td>19</td><td>Deploy the merge</td><td>computed</td><td>Deploy the merge</td></tr>
+<tr><td>20</td><td>Deployment valid?</td><td>gate</td><td>Deployment valid?</td></tr>
+<tr><td>21</td><td>Refuse the deployment and restore the previous revision</td><td>computed</td><td>Refuse the deployment and restore the previous revision</td></tr>
+<tr><td>22</td><td>Prove the live acceptance</td><td>computed</td><td>Prove the live acceptance</td></tr>
+<tr><td>23</td><td>Live acceptance passed?</td><td>gate</td><td>Live acceptance passed?</td></tr>
+<tr><td>24</td><td>Roll back the deployment to the previous revision</td><td>computed</td><td>Roll back the deployment to the previous revision</td></tr>
+</tbody></table>
+<h2>Links</h2>
+<p>No typed link row is recorded for this instance in the live body. The instance is a process flow for process key <code>delivery_unit_lifecycle</code> in unit <code>SPEC-V2</code>, produced by converter <code>bpmn@1</code> from source asset <code>01a2429b-b253-7ebf-9f58-5b7a17d1d000</code> under authoring key <code>spec-v2-process_flow-delivery-unit-lifecycle-v1</code>; its traceable references are those named in Metadata and the source BPMN document named under Document.</p>
+<h2>Document</h2>
+<p>The source of record is the ingested BPMN document <code>processes/delivery_unit_lifecycle.bpmn</code> (the published <code>sop_source</code> governed asset) and the procedure derived from it; this table is a deterministic rendering of the steps in sequence-flow order.</p>
+<p>It renders the steps of <code>delivery_unit_lifecycle</code> for unit <code>SPEC-V2</code> in sequence-flow order from that BPMN source, so the table and the ingested XML together form the record.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>SPEC V2 — the organisational operating model · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

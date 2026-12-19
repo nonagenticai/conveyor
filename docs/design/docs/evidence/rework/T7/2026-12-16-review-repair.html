@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T7 Phase-G compliance review — delegation re-authoring repair (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T7/2026-12-16-review-repair.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t7-phase-g-compliance-review--delegation-re-authoring-repair-2026-12-16">T7 Phase-G compliance review — delegation re-authoring repair (2026-12-16)</h1>
+<p>Unit #2907, P1. The declared gate of T7 is proved by the acceptance manifest <code>acceptance/programme/T7.toml</code>; <code>T7-review</code> failed on the fresh 2026-12-16 snapshot (<code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>).</p>
+<h2 id="measured-gap">Measured gap</h2>
+<p>The live delivery contract <code>01a23ac3-af34-78d0-8231-aa4c1307f33c</code> (version 2, requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>) carried Phase-G review <code>01a23ac3-c07a-7a0f-9d22-7b7656e475da</code> (level <code>compliant</code>, recorded 2026-12-03). Its <code>evidence.delegation_ref</code> named <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>, a standing-delegation document superseded and unpublished in the 2026-12 re-authoring. The re-authored replacement recorded by the 2026-12-14 re-authoring decisions is decision <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> ("Standing delegation extension — the U5 programme rework (2026-11-21)", active, published).</p>
+<p><code>python3 scripts/verify-project.py --project T7 --snapshot docs/design/data</code> failed <code>T7-review</code>: "the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver".</p>
+<h2 id="governed-repair--delivery-contract-re-issued-under-the-published-delegation">Governed repair — delivery contract re-issued under the published delegation</h2>
+<p>Following the S00 precedent, the T7 delivery contract is re-issued under the published delegation and the unchanged Phase-G verdict recorded on the new live contract. Every write uses <code>scripts/programme-record.py</code> with its evidence file present first, and is read back.</p>
+<h2 id="result--governed-reissue-chain-read-back-verified">Result — governed reissue chain (read-back verified)</h2>
+<table>
+<thead>
+<tr>
+<th>Act</th>
+<th>Action</th>
+<th>Actor</th>
+<th>Result / read-back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Re-issue contract</td>
+<td><code>architecture.contracts_request</code> (input <code>reissue-contract-request-input.json</code>; supersedes <code>01a23ac3-af34-78d0-8231-aa4c1307f33c</code>, body preserved + <code>delegation_ref</code> updated + <code>revision_note</code> + <code>enacting_actions: [architecture.reviews_record]</code>)</td>
+<td>requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code></td>
+<td>contract <code>01a27ff6-51d2-739e-a567-cbc31aab3464</code> created draft v1, read back — <code>reissue-contract-request.json</code></td>
+</tr>
+<tr>
+<td>Board decision</td>
+<td><code>architecture.board_decide</code> (input <code>reissue-board-decide-input.json</code>; <code>approved</code>, subject contract <code>01a27ff6-51d2-739e-a567-cbc31aab3464</code>, body <code>01a1f2c0-b22a-7e27-a6cc-1a8e48db327e</code>, <code>delegation_ref</code> <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>)</td>
+<td><code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code></td>
+<td>approval <code>01a27ff6-90b7-7e05-9232-daa5dc11b148</code>; board read back — <code>reissue-board-decide.json</code></td>
+</tr>
+<tr>
+<td>Approve contract</td>
+<td><code>architecture.contracts_approve</code> (input <code>reissue-contract-approve-input.json</code>; If-Match 1, approval <code>01a27ff6-90b7-7e05-9232-daa5dc11b148</code>, delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>)</td>
+<td><code>conveyor-approver</code> (distinct from requester)</td>
+<td>contract <code>01a27ff6-51d2-739e-a567-cbc31aab3464</code> live v2, read back — <code>reissue-contract-approve.json</code></td>
+</tr>
+<tr>
+<td>Phase-G review</td>
+<td><code>architecture.reviews_record</code> on the live contract <code>01a27ff6-51d2-739e-a567-cbc31aab3464</code>, level <code>compliant</code>, same findings and evidence object + <code>repoint</code> note, <code>delegation_ref</code> <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></td>
+<td><code>conveyor-approver</code></td>
+<td>review <code>01a27ff7-cf06-7977-a57b-f2817604d413</code>, read back by <code>architecture.reviews_get</code> — <code>reissue-review-record.json</code></td>
+</tr>
+</tbody>
+</table>
+<p>The superseded contract <code>01a23ac3-af34-78d0-8231-aa4c1307f33c</code> remains in the record as <code>superseded</code> with <code>superseded_by_id = 01a27ff6-51d2-739e-a567-cbc31aab3464</code>; its historical review <code>01a23ac3-c07a-7a0f-9d22-7b7656e475da</code> remains on the superseded row. The new live contract's review carries the same compliant verdict, findings and evidence, now citing the published delegation id.</p>
+<h2 id="read-back">Read-back</h2>
+<p>A fresh live snapshot through the deployed pod binary (<code>--git-sha 5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T17:09:45Z) shows the live delivery contract <code>01a27ff6-51d2-739e-a567-cbc31aab3464</code> (v2, approved by board decision <code>01a27ff6-90b7-7e05-9232-daa5dc11b148</code>), the superseded predecessor, and review <code>01a27ff7-cf06-7977-a57b-f2817604d413</code> with the published delegation. <code>T7-review</code> passes on that snapshot; after the P3 reopen the full manifest reds on the active-only conformance checks <code>T7-artefact-standard</code> and <code>T7-rework</code> (see <code>2026-12-16-status-reopen.md</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T7/2026-12-16-review-repair.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

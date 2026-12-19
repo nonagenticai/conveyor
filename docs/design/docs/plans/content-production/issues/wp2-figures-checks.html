@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>wp2-figures-checks · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/content-production/issues/wp2-figures-checks.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><blockquote>
+<p>Live issue: #2943 — the live GitHub issue body is authoritative; this file preserves the design baseline.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>Land the figure and asset renderers, the figure plan and figure check, and the deterministic copy, evidence and SEO/a11y checks, and prove the blog and multimedia boundaries unchanged, so every content piece is renderable with provenance and blocked by deterministic findings.</p>
+<h2 id="plan--audit-source">Plan / audit source</h2>
+<ul>
+<li>Plan: <code>docs/plans/content-production.md</code> § Requirements R7–R8, R15, R18; § Target design § Figures and assets, § Deterministic checks, § Channel adapters; § Milestones M1–M2.</li>
+<li>Inception: <code>docs/plans/inception/CONTENT/00-project-brief.md</code>, <code>01-inception-analysis.md</code>, <code>02-architecture-design.md</code> § Requirements, § Aggregates, tables and actions (I6, I7, I12), § Decisions AD6, AD11.</li>
+<li>Queue: <code>docs/plans/content-production/issue-map.md</code> (design lane) — WP2 absorbs U5, U6, U7, CA4 and CA5.</li>
+</ul>
+<h2 id="programme">Programme</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tranche</td>
+<td>15 (design #2914 / PR #2927; WP1 registers the CONTENT row)</td>
+</tr>
+<tr>
+<td>Brief</td>
+<td><code>docs/plans/inception/CONTENT/00-project-brief.md</code> and <code>docs/plans/content-production.md</code></td>
+</tr>
+<tr>
+<td>ADM phase/plateau</td>
+<td>A · PSA/HLD — adds Mermaid and HTML renders, chart-from-ledger, figure plan and deterministic checks (AD6, AD11)</td>
+</tr>
+<tr>
+<td>Benefits</td>
+<td>enabling — closes the gap that no figure provenance, chart-from-ledger renderer or deterministic content checks exist; enables CONTENT.4, CONTENT.5 and CONTENT.11</td>
+</tr>
+</tbody>
+</table>
+<h2 id="claim">Claim</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Branch</td>
+<td>—</td>
+</tr>
+<tr>
+<td>HEAD</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Session</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Updated</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Adopted-from</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="references">References</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Reference</th>
+<th>Resolves at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plan</td>
+<td><code>docs/plans/content-production.md</code> § Target design § Figures and assets</td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Architecture</td>
+<td><code>docs/plans/inception/CONTENT/02-architecture-design.md</code> § Aggregates, tables and actions</td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Register</td>
+<td><code>docs/architecture/content/manifest.json</code></td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Issue map</td>
+<td><code>docs/plans/content-production/issue-map.md</code></td>
+<td>main@ea4b8d2f7b (design PR #2927 merged)</td>
+</tr>
+<tr>
+<td>Action</td>
+<td><code>media.render_html</code>, <code>media.generate_svg</code>, <code>media.generate_image</code>, <code>decks.render</code>, <code>produce.still</code>, <code>produce.speech</code>, <code>analyse.site</code></td>
+<td>main@ea4b8d2f7b (<code>docs/design/data/actions.json</code>)</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/actions/src/media.rs</code>, <code>crates/render</code>, <code>crates/blog/src/figure.rs</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/actions/src/blog/mod.rs</code> (38 <code>blog.*</code> actions)</td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Table</td>
+<td><code>migrations/0167_blog_evidence.sql</code> (five typed blog tables)</td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Workflow</td>
+<td><code>seed/processes/workflows/catalogue.yaml</code> (<code>blog.research</code>, <code>blog.divergent_authoring</code>, <code>blog.review</code>)</td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Register</td>
+<td><code>docs/architecture/blog-programme/manifest.json</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/blog_publish.rs::one_pr_no_merge</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/blog_review.rs::b06_3_failed_review_is_counted_as_rework</code></td>
+<td>main@ea4b8d2f7b</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/media_content_render.rs::mermaid_and_html_render_extensions</code>, <code>content_figures.rs::provenance_freshness_svg_safety</code>, <code>content_checks.rs::copy_evidence_seo_link</code>, <code>content_multimedia_assets.rs::shared_asset_plan_and_checks</code></td>
+<td>to create (this WP)</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#2914, #1290, #2742, #2484</td>
+<td>open</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#2574</td>
+<td>closed</td>
+</tr>
+</tbody>
+</table>
+<h2 id="baseline">Baseline</h2>
+<ul>
+<li>Code: <code>main@ea4b8d2f7b13cbe41121376be05b175c78f43eb6</code>, measured 2026-12-16.</li>
+<li>Design docs resolve at main@ea4b8d2f7b (design PR #2927 merged); re-pin this baseline and the doc blob shas to the design merge sha when this issue is created after #2914 merges.</li>
+</ul>
+<h2 id="current-state-measured">Current state (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1 Mermaid and HTML render extensions</td>
+<td>ABSENT</td>
+<td><code>media.render_mermaid</code> is absent from <code>docs/design/data/actions.json</code>; <code>media.render_html</code> exists but the <code>device_scale_factor</code>, <code>full_page</code>, <code>clip</code> and <code>omit_background</code> extension is absent</td>
+</tr>
+<tr>
+<td>P2 chart-from-ledger and figure plan/check</td>
+<td>ABSENT</td>
+<td>no <code>content.render_chart</code>, <code>content.figure_check</code> or <code>content.figure_plan/1</code> at baseline; <code>crates/blog/src/figure.rs</code> is a pure blog pattern only</td>
+</tr>
+<tr>
+<td>P3 deterministic checks</td>
+<td>ABSENT</td>
+<td><code>content.copy_check</code>, <code>content.evidence_check</code>, <code>content.seo_a11y_check</code> are absent from <code>docs/design/data/actions.json</code>; <code>analyse.site</code> exists for static analysis reuse</td>
+</tr>
+<tr>
+<td>P4 shared multimedia assets and blog boundary</td>
+<td>PARTIAL</td>
+<td><code>produce.still</code>, <code>media.generate_image</code>, <code>media.generate_svg</code>, <code>produce.speech</code>, <code>decks.render</code> exist in <code>docs/design/data/actions.json</code>; blog actions, five tables and three workflows exist at baseline</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a content editor, I want every figure to carry source-to-render provenance and every page to be blocked by deterministic copy, evidence, SEO/a11y and figure checks, so that published content never ships a stale number, an unsafe diagram or a private reference.</p>
+<h2 id="parts-and-acceptance-criteria">Parts and acceptance criteria</h2>
+<h3 id="p1--mermaid-renderer-and-html-render-extensions">P1 — Mermaid renderer and HTML render extensions</h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § Figures and assets; unit U5; requirement R7. Requirement: add proposed runner kind <code>media.render_mermaid</code> producing static SVG with pinned renderer version, sha256, dimensions and safety validation, and extend existing <code>media.render_html</code> with <code>device_scale_factor</code> 1–3, <code>full_page</code>, <code>clip</code> and <code>omit_background</code> under pixel and byte caps.</p>
+<pre class="gherkin"><code>Feature: Mermaid renders to static SVG and HTML renders support 2x, full-page and clip
+
+  @verify=contentwp2.1
+  Scenario: Mermaid SVG and extended HTML renders are pinned and bounded
+    Given a source document containing Mermaid source and an HTML render request for the same page
+    When media.render_mermaid and the extended media.render_html run
+    Then Mermaid produces a static SVG document with renderer version, sha256, width and height, no egress by default and no script or external references
+    And media.render_html accepts device_scale_factor 1–3, full_page, clip and omit_background within pixel and byte caps
+    And an out-of-range scale, an unbounded clip or a render exceeding the pixel or byte cap is refused with a typed error</code></pre>
+<p>Verify: <code>crates/actions/tests/media_content_render.rs::mermaid_and_html_render_extensions</code> — contentwp2.1 (to create in this WP)</p>
+<h3 id="p2--chart-from-ledger-figure-plan-and-figure-check">P2 — Chart-from-ledger, figure plan and figure check</h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § Figures and assets; unit U6; requirement R7. Requirement: add <code>content.render_chart</code> rendering bars, grouped bars and scorecards from ledger data, the <code>content.figure_plan/1</code> document with source-to-render sha256, renderer version, data refs, alt, caption, dimensions and provenance, and <code>content.figure_check</code> for freshness, metadata, SVG safety and origin rules.</p>
+<pre class="gherkin"><code>Feature: figures record source-to-render provenance and figure check gates them
+
+  @verify=contentwp2.2
+  Scenario: a chart renders from ledger data and records its figure plan
+    Given a content.evidence_ledger/1 with the referenced data fields and a chart spec
+    When content.render_chart renders a bar, grouped-bar or scorecard figure
+    Then content.figure_plan/1 records source_document_id, source_sha256, render_document_id, render_sha256, renderer name and version, data_refs, alt, caption, width and height
+    And a chart referencing a field absent from the ledger is refused with a typed error and no figure is rendered
+
+  @verify=contentwp2.3
+  Scenario: figure check refuses stale, incomplete, unsafe or mislabelled figures
+    Given a content.figure_plan/1 and its source ledger and render documents
+    When content.figure_check runs
+    Then a changed ledger value without re-render or a render sha mismatch fails with the stale-figure rule
+    And missing alt, caption or dimensions fails and an SVG containing script or external references fails
+    And a figure with provenance data_dashboard captioned as live product UI or a design mock labelled as a product screenshot fails</code></pre>
+<p>Verify: <code>crates/actions/tests/content_figures.rs::chart_from_ledger_records_plan</code> — contentwp2.2 (to create in this WP) Verify: <code>crates/actions/tests/content_figures.rs::provenance_freshness_svg_safety</code> — contentwp2.3 (to create in this WP)</p>
+<h3 id="p3--deterministic-copy-evidence-and-seoa11y-checks">P3 — Deterministic copy, evidence and SEO/a11y checks</h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § Deterministic checks; unit U7; requirement R8. Requirement: add pure checks <code>content.copy_check</code>, <code>content.evidence_check</code> and <code>content.seo_a11y_check</code> returning findings with rule, block id, severity and pinned <code>checklist_version</code>, where deterministic failures block, warnings do not, and recorded allowlist exemptions are explicit.</p>
+<pre class="gherkin"><code>Feature: deterministic checks gate copy, evidence and SEO/a11y
+
+  @verify=contentwp2.4
+  Scenario: deterministic checks fail unsafe copy, stale evidence and broken SEO or i18n
+    Given a rendered content plan, its evidence ledger and the target repository metadata
+    When content.copy_check, content.evidence_check and content.seo_a11y_check run
+    Then public-unsafe copy such as API routes, port literals, commit hashes, internal-suffix hostnames, localhost, tenant ids, environment prefixes or private repository paths fails with a stable rule and block id
+    And a superseded or retracted claim, a benchmark table missing its required caveat, a broken internal link or an en_only page carrying data-tr markers fails
+    And every finding carries rule, block id, severity and the pinned checklist_version, and deterministic failures block while warnings do not
+
+  @verify=contentwp2.5
+  Scenario: clean content passes the checks with the pinned checklist version
+    Given clean public-safe copy with current ledger claims, required caveats and allowlisted public repository links
+    When the deterministic checks run
+    Then copy_check, evidence_check and seo_a11y_check return ok with findings empty
+    And the result records the pinned checklist_version and any recorded allowlist exemption
+    And a recorded exemption applies only to its named rule and block id and never weakens another finding</code></pre>
+<p>Verify: <code>crates/actions/tests/content_checks.rs::copy_evidence_seo_link</code> — contentwp2.4 (to create in this WP) Verify: <code>crates/actions/tests/content_checks.rs::clean_content_passes_with_checklist_version</code> — contentwp2.5 (to create in this WP)</p>
+<h3 id="p4--shared-multimedia-assets-and-blog-reuse-boundary">P4 — Shared multimedia assets and blog reuse boundary</h3>
+<p>Source: <code>docs/plans/content-production.md</code> § Target design § Other multimedia and § Channel adapters § Blog articles; units CA4, CA5; requirements R15, R18. Requirement: apply the shared <code>content.figure_plan/1</code> and checks to stills, audio and decks while leaving deck theme and Office export with #2742, and verify BLOG-PROGRAMME actions, five typed tables, workflows and publish pattern are reused unchanged with no fork.</p>
+<pre class="gherkin"><code>Feature: stills, audio and decks share the asset plan and the blog programme stays unchanged
+
+  @verify=contentwp2.6
+  Scenario: stills, audio and decks share the figure and asset plan and checks
+    Given a brief planning a still, an audio item and a deck item
+    When the shared figure and asset plan and checks run over the existing produce.still, media.generate_image, media.generate_svg, produce.speech, media.* and decks.render actions
+    Then each asset records source and render sha256, alt or caption, dimensions or duration and provenance in content.figure_plan/1
+    And public-link, licence and provenance checks apply equally to the multimedia assets
+    And deck theme tokens and Office export remain owned by #2742 and are not implemented here
+
+  @verify=contentwp2.7
+  Scenario: the blog actions, tables and publish pattern stay unchanged
+    Given the landed BLOG-PROGRAMME actions in crates/actions/src/blog/, five typed tables from migrations/0167_blog_evidence.sql and workflows blog.research, blog.divergent_authoring and blog.review
+    When the content core is used beside the blog programme
+    Then the blog actions, paths, kinds and publish pattern are unchanged with no contract fork
+    And the five typed tables blog_claim, blog_artefact, blog_open_question, blog_article_evidence and blog_review are unchanged
+
+  @verify=contentwp2.8
+  Scenario: the blog review workflow stays unchanged
+    Given the blog.review workflow and its review convergence and certification tests
+    When the content core adds its own checks and figure plan
+    Then blog review convergence and certification behave exactly as at baseline
+    And no content.* action replaces or wraps a blog.* action</code></pre>
+<p>Verify: <code>crates/actions/tests/content_multimedia_assets.rs::shared_asset_plan_and_checks</code> — contentwp2.6 (to create in this WP) Verify: <code>crates/actions/tests/blog_publish.rs::one_pr_no_merge</code> — contentwp2.7 (exists at <code>main@ea4b8d2f7b</code>) Verify: <code>crates/actions/tests/blog_review.rs::b06_3_failed_review_is_counted_as_rework</code> — contentwp2.8 (exists at <code>main@ea4b8d2f7b</code>)</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why (source)</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>related</td>
+<td>#2914</td>
+<td>design issue defining CONTENT and the issue map; closed by merged design PR #2927</td>
+<td>closed</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1290</td>
+<td>programme backlog rollup (at its 100-sub-issue limit); the live CONTENT rollup is the parent</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#2742</td>
+<td>decks theme tokens and Office export are owned by #2742; adopted by the multimedia channel, not duplicated (plan Dependencies)</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#2484</td>
+<td>analyse VLM/OCR actions are referenced as content-analysis reuse; not duplicated (plan Dependencies)</td>
+<td>open</td>
+</tr>
+</tbody>
+</table>
+<p>Live issue #2943 is blocked by WP1 #2941. Shared registry files (<code>docs/design/data/actions.json</code>, <code>served-spec.lock.json</code>, registry/parity tests) are sequenced through WP1 then WP2; no parallel issue is opened for the same files.</p>
+<h2 id="definition-of-ready">Definition of ready</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" /><strong>Independent</strong> — no <code>blocked-by</code>; lands new <code>crates/actions/src/content/</code> figure and check modules, the <code>crates/actions/src/media.rs</code> renderer extension and the new tests <code>media_content_render.rs</code>, <code>content_figures.rs</code>, <code>content_checks.rs</code> and <code>content_multimedia_assets.rs</code>; shares no files with WP3–WP5 and is sequenced after WP1 only on the shared registry files.</label></li>
+<li><label><input type="checkbox" /><strong>Negotiable</strong> — the outcome fixed is Mermaid and extended HTML renders, chart-from-ledger, figure plan and check, deterministic checks and the blog/multimedia boundaries; rule-catalogue internals and renderer helper layout are settled at delivery.</label></li>
+<li><label><input type="checkbox" /><strong>Valuable</strong> — closes the named gaps that no figure provenance or freshness check, no chart-from-ledger renderer and no deterministic copy, evidence or SEO/a11y check exists (R7, R8, R15, R18; CONTENT.4, CONTENT.5, CONTENT.11).</label></li>
+<li><label><input type="checkbox" /><strong>Estimable</strong> — baseline <code>main@ea4b8d2f7b</code> measured 2026-12-16; files named: <code>crates/actions/src/media.rs</code>, new <code>crates/actions/src/content/</code> figure and check modules, <code>crates/render</code>, <code>crates/blog/src/figure.rs</code> pattern only, <code>docs/design/data/actions.json</code>, <code>served-spec.lock.json</code> and the four test files.</label></li>
+<li><label><input type="checkbox" /><strong>Small</strong> — one issue, one branch, one PR for the five absorbed units (U5, U6, U7, CA4, CA5).</label></li>
+<li><label><input type="checkbox" /><strong>Testable</strong> — eight scenarios <code>contentwp2.1</code>–<code>contentwp2.8</code>, each with a <code>Verify:</code> route: planned <code>media_content_render.rs</code>, <code>content_figures.rs</code>, <code>content_checks.rs</code> and <code>content_multimedia_assets.rs</code> targets plus existing <code>blog_publish.rs::one_pr_no_merge</code> and <code>blog_review.rs::b06_3_failed_review_is_counted_as_rework</code>.</label></li>
+</ul>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contentwp2.1</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp2.2</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp2.3</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp2.4</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp2.5</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp2.6</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp2.7</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>contentwp2.8</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Implementing <code>content.public_link_check</code> (WP4, unit U14) beyond the pure pattern reused here.</li>
+<li>Rendering website files, committing or serving them (WP4); browser QA and build/verify (WP3).</li>
+<li>New content tables; forking the blog contract, paths, kinds or publish pattern; editing <code>crates/actions/src/blog/</code> or the blog workflows.</li>
+<li>Deck theme tokens and Office export (owned by #2742); runtime Mermaid JavaScript or scripted SVG.</li>
+<li>Old-system shutdown/parity, 348-flow retirement, old-ledger import, 218-item parity and local compiling Cargo.</li>
+</ul>
+<h2 id="deployment-prerequisite">Deployment prerequisite</h2>
+<p>No — the unit lands behind the repo gate (<code>preflight.yml</code> compile/lint verdict and the PR's <code>ci-public</code> suite); no deployment is required.</p>
+<h2 id="open-questions">Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Owner</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Mermaid renderer image: pinned <code>@mermaid-js/mermaid-cli</code> in the browser image or a dedicated renderer image?</td>
+<td>solution-architect</td>
+<td>Pin the version in the browser image; measure size and security; a dedicated image only if required (AD6)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Copy-check exemptions: per-adapter or per-audience allowlist</td>
+<td>solution-architect</td>
+<td>Per-adapter and audience allowlist with recorded exemptions; deterministic failures block, warnings do not, never weaken all checks (AD11)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evidence-at-completion">Evidence at completion</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command / test</th>
+<th>Result</th>
+<th>SHA</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/content-production/issues/wp2-figures-checks.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

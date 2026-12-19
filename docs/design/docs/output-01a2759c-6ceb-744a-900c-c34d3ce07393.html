@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — S04 action registry · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="95f31d546459e52f6717588a6f0db2c239b2ced4f0458ec9fa095179cc68708e" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759c-9628-7024-a964-8d2f2f497b29" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>95f31d546459e52f6717588a6f0db2c239b2ced4f0458ec9fa095179cc68708e</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759c-9628-7024-a964-8d2f2f497b29</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — S04 action registry</h1>
+<h2>Epic</h2>
+<p>One declaration per invocable operation, from which the manifest, the OpenAPI document, the MCP
+tool set and the HTTP routes are generated, so HTTP and MCP cannot diverge. The outcome is
+observable at the slice's gate: 20 actions answer identically over HTTP and MCP, and
+<code>served-spec.lock.json</code> refuses a changed surface.</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature</th><th>Acceptance</th></tr></thead><tbody>
+<tr><td>The action declaration and compile-time registry</td><td><code>ActionSpec</code> + <code>#[action]</code>; a boot assertion refuses an inconsistent registry; no hand-written surface</td></tr>
+<tr><td>Manifest and OpenAPI derivation</td><td><code>GET /api/actions</code> lists every action; the served-spec lock fails on drift</td></tr>
+<tr><td>Invocation semantics</td><td><code>POST /api/actions/{name}/invocations</code> writes an audit row and an outbox event per call and enforces idempotency and the action's timeout</td></tr>
+<tr><td>MCP delivery</td><td>the same actions answer through the MCP tool surface at <code>/mcp</code></td></tr>
+<tr><td>OpenAPI ingest</td><td>an external service's spec is ingested; a breaking refresh exits 2 and needs an approval</td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>S02's tenancy and audit foundation: <code>begin_scoped</code>, <code>audit_event</code>, <code>action_invocation</code>.</li>
+<li>S03's fourteen domain aggregates and their transitions.</li>
+<li><code>migrations/0003_action_registry.sql</code> and the <code>action_registry</code> table.</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>13</td></tr>
+<tr><td>Time criticality</td><td>8</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>13</td></tr>
+<tr><td>Job size</td><td>8</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(13 + 8 + 13) / 8 = 4.25</strong></td></tr>
+</tbody></table>
+<p>The programme's highest-value spine item after T3: every later slice adds actions through this
+registry rather than a new surface, so it precedes S05–S11.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

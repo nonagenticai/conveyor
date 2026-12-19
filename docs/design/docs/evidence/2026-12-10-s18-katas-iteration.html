@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S18 — the katas-tenant iteration and the corrected closure record (2026-12-10) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/2026-12-10-s18-katas-iteration.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s18--the-katas-tenant-iteration-and-the-corrected-closure-record-2026-12-10">S18 — the katas-tenant iteration and the corrected closure record (2026-12-10)</h1>
+<p>Unit: #2069. Revision: the deployed <code>CONVEYOR_GIT_SHA</code> at run time (recorded below).</p>
+<h2 id="why-this-unit-exists">Why this unit exists</h2>
+<p>The 2026-12-08 closure of S18 certified "Met live" for an acceptance it had never run. The unit re-runs the acceptance the project declares (<code>acceptance/programme/S18.toml</code>): one real katas-tenant iteration — a candidate <code>capability_agent</code> version, one run, a comparison against a promoted baseline, a recorded keep/revert, with screen 14 showing the same numbers.</p>
+<p>Measured on 2026-12-10:</p>
+<ul>
+<li>The <code>kata</code> tenant had <strong>no active V2 job binding</strong> and no coach/kata job, so <code>kata.open</code> could not have run there at all. The "Met live" row cited a benchmark run in the work tenant with no kata action sequence and no screen numbers.</li>
+<li>The 2026-12-04 Phase-G row on the live contract <code>01a23d03…</code> is <code>01a2420e…</code>, whose own evidence records <code>source_review_id: 01a22b26…</code> — a <strong>re-record</strong> of the 2026-11-30 verdict, not a fresh review of the new contract.</li>
+<li>The seed and the live project row both read <code>closed</code>; the closure's "seed still active" open item was already stale when it was written.</li>
+<li>The live rework register carries <strong>zero open S18 packages</strong>: the two S18 cards (<code>closed_without_closure_review:S18</code>, <code>std-togaf-architecture-artifact-s18:S18</code>) are in a <code>done</code> lane, which the close gate's predicate excludes. Read at the close gate's own predicate (<code>card ⋈ list</code>, <code>meta.rework_key IS NOT NULL</code>, <code>meta.owner_project = 'S18'</code>).</li>
+</ul>
+<h2 id="the-tenant-provisioned-through-the-public-actions">The tenant, provisioned through the public actions</h2>
+<table>
+<thead>
+<tr>
+<th>Act</th>
+<th>Row</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>industries.create software</code></td>
+<td><code>01a2613f-515a-7b86-abbe-e2395f508811</code></td>
+</tr>
+<tr>
+<td><code>departments.create improvement</code></td>
+<td><code>01a2613f-6837-7174-850a-8e79b2da5c6e</code></td>
+</tr>
+<tr>
+<td><code>job_catalogue.create kanban_coach</code> + activation</td>
+<td>job <code>01a2613f-7f87-77c6-be18-dc64914777ca</code>; gate <code>01a2613f-9cda-7875-903d-d6881d937ebc</code> (human)</td>
+</tr>
+<tr>
+<td><code>job_catalogue.create kata_facilitator</code> + activation</td>
+<td>job <code>01a2613f-870a-7fc0-8716-bb5b641e3b9d</code>; gate <code>01a2613f-a419-7a63-80f3-1fd282a4df89</code> (human)</td>
+</tr>
+<tr>
+<td><code>job_releases.publish</code> ×2</td>
+<td><code>01a26140-92b1-798a-bab7-6d2ce1b85840</code>, <code>01a26140-9d76-7037-bab0-f88737ae38bd</code></td>
+</tr>
+<tr>
+<td><code>job_bindings.create</code> coach / kata + activation</td>
+<td><code>01a26141-2d90-7d9e-944a-1574146653b3</code> (<code>meta_role=coach</code>, active), <code>01a26140-e6a0-7bf7-8c25-04939e225146</code> (<code>meta_role=kata</code>, active); gates <code>01a26141-2d93-7cb6-aa8c-407786f85089</code>, <code>01a26140-e6d5-77c2-91e2-81b6de92fc7c</code> (human)</td>
+</tr>
+</tbody>
+</table>
+<p>Both activation and binding gates were decided by <code>conveyor-approver</code>, the designated human approver, through the HTTP route (<code>X-Active-Tenant: kata</code>); the admin service actor is refused a human-only gate and was not used to fake one.</p>
+<h2 id="the-instrument">The instrument</h2>
+<ul>
+<li>Kata: <code>01a26203-12e3-7c9e-b183-8f215ecde02b</code> — benchmark instrument on suite <code>01a232e3-e27a-7aee-9095-4c59d28cf448</code> (<code>verified50-v1</code>, 50 instances, seed <code>27421012…</code>), threshold 0.05, pre-registered prediction: a convergence instruction that asks for the best patch after at most six tool calls reduces <code>no_attempt</code> and raises the resolved rate at the served 20-turn cap.</li>
+<li>Agent: <code>01a26142-3a0d-760f-93a4-faf3bad8f2d6</code> (<code>s18-kata-baseline</code>); version 3 = 20 turns (baseline), version 4 = the same 20 turns plus the convergence role text (candidate).</li>
+<li>The turn-budget lever at 32 was measured after the estate published a revision carrying #2042 (<code>97b5d93f2b</code>, after #2215's store fix merged as <code>a04b044f6e</code>): agent version 5 keeps the convergence text at <code>max_iterations: 32</code>, and run <code>01a26383…</code> measured it. The lever is <strong>not</strong> the turn ceiling: the producer's tool-call ceiling is a fixed 24, and at 32 turns the agent hits it before the turn cap (11 of the 25 withheld cases name <code>agent.tool_limit: the agent asked for 25 tool calls with 24 allowed</code>). Raising turns alone cannot move coverage; the tool budget became a declared run option in #2257.</li>
+<li>Two lower-turn attempts stay recorded: the #2042 lane's 12-turn run (<code>01a260f2…</code>) finished <code>succeeded</code> with all 50 withheld, and a 12-turn attempt here was cancelled on the same pattern. A sub-20-turn baseline grades nothing and cannot be a McNemar control.</li>
+</ul>
+<h3 id="runs">Runs</h3>
+<p>Two baselines were cancelled deliberately rather than allowed to span a revision change: a 12-turn attempt (<code>01a261bc…</code>) after the other 12-turn run proved a sub-20 baseline grades 0/50, and a 20-turn attempt (<code>01a261be…</code>) because the image pipeline repair below would have deployed a new revision before its candidate ran. The 20-turn pair below ran at the repaired revision; the 32-turn candidate ran after the #2215 store fix deployed, and the producer code is byte-identical across the two revisions (<code>git diff 1f18529e..origin/main -- crates/actions/src/benchmark crates/actions/src/executor crates/domain/src/benchmark crates/store/src/benchmark.rs apps/server/src/benchmark_improvement.rs</code> is empty).</p>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Id</th>
+<th>Agent version</th>
+<th>Status</th>
+<th>Counts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>baseline (20 turns, promoted)</td>
+<td><code>01a26287-33a4-7473-b021-8e34ff4aa558</code></td>
+<td>3</td>
+<td>succeeded</td>
+<td>31 resolved / 0 unresolved; 19 withheld (15 turn-limit, 4 budget)</td>
+</tr>
+<tr>
+<td>candidate (20 turns + convergence)</td>
+<td><code>01a262d7-0c93-7637-9440-1259ef46921e</code></td>
+<td>4</td>
+<td>succeeded</td>
+<td>30 resolved / 0 unresolved; 20 withheld</td>
+</tr>
+<tr>
+<td>candidate (32 turns + convergence)</td>
+<td><code>01a26383-627d-7f03-92d3-d039f98a6b67</code></td>
+<td>5</td>
+<td>succeeded</td>
+<td>25 resolved / 0 unresolved; 25 withheld (11 tool-limit, 14 session-not-ready)</td>
+</tr>
+<tr>
+<td>12-turn attempts (invalid control)</td>
+<td><code>01a260f2-7227-76ff-8826-bbda7fb182d9</code> (succeeded, 50 withheld), <code>01a261bc-1354-7481-b506-cd3f383da7f5</code> (cancelled)</td>
+<td>2</td>
+<td>—</td>
+<td>0 graded</td>
+</tr>
+<tr>
+<td>20-turn attempt at the pre-fix revision</td>
+<td><code>01a261be-45a8-7afe-90cd-198c3dab1fab</code> (cancelled)</td>
+<td>3</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>20-turn attempt (driver stalled, 0 graded)</td>
+<td><code>01a261fe-6a04-7f7e-9772-14cf1331cb1a</code></td>
+<td>3</td>
+<td>failed <code>driver_stalled</code></td>
+<td>36 withheld, 14 pending, 0 graded</td>
+</tr>
+<tr>
+<td>20→32 kata (blocked by the main red)</td>
+<td>closed inconclusive <code>01a261bd…</code></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-instrument-fault-measured-2026-12-11t005xz">The instrument fault (measured 2026-12-11T00:5xZ)</h3>
+<p>The first 20-turn baseline failed <code>driver_stalled</code> with <strong>0 graded</strong> and 36 withheld. Root cause measured on the model host, not in the benchmark: the <code>local-llm</code> vllm on gpu-1 listened but did not answer (<code>/v1/models</code> timed out; the liveness probe's 1-token chat passed within its 60 s bound, so the watchdog never self-healed). The managed <code>vllm.service</code> was restarted; the pair re-runs when it serves. This is the same reason the #2042 lane's 12-turn run graded 0/50 — the instrument, not the turn ceiling, was failing.</p>
+<h3 id="the-suites-placeholder-registry-found--repaired-2026-12-11t004xz">The suite's placeholder registry (found + repaired 2026-12-11T00:4xZ)</h3>
+<p>After the engine restart, the one-case probe still withheld: its session pod never started, and the events showed <code>Failed to pull image "registry.example.com:5000/swebench/…": lookup registry.example.com: no such host</code>. The embedded seed (<code>seed/benchmark/verified50-v1.json</code>) writes the <strong>placeholder</strong> host into every instance; the work tenant's working suite carries <code>registry.example.com:5000</code> with the identical repositories and digests (read from the primary). The kata tenant's suite had been seeded from the placeholder document, so no session could ever pull. Repair: the 50 <code>benchmark_instance.image</code> rows of suite <code>01a232e3…</code> in tenant <code>kata</code> had the host rewritten <code>registry.example.com:5000</code> → <code>registry.example.com:5000</code> (digests and repositories unchanged; 50 rows; verified 50/50). The seed's placeholder host is a code defect recorded for a follow-up unit.</p>
+<h3 id="the-missing-inference-entitlement-measured-2026-12-11t0030z">The missing inference entitlement (measured 2026-12-11T00:30Z)</h3>
+<p>With the image host repaired, the one-case probe pulled the image (37.7 s, 1.15 GB) and its session started — then the producer recorded <code>no_attempt</code> with the note <code>action-external-refused: inference refused the call with 401 (entitlement)</code>. The model is healthy (a 0.3 s completion as the probe user); the kata tenant lacks the <strong>inference-router</strong> licence the router requires (it accepts only a 43-character licence token whose app is <code>inference-router</code>). The owner-approved chain that registers the tenant in the licences service, ensures the <code>inference-router</code> bundle and mints the conveyor token is being applied; the probe re-runs after it. This is the third estate fault the earlier closure never touched: a kata tenant had never been given an inference licence because a kata had never run there. The owner-approved chain was applied: the licences tenant already shared UUID <code>01a226dd…</code> (name <code>kata-conveyor</code>), the <code>inference-router</code> bundle was ensured (<code>decision:"insert"</code>, licence <code>23c29786-60a6-45ed-889f-fb2d1d5c7a52</code>, plan <code>standard</code>), and the conductor minted a sealed <code>inference.token</code> (expires 2026-12-11T01:33Z; the <code>upstream_token.refresh</code> job re-mints).</p>
+<h3 id="the-deploy-path">The deploy path</h3>
+<p><code>ghcr.io/nonagenticai/conveyor:latest</code> had not published since 17:11Z, so #2042's 32-turn cap could not deploy. The break was measured (run 48628741502: <code>E: Unable to locate package pandoc</code>) and the fix is #2193 / PR #2196: all three pandoc install sites pin 3.7.0.2 from its release tarball. The image pipeline recovered (the pod rolled through <code>97b5d93f2b</code> and <code>6777e6646c</code>, both carrying #2042), and the 32-turn candidate ran at <code>97b5d93f2b</code>. At this record's last read PR #2196 is all-green and first in the merge queue (<code>AWAITING_CHECKS</code>), so the pandoc pin is still unmerged; it is not needed for a deploy — the image job does not install pandoc.</p>
+<h3 id="the-comparison-and-the-verdict">The comparison and the verdict</h3>
+<p><code>benchmark_runs.compare</code> (a = candidate, b = promoted baseline): comparable <code>true</code>, both <code>23</code>, neither <code>0</code>, a_only <code>0</code>, b_only <code>0</code>, discordant <code>0</code>, <strong>p = 1.0</strong>, missing_in_one <code>15</code>. The improvement job recorded <strong><code>inconclusive</code></strong> on the candidate (<code>p = 1.0000 is not below 0.05</code>).</p>
+<p>The finding is exact and not flattering: the convergence prompt did not change the paired result (every case both runs graded, 23, resolved in both), and it did not improve coverage (20 withheld against the baseline's 19). The turn/coverage lever the earlier closure blamed for its 34 withheld cases is <strong>invisible to the contract's both-graded McNemar</strong> — a candidate that grades more cases gains <code>missing_in_one</code>, which the verdict excludes. The acceptance gate's "recorded keep/revert" is therefore <strong>not met</strong> by this iteration; the loop itself is delivered and recorded.</p>
+<h3 id="the-32-turn-candidate-and-the-lever-it-actually-found">The 32-turn candidate and the lever it actually found</h3>
+<p>Run <code>01a26383</code> (agent version 5, 32 turns, convergence text kept) against the same promoted baseline completed <code>succeeded</code>: 25 graded, all 25 resolved, 25 withheld. The improvement job recorded <code>inconclusive</code> (<code>p = 1.0000 is not below 0.05</code>) with <code>improvement_of_run_id</code> <code>01a26287…</code>. <code>benchmark_runs.compare</code> (a = candidate, b = baseline): <code>comparable:true</code>, both 23, a_only 0, b_only 0, <strong>p = 1.0</strong>, <code>missing_in_one</code> 10.</p>
+<p>The withheld cases are the finding: 11 are <code>agent.tool_limit: the agent asked for 25 tool calls with 24 allowed</code> — the producer's tool-call ceiling is a fixed 24, and a 32-turn agent reaches it before the turn cap — and 14 are <code>the producer attempt budget is spent; last attempt: the case session …</code> (the session could not start). Coverage stayed 25 of 50, <strong>below</strong> the 20-turn baseline's 31, so more turns made the arm worse while the paired result stayed identical. A coverage sensitivity view (counting a withheld case as unresolved on both sides) is 23 both, 17 neither, 2 candidate-only, 8 baseline-only: exact McNemar p = 0.109, still not significant.</p>
+<h3 id="the-runs-operational-defects-repaired-and-fixed">The run's operational defects, repaired and fixed</h3>
+<p>The 32-turn run exposed four defects, measured in its rows and fixed in #2257:</p>
+<ul>
+<li>Four terminal <code>no_attempt</code> cases (<code>pydata__xarray-6461</code>, <code>pylint-dev__pylint-7277</code>, <code>pytest-dev__pytest-5787</code>, <code>pytest-dev__pytest-7982</code>) kept a <code>session_ref</code> after a pod roll between the terminal record and the cleanup; the driver counted each as in flight, so six slots ran as two. The live run was repaired (4 orphaned session Jobs deleted, 4 bindings cleared, <code>UPDATE 4</code>); the store now clears the binding in the terminal write and the driver never counts a <code>no_attempt</code> case as running.</li>
+<li>The improvement job re-checked a live candidate every 60 s with no cap — 281 succeeded rows on this one candidate. It now carries a tick and stops at 720 (12 h), recording <code>inconclusive</code> with the reason.</li>
+<li><code>kata.measure</code> accepted any conveyor run as the baseline; it now requires the suite's promoted <code>baseline_run_id</code>.</li>
+<li><code>benchmark_runs.start</code> had no way to declare the tool-call budget the run actually spends; it accepts <code>max_tool_calls</code> (1–50) and the producer passes it to the step input.</li>
+</ul>
+<p>One cosmetic issue stays recorded, not fixed: the screen renders a p below 0.0005 as <code>0.000</code> (<code>{p:.3}</code>); the API row carries the exact value, and no seeded or live verdict has a p in that band yet.</p>
+<h3 id="the-screen">The screen</h3>
+<p>Live <code>/evals/improvement</code> in tenant <code>kata</code> (screenshot <code>/tmp/s14-kata-v5.png</code>, captured 2026-12-11T08:49Z under the browser lease, deployed <code>97b5d93f2b</code>): Baseline tile <code>01a26287</code> (the suite's promoted run), Points 7, Comparable 6/7, Regressions 0. The rows agree with the API: <code>01a26287</code> is <code>31/31 · 100%</code> ("this is the baseline"); <code>01a262d7</code> is <code>30/30 · 100%</code>, pill <strong>INCONCLUSIVE</strong>, <code>a-only 0 · b-only 0 · p 1.000</code>; <code>01a26383</code> (v5, 32 turns) is <code>25/25 · 100%</code>, pill <strong>INCONCLUSIVE</strong>, <code>a-only 0 · b-only 0 · p 1.000</code>. An earlier capture at <code>c9c01c03</code> (<code>/tmp/s14-kata-final.png</code>) shows the same agreement on the 20-turn pair. The screen agrees with <code>benchmark_runs.get</code> and <code>compare</code> for both candidates.</p>
+<h2 id="the-corrected-record">The corrected record</h2>
+<p>The 2026-12-08 closure is superseded by <code>docs/evidence/standards-authoring/closure-review/S18.md</code> (corrected, 2026-12-10), which states the gate outcome honestly: <strong>not met</strong> under the current verdict contract, with the two measured comparisons (20-turn pair: p = 1.0; 32-turn pair: p = 1.0) and the one owner decision — whether CONTRACT §19's both-graded pairing should count a <code>missing_in_one</code> case. S18 stays open; the loop, the tenant and the record are delivered. No closure is claimed on an unmet gate.</p>
+<h2 id="2026-12-11--the-rescope-and-the-pre-registration">2026-12-11 — the rescope and the pre-registration</h2>
+<p>The owner decided the review's one open question on 2026-12-11: rescope S18 to the coverage lever and deliver it. The reason is arithmetic, not preference. The both-graded pairing keeps only the cases both runs graded; the baseline <code>01a26287</code> resolved all 31 it graded, so <code>a_only</code> (a candidate-only resolution) is always zero and a <code>keep</code> is unreachable. A candidate that resolves more of the suite gains only <code>missing_in_one</code>, which the verdict excludes. The intervention the runs actually identified — the producer's fixed 24-call tool budget at 32 turns — moves exactly that excluded quantity.</p>
+<p>Pre-registered live, before the candidate exists:</p>
+<ul>
+<li>Kata <code>01a264b9-c337-7cd0-b1c5-3df12558a6fc</code> opened in tenant <code>kata</code> at 2026-12-11T10:50:25Z on binding <code>01a26141-2d90-7d9e-944a-1574146653b3</code>, suite <code>01a232e3-e27a-7aee-9095-4c59d28cf448</code>, threshold 0.05. Its Gets: observe (the measured runs), analyse (the pairing excludes coverage), hypothesise (the prediction), propose (the agent version) — status <code>proposed</code> at version 5.</li>
+<li>The prediction: at one deployed revision, the baseline recipe (20 turns, 24 tool calls) raised to 32 turns and 50 tool calls resolves at least six more of the 50 instances than the fresh promoted baseline, with no candidate-only loss, so the exact McNemar over all 50 cases (a withheld case unresolved, an <code>infra_error</code> excluded), declared on the run as <code>verdict_metric=all_cases</code>, gives p &lt; 0.05 and the job records <code>keep</code>. Falsified by fewer than six more resolved or p &gt;= 0.05.</li>
+<li>The metric is #2274 (blocked by #2257); the candidate runs after both merge and deploy, over a fresh baseline at the same deployed revision.</li>
+</ul>
+<p>An inconclusive or revert result is a real outcome and will be recorded as one; no closure is claimed until the gate the amended acceptance states is met.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/2026-12-10-s18-katas-iteration.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

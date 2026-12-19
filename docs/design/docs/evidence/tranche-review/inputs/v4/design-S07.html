@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Design — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/design-S07.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-design--s07-requirements-catalogues-revisions-quality-scoring-search-retrospective-2026-11-28">Architecture Design — S07 Requirements, catalogues, revisions, quality scoring, search (retrospective, 2026-11-28)</h1>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>Out of scope: the TOC API and screens and ArchiMate/UML/renders (S08), project CRUD (S05), <code>bulk</code> and RM's <code>promote</code>/<code>project-copy</code> (dropped), and the UI (S12). <code>outline</code> and <code>outline_node</code> were built by 0007 and dropped by 0011 after S00 measured zero usage, and this project does not recreate them. S07 must not filter in Rust, must not score quality inside the mutation transaction, and must not create a second writer of <code>trace_link</code> or a second lifecycle table.</p>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<p>The Data Entity/Data Component Catalog names the stores: catalogue_entry, governed_asset, outline and outline_node, pg_trgm indexes, principle_conflict, project_request, quality_evaluation, revision, trace_link. The actions and read projections are the ones the Requirements Catalog scores (Sponsoring group, SRO, Programme architect (conveyor-e2e), Architecture Board, S03 owner, S04 owner), and every write is an action rather than a bespoke route.</p>
+<h2 id="decisions">Decisions</h2>
+<ul>
+<li>D1 One governed_asset lifecycle for requirements, principles and decisions</li>
+<li>D2 One revision per mutation with a working compare</li>
+<li>D3 An advisory rubric scored on an immutable revision</li>
+<li>D4 Ranked full-text plus trigram search measured against a baseline</li>
+<li>D5 An idempotent catalogue import and a governed project-request intake</li>
+<li>D6 Trace_links.* is the single writer and reads work both ways</li>
+</ul>
+<h2 id="acceptance">Acceptance</h2>
+<p>The relevance eval set beats the agreed baseline — 3 revisions with a dense sequence, an idempotent seed, both GIN indexes used, relevance targets met, traceability in both directions with 0 cross-tenant rows, quality read-only, and no orphan. The instrument is <code>acceptance/programme/S07.toml</code>; the expected state is <code>closed</code>.</p>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<p>Stakeholder Map — S07 Requirements and search (Phase A); Driver/Goal/Objective Catalog — S07 Requirements and search (Phase A); Requirements Catalog — S07 Requirements and search (Phase A); Solution Concept Diagram — S07 Requirements and search (Phase A); Business Capability Map — S07 Requirements and search (Phase B); Data Entity/Data Component Catalog — S07 Requirements and search (Phase C); Technology Standards Catalog — S07 Requirements and search (Phase D)</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/v4/design-S07.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

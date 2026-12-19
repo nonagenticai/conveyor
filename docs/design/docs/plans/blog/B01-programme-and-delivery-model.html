@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>B01 — Programme and delivery model · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/blog/B01-programme-and-delivery-model.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="b01--programme-and-delivery-model">B01 — Programme and delivery model</h1>
+<h2 id="context">Context</h2>
+<p>This plan owns <code>BLOG-SPEC.md</code> §1 (what the blog is for) and §15 (workflow). It places the blog inside conveyor's existing programme structure and fixes the unit of delivery: one article is one <code>project</code>, one work package is one card, and that card carries the §5.8 delivery-item contract (story, Gherkin <code>@verify</code>, INVEST readiness, acceptance Definition of Done). It does not write an article; it makes an article indistinguishable, as a unit of work, from any other delivery in the estate.</p>
+<h2 id="current-state">Current state</h2>
+<p>The hierarchy this plan builds on already exists:</p>
+<ul>
+<li><strong>Portfolio → programme → project</strong> is first-class since <code>migrations/0123_portfolio_hierarchy.sql</code>: a <code>portfolio</code> row, <code>programme.portfolio_id</code> and <code>project.portfolio_id</code>; a solo project is one with a <code>portfolio_id</code> and no <code>programme_id</code>. The migration also adds the <code>portfolio</code> position scope.</li>
+<li>The programme is the existing <code>conveyor buildout</code> (<code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>), with tranche <code>pending</code>, as recorded in <code>00-INDEX.md</code>.</li>
+<li><strong>Tranche review is a durable record</strong>: <code>migrations/0051_tranche_review.sql</code> creates <code>programme_tranche_review</code> — append-only, <code>decision ∈ continue|pause|stop</code>, non-empty <code>evidence</code> jsonb, <code>reviewed_by</code> and <code>reviewed_at</code>. It references an existing <code>programme_tranche</code> row.</li>
+<li><strong>There is no parent-project link.</strong> The <code>project</code> table carries <code>programme_id</code> (<code>migrations/0002_domain.sql</code>, index <code>project_programme_idx</code>) and <code>portfolio_id</code> (<code>migrations/0123_portfolio_hierarchy.sql</code>); a search of <code>migrations/*.sql</code> for <code>parent_project</code> finds nothing. Membership is programme/portfolio, never project-to-project.</li>
+<li><strong><code>program</code> is a stub.</strong> <code>seed/catalogue.json</code> has a <code>project_type</code> entry <code>"code": "program"</code> with <code>"phases": []</code>, <code>"card_types": []</code>, <code>"matrix": {}</code>. It names a concept; it carries no phase template.</li>
+<li><strong>Project types are catalogue data.</strong> <code>crates/store/src/seed.rs::catalogue()</code> inserts <code>catalogue_entry</code> rows from <code>CATALOGUE_EXPORT</code>, which is <code>include_str!("../../../seed/catalogue.json")</code> (compile-time embedded). A project type's <code>meta.phases</code> is its WBS phase template.</li>
+<li><strong>The process catalogue is separate content</strong>: <code>seed/processes/</code> holds 284 per-card-type processes (71 card types × four list stages) plus named processes; <code>seed/processes/manifest.yaml</code> is the generated index and says "do not hand-edit". <code>crates/store/src/process_seed.rs</code> parses, validates and applies it. <code>seed/processes/README.md</code> is explicit that there is <strong>no universal tenant seed</strong>; the install is <code>conveyor migrate --process-catalogue --tenant &lt;slug&gt;</code>, and it never rides <code>migrate --seed</code>.</li>
+<li><strong>A process step can call a child process or workflow</strong>: <code>crates/actions/src/process/call.rs</code> (<code>execute</code>, <code>start_child</code>, <code>poll_child</code>, <code>park</code>, <code>fail_step</code>) resolves the key and owns the child's lifecycle through the run.</li>
+<li><strong>Roll-ups are derived, not stored.</strong> <code>crates/store/src/metrics.rs</code> computes rework at read time (D37) and exposes <code>tranche_rows_tx</code>, <code>usage_by_level_tx</code>, <code>benefit_rows_tx</code> and the metering queries; there is no precomputed programme-total table.</li>
+<li><strong>The unit contract exists</strong>: <code>docs/SPEC_V2.md</code> §5.8 defines one story, Gherkin scenarios with <code>@verify</code>, INVEST DoR and a DoD derived one row per scenario. <code>docs/SPEC_V2.md</code> §5.1 defines project-level dependencies as edges: <code>project_dependency(from_project, to_project, kind ∈ blocks|needs|supersedes|informs, status)</code>, inside or across programmes, cycles refused.</li>
+<li><strong>The registers are files in the homepage repository</strong>: <code>BACKLOG.md</code>, <code>sources.toml</code>, <code>taxonomy.json</code>, <code>role-map.md</code>, the research questions and <code>BLOG-SPEC.md</code>, read by <code>scripts/blog_check.py</code>, <code>scripts/research.py</code>, <code>scripts/visuals.py</code> and <code>scripts/blog_index.py</code> today (BLOG-SPEC §4, §7, §9, §15). B01 replaces none of those scripts; the per-article scripts are owned and replaced by B03, B06, B07 and B09 respectively.</li>
+</ul>
+<p>Absent at the baseline: a <code>blog_programme</code> or <code>blog_article</code> project type, a <code>blog_article</code> card type, any blog process, a <code>BLOG-PROGRAMME</code> project row, and <code>scripts/ci/check-blog-plans.py</code> (the plan-set gate assumed by the <code>Verify:</code> lines below — this plan set introduces it; until it lands, the greps and Python assertions on the same lines are the runnable part).</p>
+<h2 id="target-design">Target design</h2>
+<p><strong>The placement chain.</strong> Tenant portfolio → programme <code>conveyor buildout</code> → one tranche (promoted from <code>pending</code> at the first planning review) → one project per article. Every article project is a programme-bound sibling: <code>portfolio_id</code> and <code>programme_id</code> are set, and there is no project that names another project as its parent. BACKLOG prerequisites become <code>project_dependency</code> edges (<code>blocks</code> / <code>needs</code>) between article projects inside the same programme; a cycle is refused at creation, exactly as §5.1 specifies.</p>
+<p><strong>The spec project.</strong> <code>BLOG-PROGRAMME</code> is a real <code>project</code> row of type <code>blog_programme</code>, in the same programme. It owns the architecture register: the plan set under <code>docs/plans/blog/</code>, the spec-conformance decisions, and the reconciliation record against the homepage registers. It does not own the articles. <code>BLOG-PROGRAMME</code> and each article project are siblings; the relation is a <code>project_dependency</code> edge (articles <code>informs</code> / <code>needs</code> the register), never a foreign key. This is the direct consequence of the schema having no parent link and is deliberate, not a workaround.</p>
+<p><strong>One card per article.</strong> Each <code>blog_article</code> project carries exactly one work-package card. That card's <code>work_package_spec</code> is the article's unit of delivery: the story (<code>As a &lt;role&gt;, I want &lt;capability&gt;, so that &lt;value&gt;</code>), the article's Gherkin acceptance with a unique <code>@verify</code> id per scenario, the INVEST DoR and the acceptance DoD. The article's own front matter, dossier and citations are instance data below the card, owned by B04 and B09.</p>
+<p><strong>New catalogue entries.</strong> Two <code>project_type</code> rows are added to <code>seed/catalogue.json</code>:</p>
+<table>
+<thead>
+<tr>
+<th>code</th>
+<th>phases (<code>meta.phases</code>)</th>
+<th>card types</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>blog_programme</code></td>
+<td><code>commission → research → draft → review → publish → verify</code></td>
+<td>its own governance cards</td>
+</tr>
+<tr>
+<td><code>blog_article</code></td>
+<td><code>commission → research → draft → review → publish → verify</code></td>
+<td><code>blog_article</code></td>
+</tr>
+</tbody>
+</table>
+<p>A <code>blog_article</code> <strong>card type</strong> backs the work package, and <code>seed/processes/types/blog_article.yaml</code> gives it the standard four list-stage processes (<code>READY</code>, <code>DOING</code>, <code>QA</code>, <code>DONE</code>), exactly the shape <code>seed/processes/manifest.yaml</code> records for every card type. <code>manifest.yaml</code> is regenerated, never hand-edited. Installation is <code>conveyor migrate --process-catalogue --tenant &lt;slug&gt;</code>: <code>crates/store/src/seed.rs::catalogue()</code> installs the project types and the built-in prompt catalogue first, then <code>crates/store/src/process_seed.rs</code> applies the processes. A tenant's later published edits survive a re-install (the loader skips an already-published key).</p>
+<p><strong>Registers and the dual-truth rule.</strong> The homepage repository is authoritative for the registers (BACKLOG, <code>sources.toml</code>, <code>taxonomy.json</code>, <code>role-map.md</code>, the research questions, <code>BLOG-SPEC.md</code>). Conveyor is authoritative for execution state (projects, cards, runs, dossiers). conveyor reads the registers at a <strong>pinned ref</strong> through B03's reader and writes nothing; the only writer of a register is B07's publish PR. When the two views disagree — a claimed BACKLOG row that has no project, a published article with no register row, a taxonomy id in conveyor absent from <code>taxonomy.json</code> — the drift is recorded as a <code>project_register_item(kind='issue')</code> on <code>BLOG-PROGRAMME</code> and reconciled by a person or B10's governance run. It is never resolved by silently editing the register from conveyor.</p>
+<p><strong>WIP, cadence and tranche.</strong> The WIP limit is one article in <code>draft</code> per editor, expressed as a programme config key and enforced at the draft stage, not as a scheduler. Cadence follows the series contract in BLOG-SPEC §2: <code>development</code> about weekly, <code>progress</code> about monthly. The tranche is reviewed at its threshold with a <code>continue</code>, <code>pause</code> or <code>stop</code> decision and non-empty evidence in <code>programme_tranche_review</code>; the review is append-only, so a later review does not overwrite the earlier one.</p>
+<h2 id="critical-assessment">Critical assessment</h2>
+<ul>
+<li><strong><code>program</code> is a stub and must not be overloaded.</strong> It has zero phases and zero card types. The blog needs a real phase template, so it gets <code>blog_programme</code>/<code>blog_article</code> rather than reusing <code>program</code>. This leaves <code>program</code> as an unresolved concept in the catalogue; B01 records that rather than pretending it is the parent type.</li>
+<li><strong>No parent-project link means "ownership" is a register, not a tree.</strong> Making <code>BLOG-PROGRAMME</code> own the articles would require a schema change that does not exist and that §5.1 deliberately avoided. The plan therefore states the ownership as a sibling relation plus edges. Rejected: adding a <code>parent_project_id</code> column — it would create a second hierarchy beside portfolio/programme and conflict with the dependency-edge model.</li>
+<li><strong>There is no programme runtime.</strong> A <code>programme</code> row is planning metadata; runs execute on projects, cards and processes. So WIP and cadence cannot be "the programme scheduler"; they are config plus stage gating plus review records. A plan that claims a programme daemon would be false.</li>
+<li><strong>There are no stored roll-ups.</strong> <code>metrics.rs</code> derives every total at read time. A programme dashboard must query, and the cost is paid on each read; caching it into a table would be a new write path and a new source of truth. B01 accepts the derived read and leaves the dashboard to B10.</li>
+<li><strong>The catalogue install is two-part and order-sensitive.</strong> Project types come from <code>seed/catalogue.json</code> via <code>seed.rs::catalogue()</code>; processes come from <code>seed/processes/</code> via <code>process_seed.rs</code>. Installing processes without the catalogue (or without the prompt catalogue) gives a project that cannot start a run — the README records the 2026-11-15 live measurement of 123 agents and 0 prompt rows, every start refused. The blog installs both, in order.</li>
+<li><strong><code>manifest.yaml</code> is generated.</strong> The plan must add type files and regenerate the manifest; a hand-edited manifest is a defect (<code>seed/processes/README.md</code>: "do not hand-edit").</li>
+<li><strong>Dual truth is a real cost, accepted.</strong> Two sources can drift. The only control is the reconciliation record and the publish-PR write path; there is no automatic merge.</li>
+</ul>
+<h2 id="tools-and-engine-changes">Tools and engine changes</h2>
+<p>B01 owns data and process content, not a new engine action:</p>
+<ol type="1">
+<li><strong><code>seed/catalogue.json</code></strong> — add the <code>blog_programme</code> and <code>blog_article</code> project types (phases above) and the <code>blog_article</code> card type. Installed by <code>seed.rs::catalogue()</code>.</li>
+<li><strong><code>seed/processes/types/blog_article.yaml</code></strong> (and any <code>blog_programme</code> type file) — the four list-stage processes; regenerate <code>seed/processes/manifest.yaml</code>. Applied by <code>process_seed.rs</code> under <code>conveyor migrate --process-catalogue --tenant &lt;slug&gt;</code>.</li>
+<li><strong><code>blog.programme_bind</code></strong> (proposed builtin, to be built) — idempotently ensures one article project in <code>conveyor buildout</code>, one work-package card, and the <code>project_dependency</code> edges from the BACKLOG prerequisites for a given article slug. Inputs: programme key/id, article slug, prerequisite slugs, card spec ref. Output: <code>project_id</code>, <code>card_id</code>, edge ids. Idempotency key: <code>(programme, article_slug)</code>. If B08 already supplies an equivalent binder, B01 consumes it instead of adding a second.</li>
+<li><strong>Derived programme read</strong> — no table; the programme view reads <code>crates/store/src/metrics.rs::tranche_rows_tx</code> and the metering queries. B10 owns the dashboard.</li>
+</ol>
+<p>The pinned-ref register reader is B03's; the publish-PR writer is B07's; shared platform enablers are B08's. This plan cites them and does not restate them.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<ul>
+<li><code>migrations/0123_portfolio_hierarchy.sql</code> — the <code>portfolio</code> row, <code>programme.portfolio_id</code> and <code>project.portfolio_id</code>, plus the portfolio position scope; the placement chain is consumed unchanged.</li>
+<li><code>migrations/0051_tranche_review.sql</code> — the <code>programme_tranche_review</code> table (<code>decision</code>, <code>evidence</code>, <code>reviewed_by</code>, <code>reviewed_at</code>); B01 adds no tranche record of its own.</li>
+<li><code>crates/store/src/seed.rs::catalogue()</code> — inserts <code>catalogue_entry</code> rows from <code>CATALOGUE_EXPORT</code> (<code>include_str!("../../../seed/catalogue.json")</code>); the install path for the new project types.</li>
+<li><code>crates/store/src/process_seed.rs</code> — parses, validates and applies <code>seed/processes/</code>; the install path for the <code>blog_article</code> list-stage processes.</li>
+<li><code>crates/actions/src/process/call.rs::execute</code> / <code>start_child</code> / <code>poll_child</code> — the existing child process/workflow lifecycle a <code>blog_article</code> process step can call.</li>
+<li><code>crates/store/src/metrics.rs::tranche_rows_tx</code> / <code>usage_by_level_tx</code> / <code>benefit_rows_tx</code> — the derived roll-ups the programme read uses instead of a stored total.</li>
+<li><code>docs/SPEC_V2.md</code> §5.8 / §5.1 — the unit contract (story, Gherkin, INVEST, DoD) and the <code>project_dependency</code> edge model B01 applies to BACKLOG prerequisites.</li>
+<li><code>seed/processes/manifest.yaml</code> — the generated card-type index that must list the new <code>blog_article</code> list-stage processes.</li>
+</ul>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Decision</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Portfolio/programme/project placement</td>
+<td>Reuse <code>migrations/0123_portfolio_hierarchy.sql</code></td>
+<td>the columns and position scope exist; B01 adds no migration</td>
+</tr>
+<tr>
+<td>Tranche decision record</td>
+<td>Reuse <code>programme_tranche_review</code> (<code>migrations/0051_tranche_review.sql</code>)</td>
+<td>append-only table already carries decision, evidence, reviewer and time</td>
+</tr>
+<tr>
+<td>Blog project types and <code>blog_article</code> card type</td>
+<td>New <code>seed/catalogue.json</code> entries <code>blog_programme</code> / <code>blog_article</code></td>
+<td><code>program</code> has zero phases and zero card types; overloading it would hide the difference</td>
+</tr>
+<tr>
+<td>Process content for the card type</td>
+<td>New <code>seed/processes/types/blog_article.yaml</code>; manifest regenerated</td>
+<td><code>manifest.yaml</code> is generated and marked "do not hand-edit"</td>
+</tr>
+<tr>
+<td>Programme roll-ups and dashboard</td>
+<td>Reuse the derived reads in <code>metrics.rs</code></td>
+<td>there is no stored programme-total table; caching one would add a second source of truth</td>
+</tr>
+<tr>
+<td>Article binding to project, card and edges</td>
+<td>New builtin <code>blog.programme_bind</code></td>
+<td>nothing idempotently binds an article slug, one work-package card and BACKLOG-derived edges; consume B08's binder if it exists</td>
+</tr>
+<tr>
+<td>Parent-project ownership</td>
+<td>Deliberately not built</td>
+<td>the schema has no parent link and §5.1 uses dependency edges; a <code>parent_project_id</code> column would create a second hierarchy</td>
+</tr>
+</tbody>
+</table>
+<h2 id="risks">Risks</h2>
+<ul>
+<li><strong>Overloading the <code>program</code> stub.</strong> Reusing <code>program</code> would give the blog a zero-phase project type, so a project could not start a run. Mitigation: separate <code>blog_programme</code>/<code>blog_article</code> types, with the name left as B01's open question for the owner.</li>
+<li><strong>No parent-project link.</strong> "BLOG-PROGRAMME owns the articles" is not expressible as a tree; an implementer could be tempted to add a column. Mitigation: ownership is stated as a sibling relation plus <code>project_dependency</code> edges, and the schema change is recorded as rejected.</li>
+<li><strong>No programme runtime.</strong> WIP and cadence cannot be enforced by a scheduler that does not exist; a plan claiming one would be false. Mitigation: a programme config key enforced at the draft stage, plus tranche review records.</li>
+<li><strong>Order-sensitive two-part install.</strong> Processes installed without the catalogue or prompt catalogue leave a project that cannot start a run (README's 2026-11-15 measurement: 123 agents, 0 prompt rows). Mitigation: install the catalogue and prompt catalogue first, then the processes, in that order.</li>
+<li><strong>Hand-edited manifest.</strong> Editing <code>seed/processes/manifest.yaml</code> is a defect and lets card-type lookup drift from the type files. Mitigation: regenerate it from the type files.</li>
+<li><strong>Dual truth drifts.</strong> A claimed BACKLOG row with no project, a published article with no row, or a taxonomy id missing from <code>taxonomy.json</code>. Mitigation: record the drift as <code>project_register_item(kind='issue')</code> on <code>BLOG-PROGRAMME</code>, reconciled by a person or B10; only B07's publish PR writes a register.</li>
+</ul>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: Blog programme and delivery model
+
+  @verify=B01.1
+  Scenario: An article project is placed in the live portfolio and programme
+    Given the live tenant has a portfolio and the programme &quot;conveyor buildout&quot; with a tranche
+    When an article delivery unit is created
+    Then its project row carries portfolio_id and programme_id
+    And any tranche decision is recorded in programme_tranche_review with a decision and non-empty evidence</code></pre>
+<p>Verify: <code>python3 -I scripts/ci/check-blog-plans.py --plan B01 &amp;&amp; grep -q 'portfolio_id' migrations/0123_portfolio_hierarchy.sql &amp;&amp; grep -q 'programme_tranche_review' migrations/0051_tranche_review.sql</code></p>
+<pre class="gherkin"><code>  @verify=B01.2
+  Scenario: The spec project and article projects are siblings, not a parent and children
+    Given the schema has no parent-project link and &quot;program&quot; has zero phases
+    When &quot;BLOG-PROGRAMME&quot; and the article projects are created
+    Then &quot;BLOG-PROGRAMME&quot; is a project of type blog_programme and each article is a separate blog_article project in the same programme
+    And no article names &quot;BLOG-PROGRAMME&quot; as a parent
+    And the relation is a project_dependency edge</code></pre>
+<p>Verify: <code>python3 -I scripts/ci/check-blog-plans.py --plan B01 &amp;&amp; python3 -I -c "import json;d=json.load(open('seed/catalogue.json'));p={e['code']:e for e in d['entries'] if e.get('kind')=='project_type'}['program'];assert p['meta']['phases']==[]"</code></p>
+<pre class="gherkin"><code>  @verify=B01.3
+  Scenario: The two blog project types install with the six-phase template
+    Given the catalogue seed carries the blog project types
+    When &quot;conveyor migrate --process-catalogue --tenant &lt;slug&gt;&quot; installs the catalogue
+    Then a blog_programme and a blog_article project_type row exist
+    And each declares the phases commission, research, draft, review, publish and verify
+    And the blog_article project type names the blog_article card type that backs its work package</code></pre>
+<p>Verify: <code>python3 -I scripts/ci/check-blog-plans.py --plan B01 &amp;&amp; python3 -I -c "import json;d=json.load(open('seed/catalogue.json'));t={e['code']:e for e in d['entries'] if e.get('kind')=='project_type'};assert t['blog_article']['meta']['phases']==['commission','research','draft','review','publish','verify'];assert 'blog_programme' in t"</code></p>
+<pre class="gherkin"><code>  @verify=B01.4
+  Scenario: The article card type has its four list-stage processes
+    Given the blog_article card type is declared
+    When the process catalogue is installed
+    Then the card type has four published list-stage processes: READY, DOING, QA and DONE
+    And the generated manifest lists each of them
+    And a later re-install does not overwrite a tenant&#39;s already-published edit</code></pre>
+<p>Verify: <code>python3 -I scripts/ci/check-blog-plans.py --plan B01 &amp;&amp; grep -q 'blog_article.DOING' seed/processes/manifest.yaml &amp;&amp; grep -q 'blog_article.DONE' seed/processes/manifest.yaml</code></p>
+<pre class="gherkin"><code>  @verify=B01.5
+  Scenario: One article is exactly one work package with a section 5.8 spec
+    Given an article project exists
+    When the article is commissioned
+    Then the project carries exactly one work-package card
+    And that card&#39;s spec holds one user story, Gherkin scenarios each tagged with a unique verify id, an INVEST DoR and a scenario-per-row DoD</code></pre>
+<p>Verify: <code>python3 -I scripts/ci/check-blog-plans.py --plan B01</code></p>
+<pre class="gherkin"><code>  @verify=B01.6
+  Scenario: BACKLOG prerequisites become dependency edges, and a cycle is refused
+    Given BACKLOG rows that name prerequisite articles
+    When the article projects are bound into the programme
+    Then each prerequisite becomes a project_dependency edge of kind blocks or needs between two article projects
+    And a set of edges that forms a cycle is refused at creation</code></pre>
+<p>Verify: <code>python3 -I scripts/ci/check-blog-plans.py --plan B01 &amp;&amp; grep -q 'project_dependency' docs/SPEC_V2.md</code></p>
+<pre class="gherkin"><code>  @verify=B01.7
+  Scenario: The registers have one source of truth and one write path
+    Given the registers live in the homepage repository
+    When conveyor reads BACKLOG, sources, taxonomy, role map or research questions
+    Then it reads them at a pinned ref and writes nothing
+    And only the B07 publish PR writes a register
+    And a mismatch is recorded as a project_register_item of kind issue on &quot;BLOG-PROGRAMME&quot;, not silently edited</code></pre>
+<p>Verify: <code>python3 -I scripts/ci/check-blog-plans.py --plan B01</code></p>
+<h2 id="dependencies">Dependencies</h2>
+<ul>
+<li><strong>Unit:</strong> #1711 (inception); rollup #1709.</li>
+<li><strong>This plan blocks:</strong> B02 (commissioning and claim), B03 (research and evidence — reads this plan's registers at a pinned ref), B04 (dossier data model — the work package under the card), B07 (publish and retrieval — the one register write path), B10 (programme governance and metrics — the derived programme read).</li>
+<li><strong>Edge to the schema:</strong> B01 consumes <code>migrations/0123_portfolio_hierarchy.sql</code> and <code>migrations/0051_tranche_review.sql</code>; it adds no migration of its own.</li>
+</ul>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>The argument shape, series definitions and citation/evidence discipline — B03, B05, B06.</li>
+<li>The front-matter contract, taxonomy vocabulary, labels and site furniture — B09.</li>
+<li>The review checklist execution and anti-pattern enforcement — B06.</li>
+<li>The publish build, sitemap, feed and retrieval verification — B07.</li>
+<li>Shared platform enablers (scheduler, approval UI, storage) — B08.</li>
+<li>The programme metrics dashboard and governance policy — B10.</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ul>
+<li><strong>Type naming.</strong> Is <code>blog_programme</code> the right type for <code>BLOG-PROGRAMME</code>, or should the spec project reuse <code>program</code> once that stub is given phases? B01 adds a distinct type because overloading a zero-phase stub would hide the difference; the owner should confirm the name.</li>
+<li><strong>WIP representation.</strong> Should the one-draft-per-editor limit be a <code>wip_limit</code> catalogue row or a programme config key? Both exist; only one may be authoritative for the draft stage.</li>
+<li><strong>Tranche promotion.</strong> When does <code>pending</code> become the first baseline — a date, a row count, or an owner decision at the first planning review?</li>
+<li><strong>Reconciliation owner.</strong> Who resolves a register/project drift recorded on <code>BLOG-PROGRAMME</code>: a named human seat, B10's governance run, or the publish PR's author?</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/blog/B01-programme-and-delivery-model.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

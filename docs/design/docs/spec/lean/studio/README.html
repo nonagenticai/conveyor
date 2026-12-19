@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Studio tool run — Lean model · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/spec/lean/studio/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="studio-tool-run--lean-model">Studio tool run — Lean model</h1>
+<p><code>StudioToolRun.lean</code> models the operator's run in the Content studio (<code>/studio/:tool</code>): gating, the five result shapes, the bounded poll, the tenant-scoped artefact read and the inline cap. Behaviour source: <code>docs/architecture/studio/studio-tool-run.bpmn</code> and its six sequence views.</p>
+<h2 id="proven-model-properties-for-every-state">Proven (model properties, for every state)</h2>
+<ul>
+<li><code>gate_exclusive</code> — granted or planned, never both, never neither.</li>
+<li><code>invoke_only_when_granted</code> — an ungranted pane never reaches an invocation.</li>
+<li><code>result_deterministic</code> — exactly one of document / job / refusal.</li>
+<li><code>refusal_carries_no_artefact</code> — a refusal carries no artefact, zero bytes.</li>
+<li><code>poll_terminates</code> — at most 30 polls, from any status.</li>
+<li><code>artefact_requires_succeeded_and_same_tenant</code> — readable only for a succeeded job in the caller's tenant.</li>
+<li><code>over_cap_refused</code> / <code>over_cap_emits_no_bytes</code> — over 262144 bytes is refused, not truncated.</li>
+<li><code>outcome_partition</code> — exactly one of the five outcome shapes (document / job / bytes / typed / refusal).</li>
+<li><code>refusal_carries_no_payload</code> — a refusal carries no document id, job id, bytes or typed output.</li>
+<li><code>invalid_input_never_invokes</code> — invalid client-side input never reaches the action; the pane shows a notice.</li>
+<li><code>missing_pointer_is_not_a_player</code> — an <code>Ok</code> answer without its artefact pointer yields a notice, never the player.</li>
+<li><code>empty_bytes_is_not_a_preview</code> — an <code>Ok</code> answer with an empty base64 payload yields a notice, never a preview.</li>
+</ul>
+<h2 id="assumed-not-proven">Assumed, not proven</h2>
+<p>Refinement: that the Rust implementation (<code>apps/web/src/screens/studio/*.rs</code>, <code>crates/api/src/jobs_artefacts.rs</code>) behaves as this model — a Verus/Kani job, not claimed here (<code>docs/spec/lean/README.md</code>). The theorems cover the model only; this does <strong>not</strong> establish that the w2v functionality is correctly implemented, nor any runtime/delivery fact. Instance and delivery certificates are a <strong>separate grade</strong>. Check: <code>POST /api/check {"source": "&lt;contents of StudioToolRun.lean&gt;"}</code> on the lean4 prover (pure core Lean, no Mathlib, no <code>native_decide</code>); a <code>valid</code> answer means the kernel accepted it.</p>
+<h2 id="w2v-absorption-disposition--w2vabsorptionlean">W2V absorption disposition — <code>W2vAbsorption.lean</code></h2>
+<p><code>W2vAbsorption.lean</code> models the absorption of the nine w2v content-tool families into the conveyor (studio-tools unit; <code>docs/plans/05-W2V-ABSORPTION.md</code> §D2/D10). Each family has exactly one disposition: an absorbed conveyor action (one or several), an action family owned by another lane, or an explicit not-implemented state.</p>
+<h3 id="proven-model-properties-for-every-family">Proven (model properties, for every family)</h3>
+<ul>
+<li><code>disposition_total</code> — every one of the nine families has a substantive disposition.</li>
+<li><code>disposition_exclusive</code> — a family is in exactly one disposition class (absorbed / owned elsewhere / not implemented).</li>
+<li><code>no_family_unimplemented</code> — in the measured state no family is in the not-implemented class.</li>
+<li><code>absorbed_names_a_registered_action</code> — every action an absorbed family names is in the declared registry.</li>
+<li><code>no_family_unaccounted</code> — the family list is exactly the nine w2v families (closed enumeration).</li>
+<li><code>registered_actions_render</code>, <code>webdesign_arrives_with_1725</code>, <code>playwright_names_the_public_actions</code>, <code>video_editing_is_owned_elsewhere</code> — the registry spelling and the measured state notes.</li>
+</ul>
+<h3 id="assumed-not-proven-1">Assumed, not proven</h3>
+<p>Refinement: that the Rust actions implement the w2v behaviour. This proves the <strong>disposition model</strong> — coverage and exclusivity of the mapping — not that the implementation refines it, and no live or delivery fact. The model records the disposition, not the current registration: <code>produce.redesign</code> is declared by the action estate and lands with #1725 (absent from <code>main@8dda4df7c4</code>). Check like the file above with <code>POST /api/check</code> (pure core Lean, no Mathlib, no <code>native_decide</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/spec/lean/studio/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

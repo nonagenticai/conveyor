@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Decision — the agent-layer toolkit estate is reconciled and the #450 manifests are retired · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-11/recovery/bodies/01a249c2-3204-708c-b3b2-ba0d36bdbec4.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="decision--the-agent-layer-toolkit-estate-is-reconciled-and-the-450-manifests-are-retired">Decision — the agent-layer toolkit estate is reconciled and the #450 manifests are retired</h1>
+<h2 id="context">Context</h2>
+<p>The live agent/toolkit estate had drifted from the seed. Issue #1610's measured baseline (measured 2026-12-05, re-measured at claim 2026-12-06) records: 8 live toolkits (4 published, 4 draft) against the seed's 9; <code>artifacts</code>, <code>billing</code> and <code>worker_management</code> live as drafts and unseeded; <code>tool_promotion</code> 0 rows; <code>tool_source</code> 0 rows; 3 runs <code>running</code> since 2026-11-19; <code>job_catalogue</code> 17 draft of 26. The three live-only drafts are the manifests #450 removed. Part P4 of #1610 required that <code>tool_promotion</code> and <code>tool_source</code> either carry rows or be recorded as deliberately dormant, with the live decision document as the AGEST.4 evidence; the repository ADR 0028 belongs to #1608, so this unit's decision record is the live document.</p>
+<h2 id="decision">Decision</h2>
+<p>The agent-layer toolkit estate is reconciled and its residue decided.</p>
+<ul>
+<li>The three live-only draft toolkits <code>artifacts</code>, <code>billing</code> and <code>worker_management</code> are the manifests #450 removed; they are retired by this decision. The live rows read <code>artifacts v1 retired</code>, <code>billing v1 retired</code> and <code>worker_management v1 retired</code> at deployed <code>62cf5bda4</code> (2026-12-06T15:2xZ), and <code>tools.retire</code> returned calls 0 for each.</li>
+<li><code>tool_promotion</code> and <code>tool_source</code> are deliberately dormant: no toolkit is promoted by the platform and no external source is registered. No rows are invented for either table. A later consumer of platform promotion or an external source opens its own decision.</li>
+<li>The estate reconciliation this decision records: <code>toolkits.publish</code> applied the embedded seed's nine keys (coding/speech/transcription/image_gen/retrieval published v2; scientific and ops published v1; lean4 and webscraper created draft); the three stale runs were cancelled; all 17 draft roles were activated through their <code>job_activation</code> gates; the harness role skills are documented harness-only.</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>Nothing depends on <code>tool_promotion</code> or <code>tool_source</code> until a toolkit needs platform promotion or an external source, and the decision is revisited then.</li>
+<li>The #450 residue retirement is authorised by this document. The read had selected no <code>created_at</code> while <code>ToolkitRow</code> requires it, and the handler refused a draft version with a 409, so a draft residue could not be retired until PR #1648 fixed both; the rows read retired after that rollout.</li>
+<li>The estate reconciliation leaves no stale running run, no uninstalled published seed toolkit and no draft role without a disposition. The repeat-cap day-window proof is carried by #1643: the guard merged 2026-12-05 and deployed 2026-12-06T05:0xZ, so its 24-hour window cannot be recorded in #1610.</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Issue #1610 and PR #1648 (merged 2026-12-06T09:17:03Z at <code>6111ca6f7230b7aebdf986b11ca750c0533775be</code>) record the live receipts: this decision document was published 2026-12-06T05:09:58Z and records <code>tool_promotion</code>/<code>tool_source</code> deliberately dormant; <code>toolkits.publish</code> applied the seed's nine keys; the three #450 residue rows retired live at deployed <code>62cf5bda4</code> (2026-12-06T15:2xZ); the 17 <code>job_activation</code> gates were approved by <code>conveyor-approver</code> (<code>decided_by_kind=human</code>) and <code>job_catalogue.list</code> reads 26 active, 0 draft; <code>runs.list {"status":"running"}</code> returns <code>[]</code> after the three cancellations finished 2026-12-06T05:07:47–52Z.</li>
+<li>The authoring standard's test <code>crates/actions/tests/authoring_standard.rs::a_dormancy_decision_needs_the_category_headings</code> (<code>@verify=AGEST.4</code>) pins the category gate: an incomplete dormancy record missing Consequences and Evidence is refused with a 409 <code>output_incomplete</code>, and the complete four-heading record publishes; its fixture carries the dormancy statement and cites this document <code>01a249c2-3204-708c-b3b2-ba0d36bdbec4</code> as the live record.</li>
+<li>The live title recorded by the outputs probe (2026-12-10) is "Decision — the agent-layer toolkit estate is reconciled and the #450 manifests are retired" (<code>docs/evidence/claims.json</code>).</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li>Issue #1610; PR #1648 (merge commit <code>6111ca6f7</code>).</li>
+<li><code>crates/actions/tests/authoring_standard.rs</code> (<code>a_dormancy_decision_needs_the_category_headings</code>, <code>@verify=AGEST.4</code>).</li>
+<li><code>docs/evidence/units/2026-12-08-certified/snapshot.json</code> (the #1610 and #1648 bodies as recorded).</li>
+<li><code>docs/evidence/claims.json</code>.</li>
+<li>This document: <code>01a249c2-3204-708c-b3b2-ba0d36bdbec4</code>.</li>
+</ul>
+<h2 id="gap">Gap</h2>
+<ul>
+<li>The original body was never committed. Its recorded identity is sha256 <code>e3b01f893fef4653bcbf9d629bb08f6427235ab854408d4ed0e7dd20df97a0e7</code>, 2570 bytes, status 200, as read at commit <code>9150ff2a49</code> and recorded 2026-12-10 (<code>docs/evidence/claims.json</code>). This body was authored 2026-12-11 from the recorded facts; it is not a recovery of those bytes.</li>
+<li>The record does not carry a separate alternatives discussion for this decision, so none is stated.</li>
+<li>The live receipts are recorded on #1610 and in PR #1648 and are live, not repo-reproducible; the repository test binds the category gate, not the live rows.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-11/recovery/bodies/01a249c2-3204-708c-b3b2-ba0d36bdbec4.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

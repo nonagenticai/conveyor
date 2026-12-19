@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T3 — Project WBS · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a21a12-611e-72c3-a685-a0df668dcd9a.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t3--project-wbs">T3 — Project WBS</h1>
+<h2 id="work-packages">Work packages</h2>
+<table>
+<thead>
+<tr>
+<th>Node</th>
+<th>Work package</th>
+<th>BV</th>
+<th>TC</th>
+<th>RR</th>
+<th>JS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>The PM request-to-plan path: plan, WBS, baseline</td>
+<td>8</td>
+<td>8</td>
+<td>5</td>
+<td>3</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Dual control on every PM gate</td>
+<td>9</td>
+<td>7</td>
+<td>6</td>
+<td>3</td>
+</tr>
+<tr>
+<td>3</td>
+<td>A baseline change travels as a change request</td>
+<td>9</td>
+<td>6</td>
+<td>6</td>
+<td>2</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Closure against the frozen baseline</td>
+<td>7</td>
+<td>5</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr>
+<td>5</td>
+<td>The T3 acceptance record: the manifest executes</td>
+<td>5</td>
+<td>4</td>
+<td>4</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<p>The T3 table lists five nodes: Node 1 'The PM request-to-plan path: plan, WBS, baseline' (BV 8, TC 8, RR 5, JS 3); Node 2 'Dual control on every PM gate' (BV 9, TC 7, RR 6, JS 3); Node 3 'A baseline change travels as a change request' (BV 9, TC 6, RR 6, JS 2); Node 4 'Closure against the frozen baseline' (BV 7, TC 5, RR 4, JS 2); and Node 5 'The T3 acceptance record: the manifest executes' (BV 5, TC 4, RR 4, JS 2).</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>Each node is accepted with typed evidence on the row (tests <code>spine_gates.rs</code>, <code>closure_gate.rs</code>, <code>programme_close.rs</code> and the manifest itself); the scope baseline <code>01a2052e-061f…</code> freezes the set.</p>
+<p>Each of the five nodes is accepted with typed evidence on the row: tests <code>spine_gates.rs</code>, <code>closure_gate.rs</code>, <code>programme_close.rs</code> and the manifest itself. The scope baseline <code>01a2052e-061f…</code> freezes the set of five deliverables.</p>
+<h2 id="status">Status</h2>
+<p>Five accepted deliverables, five demo credits at the tranche-3 demo; the baseline is approved and frozen at v1.</p>
+<p>The WBS records five accepted deliverables and five demo credits at the tranche-3 demo; the baseline is approved and frozen at v1. There are no open nodes listed in this table.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a21a12-611e-72c3-a685-a0df668dcd9a.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

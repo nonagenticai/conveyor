@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>T3 — Project WBS · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-wbs" data-provenance-version="1" data-provenance-hash="686625d55df3d27b1eaee3cdc19a9fc2b1f58cc4a8c93baa4291183e53dabe5c" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a275aa-d179-76ff-b731-45118b87444f" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>project-wbs</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>686625d55df3d27b1eaee3cdc19a9fc2b1f58cc4a8c93baa4291183e53dabe5c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a275aa-d179-76ff-b731-45118b87444f</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>T3 — Project WBS</h1>
+<h2>Work packages</h2>
+<table><thead><tr><th>Node</th><th>Work package</th><th>BV</th><th>TC</th><th>RR</th><th>JS</th></tr></thead><tbody>
+<tr><td>1</td><td>The PM request-to-plan path: plan, WBS, baseline</td><td>8</td><td>8</td><td>5</td><td>3</td></tr>
+<tr><td>2</td><td>Dual control on every PM gate</td><td>9</td><td>7</td><td>6</td><td>3</td></tr>
+<tr><td>3</td><td>A baseline change travels as a change request</td><td>9</td><td>6</td><td>6</td><td>2</td></tr>
+<tr><td>4</td><td>Closure against the frozen baseline</td><td>7</td><td>5</td><td>4</td><td>2</td></tr>
+<tr><td>5</td><td>The T3 acceptance record: the manifest executes</td><td>5</td><td>4</td><td>4</td><td>2</td></tr>
+</tbody></table>
+<p>The T3 table lists five nodes: Node 1 'The PM request-to-plan path: plan, WBS, baseline' (BV 8, TC 8, RR 5, JS 3); Node 2 'Dual control on every PM gate' (BV 9, TC 7, RR 6, JS 3); Node 3 'A baseline change travels as a change request' (BV 9, TC 6, RR 6, JS 2); Node 4 'Closure against the frozen baseline' (BV 7, TC 5, RR 4, JS 2); and Node 5 'The T3 acceptance record: the manifest executes' (BV 5, TC 4, RR 4, JS 2).</p>
+<h2>Acceptance</h2>
+<p>Each node is accepted with typed evidence on the row (tests <code>spine_gates.rs</code>, <code>closure_gate.rs</code>,
+<code>programme_close.rs</code> and the manifest itself); the scope baseline <code>01a2052e-061f…</code> freezes the set.</p>
+<p>Each of the five nodes is accepted with typed evidence on the row: tests <code>spine_gates.rs</code>, <code>closure_gate.rs</code>, <code>programme_close.rs</code> and the manifest itself. The scope baseline <code>01a2052e-061f…</code> freezes the set of five deliverables.</p>
+<h2>Status</h2>
+<p>Five accepted deliverables, five demo credits at the tranche-3 demo; the baseline is approved and
+frozen at v1.</p>
+<p>The WBS records five accepted deliverables and five demo credits at the tranche-3 demo; the baseline is approved and frozen at v1. There are no open nodes listed in this table.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>PM job · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

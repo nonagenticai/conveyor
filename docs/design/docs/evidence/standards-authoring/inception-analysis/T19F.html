@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Inception Analysis — T19F · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/inception-analysis/T19F.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="inception-analysis--t19f">Inception Analysis — T19F</h1>
+<h2 id="current-state">Current state</h2>
+<p>Measured at <code>main@2debb226</code> (2026-11-24): policy versioning is PARTIAL — <code>migrations/0065_meetings.sql</code> makes <code>meeting_type</code> versioned and immutable, and <code>crates/store/src/meetings.rs:schedule_tx</code> creates v1 and refuses a change ("a policy change is a new version through the governance route") — but the authoring route is ABSENT (<code>git grep 'name = "meetings.type'</code> returns 0 and <code>authoring.publish</code> writes no <code>meeting_type</code> row). Board binding is ABSENT: <code>0054_architecture.sql</code>'s <code>governance_body</code> has no meeting-type column and <code>crates/store/src/architecture.rs:decide_board_tx</code> writes one approval row directly. Cadence binding is ABSENT: <code>0044_plan_spine.sql</code>'s <code>programme_cadence</code> has only <code>meta</code>, and no action materialises a meeting from a cadence row. T19's meeting arithmetic (<code>close_item_tx</code>, the 26-scenario D4 evidence) and T17's authoring route (<code>authoring.intake|draft|review|publish|assets</code>, <code>kind='policy'</code>) are DONE and reused; the mock UI and real app are PARTIAL, and no T19F programme row exists.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<p>T19's <code>crates/store/src/meetings.rs:close_item_tx</code> supplies the whole outcome arithmetic — quorum, required departments, the meeting rule, the linked approval's stricter policy, P4 exclusion and the <code>via='meeting'</code> decision rows — and <code>uq_meeting_live</code> owns the slot rule. T17's authoring route supplies the reviewed policy path: one published row per <code>(tenant, kind, key)</code>, so a new version needs a new asset key carrying the same <code>meeting_type_key</code>. The immutable <code>meeting_type</code> v1 and the meeting's pinned <code>meeting_type_id</code>/<code>meeting_type_version</code> are the versioning primitive the new route publishes into. The mock UI's <code>meetingsPage</code> and <code>apps/web/src/screens/meetings.rs</code> are the surfaces to extend, not rebuild. Explicitly outside the reuse: a second decision store, a chat/AV/transcript store, a rebuild of T9's board, T10's cadence or the approval primitive, and any LLM that selects agenda items, positions or attendance.</p>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<p>Build migration <code>0073_meeting_bindings.sql</code>, additive only: <code>authoring_asset.published_meeting_type_id</code> with its <code>kind='policy'</code> CHECK and partial unique index, <code>governance_body.meeting_type_key</code> and <code>programme_cadence.meeting_type_key</code> with blank checks, and no new table or FK on a versioned key. Build five actions — <code>meetings.type_list|type_get</code>, <code>architecture.board_sit_open|board_sit_decide</code>, <code>cadences.materialise</code> — and the changed <code>authoring.publish</code> hook that writes the next <code>max(version)+1</code> row in the same transaction and records the output link. <code>architecture.board_sit_decide</code> calls T19's <code>close_item_tx</code> rather than re-deriving outcomes, and <code>cadences.materialise</code> locks the cadence row before the existing-instance lookup so the one-instance promise does not become a stronger scheduling rule. The direct <code>architecture.board_decide</code> path, the approval primitive, T19's arithmetic and the minutes gate are unchanged.</p>
+<h2 id="risks">Risks</h2>
+<ul>
+<li><strong>A meeting follows a later version</strong>: the policy mutates under a live forum. First check: <code>policy_publish_versions_meeting_type</code> — a meeting pinned to v1 still resolves v1 after v2 publishes.</li>
+<li><strong>Reused asset key</strong>: T17 keeps one published row per <code>(tenant, kind, key)</code>. First check: <code>a_reused_asset_key_is_refused</code> and a new asset key per version.</li>
+<li><strong>Double materialisation</strong>: a cadence slot gets two live meetings. First check: <code>cadence_materialise_is_idempotent</code> with the row locked <code>FOR UPDATE</code>; a cancelled instance may be replaced, and no stronger unique index is added.</li>
+<li><strong>Quorum miss treated as an error</strong>: it defers. First check: <code>a_quorum_miss_defers_inquorate</code>.</li>
+<li><strong>Direct board path regression</strong>: the sitting becomes the only path. First check: <code>the_direct_board_decide_path_still_works</code>.</li>
+<li><strong>Programme record absent</strong>: the project exists only in the plan. First check: <code>migrate --seed</code> plus <code>programmes.refresh</code> produce the T19F row, its board and the B7 link, and the strict publish reports no new T19F P0/P1.</li>
+</ul>
+<p>Sources: docs/plans/T19F-meeting-bindings.md</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/inception-analysis/T19F.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

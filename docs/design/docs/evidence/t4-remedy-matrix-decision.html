@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T4-AM-01 — the coach remedy matrix's thirty cells · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t4-remedy-matrix-decision.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t4-am-01--the-coach-remedy-matrixs-thirty-cells">T4-AM-01 — the coach remedy matrix's thirty cells</h1>
+<p>Unit: conveyor#2091 / #2124 (package B) · recorded 2026-12-11 · bound by <code>crates/actions/tests/coach.rs</code> (<code>@verify=COACH.1</code>, <code>@verify=COACH.2</code>).</p>
+<p>This is the recorded decision for the T4-AM-01 matrix. It is evidence, not a new ADR source: the ADR register binds each <code>docs/decisions/</code> file to a live <code>governed_asset(kind='adr')</code> row's content hash, and a branch cannot carry that live hash update. The same rule is stated in <code>crates/store/src/coach.rs</code>'s <code>REMEDY_MATRIX</code> comment and the test's doc comment.</p>
+<p><code>REMEDY_MATRIX</code> holds five triage rows × six remedy columns. Each row has exactly one <code>Default</code>, the class's documented instrument:</p>
+<table>
+<thead>
+<tr>
+<th>triage class</th>
+<th>documented Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>transient</td>
+<td><code>retry</code></td>
+</tr>
+<tr>
+<td>conveyor_defect</td>
+<td><code>block</code></td>
+</tr>
+<tr>
+<td>job_defect</td>
+<td><code>repull</code></td>
+</tr>
+<tr>
+<td>project_decision</td>
+<td><code>ask</code></td>
+</tr>
+<tr>
+<td>external</td>
+<td><code>note</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>move</code> is <code>Allowed</code> in every class (a bounded card placement); <code>ask</code> and <code>note</code> are <code>Allowed</code> outside their own class (they never act). The three fault instruments (<code>retry</code>, <code>block</code>, <code>repull</code>) are <code>Refused</code> in every class but their own. <code>resolve_remedy</code> refuses a <code>Refused</code> cell with the typed <code>409 coach.remedy_refused</code> naming both the triage class and the remedy.</p>
+<p>Verify: <code>cargo nextest run -p conveyor-actions --test coach the_remedy_matrix_classifies_every_cell</code> and <code>cargo nextest run -p conveyor-actions --test coach a_refused_matrix_cell_is_refused_by_the_action</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t4-remedy-matrix-decision.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

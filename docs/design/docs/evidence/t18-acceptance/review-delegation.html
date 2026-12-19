@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T18 — Phase-G compliance review delegation repair (evidence) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t18-acceptance/review-delegation.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t18--phase-g-compliance-review-delegation-repair-evidence">T18 — Phase-G compliance review delegation repair (evidence)</h1>
+<p>Issue #2898, part P1. Measured 2026-12-16 against the live nonagentic tenant and the materialised design pack (<code>origin/main@5a1b6912f2</code>).</p>
+<h2 id="measured-gap">Measured gap</h2>
+<p>The manifest check <code>T18-review</code> fails because the live delivery contract <code>01a23d06-cafb-746b-be63-93a037f8aeaf</code> carries compliance review <code>01a23fc7-8728-738e-8f56-c4993ebcdd26</code> whose <code>evidence.delegation_ref</code> is <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>. That owner-decision document is unpublished (<code>status=active</code>, <code>publishable=false</code>, <code>published_at=null</code>). The published re-authored replacement of the same decision, "Owner decision - the assistant provides the conveyor build's approvals (2026-11-22)", is document <code>01a2757e-5905-778d-bf46-25155d50a106</code> (<code>category=decision</code>, <code>status=active</code>, <code>publishable=true</code>, <code>published_at=2026-12-14T17:04:44Z</code>, owned by PLATFORM).</p>
+<h2 id="governed-repair">Governed repair</h2>
+<p><code>architecture.reviews_record</code> is unique per <code>(tenant, project, contract)</code> (<code>record_review_tx</code> uses <code>ON CONFLICT ... DO NOTHING</code> then returns 409). The review cannot be overwritten in place, so the repair follows the by-the-book replacement path: <code>architecture.contracts_request</code> (superseding the live contract, with an <code>enacting_actions</code> declaration) -&gt; <code>architecture.board_decide</code> -&gt; <code>architecture.contracts_approve</code> -&gt; <code>architecture.reviews_record</code> on the replacement contract, citing the published delegation, recorded by the <code>conveyor-approver</code> actor (distinct from the contract requester).</p>
+<p>The first attempt is recorded here: invoking <code>architecture.reviews_record</code> on the existing contract with the corrected delegation, to measure whether the live engine permits an in-place correction. Its refusal (if any) is saved beside this file and never treated as a pass.</p>
+<h2 id="evidence-files">Evidence files</h2>
+<ul>
+<li><code>inputs/reviews-record-same-contract.json</code> — the in-place attempt payload.</li>
+<li><code>inputs/contract-request.json</code>, <code>inputs/board-decide.json</code>, <code>inputs/contract-approve.json</code>, <code>inputs/reviews-record.json</code> — the replacement-chain payloads (written before each write).</li>
+<li><code>readback/*.json</code> — the live read-backs captured after each write.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t18-acceptance/review-delegation.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

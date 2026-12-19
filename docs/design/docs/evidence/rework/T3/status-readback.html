@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T3 — live status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T3/status-readback.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t3--live-status-reconciled-to-the-measured-acceptance-2026-12-16">T3 — live status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2903, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Fresh live snapshot generated through the deployed pod binary after the governed review repair: snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T17:09:45Z, 2,169 outputs and pages.</li>
+<li><code>python3 scripts/verify-project.py --project T3 --snapshot docs/design/data --evidence-dir docs/evidence/rework</code> → green: 19 checks, 0 failures (P1 passes, including the new executable capability check <code>T3-pm-gate</code> and the repaired Phase-G review <code>01a27ffd-62ff-7ca5-a625-b72267900f56</code>).</li>
+<li>P2 does not pass: all 42 T3 outputs carry a recorded gate and owner <code>georgiedekker</code>, no page renders <code>Gate unrecorded</code> or placeholders and none is thin, but every <code>provenance.commit</code> is <code>null</code> pending the shared output-provenance mechanism (#2918 / batch branch) — <code>docs/evidence/rework/T3/output-provenance.json</code>.</li>
+<li>The live row was already <code>active</code> at version 15 (it was not closed); the remaining gaps are recorded on its <code>meta</code> through <code>projects.update</code>.</li>
+</ul>
+<h2 id="governed-action">Governed action</h2>
+<p><code>projects.update</code> through <code>scripts/programme-record.py</code>, merging <code>meta</code> with the remaining gaps, decision reference, cost, scope and held-open timestamp; <code>--if-match 15</code>, read back with <code>projects.get</code>.</p>
+<h2 id="result--held-open-gaps-recorded-read-back-verified">Result — held open, gaps recorded (read-back verified)</h2>
+<p><code>projects.update</code> exited 0 (<code>projects-update.json</code>) and the read-back shows the row at <code>status</code>: <code>active</code>, version 16 (from 15), with:</p>
+<ul>
+<li><code>meta.reopen_reason</code>: measured acceptance repair #2903 — P1 executable acceptance is green (19 checks, 0 failures); P2 output commit provenance is null on all 42 T3 outputs pending the shared output-provenance mechanism (#2918)</li>
+<li><code>meta.reopen_decision_ref</code>: <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (the published standing delegation extension)</li>
+<li><code>meta.reopen_cost</code>: one acceptance repair unit (#2903); no scope or delivery change</li>
+<li><code>meta.reopen_scope</code>: T3 executable capability check <code>T3-pm-gate</code> and the Phase-G review delegation re-issue; output commit provenance remains open pending #2918</li>
+<li><code>meta.held_open_at</code>: <code>2026-12-16T17:56:37.885390+00:00</code></li>
+</ul>
+<p>The final <code>projects.get</code> read-back is stored at <code>docs/evidence/rework/T3/2026-12-16-projects-get.json</code> and summarised in <code>docs/evidence/rework/T3/project-status-readback.json</code>.</p>
+<h2 id="remaining-gaps">Remaining gaps</h2>
+<ul>
+<li>P2 output commit provenance: <code>provenance.commit</code> is <code>null</code> on all 42 T3 outputs in the published snapshot index because the deployed publish path does not pass <code>CONVEYOR_GIT_SHA</code>; the shared mechanism (#2918 / batch branch) fills it from the snapshot manifest <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code> in the build-pack step, and <code>check-outputs.cjs</code> is the shared file that must require gate and commit provenance. Both are outside this unit's scope and were not edited here.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T3/status-readback.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

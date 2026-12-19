@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M2 — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/M2/2026-12-16-status-reconciliation.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m2--status-reconciled-to-the-measured-acceptance-2026-12-16">M2 — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2859, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate and commit recorded) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Installed snapshot bundle from <code>refs/heads/design-pack-data</code> (<code>e399b0e908221b11c44ce4db6040e431d34720c8</code>; snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z, 19 data files + 2,168 rendered pages verified against the manifest).</li>
+<li><code>python3 scripts/verify-project.py --project M2 --snapshot docs/design/data --evidence-dir docs/evidence/rework</code> → green: 6 checks, 0 failures. The declared gate is discharged by <code>M2-design-gate</code> (<code>python3 -I scripts/check-m2-design-gate.py --self-test</code>: 4 clauses mapped to 8 bound checks/records) together with the brief's five Verify checks <code>M2.1</code>–<code>M2.5</code>. P1 passes.</li>
+<li>P2 does not pass: 19 published outputs; <code>provenance.gate</code> recorded on 19/19, owner <code>georgiedekker</code>; <code>provenance.commit</code> is <code>null</code> on 0/19 (each page renders <code>data-provenance-commit="unrecorded"</code>), pending the shared output-provenance mechanism (#2918 / PR #2923). No output is retrospective or a TODO/placeholder; the three architecture-artifact-instance pages are legitimate SVG renders with attachments. Evidence: <code>docs/evidence/rework/M2/p2-provenance-gap.json</code>.</li>
+<li>Live <code>projects.get</code> readback (before the write): project <code>01a260f9-567f-7bf9-a803-d62df315f434</code>, key <code>M2</code>, status <code>paused</code>, version 6; not closed.</li>
+</ul>
+<h2 id="governed-action">Governed action</h2>
+<p><code>projects.update</code> through <code>scripts/programme-record.py</code>, at <code>--if-match 6</code>, merging one non-programme-owned <code>meta</code> key <code>acceptance_reconciliation</code> that records the measured P1, P2 and P3 state on the live row. The status is not changed: <code>paused</code> is held open, and the row cannot close while P1 and P2 do not both pass.</p>
+<h2 id="result--reconciled-held-open-read-back-verified">Result — reconciled, held open (read-back verified)</h2>
+<p>The governed write was invoked live through <code>scripts/programme-record.py</code>:</p>
+<pre><code>python3 scripts/programme-record.py \
+  --action projects.update \
+  --input @/tmp/m2-reconcile-2859-input.json \
+  --read-action projects.get \
+  --read-input &#39;{&quot;id&quot;:&quot;01a260f9-567f-7bf9-a803-d62df315f434&quot;}&#39; \
+  --if-match 6 \
+  --evidence docs/evidence/rework/M2/2026-12-16-status-reconciliation.md</code></pre>
+<p><code>projects.update</code> exited 0 and <code>programme-record.py</code> read the row back with <code>projects.get</code>. The row now reads:</p>
+<ul>
+<li><code>status</code>: <code>paused</code> (unchanged; version 7, previously version 6) — held open, not closed</li>
+<li><code>meta.acceptance_reconciliation</code>: the measured P1/P2/P3 state (<code>issue</code> 2859, <code>measured_on</code> 2026-12-16, <code>manifest</code> <code>acceptance/programme/M2.toml</code>, <code>p1</code> green: <code>M2-design-gate</code> and <code>M2.1</code>–<code>M2.5</code> pass, <code>p2</code> OPEN: 19 outputs with gate 19/19 and commit 0/19 pending shared #2918, <code>p3</code> held open at status paused, and the remaining gap listed)</li>
+<li>every pre-existing <code>meta</code> key is preserved unchanged</li>
+</ul>
+<p>The post-write read-back, fetched with the issue's Verify command <code>python3 scripts/programme-record.py --check --action projects.get --input '{"id":"01a260f9-567f-7bf9-a803-d62df315f434"}'</code> (exit 0), is stored at <code>docs/evidence/rework/M2/2026-12-16-projects-get.json</code>.</p>
+<h2 id="remaining-gaps-recorded-on-the-row">Remaining gaps recorded on the row</h2>
+<ul>
+<li>P2 (OPEN): output commit provenance — 19/19 M2 outputs carry <code>provenance.commit=null</code> (<code>data-provenance-commit="unrecorded"</code>), pending the shared output-provenance mechanism (#2918 / PR #2923). No M2 output is retrospective, TODO or a placeholder.</li>
+<li>P3: the row remains <code>paused</code> (held open) and closes only when P1 and P2 both pass.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/M2/2026-12-16-status-reconciliation.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

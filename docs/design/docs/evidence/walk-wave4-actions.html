@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave 4 — the evaluation floor acts on its cases, runs and benchmarks — unit #2392 evidence · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-wave4-actions.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-4--the-evaluation-floor-acts-on-its-cases-runs-and-benchmarks--unit-2392-evidence">Wave 4 — the evaluation floor acts on its cases, runs and benchmarks — unit #2392 evidence</h1>
+<p>Head of record: <code>issue/2392-eval-actions@3a041b2f9e</code>. Baseline <code>origin/main@9958b1a922</code> (merge-base; the file was spliced onto the pre-edit text, not reformatted — diff +341/−4, confined to the five <code>/evals*</code> routes). Scenario ids <code>W4.1</code>–<code>W4.4</code> in the unit issue. Parity: <code>apps/walk/src/destinations/{evals,benchmarks}.js</code>.</p>
+<h2 id="the-gap-measured">The gap, measured</h2>
+<p>The five evaluation routes carried no action surface: an eval could not be created, cases could not be read or edited, runs could not start or be regraded, and a benchmark run could not be compared or promoted — all console-only. Two reads the parity detail needs were absent (<code>eval_cases.list</code> on the detail route, <code>evals.get</code> on the tab route).</p>
+<h2 id="the-change">The change</h2>
+<ul>
+<li><strong><code>data/screens.json</code></strong> — <code>/evals</code> <code>evals.create</code> and <code>row_route</code>; <code>/evals/:eval_id</code> its eight ordered actions (retire destructive), the <code>eval_cases.list</code> read at index 1, and the case row actions; <code>/evals/:eval_id/:tab</code> its ten actions, <code>evals.get</code> at read index 2, <code>eval_cases.list</code> at index 3, the four <code>eval_runs</code> row actions and the case row actions; <code>/evals/benchmarks</code> <code>benchmark_runs.start</code> and <code>row_route</code>; <code>/evals/benchmarks/run/:run_id</code> compare/trend/promote/ cancel. The <code>evals.get</code> column <code>version</code> corrected to <code>current_version_id</code> (the field the record and the prefills actually carry).</li>
+<li><strong><code>tests/wave4_catalog.rs</code></strong> — two tests pinning the surfaces and read indexes (W4.1).</li>
+<li><strong><code>e2e/wave4.spec.ts</code></strong> — W4.2–W4.4; <code>playwright.config.ts</code>'s interaction regex includes <code>wave4</code>.</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p>Head measured: <code>3a041b2f9e</code>. Run <a href="https://github.com/nonagenticai/conveyor/actions/runs/49235041483">49235041483</a> (<code>bevy.yml</code>, <code>e2e_profile=full</code>, <code>e2e_project=interaction</code>, <code>e2e_grep=@verify=W4</code>): <strong>native success (67 s) · wasm success (7.5 m) · e2e success — 3 passed (5.5 m).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W4.1</td>
+<td>PASS — <code>wave4_catalog::the_wave4_eval_surfaces_parse_in_order</code> and <code>the_wave4_benchmark_surfaces_parse</code>; coverage <code>routes 71 · actions 931 · gaps 0</code></td>
+</tr>
+<tr>
+<td>W4.2</td>
+<td>PASS 3.7 m — Delete on the case row: no-approval submit refused in the shell's sentence with no invocation; with <code>apr-1</code> the invocation carries <code>id "case-1"</code>, <code>version_id "v-3"</code> (row prefills), the id at the body's top level, and <strong>no</strong> <code>If-Match</code></td>
+</tr>
+<tr>
+<td>W4.3</td>
+<td>PASS 1.3 m — with <code>evals.retire</code> ungranted, exactly the seven granted controls draw and nothing is issued against the retire</td>
+</tr>
+<tr>
+<td>W4.4</td>
+<td>PASS 24.6 s — signed out, <code>/evals</code> draws the demo label, no action control, zero <code>/api</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-audit-refused-the-first-head-recorded-not-hidden">The audit refused the first head (recorded, not hidden)</h2>
+<p><code>validator-deep</code> refused <code>2c4a33afd2</code> and was right: the case row actions declared <code>if_match_key: "version"</code> because the wave was drafted from the inventory's assumption, but <code>CaseView</code> (<code>crates/actions/src/eval/mod.rs</code>) carries no version — the field could never fire, and W4.2 passed only because its mock fabricated one. The same audit caught a wholesale reformat of six unrelated routes from a JSON round-trip. Both fixed at <code>3a041b2f9e</code>; the issue's W4.2 scenario was corrected (the delete's precondition is the row's <code>version_id</code>, prefilled, and no <code>If-Match</code> is sent), and a fresh audit returned YES on the corrected head. If-Match remains delivered and live-proven on <code>tool_bindings.*</code> (wave 3, #2391).</p>
+<h2 id="not-this-unit">Not this unit</h2>
+<ul>
+<li>A draft eval (<code>current_version_id: null</code>) resolves <code>eval_cases.list</code> with <code>version_id: null</code>; the parity client shows an empty state. Recorded as an open question on #2392 for a follow-up unit (the fix is a shared null-input rule, not data).</li>
+<li><code>eval_signoffs.decide</code> without a bindable signoff row stays console-only (as filed).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/walk-wave4-actions.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

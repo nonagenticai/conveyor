@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Study snapshot — 2026-12-07 · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/study-snapshot-2026-12-07/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="study-snapshot--2026-12-07">Study snapshot — 2026-12-07</h1>
+<p><code>figures.json</code> is the evidence behind every live figure in <code>docs/design/Program_Architecture_and_Benefits_Realization.md</code> §5 and the §7 realization sentence. It carries the measured values, the exact command, the deployed image and binary digests, the snapshot manifest's git sha and migration, and the sha256 of the four source projections (<code>programme.json</code>, <code>msp.json</code>, <code>architecture.json</code>, <code>artefacts.json</code>).</p>
+<p>The raw snapshot is <strong>not</strong> committed: it is the whole tenant projection, far larger than the evidence it carries. The four hashes bind the figures to it; the binary digest and the manifest's git sha bind the projection to the engine that produced it.</p>
+<p>This directory is the re-measure the new freshness check (#1708) forced on its first live run: the checker compared the live public snapshot with the 2026-12-06 evidence and named six figures that had moved since that measure (55 projects including the draft <code>BLOG-PROGRAMME</code>, 263 governed assets, 1,781 documents, four projects without a live contract, 55 unassigned stream projects). The re-measure follows the documented procedure; it is not an edited baseline.</p>
+<p>The snapshot was produced by the <strong>deployed</strong> binary at the running pods' image: the image digest and the binary sha256 above are read from the serving container, and the binary was run on the control-plane node against the live primary in the snapshot's read-only transaction. The manifest's migration is the primary's at the read instant. No database URL, host name or secret is recorded here.</p>
+<p>The read instant is <strong>2026-12-07T07:21:09Z</strong> (the snapshot's <code>measured_at</code>). The manifest's <code>generated_at</code> (2026-12-06T23:49:19Z) is the record's newest-document stamp (#1158), not the read time. The public snapshot served at <code>/design/data/snapshot.js</code> recomputes to the same figures at this instant: the check's parity run is in the unit's evidence (#1708).</p>
+<h2 id="derivation">Derivation</h2>
+<p>Every figure is a count over the snapshot files; no count is typed from memory.</p>
+<table>
+<thead>
+<tr>
+<th>Figure</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>projects.*</code></td>
+<td><code>programme.json</code> <code>projects[]</code>: <code>status</code>; <code>meta.adm_phase</code>; <code>programme_stage</code>; <code>meta.plateau</code></td>
+</tr>
+<tr>
+<td><code>tranches.*</code></td>
+<td><code>msp.json</code> <code>tranches[]</code> (<code>state</code>, <code>number</code>) and <code>tranche_reviews[]</code> (<code>decision</code>)</td>
+</tr>
+<tr>
+<td><code>benefits.*</code></td>
+<td><code>msp.json</code> <code>benefit_profiles[]</code> (<code>status</code>), <code>benefit_links</code>, <code>benefit_measurements</code>, <code>benefit_transitions</code>, <code>benefit_realisation[]</code> (<code>state</code>)</td>
+</tr>
+<tr>
+<td><code>contracts.*</code></td>
+<td><code>architecture.json</code> <code>contracts[]</code> (<code>status</code>, <code>kind</code>, <code>project_id</code>), <code>compliance_reviews[]</code> (<code>level</code>, <code>contract_id</code>)</td>
+</tr>
+<tr>
+<td><code>registers.*</code></td>
+<td><code>msp.json</code> <code>register_items[]</code>, grouped by <code>kind</code> and <code>status</code></td>
+</tr>
+<tr>
+<td><code>artefacts.*</code></td>
+<td><code>artefacts.json</code> <code>governed_assets[]</code> (kinds ending <code>_strategy</code>; <code>benefits_realization_plan</code>) and <code>documents[]</code> (<code>published_at</code>)</td>
+</tr>
+<tr>
+<td><code>p0_definition_set.*</code></td>
+<td>P0's <code>meta.expected_outputs</code> and <code>meta.closure_outputs</code> against the published documents on P0</td>
+</tr>
+<tr>
+<td><code>streams.*</code></td>
+<td><code>msp.json</code> <code>stream_matrix</code> (<code>streams</code>, <code>cells</code>, <code>tranches</code>, <code>unassigned</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><code>scripts/ci/check-study-freshness.py</code> implements exactly this table; its output against this evidence is the freshness verdict.</p>
+<h2 id="supplementary-live-reads">Supplementary live reads</h2>
+<p>The public snapshot has <strong>no projection</strong> for three surfaces, so their counts are read directly from the live primary for the same tenant (<code>nonagentic</code>) in a read-only query and recorded in <code>figures.json</code> under <code>supplementary_live_reads</code> (all <strong>0</strong> at this read):</p>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Table</th>
+<th>Count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>architecture iterations</td>
+<td><code>architecture_iteration</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td>benefit dependency edges</td>
+<td><code>benefit_dependency</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td>plan ↔︎ profile bindings</td>
+<td><code>governed_asset_benefit_binding</code></td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>The read actions are the application surface (<code>architecture.iterations_get|list</code>, <code>benefits.dependency_list</code>); the snapshot omitting them is a recorded follow-up (#1710), not a claim that the rows are absent.</p>
+<h2 id="freshness">Freshness</h2>
+<p><code>scripts/ci/check-study-freshness.py --live</code> recomputes these figures from the live public snapshot (<code>/design/data/snapshot.js</code>) and fails when any of them differs from this directory's <code>figures.json</code>; the scheduled acceptance run (<code>acceptance.yml</code>) invokes it daily (#1708). A difference is answered by a re-measure with the procedure above — never by editing these figures.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/study-snapshot-2026-12-07/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

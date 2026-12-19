@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T16 — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T16/2026-12-16-status-reopen.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t16--status-reconciled-to-the-measured-acceptance-2026-12-16">T16 — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2896, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Fresh live snapshot through the deployed pod binary (<code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z, 17 data files + 2,168 rendered pages).</li>
+<li><code>python3 scripts/verify-project.py --project T16</code> → red: 20 checks, failures on <code>T16-review</code>, <code>gate</code> and <code>closed-on-red</code>. P2 passes (all 41 outputs carry gate + commit + owner <code>georgiedekker</code>; no placeholder or <code>Gate unrecorded</code> page); the capability check <code>T16-sop-gate</code> passes.</li>
+<li>The Phase-G review repair through <code>architecture.reviews_record</code> was refused 409 ("this delivery contract already records its one level") — see <code>2026-12-16-review-delegation.md</code>.</li>
+<li>The live row was <code>closed</code> at version 15 (<code>meta.viability = "rework"</code>).</li>
+</ul>
+<h2 id="governed-action">Governed action</h2>
+<p><code>projects.reopen</code> via <code>scripts/programme-record.py</code>, with the reason, decision reference (<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, the published re-authored standing delegation extension), cost and scope recorded on the row's <code>meta</code>.</p>
+<h2 id="result--reopened-read-back-verified">Result — reopened (read-back verified)</h2>
+<p><code>projects.reopen</code> exited 0 and <code>programme-record.py</code> read the row back with <code>projects.get</code>. The row now reads:</p>
+<ul>
+<li><code>status</code>: <code>active</code> (version 16, previously <code>closed</code> at version 15)</li>
+<li><code>meta.reopen_reason</code>: the measured P1 failure (review <code>01a23ac6-9dfe-7ba6-a0d1-0869ebe513c3</code> cites unpublished delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>; the governed repair was refused 409)</li>
+<li><code>meta.reopen_decision_ref</code>: <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></li>
+<li><code>meta.reopen_cost</code>: <code>one acceptance repair unit (#2896); no scope or delivery change</code></li>
+<li><code>meta.reopen_scope</code>: the standing <code>T16-sop-gate</code> check and output provenance; the Phase-G review delegation reference remains open</li>
+<li><code>meta.reopened_at</code>: <code>2026-12-16T16:07:27.47682+00:00</code></li>
+</ul>
+<p>The read-back is stored at <code>docs/evidence/rework/T16/2026-12-16-projects-get.json</code>.</p>
+<h2 id="remaining-gaps-recorded-on-the-reopened-row">Remaining gaps recorded on the reopened row</h2>
+<p>The refreshed receipt <code>docs/evidence/rework/T16.json</code> (fresh snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z, 2,168 rendered pages verified against the manifest) is red at 19 checks, 4 failures:</p>
+<ul>
+<li><code>T16-review</code> (P0) — the live delivery contract's Phase-G review cites the unpublished <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>; the governed repair through <code>architecture.reviews_record</code> was refused 409 (one review per contract, no update action).</li>
+<li><code>T16-artefact-standard</code> (P1) — <code>std-safe-epic-t16:T16</code> open: an active project owes an epic document (§8.2); it was not due while the row was <code>closed</code>.</li>
+<li><code>T16-rework</code> (P0) — <code>std-safe-epic-t16:T16</code> (P1) and <code>seed_live_drift:T16</code> (P1) unresolved on the active row.</li>
+<li><code>gate</code> (P0) — aggregates those three red checks.</li>
+</ul>
+<p>Passing: <code>T16-project</code> (active), <code>T16-baseline</code>, <code>T16-charter</code>, <code>T16-closure-outputs</code>, <code>T16-contract</code>, <code>T16-closure-gate</code>, <code>T16-waivers</code>, <code>T16-pi-cadence</code>, <code>T16-pi-plan</code>, <code>T16-pi-objectives</code>, <code>T16-wsjf</code>, <code>T16-demo-credits</code>, <code>T16-lessons</code>, <code>T16-product</code> and the new executable capability check <code>T16-sop-gate</code> (<code>python3 -I scripts/check-t16-sop-gate.py --self-test</code> → 5 clauses and 13 tests mapped and bound, exit 0). Output provenance (P2) passes: all 41 T16 outputs carry a recorded gate, commit and owner <code>georgiedekker</code>, no page renders <code>Gate unrecorded</code> or a placeholder, and <code>node docs/design/scripts/check-outputs.cjs</code> reports 2,164 page(s) and the index agree.</p>
+<h2 id="closing-the-recorded-gaps-2026-12-16-same-unit">Closing the recorded gaps (2026-12-16, same unit)</h2>
+<p>The three recorded gaps are now resolved by governed writes and recorded in <code>2026-12-16-acceptance-repair.md</code>:</p>
+<ul>
+<li><code>T16-review</code> — the delivery contract was re-issued as <code>01a27fd3-003b-7c66-a707-6c896cc1abf8</code> (board-approved under the published delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>) and its Phase-G review <code>01a27fd3-7b99-7932-9724-6093c5147f59</code> (consistent) cites the published delegation.</li>
+<li><code>T16-artefact-standard</code> — the SAFe epic for T16 is published as document <code>01a27fd3-ff39-747c-874b-47912450a826</code> (gate <code>01a27fd4-265f-7375-87e7-bce3b461058f</code> decided by <code>conveyor-approver</code> under the published delegation).</li>
+<li><code>seed_live_drift:T16</code> — <code>seed/programme.json</code> reconciles T16 to the measured live status <code>active</code>.</li>
+</ul>
+<p>Post-repair <code>projects.get</code> read-back (<code>2026-12-16-projects-get.json</code>): T16 <code>active</code>, version 16; the remaining gaps are none. Fresh snapshot (2187 files, 2169 rendered outputs, <code>generated_at</code> 2026-12-16T17:09:23Z): <code>verify-project.py --project T16</code> exits 0 with <code>T16: green — 19 checks, 0 failures, 0 warnings</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T16/2026-12-16-status-reopen.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

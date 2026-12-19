@@ -1,0 +1,1217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — Delivery-item pack (BDD) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20/bdd-pack.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--delivery-item-pack-bdd">T20 — Delivery-item pack (BDD)</h1>
+<p>The delivery-item set of <code>docs/SPEC_V2.md</code> §5.8 for T20's seven units: one user story per unit, Gherkin acceptance criteria with one unique <code>@verify</code> id per scenario, the six INVEST rows with this unit's own evidence, and a per-scenario Definition of Done skeleton. The scenarios are cut from the slice plan's acceptance sentences and refusals (<code>docs/plans/T20-org-charts-and-chain-of-command.md</code> §4–§8); no scenario invents a behaviour the plan does not state.</p>
+<p><strong>Authority.</strong> The live GitHub issue bodies are the authoritative carriers. This pack is the seed they are cut from: <code>issue-create</code> cuts each unit's <code>## User story</code>, its Gherkin scenarios with their <code>Verify:</code> lines, the INVEST rows and the per-scenario DoD from the sections below; the issue body then governs, and a divergence is resolved in the issue, never by quietly editing this pack. Every cell marked <em>to record at delivery</em> is filled from the issue, the PR and the run — this draft asserts no live result, artefact id, approval or verdict. Every Definition-of-done row names its Verify command shape: an <em>existing test</em> is one the merged units left in the tree (<code>evidence.md</code> indexes the unit evidence); a <em>test to create</em> is the target the delivery session creates before it can record a result; the Result column stays <em>to record at delivery</em> until the run is captured.</p>
+<p><strong>Category.</strong> The standard's four Delivery categories (<code>user-stories</code>, <code>acceptance-criteria</code>, <code>definition-of-ready</code>, <code>definition-of-done</code>) are recorded against this one file (artifact register T20-A13–A16); <code>work-package-spec</code> is the standard's single name for the four-section set (§5.8). The delivery session records the four project-level category rows rather than splitting the content into four homes.</p>
+<p><strong>Recorded state.</strong> The plan's §8 snapshot (2026-11-30) says U1–U3 delivered, U4 claimed and U7 landing before U5; it is superseded by the measured record in <code>docs/plans/T20/evidence.md</code>: all seven units are merged on <code>origin/main</code> — U1 #1130 (PR #1133, 2026-12-01), U2 #1136 (PR #1164, 2026-12-01), U3 #1141 (PR #1150, 2026-12-01), U4 #1169 (PR #1294, 2026-12-02), U5 #1182 (PR #1323, 2026-12-03), U6 #1183 (PR #1353, 2026-12-03), U7 #1194 (PR #1309, 2026-12-02). This pack re-asserts no outcome and no evidence; every DoD row stays a skeleton until a run is captured.</p>
+<h2 id="refusal-set-and-standing-rules">Refusal set and standing rules</h2>
+<table>
+<thead>
+<tr>
+<th>Code / rule</th>
+<th>What it refuses</th>
+<th>Unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>422 position_scope_violation</code></td>
+<td>a child seat whose scope is broader than its parent's — a project seat parented to a work-package seat</td>
+<td>U1</td>
+</tr>
+<tr>
+<td><code>422 position_cycle</code></td>
+<td>a parent chain loop across rows (self-parent is the <code>0119</code> CHECK)</td>
+<td>U1</td>
+</tr>
+<tr>
+<td><code>409 position_vacant</code></td>
+<td>a seat with neither a holder nor a binding deciding, being escalated to, being addressed, or being resolved as accountable</td>
+<td>U1, U4, U7</td>
+</tr>
+<tr>
+<td><code>409 authority_escalation_denied</code></td>
+<td>a position grant that adds an action beyond the caller's meta-role</td>
+<td>U2</td>
+</tr>
+<tr>
+<td><code>409 no_authority_in_chain</code></td>
+<td>an escalation or accountable-seat resolution where no seat holds the class and no live delegation does</td>
+<td>U2, U7</td>
+</tr>
+<tr>
+<td><code>409 accountable_exists</code></td>
+<td>a second <code>A</code> on one subject (action refusal; the partial unique index is the second door)</td>
+<td>U3</td>
+</tr>
+<tr>
+<td><code>422 responsible_required</code></td>
+<td>a subject whose assignment set carries no <code>R</code></td>
+<td>U3</td>
+</tr>
+<tr>
+<td><code>422 dual_control_same_holder</code></td>
+<td>one holder wearing <code>R</code> and <code>A</code>; one seat as both letters stays refused even in the sole-holder mode</td>
+<td>U3, U7</td>
+</tr>
+<tr>
+<td>Note rule</td>
+<td>a note is not an event, carries no assignment, and never moves a card</td>
+<td>U4</td>
+</tr>
+<tr>
+<td>Playwright rule</td>
+<td>each production destination's spec asserts empty, error, happy and one refusal, against the live read — no fixture</td>
+<td>U5</td>
+</tr>
+</tbody>
+</table>
+<h2 id="u1--seats-and-the-chain-of-command">U1 — Seats and the chain of command</h2>
+<p><strong>Plan part (§8).</strong> <code>0119</code>: <code>position</code>, <code>position_authority</code>, <code>position_delegation</code>; the two chains; <code>chain_of_command</code>.</p>
+<h3 id="user-story">User story</h3>
+<p>As the programme manager, I want to open, parent, hold and close seats on two chains with a computed <code>chain_of_command</code> view, so that the organisation's reporting line is a governed graph the resolver, the charts and the queues read, instead of a department tree with no seats in it.</p>
+<h3 id="acceptance-criteria">Acceptance criteria</h3>
+<pre class="gherkin"><code>Feature: Seats and the chain of command
+
+  @verify=T20-U1.1
+  Scenario: A work-package seat under its project seat is one graph
+    Given a project seat P on the line chain, scoped to project X
+    And a work-package seat C scoped to a work package of X with no parent
+    When the PM creates C with parent_position_id P
+    Then C is stored on the line chain with status open and parent P
+    And chain_of_command returns C under P
+    And positions.chart returns the same nodes in one read
+
+  @verify=T20-U1.2
+  Scenario: A project seat cannot be parented to a work-package seat
+    Given a work-package seat W on the line chain
+    When the PM creates a project seat with parent_position_id W
+    Then the action is refused 422 position_scope_violation
+    And no position row is written
+
+  @verify=T20-U1.3
+  Scenario: A parent loop is refused
+    Given line-chain seats A and B, with B parented to A
+    When the PM updates A to name B as its parent
+    Then the action is refused 422 position_cycle
+    And A&#39;s parent is unchanged
+    And the self-parent case is already refused by the 0119 CHECK
+
+  @verify=T20-U1.4
+  Scenario: A vacant seat cannot decide
+    Given a seat S carrying position_authority for approve, with no holder and no binding
+    When an approval is recorded in S&#39;s name
+    Then the action is refused 409 position_vacant
+    And no approval row is written
+
+  @verify=T20-U1.5
+  Scenario: The position schema applies forward-only on real Postgres
+    Given a database at the migration head before 0119
+    When 0119_organisation_position.sql is applied forward-only
+    Then position, position_authority and position_delegation exist with RLS ENABLE and FORCE and tenant_isolation
+    And the scope CHECKs and the UNIQUE NULLS NOT DISTINCT constraint hold</code></pre>
+<h3 id="verify-lines">Verify lines</h3>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify (command or test shape)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T20-U1.1</td>
+<td>to create — <code>crates/actions/tests/positions.rs</code>: <code>positions.create</code> + <code>positions.chain</code> + <code>positions.chart</code> happy path on the real-Postgres fixture</td>
+</tr>
+<tr>
+<td>T20-U1.2</td>
+<td>to create — action test <code>project_seat_parented_to_work_package_is_refused</code>, asserting <code>422 position_scope_violation</code> and zero rows</td>
+</tr>
+<tr>
+<td>T20-U1.3</td>
+<td>to create — update-path test asserting <code>422 position_cycle</code> and an unchanged parent, beside the self-parent CHECK test</td>
+</tr>
+<tr>
+<td>T20-U1.4</td>
+<td>to create — decision-in-a-vacant-seat test asserting <code>409 position_vacant</code> and no approval row</td>
+</tr>
+<tr>
+<td>T20-U1.5</td>
+<td>to create — migration test applying <code>migrations/0119_organisation_position.sql</code> forward-only on real Postgres, asserting catalog shape and RLS (plan §9: real Postgres)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-ready-invest">Definition of ready (INVEST)</h3>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>This unit's evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>blocked-by: none. The unit lands <code>migrations/0119</code> and the position store/domain/actions files; U2–U5, U7 consume it, it consumes no unit.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>the outcome is fixed (the two chains, the view, three refusals); the view's SQL shape and the store module split are settled at delivery.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>the story's <code>so that</code> names the measured gap: <code>grep -rn "report_to|chain_of_command|org_chart" crates/</code> → no product hit (plan §2).</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>baseline <code>main@831e63929</code>; files: <code>migrations/0119_organisation_position.sql</code>, the position store and domain modules, the <code>positions.*</code> action family and the <code>chain_of_command</code> view (exact paths named at delivery).</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>one migration set and one action family — one run scale.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>five scenarios, each with a unique <code>@verify</code>; every refusal is its own scenario.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-done">Definition of done</h3>
+<table>
+<thead>
+<tr>
+<th>Scenario (@verify)</th>
+<th>Evidence</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Seats are one graph (<code>T20-U1.1</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test positions the_chain_and_the_chart_read_the_same_graph</code> (existing test)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Project seat parented to a work-package seat refused (<code>T20-U1.2</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test positions the_scope_and_cycle_refusals_reach_the_wire</code>; <code>cargo-guard.py test -p conveyor-store --test position_graph a_child_cannot_widen_its_parents_scope</code> (existing tests)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Parent loop refused (<code>T20-U1.3</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test positions the_scope_and_cycle_refusals_reach_the_wire</code>; <code>cargo-guard.py test -p conveyor-store --test position_graph the_parentage_cannot_form_a_cycle</code> (existing tests)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Vacant seat cannot decide (<code>T20-U1.4</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test positions a_vacant_seat_cannot_decide</code> (existing test)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Migration forward-only on real Postgres (<code>T20-U1.5</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-store --test organisation_schema t20_0119_applies_forward_only</code> (test to create); live-Postgres forward-only apply to record</td>
+<td>to record at delivery</td>
+</tr>
+</tbody>
+</table>
+<h2 id="u2--the-resolver-escalation-and-the-implementer-reframe">U2 — The resolver, escalation and the implementer reframe</h2>
+<p><strong>Plan part (§8).</strong> The resolver at <code>precheck</code>; <code>positions.escalate_for</code>; <code>implementer_id</code> reframed.</p>
+<h3 id="user-story-1">User story</h3>
+<p>As the programme manager, I want the action gate to read the caller's active seat before the meta-role and the compiled scope, and <code>positions.escalate_for</code> to walk the chain to the lowest seat holding a decision class, so that a position refines the role defaults and escalation is computed from the chain instead of quoted in a charter.</p>
+<h3 id="acceptance-criteria-1">Acceptance criteria</h3>
+<pre class="gherkin"><code>Feature: The resolver, escalation and the implementer reframe
+
+  @verify=T20-U2.1
+  Scenario: A seat withholds an action the meta-role allows
+    Given a caller whose job meta-role allows action X
+    And the caller&#39;s active seat carries position_authority for X with allowed false
+    When the caller invokes X over HTTP
+    Then the invocation is refused by the gate
+    And X&#39;s handler is not reached and no row is written
+
+  @verify=T20-U2.2
+  Scenario: A seat cannot add authority beyond the meta-role
+    Given a caller whose job meta-role does not allow action X
+    When authority.grant is called for the caller&#39;s seat with action X
+    Then the action is refused 409 authority_escalation_denied
+    And no position_authority row is written
+
+  @verify=T20-U2.3
+  Scenario: Escalation lands on the lowest ancestor holding the class
+    Given decision class approve is held by the parent of a work-package seat and by the programme seat
+    When positions.escalate_for is called for the work-package seat and class approve
+    Then the parent seat is returned
+    And the programme seat is not returned
+
+  @verify=T20-U2.4
+  Scenario: No holder in the chain refuses
+    Given no seat on the chain holds decision class deploy and no live delegation does
+    When positions.escalate_for is called for the seat and class deploy
+    Then the action is refused 409 no_authority_in_chain
+
+  @verify=T20-U2.5
+  Scenario: A live delegation resolves and a lapsed one does not
+    Given a delegation for class approve with ends_at in the future
+    And a second delegation for class approve whose ends_at has passed
+    When escalate_for runs with a pinned clock on each side of both dates
+    Then the live delegation resolves and the lapsed one is ignored
+    And no row is rewritten by the lapse
+
+  @verify=T20-U2.6
+  Scenario: The implementer is the project-scoped instance of R is not A
+    Given a project whose RACI records an R seat and an A seat
+    When the action sets development_project.implementer_id to the seat that accepts the work package
+    Then the existing §5.4 separation rule refuses it
+    And a pre-T20 row with the column already set still reads</code></pre>
+<h3 id="verify-lines-1">Verify lines</h3>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify (command or test shape)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T20-U2.1</td>
+<td>to create — HTTP-level action test with a seat-bound bearer, asserting the gate's refusal and an unexecuted handler (plan §9: proved through HTTP, not a unit call)</td>
+</tr>
+<tr>
+<td>T20-U2.2</td>
+<td>to create — <code>authority.grant</code> test asserting <code>409 authority_escalation_denied</code> and zero rows</td>
+</tr>
+<tr>
+<td>T20-U2.3</td>
+<td>to create — <code>positions.escalate_for</code> test asserting the lowest holder is returned</td>
+</tr>
+<tr>
+<td>T20-U2.4</td>
+<td>to create — <code>positions.escalate_for</code> test asserting <code>409 no_authority_in_chain</code></td>
+</tr>
+<tr>
+<td>T20-U2.5</td>
+<td>to create — test with pinned <code>starts_at</code>/<code>ends_at</code> values, one live and one lapsed delegation</td>
+</tr>
+<tr>
+<td>T20-U2.6</td>
+<td>to create — extension of the existing §5.4 implementer test, RACI-aware</td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-ready-invest-1">Definition of ready (INVEST)</h3>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>This unit's evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>blocked-by: U1 (the position tables it reads). After U1 merges it lands <code>crates/actions/src/invoke.rs</code> (precheck), the <code>positions.escalate_for</code> action and the implementer reframe; no other unit edits those files.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>the outcome is fixed (withhold, <code>409 authority_escalation_denied</code>, lowest holder, <code>409 no_authority_in_chain</code>); the precheck insertion point and the delegation-clock test shape are settled at delivery (§5 fixes the resolution order).</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>the story removes the measured gap: escalation is prose only (<code>SPEC_V2</code> §6.6 rule 6; <code>charter.escalation_path</code> free text) and separation of duties is one column (plan §2).</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>baseline <code>main@831e63929</code>; files: <code>crates/actions/src/invoke.rs</code>, <code>crates/actions/src/spec.rs</code>, the positions action module, the organisation-position store module, and the HTTP test harness.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>one resolution step, one action, one column reframe — one run scale.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>six scenarios; the primary withholding refusal has an HTTP shape, not a unit-call shape.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-done-1">Definition of done</h3>
+<table>
+<thead>
+<tr>
+<th>Scenario (@verify)</th>
+<th>Evidence</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Seat withholds a meta-role allowance (<code>T20-U2.1</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test positions a_seat_withholds_an_action_the_meta_role_allows</code> (existing action-surface test); the HTTP-transport proof to record</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Grant beyond meta-role refused (<code>T20-U2.2</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test positions a_grant_cannot_add_beyond_the_meta_role</code> (existing test)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Escalation lands on the lowest holder (<code>T20-U2.3</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test positions escalation_lands_on_the_lowest_holder</code> (existing test)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>No holder in chain refused (<code>T20-U2.4</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test positions no_holder_in_the_chain_refuses</code> (existing test)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Live delegation honoured, lapsed ignored (<code>T20-U2.5</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test positions a_lapsed_delegation_is_ignored_by_the_escalation</code> (existing test)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Implementer reframed as R is not A (<code>T20-U2.6</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test raci the_implementer_cannot_be_the_accountable</code>; <code>cargo-guard.py test -p conveyor-actions --test development_project the_implementer_cannot_decide_its_own_merge_gate</code> (existing tests)</td>
+<td>to record at delivery</td>
+</tr>
+</tbody>
+</table>
+<h2 id="u3--raci-assignments-and-the-matrix">U3 — RACI assignments and the matrix</h2>
+<p><strong>Plan part (§8).</strong> <code>0121</code>: <code>raci_assignment</code>, <code>raci.matrix</code>.</p>
+<h3 id="user-story-2">User story</h3>
+<p>As the programme manager, I want typed RACI assignments over a subject with exactly one accountable seat and a matrix read, so that responsibility and accountability are a queryable record and dual control is refused at the point of assignment.</p>
+<h3 id="acceptance-criteria-2">Acceptance criteria</h3>
+<pre class="gherkin"><code>Feature: RACI assignments and the matrix
+
+  @verify=T20-U3.1
+  Scenario: Assignments are written and read back as a matrix
+    Given a project subject with seats S1 and S2
+    When raci.assign writes R for S1 and A for S2
+    Then two raci_assignment rows are written
+    And raci.matrix returns the subject with its R, A, C and I letters and seats
+
+  @verify=T20-U3.2
+  Scenario: A second accountable seat is refused
+    Given a subject whose A is already held by seat S2
+    When raci.assign writes A for seat S3
+    Then the action is refused 409 accountable_exists
+    And no second A row is written
+    And the partial unique index uq_raci_accountable is the second door
+
+  @verify=T20-U3.3
+  Scenario: A subject left without an R is refused
+    Given a subject with an A, a C and one R
+    When the last R is revoked
+    Then the action is refused 422 responsible_required
+    And the revoke does not commit
+
+  @verify=T20-U3.4
+  Scenario: One holder as R and A is refused
+    Given one user holding seats S1 and S2
+    When S1 is assigned R and S2 is assigned A on one subject
+    Then the action is refused 422 dual_control_same_holder
+    And no row is written
+    And the refusal is a join over rows, not a row-level CHECK</code></pre>
+<h3 id="verify-lines-2">Verify lines</h3>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify (command or test shape)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T20-U3.1</td>
+<td>to create — <code>crates/actions/tests/raci.rs</code>: <code>raci.assign</code> + <code>raci.matrix</code> happy path</td>
+</tr>
+<tr>
+<td>T20-U3.2</td>
+<td>to create — action test for <code>409 accountable_exists</code>, plus a migration test proving <code>uq_raci_accountable</code> rejects a direct second insert</td>
+</tr>
+<tr>
+<td>T20-U3.3</td>
+<td>to create — separate scenario test for <code>422 responsible_required</code> on the last-R revoke (plan §9: three refusals, three scenarios)</td>
+</tr>
+<tr>
+<td>T20-U3.4</td>
+<td>to create — separate scenario test for <code>422 dual_control_same_holder</code> across two seats held by one user</td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-ready-invest-2">Definition of ready (INVEST)</h3>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>This unit's evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>blocked-by: U1 (<code>raci_assignment.position_id</code> references <code>position</code>). After U1 it lands <code>migrations/0121</code> and the raci store/domain/actions modules only.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>the outcome is fixed (the three refusals and the matrix); the split between the partial index and the action check is settled at delivery — the plan fixes the index as exactly-one-A and the R≠A join as an action refusal.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>the story removes the measured gap: <code>grep -rn "raci" migrations/ crates/</code> → zero (plan §2).</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>baseline <code>main@831e63929</code>; files: <code>migrations/0121_organisation_raci.sql</code>, the raci store and domain modules, the <code>raci.*</code> action family and the matrix read.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>one migration and one action family — one run scale.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>four scenarios; the three refusals are three separate scenarios, per plan §9.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-done-2">Definition of done</h3>
+<table>
+<thead>
+<tr>
+<th>Scenario (@verify)</th>
+<th>Evidence</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Matrix written and read (<code>T20-U3.1</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test raci raci_letters_round_trip_and_matrix_reports_completeness</code> (existing test)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Second A refused (<code>T20-U3.2</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test raci a_second_accountable_is_refused</code>; <code>cargo-guard.py test -p conveyor-store --test raci_graph a_vacant_accountable_never_collides</code> (existing tests; the partial unique index is the second door)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>No-R subject refused (<code>T20-U3.3</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test raci a_responsible_without_an_accountable_is_refused</code> (existing test)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>One holder as R and A refused (<code>T20-U3.4</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test raci one_holder_as_accountable_and_responsible_is_refused</code>; <code>cargo-guard.py test -p conveyor-store --test raci_graph one_holder_cannot_be_both</code> (existing tests)</td>
+<td>to record at delivery</td>
+</tr>
+</tbody>
+</table>
+<h2 id="u4--collaboration-threads-and-the-three-queues">U4 — Collaboration, threads and the three queues</h2>
+<p><strong>Plan part (§8).</strong> <code>0122</code>: <code>collaboration_request</code>, <code>message_thread</code> and the <code>message</code> seat-addressing columns; the three queues.</p>
+<h3 id="user-story-3">User story</h3>
+<p>As a seat holder, I want to address a note to an addressable seat, open a thread that resolves into a card or an approval, and read my position, working-set and team queues, so that collaboration is recorded without becoming chat and a note can never move a card.</p>
+<h3 id="acceptance-criteria-3">Acceptance criteria</h3>
+<pre class="gherkin"><code>Feature: Collaboration, threads and the three queues
+
+  @verify=T20-U4.1
+  Scenario: A note to a vacant seat is refused
+    Given a seat with no holder and no binding
+    When messages.post addresses that seat
+    Then the action is refused 409 position_vacant
+    And no message row is written
+
+  @verify=T20-U4.2
+  Scenario: A note to an addressable seat records and moves nothing
+    Given a card in list L assigned to seat P&#39;s holder, with no lease
+    When a note is posted to P referencing the card
+    Then the message row exists with its from and to positions and intent
+    And the card&#39;s list, assignee, lease and runs are unchanged
+    And no event row is written for the note
+
+  @verify=T20-U4.3
+  Scenario: A thread resolves into a card or an approval, never a decision
+    Given an open thread
+    When messages.resolve names resolution_kind card and a card id
+    Then the thread stores resolution_kind, resolution_id, resolved_by_position_id and resolved_at
+    And no approval or decision row is created by the resolve
+    And resolution_kind is the closed set card or approval
+
+  @verify=T20-U4.4
+  Scenario: A consultation writes a C row or is refused
+    Given a collaboration.request from seat S1 to seat S2 on a subject
+    When the consultation is recorded
+    Then a raci C row exists for S2 on the subject
+    Or the request is refused when S2 cannot be consulted
+
+  @verify=T20-U4.5
+  Scenario: The three queues share one membership predicate
+    Given seat P whose holder holds a leased card and a card with a live run
+    And a done card and an archived card assigned to the same holder
+    When queues.position, queues.working_set and queues.team are read
+    Then the leased and live-run cards appear and the done and archived cards do not by default
+    And queues.team applies the predicate over chain_of_command descendants and unions R- or A-held project cards</code></pre>
+<h3 id="verify-lines-3">Verify lines</h3>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify (command or test shape)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T20-U4.1</td>
+<td>to create — <code>messages.post</code> test asserting <code>409 position_vacant</code> and zero message rows</td>
+</tr>
+<tr>
+<td>T20-U4.2</td>
+<td>to create — action test comparing the card's list, assignee, lease and run rows before and after the note (plan §9: a note cannot move a card)</td>
+</tr>
+<tr>
+<td>T20-U4.3</td>
+<td>to create — <code>messages.resolve</code> test asserting the stored resolution columns and zero approval rows</td>
+</tr>
+<tr>
+<td>T20-U4.4</td>
+<td>to create — <code>collaboration.request</code>/<code>answer</code> test asserting the C row or the refusal</td>
+</tr>
+<tr>
+<td>T20-U4.5</td>
+<td>to create — queue-read test over a fixture with leased, live-run, done and archived cards, <code>team_queue</code> over descendants</td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-ready-invest-3">Definition of ready (INVEST)</h3>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>This unit's evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>blocked-by: U1 (seat addressing) and U3 (the C row). Its shared registry/mirror sequencing follows U2 (plan §8); after those no other unit edits <code>migrations/0122</code> or the collaboration/messages/queues modules.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>the outcome is fixed (the vacant refusal, the note rule, the thread resolution, the queues); the <code>thread_id</code>-only membership and the <code>meta</code> free-form refs are settled at delivery (§4 fixes them as design).</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>the story prevents messaging from becoming chat and a note from deciding — the plan's named risk (§10), with the card state as the observable.</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>baseline <code>main@831e63929</code>; files: <code>migrations/0122_collaboration.sql</code>, the message seat-addressing columns, the collaboration, messages and queues action modules and the queue views.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>one migration and three read actions — one run scale.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>five scenarios, each with <code>@verify</code>; U4.2's compare-before-and-after is the §9 acceptance.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-done-3">Definition of done</h3>
+<table>
+<thead>
+<tr>
+<th>Scenario (@verify)</th>
+<th>Evidence</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Note to a vacant seat refused (<code>T20-U4.1</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test messages messages_refuse_a_vacant_seat_a_bad_subject_and_a_bad_resolution</code>; <code>cargo-guard.py test -p conveyor-actions --test collaboration a_request_to_a_vacant_seat_is_refused_and_writes_nothing</code> (existing tests)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Note moves nothing (<code>T20-U4.2</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test messages a_thread_log_lists_its_notes_and_resolves_into_its_card</code> (existing test; carries the compare-before-and-after assertions)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Thread resolves without deciding (<code>T20-U4.3</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test messages a_thread_log_lists_its_notes_and_resolves_into_its_card</code>; <code>cargo-guard.py test -p conveyor-store --test collaboration_graph a_thread_resolves_into_a_card_and_never_a_decision</code> (existing tests)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Consultation writes a C row or is refused (<code>T20-U4.4</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test collaboration a_consultation_writes_the_c_row_and_a_non_raci_subject_is_refused</code> (existing test)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Queues share the membership predicate (<code>T20-U4.5</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test queues the_three_queues_follow_one_predicate</code>; <code>cargo-guard.py test -p conveyor-store --test collaboration_graph the_queues_are_three_reads_of_one_predicate</code> (existing tests)</td>
+<td>to record at delivery</td>
+</tr>
+</tbody>
+</table>
+<h2 id="u5--the-three-destinations-and-the-walk-routes">U5 — The three destinations and the walk routes</h2>
+<p><strong>Plan part (§8).</strong> The three <code>apps/web</code> destinations and the walk's Organisation routes.</p>
+<h3 id="user-story-4">User story</h3>
+<p>As a programme manager, I want the chart, the RACI matrix and the seat detail to render from the live action reads with honest empty, error, happy and refusal states — and the same three routes in the walk — so that the organisation is usable without a fixture and a seat in the walk stays a view preset, never a privilege.</p>
+<h3 id="acceptance-criteria-4">Acceptance criteria</h3>
+<pre class="gherkin"><code>Feature: The organisation destinations
+
+  @verify=T20-U5.1
+  Scenario: The chart&#39;s empty state names the scope
+    Given a scope with no seats
+    When /organisation/chart is opened
+    Then the empty state names the selected scope
+    And no fixture node is rendered
+
+  @verify=T20-U5.2
+  Scenario: The chart&#39;s error state is honest
+    Given positions.chart fails for the selected scope
+    When /organisation/chart is opened
+    Then the error state shows the failure
+    And no stale graph is rendered
+
+  @verify=T20-U5.3
+  Scenario: The chart renders the graph and the seat panel
+    Given a scope whose seats form a chain
+    When /organisation/chart is opened
+    Then the DOM tree renders the nodes and edges from positions.chart
+    And the ancestor and authority panel shows the selected seat
+
+  @verify=T20-U5.4
+  Scenario: The chart surfaces a refused seat creation
+    Given the chart&#39;s seat form
+    When a seat is submitted with a parent outside the child&#39;s ancestor scope
+    Then the server&#39;s 422 position_scope_violation is shown
+    And no node is added
+
+  @verify=T20-U5.5
+  Scenario: The chart&#39;s node is a URL
+    Given a rendered chart node
+    When the node is followed
+    Then /organisation/positions/:id resolves that seat
+
+  @verify=T20-U5.6
+  Scenario: The RACI matrix&#39;s empty state
+    Given a subject with no assignments
+    When /organisation/raci is opened
+    Then the empty state shows the subject with no letters
+    And no fixture row is rendered
+
+  @verify=T20-U5.7
+  Scenario: The RACI matrix&#39;s error state
+    Given raci.matrix fails
+    When /organisation/raci is opened
+    Then the error state shows the failure
+    And no stale matrix is rendered
+
+  @verify=T20-U5.8
+  Scenario: The RACI matrix renders its rows
+    Given a subject with R, A, C and I assignments
+    When /organisation/raci is opened
+    Then the matrix shows each letter with its seat
+
+  @verify=T20-U5.9
+  Scenario: A second A is refused in the form with the server&#39;s code
+    Given a subject whose A is set
+    When the form submits a second A
+    Then the server&#39;s 409 accountable_exists is shown
+    And the matrix is unchanged
+
+  @verify=T20-U5.10
+  Scenario: The seat page&#39;s empty state
+    Given a seat with no ancestry beyond itself and no delegations
+    When /organisation/positions/:id is opened
+    Then the chain, delegation and escalation panels state their emptiness
+    And no fixture delegation is rendered
+
+  @verify=T20-U5.11
+  Scenario: The seat page&#39;s error state
+    Given the seat read or its escalation read fails
+    When /organisation/positions/:id is opened
+    Then the error state shows the failure
+    And no stale chain is rendered
+
+  @verify=T20-U5.12
+  Scenario: The seat page renders chain, delegations and resolved escalation
+    Given a seat with a chain, a dated delegation and a class holder
+    When /organisation/positions/:id is opened
+    Then the chain, the delegation with its expiry and the resolved escalation per class are shown
+
+  @verify=T20-U5.13
+  Scenario: The seat page surfaces no authority in chain
+    Given a class held by no ancestor and no live delegation
+    When the escalation panel resolves that class
+    Then the server&#39;s 409 no_authority_in_chain is shown
+
+  @verify=T20-U5.14
+  Scenario: The walk carries the same three routes and no privilege
+    Given the walk&#39;s Organisation destination
+    Then it carries /organisation/chart, /organisation/raci and /organisation/positions/:id
+    And entering a seat changes the view preset only, never a privilege</code></pre>
+<h3 id="verify-lines-4">Verify lines</h3>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify (command or test shape)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T20-U5.1–T20-U5.13</td>
+<td>to create — the three destinations' Playwright specs (paths to confirm at delivery) against the live server read, one spec per destination asserting empty, error, happy and the named refusal; no fixture (§10.5)</td>
+</tr>
+<tr>
+<td>T20-U5.14</td>
+<td>to create — the walk's Organisation spec asserting the three routes and the view-preset rule</td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-ready-invest-4">Definition of ready (INVEST)</h3>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>This unit's evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>blocked-by: U1–U4 (every read it renders). After those it lands <code>apps/web/src/screens/org_chart.rs</code>, the <code>/organisation/raci</code> and <code>/organisation/positions/:id</code> routes and their specs, and the walk's Organisation route set — files no other unit edits.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>the outcome is fixed (the four states per destination and the URL node); the scope switcher's shape and the DOM-tree rendering are settled at delivery.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>the story removes the measured gap: <code>/organisation</code> lists jobs; no chart, no RACI (<code>docs/design/GEMBA-WALK-SPEC.md:75</code>, plan §2), and no production screen may render a fixture (§10.5).</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>baseline <code>main@831e63929</code>; files: <code>apps/web/src/screens/org_chart.rs</code> (named in the plan's <code>adds_modules</code>), the two sibling routes, three Playwright specs and the walk route set.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>three screens, three specs and the walk's route set — one run scale.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>fourteen scenarios; every state has its own <code>@verify</code> and every assertion runs against the live read.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-done-4">Definition of done</h3>
+<table>
+<thead>
+<tr>
+<th>Scenario (@verify)</th>
+<th>Evidence</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chart empty (<code>T20-U5.1</code>)</td>
+<td><code>npx playwright test apps/web/e2e/org-chart.spec.ts -g "a scope with no seat says what would create one"</code> (existing spec; Playwright run to record)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Chart error (<code>T20-U5.2</code>)</td>
+<td><code>npx playwright test apps/web/e2e/org-chart.spec.ts -g "a failed chart read is the problem panel with the server's text"</code> (existing spec; Playwright run to record)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Chart happy + seat panel (<code>T20-U5.3</code>)</td>
+<td><code>npx playwright test apps/web/e2e/org-chart.spec.ts -g "the chart renders the graph and a node is a URL"</code> (existing spec; Playwright run to record)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Chart refusal <code>422 position_scope_violation</code> (<code>T20-U5.4</code>)</td>
+<td><code>npx playwright test apps/web/e2e/org-chart.spec.ts -g "the chart surfaces the seat-scope refusal"</code> (test to create)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Node is a URL (<code>T20-U5.5</code>)</td>
+<td><code>npx playwright test apps/web/e2e/org-chart.spec.ts -g "the chart renders the graph and a node is a URL"</code> (existing spec; Playwright run to record)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>RACI empty (<code>T20-U5.6</code>)</td>
+<td><code>npx playwright test apps/web/e2e/raci.spec.ts -g "an empty tenant says so, never a fixture"</code> (existing spec; Playwright run to record)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>RACI error (<code>T20-U5.7</code>)</td>
+<td><code>npx playwright test apps/web/e2e/raci.spec.ts -g "a failed matrix read is the error panel, with a retry"</code> (existing spec; Playwright run to record)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>RACI happy (<code>T20-U5.8</code>)</td>
+<td><code>npx playwright test apps/web/e2e/raci.spec.ts -g "the matrix renders assignments and a second A is the server's refusal"</code> (existing spec; Playwright run to record)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>RACI refusal <code>409 accountable_exists</code> (<code>T20-U5.9</code>)</td>
+<td><code>npx playwright test apps/web/e2e/raci.spec.ts -g "the matrix renders assignments and a second A is the server's refusal"</code> (existing spec; Playwright run to record)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Seat page empty (<code>T20-U5.10</code>)</td>
+<td><code>npx playwright test apps/web/e2e/positions.spec.ts -g "the seat page states its empty panels"</code> (test to create)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Seat page error (<code>T20-U5.11</code>)</td>
+<td><code>npx playwright test apps/web/e2e/positions.spec.ts -g "a failed seat read is the problem panel"</code> (test to create)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Seat page happy (<code>T20-U5.12</code>)</td>
+<td><code>npx playwright test apps/web/e2e/positions.spec.ts -g "a seat shows its chain, its delegations and the resolution per class"</code> (existing spec; Playwright run to record)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Seat page refusal <code>409 no_authority_in_chain</code> (<code>T20-U5.13</code>)</td>
+<td><code>npx playwright test apps/web/e2e/positions.spec.ts -g "the seat page surfaces no authority in chain"</code> (test to create)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Walk routes and no privilege (<code>T20-U5.14</code>)</td>
+<td><code>npx playwright test apps/walk/e2e/portfolio-organisation/org-chart.spec.ts apps/walk/e2e/portfolio-organisation/raci.spec.ts apps/walk/e2e/portfolio-organisation/seat.spec.ts</code> (existing specs; the view-preset assertion to create)</td>
+<td>to record at delivery</td>
+</tr>
+</tbody>
+</table>
+<h2 id="u6--registration-and-the-acceptance">U6 — Registration and the acceptance</h2>
+<p><strong>Plan part (§8).</strong> Registration and the acceptance: <code>seed/programme.json</code> unchanged by T20's own actions; T12 re-runs with the chart and names the accountable seat per benefit.</p>
+<h3 id="user-story-5">User story</h3>
+<p>As the programme office, I want T20 registered as a programme project whose seed row is unchanged by T20's own actions and whose acceptance re-runs the T12 tranche check with the chart and the accountable-seat read, so that the seed, the spec and the tranche review agree on one record.</p>
+<h3 id="acceptance-criteria-5">Acceptance criteria</h3>
+<pre class="gherkin"><code>Feature: Registration and the acceptance
+
+  @verify=T20-U6.1
+  Scenario: The seed row is registered with its typed meta
+    Given seed/programme.json
+    When the seed test runs
+    Then T20 is present with status active, tranche 10 and meta.plan naming the T20 plan
+    And meta.expected_outputs includes architecture-artifact and architecture-design
+    And the seed validates
+
+  @verify=T20-U6.2
+  Scenario: T20&#39;s own actions leave the seed unchanged
+    Given the registered seed row
+    When the T20 action set runs in a test tenant
+    Then seed/programme.json is byte-identical
+    And the seed test still passes
+    And no action writes the seed
+
+  @verify=T20-U6.3
+  Scenario: T12 re-runs with the chart and the accountable seat
+    Given the T12 acceptance instrument
+    When it re-runs after T20
+    Then each benefit names its accountable seat through the RACI A or the change chain&#39;s approve class
+    And the re-run is recorded in the tranche review
+
+  @verify=T20-U6.4
+  Scenario: The model-source check waits for the live project row
+    Given the live T20 project row exists and scripts/model-artefacts.py --inventory names T20
+    When the register supplies the approved keys
+    Then python3 scripts/model-artefacts.py --check --project t20 passes
+    And no manifest is asserted before that row exists</code></pre>
+<h3 id="verify-lines-5">Verify lines</h3>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify (command or test shape)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T20-U6.1</td>
+<td>existing seed test (exact name to confirm) extended with T20's row assertions; <code>seed/programme.json</code> validation (to create the assertions)</td>
+</tr>
+<tr>
+<td>T20-U6.2</td>
+<td>to create — seed test plus a byte-hash compare of <code>seed/programme.json</code> around a T20 action run</td>
+</tr>
+<tr>
+<td>T20-U6.3</td>
+<td>to create — the T12 acceptance re-run (exact instrument to name at delivery), recorded in the tranche review</td>
+</tr>
+<tr>
+<td>T20-U6.4</td>
+<td><code>python3 scripts/model-artefacts.py --check --project t20</code>, gated on the live row and <code>--inventory</code> naming T20 (to record at delivery)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-ready-invest-5">Definition of ready (INVEST)</h3>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>This unit's evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>blocked-by: U1–U5 and U7 (it closes the set). It lands one seed row and the acceptance record; no migration and no other unit's files.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>the outcome is fixed (the seed facts and the T12 re-run); the tranche-review entry's wording and the model-check timing are settled at delivery.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>the story keeps the seed, the spec and the live record from disagreeing (plan §1; plan §10 risk "the seed row and §12 disagree").</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>baseline <code>main@831e63929</code>; files: the T20 row in <code>seed/programme.json</code>, the seed test in <code>crates/store/src/seed_programme.rs</code>, the T12 acceptance instrument and the tranche-review record.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>one seed row and one acceptance re-run — one run scale.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>four scenarios; the seed test and the model check are named per scenario.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-done-5">Definition of done</h3>
+<table>
+<thead>
+<tr>
+<th>Scenario (@verify)</th>
+<th>Evidence</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Seed row registered (<code>T20-U6.1</code>)</td>
+<td><code>bash scripts/ci/tests/t20_model_source.sh</code>; <code>cargo-guard.py test -p conveyor-store --test seed_programme seed_programme_is_idempotent</code> (existing checks)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Seed unchanged by T20's actions (<code>T20-U6.2</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-store --test seed_programme the_frozen_seed_matches_the_live_rows_and_a_unit_never_rewrites_it</code> (existing test)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>T12 re-run names the accountable seat (<code>T20-U6.3</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-server --test organisation_loop architecture_and_benefits_acceptance</code> (existing test); the tranche-review copy to record</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Model-source check (<code>T20-U6.4</code>)</td>
+<td><code>python3 scripts/model-artefacts.py --check --project t20</code> (existing check; the typed rows and manifest to create, result to record)</td>
+<td>to record at delivery</td>
+</tr>
+</tbody>
+</table>
+<h2 id="u7--the-sole-holder-rule-and-the-accountable-seat-read">U7 — The sole-holder rule and the accountable-seat read</h2>
+<p><strong>Plan part (§8).</strong> The sole-holder seat rule; <code>benefits.accountable_seat</code> — the <code>A</code> over the benefit's governing subject, else the change-chain root checked and escalated for <code>approve</code>.</p>
+<h3 id="user-story-6">User story</h3>
+<p>As the SRO, I want a tenant with exactly one active human member to wear two seats as <code>R</code> and <code>A</code> while one seat as both letters stays refused, and a benefit to resolve to its accountable seat through the RACI <code>A</code> or the change chain's <code>approve</code> class, so that solo tenants can operate without weakening dual control for everyone else.</p>
+<h3 id="acceptance-criteria-6">Acceptance criteria</h3>
+<pre class="gherkin"><code>Feature: The sole-holder rule and the accountable-seat read
+
+  @verify=T20-U7.1
+  Scenario: A sole holder may wear two seats as R and A
+    Given a tenant with exactly one active human member M
+    And two seats S1 and S2 both held by M
+    When S1 is assigned R and S2 is assigned A on one subject
+    Then the assignment succeeds in the sole-holder mode
+    And the matrix shows R and A on two seats with one holder
+
+  @verify=T20-U7.2
+  Scenario: One seat as both letters stays refused
+    Given a tenant with exactly one active human member
+    When one seat is assigned both R and A
+    Then the action is refused 422 dual_control_same_holder
+    And no second row is written
+
+  @verify=T20-U7.3
+  Scenario: A benefit resolves through the RACI A
+    Given a benefit whose governing subject has an A seat
+    When benefits.accountable_seat resolves the benefit
+    Then the A seat is returned
+
+  @verify=T20-U7.4
+  Scenario: A benefit with no RACI A resolves through the change chain
+    Given a benefit with no RACI A on its governing subject
+    And a change-chain root holding decision class approve
+    When benefits.accountable_seat resolves the benefit
+    Then the change-chain root is checked and escalated for approve
+    And the seat holding it is returned
+
+  @verify=T20-U7.5
+  Scenario: A vacant seat in the resolution is refused
+    Given the resolved seat is vacant, with no holder and no binding
+    When benefits.accountable_seat is called
+    Then the action is refused 409 position_vacant
+
+  @verify=T20-U7.6
+  Scenario: No authority in the chain is refused
+    Given no seat holds the class and no live delegation exists
+    When benefits.accountable_seat is called
+    Then the action is refused 409 no_authority_in_chain</code></pre>
+<h3 id="verify-lines-6">Verify lines</h3>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify (command or test shape)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T20-U7.1</td>
+<td>to create — raci test with the single-active-member fixture asserting the sole-holder mode succeeds</td>
+</tr>
+<tr>
+<td>T20-U7.2</td>
+<td>to create — the same fixture, one seat both letters, asserting <code>422 dual_control_same_holder</code></td>
+</tr>
+<tr>
+<td>T20-U7.3</td>
+<td>to create — <code>benefits.accountable_seat</code> test resolving the RACI A</td>
+</tr>
+<tr>
+<td>T20-U7.4</td>
+<td>to create — test with no A, a change-chain approve holder, asserting the escalated seat is returned</td>
+</tr>
+<tr>
+<td>T20-U7.5</td>
+<td>to create — test asserting <code>409 position_vacant</code> on a vacant resolved seat</td>
+</tr>
+<tr>
+<td>T20-U7.6</td>
+<td>to create — test asserting <code>409 no_authority_in_chain</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-ready-invest-6">Definition of ready (INVEST)</h3>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>This unit's evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>blocked-by: U3 (the R/A rows) and U2 (the chain and escalation). After those it lands the sole-holder mode, the <code>benefits.accountable_seat</code> action and their tests only.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>the outcome is fixed (the exception, the two refusal codes, the two resolution paths); what "active human member" means and where the mode lives are settled at delivery.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>the story lets a solo tenant operate while dual control is not weakened for the many — the plan's gate sentence (§1) and U7's acceptance (§8).</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>baseline <code>main@831e63929</code>; files: the raci assignment action, the authority resolver and the <code>benefits.accountable_seat</code> action the plan's <code>adds_actions</code> names, with their tests.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>one mode and one read — one run scale.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>six scenarios; the sole-holder exception and the one-seat refusal are separate scenarios.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="definition-of-done-6">Definition of done</h3>
+<table>
+<thead>
+<tr>
+<th>Scenario (@verify)</th>
+<th>Evidence</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sole holder wears two seats (<code>T20-U7.1</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test raci a_one_human_tenant_completes_a_subject_with_two_seats</code> (existing test)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>One seat both letters refused (<code>T20-U7.2</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test raci one_seat_is_never_both_letters_in_a_one_human_tenant</code>; <code>cargo-guard.py test -p conveyor-store --test raci_graph one_holder_cannot_be_both</code> (existing tests)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Benefit resolves through RACI A (<code>T20-U7.3</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test benefits_accountability the_raci_accountable_wins</code> (existing test)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Benefit resolves through the change chain (<code>T20-U7.4</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test benefits_accountability the_chain_escalates_to_the_lowest_ancestor_holding_approve</code> (existing test)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>Vacant seat refused (<code>T20-U7.5</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test benefits_accountability a_resolved_vacant_accountable_seat_is_refused</code>; <code>cargo-guard.py test -p conveyor-actions --test benefits_accountability a_resolved_vacant_chain_seat_is_refused</code> (existing tests)</td>
+<td>to record at delivery</td>
+</tr>
+<tr>
+<td>No authority in chain refused (<code>T20-U7.6</code>)</td>
+<td><code>cargo-guard.py test -p conveyor-actions --test benefits_accountability an_empty_chain_names_the_class_and_its_root</code> (existing test)</td>
+<td>to record at delivery</td>
+</tr>
+</tbody>
+</table>
+<h2 id="pack-level-dod-rule">Pack-level DoD rule</h2>
+<p>The DoD is derived, never authored. A scenario is done only when the approved <code>card_done</code> gate's <code>meta.evidence[]</code> names its key and a run or a step of that card; when the evidence names a step, that step's <code>scenario_keys</code> carry the scenario. A card cannot enter a <code>done</code> list while any scenario is unverified (<code>422 work_package_evidence_unmet</code>). A waiver is an approval with a recorded reason, counted in the override metric, and never edits a scenario. The <code>@verify</code> ids above are the stable keys of this one file; renaming a scenario invalidates the evidence that named the old key, which is the intended behaviour. Every DoD row in this pack is a skeleton: the delivery session fills it from the live run, never from this draft.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Slice plan: <code>docs/plans/T20-org-charts-and-chain-of-command.md</code> — §4–§7 (model, authority, actions, UI), §8 (units and their acceptance), §9 (acceptance gate per unit), §12 (model-source determination).</li>
+<li>Standard: <code>docs/SPEC_V2.md</code> §5.8 — story, Gherkin <code>@verify</code>, INVEST DoR, derived DoD.</li>
+<li>Artefact register: <code>docs/plans/T20/artifact-register.md</code> — T20-A13 (user stories), T20-A14 (acceptance criteria), T20-A15 (Definition of Ready), T20-A16 (Definition of Done), all satisfied by this file.</li>
+<li>Authority: the live issue bodies. This pack is the seed; the issue governs.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T20/bdd-pack.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

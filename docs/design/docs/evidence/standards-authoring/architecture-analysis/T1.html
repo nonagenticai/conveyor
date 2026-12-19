@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Analysis — T1 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/architecture-analysis/T1.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-analysis--t1">Architecture Analysis — T1</h1>
+<h2 id="current-state">Current state</h2>
+<p>Section 12 defines T1 as the plan spine: <code>wbs_node</code>, <code>project_baseline</code>, <code>project_register_item</code>, <code>project_dependency</code>, programme <code>shared_config</code> and cadence, <code>programme_tranche</code>, <code>benefit_profile</code>, <code>benefit_link</code> and the programme-definition kinds, project types and the Definition of Done. The slice turns the work hierarchy into rows and gates, so a project's plan is a baseline against a computed forecast and its changes are controlled. The gate is executable: one project with a baseline, a change request and a refused self-approval; WSJF recomputed from inputs; the portfolio view listing the in-flight set; a dependency cycle refused; a benefit profile without baseline, target, method or owner refused; and a benefit-map edge naming its five levels.</p>
+<h2 id="options-considered">Options considered</h2>
+<p>WSJF is arithmetic over four typed integer inputs and is recomputed, never stored, which chooses derivation over a saved score. The register is one <code>project_register_item</code> carrying the kind (risk, issue, assumption, dependency, benefit, change) rather than per-kind tables, and a change request carries a scope/schedule/cost/risk impact block and records the person's rationale while existing runs keep their pins. A project dependency is an edge (<code>blocks | needs | supersedes | informs</code>) with a cycle refused at creation, and a programme's shared configuration is inherited by its projects rather than copied into each. A benefit profile is refused without baseline, target, method and owner, and a benefit-map edge must name all five levels, which chooses measurable benefits over capability claims.</p>
+<h2 id="risks">Risks</h2>
+<p>Self-approval is the first risk: a change request or baseline change decided by its own proposer must be refused, which the gate exercises. An unmeasurable benefit is refused at creation rather than discovered at realization, and a transition that never measured its baseline cannot report a benefit realized (D62). A dependency cycle would make the plan graph unorderable, so it is refused at creation rather than detected at schedule time. A baseline is a frozen approved snapshot while a forecast is computed, so a plan edit cannot silently move an approved baseline; only a change request drafts a new one.</p>
+<h2 id="dependency-map">Dependency map</h2>
+<p>T1 sits after T0 in the chain and before T2 and T3; T9/T10 come after T1/T3, T19 after T1–T3 and T20 after T0, T1 and T2. T13 (tool spine) is ordered after T2, so T1 is not blocked by the tool estate. The direction is the plan spine → programme/architecture/delivery roles: PM, the SAFe cadence, MSP tranches and the ADM all bind to <code>wbs_node</code>, <code>project_baseline</code>, <code>project_dependency</code> and <code>project_register_item</code>, and none of them may invent a second register or baseline. <code>programme_tranche</code> and <code>benefit_profile</code> feed the tranche review and realization path, but the measurement rows stay owned by T1's tables.</p>
+<p>Sources: docs/SPEC_V2.md (§12, §14, §15.1)</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/architecture-analysis/T1.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

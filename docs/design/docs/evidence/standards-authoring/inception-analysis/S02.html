@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Inception Analysis — S02 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/inception-analysis/S02.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="inception-analysis--s02">Inception Analysis — S02</h1>
+<h2 id="current-state">Current state</h2>
+<p><code>conveyor</code> is docs-only — no <code>Cargo.toml</code>, <code>crates/</code> or git repository — so <code>scripts/rename.sh</code> cannot run (<code>git ls-files</code>) and the workspace must be hand-built from the template's patterns; there is no <code>.git</code>, <code>.github</code> or <code>new-rust-target.sh</code> this slice. S00 wrote <code>parity.yaml</code>, which S02 ignores, and S01 recorded ADR 0001; <code>apps/web</code> is reserved but empty. The source repositories are read locally: <code>template-rust-service@0c7396a</code>, <code>agent@83b8de7</code> and <code>strata_rag@b9426c3</code>. Ports 8930, 5439 and 6439 were free on 2026-11-07, and <code>cargo</code>/<code>rustc</code> are not on <code>PATH</code> without <code>source ~/.cargo/env</code>.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<p>From <code>agent</code>: <code>crates/agent-api/src/tenancy.rs</code> (<code>begin_scoped</code>, <code>set_tenant</code>, <code>lock_tenant_row</code>, <code>TenantCtx</code>, <code>JobCtx</code>; tenant row locked first), <code>migrations/0001_tenancy.sql</code> (<code>app_current_tenant()</code>, <code>tenant_isolation</code>, <code>NOBYPASSRLS</code>, revoking <code>_sqlx_migrations</code>), <code>auth.rs</code>/<code>licensing/gate.rs</code> (<code>JwksCache</code> 600 s with a 30 s floor, <code>Verifier</code>, <code>VerdictGate</code>, <code>aud</code> + <code>azp</code>, exhaustive refusal), <code>sse_hub.rs</code>/<code>conversations/hub.rs</code> (15 s keepalive, <code>MAX_REPLAY</code> 200, <code>Drop</code> unsubscribe), <code>provision/outbox.rs</code> (claim SQL, <code>lease_until</code>/<code>lease_token</code>, send outside the tx) and the audit grant (<code>SELECT, INSERT</code> only) with its scrub. From <code>template-rust-service</code>: the version set, <code>OpenApiRouter</code>, <code>AppState</code>, <code>from_lookup</code>, <code>--print-openapi</code>, the two-struct OpenAPI pattern, the non-root 65532 image and the fail-never-skip test ladder. From <code>strata_rag</code>: the <code>Tenant(Uuid)</code> newtype, <code>OnceLock</code> metrics and atexit container cleanup. From <code>fr@6f7c509</code>: <code>looksLikeJwt</code>, the positive-only licence cache and the 14 <code>setInterval</code> names as job kinds.</p>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<p>Build the ten-member workspace and one binary (<code>serve | migrate | worker | admin</code>) over Postgres 18: <code>migrations/0001_platform.sql</code> with eleven tables, forced RLS, roles and policies; <code>crates/store</code> with pool, scope, migrator, outbox, jobs, audit and idempotency; <code>crates/auth</code> with JWKS, the dev principal and the licence extractor; <code>crates/api</code> with health, request id, problem+json, <code>/api/events</code> and <code>/metrics</code>; and <code>apps/server</code>. Reuse the symbols and patterns above, not the code: no client-supplied tenant header (the tenant comes from membership), no Redis (rate limits and caches are in-process or Postgres advisory locks), a runtime role that is <code>NOSUPERUSER NOBYPASSRLS</code>, and roles created by a superuser with <code>migrate</code> asserting that fact. Out of scope: domain aggregates and tables, the action registry, board/run/approval endpoints, the Keycloak realm, the licences service, cluster deploy, pgvector/search, the UI and git/CI.</p>
+<h2 id="risks">Risks</h2>
+<ul>
+<li><strong>RLS owner bypass</strong>: without <code>FORCE ROW LEVEL SECURITY</code> the owner reads everything and an owner-role test passes while production leaks. First check: run the two-tenant test as <code>conveyor_runtime</code>, print <code>current_user</code>, prove owner 0 and superuser n, and include <code>WITH CHECK</code> so a forged <code>tenant_id</code> fails.</li>
+<li><strong><code>sqlx::migrate!</code> path</strong>: the macro resolves against the defining crate's manifest dir, so a bare <code>"./migrations"</code> silently means <code>crates/store/migrations</code>. First check: point it at <code>../../migrations</code> and assert the embedded set is exactly <code>[(1, "platform")]</code>.</li>
+<li><strong>LISTEN versus PgBouncer</strong>: <code>LISTEN</code> is session-scoped and the pooler is transaction-pooled. First check: prove <code>pg_notify</code> and <code>curl -N</code> through a dedicated direct <code>DATABASE_LISTEN_URL</code>.</li>
+<li><strong><code>pg_notify</code> payload limit</strong>: 8,000 bytes; send <code>seq::text</code> only. First check: a large-event test must not fail.</li>
+<li><strong><code>set_config</code> must be transaction-local</strong>: a session <code>SET</code> survives COMMIT and poisons the next client. First check: inspect that no session-level <code>SET</code> appears.</li>
+<li><strong>Docker context and secrets</strong>: without <code>target/</code>, <code>.git/</code> and <code>.env*</code> in <code>.dockerignore</code> the context is multi-GB and secrets enter the image. First check: measure the context and scan the image.</li>
+<li><strong>Migrator through the pooler</strong>: sqlx takes a session advisory lock, which a transaction pooler cannot honour. First check: <code>DATABASE_MIGRATE_URL</code> is direct and <code>migrate</code> is never implicit in <code>serve</code>.</li>
+<li><strong>OpenAPI merge</strong>: a plain <code>Router::merge</code> drops the second crate's paths from the document while the routes still serve. First check: <code>--print-openapi</code> contains <code>/api/events</code>.</li>
+</ul>
+<p>Sources: docs/plans/slices/S02-skeleton.md</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/inception-analysis/S02.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

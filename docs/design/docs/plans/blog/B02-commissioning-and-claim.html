@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>B02 — Commissioning and claim · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/blog/B02-commissioning-and-claim.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="b02--commissioning-and-claim">B02 — Commissioning and claim</h1>
+<h2 id="context">Context</h2>
+<p>Owns BLOG-SPEC §14's duplicate-subject rule and §15 step 1 (commission one unclaimed <code>docs/blog/BACKLOG.md</code> row and prove it unclaimed). This area turns a repeated shell ritual — an agent grepping branches, PRs, commits and paths — into two idempotent conveyor actions, <code>blog.commission_check</code> and <code>blog.start</code>, so a claim is a recorded transition on a card, not an assertion in a chat reply.</p>
+<h2 id="current-state">Current state</h2>
+<p>Today the work is the <code>blog-commissioner</code> agent (<code>nonagentic_homepage/.claude/agents/blog-commissioner.md</code>). It reads <code>docs/blog/BACKLOG.md</code> and <code>docs/blog/research-questions.md</code>, picks one row (evidence dependency satisfied first, then oldest <code>development</code>, then oldest row of any series), and runs four checks by hand:</p>
+<pre><code>git ls-remote --heads origin | grep -i &lt;slug&gt;
+gh pr list -R nonagenticai/nonagentic_homepage --state all --search &quot;&lt;slug&gt;&quot;
+git log origin/main --oneline --grep=&lt;slug&gt;
+ls blog/ docs/blog/research/ | grep &lt;slug&gt;</code></pre>
+<p>It returns a ≤200-word prose brief with <code>row</code>, <code>slug</code>, <code>series</code>, <code>claim</code>, <code>rqs</code>, <code>sources</code>, <code>artefacts</code>, <code>dependency</code>, <code>why-now</code>, or <code>BLOCKED</code>/<code>NEEDS-SPLIT</code>. Nothing is persisted, nothing is re-run on the same row by a second session, and no conveyor state changes. The path check is relative to the homepage checkout, not to conveyor; the agent runs with Bash and can read without leaving evidence.</p>
+<p>What conveyor has: actions are declared with <code>#[crate::action(...)]</code> and collected by inventory (<code>crates/actions/src/registry.rs:201</code>), which validates the name, MCP collisions and the action manifest (<code>registry.rs:170</code>). <code>ActionSpec</code> (name, version, kind, schemas, scopes, <code>idempotent</code>, <code>timeout_ms</code>, effect, tenancy) is at <code>crates/actions/src/spec.rs:912</code>; the name grammar is <code>&lt;plural resource&gt;.&lt;verb&gt;</code> with exactly one dot (<code>spec.rs:913</code>). <code>projects.get</code> exists and takes an id (<code>IdIn</code>) — <code>crates/actions/src/board/projects.rs:451</code> — returning the project with its boards via <code>list_boards_tx</code>. There is no <code>projects.list</code>: the registry exposes <code>development_projects.list</code> (<code>crates/actions/src/development.rs:1989</code>) and <code>portfolio.in_flight</code> (<code>crates/actions/src/spine/mod.rs:3061</code>), neither of which resolves an arbitrary project by key. The engine carries a typed refusal for the procedure nesting limit (<code>crates/workflow/src/engine.rs:386</code>, <code>REFUSED_PREFIX</code> at <code>:743</code>). Migration <code>migrations/0097_work_package_card.sql</code> adds <code>run_job_card_required</code> (<code>kind = 'job'</code> requires <code>card_id</code>) and <code>wbs_node_work_package_card_required</code> (<code>kind = 'work_package'</code> requires <code>card_id</code>).</p>
+<h2 id="target-design">Target design</h2>
+<p>Per article, one <code>development_project</code>-shaped blog project (B01 owns the template) with a board whose lanes include <code>READY</code>, <code>DOING</code> and <code>NEEDS-SPLIT</code>. The backlog row and slug are the natural key.</p>
+<ul>
+<li><strong><code>blog.commission_check</code></strong> — input <code>{backlog_row, slug, source_ref}</code>; output <code>{verdict: unclaimed|claimed|duplicate_subject|unknown, signals: {branches, prs, commits, paths}, assignment_count}</code>. It parses <code>BACKLOG.md</code> at the pinned ref and refuses when the same subject is assigned to more than one row (spec §14); it then runs the four claim signals against the homepage repo. Any signal that cannot be read makes the verdict <code>unknown</code>, never <code>unclaimed</code>. Effect <code>read</code>, <code>idempotent = true</code>.</li>
+<li><strong><code>blog.start</code></strong> — input <code>{backlog_row, slug, series, project_key?}</code>. It ensures the project exists (creating <code>blog-&lt;slug&gt;</code> when absent), ensures a card in <code>READY</code>, attaches the brief as a card document (<code>blog.brief</code>, the commissioner's nine fields), moves the card <code>READY → DOING</code>, and creates the article workflow run. Output <code>{project_id, card_id, run_id, lanes}</code>. Effect <code>write</code>, <code>idempotent = true</code>, keyed on <code>(tenant, backlog_row, slug)</code>.</li>
+<li><strong>Brief</strong> — the agent's return becomes a stored document on the card; its fields are <code>row</code>, <code>slug</code>, <code>series</code>, <code>claim</code>, <code>rqs</code>, <code>sources</code>, <code>artefacts</code>, <code>dependency</code>, <code>why_now</code>, plus a machine-readable <code>claim_batches</code> count. The workflow's first node reads the document id; it never re-derives the brief from a chat message.</li>
+<li><strong><code>NEEDS-SPLIT</code></strong> — when the row's shape is not the fixed seven-beat article workflow, or <code>claim_batches &gt; 3</code>, no run is created; the card moves to <code>NEEDS-SPLIT</code> with the reason.</li>
+<li><strong>Ordering</strong> — project → card → run. Migration 0097 makes a cardless job run or work-package node unrepresentable, so the card cannot be bookkeeping deferred to later.</li>
+</ul>
+<h2 id="critical-assessment">Critical assessment</h2>
+<ul>
+<li><strong>No project lookup by key.</strong> Only <code>projects.get</code> by id exists. Resolving <code>blog-&lt;slug&gt;</code> therefore needs a new tenant-scoped read — proposed <code>projects.find</code> by key — or a private resolver inside <code>blog.start</code>. Enumerating projects to filter a slug is the rejected shape: it is the missing <code>projects.list</code>, and a list-then-filter is a race between two starts.</li>
+<li><strong>The claim signals cross a repository boundary.</strong> conveyor actions are DB handlers (<code>tx: &amp;mut PgConnection</code>; <code>crates/actions/src/board/projects.rs:451</code>). Branch, PR, commit and path evidence live in <code>nonagenticai/nonagentic_homepage</code>. No GitHub read action was found in the registry slice inspected. Either B08 supplies a GitHub read client used by <code>blog.commission_check</code>, or the four signals run as a workflow tool whose result the action records. Until that lands, <code>commission_check</code> can only prove the DB-side part; it must not report <code>unclaimed</code> from a partial read.</li>
+<li><strong>Fail-closed, not fail-open.</strong> A GitHub API error, rate limit, or unparsable BACKLOG is <code>unknown</code> and blocks start. Today's agent has the same ambiguity but states it in prose; the action must encode it.</li>
+<li><strong>Nesting.</strong> The agent loop does not nest (<code>MAX_DEPTH = 0</code>), and <code>engine.rs:386</code> is the typed refusal for the procedure nesting limit. <code>blog.start</code> therefore cannot invoke the article workflow as a nested procedure: it records the card and run row as the top-level transition, and the engine advances from there. A design that has the commissioning agent "call" the article workflow is rejected by the engine.</li>
+<li><strong>Idempotency is not free.</strong> <code>ActionSpec</code> carries <code>idempotent: bool</code>; the keyed-replay store behind it was not inspected in this slice. <code>blog.start</code> must also be idempotent at the row level: a second call returns the existing project/card/run, and a card already in <code>DOING</code> or a later lane is returned, not reopened.</li>
+<li><strong>Duplicate subjects live in prose.</strong> §14 is an anti-pattern sentence, not a schema. The BACKLOG parser must enforce "assigned exactly once" before any claim signal, or two sessions will still pass the four checks on two rows that are the same subject.</li>
+<li><strong>The brief's storage is assumed.</strong> The card/document store and its typed-document support were not verified; B08 owns that mechanism. The requirement is only that the brief is durable and addressable by the workflow, not that it is a particular table.</li>
+<li><strong>Rejected:</strong> replacing the agent with Bash inside a workflow (uncontrolled, no evidence); a <code>blog.*</code> action that mutates GitHub (claim is read-only by design; the first write is the article branch, owned downstream); auto-splitting a row from the brief (a split is an owner/backlog decision, recorded as <code>NEEDS-SPLIT</code>).</li>
+</ul>
+<h2 id="tools-and-engine-changes">Tools and engine changes</h2>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Kind</th>
+<th>Inputs</th>
+<th>Outputs</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>blog.commission_check</code></td>
+<td>internal action, read</td>
+<td><code>backlog_row</code>, <code>slug</code>, <code>source_ref</code></td>
+<td>verdict, four signals, <code>assignment_count</code></td>
+<td>B02</td>
+</tr>
+<tr>
+<td><code>blog.start</code></td>
+<td>internal action, write</td>
+<td><code>backlog_row</code>, <code>slug</code>, <code>series</code>, <code>project_key?</code></td>
+<td><code>project_id</code>, <code>card_id</code>, <code>run_id</code>, <code>lanes</code></td>
+<td>B02</td>
+</tr>
+<tr>
+<td><code>projects.find</code> (by key)</td>
+<td>internal action, read</td>
+<td><code>key</code></td>
+<td>project + boards, or 404</td>
+<td>B02 + B08</td>
+</tr>
+<tr>
+<td>GitHub/path read client for the four signals</td>
+<td>platform enabler</td>
+<td>repo, ref, query</td>
+<td>typed evidence or <code>unknown</code></td>
+<td>B08</td>
+</tr>
+<tr>
+<td>Card document attachment (<code>blog.brief</code>)</td>
+<td>platform enabler</td>
+<td>card id, document</td>
+<td>document id</td>
+<td>B08</td>
+</tr>
+<tr>
+<td>Board template lanes <code>READY</code>/<code>DOING</code>/<code>NEEDS-SPLIT</code></td>
+<td>process template</td>
+<td>—</td>
+<td>lane ids resolvable by <code>projects.get</code></td>
+<td>B01</td>
+</tr>
+</tbody>
+</table>
+<p>Both actions use the existing <code>#[crate::action]</code> inventory, so HTTP, OpenAPI and the MCP manifest follow from registration; the name grammar (<code>spec.rs:913</code>) admits <code>blog.commission_check</code> and <code>blog.start</code>. Lane ids are resolved from the project's boards returned by <code>projects.get</code>, never hard-coded UUIDs; a missing lane is a 422, not a silent fallback.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<ul>
+<li><code>crates/actions/src/registry.rs:201</code> — collects <code>#[crate::action(...)]</code> declarations; <code>registry.rs:170</code> validates the action manifest. Both actions register here.</li>
+<li><code>crates/actions/src/spec.rs:912</code> — <code>ActionSpec</code> (name, version, kind, schemas, scopes, <code>idempotent</code>, <code>timeout_ms</code>, effect, tenancy); <code>spec.rs:913</code> is the <code>&lt;plural resource&gt;.&lt;verb&gt;</code> name grammar.</li>
+<li><code>crates/actions/src/board/projects.rs:451</code> — <code>projects.get</code> (<code>IdIn</code>), returning the project with its boards via <code>list_boards_tx</code>; the lane-id source for both actions.</li>
+<li><code>crates/actions/src/development.rs:1989</code> — <code>development_projects.list</code>; and <code>crates/actions/src/spine/mod.rs:3061</code> — <code>portfolio.in_flight</code>. Neither resolves a project by key.</li>
+<li><code>crates/workflow/src/engine.rs:386</code> — the typed refusal for the procedure nesting limit (<code>REFUSED_PREFIX</code> at <code>:743</code>), against the agent loop's <code>MAX_DEPTH = 0</code>.</li>
+<li><code>migrations/0097_work_package_card.sql</code> — <code>run_job_card_required</code> and <code>wbs_node_work_package_card_required</code>, which make a cardless job run unrepresentable.</li>
+<li><code>nonagentic_homepage/.claude/agents/blog-commissioner.md</code> — the existing agent, its four shell checks and its nine-field brief, which the actions replace.</li>
+<li><code>docs/blog/BACKLOG.md</code> / <code>docs/blog/research-questions.md</code> — the registers <code>commission_check</code> parses at the pinned ref.</li>
+</ul>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Decision</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Action registration and HTTP/OpenAPI/MCP surface</td>
+<td>Reuse <code>registry.rs:201</code> and <code>ActionSpec</code> (<code>spec.rs:912</code>)</td>
+<td>the surface follows from registration and the name grammar admits both names</td>
+</tr>
+<tr>
+<td>Project read</td>
+<td>New <code>projects.find</code> by key (B02 + B08); reuse <code>projects.get</code> only by id</td>
+<td>no key lookup exists; list-then-filter is the missing <code>projects.list</code> and a race between two starts</td>
+</tr>
+<tr>
+<td>Claim signals</td>
+<td>New B08 GitHub/path read client consumed by <code>blog.commission_check</code></td>
+<td>conveyor actions are DB handlers and no GitHub read action was found</td>
+</tr>
+<tr>
+<td>Card-before-run ordering</td>
+<td>Reuse <code>migrations/0097_work_package_card.sql</code></td>
+<td>it makes a cardless job run or work-package node unrepresentable</td>
+</tr>
+<tr>
+<td>Brief storage</td>
+<td>B08's card-document mechanism, not built here</td>
+<td>the requirement is durable, workflow-addressable storage, not a particular table</td>
+</tr>
+<tr>
+<td>Nested article workflow</td>
+<td>Deliberately not built</td>
+<td>the engine refuses procedure nesting (<code>engine.rs:386</code>, <code>MAX_DEPTH = 0</code>)</td>
+</tr>
+<tr>
+<td>GitHub write and auto-split</td>
+<td>Deliberately not built</td>
+<td>the claim is read-only; a split is an owner/backlog decision recorded as <code>NEEDS-SPLIT</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="risks">Risks</h2>
+<ul>
+<li><strong>No project lookup by key.</strong> <code>blog.start</code> cannot resolve <code>blog-&lt;slug&gt;</code> without enumerating projects, which races a second session. Mitigation: the new <code>projects.find</code> (B02 + B08); list-then-filter is rejected, and public action versus private resolver is open question 1.</li>
+<li><strong>Claim signals cross a repository boundary.</strong> The actions are DB handlers while branches, PRs, commits and paths live in the homepage repo, so a partial read could report <code>unclaimed</code>. Mitigation: fail closed — any unreadable signal makes the verdict <code>unknown</code> and blocks start.</li>
+<li><strong>Duplicate subjects live in prose.</strong> §14 is an anti-pattern sentence, not a schema, so two sessions could pass the four checks on two rows for one subject. Mitigation: the BACKLOG parser refuses unless the subject is assigned exactly once, before any claim signal runs.</li>
+<li><strong>Idempotency mechanism uninspected.</strong> <code>ActionSpec.idempotent</code> is a bool whose keyed-replay store was not inspected, so a replay could double-create. Mitigation: row-level idempotency keyed on <code>(tenant, backlog_row, slug)</code>, returning a card already in <code>DOING</code> or later instead of reopening it (open question 3).</li>
+<li><strong>Brief storage assumed.</strong> Typed-document support in the card/document store was not verified, so the workflow's first node might have no document id. Mitigation: state the requirement as durable, addressable storage owned by B08 (open question 5).</li>
+<li><strong>Nesting refusal.</strong> The commissioning agent cannot "call" the article workflow, so a design that nests it is refused at runtime. Mitigation: <code>blog.start</code> records the card and run row as the top-level transition and the engine advances from there.</li>
+</ul>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: Commissioning and claim
+
+  @verify=B02.1
+  Scenario: An unclaimed row commissions cleanly
+    Given BACKLOG at the pinned ref assigns the subject only to row B-042
+    And no branch, PR in any state, commit or article/research path matches its slug
+    When blog.commission_check runs for B-042
+    Then the verdict is unclaimed and all four signals are recorded
+    And blog.start resolves the project by key through the tenant-scoped by-key read
+    And it creates the project, a card in READY, moves the card to DOING, and starts the workflow
+    And returns the project, card and run ids
+
+  @verify=B02.2
+  Scenario: A subject assigned twice is refused before any claim signal
+    Given BACKLOG assigns the same subject to rows B-042 and B-057
+    When blog.commission_check runs for either row
+    Then the verdict is duplicate_subject with assignment_count 2
+    And blog.start returns 422 and creates no project, card or run
+
+  @verify=B02.3
+  Scenario: Any one existing artefact blocks the row
+    Given a branch, PR, commit or path matches the row&#39;s slug
+    When blog.commission_check runs
+    Then the verdict is claimed and the signal that matched is named
+    And blog.start is refused and no card is created
+
+  @verify=B02.4
+  Scenario: Starting twice starts once
+    Given blog.start succeeded for B-042 and its slug
+    When the same call is replayed with the same backlog row and slug
+    Then the same project, card and run ids are returned
+    And no second project, card or run exists, and the card stays in DOING
+
+  @verify=B02.5
+  Scenario: The brief is stored on the card
+    Given blog.start succeeded for B-042
+    Then a blog.brief document on the card carries row, slug, series, claim, rqs, sources, artefacts, dependency, why_now and claim_batches
+    And the started workflow&#39;s first node addresses that document id
+
+  @verify=B02.6
+  Scenario: A row outside the fixed shape is split, not started
+    Given the row needs a workflow other than the fixed seven-beat shape, or claim_batches is greater than 3
+    When blog.start evaluates it
+    Then no run is created
+    And the card moves to NEEDS-SPLIT with the reason
+    And the call returns 422 needs_split</code></pre>
+<p>Verify B02.1: <code>bash scripts/ci/gate-affected.sh</code> green, including <code>blog_commission::unclaimed_row_starts</code> (asserts <code>verdict=unclaimed</code>, four signals, and one project/card/run row). Verify B02.2: <code>bash scripts/ci/gate-affected.sh</code> green, including <code>blog_commission::duplicate_subject_refused</code> (asserts <code>assignment_count=2</code>, 422, zero rows created). Verify B02.3: <code>bash scripts/ci/gate-affected.sh</code> green, including <code>blog_start::claimed_signal_blocks</code> (each signal tested in isolation; start refused, card count unchanged). Verify B02.4: <code>bash scripts/ci/gate-affected.sh</code> green, including <code>blog_start::replay_returns_same_ids</code> (two calls, one project, one card, one run, card lane <code>DOING</code>). Verify B02.5: <code>bash scripts/ci/gate-affected.sh</code> green, including <code>blog_start::brief_document_attached</code> (all nine fields plus <code>claim_batches</code>; workflow first node holds the document id). Verify B02.6: <code>bash scripts/ci/gate-affected.sh</code> green, including <code>blog_start::needs_split_without_run</code> (lane <code>NEEDS-SPLIT</code>, run count unchanged, 422).</p>
+<h2 id="dependencies">Dependencies</h2>
+<ul>
+<li><strong>B01</strong> (programme and delivery model) — project-per-article, board template and the article workflow shape this area starts. <em>Hard dependency.</em></li>
+<li><strong>B04</strong> (dossier data model) — the brief/dossier fields and their storage. <em>Hard dependency for the brief document.</em></li>
+<li><strong>B08</strong> (engine and platform enablers) — <code>projects.find</code> by key, the GitHub/path read client, the card document mechanism, and the idempotency-keyed replay. <em>Hard dependency for anything but the DB-side checks.</em></li>
+<li><strong>B03, B05</strong> consume the started run and its brief; they never claim rows themselves.</li>
+<li>Unit <strong>#1711</strong>, rollup <strong>#1709</strong>.</li>
+</ul>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Authoring or reprioritising <code>BACKLOG.md</code> (homepage repo; B01 reads it at a pinned ref).</li>
+<li>Research, drafting, review, publication and retrieval (B03, B05, B06, B07).</li>
+<li>Any GitHub write; the first branch is downstream.</li>
+<li>Deciding a split's sub-rows — <code>NEEDS-SPLIT</code> records the decision, it does not perform it.</li>
+<li>Programme metrics and the claim-rate report (B10).</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li>Is by-key project resolution a public <code>projects.find</code> action (reusable, OpenAPI-visible) or a private resolver inside <code>blog.start</code>? The former adds surface; the latter hides the only key lookup from every other caller.</li>
+<li>Which layer owns the GitHub/path reads — an action with network I/O, or a workflow tool whose typed result <code>blog.commission_check</code> records? No GitHub read action was verified in this slice.</li>
+<li>What is the keyed-replay mechanism behind <code>ActionSpec.idempotent</code> (uninspected), and is <code>(tenant, backlog_row, slug)</code> expressible there or does <code>blog.start</code> need its own lock?</li>
+<li>What is the pinned homepage ref, and who advances it — a conveyor repo variable, or B01's synced snapshot? A stale ref makes every path check report <code>unknown</code>.</li>
+<li>Does the card/document store support typed documents (<code>blog.brief</code>), or does the brief need a first-class row in a table B04 defines?</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/blog/B02-commissioning-and-claim.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

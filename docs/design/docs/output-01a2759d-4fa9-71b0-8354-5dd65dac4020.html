@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Architecture analysis — BLOG-PROGRAMME the conveyor-native blog programme · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-analysis" data-provenance-version="1" data-provenance-hash="aad7d6bff53635d1df4dae139d0330e4927242ed9de03a38f9a356bc27b3b3ad" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759d-6c56-7e3b-88ba-510161e782d5" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>architecture-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>aad7d6bff53635d1df4dae139d0330e4927242ed9de03a38f9a356bc27b3b3ad</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759d-6c56-7e3b-88ba-510161e782d5</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Architecture analysis — BLOG-PROGRAMME the conveyor-native blog programme</h1>
+<h2>Current state</h2>
+<p>The live record holds 29 architecture artifact rows for <code>BLOG-PROGRAMME</code>
+(<code>01a24d28-ff17-713e-9270-5e00b83ee86a</code>) across ten ArchiMate-aligned types, published as 25
+rendered instance documents plus one project dossier. The declared register home is
+<code>docs/architecture/blog-programme/</code>; <code>00-INDEX.md</code> describes 6 models, 9 diagram bindings and 4 BPMN
+processes. The record has no architecture contract, no compliance review and no waiver for this
+project. Placement is by <code>migrations/0123_portfolio_hierarchy.sql</code>; there is no parent-project link.</p>
+<h2>Options considered</h2>
+<ul>
+<li><strong>Programme type</strong> — reuse the zero-phase <code>program</code> stub or add <code>blog_programme</code>/<code>blog_article</code>.
+Chosen: add both types; <code>program</code> cannot start a run.</li>
+<li><strong>Ownership</strong> — add <code>parent_project_id</code> or use sibling plus <code>project_dependency</code> edges. Chosen:
+edges; a parent column would create a second hierarchy beside §5.1.</li>
+<li><strong>Roll-ups</strong> — stored totals or derived reads. Chosen: derive through <code>metrics.rs</code>; a stored total
+adds a write path and a second source of truth.</li>
+<li><strong>Cadence</strong> — programme scheduler or config key plus stage gating plus tranche-review records.
+Chosen: the latter; no programme runtime exists.</li>
+<li><strong>Dossier storage</strong> — five typed tables first or documents-first pilot then corpus. Chosen: pilot
+documents, then the five tables sharing one pure crate and the same ids.</li>
+<li><strong>Research handlers</strong> — external or internal for tenant-scoped reads. Chosen: internal wherever
+<code>X-Tenant-Id</code> is needed, so a caller cannot forge the tenant header.</li>
+<li><strong>Evidence acquisition</strong> — shell out to <code>scripts/research.py</code> or build typed actions. Chosen:
+typed actions; the CLI is a developer-machine, not tenant-scoped, contract.</li>
+</ul>
+<h2>Risks</h2>
+<p>Order-sensitive two-part catalogue install; a hand-edited <code>seed/processes/manifest.yaml</code>; dual truth
+between homepage registers and conveyor; a write-shaped GitHub transport that must not be reused to
+read; <code>media_transcript</code> blocked on #1674; private-shelf coverage and a 393-page PDF OOM; document
+ceilings (1 MiB output, no <code>text/html</code>); no token counting, so a claim-id slice can still exceed the
+character budget; unverified dossier key spelling. Mitigations are named in the owning plans.</p>
+<h2>Dependency map</h2>
+<ul>
+<li>B01 → B02, B03, B04, B07, B10 (blocks).</li>
+<li>B02 → B01, B04, B08 (hard dependencies for project, card, brief and GitHub reads).</li>
+<li>B03 ↔ B04 (evidence produced versus evidence modelled and persisted); both consume B08.</li>
+<li>B04 → B08 (documents, prompt budgets) and B09 (sources, taxonomy, <code>research:</code> manifest field).</li>
+<li>B05, B06, B10 consume dossier slices and review rows; B07 owns the one register write path.</li>
+<li>Phase 2 R01–R05 (unit #1941) and phase 3 R06–R11 (unit #1979); phase 3 depends on PR #1959.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Blog programme · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>A projectless artefact owes no Links package it can never evidence — 2026-12-12 · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards/2026-12-12-projectless-artefact-links.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="a-projectless-artefact-owes-no-links-package-it-can-never-evidence--2026-12-12">A projectless artefact owes no Links package it can never evidence — 2026-12-12</h1>
+<p>This record is conveyor#2337's evidence. The standard-artefact register instanced an <code>architecture-artifact-instance</code> package for an approved artefact that belongs to no project. Its <code>Links</code> source could never resolve, because <code>architecture.artifacts_link</code> refuses a pair whose ends do not share a project and a NULL project joins nothing. The package was therefore permanently open, and it held PLATFORM's <code>artefact-standard</code> check red.</p>
+<h2 id="the-measured-case">The measured case</h2>
+<p>Read from the primary on 2026-12-12:</p>
+<pre><code>id      01a2618d-3b2b-7f17-a5e9-71499e5278db
+status  approved
+version 3
+project_id  (NULL)
+updated_at  2026-12-10 21:02:56+01</code></pre>
+<p>The package the register derived for it:</p>
+<pre><code>std-togaf-architecture-artifact-instance-01a2618d-3b2b-7f17-a5e9-71499e5278db:PLATFORM</code></pre>
+<p><code>owner_of()</code> (<code>scripts/generate-standards.py:2510</code> at <code>main@b7b66ef1</code>) falls back to <code>PLATFORM</code> for a subject with no project, so the unclosable package gated PLATFORM. The artefact is programme-level by content (its metadata names the programme architect and the T9 capability adoption); it is not a PLATFORM artefact.</p>
+<h2 id="the-rule">The rule</h2>
+<p><code>build_subjects()</code> already skips <code>superseded</code>/<code>archived</code> artefacts because "the old row produced a package that could never close" (measured 2026-11-25). An artefact with no project is the same class: a project-level page it can never evidence. <code>scripts/generate-standards.py:612</code> now skips an empty <code>project_id</code> for that reason. The artefact stays in <code>architecture.json#/artifacts</code>; it simply owes no project-scoped page.</p>
+<h2 id="before-and-after">Before and after</h2>
+<p>Materialised the published live snapshot (<code>refs/heads/design-pack-live</code> at <code>cc4c885e6c</code>; its database half was generated 2026-12-10T19:55:38Z, git sha <code>75fd451e</code>), then ran the same command with the pre-fix and the fixed generator:</p>
+<pre><code>python3 -I scripts/verify-project.py --project PLATFORM --kind snapshot \
+  --snapshot docs/design/data --evidence-dir &lt;out&gt;</code></pre>
+<table>
+<thead>
+<tr>
+<th>Generator</th>
+<th><code>PLATFORM-artefact-standard</code></th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>origin/main@b7b66ef1</code></td>
+<td><code>fail</code></td>
+<td><code>1 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a2618d-…:PLATFORM</code></td>
+</tr>
+<tr>
+<td>this branch</td>
+<td><code>pass</code></td>
+<td><code>no open standard artefact package for this project</code></td>
+</tr>
+</tbody>
+</table>
+<p>PLATFORM's other snapshot checks remain red for unrelated reasons (<code>PLATFORM-demo-credits</code>, <code>gate</code>, <code>closed-on-red</code>); this unit does not claim them.</p>
+<h2 id="the-guard--the-register-is-not-weakened">The guard — the register is not weakened</h2>
+<p>The fixture now carries three artefacts: <code>a1</code> (project-owned, linked), <code>a0</code> (no project), <code>a3</code> (project-owned, no link). The self-test asserts the two directions:</p>
+<ul>
+<li><code>std-togaf-architecture-artifact-instance-a0</code> does not exist; <code>a0</code> is still in <code>fixture["architecture"]["artifacts"]</code>;</li>
+<li><code>std-togaf-architecture-artifact-instance-a3</code> exists and is not <code>evidenced</code>.</li>
+</ul>
+<p>Mutation check: removing the new skip makes the self-test fail with <code>AssertionError: a projectless artefact must instance no project-level package</code>; restoring it passes.</p>
+<pre><code>python3 scripts/generate-standards.py --self-test
+generate-standards: self-test OK (99 artefact instances)</code></pre>
+<h2 id="scope">Scope</h2>
+<p>No live write, no schema change, no store or action change. The register is derived at build/publish time; the corrected rule takes effect at the next owner-gated data publish. The served page is not part of this unit.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards/2026-12-12-projectless-artefact-links.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

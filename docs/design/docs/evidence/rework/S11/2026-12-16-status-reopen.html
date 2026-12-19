@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S11 — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S11/2026-12-16-status-reopen.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s11--status-reconciled-to-the-measured-acceptance-2026-12-16">S11 — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2876, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Fresh live snapshot bundle (<code>refs/heads/design-pack-data</code>, <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, 19 data files + 2,168 rendered pages).</li>
+<li><code>python3 scripts/verify-project.py --project S11</code> → red: 20 checks, 3 failures on <code>S11-review</code>, <code>gate</code> and <code>closed-on-red</code>. The new executable capability check <code>S11-procedure-gate</code> (<code>python3 -I scripts/check-s11-procedure-gate.py --self-test</code>) passes; the Phase-G review <code>01a2420e-3ace-7c8f-98a4-887c69651672</code> on the live delivery contract cites the unpublished delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code> (its published replacement is decision document <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, and there is no review-update action; <code>architecture.reviews_record</code> is one review per contract).</li>
+<li>P2 output provenance: all 34 S11 outputs carry a recorded gate and owner, 12 carry <code>(retrospective, ...)</code> titles, no page renders <code>Gate unrecorded</code>, a placeholder or a thin body; every page and index entry has <code>provenance.commit = null</code> / <code>commit="unrecorded"</code> (34 outputs), which is the shared pack provenance gap (#2918), not S11-local.</li>
+<li>The live row was <code>closed</code> at version 15 (<code>meta.viability = "rework"</code>).</li>
+</ul>
+<h2 id="governed-action">Governed action</h2>
+<p><code>projects.reopen</code> via <code>scripts/programme-record.py</code>, with the reason, decision reference (<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, the published re-authored standing delegation extension), cost and scope recorded on the row's <code>meta</code>.</p>
+<h2 id="result--reopened-read-back-verified">Result — reopened (read-back verified)</h2>
+<p><code>projects.reopen</code> exited 0 and <code>programme-record.py</code> read the row back with <code>projects.get</code>. The row now reads:</p>
+<ul>
+<li><code>status</code>: <code>active</code> (version 16, previously <code>closed</code> at version 15)</li>
+<li><code>meta.reopen_reason</code>: the measured P1/P2 state — the fresh receipt is red on <code>S11-review</code> (review <code>01a2420e-3ace-7c8f-98a4-887c69651672</code> cites unpublished delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>) and all 34 outputs carry unrecorded commit provenance (shared pack mechanism #2918); the new <code>S11-procedure-gate</code> capability check passes</li>
+<li><code>meta.reopen_decision_ref</code>: <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></li>
+<li><code>meta.reopen_cost</code>: <code>one acceptance repair unit (#2876); no scope or delivery change</code></li>
+<li><code>meta.reopen_scope</code>: <code>S11 acceptance only: S11-procedure-gate capability check and provenance measured; the Phase-G review delegation reference and shared output commit provenance remain open</code></li>
+<li><code>meta.reopened_at</code>: <code>2026-12-16T16:49:52.08499+00:00</code></li>
+</ul>
+<p>The read-back is stored at <code>docs/evidence/rework/S11/2026-12-16-projects-get.json</code>.</p>
+<h2 id="remaining-gaps-recorded-on-the-reopened-row">Remaining gaps recorded on the reopened row</h2>
+<ul>
+<li><code>S11-review</code> (P0) — the live delivery contract's Phase-G review cites the unpublished delegation <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code> (the published replacement is decision document <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>); <code>architecture.reviews_record</code> is one review per contract and there is no review-update action, so the governed repair route is a review-amendment or contract-supersession action outside this unit's scope.</li>
+<li><code>gate</code> (P0) — aggregates <code>S11-review</code>.</li>
+<li><code>closed-on-red</code> (P0) — the pre-reopen snapshot recorded the row closed on the red manifest; the live row is now <code>active</code>.</li>
+<li>Shared output commit provenance — see <code>2026-12-16-provenance.md</code> (#2918).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S11/2026-12-16-status-reopen.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

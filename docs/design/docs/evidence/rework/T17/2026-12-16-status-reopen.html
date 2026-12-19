@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T17 — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T17/2026-12-16-status-reopen.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t17--status-reconciled-to-the-measured-acceptance-2026-12-16">T17 — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2897, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state-before-the-action">Measured state before the action</h2>
+<ul>
+<li>Fresh live snapshot bundle installed from <code>refs/heads/design-pack-data</code> (<code>e399b0e908221b11c44ce4db6040e431d34720c8</code>; snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z, 19 data files + 2,168 rendered pages verified against the manifest).</li>
+<li><code>python3 scripts/verify-project.py --project T17 --snapshot docs/design/data --evidence-dir docs/evidence/rework</code> → red: 18 checks, 3 failures on <code>T17-review</code>, <code>gate</code> and <code>closed-on-red</code>. The new executable capability check <code>T17-authoring-gate</code> passes (<code>python3 -I scripts/check-t17-authoring-gate.py --self-test</code> → 3 clauses and 18 tests mapped and bound, exit 0).</li>
+<li>P2 output provenance: all 35 T17 outputs carry a recorded gate id and the real owner <code>georgiedekker</code>, no page renders <code>Gate unrecorded</code>, no thin or placeholder body, but 0 of 35 carry a recorded commit (<code>provenance.commit = null</code>; rendered <code>data-provenance-commit="unrecorded"</code>) — the shared pack mechanism delivered by #2918 / the batch provenance unit is absent on this branch. Recorded in <code>docs/evidence/rework/T17/output-provenance.json</code>.</li>
+<li><code>T17-review</code> fails because the live contract <code>01a23ac7-045d-7014-a414-d8b4ab0fd62a</code>'s Phase-G review <code>01a23ac7-17a7-7f29-8361-bdebd0fc7379</code> cites the unpublished delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>; <code>architecture.reviews_record</code> refused 409 (one review per contract) — <code>docs/evidence/rework/T17/2026-12-16-review-delegation.md</code>.</li>
+<li>The live row was <code>closed</code> at version 20 (<code>meta.viability = "rework"</code>).</li>
+</ul>
+<h2 id="governed-action">Governed action</h2>
+<p><code>projects.reopen</code> via <code>scripts/programme-record.py</code> with <code>docs/evidence/rework/T17/projects-reopen-input.json</code>, with the reason, decision reference (<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, the published re-authored standing delegation extension), cost and scope recorded on the row's <code>meta</code>.</p>
+<h2 id="result--reopened-read-back-verified">Result — reopened (read-back verified)</h2>
+<p><code>projects.reopen</code> exited 0 and <code>programme-record.py</code> read the row back with <code>projects.get</code>. The row now reads:</p>
+<ul>
+<li><code>status</code>: <code>active</code> (version 21, previously <code>closed</code> at version 20)</li>
+<li><code>meta.reopen_reason</code>: the measured P1/P2 gaps (review <code>01a23ac7-17a7-7f29-8361-bdebd0fc7379</code> cites unpublished delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>; the governed repair was refused 409; all 35 published T17 outputs carry <code>provenance.commit=null</code> pending the shared output-provenance mechanism #2918)</li>
+<li><code>meta.reopen_decision_ref</code>: <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></li>
+<li><code>meta.reopen_cost</code>: <code>one acceptance repair unit (#2897); no scope or delivery change</code></li>
+<li><code>meta.reopen_scope</code>: the <code>T17-authoring-gate</code> capability check and closure output content; the Phase-G review delegation reference and output commit provenance remain open</li>
+<li><code>meta.reopened_at</code>: <code>2026-12-16T17:30:12.259125+00:00</code></li>
+</ul>
+<p>The read-back is stored at <code>docs/evidence/rework/T17/2026-12-16-projects-get.json</code>.</p>
+<h2 id="remaining-gaps-recorded-on-the-reopened-row">Remaining gaps recorded on the reopened row</h2>
+<p>The refreshed receipt <code>docs/evidence/rework/T17.json</code> (fresh snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T14:38:59Z) is red at 18 checks, 3 failures:</p>
+<ul>
+<li><code>T17-review</code> (P0) — the live delivery contract's Phase-G review cites the unpublished <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>; the governed repair through <code>architecture.reviews_record</code> was refused 409 (one review per contract, no update action).</li>
+<li><code>gate</code> (P0) — aggregates <code>T17-review</code>.</li>
+<li><code>closed-on-red</code> (P0) — the snapshot row is still <code>closed</code> while the manifest is red; the live row is now <code>active</code> (above).</li>
+</ul>
+<p>Passing: <code>T17-project</code>, <code>T17-baseline</code>, <code>T17-charter</code>, <code>T17-contract</code>, <code>T17-waivers</code>, <code>T17-pi-cadence</code>, <code>T17-pi-plan</code>, <code>T17-pi-objectives</code>, <code>T17-wsjf</code>, <code>T17-demo-credits</code>, <code>T17-lessons</code>, <code>T17-product</code>, <code>T17-artefact-standard</code>, <code>T17-rework</code> and the new executable capability check <code>T17-authoring-gate</code> (<code>python3 -I scripts/check-t17-authoring-gate.py --self-test</code> → 3 clauses and 18 tests mapped and bound, exit 0).</p>
+<p>P2 output provenance content is sound — all 35 T17 outputs carry a recorded gate and owner <code>georgiedekker</code>, no page renders <code>Gate unrecorded</code> or placeholders and none is thin — but the recorded commit is <code>null</code> on all 35 entries until the shared output-provenance mechanism (#2918 / batch branch) fills it from the snapshot manifest; <code>node docs/design/scripts/check-outputs.cjs</code> reports 2,167 page(s) and the index agree.</p>
+<h2 id="update-2026-12-16--phase-g-review-delegation-repaired-live-unit-2892-batch-e">Update 2026-12-16 — Phase-G review delegation repaired live (unit #2892 batch E)</h2>
+<p>The review delegation gap is repaired in the live record: the live delivery contract <code>01a23ac7-045d-7014-a414-d8b4ab0fd62a</code> was superseded by <code>01a2800f-00d3-7cf2-b60a-b1ee91e261b7</code> (live v2, approved by board decision <code>01a2800f-1f72-7ffa-b694-d7b4eb66fee6</code>), and the unchanged <code>compliant</code> Phase-G review is <code>01a2800f-5d59-7270-a3e5-9e7d2a7f4767</code>, citing the published delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (<code>review-repair.md</code>, <code>post-live-readback.json</code>). The installed <code>docs/design/data</code> snapshot (generated_at 2026-12-16T14:38:59Z) predates the reopen and this repair, so the receipt regenerated on that snapshot is still red on <code>T17-review</code>, <code>gate</code> and <code>closed-on-red</code> until the next design-pack publish; the live read-backs prove the contract, review, approval and reopened row. Output commit provenance (<code>provenance.commit = null</code> on all 35 outputs, #2918) remains open.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T17/2026-12-16-status-reopen.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

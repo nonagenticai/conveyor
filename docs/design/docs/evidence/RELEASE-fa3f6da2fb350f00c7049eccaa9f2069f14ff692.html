@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>V4 release receipt — deployed revision fa3f6da2fb · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/RELEASE-fa3f6da2fb350f00c7049eccaa9f2069f14ff692.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="v4-release-receipt--deployed-revision-fa3f6da2fb">V4 release receipt — deployed revision <code>fa3f6da2fb</code></h1>
+<p>Measured 2026-12-15T04:27Z. Machine receipt: <code>docs/evidence/v4-release-receipt.json</code> (validated by <code>python3 scripts/release-receipt.py check --receipt docs/evidence/v4-release-receipt.json --deployed fa3f6da2fb350f00c7049eccaa9f2069f14ff692</code>).</p>
+<h2 id="deployed-identity">Deployed identity</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CONVEYOR_GIT_SHA</code></td>
+<td><code>fa3f6da2fb350f00c7049eccaa9f2069f14ff692</code></td>
+</tr>
+<tr>
+<td>Image</td>
+<td><code>ghcr.io/nonagenticai/conveyor:latest@sha256:26d09414cf78…7c80700c</code></td>
+</tr>
+<tr>
+<td>Build time</td>
+<td><code>2026-12-15T03:40:55Z</code></td>
+</tr>
+<tr>
+<td>Pods</td>
+<td>conveyor 2/2 ready, conveyor-worker 1/1 ready, conveyor-record-worker 1/1 ready</td>
+</tr>
+</tbody>
+</table>
+<h2 id="probes-88-pass">Probes (8/8 PASS)</h2>
+<table>
+<thead>
+<tr>
+<th>Probe</th>
+<th>Status</th>
+<th>Observed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>api-health</td>
+<td>PASS</td>
+<td><code>/health</code> 200</td>
+</tr>
+<tr>
+<td>ready</td>
+<td>PASS</td>
+<td><code>/health/ready</code> 200</td>
+</tr>
+<tr>
+<td>actions-list</td>
+<td>PASS</td>
+<td><code>/api/actions</code> 200 with the machine bearer (925 actions); 401 unauthenticated</td>
+</tr>
+<tr>
+<td>web-root</td>
+<td>PASS</td>
+<td><code>/</code> 200</td>
+</tr>
+<tr>
+<td>worker</td>
+<td>PASS</td>
+<td><code>deploy conveyor-worker</code> 1/1 ready</td>
+</tr>
+<tr>
+<td>auth-realm</td>
+<td>PASS</td>
+<td><code>auth.nonagentic.ai/realms/portal</code> 200</td>
+</tr>
+<tr>
+<td>registry-count</td>
+<td>PASS</td>
+<td>925 actions, <code>documents.ingest</code> present</td>
+</tr>
+<tr>
+<td>evidence-ratchet</td>
+<td>PASS</td>
+<td>ci-public run 49454829404, policy job/step success at <code>fa3f6da2fb35</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="native-acceptance">Native acceptance</h2>
+<p><code>python3 -I scripts/acceptance.py --sha fa3f6da2fb350f00c7049eccaa9f2069f14ff692 --base-url https://conveyor.nonagentic.ai --skip-commands</code> → <code>PASS — contexts, probes all proved</code> (9/9 required contexts, 7/7 probes). The manifest was corrected for the live branch protection (<code>checks-fast</code> added; retired <code>lint</code>/<code>dco</code> dropped).</p>
+<h2 id="rollback">Rollback</h2>
+<p>Measured 165 s (2 m 45 s) from image-automation suspend to restored-and-ready in the 2026-11-27 live drill (<code>docs/evidence/S14-rollback-2026-11-27.md</code>), inside the 15-minute ceiling.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/RELEASE-fa3f6da2fb350f00c7049eccaa9f2069f14ff692.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

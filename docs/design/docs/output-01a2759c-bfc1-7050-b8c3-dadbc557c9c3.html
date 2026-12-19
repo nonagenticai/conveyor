@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Statement of architecture work — T20 Org charts, the chain of command and RACI · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="statement-of-architecture-work" data-provenance-version="1" data-provenance-hash="58dcc662d9f30f95f4875db9af3ae7f03f58ba3d7091b039003be8e23ed21a5d" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759c-e284-7989-9a59-27f40819f83f" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>statement-of-architecture-work</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>58dcc662d9f30f95f4875db9af3ae7f03f58ba3d7091b039003be8e23ed21a5d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759c-e284-7989-9a59-27f40819f83f</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Statement of architecture work — T20 Org charts, the chain of command and RACI</h1>
+<h2>Assignment</h2>
+<p>The Architecture Board assigns the T20 project — "Org charts, the chain of command and RACI" — to design and build the organisation's command structure under the owner's direction of 2026-11-30 (#1070): seats with a parent, an authority set and a holder; four org charts that are projections of one position graph; a RACI surface over capability, department, programme, project and work package; and an escalation computed from the chain instead of quoted in a charter. The assignment authorises the architecture work of <code>docs/plans/T20-org-charts-and-chain-of-command.md</code> and no second role store, no chat, no second frontend, no tenancy change and no backend surface outside that plan.</p>
+<p>Unit state measured 2026-12-07 (<code>docs/plans/T20/evidence.md</code>): all seven units are merged on <code>origin/main</code> — U1 #1130, U2 #1136, U3 #1141, U4 #1169, U5 #1182, U6 #1183, U7 #1194. Migrations <code>0119</code>, <code>0121</code>, <code>0122</code> carry ledger rows; live-Postgres application is to record.</p>
+<h2>Scope</h2>
+<p><strong>In:</strong> the six new tables and the <code>message</code> seat-addressing columns (the plan's §10.3 seven-table change); the <code>chain_of_command</code> recursive view; the authority resolver at <code>precheck</code> (position → meta-role → compiled scope → refuse); the four chart projections from one graph; the RACI surface with exactly one <code>A</code>; structured collaboration, the computed work surface (<code>position_queue</code>, <code>working_set</code>, <code>team_queue</code>) and recorded messaging; the three <code>apps/web</code> destinations and the walk's Organisation routes.</p>
+<p><strong>Out, deliberately:</strong> <code>organisation_layer</code> (stays configuration inheritance); <code>membership.role</code>, <code>tenant_role_scope</code> and <code>job_authority</code> (stay principals and defaults — a position refines, never replaces); tenancy; the P0 engine decision and P6 primacy gate; any new decision store, chat or second frontend; any claim that a RACI letter is a gate — only an <code>approval</code> row decides (plan §3, §11). Boundary rule: a capability the server does not expose is an honest gate; a need for new backend surface stops the unit and escalates.</p>
+<h2>Responsibilities</h2>
+<table><thead><tr><th>Role</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>Architecture Board</td><td>reviews the set; records one compliance level; approves the contract when the T9 repository is used — decision and delegation to record</td></tr>
+<tr><td>Sponsor / sponsoring group</td><td>owns the business case and outcome; accepts the closure recommendation</td></tr>
+<tr><td>SRO</td><td>accepts the benefit and acceptance evidence; reviews this statement; signs project acceptance</td></tr>
+<tr><td>programme-architect</td><td>owns the architecture set, artefact register and contract; never signs its own contract</td></tr>
+<tr><td>programme-manager</td><td>owns the WBS, baseline, registers, issue queue and evidence; owns the closure review</td></tr>
+<tr><td>PMO lead</td><td>owns change control and the project registers</td></tr>
+<tr><td>business-analyst</td><td>owns the brief, analysis inception and BDD pack</td></tr>
+<tr><td>BCM</td><td>owns the benefit profile and realisation measurement</td></tr>
+<tr><td>delivery sessions (U1–U7)</td><td>own their unit's files, migrations and specs; a seam change stops and asks the parent's owner</td></tr>
+<tr><td>platform / security</td><td>owns serving, identity, headers and secret hygiene</td></tr>
+</tbody></table>
+<h2>Acceptance criteria</h2>
+<p>Per unit (plan §8–§9): U1 migration applied forward-only on real Postgres, <code>422 position_scope_violation</code>, <code>422 position_cycle</code>, <code>409 position_vacant</code>; U2 refusal proved through HTTP, <code>409 authority_escalation_denied</code>, <code>409 no_authority_in_chain</code>; U3 three separate refusal scenarios (<code>409 accountable_exists</code>, <code>422 responsible_required</code>, <code>422 dual_control_same_holder</code>); U4 a note to a vacant seat <code>409 position_vacant</code>, a note cannot move a card, a thread resolves into a card or an approval, a consultation writes a <code>C</code> row; U5 each destination proved with Playwright asserting empty, error, happy and one refusal; U6 the seed is unchanged by T20's actions and T12's re-run is recorded in the tranche review; U7 the sole-holder exception, the one-seat refusal, and benefit resolution via RACI <code>A</code> or change-chain <code>approve</code>, with <code>409 position_vacant</code> and <code>409 no_authority_in_chain</code>.</p>
+<p>The live record's ADM phase G and <code>programme_stage=capability</code> are the programme register's stage; they do not assert that the Phase-A gate has passed. This document and its register row are the draft at A/PSA.</p>
+<h2>Contract</h2>
+<p>This is the Phase-A Statement of Architecture Work (register T20-A6). When the T9 repository is used, <code>architecture.contracts_request</code> records it, <code>architecture.board_decide</code> records the Board's decision with a published <code>delegation_ref</code>, and <code>architecture.contracts_approve</code> is performed by a <strong>distinct approver</strong> — never the requester, never a claimed human. <strong>Live record: to record</strong>; no contract id, Board decision or approval is asserted in this draft. The design gate and the Phase-G compliance review use the live delivery contract (<code>docs/plans/T20/delivery-contract.md</code>), not this SoAW. The approved body is immutable: a scope change is a new version with a dated note and change reference, and re-opens the Phase-A gate.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Org charts, the chain of command and RACI · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

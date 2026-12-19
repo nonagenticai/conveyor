@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project brief — S01 UI spike · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a1ff35-e78e-7622-a878-3e76d5545189.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-brief--s01-ui-spike">Project brief — S01 UI spike</h1>
+<h2 id="outcome">Outcome</h2>
+<p>The UI stack is decided by measurement: Leptos CSR/WASM, recorded in ADR 0001. The outcome of S01 is therefore a measured decision rather than a production UI: Leptos CSR/WASM is the stack chosen by measurement, and the choice is recorded in ADR 0001.</p>
+<h2 id="boundary">Boundary</h2>
+<p>The spike only; the production UI is S12. The spike workspace (<code>spikes/web</code>) was deleted after the ADR. S01 is bounded to the spike, the production UI belongs to S12, and the spike workspace no longer exists because <code>spikes/web</code> was deleted once the ADR was recorded.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<p><code>docs/decisions/0001-ui-stack.md</code>; SPEC §5.7; <code>docs/plans/slices/S01-ui-spike.md</code>. These are the three reuse sources recorded for the spike: the decision record, the named specification section and the slice plan at the stated path.</p>
+<h2 id="inception-units">Inception units</h2>
+<p>None — the project is a decision spike, closed on the ADR. No inception unit is recorded because S01 is a decision spike whose closure is the ADR itself, rather than a delivery project with separate inception work.</p>
+<h2 id="dependencies">Dependencies</h2>
+<p>S00 (the parity ids the UI build consumes). The dependency is on S00 for the parity ids the UI build consumes; no other dependency is named in this brief for S01. S01 therefore depends on the parity ids consumed from S00, and on nothing else recorded in this brief.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>The decision record states what is observable and marks the rest not recoverable; the project re-closes through the one gate. Acceptance therefore reads the ADR: whatever is observable is stated there, what is not recoverable is marked as such, and the re-close passes through the single project gate.</p>
+<h2 id="capabilities">Capabilities</h2>
+<p>Board (drag + SSE), chat (streaming + tool card) and auth (PKCE), each built twice. These are the three capabilities the spike exercised — the board with drag and SSE, chat with streaming and tool card, and auth with PKCE — and each was built twice.</p>
+<h2 id="plan">Plan</h2>
+<p>Delivered 2026-11-08; reworked retrospectively 2026-11-21. This is the complete timeline recorded for S01: delivery took place on 2026-11-08 and the project was reworked retrospectively on 2026-11-21, with that retrospective rework as the last recorded action.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a1ff35-e78e-7622-a878-3e76d5545189.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

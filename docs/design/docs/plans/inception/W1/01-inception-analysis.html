@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>W1 — Web presence — Inception analysis · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/W1/01-inception-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="w1--web-presence--inception-analysis">W1 — Web presence — Inception analysis</h1>
+<p>Project: W1 — Web presence · Track: v2 · Tranche: 14 · Plan: <code>docs/SPEC_V2.md</code> §12 (W1) Unit: inception (no delivery unit claimed) · Dependencies: M1, M2, T17, T19, external shared harness Baseline: measured at the <code>issue-2450</code> worktree on 2026-12-13; every current-state citation is re-checked at this baseline.</p>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1</li>
+<li><strong>Author / date:</strong> solution-architect / 2026-12-13</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15</li>
+<li><strong>Related project:</strong> W1 — Web presence · SPEC_V2 §0.4, §12 (W1), D82, D84</li>
+<li><strong>Rationale:</strong> Establish what exists and what is reused for web presence: current state, build-vs-reuse decisions and the risks the architecture must answer.</li>
+<li><strong>Published document / contract:</strong> pending (draft)</li>
+<li><strong>ADM phase / plateau:</strong> Preliminary and HLD (proposed)</li>
+<li><strong>Entries:</strong> current-state rows, reuse sources, build-vs-reuse decisions, risks</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from SPEC_V2 §0, §12 W1 and D82/D84; reuse sources cited below; project dependencies M1, M2, T17, T19 and the external harness</li>
+<li><strong>Links:</strong> <code>docs/plans/web-presence.md</code>; <code>00-project-brief.md</code>; <code>02-architecture-design.md</code></li>
+</ul>
+<h2 id="current-state">Current state</h2>
+<p>Every row cites a path that exists at this baseline, or states the absence as measured.</p>
+<p><strong>Built — website blueprints.</strong> The produce blueprints for the website family exist: <code>crates/produce/blueprints/website_review.json</code>, <code>crates/produce/blueprints/web_design.json</code>, <code>crates/produce/blueprints/web_design_v2.json</code>, <code>crates/produce/blueprints/cro_audit.json</code>, <code>crates/produce/blueprints/seo_audit.json</code>. They are the analysis/redesign surface M5C owns; they produce documents, not a live website (D7 as amended by D82).</p>
+<p><strong>Built — content analysis actions.</strong> <code>docs/design/data/actions.json</code> registers <code>analyse.site</code>, <code>analyse.content</code> and <code>analyse.app</code>; <code>webscraper.scrape_url</code> and <code>webscraper.scrape_bulk</code> give site and page evidence.</p>
+<p><strong>Built — produce family.</strong> <code>docs/design/data/actions.json</code> registers <code>produce.brief</code>, <code>produce.asset</code>, <code>produce.deliver</code>, <code>produce.redesign</code>, <code>produce.run</code> and the rest of the <code>produce.*</code> family — a brief-to-asset-to-delivery path the page-spec authoring reuses.</p>
+<p><strong>Built — media and stills.</strong> <code>docs/design/data/actions.json</code> registers <code>media.render_html</code>, <code>media.generate_image</code>, <code>media.generate_svg</code> and the <code>media.*</code> family — enough to render a mockup or a page still without a deployment.</p>
+<p><strong>Built — document authoring and versioning.</strong> <code>docs/design/data/actions.json</code> registers <code>documents.create</code>, <code>documents.update</code>, <code>documents.publish</code>, <code>documents.revision_get</code>, <code>documents.revision_list</code> and <code>documents.revision_restore</code>; the document store is <code>crates/store/src/document.rs</code>. A page spec can be authored and versioned as a document today.</p>
+<p><strong>Built — web design actions.</strong> <code>docs/design/data/actions.json</code> registers <code>webdesign.redesign</code> and <code>webdesign.refine</code>.</p>
+<p><strong>Absent — a page spec as a typed content object.</strong> No page-spec action is registered in <code>docs/design/data/actions.json</code>, and no page-spec table is claimed by this analysis.</p>
+<p><strong>Absent — a publish seam into the shared website harness.</strong> No <code>site.*</code>, <code>harness.*</code> or <code>web.*</code> publish action is registered. <code>documents.publish</code> publishes a conveyor document; it does not hand content to the harness. The seam is W1's to design and build.</p>
+<p><strong>Absent — a site inventory.</strong> No action lists the product applications and their domains.</p>
+<p><strong>Estate, outside this repository — A2UI site-studio authoring.</strong> The estate carries an A2UI site-studio authoring capability in the shared harness. Measured in this repository, <code>a2ui</code> appears only in <code>docs/design/game.html</code> and <code>docs/blog/fixtures/homepage/build.py</code>; there is no site-studio producer under <code>crates/</code> or <code>apps/</code> here. W1 consumes the harness's authoring output, it does not reimplement it.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Kind</th>
+<th>Analysis question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/produce/blueprints/</code></td>
+<td>repo</td>
+<td>which website phases exist, and do they produce documents only?</td>
+</tr>
+<tr>
+<td><code>docs/design/data/actions.json</code> (<code>analyse.*</code>, <code>produce.*</code>, <code>media.*</code>, <code>documents.*</code>, <code>webdesign.*</code>)</td>
+<td>repo</td>
+<td>which authoring, analysis and document actions already exist, and which must not be duplicated?</td>
+</tr>
+<tr>
+<td><code>crates/actions/src/documents/</code>, <code>crates/store/src/document.rs</code></td>
+<td>repo</td>
+<td>can the page spec be a versioned document, or does it need a typed store?</td>
+</tr>
+<tr>
+<td><code>docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md</code></td>
+<td>repo</td>
+<td>where does review/redesign stop and content publication begin (D82)?</td>
+</tr>
+<tr>
+<td><code>docs/SPEC_V2.md</code> §0, §12 W1, D82, D84</td>
+<td>repo</td>
+<td>the gate, the harness boundary and the deferred video/render scope</td>
+</tr>
+<tr>
+<td>the shared website harness repository</td>
+<td>estate (external)</td>
+<td>what the harness consumes, and what its site-studio already authors</td>
+</tr>
+</tbody>
+</table>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<table>
+<thead>
+<tr>
+<th>Candidate</th>
+<th>Decision</th>
+<th>Boundary / constraint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Page spec</td>
+<td>reuse <code>documents.create</code>/<code>documents.update</code>; build a proposed typed wrapper only if a measured need appears</td>
+<td>stored as a versioned conveyor document first; no table name asserted at inception</td>
+</tr>
+<tr>
+<td>Authoring from a brief</td>
+<td>reuse <code>produce.brief</code>, <code>produce.asset</code>, <code>analyse.site</code>, <code>analyse.content</code></td>
+<td>no second brief/authoring path</td>
+</tr>
+<tr>
+<td>Media for a mockup/still</td>
+<td>reuse <code>media.render_html</code>, <code>media.generate_image</code></td>
+<td>no render pipeline built here</td>
+</tr>
+<tr>
+<td>Review gate</td>
+<td>reuse the approval primitive (and T17's review lifecycle)</td>
+<td>self-approval refused; one review record per version</td>
+</tr>
+<tr>
+<td>Publication into the harness</td>
+<td>build one seam: proposed <code>site.publish</code></td>
+<td>the harness consumes the content; W1 never changes the harness</td>
+</tr>
+<tr>
+<td>Site inventory</td>
+<td>build a read: proposed <code>site.inventory_list</code></td>
+<td>lists product applications and domains from configured mapping</td>
+</tr>
+<tr>
+<td>Tenant/domain mapping</td>
+<td>reuse tenant configuration; no new decision store</td>
+<td>a domain maps to one product application</td>
+</tr>
+<tr>
+<td>Harness implementation</td>
+<td>reuse — external</td>
+<td>never rebuilt, never modified by this project</td>
+</tr>
+</tbody>
+</table>
+<h2 id="risks">Risks</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>What breaks</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Harness coupling</td>
+<td>W1 reimplements rendering/hosting and duplicates the harness</td>
+<td>every change names the harness seam; a content change requiring a harness change is refused as out of scope</td>
+</tr>
+<tr>
+<td>Page spec drift</td>
+<td>a document spec and a future typed store diverge</td>
+<td>one owning representation per version; a typed store is a measured build decision, not a speculative table</td>
+</tr>
+<tr>
+<td>Unreviewed publication</td>
+<td>a draft or an author's own draft reaches the harness</td>
+<td>review gate refuses unapproved and self-approved publication (scenarios W1.4, W1.5)</td>
+</tr>
+<tr>
+<td>Domain mis-mapping</td>
+<td>content publishes to the wrong product application domain</td>
+<td>the inventory reports an unmapped domain; publication requires a mapped tenant/domain</td>
+</tr>
+<tr>
+<td>Runtime absorption</td>
+<td>W1 starts owning a product runtime or the conversation runtime</td>
+<td>the boundary names the harness and runtimes as external (D81, D82)</td>
+</tr>
+<tr>
+<td>Scope creep into video/render</td>
+<td>video or render production enters on "all multimedia"</td>
+<td>D84 fixes the set to text/documents, stills, audio and website content</td>
+</tr>
+<tr>
+<td>Dangling dependency</td>
+<td>T17 or M1/M2 absent, so authoring or review has no substrate</td>
+<td>dependencies recorded; a missing dependency refuses <code>not ready</code>, never degrades</td>
+</tr>
+<tr>
+<td>Harness unreachable at acceptance</td>
+<td>live publication cannot be proven</td>
+<td>the live acceptance is marked waiting on the external harness (§12); documents-only scenarios prove the rest</td>
+</tr>
+<tr>
+<td>Private-detail leak</td>
+<td>a private repository or internal hostname reaches a published document</td>
+<td>publication scan before publishing; this analysis names no private repository slug or internal host</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/W1/01-inception-analysis.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

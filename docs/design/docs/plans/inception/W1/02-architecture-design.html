@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>W1 — Web presence — Architecture design · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/W1/02-architecture-design.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="w1--web-presence--architecture-design">W1 — Web presence — Architecture design</h1>
+<p>Project: W1 — Web presence · Track: v2 · Tranche: 14 · Plan: <code>docs/SPEC_V2.md</code> §12 (W1) Unit: inception (no delivery unit claimed) · Dependencies: M1, M2, T17, T19, external shared harness Baseline: measured at the <code>issue-2450</code> worktree on 2026-12-13; every current-state citation is re-checked at this baseline.</p>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1</li>
+<li><strong>Author / date:</strong> solution-architect / 2026-12-13</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15</li>
+<li><strong>Related project:</strong> W1 — Web presence · SPEC_V2 §0.4, §12 (W1), D82, D84</li>
+<li><strong>Rationale:</strong> Define the to-be architecture for web presence: the page spec, authoring, the review gate, publication into the shared harness, tenant/domain mapping and the site inventory; and fix what W1 does not own.</li>
+<li><strong>Published document / contract:</strong> pending (draft)</li>
+<li><strong>ADM phase / plateau:</strong> Preliminary and HLD (proposed)</li>
+<li><strong>Entries:</strong> context and boundary; aggregate/table/action rows; decisions; acceptance scenarios; PSA set</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from SPEC_V2 §0, §12 W1 and D82/D84; reuse sources cited below; project dependencies M1, M2, T17, T19 and the external harness</li>
+<li><strong>Links:</strong> <code>docs/plans/web-presence.md</code>; <code>00-project-brief.md</code>; <code>01-inception-analysis.md</code></li>
+</ul>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>W1 turns a tenant's website brief into a reviewed, versioned page spec and publishes that content into the shared website harness that serves the product applications — the conveyor, merqi.nl, raisemytickets.com and the w2v estate. It sits downstream of M1 and M2 (the marketing/sales definition increment), reuses T17's authoring lifecycle and review gate, and may convene its review through T19's decision forums.</p>
+<p>It does <strong>not</strong> own the shared website harness (scaffolding, routing, hosting, TLS, DNS, rendering), any product application runtime, the conversation runtime (D81), CRM or sales procedures, or video and render production (D84). The one contract with the harness is a <strong>publish seam</strong>: the conveyor emits a reviewed, versioned page spec the harness can serve, and the harness decides how it renders and hosts. A content change that would force a harness change is a harness request, never a modification of the harness or the cluster from this project.</p>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<p>No new table is claimed at inception. The page spec and the site inventory are conveyor documents; a typed store is a measured build decision, not a speculative table. Every existing action name below resolves in <code>docs/design/data/actions.json</code>; a proposed action is marked <code>(proposed)</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Aggregate</th>
+<th>Store</th>
+<th>Invariant</th>
+<th>Actions and events</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Page spec</td>
+<td>conveyor document (<code>documents.*</code>; <code>crates/store/src/document.rs</code>), no new table claimed</td>
+<td>one version per approved change; sections, copy, media refs, locale and tenant/domain binding; never mutates a published version</td>
+<td>reuse <code>documents.create</code>, <code>documents.update</code>, <code>documents.publish</code>, <code>documents.revision_*</code>; <code>web_page_spec.drafted</code> (proposed)</td>
+</tr>
+<tr>
+<td>Authoring from a brief</td>
+<td>no store; composes existing actions</td>
+<td>every generated element cites the brief or a supplied source</td>
+<td>reuse <code>produce.brief</code>, <code>produce.asset</code>, <code>analyse.site</code>, <code>analyse.content</code>, <code>webdesign.redesign</code>, <code>media.render_html</code>, <code>media.generate_image</code></td>
+</tr>
+<tr>
+<td>Review gate</td>
+<td>reuse the approval primitive (<code>approvals.*</code>); optionally T19 meetings</td>
+<td>one review record per version; the author cannot approve its own version</td>
+<td>reuse <code>approvals.request</code>, <code>approvals.decide</code>; <code>web_page_spec.reviewed</code> (proposed)</td>
+</tr>
+<tr>
+<td>Publication seam</td>
+<td>no table; one action to the harness</td>
+<td>a reviewed version publishes; an unreviewed or self-approved version is refused; no harness change</td>
+<td><code>site.publish_page</code> (proposed); <code>web_page_spec.published</code> (proposed)</td>
+</tr>
+<tr>
+<td>Tenant/domain mapping</td>
+<td>tenant configuration; no new decision store</td>
+<td>a domain maps to exactly one product application</td>
+<td>reused configuration reads; <code>site.inventory_list</code> (proposed) reads the mapping</td>
+</tr>
+<tr>
+<td>Site inventory</td>
+<td>a read over the configuration and the tenant's sites; no new table claimed</td>
+<td>names every product application and its domain; reports an unmapped application</td>
+<td><code>site.inventory_list</code> (proposed)</td>
+</tr>
+</tbody>
+</table>
+<p>Proposed actions (<code>site.publish_page</code>, <code>site.inventory_list</code>) are declared and registered only when a delivery unit builds them; none is present in <code>docs/design/data/actions.json</code> at this baseline. The refusal set (proposed, 409): <code>page_spec_not_reviewed</code>, <code>page_spec_self_approved</code>, <code>domain_not_mapped</code>, <code>harness_unavailable</code>.</p>
+<h2 id="decisions">Decisions</h2>
+<p><strong>D1 — the page spec is a versioned document first.</strong> Alternative: a new typed table now. Consequence: no speculative aggregate; the existing document store carries versioning and RLS, and a typed store is added only when a measured need (query or referential integrity) appears. A table name is not asserted at inception.</p>
+<p><strong>D2 — authoring reuses the produce/analyse/media families.</strong> Alternative: a second brief-to-page pipeline. Consequence: one brief-to-asset path; the page spec composes the existing actions rather than duplicating them.</p>
+<p><strong>D3 — one publish seam, owned by W1, consumed by the harness.</strong> Alternative: W1 renders and hosts its own pages. Consequence: the harness keeps scaffolding and hosting; the conveyor stays content-only; a harness change is never a W1 change.</p>
+<p><strong>D4 — the review gate reuses the approval primitive (and T17's lifecycle).</strong> Alternative: a bespoke page-spec approval. Consequence: one record per version, <code>self_approval</code> refused, and the T19 meeting route is available without a second decision store.</p>
+<p><strong>D5 — tenant/domain mapping is configuration, not a decision store.</strong> Alternative: a new mapping table. Consequence: a domain maps to one product application through configuration; publication refuses an unmapped domain.</p>
+<p><strong>D6 — the inventory is a read.</strong> Alternative: an authored inventory document that drifts. Consequence: the inventory derives from configuration and the tenant's sites, so it reports reality and flags an unmapped application.</p>
+<p><strong>D7 — first wave is documents-only until the external harness exists.</strong> Alternative: block the project on the harness. Consequence: W1.1–W1.6 are provable as documents and review; W1.7–W1.8 (live publish and republish) wait on the external harness, as §12 records.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>Gate (SPEC_V2 §12 W1, verbatim): "a tenant brief becomes a reviewed page spec and a publish that the shared harness serves; a content change is versioned and gated; a site inventory names every product application and its domain; republishing does not require a harness change."</p>
+<p><strong>Scenario W1.1 — a page spec records its tenant, domain and sections.</strong> Given a tenant with a mapped domain; when a page spec is created; then it names its tenant, domain, locale and ordered sections and is stored and versioned as a conveyor document. Verify: a <code>documents.*</code> versioning test (to create in the W1 delivery unit).</p>
+<p><strong>Scenario W1.2 — the inventory names every product application and its domain.</strong> Given the product applications; when <code>site.inventory_list</code> (proposed) runs; then every application and its domain is named and an application with no domain is reported unmapped. Verify: the inventory read test (to create).</p>
+<p><strong>Scenario W1.3 — a brief and its assets draft a page spec.</strong> Given a tenant brief and supplied assets; when authoring runs; then a drafted spec names its sections, copy and media references, cites its sources and publishes nothing before review. Verify: the authoring test (to create).</p>
+<p><strong>Scenario W1.4 — an unreviewed page spec cannot publish.</strong> Given a drafted spec; when publication is requested before approval; then it is refused and no content reaches the harness. Verify: the refusal test (to create); refusal <code>page_spec_not_reviewed</code>.</p>
+<p><strong>Scenario W1.5 — the author cannot approve its own page spec.</strong> Given the principal that drafted a version; when it decides the review; then the decision is refused. Verify: the self-approval refusal test (to create); reuses the approval primitive's <code>self_approval</code> rule.</p>
+<p><strong>Scenario W1.6 — a change is a new version.</strong> Given a published spec; when its content changes and is re-approved; then a new version supersedes the old and the published history is retained. Verify: the versioning test (to create).</p>
+<p><strong>Scenario W1.7 — a reviewed page spec publishes.</strong> Given a reviewed spec for a mapped domain; when <code>site.publish_page</code> (proposed) runs; then the harness receives the versioned content and serves it for that domain. Verify: the live publish test (to create; waits on the external harness).</p>
+<p><strong>Scenario W1.8 — republishing needs no harness change.</strong> Given an already-served page; when a new approved version is published; then the harness serves the new version and no harness code, routing or hosting change is required. Verify: the republish test (to create; waits on the external harness).</p>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<p>PSA set at inception (P# from SPEC_V2 §3; template per §8.1). Common metadata: owner — W1; reviewer — the SRO, review date 2027-01-15; version 1; related project W1; published document — pending; links — derivation from SPEC_V2 §0, §12 W1, D82/D84.</p>
+<p><strong>Principles applied.</strong> P1 one record per fact; P2 rule → laya → generation → human; P3 no transition without an action; P4 no self-approval; P8 fail closed; P10 no speculative aggregates; P11 tenant policy over code.</p>
+<p><strong>Requirements catalogue — purpose: bind each element to its contract; scope: W1.</strong></p>
+<table>
+<thead>
+<tr>
+<th>uid</th>
+<th>Requirement</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td>A tenant brief becomes a reviewed page spec published into the shared harness</td>
+<td>§12 W1 gate</td>
+</tr>
+<tr>
+<td>R2</td>
+<td>A content change is versioned and gated; the author cannot approve its own version</td>
+<td>§12 W1 gate; P4</td>
+</tr>
+<tr>
+<td>R3</td>
+<td>The site inventory names every product application and its domain</td>
+<td>§12 W1 gate</td>
+</tr>
+<tr>
+<td>R4</td>
+<td>Republishing does not require a harness change</td>
+<td>§12 W1 gate; D82</td>
+</tr>
+<tr>
+<td>R5</td>
+<td>The conveyor owns neither the harness nor any product runtime</td>
+<td>§0.4, D81, D82</td>
+</tr>
+<tr>
+<td>R6</td>
+<td>Video and render production stay out</td>
+<td>D84</td>
+</tr>
+<tr>
+<td>R7</td>
+<td>One record per fact; no speculative table</td>
+<td>P1, P10</td>
+</tr>
+<tr>
+<td>R8</td>
+<td>Publication fails closed: unreviewed, self-approved or unmapped is refused</td>
+<td>P8</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Stakeholder map (matrix; axes: stakeholder × concern) — purpose: who holds which duty.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Stakeholder</th>
+<th>Publish authority</th>
+<th>Review obligation</th>
+<th>Tenancy</th>
+<th>Audit evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tenant administrator</td>
+<td>grants publish rights</td>
+<td>approves page specs</td>
+<td>own tenant</td>
+<td>approval rows</td>
+</tr>
+<tr>
+<td>content author (job)</td>
+<td>none</td>
+<td>drafts, cannot approve</td>
+<td>own tenant</td>
+<td>run trace, document revisions</td>
+</tr>
+<tr>
+<td>reviewer / approver</td>
+<td>the only publisher</td>
+<td>decides each version</td>
+<td>own tenant</td>
+<td>approval row</td>
+</tr>
+<tr>
+<td>shared harness owner</td>
+<td>none in W1</td>
+<td>owns scaffolding and hosting</td>
+<td>n/a</td>
+<td>the publish seam contract</td>
+</tr>
+<tr>
+<td>platform operator</td>
+<td>none</td>
+<td>none</td>
+<td>cross-tenant by role, audited</td>
+<td><code>audit_event</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Driver/goal/objective catalogue — purpose: why W1 exists; scope: first wave.</strong></p>
+<table>
+<thead>
+<tr>
+<th>uid</th>
+<th>Type</th>
+<th>Statement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DR1</td>
+<td>driver</td>
+<td>Website content for the product applications is authored and published outside a governed conveyor path</td>
+</tr>
+<tr>
+<td>G1</td>
+<td>goal</td>
+<td>A tenant publishes website content from a brief through a reviewed, versioned path</td>
+</tr>
+<tr>
+<td>O1</td>
+<td>objective</td>
+<td>A brief becomes a reviewed page spec published into the shared harness</td>
+</tr>
+<tr>
+<td>O2</td>
+<td>objective</td>
+<td>A content change is versioned and gated; republishing needs no harness change</td>
+</tr>
+<tr>
+<td>O3</td>
+<td>objective</td>
+<td>A site inventory names every product application and its domain</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Solution concept (diagram; viewpoint: delivery lead; question "how does a brief become served content without the conveyor owning the site?").</strong> The brief composes the existing produce/analyse/ media actions into a page spec stored as a versioned document; the approval primitive gates each version; an approved version publishes through the single <code>site.publish_page</code> seam into the shared harness, which serves it; a configuration-derived inventory maps tenants and domains. Links: derivation → R1–R8; realisation → D1–D7.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/W1/02-architecture-design.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

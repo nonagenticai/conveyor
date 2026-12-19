@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S06d — Phase-G review delegation reference (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S06d/2026-12-16-review-delegation.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s06d--phase-g-review-delegation-reference-2026-12-16">S06d — Phase-G review delegation reference (2026-12-16)</h1>
+<p>Unit #2871. The live delivery contract <code>01a23cfb-5f9c-75f7-907e-dba45699ef32</code> carries Phase-G review <code>01a2420e-2418-7d0e-bbf7-2c6e159abdbc</code> (level <code>compliant</code>), whose <code>evidence.delegation_ref</code> is <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code> — a standing-delegation document unpublished after the 2026-12 re-authoring. <code>verify-project.py</code> <code>S06d-review</code> therefore fails because <code>check_review</code> requires the cited delegation to be a published output.</p>
+<p>The published re-authored replacement is <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> ("Standing delegation extension — the U5 programme rework (2026-11-21)", decision, active, published).</p>
+<h2 id="attempted-governed-repair--architecturereviews_record">Attempted governed repair — <code>architecture.reviews_record</code></h2>
+<p><code>architecture.reviews_record</code> was invoked through <code>scripts/programme-record.py</code> as the distinct approver <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), never the contract requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>, on the live contract <code>01a23cfb-5f9c-75f7-907e-dba45699ef32</code> with the existing review's project, level, findings and evidence object and the published delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>.</p>
+<h2 id="result--blocked-409-one-review-per-contract">Result — BLOCKED (409, one review per contract)</h2>
+<pre><code>python3 scripts/programme-record.py \
+  --actor-id 01a1e8a7-8b23-76a9-9114-aafb95f7a545 \
+  --action architecture.reviews_record \
+  --input @/tmp/s06d-review-fix-payload.json \
+  --evidence docs/evidence/rework/S06d/2026-12-16-review-delegation.md</code></pre>
+<p>The action refused:</p>
+<pre><code>error: architecture.reviews_record refused (409): the compliance review: this delivery
+contract already records its one level</code></pre>
+<p><code>store::architecture::record_review_tx</code> inserts with <code>ON CONFLICT (tenant_id, project_id, contract_id) DO NOTHING RETURNING …</code> and refuses a second review on the same contract (<code>migrations/0054_architecture.sql</code>, <code>architecture_compliance_review_one UNIQUE (tenant_id, project_id, contract_id)</code>); there is no review-update action in the registry. The write changed nothing: the read-back of <code>architecture.reviews_get</code> for review <code>01a2420e-2418-7d0e-bbf7-2c6e159abdbc</code> (2026-12-16, exit 0) still carries <code>evidence.delegation_ref</code> <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>, and <code>verify-project.py</code> still reds <code>S06d-review</code>.</p>
+<p>Repair route (not taken here, outside this unit's scope): a governed action that can amend a review's evidence, or superseding the live delivery contract and recording a fresh contract and review (the pattern S01/T2/T4/T19F used); neither is authorised by issue #2871.</p>
+<h2 id="repair-completed-2026-12-16-unit-2870-batch-b">Repair completed (2026-12-16, unit #2870 batch B)</h2>
+<p>Following the S00 governed reissue chain, the live delivery contract was re-issued under the published standing-delegation decision <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>: <code>architecture.contracts_request</code>, <code>architecture.board_decide</code>, <code>architecture.contracts_approve</code> and <code>architecture.reviews_record</code> (all through <code>scripts/programme-record.py</code>, each with its evidence file and read-back; see <code>review-repair.md</code> and <code>reissue-*.json</code> in this directory). The new live contract is <code>01a27ffe-df70-7e65-af39-58ebaedd8ccb</code> (superseding <code>01a23cfb-5f9c-75f7-907e-dba45699ef32</code>) and its Phase-G review is <code>01a27fff-1046-725c-a97d-add625de8fdd</code>, preserving the level, findings and evidence and citing the published delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>. The superseded contract <code>01a23cfb-5f9c-75f7-907e-dba45699ef32</code> remains in the record with its historical review <code>01a2420e-2418-7d0e-bbf7-2c6e159abdbc</code>. On a fresh read-only live snapshot (manifest <code>reissue-snapshot-manifest.json</code>), <code>verify-project.py</code> <code>S06d-contract</code> and <code>S06d-review</code> pass; the receipt (<code>docs/evidence/rework/S06d.json</code>) records the remaining unrelated open standards packages.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S06d/2026-12-16-review-delegation.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

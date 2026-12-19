@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — Technology standards · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t20/gov/artifact-technology_standards.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--technology-standards">T20 — Technology standards</h1>
+<p>Action <code>architecture.artifacts_create</code> for project T20, type <code>technology_standards</code> (d/hld, catalog). Entries from docs/plans/T20/architecture-design.md; the act is delegated by the published standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3.</p>
+<pre><code>== write: architecture.artifacts_create ==
+{
+  &quot;artifact_kind&quot;: &quot;catalog&quot;,
+  &quot;artifact_type_id&quot;: &quot;01a1f2c1-148a-7b2a-8f3e-77e7d910fcc2&quot;,
+  &quot;artifact_version&quot;: 1,
+  &quot;author_id&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;change_initiative&quot;: &quot;&quot;,
+  &quot;contract_id&quot;: null,
+  &quot;document_id&quot;: null,
+  &quot;entries&quot;: [
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-f203-76fa-bdaf-31380cda2858&quot;,
+      &quot;axis_a&quot;: &quot;PostgreSQL 19&quot;,
+      &quot;axis_b&quot;: &quot;storage&quot;,
+      &quot;id&quot;: &quot;01a25034-f241-78fa-bca3-7af9f5525673&quot;,
+      &quot;position&quot;: 0,
+      &quot;value&quot;: &quot;ENABLE/FORCE ROW LEVEL SECURITY with tenant_isolation on every new table; the security_invoker recursive view carries the tenant predicate inside the recursion.&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-f203-76fa-bdaf-31380cda2858&quot;,
+      &quot;axis_a&quot;: &quot;Rust action registry&quot;,
+      &quot;axis_b&quot;: &quot;interface&quot;,
+      &quot;id&quot;: &quot;01a25034-f25f-7c4d-b845-f330fcf40fbc&quot;,
+      &quot;position&quot;: 1,
+      &quot;value&quot;: &quot;Every action is one ActionSpec \u2192 HTTP + MCP + OpenAPI + generated client; no new event kind.&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-f203-76fa-bdaf-31380cda2858&quot;,
+      &quot;axis_a&quot;: &quot;Leptos console&quot;,
+      &quot;axis_b&quot;: &quot;presentation&quot;,
+      &quot;id&quot;: &quot;01a25034-f27d-7b24-af7e-a61ca80cbec6&quot;,
+      &quot;position&quot;: 2,
+      &quot;value&quot;: &quot;The existing CSR/WASM console on the same binary and port serves /organisation/chart, /organisation/raci and /organisation/positions/:id.&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-f203-76fa-bdaf-31380cda2858&quot;,
+      &quot;axis_a&quot;: &quot;Walk client&quot;,
+      &quot;axis_b&quot;: &quot;presentation&quot;,
+      &quot;id&quot;: &quot;01a25034-f29c-7c38-87ca-2bb8719af673&quot;,
+      &quot;position&quot;: 3,
+      &quot;value&quot;: &quot;The same read routes and action registry; a seat is a view preset, never a privilege.&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-f203-76fa-bdaf-31380cda2858&quot;,
+      &quot;axis_a&quot;: &quot;Forward-only migrations&quot;,
+      &quot;axis_b&quot;: &quot;build&quot;,
+      &quot;id&quot;: &quot;01a25034-f2bb-7dd6-aa30-5a62a8a68735&quot;,
+      &quot;position&quot;: 4,
+      &quot;value&quot;: &quot;0119, 0121 and 0122 carry their ledger rows; application on the live Postgres is to record.&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25034-f203-76fa-bdaf-31380cda2858&quot;,
+      &quot;axis_a&quot;: &quot;Exclusions&quot;,
+      &quot;axis_b&quot;: &quot;constraint&quot;,
+      &quot;id&quot;: &quot;01a25034-f2da-7cf9-b729-51af1e6e9e17&quot;,
+      &quot;position&quot;: 5,
+      &quot;value&quot;: &quot;No Redis, no new port, no hosted model, no graph or chat service, no second frontend, no stored chart, queue or metric.&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;id&quot;: &quot;01a25034-f203-76fa-bdaf-31380cda2858&quot;,
+  &quot;meta&quot;: {},
+  &quot;phase_code&quot;: &quot;d&quot;,
+  &quot;plateau&quot;: &quot;hld&quot;,
+  &quot;project_id&quot;: &quot;01a249bc-6380-7de8-bf09-8367397aa880&quot;,
+  &quot;purpose&quot;: &quot;The platform the command structure runs on and what it deliberately does not add.&quot;,
+  &quot;reviewed_at&quot;: null,
+  &quot;reviewer_id&quot;: null,
+  &quot;scope&quot;: &quot;\u00a7D1 of the T20 architecture design.&quot;,
+  &quot;stakeholders&quot;: [],
+  &quot;status&quot;: &quot;draft&quot;,
+  &quot;superseded_by_id&quot;: null,
+  &quot;supersedes_id&quot;: null,
+  &quot;title&quot;: &quot;T20 \u2014 Technology standards&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: architecture.artifacts_get ==
+{
+  &quot;artifact_kind&quot;: &quot;catalog&quot;,
+  &quot;artifact_type_id&quot;: &quot;01a1f2c1-148a-7b2a-8f3e-77e7d910fcc2&quot;,
+  &quot;artifact_version&quot;: 1,
+  &quot;author_id&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;change_initiative&quot;: &quot;&quot;,
+  &quot;contract_id&quot;: null,
+  &quot;document_id&quot;: null,
+  &quot;id&quot;: &quot;01a25034-f203-76fa-bdaf-31380cda2858&quot;,
+  &quot;meta&quot;: {},
+  &quot;phase_code&quot;: &quot;d&quot;,
+  &quot;plateau&quot;: &quot;hld&quot;,
+  &quot;project_id&quot;: &quot;01a249bc-6380-7de8-bf09-8367397aa880&quot;,
+  &quot;purpose&quot;: &quot;The platform the command structure runs on and what it deliberately does not add.&quot;,
+  &quot;reviewed_at&quot;: null,
+  &quot;reviewer_id&quot;: null,
+  &quot;scope&quot;: &quot;\u00a7D1 of the T20 architecture design.&quot;,
+  &quot;stakeholders&quot;: [],
+  &quot;status&quot;: &quot;draft&quot;,
+  &quot;superseded_by_id&quot;: null,
+  &quot;supersedes_id&quot;: null,
+  &quot;title&quot;: &quot;T20 \u2014 Technology standards&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t20/gov/artifact-technology_standards.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

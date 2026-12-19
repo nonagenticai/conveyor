@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-16 — Position and authority · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-16-position-and-authority.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-16--position-and-authority">AS-16 — Position and authority</h1>
+<p>Layer: application · Capability: <strong>C-06</strong> Accountability assignment (RACI) · Business service: <strong>BS-06</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>positions.create</code>, <code>_update</code>, <code>_close</code>, <code>_get</code>, <code>_list</code></td>
+<td>the seat</td>
+</tr>
+<tr>
+<td><code>positions.chart</code>, <code>positions.chain</code></td>
+<td>the graph at one scope and the chain of command</td>
+</tr>
+<tr>
+<td><code>positions.escalate_for</code>, <code>positions.delegate</code>, <code>positions.revoke_delegation</code></td>
+<td>the resolver and delegation</td>
+</tr>
+<tr>
+<td><code>authority.grant</code>, <code>_revoke</code>, <code>_list</code>, <code>_resolve</code></td>
+<td><code>position_authority</code> reads and writes</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As an <strong>accountable seat holder</strong>, I want <strong>one position graph and an authority resolver that answers who may decide</strong>, so that <strong>a gate can resolve its approver from the organisation instead of from a role name</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Position and authority
+  # source: capability-model.md §5 (AS-16); action family positions.*, authority.*
+
+  @verify=svc-16.1
+  Scenario: a position is created and charted once
+    Given an authorised administrator in a tenant scope
+    When positions.create is invoked with a title and a parent
+    Then exactly one position row is written
+    And positions.chart returns it in the graph at that scope
+
+  @verify=svc-16.2
+  Scenario: an escalation with no holder in the chain is refused
+    Given a decision class held by no ancestor of the seat
+    When positions.escalate_for is invoked
+    Then the call is refused with 409 no_authority_in_chain
+    And no delegation or approval row is written
+
+  @verify=svc-16.3
+  Scenario: a lapsed delegation stops resolving on its date
+    Given a delegation that expires today
+    When authority.resolve is invoked after its expiry
+    Then the delegate no longer resolves for that decision class
+    And the expiry is not silently extended
+
+  @verify=svc-16.4
+  Scenario: authority resolves to the lowest ancestor holding it
+    Given two ancestors that both hold a decision class
+    When positions.escalate_for is invoked for a descendant
+    Then the lower holder is returned
+    And no copy of the authority is written</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-16.1</code></td>
+<td><code>cargo test -p conveyor-actions --test positions</code></td>
+</tr>
+<tr>
+<td><code>svc-16.2</code></td>
+<td><code>cargo test -p conveyor-actions --test positions</code></td>
+</tr>
+<tr>
+<td><code>svc-16.3</code></td>
+<td><code>cargo test -p conveyor-actions --test job_authority</code></td>
+</tr>
+<tr>
+<td><code>svc-16.4</code></td>
+<td><code>cargo test -p conveyor-actions --test positions</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>position and authority rows are its own; RACI (AS-17) consumes the graph without changing it</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the resolver outcome is fixed; the chart projection shape settles at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-06; every gate's approver and AS-08/AS-14 depend on it</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>positions.*</code> and <code>authority.*</code> families are in <code>actions.json</code>; <code>positions.rs</code> and <code>job_authority.rs</code> exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one capability slice, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-16.1</code></td>
+<td>one position row and one chart node</td>
+<td><code>cargo test -p conveyor-actions --test positions</code></td>
+</tr>
+<tr>
+<td><code>svc-16.2</code></td>
+<td>409 no_authority_in_chain</td>
+<td><code>cargo test -p conveyor-actions --test positions</code></td>
+</tr>
+<tr>
+<td><code>svc-16.3</code></td>
+<td>lapsed delegation no longer resolves</td>
+<td><code>cargo test -p conveyor-actions --test job_authority</code></td>
+</tr>
+<tr>
+<td><code>svc-16.4</code></td>
+<td>lowest holder returned, no copy</td>
+<td><code>cargo test -p conveyor-actions --test positions</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-1</strong> and the §4.7 resolver rule (one holder, pinned).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-16-position-and-authority.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

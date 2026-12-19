@@ -1,0 +1,2340 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Project Baseline — Decision forums (meetings) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-baseline" data-provenance-version="1" data-provenance-hash="52ea3f67aa47f05f39451dcf492fb0982a5ba0b537aaf65a0cd18856f7733bc2" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a275ad-45d2-7147-9e07-4e8232459d44" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>project-baseline</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>52ea3f67aa47f05f39451dcf492fb0982a5ba0b537aaf65a0cd18856f7733bc2</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a275ad-45d2-7147-9e07-4e8232459d44</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Project Baseline — Decision forums (meetings)</h1>
+<h2>Scope</h2>
+<p>Project Baseline — Decision forums (meetings) freezes the scope of project <code>01a20c80-b9b8-7214-abc6-f2c4f75a1fc1</code>. The scope baseline is record 01a22409-6dad-7538-a24b-d1fd6de54b87 (kind <code>scope</code>, version 1), taken at 2026-11-28T21:22:07.391408+00:00 by conveyor-e2e (<code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>) and approved by conveyor-approver (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>). The record belongs to project 01a20c80-b9b8-7214-abc6-f2c4f75a1fc1. Its snapshot is sealed (<code>frozen</code>: true) and contains 12 register entries (3 benefits, 2 dependencies, 2 assumptions, 3 issues, 2 risks) plus 1 WBS deliverable. The deliverable is "The decision-forums slice — meetings as the decision forum over cards, approvals, positions and governed minutes" at position 1.0 with status <code>open</code>. The same sealed snapshot is carried by the scope, schedule and cost baseline records (01a22409-6dad-7538-a24b-d1fd6de54b87, 01a22409-7320-7ed3-a911-502eea20c52f, 01a22409-7e93-711f-8252-510376c51159); the tables below list every register entry and the deliverable attributes.</p>
+<h3>Register entries</h3>
+<table><thead><tr><th>Code</th><th>Kind</th><th>Status</th><th>Severity</th><th>Impact</th><th>Title</th><th>ID</th></tr></thead><tbody>
+<tr><td>T19-B3</td><td>benefit</td><td>baselined</td><td></td><td></td><td>Minutes, commitments and metering are recorded on the typed rows, so the deliberation outlives the room</td><td>01a22409-6786-703c-ae60-770276d432b1</td></tr>
+<tr><td>T19-B2</td><td>benefit</td><td>baselined</td><td></td><td></td><td>A meeting is a card under the existing DoD and WIP limits, so forums inherit the board's governance for free</td><td>01a22409-617f-7a82-a588-3d3752d57f4a</td></tr>
+<tr><td>T19-B1</td><td>benefit</td><td>baselined</td><td></td><td></td><td>Every decision is one approval_decision row per qualifying seat with via='meeting', so no decision escapes the governed store</td><td>01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5</td></tr>
+<tr><td>T19-D2</td><td>dependency</td><td>satisfied</td><td></td><td></td><td>P0 supplies the acceptance instrument and the ledger discipline the re-close stands on</td><td>01a22409-562c-7e3d-b555-d857b0f1ab7a</td></tr>
+<tr><td>T19-D1</td><td>dependency</td><td>satisfied</td><td></td><td></td><td>T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference</td><td>01a22409-50e8-7f7e-9918-4c40826fc2bf</td></tr>
+<tr><td>T19-A2</td><td>assumption</td><td>open</td><td></td><td></td><td>The consistent verdict stands without a waiver because the record shows no refused gate</td><td>01a22409-4b10-7357-8b00-1a9ecad2d7b4</td></tr>
+<tr><td>T19-A1</td><td>assumption</td><td>open</td><td></td><td></td><td>The 2026-11-24 rework snapshot is the authoritative record for T19</td><td>01a22409-4519-75e1-b0e9-b74554a0a68b</td></tr>
+<tr><td>T19-I3</td><td>issue</td><td>open</td><td>medium</td><td></td><td>The live owner-seat gate has no record at the rework head</td><td>01a22409-3f74-7e55-8cdd-8ad432f5fdc9</td></tr>
+<tr><td>T19-I2</td><td>issue</td><td>open</td><td>medium</td><td></td><td>The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them</td><td>01a22409-3993-7021-b60a-f03d4c90f993</td></tr>
+<tr><td>T19-I1</td><td>issue</td><td>open</td><td>high</td><td></td><td>No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head</td><td>01a22409-3415-7222-9caf-d2396b40cf98</td></tr>
+<tr><td>T19-R2</td><td>risk</td><td>open</td><td>high</td><td>4</td><td>A meeting_position row could be read as a decision, creating the second decision store R-12 forbids</td><td>01a22409-2d90-7837-a72c-19ce7a88a95d</td></tr>
+<tr><td>T19-R1</td><td>risk</td><td>open</td><td>high</td><td>4</td><td>The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven</td><td>01a22409-2795-74a9-803b-8f432d0a0b42</td></tr>
+</tbody></table>
+<h3>WBS deliverable</h3>
+<table><thead><tr><th>ID</th><th>Kind</th><th>Title</th><th>Status</th><th>Position</th><th>Parent ID</th><th>Business value</th><th>Job size</th><th>Risk reduction</th><th>Time criticality</th></tr></thead><tbody>
+<tr><td>01a22409-6da8-70d9-abd5-9d4681a008a4</td><td>deliverable</td><td>The decision-forums slice — meetings as the decision forum over cards, approvals, positions and governed minutes</td><td>open</td><td>1.0</td><td></td><td>10</td><td>13</td><td>10</td><td>8</td></tr>
+</tbody></table>
+<h3>Scope baseline record and section source records</h3>
+<p>Primary scope baseline record (msp.json#/project_baselines, count 1)</p>
+<pre><code class="language-json">{
+  "category": "project-baseline",
+  "count": 1,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T21:22:07.391408+00:00",
+      "id": "01a22409-6dad-7538-a24b-d1fd6de54b87",
+      "kind": "scope",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+        "register": [
+          {
+            "code": "T19-B3",
+            "id": "01a22409-6786-703c-ae60-770276d432b1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Minutes, commitments and metering are recorded on the typed rows, so the deliberation outlives the room"
+          },
+          {
+            "code": "T19-B2",
+            "id": "01a22409-617f-7a82-a588-3d3752d57f4a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "A meeting is a card under the existing DoD and WIP limits, so forums inherit the board's governance for free"
+          },
+          {
+            "code": "T19-B1",
+            "id": "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every decision is one approval_decision row per qualifying seat with via='meeting', so no decision escapes the governed store"
+          },
+          {
+            "code": "T19-D2",
+            "id": "01a22409-562c-7e3d-b555-d857b0f1ab7a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the acceptance instrument and the ledger discipline the re-close stands on"
+          },
+          {
+            "code": "T19-D1",
+            "id": "01a22409-50e8-7f7e-9918-4c40826fc2bf",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference"
+          },
+          {
+            "code": "T19-A2",
+            "id": "01a22409-4b10-7357-8b00-1a9ecad2d7b4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The consistent verdict stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T19-A1",
+            "id": "01a22409-4519-75e1-b0e9-b74554a0a68b",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for T19"
+          },
+          {
+            "code": "T19-I3",
+            "id": "01a22409-3f74-7e55-8cdd-8ad432f5fdc9",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live owner-seat gate has no record at the rework head"
+          },
+          {
+            "code": "T19-I2",
+            "id": "01a22409-3993-7021-b60a-f03d4c90f993",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them"
+          },
+          {
+            "code": "T19-I1",
+            "id": "01a22409-3415-7222-9caf-d2396b40cf98",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head"
+          },
+          {
+            "code": "T19-R2",
+            "id": "01a22409-2d90-7837-a72c-19ce7a88a95d",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A meeting_position row could be read as a decision, creating the second decision store R-12 forbids"
+          },
+          {
+            "code": "T19-R1",
+            "id": "01a22409-2795-74a9-803b-8f432d0a0b42",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T21:22:07.391408+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+</code></pre>
+<p>All three project baseline records for this snapshot (msp.json#/project_baselines, count 3)</p>
+<pre><code class="language-json">{
+  "category": "project-baseline",
+  "count": 3,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T21:22:07.391408+00:00",
+      "id": "01a22409-6dad-7538-a24b-d1fd6de54b87",
+      "kind": "scope",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+        "register": [
+          {
+            "code": "T19-B3",
+            "id": "01a22409-6786-703c-ae60-770276d432b1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Minutes, commitments and metering are recorded on the typed rows, so the deliberation outlives the room"
+          },
+          {
+            "code": "T19-B2",
+            "id": "01a22409-617f-7a82-a588-3d3752d57f4a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "A meeting is a card under the existing DoD and WIP limits, so forums inherit the board's governance for free"
+          },
+          {
+            "code": "T19-B1",
+            "id": "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every decision is one approval_decision row per qualifying seat with via='meeting', so no decision escapes the governed store"
+          },
+          {
+            "code": "T19-D2",
+            "id": "01a22409-562c-7e3d-b555-d857b0f1ab7a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the acceptance instrument and the ledger discipline the re-close stands on"
+          },
+          {
+            "code": "T19-D1",
+            "id": "01a22409-50e8-7f7e-9918-4c40826fc2bf",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference"
+          },
+          {
+            "code": "T19-A2",
+            "id": "01a22409-4b10-7357-8b00-1a9ecad2d7b4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The consistent verdict stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T19-A1",
+            "id": "01a22409-4519-75e1-b0e9-b74554a0a68b",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for T19"
+          },
+          {
+            "code": "T19-I3",
+            "id": "01a22409-3f74-7e55-8cdd-8ad432f5fdc9",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live owner-seat gate has no record at the rework head"
+          },
+          {
+            "code": "T19-I2",
+            "id": "01a22409-3993-7021-b60a-f03d4c90f993",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them"
+          },
+          {
+            "code": "T19-I1",
+            "id": "01a22409-3415-7222-9caf-d2396b40cf98",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head"
+          },
+          {
+            "code": "T19-R2",
+            "id": "01a22409-2d90-7837-a72c-19ce7a88a95d",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A meeting_position row could be read as a decision, creating the second decision store R-12 forbids"
+          },
+          {
+            "code": "T19-R1",
+            "id": "01a22409-2795-74a9-803b-8f432d0a0b42",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T21:22:07.391408+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T21:22:08.794054+00:00",
+      "id": "01a22409-7320-7ed3-a911-502eea20c52f",
+      "kind": "schedule",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+        "register": [
+          {
+            "code": "T19-B3",
+            "id": "01a22409-6786-703c-ae60-770276d432b1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Minutes, commitments and metering are recorded on the typed rows, so the deliberation outlives the room"
+          },
+          {
+            "code": "T19-B2",
+            "id": "01a22409-617f-7a82-a588-3d3752d57f4a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "A meeting is a card under the existing DoD and WIP limits, so forums inherit the board's governance for free"
+          },
+          {
+            "code": "T19-B1",
+            "id": "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every decision is one approval_decision row per qualifying seat with via='meeting', so no decision escapes the governed store"
+          },
+          {
+            "code": "T19-D2",
+            "id": "01a22409-562c-7e3d-b555-d857b0f1ab7a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the acceptance instrument and the ledger discipline the re-close stands on"
+          },
+          {
+            "code": "T19-D1",
+            "id": "01a22409-50e8-7f7e-9918-4c40826fc2bf",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference"
+          },
+          {
+            "code": "T19-A2",
+            "id": "01a22409-4b10-7357-8b00-1a9ecad2d7b4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The consistent verdict stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T19-A1",
+            "id": "01a22409-4519-75e1-b0e9-b74554a0a68b",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for T19"
+          },
+          {
+            "code": "T19-I3",
+            "id": "01a22409-3f74-7e55-8cdd-8ad432f5fdc9",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live owner-seat gate has no record at the rework head"
+          },
+          {
+            "code": "T19-I2",
+            "id": "01a22409-3993-7021-b60a-f03d4c90f993",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them"
+          },
+          {
+            "code": "T19-I1",
+            "id": "01a22409-3415-7222-9caf-d2396b40cf98",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head"
+          },
+          {
+            "code": "T19-R2",
+            "id": "01a22409-2d90-7837-a72c-19ce7a88a95d",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A meeting_position row could be read as a decision, creating the second decision store R-12 forbids"
+          },
+          {
+            "code": "T19-R1",
+            "id": "01a22409-2795-74a9-803b-8f432d0a0b42",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T21:22:08.794054+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T21:22:11.72399+00:00",
+      "id": "01a22409-7e93-711f-8252-510376c51159",
+      "kind": "cost",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+        "register": [
+          {
+            "code": "T19-B3",
+            "id": "01a22409-6786-703c-ae60-770276d432b1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Minutes, commitments and metering are recorded on the typed rows, so the deliberation outlives the room"
+          },
+          {
+            "code": "T19-B2",
+            "id": "01a22409-617f-7a82-a588-3d3752d57f4a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "A meeting is a card under the existing DoD and WIP limits, so forums inherit the board's governance for free"
+          },
+          {
+            "code": "T19-B1",
+            "id": "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every decision is one approval_decision row per qualifying seat with via='meeting', so no decision escapes the governed store"
+          },
+          {
+            "code": "T19-D2",
+            "id": "01a22409-562c-7e3d-b555-d857b0f1ab7a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the acceptance instrument and the ledger discipline the re-close stands on"
+          },
+          {
+            "code": "T19-D1",
+            "id": "01a22409-50e8-7f7e-9918-4c40826fc2bf",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference"
+          },
+          {
+            "code": "T19-A2",
+            "id": "01a22409-4b10-7357-8b00-1a9ecad2d7b4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The consistent verdict stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T19-A1",
+            "id": "01a22409-4519-75e1-b0e9-b74554a0a68b",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for T19"
+          },
+          {
+            "code": "T19-I3",
+            "id": "01a22409-3f74-7e55-8cdd-8ad432f5fdc9",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live owner-seat gate has no record at the rework head"
+          },
+          {
+            "code": "T19-I2",
+            "id": "01a22409-3993-7021-b60a-f03d4c90f993",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them"
+          },
+          {
+            "code": "T19-I1",
+            "id": "01a22409-3415-7222-9caf-d2396b40cf98",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head"
+          },
+          {
+            "code": "T19-R2",
+            "id": "01a22409-2d90-7837-a72c-19ce7a88a95d",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A meeting_position row could be read as a decision, creating the second decision store R-12 forbids"
+          },
+          {
+            "code": "T19-R1",
+            "id": "01a22409-2795-74a9-803b-8f432d0a0b42",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T21:22:11.72399+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+</code></pre>
+<h2>Schedule</h2>
+<p>The schedule perspective of project <code>01a20c80-b9b8-7214-abc6-f2c4f75a1fc1</code> is frozen in the schedule baseline. The schedule baseline is record 01a22409-7320-7ed3-a911-502eea20c52f (kind <code>schedule</code>, version 1), taken at 2026-11-28T21:22:08.794054+00:00 by conveyor-e2e (<code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>) and approved by conveyor-approver (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>). The record belongs to project 01a20c80-b9b8-7214-abc6-f2c4f75a1fc1. The sealed snapshot carries the same 12 register entries and the one WBS deliverable as the scope baseline. The deliverable "The decision-forums slice — meetings as the decision forum over cards, approvals, positions and governed minutes" is <code>open</code> with job size 13, time criticality 8, business value 10 and risk reduction 10, positioned at 1.0 with no parent deliverable (<code>parent_id</code>: None). The snapshot records no separate start or finish dates; its only dated fact is the baseline timestamp 2026-11-28T21:22:08.794054+00:00. Dependencies, issues and risks that bear on scheduling are listed below.</p>
+<ul>
+<li>T19-D2 (dependency, status <code>satisfied</code>, severity none, impact None): P0 supplies the acceptance instrument and the ledger discipline the re-close stands on</li>
+<li>T19-D1 (dependency, status <code>satisfied</code>, severity none, impact None): T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference</li>
+<li>T19-I3 (issue, status <code>open</code>, severity medium, impact None): The live owner-seat gate has no record at the rework head</li>
+<li>T19-I2 (issue, status <code>open</code>, severity medium, impact None): The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them</li>
+<li>T19-I1 (issue, status <code>open</code>, severity high, impact None): No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head</li>
+<li>T19-R2 (risk, status <code>open</code>, severity high, impact 4): A meeting_position row could be read as a decision, creating the second decision store R-12 forbids</li>
+<li>T19-R1 (risk, status <code>open</code>, severity high, impact 4): The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven</li>
+</ul>
+<h3>WBS scheduling attributes</h3>
+<table><thead><tr><th>ID</th><th>Kind</th><th>Title</th><th>Status</th><th>Position</th><th>Parent ID</th><th>Business value</th><th>Job size</th><th>Risk reduction</th><th>Time criticality</th></tr></thead><tbody>
+<tr><td>01a22409-6da8-70d9-abd5-9d4681a008a4</td><td>deliverable</td><td>The decision-forums slice — meetings as the decision forum over cards, approvals, positions and governed minutes</td><td>open</td><td>1.0</td><td></td><td>10</td><td>13</td><td>10</td><td>8</td></tr>
+</tbody></table>
+<h3>Schedule baseline record and section source records</h3>
+<p>Primary schedule baseline record (msp.json#/project_baselines, count 1)</p>
+<pre><code class="language-json">{
+  "category": "project-baseline",
+  "count": 1,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T21:22:08.794054+00:00",
+      "id": "01a22409-7320-7ed3-a911-502eea20c52f",
+      "kind": "schedule",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+        "register": [
+          {
+            "code": "T19-B3",
+            "id": "01a22409-6786-703c-ae60-770276d432b1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Minutes, commitments and metering are recorded on the typed rows, so the deliberation outlives the room"
+          },
+          {
+            "code": "T19-B2",
+            "id": "01a22409-617f-7a82-a588-3d3752d57f4a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "A meeting is a card under the existing DoD and WIP limits, so forums inherit the board's governance for free"
+          },
+          {
+            "code": "T19-B1",
+            "id": "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every decision is one approval_decision row per qualifying seat with via='meeting', so no decision escapes the governed store"
+          },
+          {
+            "code": "T19-D2",
+            "id": "01a22409-562c-7e3d-b555-d857b0f1ab7a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the acceptance instrument and the ledger discipline the re-close stands on"
+          },
+          {
+            "code": "T19-D1",
+            "id": "01a22409-50e8-7f7e-9918-4c40826fc2bf",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference"
+          },
+          {
+            "code": "T19-A2",
+            "id": "01a22409-4b10-7357-8b00-1a9ecad2d7b4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The consistent verdict stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T19-A1",
+            "id": "01a22409-4519-75e1-b0e9-b74554a0a68b",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for T19"
+          },
+          {
+            "code": "T19-I3",
+            "id": "01a22409-3f74-7e55-8cdd-8ad432f5fdc9",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live owner-seat gate has no record at the rework head"
+          },
+          {
+            "code": "T19-I2",
+            "id": "01a22409-3993-7021-b60a-f03d4c90f993",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them"
+          },
+          {
+            "code": "T19-I1",
+            "id": "01a22409-3415-7222-9caf-d2396b40cf98",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head"
+          },
+          {
+            "code": "T19-R2",
+            "id": "01a22409-2d90-7837-a72c-19ce7a88a95d",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A meeting_position row could be read as a decision, creating the second decision store R-12 forbids"
+          },
+          {
+            "code": "T19-R1",
+            "id": "01a22409-2795-74a9-803b-8f432d0a0b42",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T21:22:08.794054+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+</code></pre>
+<p>All three project baseline records for this snapshot (msp.json#/project_baselines, count 3)</p>
+<pre><code class="language-json">{
+  "category": "project-baseline",
+  "count": 3,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T21:22:07.391408+00:00",
+      "id": "01a22409-6dad-7538-a24b-d1fd6de54b87",
+      "kind": "scope",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+        "register": [
+          {
+            "code": "T19-B3",
+            "id": "01a22409-6786-703c-ae60-770276d432b1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Minutes, commitments and metering are recorded on the typed rows, so the deliberation outlives the room"
+          },
+          {
+            "code": "T19-B2",
+            "id": "01a22409-617f-7a82-a588-3d3752d57f4a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "A meeting is a card under the existing DoD and WIP limits, so forums inherit the board's governance for free"
+          },
+          {
+            "code": "T19-B1",
+            "id": "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every decision is one approval_decision row per qualifying seat with via='meeting', so no decision escapes the governed store"
+          },
+          {
+            "code": "T19-D2",
+            "id": "01a22409-562c-7e3d-b555-d857b0f1ab7a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the acceptance instrument and the ledger discipline the re-close stands on"
+          },
+          {
+            "code": "T19-D1",
+            "id": "01a22409-50e8-7f7e-9918-4c40826fc2bf",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference"
+          },
+          {
+            "code": "T19-A2",
+            "id": "01a22409-4b10-7357-8b00-1a9ecad2d7b4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The consistent verdict stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T19-A1",
+            "id": "01a22409-4519-75e1-b0e9-b74554a0a68b",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for T19"
+          },
+          {
+            "code": "T19-I3",
+            "id": "01a22409-3f74-7e55-8cdd-8ad432f5fdc9",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live owner-seat gate has no record at the rework head"
+          },
+          {
+            "code": "T19-I2",
+            "id": "01a22409-3993-7021-b60a-f03d4c90f993",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them"
+          },
+          {
+            "code": "T19-I1",
+            "id": "01a22409-3415-7222-9caf-d2396b40cf98",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head"
+          },
+          {
+            "code": "T19-R2",
+            "id": "01a22409-2d90-7837-a72c-19ce7a88a95d",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A meeting_position row could be read as a decision, creating the second decision store R-12 forbids"
+          },
+          {
+            "code": "T19-R1",
+            "id": "01a22409-2795-74a9-803b-8f432d0a0b42",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T21:22:07.391408+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T21:22:08.794054+00:00",
+      "id": "01a22409-7320-7ed3-a911-502eea20c52f",
+      "kind": "schedule",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+        "register": [
+          {
+            "code": "T19-B3",
+            "id": "01a22409-6786-703c-ae60-770276d432b1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Minutes, commitments and metering are recorded on the typed rows, so the deliberation outlives the room"
+          },
+          {
+            "code": "T19-B2",
+            "id": "01a22409-617f-7a82-a588-3d3752d57f4a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "A meeting is a card under the existing DoD and WIP limits, so forums inherit the board's governance for free"
+          },
+          {
+            "code": "T19-B1",
+            "id": "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every decision is one approval_decision row per qualifying seat with via='meeting', so no decision escapes the governed store"
+          },
+          {
+            "code": "T19-D2",
+            "id": "01a22409-562c-7e3d-b555-d857b0f1ab7a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the acceptance instrument and the ledger discipline the re-close stands on"
+          },
+          {
+            "code": "T19-D1",
+            "id": "01a22409-50e8-7f7e-9918-4c40826fc2bf",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference"
+          },
+          {
+            "code": "T19-A2",
+            "id": "01a22409-4b10-7357-8b00-1a9ecad2d7b4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The consistent verdict stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T19-A1",
+            "id": "01a22409-4519-75e1-b0e9-b74554a0a68b",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for T19"
+          },
+          {
+            "code": "T19-I3",
+            "id": "01a22409-3f74-7e55-8cdd-8ad432f5fdc9",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live owner-seat gate has no record at the rework head"
+          },
+          {
+            "code": "T19-I2",
+            "id": "01a22409-3993-7021-b60a-f03d4c90f993",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them"
+          },
+          {
+            "code": "T19-I1",
+            "id": "01a22409-3415-7222-9caf-d2396b40cf98",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head"
+          },
+          {
+            "code": "T19-R2",
+            "id": "01a22409-2d90-7837-a72c-19ce7a88a95d",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A meeting_position row could be read as a decision, creating the second decision store R-12 forbids"
+          },
+          {
+            "code": "T19-R1",
+            "id": "01a22409-2795-74a9-803b-8f432d0a0b42",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T21:22:08.794054+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T21:22:11.72399+00:00",
+      "id": "01a22409-7e93-711f-8252-510376c51159",
+      "kind": "cost",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+        "register": [
+          {
+            "code": "T19-B3",
+            "id": "01a22409-6786-703c-ae60-770276d432b1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Minutes, commitments and metering are recorded on the typed rows, so the deliberation outlives the room"
+          },
+          {
+            "code": "T19-B2",
+            "id": "01a22409-617f-7a82-a588-3d3752d57f4a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "A meeting is a card under the existing DoD and WIP limits, so forums inherit the board's governance for free"
+          },
+          {
+            "code": "T19-B1",
+            "id": "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every decision is one approval_decision row per qualifying seat with via='meeting', so no decision escapes the governed store"
+          },
+          {
+            "code": "T19-D2",
+            "id": "01a22409-562c-7e3d-b555-d857b0f1ab7a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the acceptance instrument and the ledger discipline the re-close stands on"
+          },
+          {
+            "code": "T19-D1",
+            "id": "01a22409-50e8-7f7e-9918-4c40826fc2bf",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference"
+          },
+          {
+            "code": "T19-A2",
+            "id": "01a22409-4b10-7357-8b00-1a9ecad2d7b4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The consistent verdict stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T19-A1",
+            "id": "01a22409-4519-75e1-b0e9-b74554a0a68b",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for T19"
+          },
+          {
+            "code": "T19-I3",
+            "id": "01a22409-3f74-7e55-8cdd-8ad432f5fdc9",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live owner-seat gate has no record at the rework head"
+          },
+          {
+            "code": "T19-I2",
+            "id": "01a22409-3993-7021-b60a-f03d4c90f993",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them"
+          },
+          {
+            "code": "T19-I1",
+            "id": "01a22409-3415-7222-9caf-d2396b40cf98",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head"
+          },
+          {
+            "code": "T19-R2",
+            "id": "01a22409-2d90-7837-a72c-19ce7a88a95d",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A meeting_position row could be read as a decision, creating the second decision store R-12 forbids"
+          },
+          {
+            "code": "T19-R1",
+            "id": "01a22409-2795-74a9-803b-8f432d0a0b42",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T21:22:11.72399+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+</code></pre>
+<h2>Cost</h2>
+<p>The cost perspective of project <code>01a20c80-b9b8-7214-abc6-f2c4f75a1fc1</code> is frozen in the cost baseline. The cost baseline is record 01a22409-7e93-711f-8252-510376c51159 (kind <code>cost</code>, version 1), taken at 2026-11-28T21:22:11.72399+00:00 by conveyor-e2e (<code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>) and approved by conveyor-approver (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>). The record belongs to project 01a20c80-b9b8-7214-abc6-f2c4f75a1fc1. The sealed snapshot holds the same 12 register entries and one WBS deliverable. The estimation attributes on record for "The decision-forums slice — meetings as the decision forum over cards, approvals, positions and governed minutes" are business value 10, job size 13, risk reduction 10 and time criticality 8. The snapshot contains no monetary cost lines or currency amounts; the numeric impact values on the register appear only on risks.</p>
+<ul>
+<li>T19-R2 (severity high, impact 4, status <code>open</code>): A meeting_position row could be read as a decision, creating the second decision store R-12 forbids</li>
+<li>T19-R1 (severity high, impact 4, status <code>open</code>): The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven</li>
+</ul>
+<h3>WBS estimation attributes</h3>
+<table><thead><tr><th>ID</th><th>Kind</th><th>Title</th><th>Status</th><th>Position</th><th>Parent ID</th><th>Business value</th><th>Job size</th><th>Risk reduction</th><th>Time criticality</th></tr></thead><tbody>
+<tr><td>01a22409-6da8-70d9-abd5-9d4681a008a4</td><td>deliverable</td><td>The decision-forums slice — meetings as the decision forum over cards, approvals, positions and governed minutes</td><td>open</td><td>1.0</td><td></td><td>10</td><td>13</td><td>10</td><td>8</td></tr>
+</tbody></table>
+<h3>Cost baseline record and section source records</h3>
+<p>Primary cost baseline record (msp.json#/project_baselines, count 1)</p>
+<pre><code class="language-json">{
+  "category": "project-baseline",
+  "count": 1,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T21:22:11.72399+00:00",
+      "id": "01a22409-7e93-711f-8252-510376c51159",
+      "kind": "cost",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+        "register": [
+          {
+            "code": "T19-B3",
+            "id": "01a22409-6786-703c-ae60-770276d432b1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Minutes, commitments and metering are recorded on the typed rows, so the deliberation outlives the room"
+          },
+          {
+            "code": "T19-B2",
+            "id": "01a22409-617f-7a82-a588-3d3752d57f4a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "A meeting is a card under the existing DoD and WIP limits, so forums inherit the board's governance for free"
+          },
+          {
+            "code": "T19-B1",
+            "id": "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every decision is one approval_decision row per qualifying seat with via='meeting', so no decision escapes the governed store"
+          },
+          {
+            "code": "T19-D2",
+            "id": "01a22409-562c-7e3d-b555-d857b0f1ab7a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the acceptance instrument and the ledger discipline the re-close stands on"
+          },
+          {
+            "code": "T19-D1",
+            "id": "01a22409-50e8-7f7e-9918-4c40826fc2bf",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference"
+          },
+          {
+            "code": "T19-A2",
+            "id": "01a22409-4b10-7357-8b00-1a9ecad2d7b4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The consistent verdict stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T19-A1",
+            "id": "01a22409-4519-75e1-b0e9-b74554a0a68b",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for T19"
+          },
+          {
+            "code": "T19-I3",
+            "id": "01a22409-3f74-7e55-8cdd-8ad432f5fdc9",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live owner-seat gate has no record at the rework head"
+          },
+          {
+            "code": "T19-I2",
+            "id": "01a22409-3993-7021-b60a-f03d4c90f993",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them"
+          },
+          {
+            "code": "T19-I1",
+            "id": "01a22409-3415-7222-9caf-d2396b40cf98",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head"
+          },
+          {
+            "code": "T19-R2",
+            "id": "01a22409-2d90-7837-a72c-19ce7a88a95d",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A meeting_position row could be read as a decision, creating the second decision store R-12 forbids"
+          },
+          {
+            "code": "T19-R1",
+            "id": "01a22409-2795-74a9-803b-8f432d0a0b42",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T21:22:11.72399+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+</code></pre>
+<p>All three project baseline records for this snapshot (msp.json#/project_baselines, count 3)</p>
+<pre><code class="language-json">{
+  "category": "project-baseline",
+  "count": 3,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T21:22:07.391408+00:00",
+      "id": "01a22409-6dad-7538-a24b-d1fd6de54b87",
+      "kind": "scope",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+        "register": [
+          {
+            "code": "T19-B3",
+            "id": "01a22409-6786-703c-ae60-770276d432b1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Minutes, commitments and metering are recorded on the typed rows, so the deliberation outlives the room"
+          },
+          {
+            "code": "T19-B2",
+            "id": "01a22409-617f-7a82-a588-3d3752d57f4a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "A meeting is a card under the existing DoD and WIP limits, so forums inherit the board's governance for free"
+          },
+          {
+            "code": "T19-B1",
+            "id": "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every decision is one approval_decision row per qualifying seat with via='meeting', so no decision escapes the governed store"
+          },
+          {
+            "code": "T19-D2",
+            "id": "01a22409-562c-7e3d-b555-d857b0f1ab7a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the acceptance instrument and the ledger discipline the re-close stands on"
+          },
+          {
+            "code": "T19-D1",
+            "id": "01a22409-50e8-7f7e-9918-4c40826fc2bf",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference"
+          },
+          {
+            "code": "T19-A2",
+            "id": "01a22409-4b10-7357-8b00-1a9ecad2d7b4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The consistent verdict stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T19-A1",
+            "id": "01a22409-4519-75e1-b0e9-b74554a0a68b",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for T19"
+          },
+          {
+            "code": "T19-I3",
+            "id": "01a22409-3f74-7e55-8cdd-8ad432f5fdc9",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live owner-seat gate has no record at the rework head"
+          },
+          {
+            "code": "T19-I2",
+            "id": "01a22409-3993-7021-b60a-f03d4c90f993",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them"
+          },
+          {
+            "code": "T19-I1",
+            "id": "01a22409-3415-7222-9caf-d2396b40cf98",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head"
+          },
+          {
+            "code": "T19-R2",
+            "id": "01a22409-2d90-7837-a72c-19ce7a88a95d",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A meeting_position row could be read as a decision, creating the second decision store R-12 forbids"
+          },
+          {
+            "code": "T19-R1",
+            "id": "01a22409-2795-74a9-803b-8f432d0a0b42",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T21:22:07.391408+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T21:22:08.794054+00:00",
+      "id": "01a22409-7320-7ed3-a911-502eea20c52f",
+      "kind": "schedule",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+        "register": [
+          {
+            "code": "T19-B3",
+            "id": "01a22409-6786-703c-ae60-770276d432b1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Minutes, commitments and metering are recorded on the typed rows, so the deliberation outlives the room"
+          },
+          {
+            "code": "T19-B2",
+            "id": "01a22409-617f-7a82-a588-3d3752d57f4a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "A meeting is a card under the existing DoD and WIP limits, so forums inherit the board's governance for free"
+          },
+          {
+            "code": "T19-B1",
+            "id": "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every decision is one approval_decision row per qualifying seat with via='meeting', so no decision escapes the governed store"
+          },
+          {
+            "code": "T19-D2",
+            "id": "01a22409-562c-7e3d-b555-d857b0f1ab7a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the acceptance instrument and the ledger discipline the re-close stands on"
+          },
+          {
+            "code": "T19-D1",
+            "id": "01a22409-50e8-7f7e-9918-4c40826fc2bf",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference"
+          },
+          {
+            "code": "T19-A2",
+            "id": "01a22409-4b10-7357-8b00-1a9ecad2d7b4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The consistent verdict stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T19-A1",
+            "id": "01a22409-4519-75e1-b0e9-b74554a0a68b",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for T19"
+          },
+          {
+            "code": "T19-I3",
+            "id": "01a22409-3f74-7e55-8cdd-8ad432f5fdc9",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live owner-seat gate has no record at the rework head"
+          },
+          {
+            "code": "T19-I2",
+            "id": "01a22409-3993-7021-b60a-f03d4c90f993",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them"
+          },
+          {
+            "code": "T19-I1",
+            "id": "01a22409-3415-7222-9caf-d2396b40cf98",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head"
+          },
+          {
+            "code": "T19-R2",
+            "id": "01a22409-2d90-7837-a72c-19ce7a88a95d",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A meeting_position row could be read as a decision, creating the second decision store R-12 forbids"
+          },
+          {
+            "code": "T19-R1",
+            "id": "01a22409-2795-74a9-803b-8f432d0a0b42",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T21:22:08.794054+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T21:22:11.72399+00:00",
+      "id": "01a22409-7e93-711f-8252-510376c51159",
+      "kind": "cost",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+        "register": [
+          {
+            "code": "T19-B3",
+            "id": "01a22409-6786-703c-ae60-770276d432b1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Minutes, commitments and metering are recorded on the typed rows, so the deliberation outlives the room"
+          },
+          {
+            "code": "T19-B2",
+            "id": "01a22409-617f-7a82-a588-3d3752d57f4a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "A meeting is a card under the existing DoD and WIP limits, so forums inherit the board's governance for free"
+          },
+          {
+            "code": "T19-B1",
+            "id": "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every decision is one approval_decision row per qualifying seat with via='meeting', so no decision escapes the governed store"
+          },
+          {
+            "code": "T19-D2",
+            "id": "01a22409-562c-7e3d-b555-d857b0f1ab7a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the acceptance instrument and the ledger discipline the re-close stands on"
+          },
+          {
+            "code": "T19-D1",
+            "id": "01a22409-50e8-7f7e-9918-4c40826fc2bf",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference"
+          },
+          {
+            "code": "T19-A2",
+            "id": "01a22409-4b10-7357-8b00-1a9ecad2d7b4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The consistent verdict stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T19-A1",
+            "id": "01a22409-4519-75e1-b0e9-b74554a0a68b",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for T19"
+          },
+          {
+            "code": "T19-I3",
+            "id": "01a22409-3f74-7e55-8cdd-8ad432f5fdc9",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live owner-seat gate has no record at the rework head"
+          },
+          {
+            "code": "T19-I2",
+            "id": "01a22409-3993-7021-b60a-f03d4c90f993",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them"
+          },
+          {
+            "code": "T19-I1",
+            "id": "01a22409-3415-7222-9caf-d2396b40cf98",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head"
+          },
+          {
+            "code": "T19-R2",
+            "id": "01a22409-2d90-7837-a72c-19ce7a88a95d",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A meeting_position row could be read as a decision, creating the second decision store R-12 forbids"
+          },
+          {
+            "code": "T19-R1",
+            "id": "01a22409-2795-74a9-803b-8f432d0a0b42",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T21:22:11.72399+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+</code></pre>
+<h2>Approval</h2>
+<p>Project <code>01a20c80-b9b8-7214-abc6-f2c4f75a1fc1</code> carries 3 approval records from <code>work.json#/approvals</code>, one for each baseline kind. All three are <code>pm</code> records on the <code>baseline</code> gate with status <code>approved</code>, version 2 and required_decisions 1; their gate-policy floor is 1 with source <code>default</code> and approver_kind <code>human</code>. Each approval has a null card_id, expires_at and run_id, and links back to its baseline through meta.baseline_id. The corresponding baseline rows record conveyor-approver (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>) as approved_by. The records are:</p>
+<ul>
+<li><code>Approve the scope baseline</code> — approval 01a22409-6db0-71fc-9ee5-bdc0ea3cf34c on baseline 01a22409-6dad-7538-a24b-d1fd6de54b87 is <code>approved</code> at version 2, requested by 01a1e607-17d9-77d3-98d3-a43a87c4633d at 2026-11-28T21:22:07.391408+00:00 and updated at 2026-11-28T21:22:49.620522+00:00 with required_decisions 1 and approver_kind <code>human</code>.</li>
+<li><code>Approve the schedule baseline</code> — approval 01a22409-7323-7a8e-8f1f-b353585957f0 on baseline 01a22409-7320-7ed3-a911-502eea20c52f is <code>approved</code> at version 2, requested by 01a1e607-17d9-77d3-98d3-a43a87c4633d at 2026-11-28T21:22:08.794054+00:00 and updated at 2026-11-28T21:22:10.193628+00:00 with required_decisions 1 and approver_kind <code>human</code>.</li>
+<li><code>Approve the cost baseline</code> — approval 01a22409-7e95-7652-ab2c-363376fc01b5 on baseline 01a22409-7e93-711f-8252-510376c51159 is <code>approved</code> at version 2, requested by 01a1e607-17d9-77d3-98d3-a43a87c4633d at 2026-11-28T21:22:11.72399+00:00 and updated at 2026-11-28T21:22:13.327346+00:00 with required_decisions 1 and approver_kind <code>human</code>.</li>
+</ul>
+<h3>Approval records</h3>
+<table><thead><tr><th>Approval ID</th><th>Description</th><th>Baseline ID</th><th>Gate</th><th>Kind</th><th>Status</th><th>Version</th><th>Required decisions</th><th>Approver kind</th><th>Gate policy</th><th>Requested by</th><th>Created at</th><th>Updated at</th><th>Card ID</th><th>Expires at</th><th>Run ID</th></tr></thead><tbody>
+<tr><td>01a22409-6db0-71fc-9ee5-bdc0ea3cf34c</td><td>Approve the scope baseline</td><td>01a22409-6dad-7538-a24b-d1fd6de54b87</td><td>baseline</td><td>pm</td><td>approved</td><td>2</td><td>1</td><td>human</td><td>floor 1, source default</td><td>01a1e607-17d9-77d3-98d3-a43a87c4633d</td><td>2026-11-28T21:22:07.391408+00:00</td><td>2026-11-28T21:22:49.620522+00:00</td><td></td><td></td><td></td></tr>
+<tr><td>01a22409-7323-7a8e-8f1f-b353585957f0</td><td>Approve the schedule baseline</td><td>01a22409-7320-7ed3-a911-502eea20c52f</td><td>baseline</td><td>pm</td><td>approved</td><td>2</td><td>1</td><td>human</td><td>floor 1, source default</td><td>01a1e607-17d9-77d3-98d3-a43a87c4633d</td><td>2026-11-28T21:22:08.794054+00:00</td><td>2026-11-28T21:22:10.193628+00:00</td><td></td><td></td><td></td></tr>
+<tr><td>01a22409-7e95-7652-ab2c-363376fc01b5</td><td>Approve the cost baseline</td><td>01a22409-7e93-711f-8252-510376c51159</td><td>baseline</td><td>pm</td><td>approved</td><td>2</td><td>1</td><td>human</td><td>floor 1, source default</td><td>01a1e607-17d9-77d3-98d3-a43a87c4633d</td><td>2026-11-28T21:22:11.72399+00:00</td><td>2026-11-28T21:22:13.327346+00:00</td><td></td><td></td><td></td></tr>
+</tbody></table>
+<h3>Approval and baseline section source records</h3>
+<p>Approval records (work.json#/approvals, count 3)</p>
+<pre><code class="language-json">{
+  "category": "project-baseline",
+  "count": 3,
+  "rows": [
+    {
+      "card_id": null,
+      "created_at": "2026-11-28T21:22:07.391408+00:00",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a22409-6db0-71fc-9ee5-bdc0ea3cf34c",
+      "kind": "pm",
+      "meta": {
+        "approver_kind": "human",
+        "baseline_id": "01a22409-6dad-7538-a24b-d1fd6de54b87",
+        "description": "Approve the scope baseline",
+        "gate_policy": {
+          "floor": 1,
+          "source": "default"
+        }
+      },
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T21:22:49.620522+00:00",
+      "version": 2
+    },
+    {
+      "card_id": null,
+      "created_at": "2026-11-28T21:22:08.794054+00:00",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a22409-7323-7a8e-8f1f-b353585957f0",
+      "kind": "pm",
+      "meta": {
+        "approver_kind": "human",
+        "baseline_id": "01a22409-7320-7ed3-a911-502eea20c52f",
+        "description": "Approve the schedule baseline",
+        "gate_policy": {
+          "floor": 1,
+          "source": "default"
+        }
+      },
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T21:22:10.193628+00:00",
+      "version": 2
+    },
+    {
+      "card_id": null,
+      "created_at": "2026-11-28T21:22:11.72399+00:00",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a22409-7e95-7652-ab2c-363376fc01b5",
+      "kind": "pm",
+      "meta": {
+        "approver_kind": "human",
+        "baseline_id": "01a22409-7e93-711f-8252-510376c51159",
+        "description": "Approve the cost baseline",
+        "gate_policy": {
+          "floor": 1,
+          "source": "default"
+        }
+      },
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "required_decisions": 1,
+      "run_id": null,
+      "status": "approved",
+      "updated_at": "2026-11-28T21:22:13.327346+00:00",
+      "version": 2
+    }
+  ],
+  "source": "work.json#/approvals"
+}
+</code></pre>
+<p>All three project baseline records for this snapshot (msp.json#/project_baselines, count 3)</p>
+<pre><code class="language-json">{
+  "category": "project-baseline",
+  "count": 3,
+  "rows": [
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T21:22:07.391408+00:00",
+      "id": "01a22409-6dad-7538-a24b-d1fd6de54b87",
+      "kind": "scope",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+        "register": [
+          {
+            "code": "T19-B3",
+            "id": "01a22409-6786-703c-ae60-770276d432b1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Minutes, commitments and metering are recorded on the typed rows, so the deliberation outlives the room"
+          },
+          {
+            "code": "T19-B2",
+            "id": "01a22409-617f-7a82-a588-3d3752d57f4a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "A meeting is a card under the existing DoD and WIP limits, so forums inherit the board's governance for free"
+          },
+          {
+            "code": "T19-B1",
+            "id": "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every decision is one approval_decision row per qualifying seat with via='meeting', so no decision escapes the governed store"
+          },
+          {
+            "code": "T19-D2",
+            "id": "01a22409-562c-7e3d-b555-d857b0f1ab7a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the acceptance instrument and the ledger discipline the re-close stands on"
+          },
+          {
+            "code": "T19-D1",
+            "id": "01a22409-50e8-7f7e-9918-4c40826fc2bf",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference"
+          },
+          {
+            "code": "T19-A2",
+            "id": "01a22409-4b10-7357-8b00-1a9ecad2d7b4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The consistent verdict stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T19-A1",
+            "id": "01a22409-4519-75e1-b0e9-b74554a0a68b",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for T19"
+          },
+          {
+            "code": "T19-I3",
+            "id": "01a22409-3f74-7e55-8cdd-8ad432f5fdc9",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live owner-seat gate has no record at the rework head"
+          },
+          {
+            "code": "T19-I2",
+            "id": "01a22409-3993-7021-b60a-f03d4c90f993",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them"
+          },
+          {
+            "code": "T19-I1",
+            "id": "01a22409-3415-7222-9caf-d2396b40cf98",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head"
+          },
+          {
+            "code": "T19-R2",
+            "id": "01a22409-2d90-7837-a72c-19ce7a88a95d",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A meeting_position row could be read as a decision, creating the second decision store R-12 forbids"
+          },
+          {
+            "code": "T19-R1",
+            "id": "01a22409-2795-74a9-803b-8f432d0a0b42",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T21:22:07.391408+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T21:22:08.794054+00:00",
+      "id": "01a22409-7320-7ed3-a911-502eea20c52f",
+      "kind": "schedule",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+        "register": [
+          {
+            "code": "T19-B3",
+            "id": "01a22409-6786-703c-ae60-770276d432b1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Minutes, commitments and metering are recorded on the typed rows, so the deliberation outlives the room"
+          },
+          {
+            "code": "T19-B2",
+            "id": "01a22409-617f-7a82-a588-3d3752d57f4a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "A meeting is a card under the existing DoD and WIP limits, so forums inherit the board's governance for free"
+          },
+          {
+            "code": "T19-B1",
+            "id": "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every decision is one approval_decision row per qualifying seat with via='meeting', so no decision escapes the governed store"
+          },
+          {
+            "code": "T19-D2",
+            "id": "01a22409-562c-7e3d-b555-d857b0f1ab7a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the acceptance instrument and the ledger discipline the re-close stands on"
+          },
+          {
+            "code": "T19-D1",
+            "id": "01a22409-50e8-7f7e-9918-4c40826fc2bf",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference"
+          },
+          {
+            "code": "T19-A2",
+            "id": "01a22409-4b10-7357-8b00-1a9ecad2d7b4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The consistent verdict stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T19-A1",
+            "id": "01a22409-4519-75e1-b0e9-b74554a0a68b",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for T19"
+          },
+          {
+            "code": "T19-I3",
+            "id": "01a22409-3f74-7e55-8cdd-8ad432f5fdc9",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live owner-seat gate has no record at the rework head"
+          },
+          {
+            "code": "T19-I2",
+            "id": "01a22409-3993-7021-b60a-f03d4c90f993",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them"
+          },
+          {
+            "code": "T19-I1",
+            "id": "01a22409-3415-7222-9caf-d2396b40cf98",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head"
+          },
+          {
+            "code": "T19-R2",
+            "id": "01a22409-2d90-7837-a72c-19ce7a88a95d",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A meeting_position row could be read as a decision, creating the second decision store R-12 forbids"
+          },
+          {
+            "code": "T19-R1",
+            "id": "01a22409-2795-74a9-803b-8f432d0a0b42",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T21:22:08.794054+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    },
+    {
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approved_by_name": "conveyor-approver",
+      "created_at": "2026-11-28T21:22:11.72399+00:00",
+      "id": "01a22409-7e93-711f-8252-510376c51159",
+      "kind": "cost",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "snapshot": {
+        "frozen": true,
+        "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+        "register": [
+          {
+            "code": "T19-B3",
+            "id": "01a22409-6786-703c-ae60-770276d432b1",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Minutes, commitments and metering are recorded on the typed rows, so the deliberation outlives the room"
+          },
+          {
+            "code": "T19-B2",
+            "id": "01a22409-617f-7a82-a588-3d3752d57f4a",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "A meeting is a card under the existing DoD and WIP limits, so forums inherit the board's governance for free"
+          },
+          {
+            "code": "T19-B1",
+            "id": "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5",
+            "impact": null,
+            "kind": "benefit",
+            "severity": null,
+            "status": "baselined",
+            "title": "Every decision is one approval_decision row per qualifying seat with via='meeting', so no decision escapes the governed store"
+          },
+          {
+            "code": "T19-D2",
+            "id": "01a22409-562c-7e3d-b555-d857b0f1ab7a",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "P0 supplies the acceptance instrument and the ledger discipline the re-close stands on"
+          },
+          {
+            "code": "T19-D1",
+            "id": "01a22409-50e8-7f7e-9918-4c40826fc2bf",
+            "impact": null,
+            "kind": "dependency",
+            "severity": null,
+            "status": "satisfied",
+            "title": "T1, T2 and T3 supply the approval, card, governed-asset and dependency primitives the meetings reference"
+          },
+          {
+            "code": "T19-A2",
+            "id": "01a22409-4b10-7357-8b00-1a9ecad2d7b4",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The consistent verdict stands without a waiver because the record shows no refused gate"
+          },
+          {
+            "code": "T19-A1",
+            "id": "01a22409-4519-75e1-b0e9-b74554a0a68b",
+            "impact": null,
+            "kind": "assumption",
+            "severity": null,
+            "status": "open",
+            "title": "The 2026-11-24 rework snapshot is the authoritative record for T19"
+          },
+          {
+            "code": "T19-I3",
+            "id": "01a22409-3f74-7e55-8cdd-8ad432f5fdc9",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The live owner-seat gate has no record at the rework head"
+          },
+          {
+            "code": "T19-I2",
+            "id": "01a22409-3993-7021-b60a-f03d4c90f993",
+            "impact": null,
+            "kind": "issue",
+            "severity": "medium",
+            "status": "open",
+            "title": "The tranche-4 authorisation postdates the contract reviews, so the governance acts precede the tranche that authorised them"
+          },
+          {
+            "code": "T19-I1",
+            "id": "01a22409-3415-7222-9caf-d2396b40cf98",
+            "impact": null,
+            "kind": "issue",
+            "severity": "high",
+            "status": "open",
+            "title": "No receipt exists for acceptance/programme/T19.toml, the eight meetings suites or meetings.spec.ts at the rework head"
+          },
+          {
+            "code": "T19-R2",
+            "id": "01a22409-2d90-7837-a72c-19ce7a88a95d",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "A meeting_position row could be read as a decision, creating the second decision store R-12 forbids"
+          },
+          {
+            "code": "T19-R1",
+            "id": "01a22409-2795-74a9-803b-8f432d0a0b42",
+            "impact": 4,
+            "kind": "risk",
+            "severity": "high",
+            "status": "open",
+            "title": "The eight meetings suites and meetings.spec.ts have no rework-time run, so the closed record is unproven"
+          }
+        ],
+        "wbs": [
+          {
+            "business_value": 10,
+            "id": "01a22409-6da8-70d9-abd5-9d4681a008a4",
+            "job_size": 13,
+            "kind": "deliverable",
+            "parent_id": null,
+            "position": 1.0,
+            "risk_reduction": 10,
+            "status": "open",
+            "time_criticality": 8,
+            "title": "The decision-forums slice \u2014 meetings as the decision forum over cards, approvals, positions and governed minutes"
+          }
+        ]
+      },
+      "taken_at": "2026-11-28T21:22:11.72399+00:00",
+      "taken_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "taken_by_name": "conveyor-e2e",
+      "version": 1
+    }
+  ],
+  "source": "msp.json#/project_baselines"
+}
+</code></pre>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Decision forums (meetings) · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

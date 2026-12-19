@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Benefits management strategy · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/benefits/BENEFITS-STRATEGY.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="benefits-management-strategy">Benefits management strategy</h1>
+<p>This strategy governs benefits B1–B12 in <code>seed/programme-definition.json</code>: how each is measured, reviewed and judged, who owns each step, and the operating-practice change that turns a delivered capability into an improvement. It follows MSP as recorded in <code>docs/SPEC_V2.md</code> §8.3 and <code>docs/design/Program_Architecture_and_Benefits_Realization.md</code> §3, and it is the programme-level document the <code>benefits-strategy</code> output standard (<code>seed/output-standard.json</code>) requires.</p>
+<p><strong>The rule that makes a benefit a claim, not a wish.</strong> A benefit names an instrument, a source, a baseline, a target and an owner. A capability is not a benefit, and use is not improvement. A baseline that was never measured is reported <code>unmeasured</code>, never zero. A project output is not a benefit; whether the operational area uses it and whether use improves performance are separate, measured questions. A profile missing a baseline, a target, a measurement method or an owner is refused (<code>docs/SPEC_V2.md</code> §8.3).</p>
+<h2 id="measurement-methods">Measurement methods</h2>
+<p>Each benefit names the method and the source it is read from. Where the instrument does not exist yet, the method names the gap explicitly and the baseline is <code>not measured - no instrument exists</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Benefit</th>
+<th>Method</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1 Auditable decisions</td>
+<td>Count decision rows per run from the action ledger.</td>
+<td>the decision/action ledger</td>
+</tr>
+<tr>
+<td>B2 Less bespoke tooling</td>
+<td>Per-toolkit call counts at the tranche review; retirement is a decision.</td>
+<td>the tool_call ledger</td>
+</tr>
+<tr>
+<td>B3 Self-development</td>
+<td>The development project's run, CI and deploy records; the lane and PR are the evidence.</td>
+<td>the development project record</td>
+</tr>
+<tr>
+<td>B4 Public collaboration</td>
+<td>The issue registry and merged PR authors; the published outputs on the programme issues.</td>
+<td>GitHub issue registry and the published programme issues</td>
+</tr>
+<tr>
+<td>B5 One model</td>
+<td>The T0 gate test and the absorption inventory; a second store is a defect.</td>
+<td>the T0 gate and inventory</td>
+</tr>
+<tr>
+<td>B6 Predictable delivery</td>
+<td><code>coverage.json</code> and <code>seed/programme.json</code> regenerated and checked in CI; the P0 checklist counts the published set.</td>
+<td>CI regeneration of <code>coverage.json</code> and <code>seed/programme.json</code></td>
+</tr>
+<tr>
+<td>B7 Deliberated cross-department decisions</td>
+<td>Read-time aggregates over meeting, agenda, attendance, position, approval and dependency rows.</td>
+<td>the meeting and approval rows</td>
+</tr>
+<tr>
+<td>B8 Marketing and sales outcomes</td>
+<td>M1 BL-01 lead response time, BL-02 campaign-to-lead conversion, BL-03 manual touches per closed deal, BL-05 incident rate; re-measured after the M3/M4 transition.</td>
+<td><code>docs/plans/merqi/M1/benefit-baselines.md</code>; the sales, marketing and CRM stores; conveyor runs</td>
+</tr>
+<tr>
+<td>B9 Website content governed path</td>
+<td>Count page specs authored, content changes versioned and gated, and publishes accepted by the shared harness; the site inventory names each product application and domain.</td>
+<td>W1's page-spec, review-gate and publish records (instrument to be created; <code>docs/plans/web-presence.md</code>)</td>
+</tr>
+<tr>
+<td>B10 Content production in campaigns</td>
+<td>M1 BL-04 cost per produced asset: <code>run_usage.cost_usd</code> per deliverable over one calendar month, cross-checked from <code>inference_usage.report</code> and <code>billing.rollup</code>.</td>
+<td><code>docs/plans/merqi/M1/benefit-baselines.md</code>; the per-programme budget</td>
+</tr>
+<tr>
+<td>B11 Configuration improvement measured before adoption</td>
+<td>C1's standing loop: a process-performance baseline per configuration subject, a causal analysis on the deviation, a versioned change on a held-out instrument, and an adoption decision with the before/after pair.</td>
+<td>the existing instruments (benchmark_run, eval_run, kata, metrics); <code>docs/plans/maturity/C1-measurement-and-improvement.md</code></td>
+</tr>
+<tr>
+<td>B12 One governed integration boundary</td>
+<td>The wiring report and gate: a repo-level check plus a live drill that names each bound role and refuses an unserved model or zero authority rows; reconciled against the surfaces SPEC_V2 §0.3 declares.</td>
+<td><code>docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md</code> §13 (A1); <code>docs/SPEC_V2.md</code> §0.3</td>
+</tr>
+</tbody>
+</table>
+<p>A method that names an instrument that does not yet exist (B9) is recorded as a gap; the benefit cannot claim an improvement until the instrument is built and the baseline is measured.</p>
+<h2 id="review-cycle">Review cycle</h2>
+<ul>
+<li><strong>Benefit readiness review</strong> at each benefit's transition: the BCM assesses readiness before the superseded practice is retired. No transition enacts before its readiness check passes.</li>
+<li><strong>End-of-tranche review</strong> continues, pauses or stops on evidence: the baselines, the benefit status against the profiles, the risk and issue register, and the blueprint alignment (<code>docs/plans/P0-programme-definition.md</code> §7). The new scope's benefits fall under tranches 14–16.</li>
+<li><strong>The review date is the tranche's <code>review_at</code>.</strong> The seed records <code>review_at: null</code> for tranches 14–16 until the review is scheduled; the plan does not invent a date. The document review date for this strategy is 2027-01-15, the date the sibling merqi and inception records carry.</li>
+<li><strong>Status is read from rows, not narrated.</strong> A review with no evidence is refused, and a re-baseline goes through change control, never through the review.</li>
+</ul>
+<h2 id="roles-and-assessment">Roles and assessment</h2>
+<ul>
+<li><strong>The BCM owns each benefit and its transition</strong>, prepares the evidence and the recommendation, and maintains the profile.</li>
+<li><strong>The SRO is accountable for the coherent capability and the benefits</strong>, and accepts each realization. The BCM's realization is accepted by the SRO — the role that prepares the evidence does not certify it (separation of duties).</li>
+<li><strong>The Programme Board</strong> is the SRO's decision forum; its decision records who decided.</li>
+<li><strong>The programme manager owns project delivery</strong>; a delivery milestone is not a benefit.</li>
+<li><strong>A measured claim is verified by a fresh verifier</strong> that did not produce it, then signed by the SRO. No session writes an approval row, an <code>owner</code> or an <code>SRO</code> on the owner's behalf.</li>
+<li><strong>The accountable seat</strong> for a benefit resolves through the RACI <code>A</code> over the benefit's governing subject — its project, else its programme (<code>docs/SPEC_V2.md</code> §8.3; the T20 position graph).</li>
+</ul>
+<h2 id="realization-process">Realization process</h2>
+<p>For each benefit the BCM runs the same procedure after delivery:</p>
+<ol type="1">
+<li><strong>Baseline</strong> — measure while the old practice is still observable.</li>
+<li><strong>Monitor</strong> — track against the profile's target and method.</li>
+<li><strong>Plan the transition</strong> — name the readiness check and the handover.</li>
+<li><strong>Communicate the change.</strong></li>
+<li><strong>Assess readiness.</strong></li>
+<li><strong>Enact</strong> the new practice.</li>
+<li><strong>Measure the post-transition performance</strong> and compare with the baseline; that comparison is the evidence the sponsor uses.</li>
+<li><strong>Retire the superseded practice and system.</strong></li>
+<li><strong>Keep measuring</strong> until the realization plan names who continues after programme closure.</li>
+</ol>
+<p>A benefit whose baseline was never measured cannot claim an improvement.</p>
+<h2 id="embedding">Embedding</h2>
+<p>A delivered capability gives a team an option; only a change of practice realizes the benefit. The embedding activities, by benefit class:</p>
+<ul>
+<li><strong>B8</strong> — sales and marketing work the conveyor pipeline board; the old applications stay input-only (D4), so the conveyor flow is measured on its own and no retirement is claimed.</li>
+<li><strong>B9</strong> — content authors publish through the reviewed, versioned page spec into the shared harness; ad-hoc site edits are not the path.</li>
+<li><strong>B10</strong> — campaign producers author through the converted production procedures and stay within the per-programme budget.</li>
+<li><strong>B11</strong> — configuration changes are adopted against a measurement; a change without an instrument is refused.</li>
+<li><strong>B12</strong> — the agent platform integrates only as an MCP consumer through the action registry; no second runtime is introduced.</li>
+</ul>
+<p>The operational owner named in the realization plan accepts the new practice at readiness; the BCM owns the communication and the handover.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/benefits/BENEFITS-STRATEGY.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

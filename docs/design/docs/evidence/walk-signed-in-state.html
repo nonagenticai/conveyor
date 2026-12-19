@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The signed-in game — unit #2264 evidence · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-signed-in-state.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-signed-in-game--unit-2264-evidence">The signed-in game — unit #2264 evidence</h1>
+<p>Head of record: <code>issue/2264-signed-in-state</code>. Baseline <code>origin/main@a1c2463f22</code> (2026-12-11). Scenario ids: <code>GATE.1</code>–<code>GATE.7</code> in the unit issue.</p>
+<h2 id="the-defect-measured">The defect, measured</h2>
+<p><strong>Deployed diagnostic, 2026-12-11</strong> (Chromium, <code>https://game.nonagentic.ai/</code>, real <code>conveyor-game</code> PKCE sign-in as <code>conveyor-e2e</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pre-sign-in</td>
+<td><code>status: signed-out</code>, <code>manifestCount: 0</code></td>
+</tr>
+<tr>
+<td>Post-sign-in</td>
+<td><code>status: signed-in</code>, tenant <code>nonagentic</code> (admin, 1 membership), <code>/api/me</code> 200, <code>/api/actions</code> 200 with <strong>870</strong> entries</td>
+</tr>
+<tr>
+<td><code>/jobs</code> (<code>#/floor/2/dest/jobs</code>)</td>
+<td><code>job_catalogue.list</code> ready 26 rows · <code>job_releases.list</code> ready 1 · <code>job_bindings.list</code> ready 0</td>
+</tr>
+</tbody>
+</table>
+<p>So the <strong>single-membership happy path was already green</strong>: the wall the owner saw is the states the panel did not gate. Three code paths produced it at <code>a1c2463f22</code>:</p>
+<ol type="1">
+<li><code>destinations/screen.rs:spawn</code> drew one hint only when <code>manifest_len() == 0 &amp;&amp; status != SignedIn</code>; every other state fell through to the read/write blocks. <code>TenantRequired</code> (a multi-membership sign-in) therefore drew the per-action <code>Denied</code> wall instead of the picker.</li>
+<li><code>platform/runtime.rs:choose_tenant</code> cleared the manifest on a tenant change and set <code>Status::SignedIn</code> <strong>before</strong> <code>load_manifest</code>; a failed load left <code>SignedIn</code> with an empty manifest.</li>
+<li><code>platform/runtime.rs:refresh_me_with</code> mapped every 401 to <code>SignedOut</code>, so a rejected credential looked identical to never having signed in.</li>
+</ol>
+<h2 id="the-change">The change</h2>
+<ul>
+<li><code>screen.rs</code>: a status gate before every read/write path — <code>Booting</code> line, <code>SignedOut</code> one sign-in control (<code>dest.signin</code>), <code>TenantRequired</code> the inline picker (<code>dest.tenant.&lt;slug&gt;</code>), <code>Error</code> the message plus retry/sign-in (<code>dest.retry</code>, <code>dest.signin</code>), <code>SignedIn</code> with an empty manifest one honest line, and <code>SignedIn</code> with a manifest unchanged. Every gate line carries a key (<code>dest.gate.booting</code> / <code>.signed-out</code> / <code>.tenant</code> / <code>.error</code> / <code>.empty</code>) so the suite asserts what the player reads, not only the buttons. The panel's rebuild tuple now includes the session status and message, and a door change bypasses the typing/read rebuild guard.</li>
+<li><code>runtime.rs</code>: <code>choose_tenant</code> makes the choice the session (<code>SignedIn</code>, which is what lets <code>session_key</code> permit the <code>/api/actions</code> call) and ends in <code>Error</code> with the message — manifest cleared — when the load fails; a 401 with any credential presented is <code>Error</code> with a readable message; <code>load_manifest</code> clears the error; three read-only accessors (<code>error_message</code>, <code>memberships</code>, <code>principal_label</code>).</li>
+<li><code>e2e/tenant.spec.ts</code>: <code>GATE.1</code>–<code>GATE.6</code>; <code>e2e/destinations.spec.ts</code>: <code>tenant-required</code> added to the published <code>Platform</code> type and <code>waitForBridge</code> (a tenant-required boot no longer hangs that helper).</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p>Head measured: <code>f2543c27df</code>. Run <a href="https://github.com/nonagenticai/conveyor/actions/runs/48775570241">48775570241</a> (<code>bevy.yml</code>, <code>e2e_profile=full</code>, <code>e2e_project=interaction</code>, <code>e2e_grep=@verify=(GATE|TENANT)</code>): jobs <strong>native success · wasm success · e2e success</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command / test</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GATE.1</td>
+<td><code>crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.1</code></td>
+<td>PASS 44.3 s — the keyed sign-in hint and 1 control, no read/write nodes, reads denied, no <code>/api/actions</code></td>
+</tr>
+<tr>
+<td>GATE.2</td>
+<td><code>crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.2</code></td>
+<td>PASS 3.2 min — no manifest before the choice; the choice names the tenant and the three reads settle</td>
+</tr>
+<tr>
+<td>GATE.3</td>
+<td><code>crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.3</code></td>
+<td>PASS 2.1 min — the keyed error line + retry control, no read/write nodes</td>
+</tr>
+<tr>
+<td>GATE.4</td>
+<td><code>crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.4</code></td>
+<td>PASS 2.0 min — signed-in with 0 manifest entries draws the keyed honest line (<code>dest.gate.empty</code>), no read/write nodes</td>
+</tr>
+<tr>
+<td>GATE.5</td>
+<td><code>crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.5</code></td>
+<td>PASS 3.1 min — the keyed error line + retry control, no read/write nodes</td>
+</tr>
+<tr>
+<td>GATE.6</td>
+<td><code>crates/walk-game/e2e/tenant.spec.ts::@verify=GATE.6</code></td>
+<td>PASS 2.4 min — the keyed error line is drawn for a 401 with a credential</td>
+</tr>
+</tbody>
+</table>
+<p>The <strong>deployed receipt</strong> is post-merge and is not an acceptance id: the 2026-12-11 measurement above, plus a happy-path re-run (<code>conveyor-e2e</code> → <code>#/floor/2/dest/jobs</code>) once the image that carries this merge is published. This PR deploys nothing to the game host.</p>
+<p>The three pre-existing <code>TENANT.1</code>–<code>TENANT.3</code> scenarios passed at the same head (1.7 / 2.5 / 1.7 min), so the #1546 pre-choice guard is unchanged. Two defects were caught by this loop before the PR: <code>choose_tenant</code> had lost the synchronous <code>SignedIn</code> that <code>session_key()</code> requires (the manifest call became a silent no-op), and the destination picker passed the slug where <code>choose_tenant</code> re-checks the id.</p>
+<p>Non-compiling local gates at the unit head: <code>cargo fmt --all -- --check</code> 0 · <code>cargo metadata --locked</code> 0 · <code>python3 scripts/build-walk-coverage.py --check --game</code> 0 (routes 66, actions 870, gaps 0). The compile/lint verdict is <code>bevy.yml</code> (native + wasm).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/walk-signed-in-state.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

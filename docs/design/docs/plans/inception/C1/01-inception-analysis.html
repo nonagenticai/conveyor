@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>C1 — Inception analysis · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/C1/01-inception-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="c1--inception-analysis">C1 — Inception analysis</h1>
+<p>Project: C1 — Measurement and improvement (the CMMI-5 loop) · Track: v2 · Tranche: 15 · Plan: <code>docs/SPEC_V2.md</code> §12 C1 Baseline: 2026-12-13, measured against <code>docs/plans/slices/S18-kata-improvement.md</code>, <code>docs/plans/slices/S20-eval-hillclimb.md</code> and the subject table at <code>docs/design/STUDIO-SPEC.md:633</code>.</p>
+<ul>
+<li><strong>Status:</strong> draft</li>
+<li><strong>Version:</strong> 1</li>
+<li><strong>Author / date:</strong> conveyor programme session / 2026-12-13</li>
+<li><strong>Reviewer / review date:</strong> SRO / 2027-01-15</li>
+<li><strong>Related project:</strong> C1 — Measurement and improvement · plan <code>docs/plans/maturity/C1-measurement-and-improvement.md</code> · tranche 15</li>
+<li><strong>Rationale:</strong> establish what exists and what is reused for the CMMI-5 loop — current state, build-versus-reuse decisions and the risks the architecture must answer.</li>
+<li><strong>Published document:</strong> pending — this file is the draft body.</li>
+<li><strong>Contract:</strong> pending</li>
+<li><strong>ADM phase / plateau:</strong> Preliminary / HLD</li>
+<li><strong>Entries:</strong> current-state rows, reuse sources, build-vs-reuse decisions, risks.</li>
+<li><strong>Derivation / realization / reuse / dependency:</strong> derived from SPEC_V2 §0.5, §9.3–§9.4, §12 C1 and D85–D86; reuses the instruments below; depends on T11, S17–S21, T5 and T12.</li>
+<li><strong>Links:</strong> <code>docs/SPEC_V2.md</code> §0.5, §9.3, §9.4, §12; the project plan; sibling inception documents.</li>
+</ul>
+<h2 id="current-state">Current state</h2>
+<p>C1 adds no instrument. Its current state is the state of the instruments and seams it assembles.</p>
+<p><strong>built (row and action level).</strong></p>
+<ul>
+<li>Kata loop: <code>migrations/0066_kata.sql</code> (<code>kata</code>, <code>kata_get</code>, <code>kata_measurement</code>); <code>migrations/0067_kata_gate.sql</code> (<code>kata_adoption</code>, <code>kata_revert</code>); <code>migrations/0094_kata_union.sql</code> (<code>kata_candidate</code>, <code>kata_propagation</code>, <code>kata.problem</code>); <code>migrations/0116_kata_contract_instrument.sql</code> (the <code>contract</code> instrument kind). Actions <code>kata.*</code> in <code>crates/actions/src/kata.rs</code>; <code>kata.adopt</code> is a person's gate with a different-human check (<code>crates/actions/src/kata.rs::kata_adopt</code>). Target surfaces: <code>procedure</code>, <code>prompt</code>, <code>knowledge</code>, <code>tool</code>, <code>job_config</code>, <code>code</code>.</li>
+<li>Benchmark harness: <code>migrations/0025_s17_benchmark.sql</code> (<code>benchmark_suite</code>, <code>benchmark_instance</code>, <code>benchmark_run</code>, <code>benchmark_case</code>); actions <code>benchmark_runs.*</code> in <code>crates/actions/src/benchmark/</code>; the one exact McNemar in <code>crates/domain/src/benchmark/mcnemar.rs</code>.</li>
+<li>Eval builder: <code>migrations/0026_s19_eval.sql</code> (<code>eval</code>, <code>eval_version</code>, <code>eval_case</code>, <code>eval_metric</code>, <code>eval_run</code>, <code>eval_case_result</code>, <code>eval_climb</code>); actions <code>evals.*</code>, <code>eval_runs.*</code>, <code>eval_climbs.*</code> in <code>crates/actions/src/eval/</code>; the hillclimb report column in <code>migrations/0029_s20_eval_climb_report.sql</code>.</li>
+<li>Metrics: <code>migrations/0059_metrics.sql</code> (<code>metric_threshold</code>, <code>metric_reconciliation</code>); actions <code>metrics.*</code> in <code>crates/actions/src/metrics/mod.rs</code>. No metric is stored (D37); every value is a read-time aggregate.</li>
+<li>Decision ledger and run evidence: <code>migrations/0046_decision_ladder.sql</code> (<code>decision</code>); <code>migrations/0002_domain.sql</code> (<code>run</code>, <code>run_step</code>); actions <code>decisions.*</code>, <code>ladder.*</code>, <code>runs.*</code>.</li>
+<li>Configuration subjects: <code>job_catalogue</code>/<code>job_release</code>/<code>job</code>/<code>job_binding</code> (<code>jobs.*</code>, <code>job_bindings.*</code>); <code>process_map</code> (<code>processes.*</code>); <code>procedure</code>/<code>procedure_step</code> (<code>procedures.*</code>); <code>prompt</code> (<code>prompt_recipes.*</code>, <code>prompt_audits.*</code>); <code>tool</code>/<code>tool_binding</code> (<code>tools.*</code>).</li>
+</ul>
+<p><strong>absent or not yet standing.</strong></p>
+<ul>
+<li>A named process-performance baseline per configuration subject: today a baseline is per instrument (a promoted benchmark run, an eval baseline run) and per kata; no single row names the baseline of a subject.</li>
+<li>The standing trigger from a metrics or instrument deviation to a causal analysis.</li>
+<li>A programme read model reporting the loop's state per subject.</li>
+<li>A C1 row in <code>seed/programme.json</code> (57 projects, no C1). C1 is registered in SPEC_V2 §0.5 and §12 only; registration is a separate act.</li>
+</ul>
+<p>The instrument and configuration rows exist; the loop is not yet wired to run on its own.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>What it supplies</th>
+<th>Analysis question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/actions/src/kata.rs</code></td>
+<td>the six Gets, <code>kata.propose</code>, <code>kata.measure</code>, <code>kata.adopt</code></td>
+<td>Does <code>kata.analyse</code> + <code>kata.problem</code> carry the causal analysis without a second record?</td>
+</tr>
+<tr>
+<td><code>migrations/0066_kata.sql</code>, <code>0067</code>, <code>0094</code>, <code>0116</code></td>
+<td>the kata rows, candidate/propagation, instrument kinds</td>
+<td>Which surfaces can a configuration change name today?</td>
+</tr>
+<tr>
+<td><code>migrations/0025_s17_benchmark.sql</code>, <code>crates/actions/src/benchmark/</code>, <code>crates/domain/src/benchmark/mcnemar.rs</code></td>
+<td>suite, run, promote, exact test</td>
+<td>Is <code>promote</code> the baseline fixed point, and is there one McNemar?</td>
+</tr>
+<tr>
+<td><code>migrations/0026_s19_eval.sql</code>, <code>crates/actions/src/eval/</code></td>
+<td>version, split, metrics, noise floor</td>
+<td>Can a baseline name the split digest and the noise band?</td>
+</tr>
+<tr>
+<td><code>migrations/0029_s20_eval_climb_report.sql</code>, <code>crates/actions/src/eval/climbs.rs</code></td>
+<td>the hillclimb round and compare</td>
+<td>Does the round return to the caller, or can C1 drive it?</td>
+</tr>
+<tr>
+<td><code>migrations/0059_metrics.sql</code>, <code>crates/actions/src/metrics/mod.rs</code></td>
+<td>read-time metrics, versioned thresholds</td>
+<td>Which metric crosses a band to open the loop?</td>
+</tr>
+<tr>
+<td><code>migrations/0046_decision_ladder.sql</code></td>
+<td>the decision row</td>
+<td>Does the adoption map to a <code>decision</code> without a second store?</td>
+</tr>
+<tr>
+<td><code>migrations/0002_domain.sql</code></td>
+<td>run/run_step evidence</td>
+<td>Is the run outcome the deviation source?</td>
+</tr>
+<tr>
+<td><code>docs/design/STUDIO-SPEC.md:633</code></td>
+<td>the subject table</td>
+<td>Are the six subjects the table's rows plus roles/processes?</td>
+</tr>
+<tr>
+<td><code>docs/plans/slices/S18-kata-improvement.md</code>, <code>S20-eval-hillclimb.md</code></td>
+<td>the loop shape</td>
+<td>Which decisions are already closed and must not be reopened?</td>
+</tr>
+</tbody>
+</table>
+<h2 id="build-vs-reuse">Build vs reuse</h2>
+<ul>
+<li><strong>Reuse:</strong> the instruments (<code>eval*</code>, <code>benchmark*</code>, <code>kata</code>, <code>metrics.*</code>), the one McNemar, the kata family, the decision row and the run evidence. A change is measured on the instrument the kata names; the comparison refuses a non-comparable pair. The loop is a consumer of the public action registry (S18 decision 1, S20), not a privileged path.</li>
+<li><strong>Build:</strong> the standing wiring — the baseline record per subject (only if composition cannot express it), the trigger from a deviation, and the per-subject read model. The one candidate new row is <code>improvement_baseline</code>, <strong>proposed and not built</strong>; C1-D1 must first prove the live schema cannot express it. Any migration is forward-only and numbered at build.</li>
+<li><strong>Refuse:</strong> a second metrics store or stored metric (D37), a second decision store (§10.1), a second executor or McNemar, a new model vendor, video/render, and CMMI appraisal or certification. A kata that changes its own instrument is void for that measurement (SPEC_V2 §9.3).</li>
+</ul>
+<h2 id="risks">Risks</h2>
+<ul>
+<li><strong>Instrument drift.</strong> A change to an instrument voids its sign-offs (§9.3); comparing across versions is refused. Mitigation: pin the version on every baseline and comparison; surface the refusal, never average over it.</li>
+<li><strong>A baseline chosen after the fact.</strong> A measurement cannot name an instrument chosen after it ran. Mitigation: the kata's instrument/prediction pair is atomic (<code>migrations/0066_kata.sql</code>); C1 keeps the baseline pre-registered.</li>
+<li><strong>A win inside the noise.</strong> A one-instance "win" is not a win. Mitigation: the baseline declares the noise band and the held-out split; S18's control must hold.</li>
+<li><strong>A maintained metric.</strong> A stored metric or spend counter drifts from the rows it counts (D37). Mitigation: read-time aggregates only.</li>
+<li><strong>Self-approval.</strong> The machine must not adopt its own improvement. Mitigation: <code>kata.adopt</code> requires an approved gate decided by a different human (<code>kata_self_approval</code>).</li>
+<li><strong>A phantom registration.</strong> C1 is not in <code>seed/programme.json</code>; an earlier draft must not cite it as an existing project row. Mitigation: register it as its own act; until then cite only SPEC_V2 §0.5 and §12.</li>
+<li><strong>Benefit labels.</strong> B1, B3 and B7 are enabling benefit profiles; only B7 is named in a cited document (<code>docs/plans/T19-decision-forums.md:349</code>). Mitigation: read B1/B3 labels from the live benefits map at registration; do not invent them.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/C1/01-inception-analysis.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

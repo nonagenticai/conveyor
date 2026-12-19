@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Stakeholder Map — S03 Domain and schema (Phase A) - artifact document (2026-11-22) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="ee947c0d1de940aa736c177111d5cc9817d915ba945a93a6e4f9b08bef15f8a8" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a27aff-9955-7c2f-beb7-7db1ffb13caf" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>ee947c0d1de940aa736c177111d5cc9817d915ba945a93a6e4f9b08bef15f8a8</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a27aff-9955-7c2f-beb7-7db1ffb13caf</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h2>Metadata</h2>
+<ul>
+<li>Artefact: Stakeholder Map — S03 Domain and schema (Phase A)</li>
+<li>Phase: a</li>
+<li>Kind: matrix</li>
+<li>Purpose: Who is affected by the baseline domain and its refusals, what each needs, and how the rework engages them.</li>
+<li>Scope: the fourteen aggregates, the 0002_domain.sql migration, the claim/approval/archive invariants and the tranche-2 governance around them.</li>
+</ul>
+<h2>Entries</h2>
+<ul>
+<li><strong>Sponsoring group / tranche-2 authorisation, its exit criteria and the re-close decision</strong> - {"engagement": "decide", "influence": "high", "interest": "high"}</li>
+<li><strong>SRO / accountable for the domain capability and the tranche's outcome</strong> - {"engagement": "accountable", "influence": "high", "interest": "high"}</li>
+<li><strong>Programme architect (conveyor-e2e) / owns the fourteen aggregates, 0002_domain.sql and the schema review</strong> - {"engagement": "responsible", "influence": "high", "interest": "high"}</li>
+<li><strong>Architecture Board / approves the Phase A–D set and the delivery contract</strong> - {"engagement": "approve", "influence": "high", "interest": "high"}</li>
+<li><strong>Independent schema reviewer / reads 0002_domain.sql against data-arch §2.3/§2.4 line by line</strong> - {"engagement": "consult", "influence": "medium", "interest": "high"}</li>
+<li><strong>Delivery teams S04–S06 / register actions, routes and the control plane over these tables; they inherit the refusals</strong> - {"engagement": "consult", "influence": "high", "interest": "high"}</li>
+<li><strong>Later slices S07–S13 / add tables and never re-invent one; S03 is the schema they inherit</strong> - {"engagement": "inform", "influence": "medium", "interest": "high"}</li>
+<li><strong>Operators and tenants / tenant isolation of every domain table; FORCE RLS is their guarantee</strong> - {"engagement": "inform", "influence": "low", "interest": "high"}</li>
+</ul>
+<h2>Links</h2>
+<p>The Stakeholder Map is the S03 influence/interest/engagement matrix. It derives from the S03 slice plan <code>docs/plans/slices/S03-domain-schema.md</code> and the project's governance arrangement, and it links the sponsoring group, SRO, programme architect, Architecture Board, independent schema reviewer, delivery teams S04–S06, later slices S07–S13 and operators and tenants to the domain capability. It sits in the S03 artefact index <code>01a2758c-7f9c-70d2-8fa9-95906c9fab95</code>, depends on the S03 contracts <code>01a20061-bd73-7a89-b08c-bd8b867eb061</code> and <code>01a20063-3a7d-7e67-a437-2e0884f6c46a</code>, and relates to the approved Solution Concept Diagram <code>01a23aa4-b608-7628-b864-29898587924a</code> and Business Capability Map <code>01a23aa8-4281-7052-aab8-3a85797199cc</code>.</p>
+<h2>Document</h2>
+<p>This document is the artefact document of the approved Stakeholder Map row <code>01a20234-e932-7304-b0da-0628466300fe</code> (artifact_kind matrix, version 3, phase a, plateau psa, project S03, project id <code>01a1d039-0d28-743b-86c7-0d0698ed69c1</code>), whose live <code>document_id</code> is this output <code>01a20234-fa24-7704-af4d-93d6058c8a3a</code>. It records the matrix rows that place each stakeholder by engagement, influence and interest for the 0002_domain.sql migration and the claim, approval and archive invariants, and it is the matrix entry in the S03 artefact index <code>01a2758c-7f9c-70d2-8fa9-95906c9fab95</code>.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Domain and schema — aggregates, state machines, baseline domain migration · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

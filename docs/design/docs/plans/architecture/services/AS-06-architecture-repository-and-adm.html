@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-06 — Architecture repository and ADM · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-06--architecture-repository-and-adm">AS-06 — Architecture repository and ADM</h1>
+<p>Layer: application · Capability: <strong>C-02</strong> Architecture management (ADM) · Business service: <strong>BS-02</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>architecture.artifacts_create</code>, <code>_update</code>, <code>_approve</code>, <code>_supersede</code>, <code>_link</code>, <code>_get</code>, <code>_list</code>, <code>_entries</code>, <code>_links</code>, <code>_retire</code>, <code>_delete</code></td>
+<td>the typed artefact repository</td>
+</tr>
+<tr>
+<td><code>architecture.contracts_request</code>, <code>_get</code>, <code>_list</code>, <code>_approve</code>, <code>_supersede</code></td>
+<td>the live architecture contract</td>
+</tr>
+<tr>
+<td><code>architecture.phases_advance</code></td>
+<td>advance the tailored ADM phase</td>
+</tr>
+<tr>
+<td><code>architecture.reviews_record</code>, <code>architecture.reviews_waive</code></td>
+<td>Phase-G compliance and waiver</td>
+</tr>
+<tr>
+<td><code>architecture.repository_search</code>, <code>architecture.profile_get</code>, <code>architecture.profile_tailor</code></td>
+<td>reuse search and the tailored profile</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>programme architect</strong>, I want <strong>typed artefacts and one live contract per subject in one repository</strong>, so that <strong>a delivery project is governed by an approved contract rather than by an unrecorded local design</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Architecture repository and ADM
+  # source: capability-model.md §5 (AS-06); action family architecture.*
+
+  @verify=svc-06.1
+  Scenario: an artefact is created with its type and approved
+    Given an authorised programme architect in a tenant scope
+    When architecture.artifacts_create is invoked with a profile-legal type and metadata
+    And architecture.artifacts_approve is invoked for it
+    Then exactly one artefact row is written
+    And its status records the approval
+
+  @verify=svc-06.2
+  Scenario: a phase advance missing a mandatory artefact is refused
+    Given the tailored ADM profile names a mandatory artefact for the phase
+    When architecture.phases_advance is invoked without that artefact
+    Then the call is refused with a 409
+    And the phase row is not advanced
+
+  @verify=svc-06.3
+  Scenario: a contract with incomplete metadata is refused
+    Given a contract request missing its purpose, scope or review date
+    When architecture.contracts_request is invoked
+    Then the call is refused with a 422
+    And no contract row is written
+
+  @verify=svc-06.4
+  Scenario: a superseded artefact keeps its identity
+    Given an approved artefact at version 1
+    When a successor artefact supersedes it
+    Then the successor links to the predecessor by pinned id
+    And the predecessor row and version are unchanged</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-06.1</code></td>
+<td><code>cargo test -p conveyor-actions --test architecture_artifacts</code></td>
+</tr>
+<tr>
+<td><code>svc-06.2</code></td>
+<td><code>cargo test -p conveyor-actions --test togaf_phase_g</code></td>
+</tr>
+<tr>
+<td><code>svc-06.3</code></td>
+<td><code>cargo test -p conveyor-actions --test architecture_contracts</code></td>
+</tr>
+<tr>
+<td><code>svc-06.4</code></td>
+<td><code>cargo test -p conveyor-actions --test architecture_supersede_entries</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>artefacts and contracts live in their own rows; the change touches <code>crates/actions</code> architecture tests and no delivery-project files</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a typed artefact, one live contract) is fixed; the artefact fields settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-02 and is the gate AS-08 needs before a delivery project passes design</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>architecture.*</code> family is in <code>actions.json</code>; four matching test files exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing commands</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-06.1</code></td>
+<td>one artefact row with approved status</td>
+<td><code>cargo test -p conveyor-actions --test architecture_artifacts</code></td>
+</tr>
+<tr>
+<td><code>svc-06.2</code></td>
+<td>409, phase unchanged</td>
+<td><code>cargo test -p conveyor-actions --test togaf_phase_g</code></td>
+</tr>
+<tr>
+<td><code>svc-06.3</code></td>
+<td>422, no contract row</td>
+<td><code>cargo test -p conveyor-actions --test architecture_contracts</code></td>
+</tr>
+<tr>
+<td><code>svc-06.4</code></td>
+<td>successor pins predecessor; predecessor unchanged</td>
+<td><code>cargo test -p conveyor-actions --test architecture_supersede_entries</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-1</strong> (pinned reference, not copy) and <strong>INV-SVC-2</strong> (registry-only transition).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

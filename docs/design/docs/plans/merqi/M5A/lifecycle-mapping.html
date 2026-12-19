@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5A — the w2v run lifecycle on the one fabric · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5A/lifecycle-mapping.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5a--the-w2v-run-lifecycle-on-the-one-fabric">M5A — the w2v run lifecycle on the one fabric</h1>
+<p>The legacy w2v application exposed a run lifecycle and an event stream from its orchestrator service. D2 and <code>CI-D27</code> retire that service: its procedures convert, its scheduler is not carried. This table is the mapping of record for the replacement. <code>crates/actions/tests/fabric_run.rs</code> reads it and refuses an operation whose primitive is not a registered action (or an explicit refusal), or whose mechanism is not one the fabric already has — a second scheduler is never an answer.</p>
+<table>
+<thead>
+<tr>
+<th>w2v operation</th>
+<th>conveyor primitive</th>
+<th>mechanism</th>
+<th>note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cancel</td>
+<td><code>runs.cancel</code></td>
+<td>cascade</td>
+<td>The parent cancels its descendant runs and skips each remaining queued step; <code>run.cancelled</code> names the parent.</td>
+</tr>
+<tr>
+<td>pause</td>
+<td><code>approvals.decide</code></td>
+<td>gate</td>
+<td>A pause is a gate the procedure declares; the run parks in <code>waiting_approval</code> before the step is claimed, so no action is invoked while paused.</td>
+</tr>
+<tr>
+<td>resume</td>
+<td><code>approvals.decide</code></td>
+<td>gate</td>
+<td>The recorded decision resumes the same attempt; a rejection or expiry applies the step's <code>on_error</code>.</td>
+</tr>
+<tr>
+<td>regenerate</td>
+<td><code>process_runs.start</code></td>
+<td>child-run</td>
+<td>A new child run on the same card carries the regenerated input; the same-position form is the step's recorded retry attempt.</td>
+</tr>
+<tr>
+<td>regenerate-clip</td>
+<td><code>process_runs.start</code></td>
+<td>child-run</td>
+<td>The same route, scoped by the clip's phase input.</td>
+</tr>
+<tr>
+<td>renarrate-clip</td>
+<td><code>process_runs.start</code></td>
+<td>child-run</td>
+<td>The same route, scoped by the narration phase input.</td>
+</tr>
+<tr>
+<td>reorder</td>
+<td><code>procedures.publish</code></td>
+<td>published-version</td>
+<td>A new version is published and the next run pins it; a running version is never edited in place.</td>
+</tr>
+<tr>
+<td>apply-edits</td>
+<td><code>procedures.publish</code></td>
+<td>published-version</td>
+<td>The same route: an edit is a version, and the run that consumes it is started with <code>process_runs.start</code>.</td>
+</tr>
+<tr>
+<td>checkpoints</td>
+<td><code>runs.get</code></td>
+<td>attempt-rows</td>
+<td>The checkpoint is the attempt rows on the run tree; <code>runs.get</code> reads the run with its steps.</td>
+</tr>
+<tr>
+<td>restart-plan</td>
+<td><code>process_runs.start</code></td>
+<td>attempt-rows</td>
+<td>A restart starts a run whose input is resolved from the recorded attempts; no second writer touches a run row.</td>
+</tr>
+<tr>
+<td>SSE</td>
+<td><code>presence.list</code></td>
+<td>presence-pointer</td>
+<td>The live read plus the tenant's <code>presence:&lt;tenant&gt;</code> pointer; a client that missed a transition re-reads and continues.</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5A/lifecycle-mapping.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

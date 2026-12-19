@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>U3-review-inbox · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/w2v-gap/issues/U3-review-inbox.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h2 id="goal">Goal</h2>
+<p>After this lands, a reviewer can read a tenant-scoped needs-review queue, dismiss an item with a recorded reason, and be reminded once after 24 hours, so review work stops depending on out-of-band memory.</p>
+<h2 id="plan--audit-source">Plan / audit source</h2>
+<ul>
+<li><code>docs/plans/08-W2V-GAP-REGISTER.md</code> (to create), row <strong>U3 — review inbox</strong>.</li>
+<li>Session input <code>/tmp/w2v-gap-input.md</code> (measured 2026-12-07), § "Unowned units this artifact set must specify", U3, and § "Conveyor coverage" gap 5.</li>
+<li><code>docs/plans/05-W2V-ABSORPTION.md</code> — the absorption frame this unit sits in.</li>
+</ul>
+<h2 id="programme">Programme</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tranche</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Brief</td>
+<td>pending #1725</td>
+</tr>
+<tr>
+<td>ADM phase/plateau</td>
+<td>— (no ADM phase change; UI + action additions only)</td>
+</tr>
+<tr>
+<td>Benefits</td>
+<td>enabling — no direct benefit: review throughput feeds the quality and publish work measured at the T15 review</td>
+</tr>
+</tbody>
+</table>
+<h2 id="references">References</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Reference</th>
+<th>Resolves at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spec</td>
+<td><code>docs/plans/03-DELIVERY.md</code> § "Issue content contract"</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td><code>docs/plans/08-W2V-GAP-REGISTER.md</code> row U3</td>
+<td>to create</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td><code>/tmp/w2v-gap-input.md</code> § U3 (session input, measured 2026-12-07)</td>
+<td>measured</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>apps/web/src/status.rs</code> action-name list (no review-inbox action)</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>apps/web/src/screens/studio/shell.rs</code> action panes (no review pane)</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>apps/media/src/contract.rs</code> media action contract</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Registry</td>
+<td><code>actions.json</code>, <code>served-spec.lock.json</code>, <code>parity_http_mcp</code> and the design-pack index (the action-addition mirrors named by the DoD)</td>
+<td>to edit</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#1804</td>
+<td>open</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#1725</td>
+<td>open</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>apps/media/src/review/inbox.rs::tests</code></td>
+<td>to create</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>apps/media/tests/review_inbox.rs</code></td>
+<td>to create</td>
+</tr>
+</tbody>
+</table>
+<h2 id="baseline">Baseline</h2>
+<ul>
+<li>Code baseline: <code>origin/main@e76813ff05</code>, measured 2026-12-07; the lane-measured files are cited as <code>lane/studio-tools@62dd11e2915572eda48955234b52cdb76341f503</code>.</li>
+<li>Docs: <code>docs/plans/08-W2V-GAP-REGISTER.md</code> is to create; the session input <code>/tmp/w2v-gap-input.md</code> is not a tracked blob and is dated 2026-12-07.</li>
+</ul>
+<h2 id="current-state-measured">Current state (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1 needs-review queue read</td>
+<td>ABSENT</td>
+<td>no review-inbox action in <code>apps/web/src/status.rs</code> and no review pane in <code>apps/web/src/screens/studio/shell.rs</code>; a grep of <code>apps/</code> finds no <code>review_inbox</code>/<code>review-inbox</code> action</td>
+</tr>
+<tr>
+<td>P2 dismiss an item with a reason</td>
+<td>ABSENT</td>
+<td>same action surface; no review item state table or action</td>
+</tr>
+<tr>
+<td>P3 24-hour reminder</td>
+<td>ABSENT</td>
+<td>no scheduler or job references review items; no reminder action or event</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a tenant reviewer, I want a needs-review queue that I can read and dismiss and that reminds me after 24 hours, so that videos awaiting review are not lost between runs.</p>
+<h2 id="parts-and-acceptance-criteria">Parts and acceptance criteria</h2>
+<h3 id="p1--read-the-needs-review-queue">P1 — Read the needs-review queue</h3>
+<p><code>08-W2V-GAP-REGISTER.md</code> U3 · input § U3. Requirement: list the tenant's items awaiting review with the run/stage identity and age, scoped to the caller's tenant.</p>
+<pre class="gherkin"><code>Feature: Needs-review queue
+
+  @verify=P1.1
+  Scenario: The queue returns this tenant&#39;s items awaiting review
+    Given a tenant with two runs marked needs-review and one run that is not
+    When the reviewer reads the review queue
+    Then the result lists exactly the two needs-review runs with their identity and age
+
+  @verify=P1.2
+  Scenario: Another tenant&#39;s items never appear
+    Given two tenants each with a needs-review run
+    When tenant A&#39;s reviewer reads the queue
+    Then no item belonging to tenant B is returned</code></pre>
+<p>Verify: <code>apps/media/tests/review_inbox.rs::queue_lists_tenant_items</code> (to create) — P1.1 Verify: <code>apps/media/tests/review_inbox.rs::queue_is_tenant_scoped</code> (to create) — P1.2</p>
+<h3 id="p2--dismiss-an-item-with-a-recorded-reason">P2 — Dismiss an item with a recorded reason</h3>
+<p><code>08-W2V-GAP-REGISTER.md</code> U3 · input § U3. Requirement: dismissing removes the item from the queue and records actor, time and reason.</p>
+<pre class="gherkin"><code>Feature: Dismiss a review item
+
+  @verify=P2.1
+  Scenario: Dismissal removes the item and records the actor
+    Given a queued needs-review run
+    When a reviewer dismisses it with a reason
+    Then the item leaves the queue and the record names the actor, time and reason
+
+  @verify=P2.2
+  Scenario: An unknown or already-dismissed item is refused
+    Given a review item that is unknown or already dismissed
+    When a reviewer dismisses it
+    Then the action returns a typed not-found or already-dismissed refusal
+    And the queue is unchanged</code></pre>
+<p>Verify: <code>apps/media/tests/review_inbox.rs::dismiss_records_actor_and_reason</code> (to create) — P2.1 Verify: <code>apps/media/tests/review_inbox.rs::dismiss_unknown_item_refused</code> (to create) — P2.2</p>
+<h3 id="p3--24-hour-reminder">P3 — 24-hour reminder</h3>
+<p><code>08-W2V-GAP-REGISTER.md</code> U3 · input § U3. Requirement: emit one reminder for an item that has been queued more than 24 hours, never for a dismissed or younger item, and never twice.</p>
+<pre class="gherkin"><code>Feature: Review reminder after 24 hours
+
+  @verify=P3.1
+  Scenario: An item older than 24 hours is reminded once
+    Given a needs-review item queued more than 24 hours ago
+    When the reminder pass runs
+    Then one reminder is emitted naming the item
+    And a second pass emits no duplicate reminder for the same item
+
+  @verify=P3.2
+  Scenario: Young and dismissed items are not reminded
+    Given one item queued 23 hours ago and one item dismissed an hour after queueing
+    When the reminder pass runs
+    Then no reminder is emitted for either item</code></pre>
+<p>Verify: <code>apps/media/src/review/inbox.rs::tests::reminder_after_24h_once</code> (to create) — P3.1 Verify: <code>apps/media/src/review/inbox.rs::tests::no_reminder_young_or_dismissed</code> (to create) — P3.2</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why (source)</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>related</td>
+<td>#1804</td>
+<td>supplies the storyboard/review surface the queue links to; no ordering — the queue reads run state only</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1725</td>
+<td>supplies the governing brief (<code>pending #1725</code>) and the produce.* surface; no file overlap</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1749</td>
+<td>the editor owns timeline editing; review of a run does not require it and no editor file is touched</td>
+<td>open</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-ready">Definition of ready</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" /><strong>Independent</strong> — lands in a new review module, a migration, the action contract and tests; the only cross-unit edges are <code>related</code> (#1804, #1725, #1749), so no file or ordering is shared.</label></li>
+<li><label><input type="checkbox" /><strong>Negotiable</strong> — the outcome (tenant queue, dismiss with reason, one 24-hour reminder) is fixed; the reminder channel and the queue subject are settled at delivery.</label></li>
+<li><label><input type="checkbox" /><strong>Valuable</strong> — removes gap U3 in the W2V gap register: conveyor has no review queue, so a needs-review video exists only in a session's memory.</label></li>
+<li><label><input type="checkbox" /><strong>Estimable</strong> — baseline <code>lane/studio-tools@62dd11e2</code> (2026-12-07); files named: <code>apps/media/src/contract.rs</code>, <code>apps/web/src/status.rs</code>, <code>apps/web/src/screens/studio/shell.rs</code>, plus a review module, migration, scheduler and tests to create.</label></li>
+<li><label><input type="checkbox" /><strong>Small</strong> — one review-inbox capability in three sequenced parts and six scenarios; one new action (<code>review.inbox</code>) plus a reminder pass.</label></li>
+<li><label><input type="checkbox" /><strong>Testable</strong> — six scenarios <code>@verify=P1.1</code>–<code>P3.2</code>; each names a test at a <code>to create</code> path, and every part carries a <code>Verify:</code> line.</label></li>
+<li><label><input type="checkbox" />Baseline named and the plan/audit source recorded (gap register to create; input dated).</label></li>
+<li><label><input type="checkbox" />Every spec/plan/code/test reference resolves at its ref; every <code>#N</code> resolves open.</label></li>
+<li><label><input type="checkbox" />Dependencies complete, typed and cited; no <code>Blocker:</code> line because nothing blocks start.</label></li>
+<li><label><input type="checkbox" />One-PR scope; file-disjoint from the editor (#1749) and storyboard (#1804) units.</label></li>
+<li><label><input type="checkbox" />Scope corrections applied (no old-system shutdown/parity, no 348-flow retirement, no old-ledger import, no 218-item parity).</label></li>
+</ul>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@verify=P1.1</code></td>
+<td>to fill</td>
+<td><code>apps/media/tests/review_inbox.rs::queue_lists_tenant_items</code></td>
+</tr>
+<tr>
+<td><code>@verify=P1.2</code></td>
+<td>to fill</td>
+<td><code>apps/media/tests/review_inbox.rs::queue_is_tenant_scoped</code></td>
+</tr>
+<tr>
+<td><code>@verify=P2.1</code></td>
+<td>to fill</td>
+<td><code>apps/media/tests/review_inbox.rs::dismiss_records_actor_and_reason</code></td>
+</tr>
+<tr>
+<td><code>@verify=P2.2</code></td>
+<td>to fill</td>
+<td><code>apps/media/tests/review_inbox.rs::dismiss_unknown_item_refused</code></td>
+</tr>
+<tr>
+<td><code>@verify=P3.1</code></td>
+<td>to fill</td>
+<td><code>apps/media/src/review/inbox.rs::tests::reminder_after_24h_once</code></td>
+</tr>
+<tr>
+<td><code>@verify=P3.2</code></td>
+<td>to fill</td>
+<td><code>apps/media/src/review/inbox.rs::tests::no_reminder_young_or_dismissed</code></td>
+</tr>
+</tbody>
+</table>
+<ul class="task-list">
+<li><label><input type="checkbox" />Every scenario passes at the PR head; this table carries one row per scenario.</label></li>
+<li><label><input type="checkbox" />Repo gate green at the exact head (<code>preflight.yml</code> compile/lint; the PR's <code>ci-public</code> final).</label></li>
+<li><label><input type="checkbox" />Tests added per part; none skipped; migration/ledger and <code>--check-lock</code> handled.</label></li>
+<li><label><input type="checkbox" />Action addition mirrors updated and run locally: <code>actions.json</code>, <code>served-spec.lock.json</code>, <code>parity_http_mcp</code>, the design-pack index — named in the acceptance before the PR.</label></li>
+<li><label><input type="checkbox" />Live queue read recorded after deployment; every CARRIED-BY part re-checked on merged main.</label></li>
+<li><label><input type="checkbox" />One PR <code>Closes #N</code> merged; issue closed; branch deleted.</label></li>
+</ul>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>Timecoded annotations on run stages (a separate unit) and their open→applied/dismissed lifecycle.</li>
+<li>The storyboard branches/merge extension of #1804.</li>
+<li>The multi-track editor (#1749), authenticated browser recording (#1802) and produce.* estate internals (#1725).</li>
+<li>Old-system shutdown/parity, 348-flow retirement, old-ledger import, 218-item parity.</li>
+</ul>
+<h2 id="deployment-prerequisite">Deployment prerequisite</h2>
+<p>Yes for the live queue read and dismissal (P1.1, P2.1 against the deployed service); the reminder pass runs producer-side and is unit-testable. Construction is not blocked. Deployment evidence is recorded at close.</p>
+<h2 id="open-questions">Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Owner</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Reminder channel: in-app event, email, or both?</td>
+<td>product</td>
+<td>in-app event plus an audit row</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Queue subject: whole runs or individual run stages?</td>
+<td>delivery</td>
+<td>whole runs awaiting review</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Who may dismiss: any reviewer role, or the run owner only?</td>
+<td>product</td>
+<td>the tenant reviewer role, actor recorded</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evidence-at-completion">Evidence at completion</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command / test</th>
+<th>Result</th>
+<th>SHA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@verify=P1.1</code></td>
+<td><code>apps/media/tests/review_inbox.rs::queue_lists_tenant_items</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P1.2</code></td>
+<td><code>apps/media/tests/review_inbox.rs::queue_is_tenant_scoped</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P2.1</code></td>
+<td><code>apps/media/tests/review_inbox.rs::dismiss_records_actor_and_reason</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P2.2</code></td>
+<td><code>apps/media/tests/review_inbox.rs::dismiss_unknown_item_refused</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P3.1</code></td>
+<td><code>apps/media/src/review/inbox.rs::tests::reminder_after_24h_once</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P3.2</code></td>
+<td><code>apps/media/src/review/inbox.rs::tests::no_reminder_young_or_dismissed</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/w2v-gap/issues/U3-review-inbox.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

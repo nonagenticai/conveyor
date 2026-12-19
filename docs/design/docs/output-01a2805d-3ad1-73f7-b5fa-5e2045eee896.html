@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — S06c MCP tasks — a long-running project asks for input · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="e873f4cf5053da764cd2d0720e42f1e1b2a2589d0621187cd528ff4cbdb8a84f" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2805d-5fa0-7a41-9175-62d5ca7e59ed" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>e873f4cf5053da764cd2d0720e42f1e1b2a2589d0621187cd528ff4cbdb8a84f</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2805d-5fa0-7a41-9175-62d5ca7e59ed</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — S06c MCP tasks — a long-running project asks for input</h1>
+<h2>Epic</h2>
+<p>At the end, an MCP client that declares <code>io.modelcontextprotocol/tasks</code> calls <code>projects.execute</code>, receives <code>resultType:"task"</code>, polls <code>tasks/get</code> through a project that waits on an approval, answers it with <code>tasks/update</code>, and reads a terminal result — with no Python service in the path and no new table.</p>
+<p>The project row <code>01a1d039-0d2b-7542-9574-e961ffd1b597</code> is <code>active</code> at version 14 (tranche 7, phase G). Plan: docs/plans/slices/S06c-mcp-tasks.md</p>
+<p>Acceptance is discharged by <code>acceptance/programme/S06c.toml</code> and its executable capability check <code>S06c-mcp-tasks-gate</code> (<code>scripts/check-s06c-mcp-tasks-gate.py --self-test</code>): the named tests exercise the declared gate clause by clause: an MCP client that declares <code>io.modelcontextprotocol/tasks</code> calls <code>projects.execute</code>, receives <code>resultType:"task"</code>, polls <code>tasks/get</code> through a project that waits on an approval, answers it with <code>tasks/update</code>, and reads a terminal result — with no Python service in the path and no new table</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature / clause</th><th>Acceptance</th><th>Evidence (named tests)</th></tr></thead><tbody>
+<tr><td>At the end, an MCP client that declares <code>io.modelcontextprotocol/tasks</code> calls <code>projects.execute</code>,</td><td>proved by the named executable tests, bound by <code>S06c-mcp-tasks-gate</code></td><td><code>crates/api/tests/mcp_tasks.rs::mcp_tasks_lifecycle_is_the_run_lifecycle</code>, <code>crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp</code>, <code>crates/actions/tests/mcp_tasks_contract.rs::only_projects_execute_is_task_capable</code></td></tr>
+<tr><td>receives <code>resultType:"task"</code>,</td><td>proved by the named executable tests, bound by <code>S06c-mcp-tasks-gate</code></td><td><code>crates/actions/tests/mcp_tasks_contract.rs::a_task_start_names_the_run_and_carries_the_ttl</code>, <code>crates/api/tests/mcp_tasks.rs::mcp_tasks_lifecycle_is_the_run_lifecycle</code>, <code>crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp</code></td></tr>
+<tr><td>polls <code>tasks/get</code> through a project that waits on an approval,</td><td>proved by the named executable tests, bound by <code>S06c-mcp-tasks-gate</code></td><td><code>crates/api/tests/mcp_tasks.rs::mcp_tasks_lifecycle_is_the_run_lifecycle</code>, <code>crates/api/tests/mcp_tasks.rs::mcp_tasks_answers_a_question_under_a_delegation</code>, <code>crates/actions/tests/tool_progress.rs::tasks_meta_surfaces_progress</code></td></tr>
+<tr><td>answers it with <code>tasks/update</code>,</td><td>proved by the named executable tests, bound by <code>S06c-mcp-tasks-gate</code></td><td><code>crates/api/tests/mcp_tasks.rs::mcp_tasks_lifecycle_is_the_run_lifecycle</code>, <code>crates/api/tests/mcp_tasks.rs::mcp_tasks_answers_a_question_under_a_delegation</code></td></tr>
+<tr><td>and reads a terminal result — with no Python service in the path and no new table.</td><td>proved by the named executable tests, bound by <code>S06c-mcp-tasks-gate</code></td><td><code>crates/api/tests/mcp_tasks.rs::mcp_tasks_lifecycle_is_the_run_lifecycle</code>, <code>crates/actions/tests/mcp_tasks_contract.rs::only_projects_execute_is_task_capable</code>, <code>crates/store/tests/transitions.rs::a_project_execution_is_create_or_return_and_the_index_refuses_a_second_live_run</code></td></tr>
+<tr><td><code>S06c-closure-gate</code></td><td>the closure gate was decided by an approver other than its requester</td><td><code>closure_gate</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>
+<p>Execution: <code>scripts/check-s06c-mcp-tasks-gate.py</code> binds the manifest's clauses to the named repository tests; <code>scripts/ci/tests/test_audit_s06c.py</code> checks the manifest, receipt and live read-back.</p>
+</li>
+<li>
+<p>Acceptance manifest: <code>acceptance/programme/S06c.toml</code> (18 checks, 18 gate_checks).</p>
+</li>
+<li>
+<p>Live delivery contract <code>01a23cfb-0962-7ba1-8cb1-68d5dc5e236d</code> (version 2, status <code>live</code>).</p>
+</li>
+<li>
+<p>Phase-G compliance review <code>01a27ffe-a561-74a5-a1aa-c6ee9882661c</code> (level <code>compliant</code>), recorded under published delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>.</p>
+</li>
+<li>
+<p>Published record: 34 outputs for <code>S06c</code> across 22 categories (acceptance-criteria, architecture-analysis, architecture-artifact, architecture-artifact-instance, architecture-design, change-control, closure-review, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, ...).</p>
+</li>
+<li>
+<p>Evidence: <code>docs/evidence/rework/S06c.json</code> and <code>docs/evidence/rework/S06c/</code>; coverage model status <code>built</code>.</p>
+</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>8</td></tr>
+<tr><td>Time criticality</td><td>6</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>6</td></tr>
+<tr><td>Job size</td><td>8</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(8 + 6 + 6) / 8 = 2.5</strong></td></tr>
+</tbody></table>
+<p>The inputs are 1 accepted WBS deliverable(s): <code>01a2290d-4578-7a89-8922-10c0a0cacdbd</code> — A durable agent task — one task-capable action whose id is the run id, a project-scoped inputRequests listing and a terminal result with isError on failure.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>needs <code>S04</code> Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest</li>
+<li>needs <code>S05</code> Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE</li>
+<li>needs <code>S06</code> Control plane — claims, runs, approvals, andon, comms and notifications</li>
+<li>needs <code>S06b</code> Agent direct interface — the conveyor's own MCP surface</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>
+<p>Plan: <code>docs/plans/slices/S06c-mcp-tasks.md</code>.</p>
+</li>
+<li>
+<p>Acceptance: <code>acceptance/programme/S06c.toml</code>, <code>scripts/check-s06c-mcp-tasks-gate.py</code>, <code>scripts/ci/tests/test_audit_s06c.py</code>, evidence <code>docs/evidence/rework/S06c.json</code>.</p>
+</li>
+<li>
+<p>Review and contract: review <code>01a27ffe-a561-74a5-a1aa-c6ee9882661c</code>, contract <code>01a23cfb-0962-7ba1-8cb1-68d5dc5e236d</code>.</p>
+</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>MCP tasks — a long-running project asks for input · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

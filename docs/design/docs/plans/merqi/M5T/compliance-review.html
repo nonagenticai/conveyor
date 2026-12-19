@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5T — compliance review · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5T/compliance-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5t--compliance-review">M5T — compliance review</h1>
+<p>Status: Phase G review, prepared 2026-12-06 and updated 2026-12-07. The subject is the live delivery contract <code>01a25038-232f-7a77-8011-d7aef90d4267</code> (approved 2026-12-07). The relationship below is <strong>proposed</strong>: the live <code>architecture.reviews_record</code> row is written after the S14 gate runs at the final head, so until that row exists this document decides no level. The Board or the owner signs; no session signs a compliance row. The evidence cited here is the lane head and the named gate at that head; a row that has not run is <code>pending</code>, never <code>met</code>.</p>
+<h2 id="relationship">Relationship</h2>
+<p><strong>Proposed: <code>compliant</code></strong> (to be recorded after the S14 gate). The design and the built artefacts implement the governing decisions (D2, D10, ADR 0007) without deviating; every pre-merge commitment (C1–C8, including the live platform proof at 2026-12-07) is evidenced at the lane head. C9's PR/merge is the unit's closure instrument: the lane gate and the contract check run at the head, the one PR opens with this review, and the merge is recorded as the delivery's next item — never claimed early.</p>
+<p>The recorded relationship is exactly one of <code>irrelevant</code>, <code>consistent</code>, <code>compliant</code>, <code>conformant</code>, <code>fully_conformant</code> or <code>non_conformant</code>, recorded by <code>architecture.reviews_record</code> against the live delivery contract <code>01a25038-232f-7a77-8011-d7aef90d4267</code> (#395; programme-architect skill).</p>
+<h2 id="findings">Findings</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement (source)</th>
+<th>Artefact</th>
+<th>Evidence</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td>Every content job is a project or work package; tools are registered actions; blueprints are data; procedures and knowledge are rows (D2)</td>
+<td><code>tool-estate-spec.md</code> §1, §3</td>
+<td>the catalogue adds actions only; no orchestrator, scheduler or Studio surface is designed</td>
+<td>met at design</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>The tool code is implemented now as a full SAFe project; video and website in v1 (D10)</td>
+<td><code>adr-register.md</code> D10; <code>wbs.md</code> P1–P9</td>
+<td>the P1 decision files committed (<code>5f4a705f2</code>); this artefact set</td>
+<td>met at design</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>D6's implementation gate is superseded for M5T only; M5A–M5C remain gated by M2 (D6/D8/D10)</td>
+<td><code>statement-of-architecture-work.md</code> Assignment; plan out-of-scope</td>
+<td>no M5A/B/C flow code is in the M5T diff</td>
+<td>met at design</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>D7's video exclusion is amended in part and recorded, never widened silently</td>
+<td><code>adr-register.md</code> M5T-ADR-003; <code>tool-estate-spec.md</code> §8</td>
+<td>the ADR names its replacement; the live leg is blocked</td>
+<td>met at design</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>Model servers stay remote HTTP hosts; conveyor owns the client and compose code (ADR 0007)</td>
+<td><code>tool-estate-spec.md</code> §4; M5T-ADR-001</td>
+<td>Layout A: no new crate, no vendor SDK, no Python service</td>
+<td>met at design</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>One row per <code>(tenant, service)</code>; RLS enabled and forced; no dual-write; no second secret store</td>
+<td><code>tool-estate-spec.md</code> §5</td>
+<td>migrations 0151/0152, the store and the RLS/store tests are committed (<code>079eab4dd</code>, <code>1054ffb86</code>); the merged registry test is 18/18</td>
+<td>met at P6</td>
+</tr>
+<tr>
+<td>F7</td>
+<td>Destination precedence tenant row → <code>CONVEYOR_EXTERNAL_&lt;SERVICE&gt;_URL</code> → <code>unconfigured</code>; credential order alias → tenant token → action secret → none</td>
+<td><code>tool-estate-spec.md</code> §2</td>
+<td>the mock-transport precedence test (<code>service_endpoint_engine.rs</code>, 6/6) and the <code>produce.script</code> credential fix are committed (<code>079eab4dd</code>)</td>
+<td>met at P6</td>
+</tr>
+<tr>
+<td>F8</td>
+<td>One action = one destination; <code>produce.asset</code> splits into ingest and search</td>
+<td><code>tool-estate-spec.md</code> §3</td>
+<td>registry 779 = 747 internal + 32 external at the S14 merge; the names are the registry test's</td>
+<td>met at P8</td>
+</tr>
+<tr>
+<td>F9</td>
+<td>Outbound HTTP only in an allowlisted transport; every other actions file is <code>reqwest::</code>-free</td>
+<td><code>tool-estate-spec.md</code> §4; <code>crates/api/tests/externals_declared.rs</code>; <code>scripts/check-egress.py</code></td>
+<td><code>video.rs</code> is the one new named transport, named in both allowlists; <code>check-egress</code> green</td>
+<td>met at P8</td>
+</tr>
+<tr>
+<td>F10</td>
+<td>The 20 unresolved blueprint phases resolve to registered actions or an explicit out-of-v1 row with an owner decision</td>
+<td><code>tool-estate-spec.md</code> §6; <code>crates/produce/blueprints/unresolved.json</code></td>
+<td><code>unresolved.json</code> is empty; every blueprint phase resolves</td>
+<td>met at P8</td>
+</tr>
+<tr>
+<td>F11</td>
+<td>The platform prerequisite is recorded and verified, never absorbed into the conveyor diff</td>
+<td><code>tool-estate-spec.md</code> §7; <code>registers.md</code> D-M5T-1</td>
+<td><code>GET /tts/health</code> and <code>/asr/health</code> 200; TTS POST 200 (WAV); ASR POST 200 (whisper transcript) with the conveyor-tenant token at 2026-12-07, after the Authorization-first host fix in asr_backend#9</td>
+<td>met at S13</td>
+</tr>
+<tr>
+<td>F12</td>
+<td>No fake video pass: the contract test uses a local stub; the live leg is recorded blocked</td>
+<td><code>tool-estate-spec.md</code> §8</td>
+<td><code>video_contract</code> is green (stub submit/poll, bearer on every leg, stored video/mp4, typed timeout); the live leg is recorded blocked in the contract and the registers</td>
+<td>transport met; live leg blocked</td>
+</tr>
+<tr>
+<td>F13</td>
+<td>Secrets are write-only; the URL may be shown; no credential in a response, log or event</td>
+<td><code>tool-estate-spec.md</code> §2, §5</td>
+<td>the registration tests assert the credential is never returned or outboxed (<code>service_endpoint_registration.rs</code>, 6/6)</td>
+<td>met at P6</td>
+</tr>
+<tr>
+<td>F14</td>
+<td>The public tree carries no private hostname, repository slug or credential</td>
+<td><code>scripts/ci/no-private-refs.sh</code></td>
+<td>green at the head (16667 files, 45 allowlisted)</td>
+<td>met</td>
+</tr>
+<tr>
+<td>F15</td>
+<td>The delivery contract is live and approved by a distinct approver before the design gate and this review</td>
+<td><code>delivery-contract.md</code></td>
+<td>delivery contract <code>01a25038-232f-7a77-8011-d7aef90d4267</code> live and approved 2026-12-07 by <code>conveyor-approver</code> under the standing delegation</td>
+<td>met at S13</td>
+</tr>
+<tr>
+<td>F16</td>
+<td>The measured baseline is recorded, not asserted</td>
+<td><code>baseline.md</code></td>
+<td><code>origin/main@d8bb574bb</code>, 2026-12-06, with the frozen counts and migration head</td>
+<td>met</td>
+</tr>
+<tr>
+<td>F17</td>
+<td>A post-approval change is recorded, never silent</td>
+<td><code>change-control.md</code> CR-M5T-005; <code>registers.md</code> I-M5T-07</td>
+<td>the S14 migration renumbering (0150/0151 → 0151/0152 after main's 0150) is accepted by the owner as an implementation-level change; the approved bodies' references are pre-change snapshots; no new contract version</td>
+<td>met (owner, 2026-12-07)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="waivers">Waivers</h2>
+<p>No waiver is requested. An accepted deviation would need the accepting asset owner, the reason, the cost and the risk, and a reassessment date; a row without those is refused, not filled by a session.</p>
+<p>The video live leg is <strong>not</strong> a waiver: it is a recorded scope limitation in the delivery contract and a register row (R-M5T-06), with the owner decision outstanding. The platform prerequisite is not a waiver either: it is an external dependency with its own acceptance checks.</p>
+<h2 id="decision">Decision</h2>
+<p><strong><code>pending</code> — the Board or the owner decides; no session signature exists in this document.</strong></p>
+<p>The level can be recorded only when all of the following hold:</p>
+<ol type="1">
+<li>The M5T delivery contract is live and approved by a distinct approver, and its body is immutable.</li>
+<li>Every contract commitment's acceptance command is green at the then-current lane head, and the evidence table in <code>delivery-contract.md</code> cites command, result and head SHA.</li>
+<li>The platform prerequisite is verified by its own live checks (health 200 on <code>/tts/</code> and <code>/asr/</code>; a token-scoped POST 200), or its blocked state is explicitly accepted by the owner.</li>
+<li>The video live leg is recorded blocked, never claimed; the stub contract test is green.</li>
+<li><code>scripts/ci/no-private-refs.sh</code> is green at the head.</li>
+</ol>
+<p>The decision records the decider and the date; until then the relationship stays <code>pending</code> and the design gate stays closed.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5T/compliance-review.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

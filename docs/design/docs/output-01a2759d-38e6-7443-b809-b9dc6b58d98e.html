@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Inception analysis — M2 the merqi consolidation increment&#39;s target architecture · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="inception-analysis" data-provenance-version="1" data-provenance-hash="d7e640ca187301688da51fe5852fd579fcf8dd5bd61ae8e60273edeea215b174" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2759d-57cf-7402-a52c-4f4136bb5e2b" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>inception-analysis</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>d7e640ca187301688da51fe5852fd579fcf8dd5bd61ae8e60273edeea215b174</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2759d-57cf-7402-a52c-4f4136bb5e2b</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Inception analysis — M2 the merqi consolidation increment's target architecture</h1>
+<p>Project M2 (<code>01a260f9-567f-7bf9-a803-d62df315f434</code>), ADM phase A, tranche 14. The inception
+question is whether the merqi content capability can be delivered entirely on the existing
+conveyor primitives before any implementation unit is claimed (D6).</p>
+<h2>Current state</h2>
+<ul>
+<li>The conveyor code that exists today: <code>crates/actions</code> (action registry and engine,
+<code>service_endpoint</code> and content action families); <code>crates/produce</code> (BLUEPRINT_JSON, 16
+blueprints and 70 phases binding 27 distinct actions, unresolved <code>[]</code>); <code>apps/media</code> (ffmpeg
+executor kind, 21 compile refusals); <code>crates/store</code> (runs, processes, procedures, documents,
+knowledge, tenant_service_endpoint); <code>crates/render</code> (deterministic SVG/PNG/PDF for typed
+artefacts); <code>apps/web</code> (Portfolio &amp; plan, run, studio, document and service screens);
+<code>apps/walk</code> (Studio panes, #2064 P3); and the agent layer (#1921).</li>
+<li>The live record already holds the M2 contract and eleven artefact rows (four approved v2,
+three draft, four superseded v1) plus the set document <code>01a26f72-4526-7471-9cbc-bc4944b823bb</code>.</li>
+<li>M1's measured inventory and disposition register exist as the current-state evidence by
+reference under <code>docs/plans/merqi/M1/</code>.</li>
+<li>The design pack <code>docs/plans/merqi/M2/</code> is empty in this worktree; the analysis therefore
+relies on the record and the brief, not on authored design files.</li>
+</ul>
+<h2>Reuse sources</h2>
+<table><thead><tr><th>Source</th><th>What the inception takes from it</th></tr></thead><tbody>
+<tr><td>M1 inventory and disposition register</td><td>what the design must carry and what is dropped</td></tr>
+<tr><td>Conveyor primitives (typed cards, custom fields, trace links, boards, programmes, WBS, approvals, documents)</td><td>which aggregates are genuinely new and which gaps must close (<code>M0/autonomy-governance-coverage.md</code>)</td></tr>
+<tr><td><code>analyse.*</code>, <code>media.*</code>, <code>produce.*</code>, <code>decks.*</code>, <code>youtube.*</code>, <code>webscraper.*</code></td><td>capability that rides unchanged</td></tr>
+<tr><td><code>docs/design/GEMBA-WALK-SPEC.md</code> §3, §4.1, §13</td><td>existing destinations, role presets and the completeness gate</td></tr>
+<tr><td><code>docs/plans/T9-architecture-capability.md</code></td><td>the artefact standard and Phase-G compliance</td></tr>
+<tr><td>M0 decisions D4–D10 and the coverage note</td><td>the fixed posture, operating model, delivery gate, content split, budget and tool estate</td></tr>
+</tbody></table>
+<h2>Build vs reuse</h2>
+<ul>
+<li><strong>Reuse</strong> the existing aggregates, action families, run lifecycle and document/knowledge
+stores. No new aggregate may duplicate projects, work packages, processes, procedures, runs,
+documents or knowledge; a needed field is a contract change, not a new store.</li>
+<li><strong>Build only the named gaps</strong>: fabric procedures/processes/knowledge (#2105), BYO
+vlm/ocr/video dialect/owner URLs (#2106), analysis actions (#2107), executor fidelity
+(#2108), browser capture (#2109), stills/SVG/generated video (#2110), decks (#2111),
+storyboard/annotation/review (#2112), app-review family proof (#2121), artifact review
+(#2122), the fabric-run lifecycle gaps and the M5V studio (#1749).</li>
+<li><strong>Do not build</strong> a second scheduler, run store, provider store, secret store or event bus; do
+not take a runtime dependency on sales, marketing, growth or Twenty (D4); do not add walk
+rooms or org units (D5).</li>
+<li><strong>Buy/adopt</strong> nothing new for Twenty or growth; they default to no and reopen only on a
+measured M1 case. Video/render uses the tenant-registered external provider.</li>
+</ul>
+<h2>Risks</h2>
+<ul>
+<li>The input-only posture is only as strong as its enforcement; a convenience call to a source
+repository would breach D4 and needs a recorded decision, not a silent integration.</li>
+<li>The video live leg is NOT-RUN until a provider is designated; the design must preserve a
+typed unconfigured refusal rather than a fabricated success.</li>
+<li>The capability map (183 entries) and the two HLD diagrams are still draft, so coverage and
+client-surface reuse are asserted rather than approved.</li>
+<li>The absence of the design pack and the fresh-agent validation means the inception is not yet
+complete; M2 is <code>paused</code>, and the owner implementation decision has not been made.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Full capability design — content workspace and fabric orchestration · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

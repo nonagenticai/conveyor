@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Definition of ready — S00 usage inventory · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="definition-of-ready" data-provenance-version="1" data-provenance-hash="53e466c3f2e91a1ae4777307d07d70a0a0da212f4bc824000f4cdf36577ac073" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a275ad-73d3-75a6-8c94-9a1e909d6646" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>definition-of-ready</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>53e466c3f2e91a1ae4777307d07d70a0a0da212f4bc824000f4cdf36577ac073</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a275ad-73d3-75a6-8c94-9a1e909d6646</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Definition of ready — S00</h1>
+<h2>Independent</h2>
+<p>S00 produces the parity baseline and nothing else; its only dependency is the source systems'
+evidence. Its plan (<code>docs/plans/slices/S00-usage-inventory.md</code>) adds no table, action, event or
+module (<code>adds_tables: []</code>, <code>adds_actions: []</code>, <code>adds_events: []</code>, <code>adds_modules: []</code>).
+The slice stands on its own as a signed baseline: no later slice's code is needed to produce it, and its empty add lists confirm it touches no schema, action, event or module. Its only input is the source systems' evidence, so a claim on any other unit would be a false coupling.</p>
+<h2>Negotiable</h2>
+<p>The outcome is fixed — a signed <code>parity/parity.yaml</code> every later slice consumes. The measurement
+sampling and the file's exact rows are settled at delivery.
+The fixed outcome is the signed parity/parity.yaml that every later slice consumes; the sampling method and the exact rows within the file are matters for delivery, not conditions fixed before the work begins. This leaves room to change how the inventory is measured without reopening what it must produce.</p>
+<h2>Valuable</h2>
+<p>It drops zero-usage surface rather than porting it (D2/R5) and gives every later slice one id source;
+S14's 100 %-of-used gate reads it.
+Without this baseline each later slice would have to decide for itself what is used, rare or dropped, and dropped surface would risk being ported or decided twice. S14's 100 %-of-used gate reads the signed file directly, so the value carries through to every later acceptance.</p>
+<h2>Estimable</h2>
+<p>Baseline <code>docs/plans/slices/S00-usage-inventory.md</code> with its four spec sections (§4, §8 S0, §9,
+§11 R5); the measured starting state is recorded in §2 of the plan (25 files, no <code>Cargo.toml</code>, no
+<code>parity/</code>).
+The starting state is measured in §2 of the plan (25 files, no Cargo.toml, no parity directory), so the size of the work is known before it starts and the effort rests on the recorded baseline rather than on an estimate of the source systems.</p>
+<h2>Small</h2>
+<p>One slice, one signed artefact and its supporting files; no schema, action or module.
+The whole slice is one signed artefact with its supporting files; it adds no table, action, event or module, so it cannot disturb the schema, the action registry or any running surface. There is no sub-slice to split out and no migration to review.</p>
+<h2>Testable</h2>
+<p>The manifest <code>acceptance/programme/S00.toml</code> (14 checks) and the receipt
+<code>docs/evidence/rework/S00.json</code> are the test.
+The manifest acceptance/programme/S00.toml carries 14 checks, and docs/evidence/rework/S00.json is the receipt that records their outcome. Each check is an executable condition over parity/parity.yaml, so the slice is done when the manifest and receipt read green.</p>
+<h2>Dependencies</h2>
+<p>None in the plan (<code>depends_on: []</code>); every later slice depends on this one.
+The plan records depends_on: [] for S00, so the slice blocks on nothing and can start first; every later slice depends on S00, because it is the one id source the programme consumes. There is no incoming dependency and no circular relation to resolve.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Usage inventory → parity/parity.yaml · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

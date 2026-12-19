@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>conveyor — agents, their roles and their toolkits: measured state and improvement plan · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/agent-layer/2026-12-05-agent-layer-measurement.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conveyor--agents-their-roles-and-their-toolkits-measured-state-and-improvement-plan">conveyor — agents, their roles and their toolkits: measured state and improvement plan</h1>
+<h2 id="context">Context</h2>
+<p>This is the measurement of conveyor's <strong>agent layer</strong> — its roles, its executors and its toolkits — taken on <strong>2026-12-05 against <code>origin/main</code> (schema 133) and the live production primary</strong>, then attacked by three fresh validation agents. Two premises were overturned and one improvement plan was rejected outright; §6 records what survived.</p>
+<p><strong>The finding, in one paragraph.</strong> conveyor's agent layer is not under-built — it is built, specified and defended, and <strong>never switched on</strong>. 249 agents are installed and 1941 published process steps name them, so they are reachable in schema. But only <strong>4 have ever run</strong>, those 661 runs are <strong>96% failed</strong>, the dominant failure is the inference endpoint refusing the call, the per-agent tool grant column is <strong>write-only and read by nothing</strong>, no agent carries the broker's dispatch action, and 24 of the 26 defined roles have no binding. The improvement work is therefore not "build the agent platform" — it is <strong>make one agent run succeed, then fill the two empty grant slots</strong>, in that order.</p>
+<h3 id="method">Method</h3>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Discovery</td>
+<td>5 parallel read-only agents (agent runtime, toolkit subsystem, roles/surfaces, live agent configs, live toolkit estate)</td>
+<td>code + schema + production facts, each <code>file:line</code>-cited</td>
+</tr>
+<tr>
+<td>Parent verification</td>
+<td>re-ran every load-bearing claim as <code>SELECT</code>; diffed <code>main</code> vs <code>origin/main</code></td>
+<td>one premise <strong>overturned</strong>, one correction accepted</td>
+</tr>
+<tr>
+<td>Analysis</td>
+<td>1 fresh agent given the evidence, asked for the design</td>
+<td>overturned the "orphan" premise; found the real reachability path</td>
+</tr>
+<tr>
+<td>Validation</td>
+<td>3 fresh adversarial agents — production numbers, code citations, plan feasibility</td>
+<td><strong>22/24 counts reproduce; the plan and the citations both returned NO.</strong> See §6</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Three claims this report does not make</strong>, because measurement killed them:</p>
+<ol type="1">
+<li><del>"248 of 249 agents are orphaned."</del> <strong>False.</strong> Reachability is not <code>job_binding</code>; it is <code>process_step.process_agent_id</code> (FK, <code>migrations/0035_process_tree.sql:150,155</code>). Live: <strong>1941 of 2759 steps name an agent, covering all 249, 1929 inside <code>published</code> processes</strong>. <code>job_binding</code> is a second, organisational layer.</li>
+<li><del>"The retired procedure binding violates SPEC_V2 §4.4."</del> <strong>False.</strong> <code>SPEC_V2.md:266-268</code> permits <em>either</em>, enforced by the CHECK <code>job_binding_has_executor (process_id IS NOT NULL OR capability_agent_id IS NOT NULL)</code> at <code>migrations/0040_organisation.sql:188</code>.</li>
+<li><del>"Grant <code>tools.call</code> and bind on the <code>job_binding</code>."</del> <strong>Unreachable as scoped.</strong> See §3 P1.</li>
+</ol>
+<p>Anyone re-deriving this state from <code>job_binding</code> alone reaches conclusion 1. That is itself finding F7.</p>
+<hr />
+<h2 id="1-what-is-actually-deployed-live-primary-schema-133-2026-12-05">1. What is actually deployed (live primary, schema 133, 2026-12-05)</h2>
+<blockquote>
+<p>Every table is <code>FORCE RLS</code> + <code>tenant_isolation</code>. All counts here are <strong>superuser, cross-tenant</strong>. No single tenant holds 249 agents: <code>kata</code> holds 125, <code>nonagentic</code> 124.</p>
+</blockquote>
+<h3 id="11-the-four-surfaces-an-agent-meets-and-three-disjoint-permission-mechanisms">1.1 The four surfaces an agent meets, and three disjoint permission mechanisms</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Surface</th>
+<th>What it is</th>
+<th>Gate</th>
+<th>Live</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong><code>/mcp</code></strong> (<code>crates/actions/src/mcp.rs</code>, SPEC.md §4.5 D19)</td>
+<td><code>tools/list</code> + <code>tools/call</code> read the <strong>same</strong> registry as HTTP and run the <strong>same</strong> <code>invoke</code>; a tool a role cannot call is <strong>absent</strong> from <code>tools/list</code>, not listed-then-refused. Credentials fail closed at the transport (401). Plus the <strong>tasks extension</strong> (S06c): <code>tasks/get|update|cancel</code> backed by the run</td>
+<td><code>channel_action_grant</code> per channel kind</td>
+<td><strong>116</strong> (mcp 115, telegram 1)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong><code>tools.call</code></strong> (<code>crates/actions/src/tools.rs:29</code>, SPEC_V2 §11.3)</td>
+<td>"the one action a job uses to reach a tool". Closed input: <code>run_id</code>, <code>tool</code> (<code>&lt;toolkit&gt;.&lt;operation&gt;</code>), <code>input</code>, optional <code>step_id</code>. A caller <strong>never</strong> names a destination, URL or credential — the binding resolves all three. Spec effect deliberately <code>read</code>; the broker reads the real effect from rows, compares to the ceiling (<code>403 tool_effect_forbidden</code>), applies the destructive gate</td>
+<td><code>tool_binding</code> + effect ceiling + release grant</td>
+<td><strong>0 of 249 agents</strong></td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong><code>capability_agent.allowed_actions</code></strong></td>
+<td>the agent's direct conveyor-action surface; an unregistered name is refused <code>capability_not_ready/unknown_action</code> <strong>before any model call</strong></td>
+<td>the agent row</td>
+<td><strong>244 of 249</strong> share one 5-action list</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong><code>tools.resume</code></strong> (<code>crates/actions/src/tools.rs:101</code>)</td>
+<td>continues an operation that exceeded the tool's timeout, via a broker-minted <code>resume_token</code> whose input hash must match the pending row</td>
+<td>the pending call</td>
+<td>never exercised</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Three permission mechanisms, none subsuming another:</strong> <code>channel_action_grant</code> (machine sessions over <code>/mcp</code> and Telegram), <code>tool_binding</code> + <code>tools.call</code> (estate tools, per <code>job_binding</code> or run), and <code>allowed_actions</code> (direct actions, per agent row). Surface 1 is what an <strong>external</strong> agent — including a Claude Code session — actually uses; surfaces 2–4 are the <strong>internal</strong> executor's. The registry holds ~656 action declarations; the served OpenAPI projection 709 operations.</p>
+<h3 id="12-the-executor-layer--full-and-reachable-in-schema">1.2 The executor layer — full, and reachable in schema</h3>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>capability_agent</code></td>
+<td><strong>249</strong>, all <code>status='active'</code>, <strong>125 distinct keys</strong> (<code>UNIQUE (tenant_id, key)</code>, so the catalogue is re-created per tenant)</td>
+</tr>
+<tr>
+<td>Provenance</td>
+<td><code>conveyor migrate --process-catalogue --tenant &lt;slug&gt;</code> (<code>seed/processes/README.md</code>): <strong>124 rows in <code>nonagentic</code> spanning 2026-11-13→11-19</strong> (123 on 11-13 alone), all <code>local-llm</code>; <strong>125 rows in <code>kata</code> on 2026-12-01</strong>, all <code>claude-sonnet-5-5</code></td>
+</tr>
+<tr>
+<td>Process steps naming an agent</td>
+<td><strong>1941 / 2759</strong>, all 249 distinct agents; 1929 <code>published</code>, 12 <code>retired</code>; <strong>0 unreferenced agents</strong></td>
+</tr>
+<tr>
+<td><code>process</code> / <code>procedure</code></td>
+<td>697 / 858</td>
+</tr>
+<tr>
+<td>Runs</td>
+<td><strong>665 total, 661 agent runs</strong> — and <strong>663 are <code>RunKind::project</code>, 0 of which carry a <code>job_binding_id</code></strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="13-agent-configuration--structurally-rich-semantically-flat-and-partly-dead">1.3 Agent configuration — structurally rich, semantically flat, and partly dead</h3>
+<p>All 249 share <code>prompt_ref='agent@1'</code>, <code>params='{}'</code>. <strong>248 of 249</strong> also share <code>max_iterations=12</code>, <code>timeout_secs=300</code> — the outlier is <code>development_source_security_patch</code> (<code>nonagentic</code>) at <code>max_iterations=11</code>, <code>timeout_secs=1200</code>. Their <code>allowed_actions</code> take exactly <strong>three</strong> values across 125 role keys:</p>
+<table>
+<thead>
+<tr>
+<th><code>allowed_actions</code></th>
+<th>agents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>documents.compose, documents.get, documents.list, cards.get, cards.comment</code></td>
+<td><strong>244</strong></td>
+</tr>
+<tr>
+<td>that + <code>coach.triage</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><em>(empty)</em></td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+<p>Three columns added by <code>migrations/0035_process_tree.sql</code> are <strong>populated with nothing</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Live value</th>
+<th>Read by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>role</code></td>
+<td><strong><code>process_agent</code> on all 249</strong> — a constant discriminator, not a role</td>
+<td>discriminator only</td>
+</tr>
+<tr>
+<td><strong><code>toolset text[]</code></strong> (<code>0035:202</code>)</td>
+<td><strong><code>'{}'</code> on all 249</strong></td>
+<td><strong>nothing.</strong> The seeder writes it (<code>crates/store/src/process_seed.rs</code>), whose own comment says <em>"empty today"</em>; no executor code reads it</td>
+</tr>
+<tr>
+<td><code>process_key</code></td>
+<td><strong>null on all 249</strong></td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><code>seed/processes/*.yaml</code> contains <strong>zero</strong> <code>toolset</code> declarations, while <code>seed/processes/named.yaml</code> does declare agents. A store test asserted the slot worked — <em>"a tool agent is identified by its toolset"</em> (<code>crates/store/tests/process_tree.rs</code>).</p>
+<h3 id="14-run-outcomes--the-measurement-nobody-has-done">1.4 Run outcomes — the measurement nobody has done</h3>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run status</td>
+<td><strong>641 failed, 12 cancelled, 9 succeeded, 3 running</strong> — a <strong>96.4% failure rate</strong></td>
+</tr>
+<tr>
+<td>Dominant error class</td>
+<td><code>process_step_failed</code> <strong>636</strong>, message <code>step 1 (agent) failed: action-external-refused: inference refused the call with 400</code> (24 of them <strong>401</strong>)</td>
+</tr>
+<tr>
+<td>Agents that have <strong>ever</strong> run</td>
+<td><strong>4 of 249</strong> — <code>cap.kanban_coach.handle_error</code> <strong>598 runs / 594 failed / 0 succeeded</strong>; <code>project_start_request_analysis</code> 31/26/4; <code>architecture_task</code> 22/13/5; <code>cap.kanban_coach.handle_error.v2</code> 10/8/0</td>
+</tr>
+<tr>
+<td>Model used</td>
+<td><strong><code>local-llm</code> on all 661.</strong> The 125-agent <code>claude-sonnet-5-5</code> fleet installed into <code>kata</code> on 2026-12-01 has <strong>zero runs</strong></td>
+</tr>
+<tr>
+<td>Last success</td>
+<td><strong>2026-11-29</strong>. Activity was a burst: 494 runs on 2026-11-15 (493 failed), 97 on 11-16, then ~nothing</td>
+</tr>
+<tr>
+<td>One timeout signature</td>
+<td><code>agent.timeout: the agent ran 300001 ms; its cap is 300000 ms</code> (8 runs) — the 300 s ceiling biting exactly</td>
+</tr>
+</tbody>
+</table>
+<h3 id="15-the-role-layer--seeded-almost-entirely-unbound">1.5 The role layer — seeded, almost entirely unbound</h3>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>job_catalogue</code> (SPEC_V2 §6 roles)</td>
+<td><strong>26</strong> — 22 seeded (<code>seed/organisation.json</code>) + 4 governance (<code>board</code>, <code>bcm</code>, <code>sponsoring_group</code>, <code>sro</code>); <strong>9 <code>active</code>, 17 <code>draft</code></strong></td>
+</tr>
+<tr>
+<td><code>job_release</code> / <code>job_binding</code></td>
+<td>6 / <strong>2</strong> — one <code>internal_agent</code>/<code>active</code> on agent <code>kata.open</code> in tenant <code>kata</code>; one <code>procedure</code>/<code>retired</code> in <code>nonagentic</code>. <strong><code>nonagentic</code> has zero active bindings</strong></td>
+</tr>
+<tr>
+<td><code>job_authority</code></td>
+<td><strong>0</strong> — the §6 "authority matrix" has no rows</td>
+</tr>
+<tr>
+<td><code>position</code> / <code>position_authority</code> / <code>position_delegation</code></td>
+<td>1 / 1 / <strong>0</strong></td>
+</tr>
+<tr>
+<td><code>job_department</code></td>
+<td>22</td>
+</tr>
+</tbody>
+</table>
+<h3 id="16-the-tool-layer--built-governed-and-never-served-to-an-agent">1.6 The tool layer — built, governed, and never served to an agent</h3>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>toolkit</code></td>
+<td><strong>8</strong>, all version 1 — 4 <code>published</code> (coding, image_gen, speech, transcription), 4 <code>draft</code> (artifacts, billing, retrieval, worker_management)</td>
+</tr>
+<tr>
+<td><code>tool</code></td>
+<td><strong>11</strong> — read 7, spend 3, write 1; <code>handler_action</code> null on none; <strong>6 of 8 toolkits have exactly one tool</strong></td>
+</tr>
+<tr>
+<td><code>tool_binding</code></td>
+<td><strong>7 — all <code>on_run</code>, zero <code>on_job</code></strong></td>
+</tr>
+<tr>
+<td><code>tool_call</code></td>
+<td><strong>30 rows, 5 tools, 3 runs, 2026-11-19→11-27.</strong> FK <code>tool_call.run_id → run(id)</code> verified (<code>0055:168</code>); all 3 runs have <code>capability_agent_id</code> NULL and are <strong>still <code>status='running'</code> 8+ days later</strong></td>
+</tr>
+<tr>
+<td><strong>The decisive number</strong></td>
+<td>Those 3 runs are not agent runs. <strong>661 agent runs have produced zero tool calls</strong></td>
+</tr>
+<tr>
+<td><code>tool_promotion</code> / <code>tool_source</code></td>
+<td><strong>0 / 0</strong></td>
+</tr>
+<tr>
+<td>Seed drift</td>
+<td>9 seed files vs 8 live: <strong>absent live</strong> <code>lean4</code>, <code>ops</code>, <code>scientific</code>, <code>webscraper</code>; <strong>unseeded live</strong> <code>artifacts</code>, <code>billing</code>, <code>worker_management</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="17-prompt-knowledge-and-principals">1.7 Prompt, knowledge and principals</h3>
+<p><code>prompt</code> <strong>6 rows / 3 keys</strong> (<code>agent@1</code>, <code>copilot_system@1</code>, <code>prompt_audit@1</code>, each ×2 tenants, all <code>active</code>); <code>prompt_section</code> <strong>17</strong> (<code>system</code> 6, <code>knowledge</code> 2, <code>process</code> 2, <code>project_card</code> 2, <code>capability</code> 2, <code>role</code> <strong>2</strong>, <code>memory</code> 1); <code>capability_knowledge</code> <strong>0</strong>; <code>capability_relation</code> <strong>0</strong>. So 125 distinct role keys resolve to <strong>one generic prompt</strong>, and two of SPEC_V2 §4.5's four prompt sources contribute nothing.</p>
+<p><code>app_user</code>: <strong>human 4, service 2, agent 0</strong> — against <code>docs/SPEC.md:141</code>, "the agent is a first-class principal, not a borrowed human".</p>
+<hr />
+<h2 id="2-findings">2. Findings</h2>
+<p><strong>F1 — The layers are each correct and mutually unreachable.</strong> Agents run. Roles exist (26) but are unbound (2). Toolkits are published (4) but no agent carries <code>tools.call</code> (0/249) and no binding is job-scoped (0/7). The seams are finished and well defended — <code>crates/actions/src/workflow/agent.rs:486-617</code> projects bound tools with effect-ceiling <em>and</em> release-grant narrowing, refuses a granted op the binding cannot reach <strong>before any model call</strong> (<code>:599-616</code>), and defaults to "an empty allowlist, never allow all" (<code>:570</code>). <strong>The mechanism is complete. The grants were never made.</strong> Because the four surfaces are gated by three disjoint mechanisms, "what may this agent do" has three different correct answers depending on which surface you ask.</p>
+<p><strong>F2 — There is a per-agent tool grant slot, and it is dead.</strong> <code>capability_agent.toolset</code> (<code>0035:202</code>) is written by the seeder, exercised by a store test, and <strong>read by no executor code</strong>. Its own source comment says <em>"empty today"</em> and it is empty on all 249 rows. Meanwhile the live mechanism (<code>tool_binding</code>) can only target a <code>job_binding</code> or a run — and <strong>663 of 665 runs are <code>project</code>-kind with no <code>job_binding_id</code></strong>, so even a granted <code>tools.call</code> projects nothing into them. <strong>This is the precise answer to "how does an agent get a toolkit": there are two designed slots, both empty, and neither can reach the runs that exist.</strong></p>
+<p><strong>F3 — The tool estate has never served an agent.</strong> 30 <code>tool_call</code> rows, 5 tools, 3 runs, none an agent run, all three still <code>running</code> 8+ days later, nothing since 2026-11-27. SPEC_V2 §11 claims "a job's access is a binding with an effect ceiling"; in production every binding is per-run and ad hoc, so no reviewable durable grant exists anywhere.</p>
+<p><strong>F4 — The agent layer does not work, and nothing has measured it.</strong> 636 of 665 runs failed on <code>action-external-refused: inference refused the call with 400/401</code>. Only 4 of 249 agents have ever run. The most-used agent is <code>cap.kanban_coach.handle_error</code> — <strong>598 runs, 594 failed, 0 succeeded</strong> — so the kanban coach is an error handler failing on 99.3% of its inputs, while §6.2's recursion guard ("one card per <code>(card_id, signature)</code> while open") is exactly the mechanism meant to stop that. The newest 125-agent fleet has never run at all.</p>
+<p><strong>F5 — 125 role keys collapse to one capability profile.</strong> 244 of 249 share one 5-action allowlist, all share <code>agent@1</code>, and <code>toolset</code>/<code>process_key</code> are empty/null on every row. Differentiation lives in the <em>process steps</em> that name agents, not in the agents. "An agent's role" is a naming convention, not a configuration.</p>
+<p><strong>F6 — "Role" means five different things.</strong> (i) permission — <code>tenant_role_scope</code>, CHECK <code>admin|member|viewer|kata_executor</code> (<code>0028:31-38</code>), rendered by <code>apps/web/src/screens/roles.rs</code>; (ii) organisational — <code>position</code> / <code>raci_assignment</code> (<code>0119:35-55</code>, <code>0121:24</code>); (iii) meta-job — <code>job_catalogue.job_key</code>, SPEC_V2 §6:735-833; (iv) runtime — <code>prompt_section.source_kind='role'</code> (2 rows) and <code>capability_agent.params-&gt;&gt;'role'</code> (0 rows, <code>0031:15,34</code>); (v) <strong><code>capability_agent.role</code></strong> — a first-class column, constant <code>process_agent</code> on all 249. Plus (vi) the ~20 Claude-Code role skills in <code>CLAUDE.md</code>, with <strong>zero</strong> representation in <code>seed/</code> or <code>governance/</code>. The two web screens share no vocabulary with each other.</p>
+<p><strong>F7 — Nothing in the product can see any of this.</strong> <code>capability_agents</code> exposed only <code>create|update|list|get</code> — <strong>no retire, no usage report</strong>. The toolkit subsystem <em>does</em> have one (<code>tools.usage</code>, <code>zero_use</code> at <code>crates/actions/src/toolkits/usage.rs:54,67,71,110-118</code>). So the platform could report a dead tool but not an unwired agent, an unbound role, an unreachable toolkit, or a 96% run failure rate. Every number in this report came from hand-written SQL. <strong>This is the root cause of F1–F6 surviving unnoticed.</strong></p>
+<p><strong>F8 — The authority gate exists, runs on every invocation, and is open by absence.</strong> The mechanism is real: <code>store::job_authority::enforce_run_tx</code> (<code>crates/store/src/job_authority.rs:290</code>) is called on <strong>every</strong> invocation (<code>crates/actions/src/invoke.rs:1205</code>) and maps <code>Forbidden</code> to <code>403 job_authority_forbidden</code> citing SPEC_V2 §6.7; <code>architecture.rs:1481,1785,2029</code> refuse <code>requester_is_approver/reviewer/waiver_owner</code>; <code>scripts/check-t4-coach-gate.py</code> is an executable gate for the §6.2 coach clauses. <strong>But the match arm is <code>Ok(()) | Err(RunNotFound) =&gt; {}</code></strong> — a run with no job binding, or with no authority rows, passes silently. With <code>job_authority</code> at <strong>0 rows</strong> and <strong>663 of 665 runs carrying no <code>job_binding_id</code></strong>, the gate enforces nothing. What is missing is rows, not mechanism.</p>
+<p><strong>F9 — The agent has no principal, and minting one is not as simple as it looks.</strong> <code>app_user</code> has <strong>no <code>tenant_id</code></strong> (<code>0001_platform.sql:43-54</code>) while agent keys are <code>UNIQUE(tenant_id,key)</code> — so per-key minting yields <strong>249</strong> rows across two tenants, not 125. <code>oidc_subject</code> is <code>UNIQUE</code> (<code>:55</code>) and no subject format is specified, so a key-only subject <strong>collides on the second install</strong>. No collision with the existing <code>licence:&lt;subject&gt;</code> service principals (<code>crates/auth/src/machine.rs:258</code>) — different prefix.</p>
+<p><strong>F10 — Limits are duplicated but currently agree.</strong> <code>MAX_ITERATIONS=20</code> / <code>MAX_TIMEOUT_SECS=1200</code> (<code>crates/domain/src/capability.rs:17,20</code>, validated <code>:211-235</code>), SQL CHECKs (<code>0020:48-51</code>, widened to 1200 by <code>0114:11</code>), and <code>DEFAULT_TIMEOUT_MS=300_000</code> / <code>MAX_TIMEOUT_MS=1_200_000</code> (<code>crates/workflow/src/agent.rs:30,33</code>, checked in <code>caps()</code> <code>:183-190</code>). A 1201 s row is <strong>already refused today</strong>. The only real defects are the stale comment at <code>0020:45-46</code>, the stale records in the store/action doc comments and the data-architecture plan, and the duplicate workflow constants — and §1.4 shows the 300 s ceiling <em>does</em> bite (8 runs died at 300001 ms).</p>
+<hr />
+<h2 id="3-improvement-plan">3. Improvement plan</h2>
+<p>The plan below is the <strong>revised</strong> one. The first draft proposed seven steps; <strong>two of the three fresh validators returned NO.</strong> The plan validator proved P1 unreachable, P6's acceptance already green and §4's create-gate broken; the citations validator proved F8 overstated and three citations shifted. Every correction is folded in, and §6 records what each validator found.</p>
+<h3 id="p0--make-one-agent-run-succeed-everything-else-is-unmeasurable-without-this">P0 — Make one agent run succeed. <em>Everything else is unmeasurable without this.</em></h3>
+<p>636 of 665 runs failed on <code>action-external-refused: inference refused the call with 400/401</code>, all on <code>local-llm</code>, last success 2026-11-29. <code>tenant_inference_endpoint</code> holds <strong>1 row</strong> (tenant <code>nonagentic</code>); the estate has a known endpoint-drift trap where the tenant inference endpoint reverts to the public URL. <strong>This report does not diagnose it</strong> — that is an operations question about a live entitlement, and guessing here would be worse than saying so.</p>
+<p><em>Acceptance:</em> one <code>cap.kanban_coach.handle_error</code> run reaches <code>succeeded</code>, and the <code>inference_call</code> ledger (799 rows) shows a 2xx for it.</p>
+<h3 id="p1--fill-the-agenttool-grant-and-delete-the-slot-that-cannot-work">P1 — Fill the agent→tool grant, and delete the slot that cannot work</h3>
+<p>F2 is the architectural core. Two designed slots, both empty:</p>
+<ul>
+<li><strong><code>capability_agent.toolset</code></strong> — written by the seeder, read by nothing. <strong>Delete it</strong> in the same migration. A second grant mechanism that no code reads is debt.</li>
+<li><strong><code>tool_binding</code></strong> — the live mechanism, but it targets only <code>job_binding_id | run_id</code> (<code>0055:102-125</code>), and <strong>663 of 665 runs are <code>project</code>-kind with no <code>job_binding_id</code></strong> (<code>crates/store/src/run.rs</code> requires it only for <code>RunKind::Job</code>).</li>
+</ul>
+<p>Smallest coherent change: add <strong><code>tool_binding.capability_agent_id</code></strong> as a third target, relax the XOR to exactly-one-of-three, and let the executor resolve it for <strong>any</strong> run kind — reusing the existing ceiling and release-grant narrowing at <code>workflow/agent.rs:486-617</code> untouched.</p>
+<p><em>Acceptance:</em> an agent run projects ≥1 brokered tool, and <code>tool_call</code> gains a row whose <code>run.capability_agent_id</code> is non-null — today that count is <strong>0</strong>.</p>
+<h3 id="p2--stop-the-coach-error-loop">P2 — Stop the coach error loop</h3>
+<p><code>cap.kanban_coach.handle_error</code>: 598 runs, 594 failed, 0 succeeded; 573 on one card in 27 minutes, <code>run.attempt</code> walking 1…573, and <strong>zero <code>coach_interruption</code> rows for those cards</strong> — so §6.2's guard on <code>(card, signature)</code> interruptions would not have fired. The acceptance therefore bounds repeated <strong>runs</strong> per <code>(card, process)</code> per window.</p>
+<p><em>Acceptance:</em> the same signature does not produce a second run while the first is open, and a sixth root run for a card holding five terminal failed runs of one process inside an hour is refused <code>409 run_repeat_exhausted</code>.</p>
+<h3 id="p3--wire-the-active-roles-through-job_binding-needs-a-human">P3 — Wire the active roles through <code>job_binding</code> (needs a human)</h3>
+<p>9 active roles, 0 bindings. <strong>Not as simple as it looks:</strong> <code>job_bindings.create</code> demands a <em>published</em> process whose <code>source_asset_id</code> is <code>Approved</code>, and a binding is <strong>never born live</strong> — an approved <code>BINDING_GATE</code> decision flips it. Under separation of duties no session may write that approval. Start with <code>pm</code>, <code>kanban_coach</code>, <code>sre</code>; wire no <code>draft</code> role.</p>
+<h3 id="p4--give-the-wired-roles-authority-rows-the-gate-already-exists">P4 — Give the wired roles authority rows (the gate already exists)</h3>
+<p>Per F8 the enforcement mechanism is <strong>already written and already runs on every invocation</strong> — <code>enforce_run_tx</code> at <code>invoke.rs:1205</code>. So P4 is <strong>rows, not code</strong>: <code>job_authorities.set</code> populates <code>job_authority</code> for each wired role. It is inert until P3 gives runs a binding.</p>
+<p><em>Acceptance:</em> each active role has ≥1 <code>job_authority</code> row, and a run under that binding attempting a non-granted action is refused <code>403 job_authority_forbidden</code>.</p>
+<h3 id="p5--differentiate-the-prompt-or-record-that-one-prompt-is-intended">P5 — Differentiate the prompt, or record that one prompt is intended</h3>
+<p>125 role keys on one <code>agent@1</code>, <code>capability_knowledge</code> = 0. Either author per-role prompt sections or write the ADR that says the catalogue agents deliberately share one prompt. <strong>Do not leave it undefined</strong> — that is the state that produced F5. An ADR alone satisfies this, so the ADR must be a <em>decision</em>, not a blessing of the status quo.</p>
+<h3 id="p6--attribution-blocked-on-a-format-decision">P6 — Attribution (blocked on a format decision)</h3>
+<p>Per F9, minting <code>app_user(kind='agent')</code> needs a <strong>subject format</strong> first, because <code>oidc_subject</code> is <code>UNIQUE</code> and keys are per-tenant. The derivable choice is <code>agent:&lt;tenant_id&gt;:&lt;key&gt;</code> (no collision with <code>licence:&lt;subject&gt;</code>), minted at <code>capability_agents.create</code> <strong>and</strong> the catalogue seeder, plus a backfill.</p>
+<p><em>Acceptance:</em> <code>count(*) from app_user where kind='agent'</code> equals the number of distinct <code>(tenant_id, key)</code> pairs, and every agent-run <code>action_invocation</code> carries it.</p>
+<h3 id="p7--limits-pin-the-parity-correct-the-stale-records">P7 — Limits: pin the parity, correct the stale records</h3>
+<p>Per F10 the acceptance already passes, so this is not a step on its own. Add one parity test pinning the SQL CHECK bounds to <code>conveyor_domain::capability::{MAX_ITERATIONS, MAX_TIMEOUT_SECS}</code>. ⛔ <strong>Do not edit <code>migrations/0020_capability.sql</code></strong>: <code>sqlx::migrate!</code> embeds a checksum per file — a comment-only edit changes the bytes and every existing database would refuse to start with <code>VersionMismatch</code>, while the local ledger script (versions only) and fresh test databases stay green. Correct the stale record in the editable places: the store/action doc comments and <code>docs/plans/02-DATA-ARCHITECTURE.md</code>. Do not delete <code>DEFAULT_TIMEOUT_MS</code>/<code>MAX_TIMEOUT_MS</code> (a deliberate 2026-11-29 decision), and do not change the 300 s default.</p>
+<h3 id="p8--make-the-layer-measurable-the-instrument-f7">P8 — Make the layer measurable (the instrument, F7)</h3>
+<p>New action <code>capability_agents.usage</code>: per agent and window, the runs by outcome, the last run and its status, the bound tool count, the bound job-binding count and the principal subject, plus the agent row itself so an agent that never ran is a row of zeros. Modelled on <code>tools.usage</code>. It is <strong>not</strong> added to the MCP connector's default actions: the report is an operator surface.</p>
+<p><em>Acceptance:</em> every number in §1.2–§1.7 is reproducible from the action, without hand-written SQL.</p>
+<h3 id="ordering">Ordering</h3>
+<p><strong>P0 is first and is a hard gate for the live half.</strong> P1 is the architectural core. P2 is independent. P3–P6 are sequential and each needs a human for its gate. P7 and P8 ride the code unit. The earlier claim that "P0 the instrument is a prerequisite for everything" is withdrawn — P1's own acceptance is measurable without it.</p>
+<hr />
+<h2 id="4-delete-and-reconcile">4. Delete and reconcile</h2>
+<ul>
+<li><strong>Delete <code>capability_agent.toolset</code></strong> (<code>0035:202</code>) in P1's migration. Write-only, read by nothing, empty on all 249 rows, and its own source comment admits it.</li>
+<li><strong>Do NOT add a create-time gate requiring a step/binding reference.</strong> It breaks the installer: <code>seed/processes/README.md:19-24</code> runs <code>seed_catalogue</code> first, every agent pins <code>prompt: agent</code>, and no <code>process_step</code> exists yet — a step-reference gate at create would refuse all 124/125 agents.</li>
+<li><strong>Reconcile <code>seed/toolkits/*.json</code> with live</strong> (4 absent, 3 unseeded) — extend the existing <code>scripts/ci/tests/seed_status_drift.sh</code> rather than adding a new check.</li>
+<li><strong><code>tool_promotion</code> and <code>tool_source</code> are 0 rows.</strong> Populate or drop.</li>
+<li><strong>The 17 <code>draft</code> <code>job_catalogue</code> roles.</strong> Bind on a schedule or retire.</li>
+<li><strong>The ~20 harness role skills</strong> (<code>CLAUDE.md</code>): represent them or document them as harness-only.</li>
+<li><strong>Do NOT prune the 249 agents.</strong> 1941 published steps depend on them, and 0 are unreferenced.</li>
+<li><strong>The 3 zombie <code>running</code> runs</strong> holding all 30 tool calls since 2026-11-19 — reap or cancel.</li>
+</ul>
+<hr />
+<h2 id="5-verification">5. Verification</h2>
+<p>No claim here is accepted on a sub-agent's word. The re-verification that produced it was a set of read-only <code>SELECT</code>s against the live primary, run through the estate's private runbook (the access command and host are deliberately not reproduced in this public repository), plus a diff of <code>main</code> against <code>origin/main</code> for the cited files.</p>
+<p>That diff is why this report is written against <code>origin/main</code>: <code>crates/actions/src/workflow/agent.rs</code> moved <strong>+96 lines</strong> (D78 run steering — a pause boundary, nudge injection, <code>run_live</code> 409), shifting every citation past <code>:749</code>. It does not touch anatomy overrides, <code>allowed_actions</code> projection or the limits, so the findings stand.</p>
+<p>No step requires a local Rust compile — the repository's preflight is the verdict. Each P-step's acceptance above is its gate, and per the repository's delivery contract each becomes <strong>one issue, one branch, one PR</strong>.</p>
+<hr />
+<h2 id="6-validation-results">6. Validation results</h2>
+<p>Three fresh agents attacked this report. Summary:</p>
+<p><strong>Numbers agent — verdict YES with 3 corrections</strong> (22 of 24 counts reproduced independently):</p>
+<ul>
+<li>"all 249 uniform at 12/300" → <strong>248/249</strong>; outlier <code>development_source_security_patch</code> at 11/1200.</li>
+<li>"123 rows, one bulk import" → <strong>124 rows spanning 2026-11-13→11-19</strong>.</li>
+<li><strong>F4(iv) was wrong</strong>: <code>capability_agent</code> has a first-class <strong><code>role</code></strong> column, non-null on all 249 (<code>process_agent</code>), plus unmentioned <strong><code>toolset</code></strong> (<code>{}</code> on all) and <strong><code>process_key</code></strong> (null on all). → folded into §1.3 and F6.</li>
+<li>Confirmed the decisive claim: FK <code>tool_call.run_id → run(id)</code> (<code>0055:168</code>), all 3 runs resolve, <code>capability_agent_id</code> NULL on all three, all <code>kind='project'</code>, still <code>running</code>.</li>
+<li>Confirmed <code>tools.call</code> is the real literal (<code>crates/actions/src/tools.rs:29</code>) and that <strong>0 of 249 contain any <code>%tool%</code> substring</strong> — so the finding is not vacuous.</li>
+<li>Identified tenant <code>01a226dd-…</code> as <strong><code>kata</code></strong>, resolving an open question.</li>
+</ul>
+<p><strong>Plan agent — verdict NO</strong>, nine findings. All folded into §3–§4: P1 unreachable (project-kind runs carry no <code>job_binding_id</code>); P6's acceptance already green; P5's count wrong (<code>app_user</code> has no <code>tenant_id</code> → 249, and <code>oidc_subject</code> collides); P3 names no self-approval code; P2 needs a human-approved gate; the instrument is not a prerequisite; P1's subject undefined; §4's create-gate breaks the installer; a seed-drift check already exists.</p>
+<p><strong>Citations agent — verdict NO</strong> (three findings, all folded in):</p>
+<ul>
+<li><strong>F8 was overstated.</strong> Self-approval prevention <strong>is code, not prose</strong>: <code>enforce_run_tx</code> runs on every invocation and refuses <code>403 job_authority_forbidden</code>; <code>architecture.rs</code> refuses <code>requester_is_approver/reviewer/waiver_owner</code>; <code>scripts/check-t4-coach-gate.py</code> gates the §6.2 coach clauses. → F8 and P4 rewritten.</li>
+<li><strong>§4.4 misattribution.</strong> <code>ensure_executor_refs_tx</code> only checks supplied ids exist; the either/or is the CHECK at <code>0040_organisation.sql:188</code>. → corrected.</li>
+<li><strong>Line shifts.</strong> Broker projection is <code>:486-617</code> (the pre-model-call refusal is <code>:599-616</code>), the stale comment is <code>0020:45-46</code>, RLS is <code>0055:134-138</code>, and SPEC_V2 §6 runs to <code>:833</code>. → corrected.</li>
+<li><strong>F7 survives a repo-wide search</strong>: <code>crates</code>, <code>scripts</code>, <code>apps</code>, <code>governance</code>, <code>docs</code>, <code>seed</code> yield only <code>tools.usage</code>; <code>metrics.reconcile</code> is billing cost, not wiring; <strong>no script gates agent, role or toolkit connectivity.</strong></li>
+</ul>
+<p><strong>Where the two validators contradicted each other, the parent resolved it.</strong> The plan agent said "there is no self-approval refusal"; the citations agent said enforcement exists. Both were right about different crates. Verified directly: <code>crates/store/src/job_authority.rs:290</code> defines <code>enforce_run_tx</code>, and <code>crates/actions/src/invoke.rs:1205</code> calls it on every invocation — so the mechanism exists and the plan agent's claim was about a different module. The corrected F8 records the nuance that makes it matter: the arm is <code>Ok(()) | Err(RunNotFound) =&gt; {}</code>, so an unbound run passes silently.</p>
+<hr />
+<h2 id="7-open-questions">7. Open questions</h2>
+<ol type="1">
+<li><strong>Why does inference refuse the call?</strong> 636 runs, <code>400</code> (and 24 <code>401</code>), all <code>local-llm</code>, last success 2026-11-29. <code>tenant_inference_endpoint</code> has 1 row. Not diagnosed here — it is a live entitlement/configuration question and P0 gates on it.</li>
+<li><strong>Which agent needs which toolkit?</strong> P1 has no subject until this is answered: the three shipped workflows are card-brief / card-note / document-revise, none an external service. If the answer is "none", P1 reduces to deleting <code>toolset</code> and recording the decision. The shipped change fills the <em>mechanism</em>; a durable grant is made per named need.</li>
+<li><strong>Is per-tenant duplication of the 125-key catalogue intended?</strong> <code>UNIQUE (tenant_id, key)</code> means every new tenant re-installs 124–125 agents, and <code>tool_promotion</code> (the platform-catalogue concept, §11.5) is empty — so there is no shared-agent mechanism today.</li>
+<li><strong>Should the 3 zombie <code>running</code> runs be reaped, and by what?</strong> They hold every <code>tool_call</code> row and have been <code>running</code> since 2026-11-19.</li>
+<li><strong>Is a 96% run failure rate acceptable to ship against?</strong> 641 of 665 runs failed and the platform's own coach agent has never succeeded. This is a question for the owner, not for this report.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/agent-layer/2026-12-05-agent-layer-measurement.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

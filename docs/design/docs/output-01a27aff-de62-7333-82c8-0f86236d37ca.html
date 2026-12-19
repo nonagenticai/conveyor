@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Technology Standards Catalog — S03 Domain and schema (Phase D) - artifact document (2026-11-22) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="architecture-artifact-instance" data-provenance-version="1" data-provenance-hash="b98dfbd2f5eb6f8a0601411f55a3a4fda7f365cd8331bd4f022d564a8c4c8762" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a27aff-fd2d-77e5-849f-6142b3af83ac" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>architecture-artifact-instance</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b98dfbd2f5eb6f8a0601411f55a3a4fda7f365cd8331bd4f022d564a8c4c8762</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a27aff-fd2d-77e5-849f-6142b3af83ac</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h2>Metadata</h2>
+<ul>
+<li>Artefact: Technology Standards Catalog — S03 Domain and schema (Phase D)</li>
+<li>Phase: d</li>
+<li>Kind: catalog</li>
+<li>Purpose: The standards S03's schema and store primitives fix for every later slice.</li>
+<li>Scope: Postgres 18 and RLS, the migration set, the partial-index guarantee, time and position types, the <code>_tx</code> convention and the error vocabulary.</li>
+</ul>
+<h2>Entries</h2>
+<ul>
+<li><strong>PostgreSQL / 18 with ENABLE and FORCE row-level security</strong> - {"usage": "every domain table carries tenant_id, ENABLE and FORCE ROW LEVEL SECURITY, and the tenant_isolation policy on app_current_tenant(); 14/14 in migrations/0002_domain.sql"}</li>
+<li><strong>Enumeration storage / text + CHECK, never CREATE TYPE</strong> - {"usage": "ALTER TYPE \u2026 ADD VALUE cannot share a transaction with an index on the new label, and each migration file is one transaction (data-arch \u00a71.8); the file has zero CREATE TYPE"}</li>
+<li><strong>Concurrency guarantee / a partial unique index, never check-then-insert</strong> - {"usage": "uq_appr_pending and uq_run_live are the guarantee; 23505 maps to a stable conflict; a refused decision writes no row"}</li>
+<li><strong>Time / timestamptz in UTC; lease tests in SQL</strong> - {"usage": "every lease test is <code>lease_expires_at &lt; now()</code> in SQL, never a Rust clock (plan trap 6); claim TTL is a store parameter, DEFAULT_CLAIM_TTL 900 s (S3-D5)"}</li>
+<li><strong>Position / numeric midpoint, never double precision</strong> - {"usage": "(a+b)/2 between neighbours and max+1024 on append; Planka's double precision loses precision after ~50 halvings; a move writes list_id, prev_list_id, list_changed_at and position in one statement (plan trap 2)"}</li>
+<li><strong>Store convention / <code>_tx</code> functions taking TenantId and a connection</strong> - {"usage": "every store function takes TenantId and a PgConnection, never a pool; the caller owns the transaction; the stratum of tenant scope is begin_scoped"}</li>
+<li><strong>Migration set / forward-only, numbered, embedded, no IF NOT EXISTS</strong> - {"usage": "store/src/migrate.rs asserts [(1,"platform"),(2,"domain")]; a file outside the embedded set is a silent no-op (plan trap 9); no IF NOT EXISTS masks failure as a no-op"}</li>
+<li><strong>Error vocabulary / stable refusals at the action boundary</strong> - {"usage": "409 card-move-not-allowed for a refused matrix move; a stale version is refused; ApprovalConflict from 23505; the domain errors are typed in crates/domain and mapped once in the store"}</li>
+<li><strong>Rust domain crate / total functions, no I/O</strong> - {"usage": "crates/domain depends on serde, uuid, time and thiserror only \u2014 no sqlx, tokio or axum; the machines are pure and the store carries the SQL"}</li>
+<li><strong>Verification / real Postgres, then the hosted preflight</strong> - {"usage": "crates/store/tests run against real Postgres 18 on the plan's port 5439 (never 5432, never 8000); the compile/test verdict is preflight.yml; the local gate is cargo fmt --all -- --check and cargo metadata --locked --format-version 1"}</li>
+</ul>
+<h2>Links</h2>
+<p>The Technology Standards Catalog fixes the standards S03's schema and store primitives impose on every later slice. It depends on the Data Entity/Data Component Catalog <code>01a20243-56a8-7605-ba48-01048b685c61</code> and derives from the S03 slice plan <code>docs/plans/slices/S03-domain-schema.md</code> and <code>docs/plans/02-DATA-ARCHITECTURE.md</code> §1. It realises the Requirements Catalog <code>01a20210-cab7-71e6-b75b-552aa081715f</code> requirements R5, R6 and R8 on the technology side, sits in the S03 artefact index <code>01a2758c-7f9c-70d2-8fa9-95906c9fab95</code>, and traces to contracts <code>01a20061-bd73-7a89-b08c-bd8b867eb061</code> and <code>01a20063-3a7d-7e67-a437-2e0884f6c46a</code>; the approved Solution Concept Diagram <code>01a23aa4-b608-7628-b864-29898587924a</code> shows the components these standards govern.</p>
+<h2>Document</h2>
+<p>This document is the artefact document of the approved Technology Standards Catalog row <code>01a20247-100c-7dae-ae0b-449bd57b13da</code> (artifact_kind catalog, version 3, phase d, plateau hld, project S03, project id <code>01a1d039-0d28-743b-86c7-0d0698ed69c1</code>), whose live <code>document_id</code> is this output <code>01a20247-2027-71af-a747-b86ecca63e79</code>. It records the PostgreSQL, enumeration, partial-index, time, position, store, migration, error, domain-crate and verification standards the S03 schema and tests fix, while the live estate note that PostgreSQL 18 was later removed in favour of PostgreSQL 19 remains an owner-level change outside this authored phase D record. The S03 artefact index <code>01a2758c-7f9c-70d2-8fa9-95906c9fab95</code> is the project's index.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Domain and schema — aggregates, state machines, baseline domain migration · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

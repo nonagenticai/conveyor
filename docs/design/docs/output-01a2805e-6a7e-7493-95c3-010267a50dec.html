@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Epic — S17 Native benchmark harness · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="epic" data-provenance-version="1" data-provenance-hash="33048d4a2275b71550b760544f422d6dc2bb84e2f6ba83b56dd6be5b6021afdf" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2805e-878c-73d2-b458-9e6ab7fb3311" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>epic</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>33048d4a2275b71550b760544f422d6dc2bb84e2f6ba83b56dd6be5b6021afdf</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2805e-878c-73d2-b458-9e6ab7fb3311</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Epic — S17 Native benchmark harness</h1>
+<h2>Epic</h2>
+<p><code>conveyor-bench</code> is absorbed: the conveyor becomes the whole measurement loop — seed the SWE-bench subset, produce a patch per instance for an arm, run the graded test in a sandbox, parse the log with a ported swebench parser, resolve it, store the verdict, and compare runs.</p>
+<p>The project row <code>01a1d039-0d30-794f-bd53-c72986b18e60</code> is <code>active</code> at version 18 (tranche 5, phase G). Plan: docs/plans/slices/S17-benchmark-harness.md</p>
+<p>Acceptance is discharged by <code>acceptance/programme/S17.toml</code> and its executable capability check <code>S17-benchmark-gate</code> (<code>scripts/check-s17-benchmark-gate.py --self-test</code>): the named tests and anchors exercise the declared gate clause by clause: conveyor-bench is absorbed; the conveyor becomes the whole measurement loop; it seeds the SWE-bench subset, produces a patch per instance for an arm, runs the graded test in a sandbox, parses the log with a ported swebench parser, resolves it, stores the verdict, and compares runs.</p>
+<h2>Features</h2>
+<table><thead><tr><th>Feature / clause</th><th>Acceptance</th><th>Evidence (named tests)</th></tr></thead><tbody>
+<tr><td>conveyor-bench is absorbed</td><td>proved by the named executable tests, bound by <code>S17-benchmark-gate</code></td><td><code>crates/domain/tests/benchmark_specgen.rs::every_golden_script_is_reproduced_byte_for_byte</code>, <code>crates/actions/tests/benchmark_parity.rs::every_banked_log_reproduces_its_banked_verdict</code>, <code>apps/server/tests/benchmark_improvement.rs::the_loop_reads_and_compares_through_the_public_actions</code>, <code>apps/server/tests/sandbox_live.rs::the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes</code></td></tr>
+<tr><td>the conveyor becomes the whole measurement loop</td><td>proved by the named executable tests, bound by <code>S17-benchmark-gate</code></td><td><code>apps/server/tests/benchmark_jobs.rs::the_driver_starts_grades_and_finishes_a_control_run</code>, <code>apps/server/tests/benchmark_producer.rs::the_process_arm_collects_the_typed_patch_once</code>, <code>apps/server/tests/benchmark_producer.rs::the_baseline_arm_fetches_the_source_and_records_a_patch</code>, <code>apps/server/tests/benchmark_improvement.rs::the_loop_reads_and_compares_through_the_public_actions</code></td></tr>
+<tr><td>seed the SWE-bench subset</td><td>proved by the named executable tests, bound by <code>S17-benchmark-gate</code></td><td><code>crates/domain/tests/benchmark_specgen.rs::every_golden_script_is_reproduced_byte_for_byte</code>, <code>crates/domain/tests/benchmark_specgen.rs::every_golden_instance_names_a_parser_we_can_run</code>, <code>crates/api/tests/benchmark_rls.rs::the_benchmark_tables_are_isolated_and_the_seed_is_immutable</code>, <code>crates/store/tests/benchmark_session.rs::the_session_projection_omits_the_gold_patch_and_pass_to_pass</code></td></tr>
+<tr><td>produce a patch per instance for an arm</td><td>proved by the named executable tests, bound by <code>S17-benchmark-gate</code></td><td><code>apps/server/tests/benchmark_producer.rs::the_process_arm_collects_the_typed_patch_once</code>, <code>apps/server/tests/benchmark_producer.rs::the_baseline_arm_fetches_the_source_and_records_a_patch</code>, <code>apps/server/tests/benchmark_producer.rs::the_snapshot_allowed_actions_are_the_model_tool_surface_and_the_workspace_is_the_patch</code>, <code>crates/api/tests/benchmark_arm.rs::the_conveyor_arm_refuses_what_it_cannot_measure</code>, <code>crates/api/tests/benchmark_arm.rs::a_ready_subject_is_measurable_and_the_run_pins_its_version</code></td></tr>
+<tr><td>run the graded test in a sandbox</td><td>proved by the named executable tests, bound by <code>S17-benchmark-gate</code></td><td><code>apps/server/tests/benchmark_jobs.rs::the_driver_starts_grades_and_finishes_a_control_run</code>, <code>apps/server/tests/benchmark_jobs.rs::the_manifest_carries_the_isolation_contract</code>, <code>apps/server/tests/benchmark_jobs.rs::the_runner_script_keeps_swebench_order_and_markers</code>, <code>apps/server/tests/sandbox_live.rs::the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes</code></td></tr>
+<tr><td>parse the log with a ported swebench parser</td><td>proved by the named executable tests, bound by <code>S17-benchmark-gate</code></td><td><code>crates/domain/tests/benchmark_specgen.rs::every_golden_instance_names_a_parser_we_can_run</code>, <code>crates/actions/tests/benchmark_parity.rs::every_banked_log_reproduces_its_banked_verdict</code></td></tr>
+<tr><td>resolve it</td><td>proved by the named executable tests, bound by <code>S17-benchmark-gate</code></td><td><code>crates/actions/tests/benchmark_parity.rs::every_banked_log_reproduces_its_banked_verdict</code>, <code>crates/domain/tests/benchmark_specgen.rs::every_golden_script_yields_its_test_command</code></td></tr>
+<tr><td>store the verdict</td><td>proved by the named executable tests, bound by <code>S17-benchmark-gate</code></td><td><code>crates/store/tests/benchmark_session.rs::recording_a_terminal_outcome_clears_the_session_binding</code>, <code>apps/server/tests/benchmark_jobs.rs::the_driver_starts_grades_and_finishes_a_control_run</code>, <code>crates/actions/tests/benchmark_run_counts.rs::the_measured_shape_publishes_its_real_denominator</code></td></tr>
+<tr><td>compare runs</td><td>proved by the named executable tests, bound by <code>S17-benchmark-gate</code></td><td><code>crates/actions/tests/benchmark_parity.rs::the_banked_comparable_pair_is_p_0289_and_the_oracle_mismatch_is_refused</code>, <code>crates/api/tests/benchmark_trend.rs::the_trend_reads_each_point_against_the_promoted_baseline</code>, <code>apps/server/tests/benchmark_improvement.rs::the_loop_reads_and_compares_through_the_public_actions</code></td></tr>
+</tbody></table>
+<h2>Enablers</h2>
+<ul>
+<li>
+<p>Execution: <code>scripts/check-s17-benchmark-gate.py</code> binds the manifest's clauses to the named repository tests; <code>scripts/ci/tests/test_audit_s17.py</code> checks the manifest, receipt and live read-back.</p>
+</li>
+<li>
+<p>Acceptance manifest: <code>acceptance/programme/S17.toml</code> (16 checks, 16 gate_checks).</p>
+</li>
+<li>
+<p>Live delivery contract <code>01a23d02-d4c0-77a1-8c90-c06d4c49530b</code> (version 2, status <code>live</code>).</p>
+</li>
+<li>
+<p>Phase-G compliance review <code>01a28012-05b2-7dc5-91ac-5349167d176a</code> (level <code>compliant</code>), recorded under published delegation <code>01a2757e-5905-778d-bf46-25155d50a106</code>.</p>
+</li>
+<li>
+<p>Published record: 34 outputs for <code>S17</code> across 22 categories (acceptance-criteria, architecture-analysis, architecture-artifact, architecture-artifact-instance, architecture-design, change-control, closure-review, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, ...).</p>
+</li>
+<li>
+<p>Evidence: <code>docs/evidence/rework/S17.json</code> and <code>docs/evidence/rework/S17/</code>; coverage model status <code>built</code>.</p>
+</li>
+</ul>
+<h2>WSJF</h2>
+<table><thead><tr><th>Input</th><th>Value</th></tr></thead><tbody>
+<tr><td>Business value</td><td>6</td></tr>
+<tr><td>Time criticality</td><td>8</td></tr>
+<tr><td>Risk reduction / opportunity enablement</td><td>8</td></tr>
+<tr><td>Job size</td><td>8</td></tr>
+<tr><td><strong>WSJF</strong></td><td><strong>(6 + 8 + 8) / 8 = 2.8</strong></td></tr>
+</tbody></table>
+<p>The inputs are 1 accepted WBS deliverable(s): <code>01a22841-faaf-715e-ad41-95d7530f342d</code> — S17 native benchmark harness — the retrospective active record.</p>
+<h2>Dependencies</h2>
+<ul>
+<li>needs <code>S02</code> Skeleton — workspace, tenancy, auth, jobs, SSE</li>
+<li>needs <code>S03</code> Domain and schema — aggregates, state machines, baseline domain migration</li>
+<li>needs <code>S04</code> Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest</li>
+<li>needs <code>S09</code> Documents, repositories, secrets, workers UI, reports/metrics, billing display</li>
+</ul>
+<h2>Links</h2>
+<ul>
+<li>
+<p>Plan: <code>docs/plans/slices/S17-benchmark-harness.md</code>.</p>
+</li>
+<li>
+<p>Acceptance: <code>acceptance/programme/S17.toml</code>, <code>scripts/check-s17-benchmark-gate.py</code>, <code>scripts/ci/tests/test_audit_s17.py</code>, evidence <code>docs/evidence/rework/S17.json</code>.</p>
+</li>
+<li>
+<p>Issues: #11, #635.</p>
+</li>
+<li>
+<p>Review and contract: review <code>01a28012-05b2-7dc5-91ac-5349167d176a</code>, contract <code>01a23d02-d4c0-77a1-8c90-c06d4c49530b</code>.</p>
+</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Native benchmark harness · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

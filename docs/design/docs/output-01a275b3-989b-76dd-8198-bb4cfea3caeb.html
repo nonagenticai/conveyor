@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Resource plan — programme definition · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="resource-plan" data-provenance-version="1" data-provenance-hash="93ed6729d79f7b5887bca44d95d12c4ad40783716024e7c2d9ee722b9d18922c" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a275b3-b58c-7e39-b113-facbb33ac389" data-provenance-commit="e8e55be70dd111e8a83532858960434af875ed60"><div><dt>Kind</dt><dd>resource-plan</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>93ed6729d79f7b5887bca44d95d12c4ad40783716024e7c2d9ee722b9d18922c</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a275b3-b58c-7e39-b113-facbb33ac389</dd></div><div><dt>Rendered from</dt><dd>e8e55be70dd111e8a83532858960434af875ed60</dd></div></dl><h1>Resource plan — programme definition</h1>
+<p>The schedule and assignments that make the resource strategy operational. Recorded retrospectively from the 2026-12-09 approved plan texts.</p>
+<p>The plan is derived from <code>document</code> <code>01a25c33-715a-72ea-87f7-f5330bbae5bc</code> recorded in its metadata.</p>
+<h2>Schedule</h2>
+<p>The unit queue (issues) is the plan's unit of work; the merge queue serialises merges; tranche reviews re-baseline scope and dates. The plan was recorded retrospectively from the 2026-12-09 approved plan texts, which set the unit queue of issues as the unit of work, the merge queue that serialises merges, and the tranche reviews that re-baseline scope and dates.</p>
+<h2>Responsibilities</h2>
+<p>The programme office owns the board, the review cadence and the WIP cap; the owner owns credentials and approvals; each session claims one issue and one lane. This divides responsibility between the programme office, which owns the board, the review cadence and the WIP cap; the owner, who owns credentials and approvals; and each session, which claims one issue and one lane.</p>
+<h2>Pooled resources</h2>
+<p>The shared cluster (the Postgres primary, the registry, the CI node) is pooled across services and is not assigned to one project; the model hosts are pooled through the router. These pooled resources are shared across services rather than assigned to one project: the shared cluster comprises the Postgres primary, the registry and the CI node, and the model hosts are pooled through the router.</p>
+<h2>Effort and cost</h2>
+<p>Recorded in the billing roll-up and the tranche baselines; the programme does not claim a token-spend KPI. Effort and cost are therefore read from the billing roll-up and the tranche baselines, and the programme does not claim a token-spend KPI.</p>
+<h2>Links</h2>
+<p>The strategy this plan implements: <strong>Programme Strategies — conveyor buildout (retrospective, 2026-11-22)</strong> (<code>01a21a15-98f9-708c-8b5c-cb8a937f5956</code>), Resource strategy.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-18T17:11:17.022881+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

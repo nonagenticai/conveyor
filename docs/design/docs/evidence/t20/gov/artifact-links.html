@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 artefact link — drivergoalobjective derivation requirementscatalog · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t20/gov/artifact-links.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20-artefact-link--driver_goal_objective-derivation-requirements_catalog">T20 artefact link — driver_goal_objective derivation requirements_catalog</h1>
+<p>Action <code>architecture.artifacts_link</code> from 01a25031-4050-7675-8617-fde9cf974863 to 01a25031-a276-7687-b3a0-c0ca52f1de96, kind <code>derivation</code> (docs/plans/T20/architecture-design.md §Links).</p>
+<pre><code>== write: architecture.artifacts_link ==
+{
+  &quot;from_artifact_id&quot;: &quot;01a25031-4050-7675-8617-fde9cf974863&quot;,
+  &quot;id&quot;: &quot;01a2503b-8273-760d-9746-2b815fd37590&quot;,
+  &quot;kind&quot;: &quot;derivation&quot;,
+  &quot;to_artifact_id&quot;: &quot;01a25031-a276-7687-b3a0-c0ca52f1de96&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: architecture.artifacts_links ==
+{
+  &quot;items&quot;: [
+    {
+      &quot;from_artifact_id&quot;: &quot;01a25031-4050-7675-8617-fde9cf974863&quot;,
+      &quot;id&quot;: &quot;01a2503b-8273-760d-9746-2b815fd37590&quot;,
+      &quot;kind&quot;: &quot;derivation&quot;,
+      &quot;to_artifact_id&quot;: &quot;01a25031-a276-7687-b3a0-c0ca52f1de96&quot;,
+      &quot;version&quot;: 1
+    }
+  ]
+}</code></pre>
+<pre><code>== write: architecture.artifacts_link ==
+{
+  &quot;from_artifact_id&quot;: &quot;01a25031-a276-7687-b3a0-c0ca52f1de96&quot;,
+  &quot;id&quot;: &quot;01a2503b-8e63-7485-9053-4c0d9bbbd79d&quot;,
+  &quot;kind&quot;: &quot;derivation&quot;,
+  &quot;to_artifact_id&quot;: &quot;01a25031-ca55-7cf3-b474-c57522374436&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: architecture.artifacts_links ==
+{
+  &quot;items&quot;: [
+    {
+      &quot;from_artifact_id&quot;: &quot;01a25031-4050-7675-8617-fde9cf974863&quot;,
+      &quot;id&quot;: &quot;01a2503b-8273-760d-9746-2b815fd37590&quot;,
+      &quot;kind&quot;: &quot;derivation&quot;,
+      &quot;to_artifact_id&quot;: &quot;01a25031-a276-7687-b3a0-c0ca52f1de96&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;from_artifact_id&quot;: &quot;01a25031-a276-7687-b3a0-c0ca52f1de96&quot;,
+      &quot;id&quot;: &quot;01a2503b-8e63-7485-9053-4c0d9bbbd79d&quot;,
+      &quot;kind&quot;: &quot;derivation&quot;,
+      &quot;to_artifact_id&quot;: &quot;01a25031-ca55-7cf3-b474-c57522374436&quot;,
+      &quot;version&quot;: 1
+    }
+  ]
+}</code></pre>
+<pre><code>== write: architecture.artifacts_link ==
+{
+  &quot;from_artifact_id&quot;: &quot;01a25031-ca55-7cf3-b474-c57522374436&quot;,
+  &quot;id&quot;: &quot;01a2503b-9a15-732b-9f9e-bdea9cd9daca&quot;,
+  &quot;kind&quot;: &quot;realization&quot;,
+  &quot;to_artifact_id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: architecture.artifacts_links ==
+{
+  &quot;items&quot;: [
+    {
+      &quot;from_artifact_id&quot;: &quot;01a25031-a276-7687-b3a0-c0ca52f1de96&quot;,
+      &quot;id&quot;: &quot;01a2503b-8e63-7485-9053-4c0d9bbbd79d&quot;,
+      &quot;kind&quot;: &quot;derivation&quot;,
+      &quot;to_artifact_id&quot;: &quot;01a25031-ca55-7cf3-b474-c57522374436&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;from_artifact_id&quot;: &quot;01a25031-ca55-7cf3-b474-c57522374436&quot;,
+      &quot;id&quot;: &quot;01a2503b-9a15-732b-9f9e-bdea9cd9daca&quot;,
+      &quot;kind&quot;: &quot;realization&quot;,
+      &quot;to_artifact_id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+      &quot;version&quot;: 1
+    }
+  ]
+}</code></pre>
+<pre><code>== write: architecture.artifacts_link ==
+{
+  &quot;from_artifact_id&quot;: &quot;01a25031-ca55-7cf3-b474-c57522374436&quot;,
+  &quot;id&quot;: &quot;01a2503b-a78b-7b58-b1a7-d6cbf1c40dbe&quot;,
+  &quot;kind&quot;: &quot;realization&quot;,
+  &quot;to_artifact_id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: architecture.artifacts_links ==
+{
+  &quot;items&quot;: [
+    {
+      &quot;from_artifact_id&quot;: &quot;01a25031-a276-7687-b3a0-c0ca52f1de96&quot;,
+      &quot;id&quot;: &quot;01a2503b-8e63-7485-9053-4c0d9bbbd79d&quot;,
+      &quot;kind&quot;: &quot;derivation&quot;,
+      &quot;to_artifact_id&quot;: &quot;01a25031-ca55-7cf3-b474-c57522374436&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;from_artifact_id&quot;: &quot;01a25031-ca55-7cf3-b474-c57522374436&quot;,
+      &quot;id&quot;: &quot;01a2503b-9a15-732b-9f9e-bdea9cd9daca&quot;,
+      &quot;kind&quot;: &quot;realization&quot;,
+      &quot;to_artifact_id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;from_artifact_id&quot;: &quot;01a25031-ca55-7cf3-b474-c57522374436&quot;,
+      &quot;id&quot;: &quot;01a2503b-a78b-7b58-b1a7-d6cbf1c40dbe&quot;,
+      &quot;kind&quot;: &quot;realization&quot;,
+      &quot;to_artifact_id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+      &quot;version&quot;: 1
+    }
+  ]
+}</code></pre>
+<pre><code>== write: architecture.artifacts_link ==
+{
+  &quot;from_artifact_id&quot;: &quot;01a25031-00d1-7a2b-8ad4-4703fd7156c5&quot;,
+  &quot;id&quot;: &quot;01a2503b-b4ac-7441-8f08-9b924570a260&quot;,
+  &quot;kind&quot;: &quot;dependency&quot;,
+  &quot;to_artifact_id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: architecture.artifacts_links ==
+{
+  &quot;items&quot;: [
+    {
+      &quot;from_artifact_id&quot;: &quot;01a25031-00d1-7a2b-8ad4-4703fd7156c5&quot;,
+      &quot;id&quot;: &quot;01a2503b-b4ac-7441-8f08-9b924570a260&quot;,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;to_artifact_id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+      &quot;version&quot;: 1
+    }
+  ]
+}</code></pre>
+<pre><code>== write: architecture.artifacts_link ==
+{
+  &quot;from_artifact_id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+  &quot;id&quot;: &quot;01a2503b-c043-7248-90a7-ed143c6523f8&quot;,
+  &quot;kind&quot;: &quot;realization&quot;,
+  &quot;to_artifact_id&quot;: &quot;01a25034-f203-76fa-bdaf-31380cda2858&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: architecture.artifacts_links ==
+{
+  &quot;items&quot;: [
+    {
+      &quot;from_artifact_id&quot;: &quot;01a25031-00d1-7a2b-8ad4-4703fd7156c5&quot;,
+      &quot;id&quot;: &quot;01a2503b-b4ac-7441-8f08-9b924570a260&quot;,
+      &quot;kind&quot;: &quot;dependency&quot;,
+      &quot;to_artifact_id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;from_artifact_id&quot;: &quot;01a25031-ca55-7cf3-b474-c57522374436&quot;,
+      &quot;id&quot;: &quot;01a2503b-a78b-7b58-b1a7-d6cbf1c40dbe&quot;,
+      &quot;kind&quot;: &quot;realization&quot;,
+      &quot;to_artifact_id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;from_artifact_id&quot;: &quot;01a25034-d3c5-7b7d-bd0e-b6331fd116b7&quot;,
+      &quot;id&quot;: &quot;01a2503b-c043-7248-90a7-ed143c6523f8&quot;,
+      &quot;kind&quot;: &quot;realization&quot;,
+      &quot;to_artifact_id&quot;: &quot;01a25034-f203-76fa-bdaf-31380cda2858&quot;,
+      &quot;version&quot;: 1
+    }
+  ]
+}</code></pre>
+<pre><code>== write: architecture.artifacts_link ==
+{
+  &quot;from_artifact_id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+  &quot;id&quot;: &quot;01a2503b-cc3a-7b5c-b166-182f14a2072d&quot;,
+  &quot;kind&quot;: &quot;realization&quot;,
+  &quot;to_artifact_id&quot;: &quot;01a25034-f203-76fa-bdaf-31380cda2858&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: architecture.artifacts_links ==
+{
+  &quot;items&quot;: [
+    {
+      &quot;from_artifact_id&quot;: &quot;01a25031-ca55-7cf3-b474-c57522374436&quot;,
+      &quot;id&quot;: &quot;01a2503b-9a15-732b-9f9e-bdea9cd9daca&quot;,
+      &quot;kind&quot;: &quot;realization&quot;,
+      &quot;to_artifact_id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;from_artifact_id&quot;: &quot;01a25034-e2d0-7740-9f2e-85a75831a7a5&quot;,
+      &quot;id&quot;: &quot;01a2503b-cc3a-7b5c-b166-182f14a2072d&quot;,
+      &quot;kind&quot;: &quot;realization&quot;,
+      &quot;to_artifact_id&quot;: &quot;01a25034-f203-76fa-bdaf-31380cda2858&quot;,
+      &quot;version&quot;: 1
+    }
+  ]
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t20/gov/artifact-links.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

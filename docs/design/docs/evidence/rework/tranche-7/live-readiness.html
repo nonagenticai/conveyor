@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche 7 — the live readiness replay (2026-11-29) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-7/live-readiness.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-7--the-live-readiness-replay-2026-11-29">Tranche 7 — the live readiness replay (2026-11-29)</h1>
+<p>Issue #1020. The tranche-7 packs were delivered to the replay record on 2026-11-28 (#951), but that staging record was destroyed at <code>2026-11-28T17:04:57Z</code>; the live production record had <strong>no</strong> tranche-7 cadence, <strong>no</strong> S06c/S15/S16 project baseline and <strong>49 open audit packages (8 P0)</strong> on its members. This receipt records the live replay of the ten readiness acts.</p>
+<h2 id="target">Target</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>transport</td>
+<td>the deployed pod's admin CLI (<code>kubectl -n conveyor exec -i deploy/conveyor -- conveyor admin action invoke</code>)</td>
+</tr>
+<tr>
+<td>deployed revision</td>
+<td><code>CONVEYOR_GIT_SHA 58d744f0ab018123f3254533989e70fd8354eb23</code></td>
+</tr>
+<tr>
+<td>actor</td>
+<td><code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> (the machine principal the deployed CLI resolves)</td>
+</tr>
+<tr>
+<td>delegation</td>
+<td><code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-ten-acts">The ten acts</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Action</th>
+<th>Natural key</th>
+<th>Live id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>cadences.create</code></td>
+<td><code>cadence:tranche-7/pi</code></td>
+<td><code>01a22792-575f-7704-b9c5-90fd14f935b3</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>cadences.create</code></td>
+<td><code>cadence:tranche-7/refinement</code></td>
+<td><code>01a22792-643b-7937-b52c-a0b55bffbbc7</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>cadences.create</code></td>
+<td><code>cadence:tranche-7/demo</code></td>
+<td><code>01a22792-6752-7757-800e-3f4a35c95177</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>cadences.create</code></td>
+<td><code>cadence:tranche-7/retro</code></td>
+<td><code>01a22792-6ae8-783c-9118-dfe31a5d21a6</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>documents.compose</code></td>
+<td>PI plan</td>
+<td><code>01a22792-7bb2-7009-acc5-577220e62ea9</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>documents.compose</code></td>
+<td>PI objectives</td>
+<td><code>01a22792-7f4e-72b7-a2f7-508c2b766ad0</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>cadences.update</code></td>
+<td><code>cadence:tranche-7/pi/meta</code></td>
+<td><code>01a22792-575f-7704-b9c5-90fd14f935b3</code> (v4)</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>cadences.update</code></td>
+<td><code>cadence:tranche-7/refinement/meta</code></td>
+<td><code>01a22792-643b-7937-b52c-a0b55bffbbc7</code> (v3)</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>cadences.approve_plan</code></td>
+<td><code>pi-plan:tranche-7</code></td>
+<td><code>01a22793-224b-75a1-a622-2e6f34121b10</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>programme_lessons.propose</code></td>
+<td><code>lesson:tranche-7:k1</code></td>
+<td><code>01a22793-3b28-7286-99bf-69bcab1919f5</code></td>
+</tr>
+</tbody>
+</table>
+<p>The inputs are <code>docs/evidence/record/inputs/tr7/</code>; the action-level journal is <code>docs/evidence/rework/tranche-7/live-readiness-journal.jsonl</code>; the machine record with the staging-to-live id map is <code>live-readiness-replay.json</code>.</p>
+<h2 id="read-back-measured-after-the-acts">Read-back (measured after the acts)</h2>
+<ul>
+<li><code>cadences.list</code> on the live record returns four rows at <code>period='tranche-7'</code>: <code>pi</code>, <code>refinement</code>, <code>demo</code>, <code>retro</code>. The pi row carries <code>meta.documents</code> (both PI ids) and <code>meta.pi_plan</code>; the refinement row carries <code>meta.refinement.wsjf_inputs</code> for S06c, S15 and S16.</li>
+<li><code>documents.get</code> reads both PI documents back: published, <code>project_id</code> P0, <code>unit='tranche-7'</code>, version 1.</li>
+<li>The plan gate <code>cadences.approve_plan</code> on the pi cadence is <strong>approved</strong>: decision <code>approve</code>, <code>decided_by_kind='rule'</code>, delegation <code>01a1ff1f…</code>, at <code>2026-11-29T13:51:23Z</code>.</li>
+<li><code>programme_lessons.propose</code> returns the lesson <code>01a22793-3b28…</code>, state <code>proposed</code>, <code>finding_key k1</code>, on the retro cadence.</li>
+</ul>
+<h2 id="the-stop-gate">The stop gate</h2>
+<p>Tranche 7 is still <code>planned</code> on the live record. <code>scripts/rework-batch.py::ensure_authorised</code> refuses a planned tranche, so the S06c/S15/S16 factory, the fresh receipts and the tranche-7 exit cannot run until <strong>#959</strong> records the tranche-6 review and authorises tranche 7. No receipt or exit in this unit is written against a rehearsed or fixture authorisation; the next act is the live factory on a fresh pre-write snapshot, followed by <code>verify-project.py</code> for the three members and <code>check-tranche-exit.py --tranche 7</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-7/live-readiness.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
