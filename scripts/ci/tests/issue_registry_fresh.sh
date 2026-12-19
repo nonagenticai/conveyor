@@ -9,6 +9,9 @@
 #   # @verify=REG.2 — every open issue that existed when the registry was generated is an OPEN
 #                  row of the registry (issues opened after its stamp are the next refresh's).
 #   # @verify=REG.3 — every workflow named in fetch-issues.sh / delivery.yml headers exists.
+#   # @verify=REGC.1 — the refresh workflow runs verify-claims.py --projects and stages
+#   #                  docs/evidence/claims.json with the registry in one commit (#3125).
+#   # @verify=REGC.2 — a workflow copy without the claims refresh is refused (#3125).
 #
 # Run: bash scripts/ci/tests/issue_registry_fresh.sh
 set -uo pipefail
@@ -45,6 +48,14 @@ print(f"generated_at {at.isoformat()} is {age:.1f}h old (<= {max_hours:g}h)")
 PY
 }
 
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/issue-registry-fresh.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+
+claims_wf_ok() { # <workflow file> — the #3125 claims refresh is in the refresh step
+  grep -qF 'verify-claims.py --projects' "$1" &&
+    grep -qF 'docs/evidence/claims.json' "$1"
+}
+
 # ── REG.1a — the scheduled refresh exists ───────────────────────────────────────────────────
 wf=".github/workflows/issue-registry.yml"
 if [ ! -f "$wf" ]; then
@@ -63,6 +74,19 @@ else
   else
     bad "REG.1a $wf is missing:$missing"
   fi
+  if claims_wf_ok "$wf"; then
+    ok "REGC.1 $wf runs verify-claims.py --projects and stages docs/evidence/claims.json"
+  else
+    bad "REGC.1 $wf does not refresh docs/evidence/claims.json with the registry"
+  fi
+  # REGC.2: a copy with the claims refresh removed must be refused by the same check.
+  fixture="$tmp/workflow-no-claims.yml"
+  grep -vF 'verify-claims.py --projects' "$wf" > "$fixture" || true
+  if claims_wf_ok "$fixture"; then
+    bad "REGC.2 the harness accepted a workflow with the claims refresh removed"
+  else
+    ok "REGC.2 the harness refuses a workflow without the claims refresh"
+  fi
 fi
 
 # ── REG.1b — the committed registry is fresh (and a stale fixture is refused) ───────────────
@@ -72,8 +96,6 @@ else
   bad "REG.1b committed registry is stale: $out"
 fi
 
-tmp="$(mktemp -d "${TMPDIR:-/tmp}/issue-registry-fresh.XXXXXX")"
-trap 'rm -rf "$tmp"' EXIT
 for case in stale fresh; do
   python3 -I - "$tmp/$case.json" "$case" <<'PY'
 import datetime
