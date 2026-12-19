@@ -1895,6 +1895,14 @@ async fn contract_build_keeps_bounds_and_refuses_unrepairable_input() {
             format!("{} — {}", "a".repeat(108), "b".repeat(100)),
         ),
         (
+            "separator at the floor",
+            format!("{}, {}", "a".repeat(109), "b".repeat(100)),
+        ),
+        (
+            "dangling word at the floor",
+            format!("{}, the {}", "a".repeat(109), "b".repeat(100)),
+        ),
+        (
             "dangling word",
             format!("{} reliability, the {}", "w".repeat(140), "plus more"),
         ),
@@ -1925,10 +1933,20 @@ async fn contract_build_keeps_bounds_and_refuses_unrepairable_input() {
             "{label}: description is {} chars after normalization: {normalized:?}",
             normalized.chars().count()
         );
+        let chars: Vec<char> = normalized.chars().collect();
         assert!(
-            !normalized.contains(",."),
-            "{label}: dangling punctuation survives: {normalized:?}"
+            !matches!(chars.last(), Some(',' | ';' | ':' | '-' | '—' | '–' | ' ')),
+            "{label}: description ends on whitespace or a separator: {normalized:?}"
         );
+        if chars.last() == Some(&'.') && chars.len() >= 2 {
+            assert!(
+                !matches!(
+                    chars[chars.len() - 2],
+                    ',' | ';' | ':' | '-' | '—' | '–' | ' '
+                ),
+                "{label}: dangling separator before the period: {normalized:?}"
+            );
+        }
     }
 
     for (description, code) in [

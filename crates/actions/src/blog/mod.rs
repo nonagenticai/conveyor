@@ -1539,42 +1539,61 @@ fn strip_trailing_separators(text: &str) -> &str {
     })
 }
 
+/// Clean a cut description prefix without crossing the 110-character floor or leaving a
+/// trailing separator; `None` means the cut landed on a separator at the floor and the caller
+/// must recut at the 160-character hard cap.
+fn clean_description_prefix(base: &str) -> Option<String> {
+    let mut trimmed = base.to_owned();
+    loop {
+        let without_separators = strip_trailing_separators(&trimmed);
+        if without_separators.chars().count() < DESCRIPTION_MIN_CHARS {
+            return None;
+        }
+        trimmed = without_separators.to_owned();
+        let Some((prefix, last_word)) = trimmed.rsplit_once(' ') else {
+            return Some(trimmed);
+        };
+        let word = last_word
+            .trim_matches(|ch: char| !ch.is_alphanumeric())
+            .to_ascii_lowercase();
+        if !DANGLING_DESCRIPTION_WORDS.contains(&word.as_str()) {
+            return Some(trimmed);
+        }
+        let candidate = prefix.trim_end();
+        if candidate.chars().count() < DESCRIPTION_MIN_CHARS {
+            return Some(trimmed);
+        }
+        trimmed = candidate.to_owned();
+    }
+}
+
+/// Finish a clean description candidate with a sentence period when it fits inside the cap.
+fn finish_description(mut trimmed: String) -> String {
+    if !trimmed.ends_with(['.', '!', '?']) && trimmed.chars().count() < DESCRIPTION_MAX_CHARS {
+        trimmed.push('.');
+    }
+    trimmed
+}
+
 /// Normalize a model-produced description to one line and the 110–160-character contract range.
 fn normalize_description(raw: &str) -> String {
     let collapsed = raw.split_whitespace().collect::<Vec<_>>().join(" ");
     if collapsed.chars().count() <= DESCRIPTION_MAX_CHARS {
         return collapsed;
     }
-    let mut trimmed =
-        normalize_model_prose(&collapsed, DESCRIPTION_MIN_CHARS, DESCRIPTION_MAX_CHARS);
-    loop {
-        let without_separators = strip_trailing_separators(&trimmed);
-        if without_separators.chars().count() >= DESCRIPTION_MIN_CHARS {
-            trimmed = without_separators.to_owned();
-        }
-        let Some((prefix, last_word)) = trimmed.rsplit_once(' ') else {
-            break;
-        };
-        let word = last_word
-            .trim_matches(|ch: char| !ch.is_alphanumeric())
-            .to_ascii_lowercase();
-        if !DANGLING_DESCRIPTION_WORDS.contains(&word.as_str()) {
-            break;
-        }
-        let candidate = prefix.trim_end();
-        if candidate.chars().count() < DESCRIPTION_MIN_CHARS {
-            break;
-        }
-        trimmed = candidate.to_owned();
+    let base = normalize_model_prose(&collapsed, DESCRIPTION_MIN_CHARS, DESCRIPTION_MAX_CHARS);
+    if let Some(cleaned) = clean_description_prefix(&base) {
+        return finish_description(cleaned);
     }
-    let cleaned = strip_trailing_separators(&trimmed);
-    if cleaned.chars().count() >= DESCRIPTION_MIN_CHARS {
-        trimmed = cleaned.to_owned();
+    // The word-boundary cut left a separator at the floor; the hard cap at 160 gives a clean
+    // prefix whenever the collapsed text carries non-separator content at the floor.
+    let chars: Vec<char> = collapsed.chars().collect();
+    let hard: String = chars[..DESCRIPTION_MAX_CHARS].iter().collect();
+    let hard_clean = strip_trailing_separators(&hard);
+    if hard_clean.chars().count() >= DESCRIPTION_MIN_CHARS {
+        return finish_description(hard_clean.to_owned());
     }
-    if !trimmed.ends_with(['.', '!', '?']) && trimmed.chars().count() < DESCRIPTION_MAX_CHARS {
-        trimmed.push('.');
-    }
-    trimmed
+    base
 }
 
 impl ManifestSeed {
