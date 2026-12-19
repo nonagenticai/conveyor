@@ -127,7 +127,10 @@ jobs:
           stamp="$(date -u +%Y%m%dT%H%M%SZ)"
           branch="automation/issue-registry-${stamp}"
           git checkout -b "$branch"
-          git add docs/design/data/issues.json
+          # #3125: a registry move can change a project's measured status; refresh the claims
+          # ledger's claimed_status in the same commit or design-pack reds test_verify_claims.
+          python3 -I scripts/verify-claims.py --projects
+          git add docs/design/data/issues.json docs/evidence/claims.json
           git -c user.name="issue registry" -c user.email="issue-registry@nonagentic.ai" \
             commit --signoff -m "registry: refresh the published issue registry (${stamp})"
           # URL form of the App token: `git push` never consults a stored credential helper.
