@@ -4,6 +4,8 @@
 @verify=BLOG-PROGRAMME.1 — the declared gate is discharged by an executable capability check
 @verify=BLOG-PROGRAMME.2 — every closure output names its real gate and commit (OPEN: recorded, not claimed)
 @verify=BLOG-PROGRAMME.3 — the live status is corrected to the measured state (held open, gaps recorded)
+@verify=BLOGPIN.1 — the pin registry matches every pinned blog seam test file
+@verify=BLOGPIN.2 — the gate refuses a recorded pin that drifted from its file
 
 The tags are the PR contract's bindings. Each test runs its scenario positively on the
 repository state and negatively on a fixture that must be refused.
@@ -11,10 +13,12 @@ repository state and negatively on a fixture that must be refused.
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -58,6 +62,13 @@ GAP = ROOT / "docs" / "evidence" / "rework" / KEY / "p2-provenance-gap.json"
 LIVE = ROOT / "docs" / "evidence" / "rework" / KEY / "2026-12-16-projects-get.json"
 GAPS_MD = ROOT / "docs" / "evidence" / "rework" / KEY / "status-gaps.md"
 OUTPUT_PROVENANCE = ROOT / "docs" / "evidence" / "rework" / KEY / "output-provenance.json"
+PINS = ROOT / "docs" / "evidence" / "rework" / KEY / "test-pins.json"
+GATE = ROOT / "scripts" / "check-blog-programme-gate.py"
+PINNED_BLOG_TESTS = (
+    "crates/actions/tests/blog_seam.rs",
+    "crates/actions/tests/blog_seam_variable.rs",
+    "crates/actions/tests/blog_verify_retrieval.rs",
+)
 
 
 def load_toml(path: Path) -> dict:
@@ -203,6 +214,40 @@ class StatusTruthTests(unittest.TestCase):
         self.assertIn("projects.update", gaps_text)
         self.assertIn("acceptance_audit_unit", gaps_text)
         self.assertIn("version 5", gaps_text)
+
+
+class PinRegistryTests(unittest.TestCase):
+    def test_pin_registry_matches_pinned_files(self):
+        """@verify=BLOGPIN.1 — every pinned blog seam test file matches its recorded sha256."""
+        pins = json.loads(PINS.read_text(encoding="utf-8"))
+        self.assertEqual(pins.get("project"), KEY)
+        self.assertEqual(pins.get("schema"), "test-pins/v1")
+        files = pins.get("files", {})
+        self.assertEqual(set(files), set(PINNED_BLOG_TESTS))
+        for relative in PINNED_BLOG_TESTS:
+            path = ROOT / relative
+            self.assertTrue(path.is_file(), relative)
+            actual = hashlib.sha256(path.read_bytes()).hexdigest()
+            self.assertEqual(files[relative], actual, f"{relative} pin is stale")
+            self.assertRegex(files[relative], r"^[0-9a-f]{64}$")
+
+    def test_tampered_pin_is_refused(self):
+        """@verify=BLOGPIN.2 — the gate refuses a recorded pin that drifted from its file."""
+        spec = importlib.util.spec_from_file_location("blog_gate_pins", GATE)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        original = json.loads(PINS.read_text(encoding="utf-8"))
+        tampered = json.loads(PINS.read_text(encoding="utf-8"))
+        relative = PINNED_BLOG_TESTS[0]
+        tampered["files"][relative] = "0" * 64
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "test-pins.json"
+            bad.write_text(json.dumps(tampered, indent=2) + "\n", encoding="utf-8")
+            module.PINS = bad
+            with self.assertRaises(SystemExit) as caught:
+                module.self_test()
+            self.assertIn(f"{relative} changed since it was pinned", str(caught.exception))
+        self.assertEqual(json.loads(PINS.read_text(encoding="utf-8")), original)
 
 
 if __name__ == "__main__":

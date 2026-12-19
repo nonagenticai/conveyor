@@ -2336,6 +2336,9 @@ pub fn init_s09_env() {
     // the deployed policy refuses it. The refusal is proved by
     // `studio/providers.rs`'s unit test, which runs without this variable.
     set_env("CONVEYOR_MEDIA_INGEST_ALLOW_LOOPBACK", "1");
+    // The blog verify tests point site_base and chat.url at a loopback stub; the deployed guard
+    // refuses both loopback and plain http. Its refusals are proved by `blog/verify.rs` unit tests.
+    set_env("CONVEYOR_BLOG_VERIFY_ALLOW_LOOPBACK", "1");
     if std::env::var("CONVEYOR_S3_ENDPOINT").is_err() {
         set_env("CONVEYOR_S3_BACKEND", "memory");
     }
