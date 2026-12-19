@@ -499,6 +499,7 @@
           "DOING: every_location_exists",
           "DOING: self_overlap_excluded",
           "DOING: coverage_and_truncation_disclosed",
+          "DOING: discovery_and_budget_disclosed",
           "DOING: gate_comparability_stated",
           "DOING: engine_identity_recorded",
           "DOING: coding_job_recorded",
@@ -509,6 +510,7 @@
           "QA: cluster_shaped_findings",
           "QA: self_overlap_excluded",
           "QA: coverage_and_truncation_disclosed",
+          "QA: discovery_and_budget_disclosed",
           "QA: gate_comparability_stated",
           "QA: engine_identity_recorded",
           "DONE: artifact_is_qa_version"

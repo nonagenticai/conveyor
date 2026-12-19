@@ -171,7 +171,8 @@ pub async fn ensure_agent_principal_tx(
 
 /// The principal an agent's own invocations are attributed to, when it has one.
 ///
-/// A missing or inactive principal returns `None`; the caller falls back to the tenant actor so an
+/// A missing agent, a non-active agent (`capability_agent.status <> 'active'`), or a missing or
+/// inactive `app_user` principal returns `None`; the caller falls back to the tenant actor so an
 /// agent installed before the backfill keeps working. This is attribution, never authorization:
 /// `invoke` performs no membership check on the actor.
 pub async fn agent_actor(
@@ -186,7 +187,10 @@ pub async fn agent_actor(
            JOIN app_user u
              ON u.oidc_subject = 'agent:' || a.tenant_id::text || ':' || a.key
             AND u.kind = 'agent'
-          WHERE a.tenant_id = $1 AND a.id = $2 AND u.status = 'active'",
+          WHERE a.tenant_id = $1
+            AND a.id = $2
+            AND a.status = 'active'
+            AND u.status = 'active'",
     )
     .bind(tenant.as_uuid())
     .bind(agent_id)

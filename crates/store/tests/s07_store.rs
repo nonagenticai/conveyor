@@ -306,6 +306,12 @@ async fn project_requests_are_idempotent_then_promote_in_one_transaction() {
     // Re-posting the same external_ref updates in place and bumps the version.
     let mut revision = NewProjectRequest::new("cp-1", "control-plane-v2");
     revision.payload = json!({"title": "First intake, revised"});
+    revision.objective = Some("Deliver the first intake".to_owned());
+    revision.size_estimate = Some("m".to_owned());
+    revision.complexity = Some("moderate".to_owned());
+    revision.autonomy = Some("approval".to_owned());
+    revision.outputs = json!(["Output one"]);
+    revision.stage = "proposed".to_owned();
     let second = {
         let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
         let second = create_project_request_tx(&mut tx, tenant, &revision)
@@ -395,6 +401,9 @@ async fn project_requests_are_idempotent_then_promote_in_one_transaction() {
         (promoted, project)
     };
     assert_eq!(promoted.status, "promoted");
+    assert_eq!(promoted.stage, "accepted");
+    assert_eq!(promoted.scope_kind.as_deref(), Some("project"));
+    assert_eq!(promoted.scope_id, promoted.project_id);
     assert_eq!(promoted.version.get(), 5);
     assert_eq!(project.key, "s07-promoted");
     assert_eq!(project.name, "Promoted from intake");
@@ -408,6 +417,18 @@ async fn project_requests_are_idempotent_then_promote_in_one_transaction() {
         Some("https://example.test/second.git"),
         "the request's repository_url is carried into the project"
     );
+    let ceiling: Option<String> =
+        sqlx::query_scalar("SELECT autonomy_ceiling FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(project.id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the project's autonomy ceiling");
+    assert_eq!(
+        ceiling.as_deref(),
+        Some("approval"),
+        "the request's autonomy is written as the project's autonomy ceiling"
+    );
 
     // Re-posting a promoted request is a conflict carrying the project id.
     let after_promotion = {
@@ -417,7 +438,7 @@ async fn project_requests_are_idempotent_then_promote_in_one_transaction() {
         after_promotion
     };
     match after_promotion {
-        Err(ProjectRequestStoreError::Promoted { project_id }) => {
+        Err(ProjectRequestStoreError::Promoted { project_id, .. }) => {
             assert_eq!(project_id, Some(project.id));
         }
         other => panic!(

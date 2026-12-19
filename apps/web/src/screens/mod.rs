@@ -8,6 +8,7 @@ pub mod benchmarks;
 pub mod billing;
 pub mod boards;
 pub mod capability_scope;
+pub mod chat;
 pub mod cockpit;
 pub mod copilot;
 pub mod data_governance;
