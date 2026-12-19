@@ -3,21 +3,28 @@
 //! helpers (S16).
 //!
 //! Findings are inert without a person: [`decide_finding_tx`] only moves `open → accepted |
-//! rejected`, and the later `accepted → applied` belongs to an ordinary `processes.update`.
-//! The audit never holds `processes:write` over the surface it audits (CONTRACT §18).
+//! rejected`; a process finding's `accepted → applied` belongs to an ordinary
+//! `processes.update`, while a recipe finding's `accepted → applied` is [`apply_finding_tx`],
+//! the store behind `prompt_findings.apply` that creates the next recipe draft through the
+//! catalogue. The audit itself never writes the surface it audits (CONTRACT §18).
 //!
 //! The after-N-executions trigger reads the ledger, never a counter column: [`calls_since_last_audit_tx`]
 //! counts `inference_call` rows since the tenant's newest audit and excludes the audit's own call
-//! (`prompt_ref = 'prompt_audit@1'`), so an audit cannot re-trigger itself.
+//! (`call_role = 'audit'`), so an audit cannot re-trigger itself.
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::prompt_audit::{
-    AuditSettings, AuditStatus, FindingDraft, FindingError, FindingStatus,
+    ApplyError, AuditSettings, AuditStatus, FindingAction, FindingApplication, FindingDraft,
+    FindingError, FindingIdentity, FindingStatus, apply_finding,
 };
 use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
+
+use crate::prompt::{
+    NewPrompt, NewPromptSection, PromptStoreError, create_prompt_tx, get_prompt_tx,
+};
 
 /// The built-in audit prompt's versioned reference.
 pub const PROMPT_REF_V1: &str = "prompt_audit@1";
@@ -31,12 +38,26 @@ pub enum PromptAuditStoreError {
     /// A transition the domain's state machine does not allow.
     #[error("{0}")]
     Illegal(String),
-    /// A finding was already decided, and the caller asked for a different decision.
-    #[error("the finding is already {0}")]
+    /// A finding's status does not allow the requested transition (a different decision, or an
+    /// application of a finding that is not accepted).
+    #[error(
+        "the finding cannot transition from status {0}: only an open finding can be decided and \
+         only an accepted finding can be applied"
+    )]
     AlreadyDecided(String),
     /// A finding draft the DDL would refuse.
     #[error(transparent)]
     Invalid(#[from] FindingError),
+    /// The finding cannot be applied mechanically (non-recipe finding, unsupported action, or no
+    /// replacement text).
+    #[error("{0}")]
+    NotApplicable(String),
+    /// The recipe section the finding was recorded against has moved or changed.
+    #[error("{0}")]
+    Stale(String),
+    /// The prompt catalogue refused the read of the base version or the draft write.
+    #[error(transparent)]
+    Prompt(#[from] PromptStoreError),
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -88,12 +109,26 @@ pub struct FindingRow {
     pub action: String,
     /// The proposed replacement.
     pub replacement: Option<String>,
+    /// The recipe key, for a `recipe:` finding.
+    pub prompt_key: Option<String>,
+    /// The recipe version, for a `recipe:` finding.
+    pub prompt_version: Option<i32>,
+    /// The section position, for a `recipe:` finding.
+    pub section_position: Option<i32>,
+    /// SHA-256 of the section template, for a `recipe:` finding.
+    pub section_sha256: Option<String>,
     /// `open | accepted | rejected | applied`.
     pub status: String,
     /// The person who decided.
     pub decided_by: Option<Uuid>,
     /// When they decided.
     pub decided_at: Option<DateTime<Utc>>,
+    /// The person who applied the finding to a recipe (`applied` only).
+    pub applied_by: Option<Uuid>,
+    /// When they applied it.
+    pub applied_at: Option<DateTime<Utc>>,
+    /// The draft prompt version the application created.
+    pub applied_prompt_id: Option<Uuid>,
     /// Creation time.
     pub created_at: DateTime<Utc>,
     /// Last change.
@@ -116,7 +151,8 @@ pub struct NewPromptAudit {
 const AUDIT_COLUMNS: &str = "id, scope, target_model, prompt_ref, status, finding_count, error,
     requested_by, created_at, updated_at";
 const FINDING_COLUMNS: &str = "id, audit_id, location, evidence, pattern, why_obsolete, confidence,
-    action, replacement, status, decided_by, decided_at, created_at, updated_at";
+    action, replacement, prompt_key, prompt_version, section_position, section_sha256, status,
+    decided_by, decided_at, applied_by, applied_at, applied_prompt_id, created_at, updated_at";
 
 /// Insert an audit in the caller's transaction.
 pub async fn insert_audit_tx(
@@ -328,7 +364,23 @@ pub async fn insert_finding_tx(
     audit_id: Uuid,
     draft: &FindingDraft,
 ) -> Result<Uuid, PromptAuditStoreError> {
+    insert_finding_with_identity_tx(conn, tenant, audit_id, draft, None).await
+}
+
+/// Persist one finding with the server-computed recipe identity, when the finding came from a
+/// `recipe:` surface item. The identity is validated before the insert; a partial or malformed
+/// identity is a refusal, not a 500.
+pub async fn insert_finding_with_identity_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    audit_id: Uuid,
+    draft: &FindingDraft,
+    identity: Option<&FindingIdentity>,
+) -> Result<Uuid, PromptAuditStoreError> {
     draft.validate()?;
+    if let Some(identity) = identity {
+        identity.validate()?;
+    }
     // The FK alone would accept another tenant's audit: its RI check runs as the table owner and
     // bypasses RLS. Resolve the parent in-tenant first (data-arch §2.17, trap 7).
     let (exists,): (bool,) = sqlx::query_as(
@@ -344,8 +396,9 @@ pub async fn insert_finding_tx(
     let (id,): (Uuid,) = sqlx::query_as(
         "INSERT INTO prompt_audit_finding (
              tenant_id, audit_id, location, evidence, pattern, why_obsolete,
-             confidence, action, replacement
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+             confidence, action, replacement,
+             prompt_key, prompt_version, section_position, section_sha256
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -357,6 +410,10 @@ pub async fn insert_finding_tx(
     .bind(draft.confidence.as_str())
     .bind(draft.action.as_str())
     .bind(&draft.replacement)
+    .bind(identity.map(|identity| identity.prompt_key.as_str()))
+    .bind(identity.map(|identity| identity.prompt_version))
+    .bind(identity.map(|identity| identity.section_position))
+    .bind(identity.map(|identity| identity.section_sha256.as_str()))
     .fetch_one(&mut *conn)
     .await?;
     Ok(id)
@@ -450,6 +507,175 @@ pub async fn decide_finding_tx(
     Ok(row)
 }
 
+/// The result of applying an accepted recipe finding: the updated finding and the draft version
+/// the application created.
+#[derive(Clone, Debug)]
+pub struct AppliedFinding {
+    /// The updated finding row (`status = 'applied'`).
+    pub finding: FindingRow,
+    /// The new draft prompt row id (also recorded in `finding.applied_prompt_id`).
+    pub prompt_id: Uuid,
+    /// The recipe key.
+    pub prompt_key: String,
+    /// The new draft version (`prompt.version`).
+    pub prompt_version: i32,
+}
+
+/// Apply one accepted recipe finding to the recipe's **latest** version, creating the next
+/// version as a `draft` and updating the finding `accepted → applied` in the caller's
+/// transaction.
+///
+/// The finding row is locked first; the key's per-recipe advisory lock (the same pair
+/// `create_prompt_tx` takes) then serializes the latest-version read and the draft write with
+/// every other catalogue write for the key. A draft already existing is refused with
+/// [`PromptStoreError::DraftExists`] before the staleness check, so the caller is told to
+/// activate or discard the draft rather than receiving a confusing stale error.
+///
+/// No auto-activation: the new version is a draft and still goes through the activation gate.
+pub async fn apply_finding_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    finding_id: Uuid,
+    applied_by: Uuid,
+    allow_stale: bool,
+) -> Result<AppliedFinding, PromptAuditStoreError> {
+    let sql = format!(
+        "SELECT {FINDING_COLUMNS} FROM prompt_audit_finding
+          WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
+    );
+    let row: Option<FindingRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(finding_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    let current = row.ok_or(PromptAuditStoreError::NotFound)?;
+    let from = FindingStatus::parse(&current.status).ok_or_else(|| {
+        PromptAuditStoreError::Illegal(format!("unknown finding status {}", current.status))
+    })?;
+    if !from.may_transition_to(FindingStatus::Applied) {
+        return Err(PromptAuditStoreError::AlreadyDecided(current.status));
+    }
+    let Some(prompt_key) = current.prompt_key.clone() else {
+        return Err(PromptAuditStoreError::NotApplicable(
+            "the finding has no recipe identity".to_owned(),
+        ));
+    };
+    let (Some(prompt_version), Some(section_position), Some(section_sha256)) = (
+        current.prompt_version,
+        current.section_position,
+        current.section_sha256.clone(),
+    ) else {
+        return Err(PromptAuditStoreError::NotApplicable(
+            "the finding has no recipe identity".to_owned(),
+        ));
+    };
+    let action = FindingAction::parse(&current.action).ok_or_else(|| {
+        PromptAuditStoreError::Illegal(format!("unknown finding action {}", current.action))
+    })?;
+    if !matches!(
+        action,
+        FindingAction::Rewrite | FindingAction::Add | FindingAction::Remove
+    ) {
+        return Err(PromptAuditStoreError::NotApplicable(format!(
+            "a {} finding has no mechanical section change",
+            action.as_str()
+        )));
+    }
+
+    // Same advisory lock key as `store::prompt::create_prompt_tx` (private there): the latest
+    // version read and the draft write must share one serial order per key.
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1), hashtext('prompt:' || $2))")
+        .bind(tenant.as_uuid().to_string())
+        .bind(&prompt_key)
+        .execute(&mut *conn)
+        .await?;
+    let draft: Option<i32> = sqlx::query_scalar(
+        "SELECT version FROM prompt
+          WHERE tenant_id = $1 AND key = $2 AND status = 'draft'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(&prompt_key)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some(version) = draft {
+        return Err(PromptAuditStoreError::Prompt(
+            PromptStoreError::DraftExists {
+                key: prompt_key,
+                version,
+            },
+        ));
+    }
+    let latest: Option<i32> =
+        sqlx::query_scalar("SELECT max(version) FROM prompt WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant.as_uuid())
+            .bind(&prompt_key)
+            .fetch_one(&mut *conn)
+            .await?;
+    let latest = latest.ok_or(PromptAuditStoreError::Prompt(PromptStoreError::NotFound))?;
+    let base = get_prompt_tx(&mut *conn, tenant, &prompt_key, latest)
+        .await?
+        .ok_or(PromptAuditStoreError::Prompt(PromptStoreError::NotFound))?;
+    let sections = apply_finding(
+        &base.definition,
+        &FindingApplication {
+            action,
+            replacement: current.replacement.clone(),
+            section_position,
+            section_sha256,
+            prompt_version,
+        },
+        allow_stale,
+    )
+    .map_err(|error| match error {
+        ApplyError::NotApplicable(detail) => PromptAuditStoreError::NotApplicable(detail),
+        ApplyError::Stale(detail) => PromptAuditStoreError::Stale(detail),
+    })?;
+    let created = create_prompt_tx(
+        &mut *conn,
+        tenant,
+        &NewPrompt {
+            key: base.definition.key.clone(),
+            title: base.definition.title.clone(),
+            budget_chars: base.definition.budget_chars,
+            sections: sections
+                .into_iter()
+                .map(|section| NewPromptSection {
+                    position: section.position,
+                    source: section.source,
+                    required: section.required,
+                    template: section.template,
+                    selector: section.selector,
+                    budget_chars: section.budget_chars,
+                })
+                .collect(),
+        },
+    )
+    .await?;
+    let sql = format!(
+        "UPDATE prompt_audit_finding
+            SET status = 'applied',
+                applied_by = $3,
+                applied_at = now(),
+                applied_prompt_id = $4,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+         RETURNING {FINDING_COLUMNS}"
+    );
+    let finding: FindingRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(finding_id)
+        .bind(applied_by)
+        .bind(created.id)
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(AppliedFinding {
+        finding,
+        prompt_id: created.id,
+        prompt_key: created.definition.key,
+        prompt_version: created.definition.version,
+    })
+}
+
 /// The tenant's cadence policy, read from `tenant.settings`.
 pub async fn audit_settings_tx(
     conn: &mut PgConnection,
@@ -466,8 +692,8 @@ pub async fn audit_settings_tx(
 
 /// How many captured calls have happened since the tenant's newest audit.
 ///
-/// The ledger is the counter (no column can drift), and the audit's own `prompt_audit@1` call is
-/// excluded so a run cannot re-trigger the cadence it is servicing.
+/// The ledger is the counter (no column can drift), and the audit's own call
+/// (`call_role = 'audit'`) is excluded so a run cannot re-trigger the cadence it is servicing.
 pub async fn calls_since_last_audit_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -479,10 +705,9 @@ pub async fn calls_since_last_audit_tx(
             AND created_at > coalesce(
                 (SELECT max(created_at) FROM prompt_audit WHERE tenant_id = $1),
                 '-infinity'::timestamptz)
-            AND prompt_ref IS DISTINCT FROM $2",
+            AND call_role IS DISTINCT FROM 'audit'",
     )
     .bind(tenant.as_uuid())
-    .bind(PROMPT_REF_V1)
     .fetch_one(&mut *conn)
     .await?;
     Ok(count)

@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T2",
   "gate": "decision-ladder",
-  "commit": "033c3b6962fa1b70ede1020123cbfae86f72592f",
+  "commit": "5b6e1abeddf3dda103278917fe0b15efbc393ae3",
   "commands": [
     [
       "cargo",
@@ -109,7 +109,7 @@
   ],
   "test_files": {
     "crates/actions/tests/decision_ladder.rs": "sha256:b47cb4785b85a9c82b1d7399de9d6d22e0e3061408b788ff1be2f9473e9fd97a",
-    "crates/actions/tests/documents_compose_gate.rs": "sha256:a97446e684cc5cc688c66442500c67e15428866cc756677b33fcc14faa7ec538",
+    "crates/actions/tests/documents_compose_gate.rs": "sha256:7b0fbfd17e746f46ebbc10887c2fd028b646b1faf514a3ca5bf590de47305fae",
     "crates/actions/tests/ladder_human_gate.rs": "sha256:483710bbc70aba3d708b535131a686f0c48de9d24f4cfadfc950a4f2466b0dfb",
     "crates/actions/tests/refinement_gate.rs": "sha256:009a19f75d07eea3c217e3b45d73517cafc9fe8fd5bb6c63d3f09ba5eb00ba0a",
     "crates/actions/tests/support/mod.rs": "sha256:ff683c087df5b9c3e310d87dc8aaa2e40ae43face8c8be2717de3ea04090d045"
@@ -117,13 +117,13 @@
   "source_files": {
     "crates/actions/src/ladder/mod.rs": "sha256:7b26a692565fb1cf2f476d52f03093481d8619bc252c1387622b3f87bbf10608",
     "crates/actions/src/ladder/laya.rs": "sha256:433c628c0289f65cf782fd84b81cf96878e847ab611f9b739be536e7083447a7",
-    "crates/actions/src/documents/actions.rs": "sha256:73de766219c8bf1f584e9ae3f95b3b1aa033e2b5a123f049981a9e03f0adc2e9",
+    "crates/actions/src/documents/actions.rs": "sha256:f5d49d83a1deda38801bc8c0349d559dd6db87334a496a0073dae89e5c254b59",
     "crates/actions/src/documents/mod.rs": "sha256:0beb498386e3fe656be1dabdbeb5a6c1bc6a6a9318709171d29137eb187013bd",
     "crates/actions/src/control/approvals.rs": "sha256:a10757a7ddd5fef45e73d33397254464442fe76e3fe202a9206fa0293aaac4d3",
-    "crates/actions/src/invoke.rs": "sha256:1e6809c37bf8b87948ee293417378d41cfcc21c218c999b8396d0bb8df0539bf",
+    "crates/actions/src/invoke.rs": "sha256:c140df174bf8ba561da45c45de7eee154838382f38ad1b2b84dbb481b57f6a96",
     "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
     "crates/store/src/ladder.rs": "sha256:1231b5f6e5de6f20bcf92567da90ac320c07cb21c01bcfe14e44a2b627671eaf"
   },
-  "output_digest": "sha256:c20fd665802f5259ba5fbe93b0667e460b27e0c1e61880723cda86881be73a88",
-  "ran_at": "2026-12-19T17:20:59.030041+00:00"
+  "output_digest": "sha256:350946b2c193a3bca8b762e9ff2547f7e2fbd9b4ed64d87ac2a15d9e906ad40a",
+  "ran_at": "2026-12-19T17:09:49.320538+00:00"
 }

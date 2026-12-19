@@ -547,3 +547,627 @@ async fn a_zero_budget_is_refused() {
         .await;
     assert_eq!(status, 422, "a ceiling of 0 is not a ceiling: {body}");
 }
+
+// ── Unit 1: activation gate, diff, discard, draft conflict ────────────────────────────────
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=PROMPT-U1
+async fn activating_a_draft_with_a_high_finding_refuses_until_acknowledged() {
+    let (pg, running, seeded) = fixture().await;
+    let template = "Think step by step and answer.";
+    let created = create(
+        &running,
+        json!({
+            "key": "gate_recipe",
+            "title": "Gated recipe",
+            "sections": [{
+                "position": 1,
+                "source_kind": "system",
+                "required": true,
+                "template": template
+            }]
+        }),
+    )
+    .await;
+    assert_eq!(created["version"], 1);
+
+    // Without acknowledgement the high-confidence finding refuses with 422 and names the section.
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "gate_recipe", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        body["type"]
+            .as_str()
+            .unwrap_or_default()
+            .ends_with("prompt_audit_findings"),
+        "{body}"
+    );
+    assert!(
+        body["errors"].as_array().is_some_and(|rows| rows
+            .iter()
+            .any(|row| { row["field"] == "sections[0]" && row["code"] == "1d" })),
+        "the error names the section field and the pattern code: {body}"
+    );
+    let status_after_refusal: String = sqlx::query_scalar(
+        "SELECT status FROM prompt WHERE tenant_id = $1 AND key = 'gate_recipe' AND version = 1",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read status");
+    assert_eq!(status_after_refusal, "draft", "a refusal activates nothing");
+
+    // Acknowledging activates and records the overridden findings in audit_event.
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "gate_recipe", "version": 1, "acknowledge_findings": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(text(output(&body), "status"), "active");
+
+    let prompt_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM prompt WHERE tenant_id = $1 AND key = 'gate_recipe' AND version = 1",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("prompt id");
+    let (resource_type, details): (Option<String>, Value) = sqlx::query_as(
+        "SELECT resource_type, details FROM audit_event
+          WHERE tenant_id = $1 AND action = 'prompt_recipes.activate' AND resource_id = $2
+          ORDER BY created_at DESC, id DESC LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(prompt_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("acknowledgement audit event");
+    assert_eq!(resource_type.as_deref(), Some("prompt"));
+    assert_eq!(details["key"], "gate_recipe");
+    assert_eq!(details["version"], 1);
+    let findings = details["findings"].as_array().expect("findings array");
+    assert_eq!(findings.len(), 1, "{details}");
+    assert_eq!(findings[0]["location"], "recipe:gate_recipe@1#1");
+    assert_eq!(findings[0]["pattern"], "1d");
+    assert_eq!(findings[0]["confidence"], "high");
+    assert_eq!(
+        findings[0]["section_sha256"],
+        json!(conveyor_actions::spec::sha256_hex(template.as_bytes()))
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_clean_activation_writes_no_acknowledgement_audit_event() {
+    let (pg, running, seeded) = fixture().await;
+    create(&running, budget_recipe("clean_activation", None)).await;
+
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "clean_activation", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(text(output(&body), "status"), "active");
+
+    let ack_events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_event
+          WHERE tenant_id = $1 AND action = 'prompt_recipes.activate'
+            AND resource_type = 'prompt'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count ack events");
+    assert_eq!(
+        ack_events, 0,
+        "an activation with no blocking findings acknowledges nothing"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn reactivating_a_retired_version_runs_the_same_gate_only_when_blocking() {
+    let (pg, running, seeded) = fixture().await;
+
+    // Blocking recipe: activate with acknowledgement, retire, then re-activate.
+    let template = "Think step by step and answer.";
+    create(
+        &running,
+        json!({
+            "key": "retired_gate",
+            "title": "Retired gate",
+            "sections": [{
+                "position": 1,
+                "source_kind": "system",
+                "required": true,
+                "template": template
+            }]
+        }),
+    )
+    .await;
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "retired_gate", "version": 1, "acknowledge_findings": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.retire",
+            TOKEN,
+            json!({"key": "retired_gate", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(text(output(&body), "status"), "retired");
+
+    // A retired version with a blocking finding is refused without acknowledgement.
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "retired_gate", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        body["type"]
+            .as_str()
+            .unwrap_or_default()
+            .ends_with("prompt_audit_findings"),
+        "{body}"
+    );
+    let prompt_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM prompt WHERE tenant_id = $1 AND key = 'retired_gate' AND version = 1",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("prompt id");
+    let status_after_refusal: String =
+        sqlx::query_scalar("SELECT status FROM prompt WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(prompt_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read status");
+    assert_eq!(
+        status_after_refusal, "retired",
+        "a refusal activates nothing"
+    );
+
+    // Acknowledging re-activates it and records a second acknowledgement event.
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "retired_gate", "version": 1, "acknowledge_findings": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(text(output(&body), "status"), "active");
+    let ack_events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_event
+          WHERE tenant_id = $1 AND action = 'prompt_recipes.activate' AND resource_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(prompt_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count ack events");
+    assert_eq!(ack_events, 2, "both acknowledged activations are recorded");
+
+    // A clean recipe re-activates from retired with no acknowledgement and no ack event.
+    create(&running, budget_recipe("retired_clean", None)).await;
+    for (action, label, expected) in [
+        ("prompt_recipes.activate", "activate", 200_u16),
+        ("prompt_recipes.retire", "retire", 200_u16),
+        ("prompt_recipes.activate", "re-activate", 200_u16),
+    ] {
+        let (status, body) = running
+            .invoke(
+                action,
+                TOKEN,
+                json!({"key": "retired_clean", "version": 1}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, expected, "{label}: {body}");
+    }
+    let clean_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM prompt WHERE tenant_id = $1 AND key = 'retired_clean' AND version = 1",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("clean prompt id");
+    let clean_events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_event
+          WHERE tenant_id = $1 AND action = 'prompt_recipes.activate' AND resource_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(clean_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count clean ack events");
+    assert_eq!(
+        clean_events, 0,
+        "a clean retired→active activation acknowledges nothing"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn acknowledging_many_findings_caps_the_audit_event_details() {
+    let (pg, running, seeded) = fixture().await;
+    let sections: Vec<Value> = (1..=60)
+        .map(|position| {
+            json!({
+                "position": position,
+                "source_kind": "system",
+                "required": false,
+                "template": "Think step by step."
+            })
+        })
+        .collect();
+    create(
+        &running,
+        json!({
+            "key": "many_findings",
+            "title": "Many findings",
+            "sections": sections
+        }),
+    )
+    .await;
+
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "many_findings", "version": 1, "acknowledge_findings": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 200,
+        "60 blocking findings are acknowledged without overflowing the audit details: {body}"
+    );
+    assert_eq!(text(output(&body), "status"), "active");
+
+    let prompt_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM prompt WHERE tenant_id = $1 AND key = 'many_findings' AND version = 1",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("prompt id");
+    let (details,): (Value,) = sqlx::query_as(
+        "SELECT details FROM audit_event
+          WHERE tenant_id = $1 AND action = 'prompt_recipes.activate' AND resource_id = $2
+          ORDER BY created_at DESC, id DESC LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(prompt_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("acknowledgement audit event");
+    let findings = details["findings"].as_array().expect("findings array");
+    assert_eq!(
+        findings.len(),
+        20,
+        "the persisted list is capped: {details}"
+    );
+    assert_eq!(details["findings_total"], 60);
+    assert_eq!(details["findings_omitted"], 40);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn diff_reports_exactly_the_changed_added_removed_and_unchanged_sections() {
+    let (_pg, running, _seeded) = fixture().await;
+    let v1 = json!({
+        "key": "diff_recipe",
+        "title": "Diff recipe",
+        "budget_chars": 1000,
+        "sections": [
+            {"position": 1, "source_kind": "system", "required": true, "template": "line one"},
+            {"position": 2, "source_kind": "memory", "selector": {"limit": 4}},
+            {"position": 3, "source_kind": "role"},
+            {"position": 4, "source_kind": "system", "template": "old section"}
+        ]
+    });
+    create(&running, v1).await;
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "diff_recipe", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let v2 = json!({
+        "key": "diff_recipe",
+        "title": "Diff recipe v2",
+        "budget_chars": 2000,
+        "sections": [
+            {"position": 1, "source_kind": "system", "required": true, "template": "line two"},
+            {"position": 2, "source_kind": "memory", "selector": {"limit": 4}},
+            {"position": 3, "source_kind": "knowledge", "selector": {"query": "x"}},
+            {"position": 5, "source_kind": "system", "template": "new section"}
+        ]
+    });
+    create(&running, v2).await;
+
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.diff",
+            TOKEN,
+            json!({"key": "diff_recipe", "from_version": 1, "to_version": 2}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let diff = output(&body);
+    assert_eq!(diff["from_version"], 1);
+    assert_eq!(diff["to_version"], 2);
+    assert_eq!(diff["changes"], json!(["title", "budget_chars"]));
+    let sections = diff["sections"].as_array().expect("sections array");
+    let at = |position: i32| {
+        sections
+            .iter()
+            .find(|section| section["position"] == position)
+            .unwrap_or_else(|| panic!("position {position} missing in {diff}"))
+    };
+    assert_eq!(at(1)["status"], "changed");
+    assert_eq!(at(1)["changes"], json!(["template"]));
+    assert_eq!(at(2)["status"], "unchanged");
+    assert_eq!(at(2)["changes"], json!([]));
+    assert_eq!(at(3)["status"], "changed");
+    assert_eq!(at(3)["changes"], json!(["source_kind", "selector"]));
+    assert_eq!(at(4)["status"], "removed");
+    assert_eq!(at(5)["status"], "added");
+
+    // Either missing version is a 404.
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.diff",
+            TOKEN,
+            json!({"key": "diff_recipe", "from_version": 1, "to_version": 99}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{body}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn discard_removes_only_a_draft_and_refuses_active_or_retired() {
+    let (_pg, running, _seeded) = fixture().await;
+    create(&running, budget_recipe("discard_recipe", None)).await;
+
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.discard",
+            TOKEN,
+            json!({"key": "discard_recipe", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.get",
+            TOKEN,
+            json!({"key": "discard_recipe", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "the draft is gone: {body}");
+
+    // The key is free again: a new create starts at version 1.
+    let recreated = create(&running, budget_recipe("discard_recipe", None)).await;
+    assert_eq!(recreated["version"], 1);
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "discard_recipe", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    // An active version cannot be discarded.
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.discard",
+            TOKEN,
+            json!({"key": "discard_recipe", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert!(
+        body["type"]
+            .as_str()
+            .unwrap_or_default()
+            .ends_with("prompt.not_draft"),
+        "{body}"
+    );
+
+    // A retired version cannot be discarded either.
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.retire",
+            TOKEN,
+            json!({"key": "discard_recipe", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.discard",
+            TOKEN,
+            json!({"key": "discard_recipe", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_second_create_for_a_key_is_the_typed_draft_exists_conflict() {
+    let (_pg, running, _seeded) = fixture().await;
+    create(&running, budget_recipe("conflict_recipe", None)).await;
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.create",
+            TOKEN,
+            budget_recipe("conflict_recipe", None),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert!(
+        body["type"]
+            .as_str()
+            .unwrap_or_default()
+            .ends_with("prompt.draft_exists"),
+        "{body}"
+    );
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("version 1")),
+        "the conflict names the existing draft: {body}"
+    );
+}
+
+// ── Unit 4: catalogue hardening (budget bound, duplicate sections) ─────────────────────────
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_budget_over_i32_max_is_a_typed_422_not_a_500() {
+    let (_pg, running, _seeded) = fixture().await;
+
+    // u32 is wider than the stored `int` column: the action refuses before Postgres `22003`
+    // can turn it into a 500.
+    let mut body = budget_recipe("p3_too_big", None);
+    body["budget_chars"] = json!(2_147_483_648_u64);
+    let (status, response) = running
+        .invoke("prompt_recipes.create", TOKEN, body, None, None, None)
+        .await;
+    assert_eq!(status, 422, "{response}");
+    assert!(
+        response["errors"].as_array().is_some_and(|rows| rows
+            .iter()
+            .any(|row| row["field"] == "budget_chars" && row["code"] == "invalid_value")),
+        "{response}"
+    );
+
+    // The section ceiling carries the same bound and names its section.
+    let mut body = budget_recipe("p3_section_too_big", None);
+    body["sections"][0]["budget_chars"] = json!(2_147_483_648_u64);
+    let (status, response) = running
+        .invoke("prompt_recipes.create", TOKEN, body, None, None, None)
+        .await;
+    assert_eq!(status, 422, "{response}");
+    assert!(
+        response["errors"]
+            .as_array()
+            .is_some_and(|rows| rows
+                .iter()
+                .any(|row| row["field"] == "sections[0].budget_chars"
+                    && row["code"] == "invalid_value")),
+        "{response}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_duplicate_memory_or_knowledge_section_is_refused() {
+    let (_pg, running, _seeded) = fixture().await;
+
+    for (key, source_kind, selector) in [
+        ("agent_dup_memory", "memory", json!({"limit": 2})),
+        (
+            "agent_dup_knowledge",
+            "knowledge",
+            json!({"query": "another"}),
+        ),
+    ] {
+        let mut body = recipe(key, "Duplicate section");
+        body["sections"]
+            .as_array_mut()
+            .expect("sections")
+            .push(json!({
+                "position": 4,
+                "source_kind": source_kind,
+                "selector": selector
+            }));
+        let (status, response) = running
+            .invoke("prompt_recipes.create", TOKEN, body, None, None, None)
+            .await;
+        assert_eq!(status, 422, "{response}");
+        assert!(
+            response["errors"].as_array().is_some_and(|rows| rows
+                .iter()
+                .any(|row| row["field"] == "sections" && row["code"] == "duplicate")),
+            "{response}"
+        );
+    }
+}

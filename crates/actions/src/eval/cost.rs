@@ -96,8 +96,8 @@ pub(crate) fn price_usage_available(prices: &Value) -> bool {
 pub(crate) enum SpendSlot {
     /// The subject's own call.
     Subject,
-    /// A judge call: the runner's `eval_judge` seam, or an audit's judge probe attributed to
-    /// the run it audited.
+    /// A judge call: the runner's judge seam, an eval audit's judge probe or its tier-3
+    /// reviewer, attributed to the run it audited.
     Judge,
     /// A billed call that did not answer `ok` (a refused, errored or timed-out attempt).
     Failed,
@@ -107,6 +107,15 @@ pub(crate) fn spend_slot(call: &InferenceCallRow) -> SpendSlot {
     if call.outcome != "ok" {
         return SpendSlot::Failed;
     }
+    // The explicit role is the truth for every row the current writer produced.
+    match call.call_role.as_deref() {
+        Some("judge") | Some("audit") => return SpendSlot::Judge,
+        Some("subject") | Some("attempt") => return SpendSlot::Subject,
+        _ => {}
+    }
+    // Rows written before `call_role` existed carry only the synthetic 0033/measure-truth
+    // `prompt_ref` prefix; keep classifying them the way the old writer meant so a historical
+    // report prices the same after the writer change.
     match call.prompt_ref.as_deref() {
         Some(reference)
             if reference.starts_with("eval_judge") || reference.starts_with("eval_audit") =>

@@ -45,12 +45,15 @@ pub struct NewInferenceCall<'a> {
     pub conversation_turn_id: Option<Uuid>,
     /// The eval run, when the caller is an eval (`caller_kind = 'eval'`).
     pub eval_run_id: Option<Uuid>,
-    /// The prompt family (`prompt_audit@1`, a process step's reference, `copilot`).
+    /// The compiled prompt family, `<key>@<version>` (e.g. `copilot_system@1`); `None` when no
+    /// recipe was compiled for this call.
     pub prompt_ref: Option<&'a str>,
     /// The prompt's version within its family.
     pub prompt_version: Option<&'a str>,
     /// SHA-256 of the rendered prompt; never the body.
     pub prompt_sha256: Option<&'a str>,
+    /// The role the call played (`subject | judge | audit | attempt`), when one applies.
+    pub call_role: Option<&'a str>,
     /// The requested model alias.
     pub model: &'a str,
     /// The provider's answer, when it names one.
@@ -95,12 +98,15 @@ pub struct NewRefusalCall<'a> {
     pub conversation_turn_id: Option<Uuid>,
     /// The eval run, when the caller is an eval (`caller_kind = 'eval'`).
     pub eval_run_id: Option<Uuid>,
-    /// The prompt family (`prompt_audit@1`, a process step's reference, `copilot`).
+    /// The compiled prompt family, `<key>@<version>` (e.g. `copilot_system@1`); `None` when no
+    /// recipe was compiled for this call.
     pub prompt_ref: Option<&'a str>,
     /// The prompt's version within its family.
     pub prompt_version: Option<&'a str>,
     /// SHA-256 of the rendered prompt; never the body.
     pub prompt_sha256: Option<&'a str>,
+    /// The role the call played (`subject | judge | audit | attempt`), when one applies.
+    pub call_role: Option<&'a str>,
     /// The requested model alias.
     pub model: &'a str,
     /// The call's wall time.
@@ -140,6 +146,8 @@ pub struct InferenceCallRow {
     pub prompt_version: Option<String>,
     /// The rendered prompt's hash.
     pub prompt_sha256: Option<String>,
+    /// The role the call played (`subject | judge | audit | attempt`); `None` when none applies.
+    pub call_role: Option<String>,
     /// The requested model.
     pub model: String,
     /// The provider's model.
@@ -177,9 +185,9 @@ pub struct InferenceCallRow {
 const CALL_COLUMNS: &str =
     "id, action_invocation_id, trace_id, correlation_id, caller_kind, run_id,
     run_step_id, conversation_turn_id, eval_run_id, prompt_ref, prompt_version, prompt_sha256,
-    model, served_model, prompt_tokens, completion_tokens, total_tokens, cache_creation_input_tokens,
-    cache_read_input_tokens, cache_status, latency_ms, outcome, status_code, cause, usage_unit,
-    usage_units, created_at";
+    call_role, model, served_model, prompt_tokens, completion_tokens, total_tokens,
+    cache_creation_input_tokens, cache_read_input_tokens, cache_status, latency_ms, outcome,
+    status_code, cause, usage_unit, usage_units, created_at";
 
 /// Insert one call in the caller's scoped transaction.
 pub async fn insert_call_tx(
@@ -192,17 +200,17 @@ pub async fn insert_call_tx(
         "INSERT INTO inference_call (
              tenant_id, action_invocation_id, trace_id, correlation_id, caller_kind,
              run_id, run_step_id, conversation_turn_id, eval_run_id,
-             prompt_ref, prompt_version, prompt_sha256,
+             prompt_ref, prompt_version, prompt_sha256, call_role,
              model, served_model, prompt_tokens, completion_tokens, total_tokens,
              cache_creation_input_tokens, cache_read_input_tokens, cache_status,
              latency_ms, outcome, usage_unit, usage_units
          ) VALUES (
              $1, $2, $3, $4, $5,
              $6, $7, $8, $9,
-             $10, $11, $12,
-             $13, $14, $15, $16, $17,
-             $18, $19, $20,
-             $21, $22, $23, $24
+             $10, $11, $12, $13,
+             $14, $15, $16, $17, $18,
+             $19, $20, $21,
+             $22, $23, $24, $25
          ) RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -217,6 +225,7 @@ pub async fn insert_call_tx(
     .bind(call.prompt_ref)
     .bind(call.prompt_version)
     .bind(call.prompt_sha256)
+    .bind(call.call_role)
     .bind(call.model)
     .bind(call.served_model)
     .bind(usage.prompt_tokens)
@@ -249,17 +258,17 @@ pub async fn insert_refusal_tx(
         "INSERT INTO inference_call (
              tenant_id, action_invocation_id, trace_id, correlation_id, caller_kind,
              run_id, run_step_id, conversation_turn_id, eval_run_id,
-             prompt_ref, prompt_version, prompt_sha256,
+             prompt_ref, prompt_version, prompt_sha256, call_role,
              model, served_model, prompt_tokens, completion_tokens, total_tokens,
              cache_creation_input_tokens, cache_read_input_tokens, cache_status,
              latency_ms, outcome, usage_unit, usage_units, status_code, cause
          ) VALUES (
              $1, $2, $3, $4, $5,
              $6, $7, $8, $9,
-             $10, $11, $12,
-             $13, NULL, 0, 0, 0,
+             $10, $11, $12, $13,
+             $14, NULL, 0, 0, 0,
              0, 0, 'unknown',
-             $14, $15, NULL, NULL, $16, $17
+             $15, $16, NULL, NULL, $17, $18
          ) RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -274,6 +283,7 @@ pub async fn insert_refusal_tx(
     .bind(call.prompt_ref)
     .bind(call.prompt_version)
     .bind(call.prompt_sha256)
+    .bind(call.call_role)
     .bind(call.model)
     .bind(call.latency_ms)
     .bind(call.outcome)

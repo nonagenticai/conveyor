@@ -280,29 +280,31 @@ async fn the_judge_probe_is_an_eval_call_on_the_named_run() {
     let row = read_audit(&db, fixture.tenant, audit).await;
     assert_eq!(row.status, "succeeded", "error: {:?}", row.error);
 
-    let rows: Vec<(String, Option<Uuid>, String)> = sqlx::query_as(
-        // The tier-3 reviewer's calls are eval calls too; this test is about the judge probe, and
-        // its own rows are asserted by `the_tier3_auditor_reviews_every_case_and_joins_the_ledger`.
-        "SELECT caller_kind, eval_run_id, prompt_ref
+    type JudgeCallRow = (String, Option<Uuid>, Option<String>, Option<String>);
+    let rows: Vec<JudgeCallRow> = sqlx::query_as(
+        // The audit's writes name their role explicitly (`judge` for the probe, `audit` for the
+        // tier-3 reviewer) and carry no synthetic prompt ref.
+        "SELECT caller_kind, eval_run_id, prompt_ref, call_role
            FROM inference_call
-          WHERE prompt_ref LIKE 'eval_audit:%'
-            AND prompt_ref NOT LIKE 'eval_audit:tier3:%'
+          WHERE call_role = 'judge'
           ORDER BY created_at",
     )
     .fetch_all(&db.super_pool)
     .await
     .expect("the judge ledger rows");
     assert_eq!(rows.len(), 3, "one probe per known negative: {rows:?}");
-    for (caller_kind, eval_run_id, prompt_ref) in &rows {
-        assert_eq!(
-            caller_kind, "eval",
-            "the probe is an eval call: {prompt_ref}"
-        );
+    for (caller_kind, eval_run_id, prompt_ref, call_role) in &rows {
+        assert_eq!(caller_kind, "eval", "the probe is an eval call: {rows:?}");
         assert_eq!(
             *eval_run_id,
             Some(fixture.run_id),
-            "the probe joins the run the audit names: {prompt_ref}"
+            "the probe joins the run the audit names: {rows:?}"
         );
+        assert_eq!(
+            prompt_ref, &None,
+            "no synthetic eval_audit label in prompt_ref"
+        );
+        assert_eq!(call_role.as_deref(), Some("judge"));
     }
 }
 
@@ -371,9 +373,10 @@ async fn the_tier3_auditor_reviews_every_case_and_joins_the_ledger() {
     .expect("the eval ledger rows");
     assert!(count > 0, "the eval's calls join the ledger: {count}");
 
-    let tier3_rows: Vec<(String, Option<Uuid>)> = sqlx::query_as(
-        "SELECT prompt_ref, eval_run_id FROM inference_call
-          WHERE tenant_id = $1 AND prompt_ref LIKE 'eval_audit:tier3:%'
+    type Tier3Row = (String, Option<String>, Option<Uuid>);
+    let tier3_rows: Vec<Tier3Row> = sqlx::query_as(
+        "SELECT call_role, prompt_ref, eval_run_id FROM inference_call
+          WHERE tenant_id = $1 AND call_role = 'audit'
           ORDER BY created_at",
     )
     .bind(fixture.tenant.as_uuid())
@@ -385,15 +388,19 @@ async fn the_tier3_auditor_reviews_every_case_and_joins_the_ledger() {
         fixture.cases.len(),
         "one auditor row per reviewed case: {tier3_rows:?}"
     );
-    for (prompt_ref, eval_run_id) in &tier3_rows {
-        assert!(
-            prompt_ref.starts_with("eval_audit:tier3:"),
-            "the row names the reviewer: {prompt_ref}"
+    for (call_role, prompt_ref, eval_run_id) in &tier3_rows {
+        assert_eq!(
+            call_role, "audit",
+            "the row is the audit's own reviewer role"
+        );
+        assert_eq!(
+            prompt_ref, &None,
+            "no synthetic eval_audit:tier3 label in prompt_ref"
         );
         assert_eq!(
             *eval_run_id,
             Some(fixture.run_id),
-            "the row joins the run the audit names: {prompt_ref}"
+            "the row joins the run the audit names: {tier3_rows:?}"
         );
     }
 }

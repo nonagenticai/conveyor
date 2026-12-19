@@ -1685,6 +1685,10 @@
       "class": "write",
       "target": "crates/actions/tests/prompt_audits.rs::start_queues_one_audit_and_get_and_list_read_it_back"
     },
+    "prompt_findings.apply": {
+      "class": "write",
+      "target": "crates/actions/tests/prompt_audits.rs::apply_moves_accepted_to_applied_and_creates_a_draft_version"
+    },
     "prompt_findings.decide": {
       "class": "write",
       "target": "crates/actions/tests/prompt_audits.rs::a_person_decides_a_finding_once_and_the_same_decision_replays"
@@ -1696,6 +1700,10 @@
     "prompt_recipes.create": {
       "class": "write",
       "target": "crates/actions/tests/prompt_recipes.rs::whole_prompt_budget_round_trips"
+    },
+    "prompt_recipes.discard": {
+      "class": "write",
+      "target": "crates/actions/tests/prompt_recipes.rs::discard_removes_only_a_draft_and_refuses_active_or_retired"
     },
     "prompt_recipes.retire": {
       "class": "write",

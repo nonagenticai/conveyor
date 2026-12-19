@@ -903,6 +903,25 @@ mod tests {
                 // action until its output status is terminal (0216_process_step_wait_kind.sql;
                 // renumbered after main's 0202-0215 set at the 2026-12-17 merge).
                 (216, "process step wait kind".to_owned()),
+                // Prompt-management plan Unit 1: the finding's prompt/section identity columns
+                // (0217_prompt_audit_identity.sql; renumbered from 0214 over main's
+                // 0214_signup_approvals .. 0216_process_step_wait_kind at the 2026-12-18 merge).
+                (217, "prompt audit identity".to_owned()),
+                // Prompt-management plan Unit 2: finding application records who applied it, when
+                // and the draft version it created (0218_prompt_finding_apply.sql; renumbered
+                // from 0215 at the 2026-12-18 merge).
+                (218, "prompt finding apply".to_owned()),
+                // Prompt-management plan Unit 3: inference_call.call_role and the audit-exclusion
+                // index predicate (0219_inference_call_call_role.sql; renumbered from 0216 at
+                // the 2026-12-18 merge).
+                (219, "inference call call role".to_owned()),
+                // Prompt-management plan Unit 4: catalogue listing index and version lineage
+                // (0220_prompt_catalogue_hardening.sql; renumbered from 0217 at the 2026-12-18
+                // merge).
+                (220, "prompt catalogue hardening".to_owned()),
+                // Prompt-management plan Unit 5: a prompt recipe version is an eval subject
+                // (0221_eval_prompt_subject.sql; renumbered from 0218 at the 2026-12-18 merge).
+                (221, "eval prompt subject".to_owned()),
                 // S1 conversation surface: the conversation's subject anchor (subject_kind +
                 // subject_id, set together or both NULL) and seat binding (position_id)
                 // (0223_conversation_surface.sql; renumbered from 0217 per conveyor#3044/#3045,

@@ -16,10 +16,11 @@ pub mod recipes;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::capability::PromptRef;
+use conveyor_domain::memory::MemoryKind;
 use conveyor_domain::organisation::ReleaseAnatomy;
 use conveyor_domain::prompt::{
-    CompiledPrompt, KnowledgeHit, KnowledgeSelector, MemorySelector, PromptCompileError,
-    PromptFacts, PromptSource,
+    Block, CompiledPrompt, KnowledgeHit, KnowledgeSelector, MemorySelector, PromptCompileError,
+    PromptFacts, PromptSource, cache_hostile_layout, compile_with_layout,
 };
 use conveyor_store as store;
 use serde_json::{Value, json};
@@ -226,16 +227,25 @@ pub async fn compile_for_run_with_manifest(
     let (key, version) = parse_ref(reference)?;
     let record = resolve(&mut tx, tenant, &key, version, reference).await?;
     let memory_selector = memory_selector_of(&record.definition)?;
+    let store_memory_selector = memory_selector.clone().unwrap_or_else(no_memory_selector);
     let knowledge_selector = knowledge_selector_of(&record.definition)?;
-    let (facts, selection) = store::prompt::facts_for_run_with_selection_tx(
+    let (mut facts, mut selection) = store::prompt::facts_for_run_with_selection_tx(
         &mut tx,
         tenant,
         run_id,
         run_step_id,
-        &memory_selector,
+        &store_memory_selector,
         release,
     )
     .await?;
+    if memory_selector.is_none() {
+        // The recipe has no Memory section: neither memory rows nor prior steps enter the
+        // compiled prompt or the manifest.
+        facts.memory.clear();
+        facts.prior_steps.clear();
+        selection.memory_entries.clear();
+        selection.eligible_memory.clear();
+    }
     // Resolve the knowledge targets in the transaction; retrieve after it commits, so no
     // network call is ever made while a database transaction is open (S21 §4, ADR 0009).
     let targets =
@@ -287,15 +297,24 @@ pub async fn compile_for_seat(
         .map_err(store::prompt::PromptStoreError::Db)?;
     let record = resolve(&mut tx, tenant, &key, version, reference).await?;
     let memory_selector = memory_selector_of(&record.definition)?;
+    let store_memory_selector = memory_selector.clone().unwrap_or_else(no_memory_selector);
     let knowledge_selector = knowledge_selector_of(&record.definition)?;
-    let (facts, selection) = store::prompt::facts_for_conversation_seat_with_selection_tx(
+    let (mut facts, mut selection) = store::prompt::facts_for_conversation_seat_with_selection_tx(
         &mut tx,
         tenant,
         conversation_id,
         seat,
-        &memory_selector,
+        &store_memory_selector,
     )
     .await?;
+    if memory_selector.is_none() {
+        // The recipe has no Memory section: neither memory rows nor prior steps enter the
+        // compiled prompt or the manifest.
+        facts.memory.clear();
+        facts.prior_steps.clear();
+        selection.memory_entries.clear();
+        selection.eligible_memory.clear();
+    }
     let targets =
         resolve_knowledge_targets(&mut tx, tenant, knowledge_selector.as_ref(), &facts).await?;
     tx.commit()
@@ -343,7 +362,7 @@ async fn finish_compile(
     tenant: TenantId,
     record: store::prompt::PromptRecord,
     reference: &str,
-    memory_selector: MemorySelector,
+    memory_selector: Option<MemorySelector>,
     knowledge_selector: Option<KnowledgeSelector>,
     mut facts: PromptFacts,
     selection: store::prompt::PromptSelection,
@@ -370,83 +389,98 @@ async fn finish_compile(
         .collect();
     let mut knowledge_entries: Vec<Value> = Vec::new();
     let mut missing: Vec<String> = Vec::new();
-    if let (Some(selector), Some(targets)) = (knowledge_selector, targets)
-        && let Some(query) = knowledge_query(&selector, &facts)
-    {
-        let retrieved = retrieval::retrieve("agent.run", &targets, &query, selector.top_k)
-            .await
-            .map_err(PromptError::Knowledge)?;
-        if !retrieved.packs.is_empty() {
-            facts.knowledge.packs = retrieved.packs;
+    let mut knowledge_query_truncated = false;
+    if let (Some(selector), Some(targets)) = (knowledge_selector, targets) {
+        let (query, truncated_query) = knowledge_query(&selector, &facts);
+        knowledge_query_truncated = truncated_query;
+        if truncated_query {
+            missing.push("knowledge_query_truncated".to_owned());
+            knowledge_entries.push(json!({
+                "kind": "knowledge",
+                "id": "query",
+                "decision": "truncated",
+                "code": "knowledge_query_chars",
+                "reason": "knowledge_query_chars",
+                "budget": {"unit": "chars", "limit": 2_000, "used": 2_000},
+            }));
         }
-        // Resolve each hit against the local source/passage state (if it names one) in a short
-        // transaction after the network call. A disabled or unreviewed passage is excluded with
-        // its reason and never reaches the rendered prompt.
-        let mut decisions: Vec<(String, Option<String>, store::source::HitAdmission)> =
-            Vec::with_capacity(retrieved.hits.len());
-        let mut check = store::begin_scoped(pool, tenant)
-            .await
-            .map_err(store::prompt::PromptStoreError::Db)?;
-        for (index, hit) in retrieved.hits.iter().enumerate() {
-            let id = hit_id(hit, index);
-            let text = hit_text(hit);
-            let source_id = hit_uuid(hit, "source_id");
-            let passage_id = hit_uuid(hit, "passage_id");
-            let admission = store::source::admit_hit_tx(&mut check, tenant, source_id, passage_id)
+        if let Some(query) = query {
+            let retrieved = retrieval::retrieve("agent.run", &targets, &query, selector.top_k)
+                .await
+                .map_err(PromptError::Knowledge)?;
+            if !retrieved.packs.is_empty() {
+                facts.knowledge.packs = retrieved.packs;
+            }
+            // Resolve each hit against the local source/passage state (if it names one) in a short
+            // transaction after the network call. A disabled or unreviewed passage is excluded with
+            // its reason and never reaches the rendered prompt.
+            let mut decisions: Vec<(String, Option<String>, store::source::HitAdmission)> =
+                Vec::with_capacity(retrieved.hits.len());
+            let mut check = store::begin_scoped(pool, tenant)
                 .await
                 .map_err(store::prompt::PromptStoreError::Db)?;
-            decisions.push((id, text, admission));
-        }
-        check
-            .commit()
-            .await
-            .map_err(store::prompt::PromptStoreError::Db)?;
+            for (index, hit) in retrieved.hits.iter().enumerate() {
+                let id = hit_id(hit, index);
+                let text = hit_text(hit);
+                let source_id = hit_uuid(hit, "source_id");
+                let passage_id = hit_uuid(hit, "passage_id");
+                let admission =
+                    store::source::admit_hit_tx(&mut check, tenant, source_id, passage_id)
+                        .await
+                        .map_err(store::prompt::PromptStoreError::Db)?;
+                decisions.push((id, text, admission));
+            }
+            check
+                .commit()
+                .await
+                .map_err(store::prompt::PromptStoreError::Db)?;
 
-        let included_count = decisions
-            .iter()
-            .filter(|(_, text, admission)| text.is_some() && admission.decision == "included")
-            .count();
-        let mut included_hits: Vec<KnowledgeHit> = Vec::new();
-        for (id, text, admission) in decisions {
-            let budget = json!({
-                "unit": "hits",
-                "limit": selector.top_k,
-                "used": included_count,
-            });
-            let (decision, reason) = if text.is_none() {
-                ("excluded", "empty_hit_text".to_owned())
-            } else {
-                (admission.decision.as_str(), admission.reason.clone())
-            };
-            let mut entry = json!({
-                "kind": "source",
-                "id": id,
-                "decision": decision,
-                "code": reason,
-                "reason": reason,
-                "budget": budget,
-                "retained": admission.retained && decision == "included",
-            });
-            if let Some(source_id) = admission.source_id {
-                entry["source_id"] = json!(source_id);
-            }
-            if let Some(passage_id) = admission.passage_id {
-                entry["passage_id"] = json!(passage_id);
-            }
-            knowledge_entries.push(entry);
-            if decision == "included" {
-                if let Some(text) = text {
-                    included_hits.push(KnowledgeHit {
-                        id: id.clone(),
-                        text,
-                    });
+            let included_count = decisions
+                .iter()
+                .filter(|(_, text, admission)| text.is_some() && admission.decision == "included")
+                .count();
+            let mut included_hits: Vec<KnowledgeHit> = Vec::new();
+            for (id, text, admission) in decisions {
+                let budget = json!({
+                    "unit": "hits",
+                    "limit": selector.top_k,
+                    "used": included_count,
+                });
+                let (decision, reason) = if text.is_none() {
+                    ("excluded", "empty_hit_text".to_owned())
+                } else {
+                    (admission.decision.as_str(), admission.reason.clone())
+                };
+                let mut entry = json!({
+                    "kind": "source",
+                    "id": id,
+                    "decision": decision,
+                    "code": reason,
+                    "reason": reason,
+                    "budget": budget,
+                    "retained": admission.retained && decision == "included",
+                });
+                if let Some(source_id) = admission.source_id {
+                    entry["source_id"] = json!(source_id);
                 }
-                if !admission.retained {
-                    missing.push(format!("retrieved_source_content:{id}"));
+                if let Some(passage_id) = admission.passage_id {
+                    entry["passage_id"] = json!(passage_id);
+                }
+                knowledge_entries.push(entry);
+                if decision == "included" {
+                    if let Some(text) = text {
+                        included_hits.push(KnowledgeHit {
+                            id: id.clone(),
+                            text,
+                        });
+                    }
+                    if !admission.retained {
+                        missing.push(format!("retrieved_source_content:{id}"));
+                    }
                 }
             }
+            facts.knowledge.hits = included_hits;
         }
-        facts.knowledge.hits = included_hits;
     }
 
     let policy = json!({
@@ -469,15 +503,31 @@ async fn finish_compile(
     let mut budget = json!({
         "prompt_budget_chars": prompt_budget,
         "sections": section_budgets,
-        "memory_limit": memory_selector.limit,
-        "memory_step_limit": memory_selector.step_limit,
+        "memory_limit": memory_selector.as_ref().map(|selector| selector.limit),
+        "memory_step_limit": memory_selector.as_ref().map(|selector| selector.step_limit),
         "knowledge_top_k": knowledge_top_k,
+        "knowledge_query_truncated": knowledge_query_truncated,
     });
 
-    let prompt = compile(record, facts, reference)?;
-    budget["rendered_chars"] = json!(prompt.text.chars().count());
+    let (prompt, layout) = compile_layout(record, facts, reference)?;
+    let rendered_chars = u32::try_from(prompt.text.chars().count()).unwrap_or(u32::MAX);
+    budget["rendered_chars"] = json!(rendered_chars);
+    // Per-section rendered sizes (rendered order) and the cache-hostile layout verdict, so the
+    // manifest records the measured layout beside the authored budgets.
+    let cache_hostile = cache_hostile_layout(&layout, rendered_chars);
+    budget["blocks"] = json!(layout);
+    budget["cache_hostile"] = json!(cache_hostile);
 
+    // Memory rows that were excluded or truncated by policy are not reconstructable from the
+    // prompt alone; name them instead of treating the manifest as complete.
     let mut entries: Vec<Value> = selection.memory_entries;
+    for entry in &entries {
+        let decision = entry.get("decision").and_then(Value::as_str);
+        if matches!(decision, Some("truncated") | Some("excluded")) {
+            let id = entry.get("id").and_then(Value::as_str).unwrap_or("unknown");
+            missing.push(format!("memory_{}:{id}", decision.unwrap_or("excluded")));
+        }
+    }
     entries.extend(knowledge_entries);
     let reconstructable = missing.is_empty();
     let manifest = CompiledContextManifest {
@@ -518,30 +568,51 @@ pub async fn compile_for_run_tx_with_pins(
     let (key, version) = parse_ref(reference)?;
     let record = resolve(conn, tenant, &key, version, reference).await?;
     let memory_selector = memory_selector_of(&record.definition)?;
-    let facts = store::prompt::facts_for_run_tx(
+    let store_memory_selector = memory_selector.clone().unwrap_or_else(no_memory_selector);
+    let mut facts = store::prompt::facts_for_run_tx(
         &mut *conn,
         tenant,
         run_id,
         run_step_id,
-        &memory_selector,
+        &store_memory_selector,
         release,
     )
     .await?;
+    if memory_selector.is_none() {
+        facts.memory.clear();
+        facts.prior_steps.clear();
+    }
     compile(record, facts, reference)
 }
 
-/// The memory selection the recipe declares, or the default when it has no memory section.
+/// The memory selection the recipe declares, or `None` when it has no memory section.
 fn memory_selector_of(
     definition: &conveyor_domain::prompt::PromptDefinition,
-) -> Result<MemorySelector, PromptError> {
+) -> Result<Option<MemorySelector>, PromptError> {
     for section in &definition.sections {
         if section.source == PromptSource::Memory {
-            return MemorySelector::parse(&section.selector).map_err(|error| {
-                PromptError::Store(store::prompt::PromptStoreError::Selector(error))
-            });
+            return MemorySelector::parse(&section.selector)
+                .map(Some)
+                .map_err(|error| {
+                    PromptError::Store(store::prompt::PromptStoreError::Selector(error))
+                });
         }
     }
-    Ok(MemorySelector::default())
+    Ok(None)
+}
+
+/// The selector handed to the store when the recipe has no Memory section: it selects no hot
+/// row (`Digest` is a kind the hot-row query never returns), no digest and no prior step. The
+/// store's selection seam has one signature; this sentinel keeps card memory and prior steps out
+/// of the compiled prompt and the manifest without adding a second store path.
+fn no_memory_selector() -> MemorySelector {
+    MemorySelector {
+        kinds: vec![MemoryKind::Digest],
+        limit: 1,
+        include_digest: false,
+        include_steps: false,
+        step_limit: 1,
+    }
 }
 
 /// The knowledge selection the recipe declares, if it has a knowledge section.
@@ -561,7 +632,10 @@ fn knowledge_selector_of(
 }
 
 /// The query a knowledge section asks: the selector's literal, else the card name and description.
-fn knowledge_query(selector: &KnowledgeSelector, facts: &PromptFacts) -> Option<String> {
+///
+/// Returns the character-capped query and whether the original exceeded the 2,000-character cap,
+/// so the caller records the truncation instead of dropping the excess silently.
+fn knowledge_query(selector: &KnowledgeSelector, facts: &PromptFacts) -> (Option<String>, bool) {
     let text = selector.query.clone().or_else(|| {
         let card = facts.card.as_ref()?;
         let mut text = card.name.clone();
@@ -570,9 +644,13 @@ fn knowledge_query(selector: &KnowledgeSelector, facts: &PromptFacts) -> Option<
             text.push_str(card.description.trim());
         }
         (!text.trim().is_empty()).then_some(text)
-    })?;
+    });
+    let Some(text) = text else {
+        return (None, false);
+    };
+    let truncated = text.chars().count() > 2_000;
     let capped: String = text.chars().take(2_000).collect();
-    (!capped.trim().is_empty()).then_some(capped)
+    ((!capped.trim().is_empty()).then_some(capped), truncated)
 }
 
 /// The stable id of one upstream hit document.
@@ -638,6 +716,19 @@ pub async fn compile_for_audit(
     tenant: TenantId,
     reference: &str,
 ) -> Result<CompiledPrompt, PromptError> {
+    Ok(compile_for_audit_with_layout(pool, tenant, reference)
+        .await?
+        .0)
+}
+
+/// [`compile_for_audit`] with the rendered block layout. Only literal all-`System` recipes
+/// compile without run facts, so every block here is non-volatile: cache-hostile ordering is
+/// evaluated where a recipe compiles with run facts ([`compile_for_run_with_manifest`]).
+pub async fn compile_for_audit_with_layout(
+    pool: &sqlx::PgPool,
+    tenant: TenantId,
+    reference: &str,
+) -> Result<(CompiledPrompt, Vec<Block>), PromptError> {
     let (key, version) = parse_ref(reference)?;
     let mut tx = store::begin_scoped(pool, tenant)
         .await
@@ -659,7 +750,7 @@ pub async fn compile_for_audit(
             kind: section.source,
         });
     }
-    compile(record, PromptFacts::default(), reference)
+    compile_layout(record, PromptFacts::default(), reference)
 }
 
 /// Parse `<name>@<version>` with the catalogue's grammar (the same one `capability_agents.create`
@@ -698,7 +789,17 @@ fn compile(
     facts: PromptFacts,
     reference: &str,
 ) -> Result<CompiledPrompt, PromptError> {
-    conveyor_domain::prompt::compile(&record.definition, &facts).map_err(|error| match error {
+    compile_layout(record, facts, reference).map(|(compiled, _)| compiled)
+}
+
+/// [`compile`], also returning the rendered block layout (one entry per rendered section, in
+/// rendered order).
+fn compile_layout(
+    record: store::prompt::PromptRecord,
+    facts: PromptFacts,
+    reference: &str,
+) -> Result<(CompiledPrompt, Vec<Block>), PromptError> {
+    compile_with_layout(&record.definition, &facts).map_err(|error| match error {
         PromptCompileError::MissingRequired { kind } => PromptError::MissingSource {
             reference: reference.to_owned(),
             kind,

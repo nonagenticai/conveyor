@@ -13,18 +13,22 @@
 //! the retry re-enters at the same place. A malformed model answer is recorded as the audit's
 //! `error` and dead-letters — a bad answer is not retried into a different one.
 
+use std::collections::BTreeMap;
+
 use conveyor_actions::invoke::{Authority, InvokeRequest, UsageContext, invoke};
 use conveyor_actions::prompt_audit::scan;
 use conveyor_actions::registry::registry;
 use conveyor_auth::Role;
 use conveyor_domain::TenantId;
+use conveyor_domain::capability::PromptRef;
 use conveyor_domain::inference::CallerKind;
 use conveyor_domain::prompt_audit::{
-    AuditScope, AuditStatus, Confidence, FindingAction, FindingDraft, Pattern, Surface,
+    AuditScope, AuditStatus, Confidence, FindingAction, FindingDraft, FindingIdentity, Pattern,
+    Surface,
 };
 use conveyor_store as store;
 use conveyor_store::prompt_audit::{
-    PROMPT_REF_V1, get_audit_tx, insert_finding_tx, transition_audit_tx,
+    PROMPT_REF_V1, get_audit_tx, insert_finding_with_identity_tx, transition_audit_tx,
 };
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -38,6 +42,8 @@ const MAX_ITEMS: usize = 200;
 const MAX_INVENTORY_CHARS: usize = 60_000;
 /// The most findings one answer may carry; a longer list is a malformed answer, not a discovery.
 const MAX_FINDINGS: usize = 200;
+/// The most catalogue rows one status query reads when the scope names no explicit recipes.
+const RECIPE_LIST_LIMIT: i64 = 500;
 
 /// Run one `prompt_audit.run` job.
 pub async fn run(
@@ -85,6 +91,10 @@ pub async fn run(
     // audit has no conversation, so a recipe whose text renders conversation facts is refused
     // (typed) by `compile_for_audit`; a literal recipe compiles to the executed text. The
     // compiled identity rides the surface item, so a finding names the text that ran.
+    // Cache-hostile layout is not checked here: `compile_for_audit` compiles an all-System
+    // recipe with `PromptFacts::default()`, so every block is stable and the check could never
+    // fire. It is recorded where a recipe compiles with run facts (the `agent.run` manifest
+    // budget's `cache_hostile` field).
     let copilot = if scope.surfaces.contains(&Surface::Copilot) {
         match conveyor_actions::prompt::compile_for_audit(
             pool,
@@ -126,7 +136,7 @@ pub async fn run(
             }),
         );
     }
-    let items = match inventory(
+    let (items, catalogue_truncated) = match inventory(
         pool,
         tenant,
         &scope,
@@ -136,18 +146,41 @@ pub async fn run(
     )
     .await
     {
-        Ok(items) => items,
+        Ok(result) => result,
         Err(error) => {
             let failure = JobFailure::permanent(error.clone());
             return Err(fail_with(pool, tenant, audit_id, &error, failure).await);
         }
     };
+    let (inventory_text, render_truncated) = render_inventory(&items);
+    let truncated = render_truncated || catalogue_truncated;
+    if truncated && let Some(object) = recorded_scope.as_object_mut() {
+        object.insert("inventory_truncated".to_owned(), json!(true));
+        if render_truncated {
+            object.insert("inventory_max_items".to_owned(), json!(MAX_ITEMS));
+            object.insert("inventory_max_chars".to_owned(), json!(MAX_INVENTORY_CHARS));
+        }
+        if catalogue_truncated {
+            object.insert("inventory_max_recipes".to_owned(), json!(RECIPE_LIST_LIMIT));
+        }
+    }
+    let recipe_identities: BTreeMap<String, FindingIdentity> = items
+        .iter()
+        .filter_map(|item| recipe_identity(item).map(|identity| (item.location.clone(), identity)))
+        .collect();
     if items.is_empty() {
-        finish_succeeded(pool, tenant, audit_id, &[], Some(&recorded_scope)).await?;
+        finish_succeeded(
+            pool,
+            tenant,
+            audit_id,
+            &[],
+            &recipe_identities,
+            truncated,
+            Some(&recorded_scope),
+        )
+        .await?;
         return Ok(());
     }
-
-    let (inventory_text, truncated) = render_inventory(&items);
     // SPEC D27: the audit's own instruction is a catalogue row (`prompt_audit@1`), compiled like
     // every other prompt. A missing or retired row is a permanent configuration failure — retrying
     // would never fix it — while a database error is retryable.
@@ -175,9 +208,10 @@ pub async fn run(
         run_step_id: None,
         conversation_turn_id: None,
         eval_run_id: None,
-        prompt_ref: Some(instruction.key.clone()),
+        prompt_ref: Some(format!("{}@{}", instruction.key, instruction.version)),
         prompt_version: Some(instruction.version.clone()),
         prompt_sha256: Some(instruction.sha256.clone()),
+        call_role: Some("audit".to_owned()),
         correlation_id: Some(format!("prompt_audit:{audit_id}")),
         benchmark_case_id: None,
     });
@@ -222,26 +256,40 @@ pub async fn run(
     };
 
     let output = outcome.body.get("output").cloned().unwrap_or(Value::Null);
-    let findings = match parse_findings(&output) {
+    let model_findings = match parse_findings(&output, &items) {
         Ok(findings) => findings,
         Err(error) => {
             let failure = JobFailure::permanent(error.clone());
             return Err(fail_with(pool, tenant, audit_id, &error, failure).await);
         }
     };
-    finish_succeeded(pool, tenant, audit_id, &findings, Some(&recorded_scope)).await?;
+    finish_succeeded(
+        pool,
+        tenant,
+        audit_id,
+        &model_findings,
+        &recipe_identities,
+        truncated,
+        Some(&recorded_scope),
+    )
+    .await?;
     Ok(())
 }
 
-/// The inventory named by the audit's scope. The `actions` surface is empty by construction
-/// (S16 CCR-7): `ActionSpec` carries no authored description.
+/// The inventory named by the audit's scope, plus whether the recipe catalogue read hit its row
+/// cap. The `actions` surface is empty by construction (S16 CCR-7): `ActionSpec` carries no
+/// authored description.
+///
+/// The recipe query is bounded, so the boolean is how the run reports catalogue truncation beside
+/// `render_inventory`'s item and character caps.
 async fn inventory(
     pool: &PgPool,
     tenant: TenantId,
     scope: &AuditScope,
     copilot: Option<(&str, &str)>,
-) -> Result<Vec<scan::SurfaceItem>, String> {
+) -> Result<(Vec<scan::SurfaceItem>, bool), String> {
     let mut items = Vec::new();
+    let mut catalogue_truncated = false;
     if scope.surfaces.contains(&Surface::Processes) {
         let mut tx = store::begin_scoped(pool, tenant)
             .await
@@ -283,20 +331,119 @@ async fn inventory(
     {
         items.extend(scan::copilot_items(text, identity));
     }
-    Ok(items)
+    if scope.surfaces.contains(&Surface::Recipe) {
+        let mut tx = store::begin_scoped(pool, tenant)
+            .await
+            .map_err(|error| format!("database: {error}"))?;
+        let mut records = Vec::new();
+        if scope.prompt_refs.is_empty() {
+            // No explicit pins: every key's active version plus its latest draft, bounded. Query
+            // by status so retired versions cannot crowd out active/draft keys at the row cap;
+            // hitting the cap means later keys may be missing, and that is reported.
+            let active = store::prompt::list_prompts_tx(
+                &mut tx,
+                tenant,
+                None,
+                Some("active"),
+                RECIPE_LIST_LIMIT + 1,
+            )
+            .await
+            .map_err(|error| format!("read the active prompt catalogue: {error}"))?;
+            let draft = store::prompt::list_prompts_tx(
+                &mut tx,
+                tenant,
+                None,
+                Some("draft"),
+                RECIPE_LIST_LIMIT + 1,
+            )
+            .await
+            .map_err(|error| format!("read the draft prompt catalogue: {error}"))?;
+            if active.len() as i64 > RECIPE_LIST_LIMIT || draft.len() as i64 > RECIPE_LIST_LIMIT {
+                catalogue_truncated = true;
+            }
+            let mut seen_active = std::collections::BTreeSet::new();
+            let mut seen_draft = std::collections::BTreeSet::new();
+            for row in active.into_iter().chain(draft) {
+                let take = match row.status.as_str() {
+                    "active" => seen_active.insert(row.key.clone()),
+                    "draft" => seen_draft.insert(row.key.clone()),
+                    _ => false,
+                };
+                if take
+                    && let Some(record) =
+                        store::prompt::get_prompt_tx(&mut tx, tenant, &row.key, row.version)
+                            .await
+                            .map_err(|error| format!("read a prompt recipe: {error}"))?
+                {
+                    records.push(record);
+                }
+            }
+        } else {
+            for reference in &scope.prompt_refs {
+                let parsed = PromptRef::parse(reference)
+                    .map_err(|_| format!("bad prompt ref {reference:?}"))?;
+                let version = i32::try_from(parsed.version)
+                    .map_err(|_| format!("bad prompt version in {reference:?}"))?;
+                if let Some(record) =
+                    store::prompt::get_prompt_tx(&mut tx, tenant, &parsed.name, version)
+                        .await
+                        .map_err(|error| format!("read prompt {reference:?}: {error}"))?
+                {
+                    records.push(record);
+                }
+            }
+        }
+        tx.commit()
+            .await
+            .map_err(|error| format!("database: {error}"))?;
+        for record in &records {
+            items.extend(scan::recipe_items(record));
+        }
+    }
+    Ok((items, catalogue_truncated))
 }
 
-/// Render the inventory as a JSON array of `{location, text}`, bounded in count and characters.
+/// The server-computed recipe identity of one inventory item: location
+/// `recipe:<key>@<version>#<position>` plus the identity `key@version sha256:<section sha>`.
+fn recipe_identity(item: &scan::SurfaceItem) -> Option<FindingIdentity> {
+    let rest = item.location.strip_prefix("recipe:")?;
+    let (pin, position) = rest.rsplit_once('#')?;
+    let position = position.parse::<i32>().ok()?;
+    let (key, version) = pin.rsplit_once('@')?;
+    let version = version.parse::<i32>().ok()?;
+    let (identity_pin, sha) = item.identity.as_deref()?.split_once(" sha256:")?;
+    if identity_pin != pin {
+        return None;
+    }
+    if sha.len() != 64
+        || !sha
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+    {
+        return None;
+    }
+    Some(FindingIdentity {
+        prompt_key: key.to_owned(),
+        prompt_version: version,
+        section_position: position,
+        section_sha256: sha.to_owned(),
+    })
+}
+
+/// Render the inventory as a JSON array of `{location, text}`, bounded in count and characters
+/// (characters, not bytes: the cap is a character budget, and a multi-byte template must not
+/// count against it more than a single-byte one).
 fn render_inventory(items: &[scan::SurfaceItem]) -> (Value, bool) {
     let mut kept = Vec::new();
     let mut chars = 0usize;
     let mut truncated = items.len() > MAX_ITEMS;
     for item in items.iter().take(MAX_ITEMS) {
-        if chars + item.text.len() > MAX_INVENTORY_CHARS {
+        let item_chars = item.text.chars().count();
+        if chars + item_chars > MAX_INVENTORY_CHARS {
             truncated = true;
             break;
         }
-        chars += item.text.len();
+        chars += item_chars;
         let mut value = json!({"location": item.location, "text": item.text});
         if let Some(identity) = &item.identity {
             value["identity"] = json!(identity);
@@ -308,8 +455,12 @@ fn render_inventory(items: &[scan::SurfaceItem]) -> (Value, bool) {
 
 /// Extract and validate the model's findings. Strict on purpose: an unknown code, a missing
 /// replacement or a non-array answer fails the audit with a recorded error rather than dropping
-/// findings silently.
-fn parse_findings(output: &Value) -> Result<Vec<FindingDraft>, String> {
+/// findings silently. A `recipe:` location must name an item the server actually inventoried;
+/// any identity the model claims is ignored — the server computes it from the recipe.
+fn parse_findings(
+    output: &Value,
+    inventory: &[scan::SurfaceItem],
+) -> Result<Vec<FindingDraft>, String> {
     // The live model spends reasoning tokens on every call and those count against the cap, so a
     // truncated answer is a real shape. Name it instead of reporting the cut JSON as malformed.
     if output
@@ -348,8 +499,16 @@ fn parse_findings(output: &Value) -> Result<Vec<FindingDraft>, String> {
                 value.starts_with("process:")
                     || value.starts_with("process_step:")
                     || value.starts_with("copilot:")
+                    || value.starts_with("recipe:")
             })
             .ok_or_else(|| format!("bad finding location: {row}"))?;
+        if location.starts_with("recipe:")
+            && !inventory.iter().any(|item| item.location == location)
+        {
+            return Err(format!(
+                "the finding names a recipe item that was not inventoried: {location:?}"
+            ));
+        }
         let evidence = row
             .get("evidence")
             .and_then(Value::as_str)
@@ -403,6 +562,8 @@ async fn finish_succeeded(
     tenant: TenantId,
     audit_id: Uuid,
     findings: &[FindingDraft],
+    recipe_identities: &BTreeMap<String, FindingIdentity>,
+    inventory_truncated: bool,
     scope: Option<&Value>,
 ) -> Result<(), JobFailure> {
     let mut tx = store::begin_scoped(pool, tenant)
@@ -414,7 +575,14 @@ async fn finish_succeeded(
             .map_err(|error| JobFailure::retryable(format!("record the audit scope: {error}")))?;
     }
     for finding in findings {
-        insert_finding_tx(&mut tx, tenant, audit_id, finding)
+        let identity = recipe_identities.get(&finding.location);
+        if finding.location.starts_with("recipe:") && identity.is_none() {
+            return Err(JobFailure::permanent(format!(
+                "recipe finding without a server-computed identity: {}",
+                finding.location
+            )));
+        }
+        insert_finding_with_identity_tx(&mut tx, tenant, audit_id, finding, identity)
             .await
             .map_err(|error| JobFailure::retryable(format!("persist a finding: {error}")))?;
     }
@@ -434,7 +602,12 @@ async fn finish_succeeded(
         tenant,
         audit_id,
         "prompt_audit.completed",
-        json!({"id": audit_id, "status": "succeeded", "finding_count": count}),
+        json!({
+            "id": audit_id,
+            "status": "succeeded",
+            "finding_count": count,
+            "inventory_truncated": inventory_truncated,
+        }),
     )
     .await
     .map_err(|error| JobFailure::retryable(format!("emit prompt_audit.completed: {error}")))?;
@@ -586,7 +759,7 @@ async fn emit_event(
 mod tests {
     use serde_json::json;
 
-    use super::{render_inventory, scan};
+    use super::{parse_findings, recipe_identity, render_inventory, scan};
 
     /// The report names the resolved recipe identity, not only the surface label: a finding can
     /// then be traced to the text that ran.
@@ -605,5 +778,97 @@ mod tests {
             "the emitted item carries the resolved identity: {inventory}"
         );
         assert_eq!(inventory[0]["location"], json!("copilot:SYSTEM_PROMPT"));
+    }
+
+    #[test]
+    fn the_inventory_budget_counts_characters_and_records_truncation() {
+        // 70_000 multi-byte characters: over MAX_INVENTORY_CHARS (60_000) in characters even
+        // though its byte length is larger; the character budget is what counts.
+        let items = vec![scan::SurfaceItem {
+            location: "process_step:abc".to_owned(),
+            text: "é".repeat(60_001),
+            identity: None,
+        }];
+        let (inventory, truncated) = render_inventory(&items);
+        assert!(truncated, "an over-budget item truncates the inventory");
+        assert_eq!(inventory.as_array().map(Vec::len), Some(0));
+
+        let fits = vec![scan::SurfaceItem {
+            location: "process_step:abc".to_owned(),
+            text: "é".repeat(60_000),
+            identity: None,
+        }];
+        let (inventory, truncated) = render_inventory(&fits);
+        assert!(!truncated, "60_000 characters fits the character budget");
+        assert_eq!(inventory.as_array().map(Vec::len), Some(1));
+    }
+
+    #[test]
+    fn a_recipe_item_yields_its_server_computed_identity() {
+        let sha = "a".repeat(64);
+        let item = scan::SurfaceItem {
+            location: "recipe:agent_custom@2#3".to_owned(),
+            text: "Think step by step.".to_owned(),
+            identity: Some(format!("agent_custom@2 sha256:{sha}")),
+        };
+        let identity = recipe_identity(&item).expect("parsed identity");
+        assert_eq!(identity.prompt_key, "agent_custom");
+        assert_eq!(identity.prompt_version, 2);
+        assert_eq!(identity.section_position, 3);
+        assert_eq!(identity.section_sha256, sha);
+        assert!(
+            recipe_identity(&scan::SurfaceItem {
+                location: "process:abc".to_owned(),
+                text: "x".to_owned(),
+                identity: None,
+            })
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn parse_findings_accepts_a_recipe_location_only_when_it_was_inventoried() {
+        let sha = "b".repeat(64);
+        let inventory = vec![scan::SurfaceItem {
+            location: "recipe:agent_custom@1#1".to_owned(),
+            text: "Think step by step.".to_owned(),
+            identity: Some(format!("agent_custom@1 sha256:{sha}")),
+        }];
+        let output = json!({
+            "choices": [{
+                "message": {"content": json!({
+                    "findings": [{
+                        "location": "recipe:agent_custom@1#1",
+                        "evidence": "Think step by step.",
+                        "pattern": "1d",
+                        "why_obsolete": "incantation",
+                        "confidence": "high",
+                        "action": "remove",
+                        "section_sha256": "f".repeat(64)
+                    }]
+                }).to_string()}
+            }]
+        });
+        let findings = parse_findings(&output, &inventory).expect("recipe finding parses");
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].location, "recipe:agent_custom@1#1");
+        // The model's claimed identity is ignored: FindingDraft carries none.
+        assert_eq!(findings[0].replacement, None);
+
+        let unknown = json!({
+            "choices": [{
+                "message": {"content": json!({
+                    "findings": [{
+                        "location": "recipe:other@1#1",
+                        "evidence": "x",
+                        "pattern": "1d",
+                        "why_obsolete": "y",
+                        "confidence": "high",
+                        "action": "flag"
+                    }]
+                }).to_string()}
+            }]
+        });
+        assert!(parse_findings(&unknown, &inventory).is_err());
     }
 }
