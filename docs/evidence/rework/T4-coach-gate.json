@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T4",
   "gate": "coach",
-  "commit": "216ba05dfd11a4c9bcb71ff527fbd50861b01bbc",
+  "commit": "0c75839e4d14f8edce0b46cd3012a2b0affbf4cf",
   "commands": [
     [
       "cargo",
@@ -65,11 +65,11 @@
     "crates/actions/src/kata.rs": "sha256:314bb2c6858d57e7462c966510b69faf85cf4dced0dc9bd268fa468bd6572112",
     "crates/actions/src/board/pull.rs": "sha256:452dfaceb06f28fa3541fc985acf90d027afa765f2c5900eca037c87003845dc",
     "crates/actions/src/process/step.rs": "sha256:48a25fafe4020981cda90e9d4ccd812770fadf9c359ca51bbcc773e66080e186",
-    "crates/actions/src/invoke.rs": "sha256:c1bc4ac70a763d14730e3804765b5df754038c01d581155b6271107a5883a582",
+    "crates/actions/src/invoke.rs": "sha256:1e6809c37bf8b87948ee293417378d41cfcc21c218c999b8396d0bb8df0539bf",
     "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
     "crates/store/src/coach.rs": "sha256:d907e4e7decfa4e57466b2673388d36793e36315a0086b63322cbc5e4f3bd732",
     "crates/store/src/kata.rs": "sha256:15058c87361bae41e971e4a8eb8401485ae234d2793081064077ff4e6927b4be"
   },
-  "output_digest": "sha256:85cbf03e7faceb0a72427779ab89bf41d6057f0145e9e4e0038a222d80155320",
-  "ran_at": "2026-12-19T16:23:59.100387+00:00"
+  "output_digest": "sha256:c87f9de53926dc1dfa775ed61fe6ece485895a407bfba3e18b14ac1a01c0c9c0",
+  "ran_at": "2026-12-19T17:32:47.821371+00:00"
 }
