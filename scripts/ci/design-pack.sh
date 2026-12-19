@@ -397,6 +397,9 @@ DATA=(
   # #1780/#2242: a closure review carries NO open item (owner ruling 2026-12-11). The eleven
   # record-only closures are listed as reopen debt, not as closures; the list may only shrink.
   "bash scripts/ci/tests/closure_reviews.sh"
+  # #3042: every open closure-review item has an OPEN owner (ledger + registry), the 16 P1 item
+  # texts are carried by 5 distinct OPEN unit issues, and the Rust close-gate witness is present.
+  "bash scripts/ci/tests/closure_item_owner.sh"
   # #2237: every closure-reopen-debt scenario id is bound to its executed live receipt in the
   # tree, so a cleaned closure review cannot outlive its proof.
   "bash scripts/ci/tests/test_closure_live_receipts.sh"
