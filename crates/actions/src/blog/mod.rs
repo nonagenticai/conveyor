@@ -740,10 +740,9 @@ async fn store_slice(
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Capture {
-    /// A captured evidence document, read through the documents store.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub document_id: Option<Uuid>,
-    /// The captured page, when the capture is a URL rather than a stored document.
+    /// The stored captured evidence document, read through the documents store.
+    pub document_id: Uuid,
+    /// The captured page URL, when known; it must match the URL recorded on the document.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
 }
@@ -929,7 +928,8 @@ async fn blog_dossier_merge(
                 return Err(bad(
                     "source_uncaptured",
                     format!(
-                        "research source '{}' carries no capture; name a captured document or url",
+                        "research source '{}' carries no capture; name a captured document \
+                         (capture.document_id)",
                         reference.source_id
                     ),
                 ));
@@ -941,56 +941,42 @@ async fn blog_dossier_merge(
                     .map(str::trim)
                     .filter(|url| !url.is_empty())
                     .map(str::to_owned);
-                if capture.document_id.is_none() && url.is_none() {
+                let document_id = capture.document_id;
+                let captured = get_document_tx(&mut *tx, ctx.tenant, document_id)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, "read the research capture document");
+                        ActionError::internal()
+                    })?;
+                let Some(captured) = captured else {
                     return Err(bad(
                         "source_uncaptured",
                         format!(
-                            "research source '{}' carries no captured document and no url",
+                            "research source '{}' names document {document_id}, which does not \
+                             exist in the tenant",
+                            reference.source_id
+                        ),
+                    ));
+                };
+                let document_url = capture_document_url(&captured);
+                if let (Some(supplied), Some(stored)) = (url.as_deref(), document_url.as_deref())
+                    && supplied != stored
+                {
+                    return Err(bad(
+                        "capture_url_mismatch",
+                        format!(
+                            "research source '{}' names url {supplied:?}, but capture document {document_id} records {stored:?}",
                             reference.source_id
                         ),
                     ));
                 }
-                let document_id = if let Some(document_id) = capture.document_id {
-                    let captured = get_document_tx(&mut *tx, ctx.tenant, document_id)
-                        .await
-                        .map_err(|error| {
-                            tracing::error!(%error, "read the research capture document");
-                            ActionError::internal()
-                        })?;
-                    let Some(captured) = captured else {
-                        return Err(bad(
-                            "source_uncaptured",
-                            format!(
-                                "research source '{}' names document {document_id}, which does not \
-                                 exist in the tenant",
-                                reference.source_id
-                            ),
-                        ));
-                    };
-                    let document_url = capture_document_url(&captured);
-                    if let (Some(supplied), Some(stored)) =
-                        (url.as_deref(), document_url.as_deref())
-                        && supplied != stored
-                    {
-                        return Err(bad(
-                            "capture_url_mismatch",
-                            format!(
-                                "research source '{}' names url {supplied:?}, but capture document {document_id} records {stored:?}",
-                                reference.source_id
-                            ),
-                        ));
-                    }
-                    // A document-only capture stores its URL on the fetched document
-                    // (`external_ref` / `meta.url`); derive it so the merged secondary claim
-                    // carries the captured url the ledger requires.
-                    if url.is_none() {
-                        url = document_url;
-                    }
-                    Some(document_id.to_string())
-                } else {
-                    None
-                };
-                (url, document_id)
+                // A document-only capture stores its URL on the fetched document
+                // (`external_ref` / `meta.url`); derive it so the merged secondary claim
+                // carries the captured url the ledger requires.
+                if url.is_none() {
+                    url = document_url;
+                }
+                (url, Some(document_id.to_string()))
             }
         };
 
