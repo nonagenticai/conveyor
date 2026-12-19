@@ -2299,8 +2299,22 @@ class Proof:
                 f"duplication card run {run_id} recorded no coding job id in run.external_ref: "
                 f"{job_id!r}"
             )
-        job = self.unwrap(self.ok("coding_jobs.get", {"id": job_id}))
-        if not isinstance(job, dict) or job.get("status") != "succeeded":
+        # The operator path calls internal actions only; coding_jobs.get is external. The run's
+        # step 2 already polled the job and recorded its terminal document in the step output.
+        job = None
+        for step in detail.get("steps") or []:
+            if (
+                isinstance(step, dict)
+                and step.get("position") == 2
+                and step.get("action") == "coding_jobs.get"
+            ):
+                job = step.get("output")
+                break
+        if not isinstance(job, dict) or job.get("id") != job_id:
+            raise RuntimeError(
+                f"duplication card run {run_id} carried no step-2 coding job document for {job_id}"
+            )
+        if job.get("status") != "succeeded":
             raise RuntimeError(
                 f"duplication coding job {job_id} is not succeeded: {json.dumps(job)[:400]}"
             )
