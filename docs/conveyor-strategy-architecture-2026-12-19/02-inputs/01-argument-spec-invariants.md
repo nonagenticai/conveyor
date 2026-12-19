@@ -1,8 +1,12 @@
 # Argument: why SPEC_V2 §3 P1–P11 should be the authoritative principle catalogue
 
+> **Advocate input — argument as submitted; the decision is 00-decisions/01 §2 (AP-01…AP-20).**
+>
+> **Numbering note:** `P#` in this input is NOT the `AP-##` numbering. In the decision (`00-decisions/01-principles-authoritative.md` §2), **AP-01…AP-10 = SPEC_V2 §3 system invariants** (SPEC P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10; SPEC P1 merges into AP-11 with PF-1 P1) and **AP-11…AP-20 = PF-1 P1…P10**; the §4a crosswalk maps old `P#` to `AP-##`. Do not read an input `P#` as `AP-##`.
+
 Repo evidence read at `origin/main` = `d1e3b86951`; no live DB queried. "Verified" = read from repo at that ref.
-"Assumed" is marked. Companion analysis: `~/Downloads/archimate-conveyor-strategy-architecture-report-plan.md`
-§3/§7/G-04, `~/Downloads/archimate-analysis-strategy-motivation.md` §3.5.
+"Assumed" is marked. Companion analysis: `01-prior/01-strategy-motivation-report-plan.md`
+§3/§7/G-04, `01-prior/02-strategy-motivation-analysis.md` §3.5.
 
 ## 1. The two catalogues as they actually stand
 

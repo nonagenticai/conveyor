@@ -1,6 +1,17 @@
 # Conveyor application capability — Motivation, Strategy and Business Architecture
 
-**Agent B — product capability design.** Evidence read from `/Users/georgedekker/Movies/nonagenticai/conveyor` at `origin/main` `d1e3b86951` (2026-12-19), read-only. Sources read: `archimate-src-togaf-adm-non-agentic.md`, `archimate-src-adm-applied-architecture-capability.md` (TOGAF ADM decks), `archimate-src-articles.md` (7 readable BIZZdesign/NILUS articles; URL 1 JS-only), `archimate-src-gemini-model-ideas.md`, `archimate-src-repo-evidence.md`. Agent A's `archimate-analysis-strategy-motivation.md` did not exist when this was written; IDs here are self-contained (`ARCH-CU*`). Existing facts cite path; every design is `PROPOSED`.
+> **PRIOR INPUT — historical working document, not a decision.** This is a prior input; where it differs from `00-decisions/*`, the decisions win (read `00-decisions/` in order; the package landing page is `INDEX.md`). Original text is retained below.
+>
+> **Still authoritative as input:** §2–§4 product capability design (hybrid `models.*` centre of gravity, join design, migration/action changes) and §5 prior `CU1–CU7` BDD skeletons (story, Gherkin `@verify=ARCH-CU#.#`, INVEST, DoD) as input to the canonical unit set; §6 risks and owner questions.
+>
+> **Superseded where different:**
+> - **Unit names** — prior `CU1–CU7` here (and `CU0–CU8` in `01-prior/01`) are NOT the canonical `C-U#` / `P-U#` / `DU4` units; they were renumbered, merged and split — see top-level `UNITS.md` and `00-decisions/06-final-review-readiness.md` §1. `ARCH-CU#.#` @verify tags are prior ids, not the issue contract.
+> - **Migrations** — `0217` in prior CU3 → decided `0226_strategy_architecture_join.sql` (C-U4); `0218` → `0227` (C-U1); `0219` → `0228` (`DU4`), in `00-decisions/03-data-architecture-evolution.md` §4.
+> - **Capabilities** — the prior 17-capability catalogue (`C-01…C-17`, static document) → **22 defined / 21 active** `C-01…C-22` (`C-11` DEFERRED) in `00-decisions/02-capability-catalogue-decision.md` §3.
+> - **`coverage.json`** — not a missing file to restore: it is a gitignored build product; `scripts/build-programme-seed.py` is retired (D-7, `00-decisions/03-data-architecture-evolution.md` §8).
+> - **Join design** — the §4.1 diagram below is corrected to the pinned directions: `capability -[realization]-> course_of_action` and `outcome -[realization]-> goal`; the profile relationship kind is `serving` (not `serves`) — `00-decisions/03-data-architecture-evolution.md` §3.1 and `crates/domain/src/profile/archimate.rs`.
+
+**Agent B — product capability design.** Evidence read from the conveyor repository at `origin/main` `d1e3b86951` (2026-12-19), read-only. Sources read: `03-sources/01-deck-togaf-adm-non-agentic.md`, `03-sources/02-deck-adm-applied-architecture-capability.md` (TOGAF ADM decks), `03-sources/03-articles-digest.md` (7 readable BIZZdesign/NILUS articles; URL 1 JS-only), `03-sources/04-gemini-model-ideas.md`, `03-sources/05-repo-evidence.md`. Agent A's `01-prior/02-strategy-motivation-analysis.md` did not exist when this was written; IDs here are self-contained (`ARCH-CU*`). Existing facts cite path; every design is `PROPOSED`.
 
 ---
 
@@ -52,7 +63,7 @@
 | `lead_qualification`, `lead_handover`; `lead.qualify`, `lead.handover`, `lead.qualification_get`, `lead.handover_get\|list` | `0212_lead_qualification_handover.sql` | card, qualification, owner | same |
 | `site_publish` (site, plan_sha, repo, branch, PR, files); `site.plan\|publish\|publish_page\|verify\|inventory_list` | `0191_site_publish.sql` | repository, tenant | no campaign / card / strategy |
 | `blog.*` (37 actions), `content.*`, `channels.*`, `youtube.*`, `produce.*`, `media.*` (24), `blog_claim` etc. | `0167_blog_evidence.sql`, others | documents/cards where wired | no campaign / course_of_action provenance |
-| Sibling repos `merqi-site`, `marketing` (`rmt_marketing` + Twenty SoR), `growth`, `w2v_orchestrator` | — | none | never reference conveyor (survey in `archimate-src-repo-evidence.md`) |
+| Sibling repos `merqi-site`, `marketing` (`rmt_marketing` + Twenty SoR), `growth`, `w2v_orchestrator` | — | none | never reference conveyor (survey in `03-sources/05-repo-evidence.md`) |
 
 Plans: `docs/plans/merqi/M8/strategy-capability.md` (M8 shipped strategy+brand set); `M0/briefs/M4-marketing-capability.md` ("campaign work rides the existing Portfolio & plan destinations", planned not built); `V2-ROADMAP.md` rulings 25–36 (M8 is its own project row; Wave D = pull demand generation, campaign/lead/qualification/handover). Change machinery (`programme`, `programme_tranche`, `benefit_profile`, `benefit_link`, `benefit_transition`, `governed_asset`, `architecture_*`, `capacity`/portfolio tables) is in §8.1–§8.5 / §10.3 and T9.
 
@@ -144,10 +155,10 @@ flowchart LR
     AS[assessment] -->|influence| GO
     PR[principle] -->|influence| GO
     REQ[requirement] -->|realization| PR
-    GO -.->|outcome realizes goal| OU[outcome]
+    OU[outcome] -.->|realization| GO
   end
   subgraph STR["Strategy — models.* + typed rows"]
-    COA[course_of_action] -->|realization| CAPE[capability element]
+    CAPE[capability element] -->|realization| COA[course_of_action]
     CAPE -->|serving| VSE[value_stream element]
     RES[resource] -->|assignment| CAPE
     CAPE <-.trace_link.-> CAPR[(capability row 0187)]
@@ -171,15 +182,17 @@ flowchart LR
   CAMP -.programme_id.-> PROG
 ```
 
+*Join-diagram corrections and pinned legality: `CAPE[capability element] -[realization]-> COA[course_of_action]` and `OU[outcome] -[realization]-> GO[goal]` (the pinned directions in `00-decisions/03-data-architecture-evolution.md` §3.1); the profile relationship kind is `serving` (not `serves`); profile `crates/domain/src/profile/archimate.rs` has 11 relationship kinds. No old `PR-##`/`CAP-##`/`COA-N#` ids appear in this diagram.*
+
 | Join | From → to | Mechanism | Today |
 |---|---|---|---|
 | Motivation → benefit | `model_element(outcome)` → `benefit_profile` | `trace_link` kind `realises` | impossible: `END_TYPES` lacks `model_element` (`trace_link.rs:43-56`) though the read query exists (`store/src/model.rs:1355`) |
 | Capability graph ↔ catalogue | `model_element(capability)` → `capability` row | `trace_link` `traces` | absent; `benefit_profile.capabilities` is free JSON (`0044:264-290`) |
 | Value stream graph ↔ SAFe stream | `model_element(value_stream)` → `value_stream` row | `trace_link` `traces` | absent; naming collision undocumented in data |
 | Principle / requirement ↔ asset | `model_element.meta.governed_asset_id` | existing validated binding | exists; the one exception to trace_link |
-| Stakeholder / NFR ↔ rows | `model_element(stakeholder|requirement)` → `stakeholder_profile` / `nonfunctional_requirement` | `trace_link` | absent |
-| Strategy set → motivation/strategy | `strategy_set` → `model_element(goal|outcome|course_of_action|stakeholder)` | `trace_link` `derives`/`traces`; `strategy_set.programme_id`/`portfolio_id` nullable | strategy rows link only to document/approval (`0200`, `0208`) |
-| Campaign → strategy | `campaign.strategy_set_id`, `campaign.programme_id|project_id`; `trace_link` `campaign → model_element(course_of_action)` | `campaign.create` validates and writes atomically | `campaign` has no scope columns (`0208:13-30`) |
+| Stakeholder / NFR ↔ rows | `model_element(stakeholder\|requirement)` → `stakeholder_profile` / `nonfunctional_requirement` | `trace_link` | absent |
+| Strategy set → motivation/strategy | `strategy_set` → `model_element(goal\|outcome\|course_of_action\|stakeholder)` | `trace_link` `derives`/`traces`; `strategy_set.programme_id`/`portfolio_id` nullable | strategy rows link only to document/approval (`0200`, `0208`) |
+| Campaign → strategy | `campaign.strategy_set_id`, `campaign.programme_id\|project_id`; `trace_link` `campaign → model_element(course_of_action)` | `campaign.create` validates and writes atomically | `campaign` has no scope columns (`0208:13-30`) |
 | Leads → benefit measurement | `lead.campaign_id` (`0208:46`) → campaign → course_of_action → outcome → benefit; `lead_qualification`/`lead_handover` (`0212`); `benefits.trace` derives counts; `benefits.measure` records the measured value with evidence refs | existing `campaign_id` + new read | no join or read |
 | Content / media / site / blog → campaign | `PROPOSED` optional `campaign_id` on `site.plan`/`blog.start`/`produce.brief` inputs, or card→campaign `meta`; **not in the first step** | later migration | rows carry no campaign link |
 | Artefact ↔ model | `architecture_artifact.meta` (`model_id`, `view_id`, `graph_hash`, `render_sha256`) | validated against published revision (CU2) | skill writes meta only; no validation |

@@ -2,7 +2,7 @@
 
 Faithful transcript of `TOGAF ADM - Non-Agentic - English - Reviewed.pptx`.
 
-## Slide 1 — Non-Agentic
+## Slide 1 — TOGAF ADM
 
 ENTERPRISE ARCHITECTURE
 
@@ -209,7 +209,7 @@ Non-Agentic
 > Notes: Visual style reference: https://nonagentic.ai/
 > TOGAF and ADM terminology follows the supplied architecture planning material.
 
-## Slide 8 — Non-Agentic
+## Slide 8 — TOGAF Preliminary Phase
 
 TOGAF ADM
 
@@ -253,7 +253,7 @@ Non-Agentic
 > Notes: Visual style reference: https://nonagentic.ai/
 > TOGAF and ADM terminology follows the supplied architecture planning material.
 
-## Slide 10 — Non-Agentic
+## Slide 10 — Architecture Board
 
 TOGAF ADM
 
@@ -289,7 +289,7 @@ Non-Agentic
 > Notes: Visual style reference: https://nonagentic.ai/
 > TOGAF and ADM terminology follows the supplied architecture planning material.
 
-## Slide 12 — Non-Agentic
+## Slide 12 — Architecture compliance
 
 TOGAF ADM
 
@@ -315,6 +315,15 @@ Reviews assess a project against architectural criteria, intent and business obj
 
 To define: a formal review process, waiver approval and ongoing waiver management.
 
+**Visual content (image, not text runs).** The table above is a **paraphrase**; the Open Group compliance illustration (retained as an image in the companion deck, D2 Slide 13) is the authoritative wording. In the **Conformant** row the image says extra features "are implemented that are not in accordance with it" (not "outside its scope"). The six category definitions:
+
+- **Irrelevant** — no features in common; the question of conformance does not arise.
+- **Consistent** — common features follow the specification; some specified features missing, extra features exist.
+- **Compliant** — some specified features missing, but all implemented features are covered by and in accordance with the specification.
+- **Conformant** — all specified features implemented in accordance with the specification, but some more features are implemented not in accordance with it.
+- **Fully Conformant** — full correspondence: all specified features implemented in accordance, no uncovered features.
+- **Non-conformant** — any of the above where some specified features are implemented not in accordance.
+
 Non-Agentic
 
 13
@@ -323,7 +332,7 @@ Non-Agentic
 > Reference: https://www.opengroup.org/architecture/togaf7-doc/arch/p4/comp/comp.htm
 > Visual style: https://nonagentic.ai/
 
-## Slide 14 — Non-Agentic
+## Slide 14 — Architecture contracts
 
 TOGAF ADM
 
@@ -386,7 +395,7 @@ Non-Agentic
 > Notes: Visual style reference: https://nonagentic.ai/
 > TOGAF and ADM terminology follows the supplied architecture planning material.
 
-## Slide 17 — Non-Agentic
+## Slide 17 — Architecture governance
 
 TOGAF ADM
 
@@ -410,7 +419,7 @@ Non-Agentic
 > Notes: Visual style reference: https://nonagentic.ai/
 > TOGAF and ADM terminology follows the supplied architecture planning material.
 
-## Slide 19 — Non-Agentic
+## Slide 19 — Architecture maturity and development planning
 
 TOGAF ADM
 
@@ -453,6 +462,8 @@ Illustrative baseline and development stages
 [chart: RADAR_MARKERS — Chart]
 
 Scale 0–5: 0 None, 1 Initial, 2 Under development, 3 Defined, 4 Managed, 5 Measured
+
+**Visual content (chart data, not text runs).** The radar chart (`chart1.xml`, scale 0–5) plots three series — **Baseline**, **Stage 1**, **Stage 2** — across nine dimensions. Values: Architecture process 2 / 3 / 4; the other eight dimensions — Architecture development, Business linkage, Senior management involvement, Operating unit participation, Architecture communication, IT security, Architecture governance, IT investment and acquisition strategy — are 1 / 2 / 3. The same dimension names and values appear in the Slide 20 table.
 
 Non-Agentic
 
@@ -507,7 +518,7 @@ Non-Agentic
 > Notes: Visual style reference: https://nonagentic.ai/
 > TOGAF and ADM terminology follows the supplied architecture planning material.
 
-## Slide 24 — Non-Agentic
+## Slide 24 — Architecture Skills Framework
 
 TOGAF ADM
 
@@ -558,7 +569,7 @@ Non-Agentic
 > Notes: Visual style reference: https://nonagentic.ai/
 > TOGAF and ADM terminology follows the supplied architecture planning material.
 
-## Slide 27 — Non-Agentic
+## Slide 27 — Architecture capability project plan / Phase A: Architecture Vision
 
 TOGAF ADM
 
@@ -961,7 +972,7 @@ Non-Agentic
 > Notes: Visual style reference: https://nonagentic.ai/
 > TOGAF and ADM terminology follows the supplied architecture planning material.
 
-## Slide 41 — Non-Agentic
+## Slide 41 — Phase B: Business Architecture
 
 TOGAF ADM
 
@@ -991,7 +1002,7 @@ Non-Agentic
 > Notes: Visual style reference: https://nonagentic.ai/
 > TOGAF and ADM terminology follows the supplied architecture planning material.
 
-## Slide 43 — Non-Agentic
+## Slide 43 — Architecture framework
 
 TOGAF ADM
 
@@ -1123,7 +1134,7 @@ Non-Agentic
 > Notes: Visual style reference: https://nonagentic.ai/
 > TOGAF and ADM terminology follows the supplied architecture planning material.
 
-## Slide 48 — Non-Agentic
+## Slide 48 — Architecture KPIs
 
 TOGAF ADM
 
@@ -1172,7 +1183,7 @@ Non-Agentic
 >
 > Source cited in the supplied material: A Review of Critical Success Factors of Enterprise Architecture Implementation (ResearchGate). The source emphasizes planning, governance, management, communication and support as key factors.
 
-## Slide 50 — Non-Agentic
+## Slide 50 — Architecture governance framework
 
 TOGAF ADM
 
@@ -1210,7 +1221,7 @@ Non-Agentic
 > Notes: Visual style reference: https://nonagentic.ai/
 > TOGAF and ADM terminology follows the supplied architecture planning material.
 
-## Slide 52 — Non-Agentic
+## Slide 52 — Strategic workshops
 
 TOGAF ADM
 
@@ -1319,7 +1330,7 @@ Non-Agentic
 > Notes: Visual style reference: https://nonagentic.ai/
 > TOGAF and ADM terminology follows the supplied architecture planning material.
 
-## Slide 57 — Non-Agentic
+## Slide 57 — Appendix
 
 TOGAF ADM
 
@@ -1335,6 +1346,21 @@ Appendix
 [image: unnamed]
 
 © The Open Group
+
+**Visual content (image, not text runs).** `ppt/media/image.png` (1024x663) is the Open Group **TOGAF artifact reference** chart: catalogs, matrices, core diagrams and extension diagrams by ADM phase/domain. Summary of the image:
+
+| Phase / domain | Catalogs | Matrices | Diagrams |
+| --- | --- | --- | --- |
+| Preliminary | Principles Catalog | — | — |
+| Architecture Vision | — | Stakeholder Map Matrix | Value Chain Diagram; Solution Concept Diagram |
+| Requirements Management | Requirements Catalog | — | — |
+| Opportunities and Solutions | — | — | Project Context Diagram; Benefits Diagram |
+| Business Architecture | Organization/Actor, Role, Business Service/Function, Location, Process/Event/Control/Product, Value Stream, Business Capabilities, Value Stream Stages, Driver/Goal/Objective, Contract/Measure catalogs | Business Interaction, Actor/Role, Value Stream/Capability, Strategy/Capability, Capability/Organization matrices | Business Footprint, Business Service/Information, Functional Decomposition, Product Lifecycle, Business Model, Business Capability Map, Value Stream Map, Organization maps; Goal/Objective/Service, Business Use-Case, Organization Decomposition, Process Flow, Event diagrams |
+| Data Architecture | Data Entity/Data Component catalog | Data Entity/Business Function, Application/Data matrices | Conceptual Data, Logical Data, Data Dissemination diagrams; Data Security, Data Migration, Data Lifecycle diagrams |
+| Application Architecture | Application Portfolio, Interface catalogs | Application/Organization, Role/Application, Application/Function, Application Interaction matrices | Application Communication, Application and User Location, Application Use-Case diagrams; Enterprise Manageability, Process/Application Realization, Software Engineering, Application Migration, Software Distribution diagrams |
+| Technology Architecture | Technology Standards, Technology Portfolio catalogs | Application/Technology matrix | Environments and Locations, Platform Decomposition diagrams; Processing, Networked Computing/Hardware, Network and Communications diagrams |
+
+Colour legend in the chart: Core Content + Infrastructure Consolidation, Governance, Motivation, Process Modeling, Data Modeling, Services. This is a summary of the image, not a verbatim transcription of every cell.
 
 Non-Agentic
 
@@ -1365,5 +1391,7 @@ Non-Agentic
 - Slides found on disk (`unzip -l` count of `ppt/slides/slideN.xml`): 59
 - Slide headings emitted: 59
 - Match: yes
-- Presentation slide count via python-pptx: 59
-- Partial extraction notes: none
+- Presentation slide count: 59 slides in PPTX part order (`ppt/slides/slide1.xml` … `slide59.xml`)
+- Partial extraction notes:
+  - S21 — radar chart placeholder (`[chart: RADAR_MARKERS — Chart]`): chart data is not in the text runs; values are recorded under Slide 21 (also on the Slide 20 table).
+  - S58 — Open Group TOGAF artifact reference chart image: image only, no text runs; summary under Slide 58.

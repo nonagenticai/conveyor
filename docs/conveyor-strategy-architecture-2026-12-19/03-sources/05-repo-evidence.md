@@ -1,8 +1,10 @@
 # Source — conveyor repo evidence (read-only survey, 2026-12-19)
 
-Two read-only Explore passes over `/Users/georgedekker/Movies/nonagenticai/conveyor`
+> **Note (2026-12-19):** read-only survey at the pinned SHA (worktree HEAD `62564aa679`); current baseline `origin/main` `719bff5352`; re-verify any file/line claim at pickup. Evidence claims below are unchanged.
+
+Two read-only Explore passes over the conveyor repository
 (worktree HEAD `62564aa679`, local `origin/main` `d1e3b86951` — re-verify any file/line claim
-against `git -C /Users/georgedekker/Movies/nonagenticai/conveyor show origin/main:<path>` before
+against `git show origin/main:<path>` before
 relying on it; line numbers drift). This file is evidence material, not analysis.
 
 ## Part A — SPEC_V2, plans, tenants, ownership
@@ -266,7 +268,7 @@ project. V1 D1–D27 stand except D14/D22 (Appendix B L2528–2542). ADRs `docs/
   `0193–0195` email, `0167_blog_evidence.sql` and `blog.*` (33 actions), `content.*`, `channels.*`,
   `youtube.*`. Media: `crates/actions/src/media.rs` (`media.*`), `crates/produce/blueprints`,
   `crates/analysis`, `crates/deck`, `apps/media` (`docs/plans/05-W2V-ABSORPTION.md`,
-  `08-W2V-GAP-REGISTER.md`, `docs/plans/merqi/M7-cutover-decommission.md`).
+  `08-W2V-GAP-REGISTER.md`, `docs/plans/merqi/M0/briefs/M7-cutover-decommission.md`).
 - Sibling repos: `merqi-site` (static hand-authored 8-locale site, Python build → committed `dist/`,
   nginx :8081; no database; no reference to conveyor); `marketing` (FastAPI outbound engine :8003,
   ~90 routes, owns Postgres `rmt_marketing` :5435 + Redis :6382, Twenty as system of record, Keycloak;

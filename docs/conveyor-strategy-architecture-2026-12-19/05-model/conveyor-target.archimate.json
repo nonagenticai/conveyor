@@ -1,0 +1,5728 @@
+{
+  "schema": "model-artefacts/v1",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "title": "DRAFT - conveyor programme Motivation & Strategy target model (input to C-U9)",
+  "description": "DRAFT machine-readable ArchiMate 3.2 Motivation + Strategy model for the target programme architecture decided in docs/conveyor-strategy-architecture-2026-12-19 (owner sign-off pending). Not a published artefact: no content_hash, no model_id, no render, no DB row. The 7 Motivation kinds (stakeholder, driver, assessment, goal, outcome, requirement, principle) and 4 Strategy kinds (resource, capability, course_of_action, value_stream) are profile-legal under conveyor-archimate-3.2-v1 (30 element kinds / 11 relationship kinds; stages are value_stream elements with meta.key='st-xx'; constraints are requirement with meta.type='constraint'). Capability C-11 (Sales) is DEFERRED and excluded until M3 opens (21 active of 22 defined). Sources: 00-decisions/01-principles-authoritative.md, 00-decisions/02-capability-catalogue-decision.md, 00-decisions/03-data-architecture-evolution.md §3, 01-prior/02-strategy-motivation-analysis.md §3-§4. Unresolved conflicts and omissions are listed in README.md.",
+  "elements": [
+    {
+      "key": "ap-01",
+      "kind": "principle",
+      "name": "AP-01 Decision ladder",
+      "documentation": "Rule -> laya -> generation -> human: an LLM never selects, routes, classifies or approves. Group: System invariant. Origin crosswalk: SPEC P2 -> AP-01. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-01",
+        "id": "AP-01",
+        "group": "System invariant",
+        "statement": "Rule -> laya -> generation -> human: an LLM never selects, routes, classifies or approves.",
+        "origin_crosswalk": "SPEC P2 -> AP-01",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-02",
+      "kind": "principle",
+      "name": "AP-02 Card, action and evidence",
+      "documentation": "No work without a card; no transition without an action; no completion without evidence. Group: System invariant. Origin crosswalk: SPEC P3 -> AP-02. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-02",
+        "id": "AP-02",
+        "group": "System invariant",
+        "statement": "No work without a card; no transition without an action; no completion without evidence.",
+        "origin_crosswalk": "SPEC P3 -> AP-02",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-03",
+      "kind": "principle",
+      "name": "AP-03 Independent approval (dual control)",
+      "documentation": "The executor never approves its own work; dual control applies to every gate, with D77's sole-holder exception recorded on the decision. Group: System invariant. Origin crosswalk: SPEC P4 -> AP-03. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-03",
+        "id": "AP-03",
+        "group": "System invariant",
+        "statement": "The executor never approves its own work; dual control applies to every gate, with D77's sole-holder exception recorded on the decision.",
+        "origin_crosswalk": "SPEC P4 -> AP-03",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-04",
+      "kind": "principle",
+      "name": "AP-04 Measurement before adoption",
+      "documentation": "A change to a procedure, prompt, job or code path needs a frozen instrument, a version pin and a noise band before adoption. Group: System invariant. Origin crosswalk: SPEC P5 -> AP-04. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-04",
+        "id": "AP-04",
+        "group": "System invariant",
+        "statement": "A change to a procedure, prompt, job or code path needs a frozen instrument, a version pin and a noise band before adoption.",
+        "origin_crosswalk": "SPEC P5 -> AP-04",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-05",
+      "kind": "principle",
+      "name": "AP-05 Meta-jobs are ordinary jobs",
+      "documentation": "PM, coach, kata, development and operations use the same catalogue, card, run and approval primitives; no role is hard-coded. Group: System invariant. Origin crosswalk: SPEC P6 -> AP-05. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-05",
+        "id": "AP-05",
+        "group": "System invariant",
+        "statement": "PM, coach, kata, development and operations use the same catalogue, card, run and approval primitives; no role is hard-coded.",
+        "origin_crosswalk": "SPEC P6 -> AP-05",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-06",
+      "kind": "principle",
+      "name": "AP-06 Builds itself under its own gates",
+      "documentation": "Development projects change conveyor and dependency repos through the same lane, PR, CI, review, merge and deploy gates. Group: System invariant. Origin crosswalk: SPEC P7 -> AP-06. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-06",
+        "id": "AP-06",
+        "group": "System invariant",
+        "statement": "Development projects change conveyor and dependency repos through the same lane, PR, CI, review, merge and deploy gates.",
+        "origin_crosswalk": "SPEC P7 -> AP-06",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-07",
+      "kind": "principle",
+      "name": "AP-07 Fail closed on missing configuration",
+      "documentation": "An unresolved binding, pack, prompt source or tool refuses before the first model call or action, naming what is missing. Group: System invariant. Origin crosswalk: SPEC P8 -> AP-07. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-07",
+        "id": "AP-07",
+        "group": "System invariant",
+        "statement": "An unresolved binding, pack, prompt source or tool refuses before the first model call or action, naming what is missing.",
+        "origin_crosswalk": "SPEC P8 -> AP-07",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-08",
+      "kind": "principle",
+      "name": "AP-08 Model calls ledgered and budgeted",
+      "documentation": "Every inference call writes an `inference_call` row and is bounded by a per-run and per-tenant budget. Group: System invariant. Origin crosswalk: SPEC P9 -> AP-08. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-08",
+        "id": "AP-08",
+        "group": "System invariant",
+        "statement": "Every inference call writes an `inference_call` row and is bounded by a per-run and per-tenant budget.",
+        "origin_crosswalk": "SPEC P9 -> AP-08",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-09",
+      "kind": "principle",
+      "name": "AP-09 No speculative aggregates",
+      "documentation": "A table or aggregate exists only when a named procedure uses it and a metric reads it; zero-use is retired. Group: System invariant. Origin crosswalk: SPEC P10 -> AP-09. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-09",
+        "id": "AP-09",
+        "group": "System invariant",
+        "statement": "A table or aggregate exists only when a named procedure uses it and a metric reads it; zero-use is retired.",
+        "origin_crosswalk": "SPEC P10 -> AP-09",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-10",
+      "kind": "principle",
+      "name": "AP-10 Tenant configuration over code",
+      "documentation": "Every policy, threshold, limit, gate condition and approval kind is a versioned tenant-scoped row with a platform default; code implements mechanisms, never policy values. Group: System invariant. Origin crosswalk: SPEC P11 -> AP-10. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-10",
+        "id": "AP-10",
+        "group": "System invariant",
+        "statement": "Every policy, threshold, limit, gate condition and approval kind is a versioned tenant-scoped row with a platform default; code implements mechanisms, never policy values.",
+        "origin_crosswalk": "SPEC P11 -> AP-10",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-11",
+      "kind": "principle",
+      "name": "AP-11 One record per fact; one model, store, registry",
+      "documentation": "No concept is stored in two systems; the programme is rows in one Postgres database through one action registry, one table and one set of actions per concept. Group: Architecture principle. Origin crosswalk: SPEC P1 + PF-1 P1 (merged) -> AP-11. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-11",
+        "id": "AP-11",
+        "group": "Architecture principle",
+        "statement": "No concept is stored in two systems; the programme is rows in one Postgres database through one action registry, one table and one set of actions per concept.",
+        "origin_crosswalk": "SPEC P1 + PF-1 P1 (merged) -> AP-11",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-12",
+      "kind": "principle",
+      "name": "AP-12 Every mutation is an action",
+      "documentation": "Every write goes through an action with scope, tenant, precondition and event; no handler, UI or script writes SQL. Group: Architecture principle. Origin crosswalk: PF-1 P2 -> AP-12. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-12",
+        "id": "AP-12",
+        "group": "Architecture principle",
+        "statement": "Every write goes through an action with scope, tenant, precondition and event; no handler, UI or script writes SQL.",
+        "origin_crosswalk": "PF-1 P2 -> AP-12",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-13",
+      "kind": "principle",
+      "name": "AP-13 Structural tenant isolation",
+      "documentation": "Every tenant-owned table enables and forces row-level security; every query runs under the tenant scope, and a cross-tenant id resolves to 404. Group: Architecture principle. Origin crosswalk: PF-1 P3 -> AP-13. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-13",
+        "id": "AP-13",
+        "group": "Architecture principle",
+        "statement": "Every tenant-owned table enables and forces row-level security; every query runs under the tenant scope, and a cross-tenant id resolves to 404.",
+        "origin_crosswalk": "PF-1 P3 -> AP-13",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-14",
+      "kind": "principle",
+      "name": "AP-14 Publication is a decision",
+      "documentation": "A row is public only when an admin's publish decision makes it public; author writes never publish and author markup is never executable. Group: Architecture principle. Origin crosswalk: PF-1 P4 -> AP-14. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-14",
+        "id": "AP-14",
+        "group": "Architecture principle",
+        "statement": "A row is public only when an admin's publish decision makes it public; author writes never publish and author markup is never executable.",
+        "origin_crosswalk": "PF-1 P4 -> AP-14",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-15",
+      "kind": "principle",
+      "name": "AP-15 Versioned, attributable, reversible outputs",
+      "documentation": "Every text output carries author, content hash and revision history; every edit is versioned and restore copies a version forward. Group: Architecture principle. Origin crosswalk: PF-1 P5 -> AP-15. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-15",
+        "id": "AP-15",
+        "group": "Architecture principle",
+        "statement": "Every text output carries author, content hash and revision history; every edit is versioned and restore copies a version forward.",
+        "origin_crosswalk": "PF-1 P5 -> AP-15",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-16",
+      "kind": "principle",
+      "name": "AP-16 Programme truth is computed",
+      "documentation": "Project status, units, dependencies and expected outputs come from measured sources and are regenerated by scripts, never hand-written. Group: Architecture principle. Origin crosswalk: PF-1 P6 -> AP-16. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-16",
+        "id": "AP-16",
+        "group": "Architecture principle",
+        "statement": "Project status, units, dependencies and expected outputs come from measured sources and are regenerated by scripts, never hand-written.",
+        "origin_crosswalk": "PF-1 P6 -> AP-16",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-17",
+      "kind": "principle",
+      "name": "AP-17 Gates refuse",
+      "documentation": "A quality gate is a refusal with an actionable reason, exercised by a test that proves the refusal; a gate that never refused in a full cycle is broken. Group: Architecture principle. Origin crosswalk: PF-1 P7 -> AP-17. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-17",
+        "id": "AP-17",
+        "group": "Architecture principle",
+        "statement": "A quality gate is a refusal with an actionable reason, exercised by a test that proves the refusal; a gate that never refused in a full cycle is broken.",
+        "origin_crosswalk": "PF-1 P7 -> AP-17",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-18",
+      "kind": "principle",
+      "name": "AP-18 Typed dependencies, explicit gates",
+      "documentation": "A project dependency is typed and the programme gate enforces its blocking kind; a tranche review is a programme decision on evidence. Group: Architecture principle. Origin crosswalk: PF-1 P8 -> AP-18. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-18",
+        "id": "AP-18",
+        "group": "Architecture principle",
+        "statement": "A project dependency is typed and the programme gate enforces its blocking kind; a tranche review is a programme decision on evidence.",
+        "origin_crosswalk": "PF-1 P8 -> AP-18",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-19",
+      "kind": "principle",
+      "name": "AP-19 Secrets never leave their boundary",
+      "documentation": "A secret is write-only: no action returns its value, and no secret, token or private host enters the public repository or a published output. Group: Architecture principle. Origin crosswalk: PF-1 P9 -> AP-19. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-19",
+        "id": "AP-19",
+        "group": "Architecture principle",
+        "statement": "A secret is write-only: no action returns its value, and no secret, token or private host enters the public repository or a published output.",
+        "origin_crosswalk": "PF-1 P9 -> AP-19",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "ap-20",
+      "kind": "principle",
+      "name": "AP-20 One deployable service per concept",
+      "documentation": "A service the organisation depends on is this workspace's own code or an absorbed, contract-tested module behind an action; a second deployment of the same concept is retired. Group: Architecture principle. Origin crosswalk: PF-1 P10 -> AP-20. Source: 00-decisions/01-principles-authoritative.md §2a.",
+      "meta": {
+        "key": "ap-20",
+        "id": "AP-20",
+        "group": "Architecture principle",
+        "statement": "A service the organisation depends on is this workspace's own code or an absorbed, contract-tested module behind an action; a second deployment of the same concept is retired.",
+        "origin_crosswalk": "PF-1 P10 -> AP-20",
+        "source": "00-decisions/01-principles-authoritative.md §2a (authoritative catalogue AP-01..AP-20; PF-1 v5)"
+      }
+    },
+    {
+      "key": "c-01",
+      "kind": "capability",
+      "name": "C-01 Portfolio and programme management",
+      "documentation": "Hold the portfolio, programme, tranche, WBS and baseline rows that set what is in flight and how it is reviewed.",
+      "meta": {
+        "key": "c-01",
+        "id": "C-01",
+        "domain": "programme_benefits",
+        "domain_label": "Programme & benefits",
+        "owner_role": "SRO, BCM, programme manager",
+        "value_streams": [
+          "vs-01"
+        ],
+        "stages": [
+          "st-01",
+          "st-03"
+        ],
+        "goals": [
+          "go-09",
+          "go-12"
+        ],
+        "principles": [
+          "AP-16",
+          "AP-18"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)",
+        "outcomes": [
+          "out-04"
+        ]
+      }
+    },
+    {
+      "key": "c-02",
+      "kind": "capability",
+      "name": "C-02 Enterprise architecture design (ADM)",
+      "documentation": "Run the tailored TOGAF ADM (Preliminary, A-H) over the profile-legal models.* graph and architecture_artifact repository, producing model-backed artefacts, plateaus and architecture contracts.",
+      "meta": {
+        "key": "c-02",
+        "id": "C-02",
+        "domain": "strategy_architecture",
+        "domain_label": "Strategy & architecture",
+        "owner_role": "programme architect; Board chair",
+        "value_streams": [
+          "vs-01"
+        ],
+        "stages": [
+          "st-02"
+        ],
+        "goals": [
+          "go-09",
+          "go-01"
+        ],
+        "principles": [
+          "AP-11",
+          "AP-15",
+          "AP-17",
+          "AP-20"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)",
+        "outcomes": [
+          "out-04"
+        ]
+      }
+    },
+    {
+      "key": "c-03",
+      "kind": "capability",
+      "name": "C-03 Project delivery",
+      "documentation": "Charter, plan, baseline, gate and close a project of any project type.",
+      "meta": {
+        "key": "c-03",
+        "id": "C-03",
+        "domain": "delivery_operations",
+        "domain_label": "Delivery & operations",
+        "owner_role": "project manager; PM job",
+        "value_streams": [
+          "vs-01"
+        ],
+        "stages": [
+          "st-03"
+        ],
+        "goals": [
+          "go-09",
+          "go-04"
+        ],
+        "principles": [
+          "AP-02",
+          "AP-18"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)",
+        "outcomes": [
+          "out-04"
+        ]
+      }
+    },
+    {
+      "key": "c-04",
+      "kind": "capability",
+      "name": "C-04 Work-package completion",
+      "documentation": "Carry a §5.8 work package (story, Gherkin, INVEST, DoD) through card, run, approval and evidence.",
+      "meta": {
+        "key": "c-04",
+        "id": "C-04",
+        "domain": "delivery_operations",
+        "domain_label": "Delivery & operations",
+        "owner_role": "bound job; implementer seat",
+        "value_streams": [
+          "vs-01"
+        ],
+        "stages": [
+          "st-04"
+        ],
+        "goals": [
+          "go-03",
+          "go-01"
+        ],
+        "principles": [
+          "AP-02",
+          "AP-03",
+          "AP-15"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)"
+      }
+    },
+    {
+      "key": "c-05",
+      "kind": "capability",
+      "name": "C-05 Decision forums",
+      "documentation": "Convene a typed meeting resolving agenda items into approvals with quorum, rule and minutes; Board sittings.",
+      "meta": {
+        "key": "c-05",
+        "id": "C-05",
+        "domain": "organisation_governance",
+        "domain_label": "Organisation & governance",
+        "owner_role": "meeting chair; governance_body",
+        "value_streams": [
+          "vs-01"
+        ],
+        "stages": [
+          "st-03"
+        ],
+        "goals": [
+          "go-01",
+          "go-09"
+        ],
+        "principles": [
+          "AP-03",
+          "AP-17"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)"
+      }
+    },
+    {
+      "key": "c-06",
+      "kind": "capability",
+      "name": "C-06 Accountability assignment (RACI)",
+      "documentation": "Name one accountable and >=1 responsible seat per subject with authority solver and delegation.",
+      "meta": {
+        "key": "c-06",
+        "id": "C-06",
+        "domain": "organisation_governance",
+        "domain_label": "Organisation & governance",
+        "owner_role": "accountable seat (RACI A); position holder",
+        "value_streams": [
+          "vs-01"
+        ],
+        "stages": [
+          "st-03"
+        ],
+        "goals": [
+          "go-01",
+          "go-09"
+        ],
+        "principles": [
+          "AP-03"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)"
+      }
+    },
+    {
+      "key": "c-07",
+      "kind": "capability",
+      "name": "C-07 Measurement and improvement",
+      "documentation": "Baseline process performance, analyse measured deviation, version a configuration change and record the adoption decision (CMMI-5 loop).",
+      "meta": {
+        "key": "c-07",
+        "id": "C-07",
+        "domain": "measurement_data",
+        "domain_label": "Measurement & data",
+        "owner_role": "quality manager; kata owner",
+        "value_streams": [
+          "vs-02"
+        ],
+        "stages": [
+          "st-05",
+          "st-06",
+          "st-07",
+          "st-08"
+        ],
+        "goals": [
+          "go-06",
+          "go-05"
+        ],
+        "principles": [
+          "AP-04",
+          "AP-09",
+          "AP-10"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)",
+        "outcomes": [
+          "out-10"
+        ]
+      }
+    },
+    {
+      "key": "c-08",
+      "kind": "capability",
+      "name": "C-08 Tool governance",
+      "documentation": "Own the tool estate (toolkit versions, bindings, credential profiles, effect classes, tool_call ledger) through one broker.",
+      "meta": {
+        "key": "c-08",
+        "id": "C-08",
+        "domain": "platform_tools",
+        "domain_label": "Platform & tools",
+        "owner_role": "toolkit owner per service",
+        "value_streams": [
+          "vs-01"
+        ],
+        "stages": [
+          "st-04"
+        ],
+        "goals": [
+          "go-07"
+        ],
+        "principles": [
+          "AP-19",
+          "AP-20",
+          "AP-11"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)"
+      }
+    },
+    {
+      "key": "c-09",
+      "kind": "capability",
+      "name": "C-09 Software delivery and operations",
+      "documentation": "Run a development project lane -> PR -> CI -> review -> merge -> deploy -> live verify with rollback; operate incidents/runbooks/postmortems.",
+      "meta": {
+        "key": "c-09",
+        "id": "C-09",
+        "domain": "delivery_operations",
+        "domain_label": "Delivery & operations",
+        "owner_role": "development job; release gate",
+        "value_streams": [
+          "vs-01",
+          "vs-02"
+        ],
+        "stages": [
+          "st-04",
+          "st-07"
+        ],
+        "goals": [
+          "go-05",
+          "go-03"
+        ],
+        "principles": [
+          "AP-06",
+          "AP-17",
+          "AP-20"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)",
+        "outcomes": [
+          "out-05"
+        ]
+      }
+    },
+    {
+      "key": "c-10",
+      "kind": "capability",
+      "name": "C-10 Marketing",
+      "documentation": "Turn a tenant brief into pull-based campaign and content work whose leads are typed cards.",
+      "meta": {
+        "key": "c-10",
+        "id": "C-10",
+        "domain": "market_content",
+        "domain_label": "Market & content",
+        "owner_role": "M4 accountable seat",
+        "value_streams": [
+          "vs-03"
+        ],
+        "stages": [
+          "st-09",
+          "st-10",
+          "st-11",
+          "st-12",
+          "st-13"
+        ],
+        "goals": [
+          "go-08"
+        ],
+        "principles": [
+          "AP-01",
+          "AP-03",
+          "AP-14"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)",
+        "outcomes": [
+          "out-07"
+        ]
+      }
+    },
+    {
+      "key": "c-12",
+      "kind": "capability",
+      "name": "C-12 Content production",
+      "documentation": "Produce text, documents, stills, audio and website content and the asset/editing studio.",
+      "meta": {
+        "key": "c-12",
+        "id": "C-12",
+        "domain": "market_content",
+        "domain_label": "Market & content",
+        "owner_role": "M5A/M5T/M5V/ASSET seat",
+        "value_streams": [
+          "vs-03"
+        ],
+        "stages": [
+          "st-11"
+        ],
+        "goals": [
+          "go-08"
+        ],
+        "principles": [
+          "AP-08",
+          "AP-19",
+          "AP-20"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)",
+        "outcomes": [
+          "out-07"
+        ]
+      }
+    },
+    {
+      "key": "c-13",
+      "kind": "capability",
+      "name": "C-13 Content analysis",
+      "documentation": "Analyse content for QC, performance and research as evidence for a gate.",
+      "meta": {
+        "key": "c-13",
+        "id": "C-13",
+        "domain": "market_content",
+        "domain_label": "Market & content",
+        "owner_role": "M5B seat",
+        "value_streams": [
+          "vs-03"
+        ],
+        "stages": [
+          "st-11"
+        ],
+        "goals": [
+          "go-08"
+        ],
+        "principles": [
+          "AP-04",
+          "AP-14"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)"
+      }
+    },
+    {
+      "key": "c-14",
+      "kind": "capability",
+      "name": "C-14 Website review and redesign",
+      "documentation": "Review a site/application and produce a redesign without owning the runtime.",
+      "meta": {
+        "key": "c-14",
+        "id": "C-14",
+        "domain": "market_content",
+        "domain_label": "Market & content",
+        "owner_role": "M5C seat",
+        "value_streams": [
+          "vs-03"
+        ],
+        "stages": [
+          "st-10"
+        ],
+        "goals": [
+          "go-08"
+        ],
+        "principles": [
+          "AP-14",
+          "AP-20"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)"
+      }
+    },
+    {
+      "key": "c-15",
+      "kind": "capability",
+      "name": "C-15 Web presence",
+      "documentation": "Author a page spec, review it and publish versioned content into the shared website harness.",
+      "meta": {
+        "key": "c-15",
+        "id": "C-15",
+        "domain": "market_content",
+        "domain_label": "Market & content",
+        "owner_role": "W1 seat",
+        "value_streams": [
+          "vs-03"
+        ],
+        "stages": [
+          "st-12"
+        ],
+        "goals": [
+          "go-08",
+          "go-10"
+        ],
+        "principles": [
+          "AP-14",
+          "AP-15",
+          "AP-20"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)"
+      }
+    },
+    {
+      "key": "c-16",
+      "kind": "capability",
+      "name": "C-16 Knowledge and memory",
+      "documentation": "Pin knowledge packs, query domain knowledge, promote lessons into reviewed memory.",
+      "meta": {
+        "key": "c-16",
+        "id": "C-16",
+        "domain": "measurement_data",
+        "domain_label": "Measurement & data",
+        "owner_role": "knowledge owner; T8 job",
+        "value_streams": [
+          "vs-02",
+          "vs-01"
+        ],
+        "stages": [
+          "st-06",
+          "st-04"
+        ],
+        "goals": [
+          "go-06",
+          "go-01"
+        ],
+        "principles": [
+          "AP-04",
+          "AP-11",
+          "AP-15"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)"
+      }
+    },
+    {
+      "key": "c-17",
+      "kind": "capability",
+      "name": "C-17 Agent integration",
+      "documentation": "Serve the agent platform as an MCP consumer and bind agent capabilities through channels without absorbing its runtime.",
+      "meta": {
+        "key": "c-17",
+        "id": "C-17",
+        "domain": "platform_tools",
+        "domain_label": "Platform & tools",
+        "owner_role": "A1/channel owner",
+        "value_streams": [
+          "vs-01"
+        ],
+        "stages": [
+          "st-04"
+        ],
+        "goals": [
+          "go-11",
+          "go-12"
+        ],
+        "principles": [
+          "AP-01",
+          "AP-19",
+          "AP-20"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)"
+      }
+    },
+    {
+      "key": "c-18",
+      "kind": "capability",
+      "name": "C-18 Strategy and motivation modelling",
+      "documentation": "Author, validate and publish the Motivation + Strategy layers in one profile-legal models.* graph, and trace each element to the operational record it governs.",
+      "meta": {
+        "key": "c-18",
+        "id": "C-18",
+        "domain": "strategy_architecture",
+        "domain_label": "Strategy & architecture",
+        "owner_role": "programme architect (lead); strategy-architect; Board approves",
+        "value_streams": [
+          "vs-01",
+          "vs-03"
+        ],
+        "stages": [
+          "st-01",
+          "st-02",
+          "st-09"
+        ],
+        "goals": [
+          "go-09",
+          "go-01"
+        ],
+        "principles": [
+          "AP-11",
+          "AP-15",
+          "AP-17"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)",
+        "outcomes": [
+          "out-04"
+        ]
+      }
+    },
+    {
+      "key": "c-19",
+      "kind": "capability",
+      "name": "C-19 Architecture governance and compliance",
+      "documentation": "Decide and enforce architecture: Board sittings, phase gates, Phase-G compliance reviews, waivers with owner + review date, principle conformance to AP-01..AP-20.",
+      "meta": {
+        "key": "c-19",
+        "id": "C-19",
+        "domain": "strategy_architecture",
+        "domain_label": "Strategy & architecture",
+        "owner_role": "Architecture Board; programme architect staffs; independent approver (AP-03)",
+        "value_streams": [
+          "vs-01"
+        ],
+        "stages": [
+          "st-02"
+        ],
+        "goals": [
+          "go-01"
+        ],
+        "principles": [
+          "AP-03",
+          "AP-11",
+          "AP-17",
+          "AP-18"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)",
+        "outcomes": [
+          "out-04"
+        ]
+      }
+    },
+    {
+      "key": "c-20",
+      "kind": "capability",
+      "name": "C-20 Capability-based planning",
+      "documentation": "Hold the capability catalogue, value streams and courses of action as the planning unit and trace COA -> architecture contract -> work package -> delivery unit -> evidence -> benefit.",
+      "meta": {
+        "key": "c-20",
+        "id": "C-20",
+        "domain": "strategy_architecture",
+        "domain_label": "Strategy & architecture",
+        "owner_role": "programme manager + programme architect; SRO/BCM; Board",
+        "value_streams": [
+          "vs-01"
+        ],
+        "stages": [
+          "st-01",
+          "st-02"
+        ],
+        "goals": [
+          "go-09",
+          "go-04"
+        ],
+        "principles": [
+          "AP-09",
+          "AP-16",
+          "AP-17",
+          "AP-18"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)"
+      }
+    },
+    {
+      "key": "c-21",
+      "kind": "capability",
+      "name": "C-21 Benefits realisation management",
+      "documentation": "Define benefit profiles and the benefits map, measure baselines and targets, plan transitions and record whether operational improvement was realised.",
+      "meta": {
+        "key": "c-21",
+        "id": "C-21",
+        "domain": "programme_benefits",
+        "domain_label": "Programme & benefits",
+        "owner_role": "BCM owns; SRO accepts realisation",
+        "value_streams": [
+          "vs-01"
+        ],
+        "stages": [
+          "st-01",
+          "st-04"
+        ],
+        "goals": [
+          "go-04",
+          "go-01"
+        ],
+        "principles": [
+          "AP-04",
+          "AP-15",
+          "AP-16"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)",
+        "outcomes": [
+          "out-04"
+        ],
+        "note": "OUT-04 -> GO-01 vs GO-04 conflict left unresolved; conflicting edge omitted (see README gaps)"
+      }
+    },
+    {
+      "key": "c-22",
+      "kind": "capability",
+      "name": "C-22 Data architecture and ownership",
+      "documentation": "Hold the canonical data entity catalogue, ownership matrix, classification, retention, lineage, master-data identity and quality rules as one governed Phase-C model.",
+      "meta": {
+        "key": "c-22",
+        "id": "C-22",
+        "domain": "measurement_data",
+        "domain_label": "Measurement & data",
+        "owner_role": "data owner/steward (data_asset_ownership); C2 owner; programme architect",
+        "value_streams": [
+          "vs-01",
+          "vs-02"
+        ],
+        "stages": [
+          "st-02",
+          "st-08"
+        ],
+        "goals": [
+          "go-02",
+          "go-12",
+          "go-01"
+        ],
+        "principles": [
+          "AP-11",
+          "AP-13",
+          "AP-15",
+          "AP-16"
+        ],
+        "source": "00-decisions/02-capability-catalogue-decision.md §3a (identity/domain/owner), §3b (trace links)"
+      }
+    },
+    {
+      "key": "vs-01",
+      "kind": "value_stream",
+      "name": "VS-01 Concept-to-realized-benefit",
+      "documentation": "Strategy -> tactical architecture -> project execution -> work-package completion; one record and gate set.",
+      "meta": {
+        "key": "vs-01",
+        "id": "VS-01",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/02-capability-catalogue-decision.md §3b"
+      }
+    },
+    {
+      "key": "vs-02",
+      "kind": "value_stream",
+      "name": "VS-02 Telemetry-to-configuration improvement (CMMI-5 loop)",
+      "documentation": "Alert/eval delta/coach escalation -> coach -> kata -> change -> measure -> adopt.",
+      "meta": {
+        "key": "vs-02",
+        "id": "VS-02",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/02-capability-catalogue-decision.md §3b"
+      }
+    },
+    {
+      "key": "vs-03",
+      "kind": "value_stream",
+      "name": "VS-03 Brief-to-published campaign/site",
+      "documentation": "Strategy/brand -> prospecting -> content -> placement -> demand -> qualification/handover -> sales.",
+      "meta": {
+        "key": "vs-03",
+        "id": "VS-03",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/02-capability-catalogue-decision.md §3b"
+      }
+    },
+    {
+      "key": "st-01",
+      "kind": "value_stream",
+      "name": "ST-01 Strategy",
+      "documentation": "Mandate/portfolio/programme/benefit/tranche; §0.1 L58; BUILT rows",
+      "meta": {
+        "key": "st-01",
+        "id": "ST-01",
+        "type": "stage",
+        "value_stream": "vs-01",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/03-data-architecture-evolution.md §3.1 (stage = value_stream element, meta.key='st-xx')"
+      }
+    },
+    {
+      "key": "st-02",
+      "kind": "value_stream",
+      "name": "ST-02 Tactical architecture",
+      "documentation": "architecture_artifact/contract/governance_body; §0.1 L59; BUILT",
+      "meta": {
+        "key": "st-02",
+        "id": "ST-02",
+        "type": "stage",
+        "value_stream": "vs-01",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/03-data-architecture-evolution.md §3.1 (stage = value_stream element, meta.key='st-xx')"
+      }
+    },
+    {
+      "key": "st-03",
+      "kind": "value_stream",
+      "name": "ST-03 Project execution",
+      "documentation": "project/wbs_node/project_baseline; §0.1 L60; BUILT",
+      "meta": {
+        "key": "st-03",
+        "id": "ST-03",
+        "type": "stage",
+        "value_stream": "vs-01",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/03-data-architecture-evolution.md §3.1 (stage = value_stream element, meta.key='st-xx')"
+      }
+    },
+    {
+      "key": "st-04",
+      "kind": "value_stream",
+      "name": "ST-04 Work-package completion",
+      "documentation": "card/run/approval/evidence; §0.1 L61; §5.8; BUILT",
+      "meta": {
+        "key": "st-04",
+        "id": "ST-04",
+        "type": "stage",
+        "value_stream": "vs-01",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/03-data-architecture-evolution.md §3.1 (stage = value_stream element, meta.key='st-xx')"
+      }
+    },
+    {
+      "key": "st-05",
+      "kind": "value_stream",
+      "name": "ST-05 Detect/escalate",
+      "documentation": "§9.4 L1589; CLAIMED",
+      "meta": {
+        "key": "st-05",
+        "id": "ST-05",
+        "type": "stage",
+        "value_stream": "vs-02",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/03-data-architecture-evolution.md §3.1 (stage = value_stream element, meta.key='st-xx')"
+      }
+    },
+    {
+      "key": "st-06",
+      "kind": "value_stream",
+      "name": "ST-06 Diagnose",
+      "documentation": "coach card -> kata; §6.2-6.3; T4 closed, T5 active",
+      "meta": {
+        "key": "st-06",
+        "id": "ST-06",
+        "type": "stage",
+        "value_stream": "vs-02",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/03-data-architecture-evolution.md §3.1 (stage = value_stream element, meta.key='st-xx')"
+      }
+    },
+    {
+      "key": "st-07",
+      "kind": "value_stream",
+      "name": "ST-07 Change",
+      "documentation": "dev project or config; §9.1; T6 closed",
+      "meta": {
+        "key": "st-07",
+        "id": "ST-07",
+        "type": "stage",
+        "value_stream": "vs-02",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/03-data-architecture-evolution.md §3.1 (stage = value_stream element, meta.key='st-xx')"
+      }
+    },
+    {
+      "key": "st-08",
+      "kind": "value_stream",
+      "name": "ST-08 Measure & adopt",
+      "documentation": "benchmark/eval/held-out -> adoption gate; P5, D85; C1",
+      "meta": {
+        "key": "st-08",
+        "id": "ST-08",
+        "type": "stage",
+        "value_stream": "vs-02",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/03-data-architecture-evolution.md §3.1 (stage = value_stream element, meta.key='st-xx')"
+      }
+    },
+    {
+      "key": "st-09",
+      "kind": "value_stream",
+      "name": "ST-09 Strategy + brand set",
+      "documentation": "strategy.*; §0200; BUILT, M8 shipped",
+      "meta": {
+        "key": "st-09",
+        "id": "ST-09",
+        "type": "stage",
+        "value_stream": "vs-03",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/03-data-architecture-evolution.md §3.1 (stage = value_stream element, meta.key='st-xx')"
+      }
+    },
+    {
+      "key": "st-10",
+      "kind": "value_stream",
+      "name": "ST-10 Prospecting/reconnaissance",
+      "documentation": "V2-ROADMAP L74-75; CLAIMED partial",
+      "meta": {
+        "key": "st-10",
+        "id": "ST-10",
+        "type": "stage",
+        "value_stream": "vs-03",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/03-data-architecture-evolution.md §3.1 (stage = value_stream element, meta.key='st-xx')"
+      }
+    },
+    {
+      "key": "st-11",
+      "kind": "value_stream",
+      "name": "ST-11 Content plan & production",
+      "documentation": "L76; M5A/M5T/M5V/BLOG; CLAIMED/BUILT partial",
+      "meta": {
+        "key": "st-11",
+        "id": "ST-11",
+        "type": "stage",
+        "value_stream": "vs-03",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/03-data-architecture-evolution.md §3.1 (stage = value_stream element, meta.key='st-xx')"
+      }
+    },
+    {
+      "key": "st-12",
+      "kind": "value_stream",
+      "name": "ST-12 Placement & demand",
+      "documentation": "L77-78; W1/site/email/landing; CLAIMED partial; newsletter/nurture absent",
+      "meta": {
+        "key": "st-12",
+        "id": "ST-12",
+        "type": "stage",
+        "value_stream": "vs-03",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/03-data-architecture-evolution.md §3.1 (stage = value_stream element, meta.key='st-xx')"
+      }
+    },
+    {
+      "key": "st-13",
+      "kind": "value_stream",
+      "name": "ST-13 Lead qualification & handover",
+      "documentation": "lead_handover.rs lead.qualify/lead.handover; BUILT",
+      "meta": {
+        "key": "st-13",
+        "id": "ST-13",
+        "type": "stage",
+        "value_stream": "vs-03",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/03-data-architecture-evolution.md §3.1 (stage = value_stream element, meta.key='st-xx')"
+      }
+    },
+    {
+      "key": "st-14",
+      "kind": "value_stream",
+      "name": "ST-14 Sales (deferred)",
+      "documentation": "L80; deferred, ruling 26; seed M3 active",
+      "meta": {
+        "key": "st-14",
+        "id": "ST-14",
+        "type": "stage",
+        "value_stream": "vs-03",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10; 00-decisions/03-data-architecture-evolution.md §3.1 (stage = value_stream element, meta.key='st-xx')"
+      }
+    },
+    {
+      "key": "coa-01",
+      "kind": "course_of_action",
+      "name": "COA-01 Strategy-first closure (M8 strategy + brand set)",
+      "documentation": "Author/approve conveyor's strategy + brand set as governed, evidence-cited documents; first subject conveyor, then commonpractice.",
+      "meta": {
+        "key": "coa-01",
+        "id": "COA-01",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "coa-02",
+      "kind": "course_of_action",
+      "name": "COA-02 Pull demand generation (Wave D)",
+      "documentation": "Discovery, reconnaissance, content plan, placement, landing/lead capture, newsletter/email, qualification/handover, diagnostics.",
+      "meta": {
+        "key": "coa-02",
+        "id": "COA-02",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "coa-03",
+      "kind": "course_of_action",
+      "name": "COA-03 Content & web publishing (Wave B)",
+      "documentation": "Land W1 page-spec/publish seam, blog pipeline, w2v flows, conveyor's own pages/article/deck/still assets.",
+      "meta": {
+        "key": "coa-03",
+        "id": "COA-03",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "coa-04",
+      "kind": "course_of_action",
+      "name": "COA-04 Organisation & governance spine continuation",
+      "documentation": "T20 org charts/RACI, T3 PM job, T5 kata, C2 data governance and maturity roadmap H0-H3.",
+      "meta": {
+        "key": "coa-04",
+        "id": "COA-04",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "coa-05",
+      "kind": "course_of_action",
+      "name": "COA-05 Retire legacy w2v services; keep old marketing/sales/growth/Twenty input-only",
+      "documentation": "M7 cutover/decommission with parity evidence; old apps untouched (D4).",
+      "meta": {
+        "key": "coa-05",
+        "id": "COA-05",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "coa-06",
+      "kind": "course_of_action",
+      "name": "COA-06 Run the CMMI-5 measurement loop standing",
+      "documentation": "Baseline per configuration subject, causal analysis, versioned change, adoption decision.",
+      "meta": {
+        "key": "coa-06",
+        "id": "COA-06",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "coa-07",
+      "kind": "course_of_action",
+      "name": "COA-07 Governed tool estate and single MCP boundary",
+      "documentation": "Every service a toolkit; zero-call retirement; agent platform via /mcp only.",
+      "meta": {
+        "key": "coa-07",
+        "id": "COA-07",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.11"
+      }
+    },
+    {
+      "key": "sh-01",
+      "kind": "stakeholder",
+      "name": "SH-01 Programme owner / sponsoring group / SRO",
+      "documentation": "Accountable for coherent capability and benefits; authorises mandate, brief, tranches.",
+      "meta": {
+        "key": "sh-01",
+        "id": "SH-01",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.1"
+      }
+    },
+    {
+      "key": "sh-02",
+      "kind": "stakeholder",
+      "name": "SH-02 BCM (Business Change Manager)",
+      "documentation": "Owns benefit profile, measurement and realisation transition.",
+      "meta": {
+        "key": "sh-02",
+        "id": "SH-02",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.1"
+      }
+    },
+    {
+      "key": "sh-03",
+      "kind": "stakeholder",
+      "name": "SH-03 Architecture Board",
+      "documentation": "Approves principles catalogue, contracts, compliance, waivers; charter + decision limits.",
+      "meta": {
+        "key": "sh-03",
+        "id": "SH-03",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.1"
+      }
+    },
+    {
+      "key": "sh-04",
+      "kind": "stakeholder",
+      "name": "SH-04 Programme governance seats",
+      "documentation": "Programme board, PMO lead, programme manager/architect, quality manager.",
+      "meta": {
+        "key": "sh-04",
+        "id": "SH-04",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.1"
+      }
+    },
+    {
+      "key": "sh-05",
+      "kind": "stakeholder",
+      "name": "SH-05 Delivery teams and agent sessions",
+      "documentation": "Implementers bound via job_binding; claim units as issues/lanes.",
+      "meta": {
+        "key": "sh-05",
+        "id": "SH-05",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.1"
+      }
+    },
+    {
+      "key": "sh-06",
+      "kind": "stakeholder",
+      "name": "SH-06 Tenant operators and client tenants",
+      "documentation": "Tenants nonagentic, AHTAPol (health-technology-assessment), w2v (media); app_user seats.",
+      "meta": {
+        "key": "sh-06",
+        "id": "SH-06",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.1"
+      }
+    },
+    {
+      "key": "sh-07",
+      "kind": "stakeholder",
+      "name": "SH-07 Operations / on-call",
+      "documentation": "Incident, runbook, postmortem, andon; release gate.",
+      "meta": {
+        "key": "sh-07",
+        "id": "SH-07",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.1"
+      }
+    },
+    {
+      "key": "sh-08",
+      "kind": "stakeholder",
+      "name": "SH-08 Marketing/sales staff and product-application audiences",
+      "documentation": "Operating staff and target audiences of merqi.nl, raisemytickets.com, w2v.",
+      "meta": {
+        "key": "sh-08",
+        "id": "SH-08",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.1"
+      }
+    },
+    {
+      "key": "dr-01",
+      "kind": "driver",
+      "name": "DR-01 Organisations run on positions, gates and evidence - not conversations",
+      "documentation": "Field builds agent conversations; gap is positions, work products, gates, baselines, evidence.",
+      "meta": {
+        "key": "dr-01",
+        "id": "DR-01",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.2"
+      }
+    },
+    {
+      "key": "dr-02",
+      "kind": "driver",
+      "name": "DR-02 Programme judged on realized benefits",
+      "documentation": "Benefit profiles and benefits map measure the programme; capability != benefit.",
+      "meta": {
+        "key": "dr-02",
+        "id": "DR-02",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.2"
+      }
+    },
+    {
+      "key": "dr-03",
+      "kind": "driver",
+      "name": "DR-03 One record per fact; conveyor owns its whole model",
+      "documentation": "No concept stored twice; no runtime dependency on agent/w2v/fr/care-bus.",
+      "meta": {
+        "key": "dr-03",
+        "id": "DR-03",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.2"
+      }
+    },
+    {
+      "key": "dr-04",
+      "kind": "driver",
+      "name": "DR-04 CMMI-5 measurement-driven improvement by design",
+      "documentation": "Telemetry -> configuration improvement is standing; adoption on measurement.",
+      "meta": {
+        "key": "dr-04",
+        "id": "DR-04",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.2"
+      }
+    },
+    {
+      "key": "dr-05",
+      "kind": "driver",
+      "name": "DR-05 Duplicated, drifting, distrusted marketing/sales/growth apps and old w2v control plane",
+      "documentation": "Cross-app mismatch, hallucinated/broken features; separate Studio duplicates primitives.",
+      "meta": {
+        "key": "dr-05",
+        "id": "DR-05",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.2"
+      }
+    },
+    {
+      "key": "dr-06",
+      "kind": "driver",
+      "name": "DR-06 Legacy n8n flow sprawl and governance failure",
+      "documentation": "348 workflows (280 generated matrix), 35 uncovered error exits, duplicate card birth, no kata closed.",
+      "meta": {
+        "key": "dr-06",
+        "id": "DR-06",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.2"
+      }
+    },
+    {
+      "key": "dr-07",
+      "kind": "driver",
+      "name": "DR-07 Every handoff, decision and claim is a durable row with owner, state, proof",
+      "documentation": "Decision-system thesis and auditable record.",
+      "meta": {
+        "key": "dr-07",
+        "id": "DR-07",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.2"
+      }
+    },
+    {
+      "key": "dr-08",
+      "kind": "driver",
+      "name": "DR-08 Multi-tenant and product-application scale with strict boundaries",
+      "documentation": "Serves own estate + product applications; does not absorb runtimes or own web harness.",
+      "meta": {
+        "key": "dr-08",
+        "id": "DR-08",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.2"
+      }
+    },
+    {
+      "key": "dr-09",
+      "kind": "driver",
+      "name": "DR-09 Public, reviewable design and outside collaboration",
+      "documentation": "Public repository, published outputs; outside review changes an output (B4).",
+      "meta": {
+        "key": "dr-09",
+        "id": "DR-09",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.2"
+      }
+    },
+    {
+      "key": "dr-10",
+      "kind": "driver",
+      "name": "DR-10 Tool sprawl, integration risk and agent-platform boundary",
+      "documentation": "Every service a versioned toolkit; one broker; agent platform MCP consumer only.",
+      "meta": {
+        "key": "dr-10",
+        "id": "DR-10",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.2"
+      }
+    },
+    {
+      "key": "as-01",
+      "kind": "assessment",
+      "name": "AS-01 Field assessment - agent frameworks model conversations, not organisations",
+      "documentation": "CrewAI/ChatDev/n8n lack portfolios, gates, baselines, evidence.",
+      "meta": {
+        "key": "as-01",
+        "id": "AS-01",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.3"
+      }
+    },
+    {
+      "key": "as-02",
+      "kind": "assessment",
+      "name": "AS-02 Legacy v4/n8n design assessment",
+      "documentation": "280 generated flows, 35 uncovered error exits (E1-E35), E32 duplicate card, open coach rung fixed 0/22 blocks.",
+      "meta": {
+        "key": "as-02",
+        "id": "AS-02",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.3"
+      }
+    },
+    {
+      "key": "as-03",
+      "kind": "assessment",
+      "name": "AS-03 The record is the programme's evidence",
+      "documentation": "Every decision, output and gate result is one computed record (PF-1 rationale).",
+      "meta": {
+        "key": "as-03",
+        "id": "AS-03",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.3"
+      }
+    },
+    {
+      "key": "as-04",
+      "kind": "assessment",
+      "name": "AS-04 Marketing/sales applications distrusted; baselines unmeasured",
+      "documentation": "Duplicated surfaces, silent contract mismatches; BL-01..BL-05 all unmeasured.",
+      "meta": {
+        "key": "as-04",
+        "id": "AS-04",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.3"
+      }
+    },
+    {
+      "key": "as-05",
+      "kind": "assessment",
+      "name": "AS-05 W2V/legacy kag components duplicate the control plane; kag components archived",
+      "documentation": "Orchestrator/Studio and kag gateway, karma, hirag, orchestrator archived.",
+      "meta": {
+        "key": "as-05",
+        "id": "AS-05",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.3"
+      }
+    },
+    {
+      "key": "as-06",
+      "kind": "assessment",
+      "name": "AS-06 Architecture capability baseline - maturity and skills",
+      "documentation": "Nine maturity dimensions 0-5; seven skill categories; P0 baseline documents proposed.",
+      "meta": {
+        "key": "as-06",
+        "id": "AS-06",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.3"
+      }
+    },
+    {
+      "key": "as-07",
+      "kind": "assessment",
+      "name": "AS-07 Data scope and lineage gaps",
+      "documentation": "239 record tables in 13 contexts; 24 migration files/88 service tables; findings DA-R01-R10.",
+      "meta": {
+        "key": "as-07",
+        "id": "AS-07",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.3"
+      }
+    },
+    {
+      "key": "as-08",
+      "kind": "assessment",
+      "name": "AS-08 Benefit measurement state (2026-12-16 snapshot)",
+      "documentation": "13 benefit profiles, 18 benefit links, 31 measurements, 13 transitions; seed B1-B12 baselines mostly not measured.",
+      "meta": {
+        "key": "as-08",
+        "id": "AS-08",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.3"
+      }
+    },
+    {
+      "key": "go-01",
+      "kind": "goal",
+      "name": "GO-01 Auditable decisions (B1)",
+      "documentation": "Every choice traces to a policy, a person and its evidence; reviewable after the fact.",
+      "meta": {
+        "key": "go-01",
+        "id": "GO-01",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.4"
+      }
+    },
+    {
+      "key": "go-02",
+      "kind": "goal",
+      "name": "GO-02 One model, one store; jobs not code paths (B5, B6)",
+      "documentation": "A concept has one table; a second store is a defect; roles are jobs, not code.",
+      "meta": {
+        "key": "go-02",
+        "id": "GO-02",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.4"
+      }
+    },
+    {
+      "key": "go-03",
+      "kind": "goal",
+      "name": "GO-03 Governed delivery-item completion",
+      "documentation": "Every work package has BDD story, Gherkin @verify, INVEST DoR and acceptance DoD.",
+      "meta": {
+        "key": "go-03",
+        "id": "GO-03",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.4"
+      }
+    },
+    {
+      "key": "go-04",
+      "kind": "goal",
+      "name": "GO-04 Benefits realised against frozen baselines",
+      "documentation": "Measurable operational improvement after projects close vs pre-transition baseline.",
+      "meta": {
+        "key": "go-04",
+        "id": "GO-04",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.4"
+      }
+    },
+    {
+      "key": "go-05",
+      "kind": "goal",
+      "name": "GO-05 Self-development under own gates (B3)",
+      "documentation": "Conveyor changes itself and dependencies through lane->PR->CI->review->merge->deploy.",
+      "meta": {
+        "key": "go-05",
+        "id": "GO-05",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.4"
+      }
+    },
+    {
+      "key": "go-06",
+      "kind": "goal",
+      "name": "GO-06 CMMI-5 loop standing (B11)",
+      "documentation": "Baseline, causal analysis, versioned configuration change, adoption decision.",
+      "meta": {
+        "key": "go-06",
+        "id": "GO-06",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.4"
+      }
+    },
+    {
+      "key": "go-07",
+      "kind": "goal",
+      "name": "GO-07 Tool estate governed through one broker (B2)",
+      "documentation": "Every service a versioned toolkit; zero-call toolkits retired or justified.",
+      "meta": {
+        "key": "go-07",
+        "id": "GO-07",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.4"
+      }
+    },
+    {
+      "key": "go-08",
+      "kind": "goal",
+      "name": "GO-08 Pull-based marketing and sales on governed runs (B8)",
+      "documentation": "Targets, campaigns, leads and handover as governed rows/cards/procedures for product applications.",
+      "meta": {
+        "key": "go-08",
+        "id": "GO-08",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.4"
+      }
+    },
+    {
+      "key": "go-09",
+      "kind": "goal",
+      "name": "GO-09 Strategy-to-completed-work-package outcome chain",
+      "documentation": "One record and one gate set across Strategy->Tactical->Project->Work package.",
+      "meta": {
+        "key": "go-09",
+        "id": "GO-09",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.4"
+      }
+    },
+    {
+      "key": "go-10",
+      "kind": "goal",
+      "name": "GO-10 Public, reviewable design record (B4)",
+      "documentation": "Every output reachable; an outside review changes a published output.",
+      "meta": {
+        "key": "go-10",
+        "id": "GO-10",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.4"
+      }
+    },
+    {
+      "key": "go-11",
+      "kind": "goal",
+      "name": "GO-11 Tenant-owned model and three surfaces; agent platform MCP-only (B12)",
+      "documentation": "apps/web, apps/walk, /mcp; agent platform consumes MCP, no shared runtime.",
+      "meta": {
+        "key": "go-11",
+        "id": "GO-11",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.4"
+      }
+    },
+    {
+      "key": "go-12",
+      "kind": "goal",
+      "name": "GO-12 Predictable delivery (B6)",
+      "documentation": "Seed, coverage and published checklist agree at every tranche review.",
+      "meta": {
+        "key": "go-12",
+        "id": "GO-12",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.4"
+      }
+    },
+    {
+      "key": "rq-01",
+      "kind": "requirement",
+      "name": "RQ-01 Delivery-item standard (D69)",
+      "documentation": "Work package spec: one BDD story, Gherkin @verify per scenario, INVEST DoR, derived acceptance DoD.",
+      "meta": {
+        "key": "rq-01",
+        "id": "RQ-01",
+        "type": "requirement",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6"
+      }
+    },
+    {
+      "key": "rq-02",
+      "kind": "requirement",
+      "name": "RQ-02 Typed ADM artefacts and phase gates (D63)",
+      "documentation": "Artifacts are catalog/matrix/diagram with phase, plateau, entries, links; mandatory set refuses phase advance.",
+      "meta": {
+        "key": "rq-02",
+        "id": "RQ-02",
+        "type": "requirement",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6"
+      }
+    },
+    {
+      "key": "rq-03",
+      "kind": "requirement",
+      "name": "RQ-03 Benefit profile six field groups",
+      "documentation": "Refuse a benefit without baseline, target, method and owner; transitions measured before/after.",
+      "meta": {
+        "key": "rq-03",
+        "id": "RQ-03",
+        "type": "requirement",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6"
+      }
+    },
+    {
+      "key": "rq-04",
+      "kind": "requirement",
+      "name": "RQ-04 Requirements Catalog types and trace links",
+      "documentation": "Requirements typed condition|constraint|assumption|delta; requirements, principles, ADRs are governed assets with trace_link.",
+      "meta": {
+        "key": "rq-04",
+        "id": "RQ-04",
+        "type": "requirement",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6"
+      }
+    },
+    {
+      "key": "rq-05",
+      "kind": "requirement",
+      "name": "RQ-05 Decision ladder enforcement",
+      "documentation": "Rule->laya->generation->human; generation has no path to a state transition.",
+      "meta": {
+        "key": "rq-05",
+        "id": "RQ-05",
+        "type": "requirement",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6"
+      }
+    },
+    {
+      "key": "rq-06",
+      "kind": "requirement",
+      "name": "RQ-06 Dual control on gates",
+      "documentation": "Approver != assignee/executor; D77 sole-holder exception recorded on the decision.",
+      "meta": {
+        "key": "rq-06",
+        "id": "RQ-06",
+        "type": "requirement",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6"
+      }
+    },
+    {
+      "key": "rq-07",
+      "kind": "requirement",
+      "name": "RQ-07 Fail closed on missing configuration",
+      "documentation": "Unresolved binding/pack/prompt/tool refuses 409 *_not_ready before first call/action.",
+      "meta": {
+        "key": "rq-07",
+        "id": "RQ-07",
+        "type": "requirement",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6"
+      }
+    },
+    {
+      "key": "rq-08",
+      "kind": "requirement",
+      "name": "RQ-08 Every model call ledgered and budgeted",
+      "documentation": "inference_call; per-run/per-tenant budgets.",
+      "meta": {
+        "key": "rq-08",
+        "id": "RQ-08",
+        "type": "requirement",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6"
+      }
+    },
+    {
+      "key": "rq-09",
+      "kind": "requirement",
+      "name": "RQ-09 Measured configuration change",
+      "documentation": "Frozen instrument, held-out case, noise band before adoption; config is an eval subject.",
+      "meta": {
+        "key": "rq-09",
+        "id": "RQ-09",
+        "type": "requirement",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6"
+      }
+    },
+    {
+      "key": "rq-10",
+      "kind": "requirement",
+      "name": "RQ-10 Tenant policy rows over code",
+      "documentation": "Policy, threshold, limit, gate condition, approval kind as versioned tenant rows with defaults.",
+      "meta": {
+        "key": "rq-10",
+        "id": "RQ-10",
+        "type": "requirement",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6"
+      }
+    },
+    {
+      "key": "rq-11",
+      "kind": "requirement",
+      "name": "RQ-11 Three interaction surfaces only",
+      "documentation": "apps/web, apps/walk, /mcp; agent platform is an MCP client, not a fourth surface.",
+      "meta": {
+        "key": "rq-11",
+        "id": "RQ-11",
+        "type": "requirement",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6"
+      }
+    },
+    {
+      "key": "rq-12",
+      "kind": "requirement",
+      "name": "RQ-12 Strategy claim evidence and person approval (M8)",
+      "documentation": "Claim cites approved source; person approves claim and brand identity; unapproved cannot publish/be used.",
+      "meta": {
+        "key": "rq-12",
+        "id": "RQ-12",
+        "type": "requirement",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6"
+      }
+    },
+    {
+      "key": "rq-13",
+      "kind": "requirement",
+      "name": "RQ-13 Campaign is a regular MSP programme with SAFe projects",
+      "documentation": "Every marketing/sales campaign registers as programme + projects/WBS/cards.",
+      "meta": {
+        "key": "rq-13",
+        "id": "RQ-13",
+        "type": "requirement",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6"
+      }
+    },
+    {
+      "key": "rq-14",
+      "kind": "requirement",
+      "name": "RQ-14 Tenant isolation structural",
+      "documentation": "RLS ENABLE+FORCE on every tenant table.",
+      "meta": {
+        "key": "rq-14",
+        "id": "RQ-14",
+        "type": "requirement",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6"
+      }
+    },
+    {
+      "key": "con-01",
+      "kind": "requirement",
+      "name": "CON-01 Video/render deferred",
+      "documentation": "Multimedia = text/docs, stills, audio, website content; video/render needs a new owner decision.",
+      "meta": {
+        "key": "con-01",
+        "id": "CON-01",
+        "type": "constraint",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.7 (modelled as requirement with meta.type='constraint'; profile defers constraint kind)"
+      }
+    },
+    {
+      "key": "con-02",
+      "kind": "requirement",
+      "name": "CON-02 Agent platform not absorbed",
+      "documentation": "Separate product and MCP consumer; no shared runtime, no second decision store.",
+      "meta": {
+        "key": "con-02",
+        "id": "CON-02",
+        "type": "constraint",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.7 (modelled as requirement with meta.type='constraint'; profile defers constraint kind)"
+      }
+    },
+    {
+      "key": "con-03",
+      "kind": "requirement",
+      "name": "CON-03 Web harness not owned",
+      "documentation": "Website scaffolding/hosting is a separate shared harness; conveyor authors/publishes content only.",
+      "meta": {
+        "key": "con-03",
+        "id": "CON-03",
+        "type": "constraint",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.7 (modelled as requirement with meta.type='constraint'; profile defers constraint kind)"
+      }
+    },
+    {
+      "key": "con-04",
+      "kind": "requirement",
+      "name": "CON-04 Customer care stays agent-platform work",
+      "documentation": "Conveyor is for project, continuous-line and line-management work.",
+      "meta": {
+        "key": "con-04",
+        "id": "CON-04",
+        "type": "constraint",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.7 (modelled as requirement with meta.type='constraint'; profile defers constraint kind)"
+      }
+    },
+    {
+      "key": "con-05",
+      "kind": "requirement",
+      "name": "CON-05 Tenant provisioning outside conveyor",
+      "documentation": "Stays with the estate provisioning automation.",
+      "meta": {
+        "key": "con-05",
+        "id": "CON-05",
+        "type": "constraint",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.7 (modelled as requirement with meta.type='constraint'; profile defers constraint kind)"
+      }
+    },
+    {
+      "key": "con-06",
+      "kind": "requirement",
+      "name": "CON-06 SAFe Large Solution excluded",
+      "documentation": "No solution trains, solution intent or supplier coordination.",
+      "meta": {
+        "key": "con-06",
+        "id": "CON-06",
+        "type": "constraint",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.7 (modelled as requirement with meta.type='constraint'; profile defers constraint kind)"
+      }
+    },
+    {
+      "key": "con-07",
+      "kind": "requirement",
+      "name": "CON-07 One service = one database = one database user",
+      "documentation": "No shared service credentials; no cross-service DB reuse.",
+      "meta": {
+        "key": "con-07",
+        "id": "CON-07",
+        "type": "constraint",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.7 (modelled as requirement with meta.type='constraint'; profile defers constraint kind)"
+      }
+    },
+    {
+      "key": "con-08",
+      "kind": "requirement",
+      "name": "CON-08 No local Rust compilation",
+      "documentation": "preflight.yml is the compile/lint verdict; hooks block local cargo.",
+      "meta": {
+        "key": "con-08",
+        "id": "CON-08",
+        "type": "constraint",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.7 (modelled as requirement with meta.type='constraint'; profile defers constraint kind)"
+      }
+    },
+    {
+      "key": "res-01",
+      "kind": "resource",
+      "name": "RES-01 Conveyor binary + action registry",
+      "documentation": "apps/server, crates/actions; one binary, one action registry.",
+      "meta": {
+        "key": "res-01",
+        "id": "RES-01",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.8"
+      }
+    },
+    {
+      "key": "res-02",
+      "kind": "resource",
+      "name": "RES-02 Operator UI and Walk client",
+      "documentation": "apps/web (Leptos), apps/walk (Bevy).",
+      "meta": {
+        "key": "res-02",
+        "id": "RES-02",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.8"
+      }
+    },
+    {
+      "key": "res-03",
+      "kind": "resource",
+      "name": "RES-03 PostgreSQL 19 record DB",
+      "documentation": "One schema, only system of record for conveyor rows.",
+      "meta": {
+        "key": "res-03",
+        "id": "RES-03",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.8"
+      }
+    },
+    {
+      "key": "res-04",
+      "kind": "resource",
+      "name": "RES-04 MinIO + document store",
+      "documentation": "Document bytes under tenant prefixes; content hash.",
+      "meta": {
+        "key": "res-04",
+        "id": "RES-04",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.8"
+      }
+    },
+    {
+      "key": "res-05",
+      "kind": "resource",
+      "name": "RES-05 Inference, System-1 and knowledge services",
+      "documentation": "inference-router, laya, strata (strata_ingest/strata_rag).",
+      "meta": {
+        "key": "res-05",
+        "id": "RES-05",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.8"
+      }
+    },
+    {
+      "key": "res-06",
+      "kind": "resource",
+      "name": "RES-06 Tool estate and broker",
+      "documentation": "Toolkit versions, bindings, credentials, effect classes, tool_call ledger.",
+      "meta": {
+        "key": "res-06",
+        "id": "RES-06",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.8"
+      }
+    },
+    {
+      "key": "res-07",
+      "kind": "resource",
+      "name": "RES-07 Coding fleet, tool backends, Kubernetes",
+      "documentation": "Reached only through the broker/toolkit, namespace-scoped.",
+      "meta": {
+        "key": "res-07",
+        "id": "RES-07",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.8"
+      }
+    },
+    {
+      "key": "res-08",
+      "kind": "resource",
+      "name": "RES-08 Organisation spine and position graph",
+      "documentation": "industry/department/job_catalogue/job_release/job_binding/position/authority/RACI.",
+      "meta": {
+        "key": "res-08",
+        "id": "RES-08",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.8"
+      }
+    },
+    {
+      "key": "res-09",
+      "kind": "resource",
+      "name": "RES-09 Work, programme and governance record",
+      "documentation": "project, programme, tranche, benefit, architecture_artifact, meeting, baseline rows.",
+      "meta": {
+        "key": "res-09",
+        "id": "RES-09",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.8"
+      }
+    },
+    {
+      "key": "res-10",
+      "kind": "resource",
+      "name": "RES-10 Human seats and jobs",
+      "documentation": "SRO, BCM, programme manager/architect, PMO/quality, PM, coach, kata, ops, implementer seats.",
+      "meta": {
+        "key": "res-10",
+        "id": "RES-10",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.8"
+      }
+    },
+    {
+      "key": "res-11",
+      "kind": "resource",
+      "name": "RES-11 Strategy and brand set",
+      "documentation": "strategy_set, strategy_claim, strategy_brand_fact, strategy_brand_identity.",
+      "meta": {
+        "key": "res-11",
+        "id": "RES-11",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.8"
+      }
+    },
+    {
+      "key": "res-12",
+      "kind": "resource",
+      "name": "RES-12 Campaign, lead and sales transition rows",
+      "documentation": "campaign, lead, sales_transition; consent, qualification, handover.",
+      "meta": {
+        "key": "res-12",
+        "id": "RES-12",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.8"
+      }
+    },
+    {
+      "key": "res-13",
+      "kind": "resource",
+      "name": "RES-13 Procedures, knowledge and capability catalogue",
+      "documentation": "procedures/steps, knowledge packs, capability (merged business capability).",
+      "meta": {
+        "key": "res-13",
+        "id": "RES-13",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.8"
+      }
+    },
+    {
+      "key": "res-14",
+      "kind": "resource",
+      "name": "RES-14 External systems and product applications",
+      "documentation": "merqi.nl, raisemytickets.com, w2v estate, shared website harness, agent platform.",
+      "meta": {
+        "key": "res-14",
+        "id": "RES-14",
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.8"
+      }
+    },
+    {
+      "key": "out-04",
+      "kind": "outcome",
+      "name": "OUT-04 Every decision auditable (O3)",
+      "documentation": "Label appears only in the chain diagrams (analysis §4 chain 1 and chain 3). The OUT catalogue itself is absent from the inventory; the OUT-04 -> GO-01 vs GO-04 edge conflict is unresolved and omitted.",
+      "meta": {
+        "key": "out-04",
+        "id": "OUT-04",
+        "catalogue_status": "label from documented chain only; OUT catalogue absent from inventory",
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chains 1-4"
+      }
+    },
+    {
+      "key": "out-05",
+      "kind": "outcome",
+      "name": "OUT-05 Conveyor runs itself (O5)",
+      "documentation": "Label appears only in the chain diagram (analysis §4 chain 2). The OUT catalogue itself is absent from the inventory.",
+      "meta": {
+        "key": "out-05",
+        "id": "OUT-05",
+        "catalogue_status": "label from documented chain only; OUT catalogue absent from inventory",
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chains 1-4"
+      }
+    },
+    {
+      "key": "out-07",
+      "kind": "outcome",
+      "name": "OUT-07 Marketing and sales run on governed runs (O8)",
+      "documentation": "Label appears only in the chain diagram (analysis §4 chain 4). The OUT catalogue itself is absent from the inventory.",
+      "meta": {
+        "key": "out-07",
+        "id": "OUT-07",
+        "catalogue_status": "label from documented chain only; OUT catalogue absent from inventory",
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chains 1-4"
+      }
+    },
+    {
+      "key": "out-10",
+      "kind": "outcome",
+      "name": "OUT-10 Configuration changes measured (O11)",
+      "documentation": "Label appears only in the chain diagram (analysis §4 chain 2). The OUT catalogue itself is absent from the inventory.",
+      "meta": {
+        "key": "out-10",
+        "id": "OUT-10",
+        "catalogue_status": "label from documented chain only; OUT catalogue absent from inventory",
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chains 1-4"
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "key": "rel-001",
+      "kind": "influence",
+      "source": "dr-02",
+      "target": "go-04",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 1; 01-prior/02-strategy-motivation-analysis.md §4 chain 3"
+      }
+    },
+    {
+      "key": "rel-002",
+      "kind": "influence",
+      "source": "dr-07",
+      "target": "go-01",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 1"
+      }
+    },
+    {
+      "key": "rel-003",
+      "kind": "influence",
+      "source": "dr-04",
+      "target": "go-06",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2"
+      }
+    },
+    {
+      "key": "rel-004",
+      "kind": "influence",
+      "source": "dr-04",
+      "target": "go-05",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2 text"
+      }
+    },
+    {
+      "key": "rel-005",
+      "kind": "influence",
+      "source": "dr-05",
+      "target": "go-08",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4"
+      }
+    },
+    {
+      "key": "rel-006",
+      "kind": "influence",
+      "source": "as-08",
+      "target": "go-04",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 3"
+      }
+    },
+    {
+      "key": "rel-007",
+      "kind": "influence",
+      "source": "as-04",
+      "target": "go-08",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4"
+      }
+    },
+    {
+      "key": "rel-008",
+      "kind": "influence",
+      "source": "ap-02",
+      "target": "go-01",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 1 (PR-03/P3 -> AP-02 via crosswalk §4a); 00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-009",
+      "kind": "influence",
+      "source": "ap-06",
+      "target": "go-04",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 1 (PR-07/P7 -> AP-06)"
+      }
+    },
+    {
+      "key": "rel-010",
+      "kind": "influence",
+      "source": "ap-06",
+      "target": "go-05",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2 (PR-07/P7 -> AP-06); 00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-011",
+      "kind": "influence",
+      "source": "ap-04",
+      "target": "go-06",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2 (PR-05/P5 -> AP-04); 00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-012",
+      "kind": "influence",
+      "source": "ap-03",
+      "target": "go-05",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2 (PR-04/P4 -> AP-03)"
+      }
+    },
+    {
+      "key": "rel-013",
+      "kind": "influence",
+      "source": "ap-04",
+      "target": "go-04",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 3 (PR-05/P5 -> AP-04)"
+      }
+    },
+    {
+      "key": "rel-014",
+      "kind": "influence",
+      "source": "ap-03",
+      "target": "go-08",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 (PR-04/P4 -> AP-03)"
+      }
+    },
+    {
+      "key": "rel-015",
+      "kind": "influence",
+      "source": "ap-01",
+      "target": "go-01",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-016",
+      "kind": "influence",
+      "source": "ap-02",
+      "target": "go-03",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-017",
+      "kind": "influence",
+      "source": "ap-03",
+      "target": "go-01",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-018",
+      "kind": "influence",
+      "source": "ap-05",
+      "target": "go-02",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-019",
+      "kind": "influence",
+      "source": "ap-05",
+      "target": "go-07",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-020",
+      "kind": "influence",
+      "source": "ap-07",
+      "target": "go-01",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-021",
+      "kind": "influence",
+      "source": "ap-08",
+      "target": "go-01",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-022",
+      "kind": "influence",
+      "source": "ap-08",
+      "target": "go-06",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-023",
+      "kind": "influence",
+      "source": "ap-09",
+      "target": "go-07",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-024",
+      "kind": "influence",
+      "source": "ap-09",
+      "target": "go-12",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-025",
+      "kind": "influence",
+      "source": "ap-10",
+      "target": "go-01",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-026",
+      "kind": "influence",
+      "source": "ap-11",
+      "target": "go-02",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-027",
+      "kind": "influence",
+      "source": "ap-12",
+      "target": "go-01",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-028",
+      "kind": "influence",
+      "source": "ap-12",
+      "target": "go-02",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-029",
+      "kind": "influence",
+      "source": "ap-13",
+      "target": "go-11",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-030",
+      "kind": "influence",
+      "source": "ap-14",
+      "target": "go-01",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-031",
+      "kind": "influence",
+      "source": "ap-15",
+      "target": "go-01",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-032",
+      "kind": "influence",
+      "source": "ap-16",
+      "target": "go-12",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-033",
+      "kind": "influence",
+      "source": "ap-17",
+      "target": "go-01",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-034",
+      "kind": "influence",
+      "source": "ap-18",
+      "target": "go-12",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-035",
+      "kind": "influence",
+      "source": "ap-19",
+      "target": "go-10",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-036",
+      "kind": "influence",
+      "source": "ap-20",
+      "target": "go-07",
+      "meta": {
+        "source": "00-decisions/01-principles-authoritative.md §2b derivation (mapped to principle -[influence]-> goal per 00-decisions/03-data-architecture-evolution.md §3.1)"
+      }
+    },
+    {
+      "key": "rel-037",
+      "kind": "realization",
+      "source": "rq-01",
+      "target": "ap-02",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 1 (PR-03/P3 -> AP-02)"
+      }
+    },
+    {
+      "key": "rel-038",
+      "kind": "realization",
+      "source": "rq-02",
+      "target": "ap-06",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 1 (PR-07/P7 -> AP-06)"
+      }
+    },
+    {
+      "key": "rel-039",
+      "kind": "realization",
+      "source": "rq-03",
+      "target": "ap-04",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 3 (PR-05/P5 -> AP-04)"
+      }
+    },
+    {
+      "key": "rel-040",
+      "kind": "realization",
+      "source": "rq-06",
+      "target": "ap-03",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2 (PR-04/P4 -> AP-03) + 01-prior/02-strategy-motivation-analysis.md §3.6 evidence (P4 -> AP-03)"
+      }
+    },
+    {
+      "key": "rel-041",
+      "kind": "realization",
+      "source": "rq-09",
+      "target": "ap-04",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2 (PR-05/P5 -> AP-04) + 01-prior/02-strategy-motivation-analysis.md §3.6 evidence (P5 -> AP-04)"
+      }
+    },
+    {
+      "key": "rel-042",
+      "kind": "realization",
+      "source": "rq-05",
+      "target": "ap-01",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6 evidence (P2 -> SPEC P2 -> AP-01 crosswalk §4a)"
+      }
+    },
+    {
+      "key": "rel-043",
+      "kind": "realization",
+      "source": "rq-07",
+      "target": "ap-07",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6 evidence (P8 -> SPEC P8 -> AP-07 crosswalk §4a)"
+      }
+    },
+    {
+      "key": "rel-044",
+      "kind": "realization",
+      "source": "rq-08",
+      "target": "ap-08",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6 evidence (P9 -> SPEC P9 -> AP-08 crosswalk §4a)"
+      }
+    },
+    {
+      "key": "rel-045",
+      "kind": "realization",
+      "source": "rq-10",
+      "target": "ap-10",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6 evidence (P11 -> SPEC P11 -> AP-10 crosswalk §4a)"
+      }
+    },
+    {
+      "key": "rel-046",
+      "kind": "realization",
+      "source": "rq-12",
+      "target": "ap-03",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 (chain labels 'RQ-14' with RQ-12's M8 definition; resolved to RQ-12 by definition match, PR-04/P4 -> AP-03)"
+      }
+    },
+    {
+      "key": "rel-047",
+      "kind": "realization",
+      "source": "rq-14",
+      "target": "ap-13",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.6 evidence (PF-1 P3 -> AP-13 crosswalk §4a)"
+      }
+    },
+    {
+      "key": "rel-048",
+      "kind": "realization",
+      "source": "rq-13",
+      "target": "go-08",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 (explicit requirement -[realization]-> goal edge)"
+      }
+    },
+    {
+      "key": "rel-049",
+      "kind": "realization",
+      "source": "out-05",
+      "target": "go-05",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2"
+      }
+    },
+    {
+      "key": "rel-050",
+      "kind": "realization",
+      "source": "out-07",
+      "target": "go-08",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4"
+      }
+    },
+    {
+      "key": "rel-051",
+      "kind": "realization",
+      "source": "out-10",
+      "target": "go-06",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2"
+      }
+    },
+    {
+      "key": "rel-052",
+      "kind": "realization",
+      "source": "vs-01",
+      "target": "out-04",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 1 and 01-prior/02-strategy-motivation-analysis.md §4 chain 3"
+      }
+    },
+    {
+      "key": "rel-053",
+      "kind": "realization",
+      "source": "vs-02",
+      "target": "out-10",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2"
+      }
+    },
+    {
+      "key": "rel-054",
+      "kind": "realization",
+      "source": "vs-03",
+      "target": "out-07",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4"
+      }
+    },
+    {
+      "key": "rel-055",
+      "kind": "realization",
+      "source": "coa-01",
+      "target": "go-04",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 3"
+      }
+    },
+    {
+      "key": "rel-056",
+      "kind": "realization",
+      "source": "coa-01",
+      "target": "go-08",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4"
+      }
+    },
+    {
+      "key": "rel-057",
+      "kind": "realization",
+      "source": "coa-02",
+      "target": "go-08",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4"
+      }
+    },
+    {
+      "key": "rel-058",
+      "kind": "realization",
+      "source": "coa-06",
+      "target": "go-06",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2"
+      }
+    },
+    {
+      "key": "rel-059",
+      "kind": "realization",
+      "source": "c-07",
+      "target": "coa-06",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2 text ('realized by CAP-06' -> C-07; mapping §3.9)"
+      }
+    },
+    {
+      "key": "rel-060",
+      "kind": "realization",
+      "source": "c-01",
+      "target": "coa-01",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 3 text ('realized by CAP-01' -> C-01)"
+      }
+    },
+    {
+      "key": "rel-061",
+      "kind": "realization",
+      "source": "c-10",
+      "target": "coa-02",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 diagram (CAP-09..CAP-12 -> active C-10,C-12,C-13,C-14,C-15; CAP-10/C-11 excluded)"
+      }
+    },
+    {
+      "key": "rel-062",
+      "kind": "realization",
+      "source": "c-12",
+      "target": "coa-02",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 diagram (CAP-09..CAP-12 -> active C-10,C-12,C-13,C-14,C-15; CAP-10/C-11 excluded)"
+      }
+    },
+    {
+      "key": "rel-063",
+      "kind": "realization",
+      "source": "c-13",
+      "target": "coa-02",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 diagram (CAP-09..CAP-12 -> active C-10,C-12,C-13,C-14,C-15; CAP-10/C-11 excluded)"
+      }
+    },
+    {
+      "key": "rel-064",
+      "kind": "realization",
+      "source": "c-14",
+      "target": "coa-02",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 diagram (CAP-09..CAP-12 -> active C-10,C-12,C-13,C-14,C-15; CAP-10/C-11 excluded)"
+      }
+    },
+    {
+      "key": "rel-065",
+      "kind": "realization",
+      "source": "c-15",
+      "target": "coa-02",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 diagram (CAP-09..CAP-12 -> active C-10,C-12,C-13,C-14,C-15; CAP-10/C-11 excluded)"
+      }
+    },
+    {
+      "key": "rel-066",
+      "kind": "realization",
+      "source": "c-01",
+      "target": "rq-01",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 1 (CAP-01..CAP-04 -> C-01..C-04)"
+      }
+    },
+    {
+      "key": "rel-067",
+      "kind": "realization",
+      "source": "c-01",
+      "target": "rq-02",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 1 (CAP-01..CAP-04 -> C-01..C-04)"
+      }
+    },
+    {
+      "key": "rel-068",
+      "kind": "realization",
+      "source": "c-02",
+      "target": "rq-01",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 1 (CAP-01..CAP-04 -> C-01..C-04)"
+      }
+    },
+    {
+      "key": "rel-069",
+      "kind": "realization",
+      "source": "c-02",
+      "target": "rq-02",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 1 (CAP-01..CAP-04 -> C-01..C-04)"
+      }
+    },
+    {
+      "key": "rel-070",
+      "kind": "realization",
+      "source": "c-03",
+      "target": "rq-01",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 1 (CAP-01..CAP-04 -> C-01..C-04)"
+      }
+    },
+    {
+      "key": "rel-071",
+      "kind": "realization",
+      "source": "c-03",
+      "target": "rq-02",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 1 (CAP-01..CAP-04 -> C-01..C-04)"
+      }
+    },
+    {
+      "key": "rel-072",
+      "kind": "realization",
+      "source": "c-04",
+      "target": "rq-01",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 1 (CAP-01..CAP-04 -> C-01..C-04)"
+      }
+    },
+    {
+      "key": "rel-073",
+      "kind": "realization",
+      "source": "c-04",
+      "target": "rq-02",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 1 (CAP-01..CAP-04 -> C-01..C-04)"
+      }
+    },
+    {
+      "key": "rel-074",
+      "kind": "realization",
+      "source": "c-04",
+      "target": "rq-09",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2 (CAP-04/06/08 -> C-04,C-07,C-09)"
+      }
+    },
+    {
+      "key": "rel-075",
+      "kind": "realization",
+      "source": "c-04",
+      "target": "rq-06",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2 (CAP-04/06/08 -> C-04,C-07,C-09)"
+      }
+    },
+    {
+      "key": "rel-076",
+      "kind": "realization",
+      "source": "c-07",
+      "target": "rq-09",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2 (CAP-04/06/08 -> C-04,C-07,C-09)"
+      }
+    },
+    {
+      "key": "rel-077",
+      "kind": "realization",
+      "source": "c-07",
+      "target": "rq-06",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2 (CAP-04/06/08 -> C-04,C-07,C-09)"
+      }
+    },
+    {
+      "key": "rel-078",
+      "kind": "realization",
+      "source": "c-09",
+      "target": "rq-09",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2 (CAP-04/06/08 -> C-04,C-07,C-09)"
+      }
+    },
+    {
+      "key": "rel-079",
+      "kind": "realization",
+      "source": "c-09",
+      "target": "rq-06",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 2 (CAP-04/06/08 -> C-04,C-07,C-09)"
+      }
+    },
+    {
+      "key": "rel-080",
+      "kind": "realization",
+      "source": "c-01",
+      "target": "rq-03",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 3 (CAP-01/03 -> C-01,C-03)"
+      }
+    },
+    {
+      "key": "rel-081",
+      "kind": "realization",
+      "source": "c-03",
+      "target": "rq-03",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 3 (CAP-01/03 -> C-01,C-03)"
+      }
+    },
+    {
+      "key": "rel-082",
+      "kind": "realization",
+      "source": "c-10",
+      "target": "rq-12",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 (CAP-09..CAP-12 -> active C-10,C-12,C-13,C-14,C-15; RQ-14 label in chain resolved to RQ-12 by definition match; RQ-13 unchanged)"
+      }
+    },
+    {
+      "key": "rel-083",
+      "kind": "realization",
+      "source": "c-10",
+      "target": "rq-13",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 (CAP-09..CAP-12 -> active C-10,C-12,C-13,C-14,C-15; RQ-14 label in chain resolved to RQ-12 by definition match; RQ-13 unchanged)"
+      }
+    },
+    {
+      "key": "rel-084",
+      "kind": "realization",
+      "source": "c-12",
+      "target": "rq-12",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 (CAP-09..CAP-12 -> active C-10,C-12,C-13,C-14,C-15; RQ-14 label in chain resolved to RQ-12 by definition match; RQ-13 unchanged)"
+      }
+    },
+    {
+      "key": "rel-085",
+      "kind": "realization",
+      "source": "c-12",
+      "target": "rq-13",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 (CAP-09..CAP-12 -> active C-10,C-12,C-13,C-14,C-15; RQ-14 label in chain resolved to RQ-12 by definition match; RQ-13 unchanged)"
+      }
+    },
+    {
+      "key": "rel-086",
+      "kind": "realization",
+      "source": "c-13",
+      "target": "rq-12",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 (CAP-09..CAP-12 -> active C-10,C-12,C-13,C-14,C-15; RQ-14 label in chain resolved to RQ-12 by definition match; RQ-13 unchanged)"
+      }
+    },
+    {
+      "key": "rel-087",
+      "kind": "realization",
+      "source": "c-13",
+      "target": "rq-13",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 (CAP-09..CAP-12 -> active C-10,C-12,C-13,C-14,C-15; RQ-14 label in chain resolved to RQ-12 by definition match; RQ-13 unchanged)"
+      }
+    },
+    {
+      "key": "rel-088",
+      "kind": "realization",
+      "source": "c-14",
+      "target": "rq-12",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 (CAP-09..CAP-12 -> active C-10,C-12,C-13,C-14,C-15; RQ-14 label in chain resolved to RQ-12 by definition match; RQ-13 unchanged)"
+      }
+    },
+    {
+      "key": "rel-089",
+      "kind": "realization",
+      "source": "c-14",
+      "target": "rq-13",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 (CAP-09..CAP-12 -> active C-10,C-12,C-13,C-14,C-15; RQ-14 label in chain resolved to RQ-12 by definition match; RQ-13 unchanged)"
+      }
+    },
+    {
+      "key": "rel-090",
+      "kind": "realization",
+      "source": "c-15",
+      "target": "rq-12",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 (CAP-09..CAP-12 -> active C-10,C-12,C-13,C-14,C-15; RQ-14 label in chain resolved to RQ-12 by definition match; RQ-13 unchanged)"
+      }
+    },
+    {
+      "key": "rel-091",
+      "kind": "realization",
+      "source": "c-15",
+      "target": "rq-13",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 4 (CAP-09..CAP-12 -> active C-10,C-12,C-13,C-14,C-15; RQ-14 label in chain resolved to RQ-12 by definition match; RQ-13 unchanged)"
+      }
+    },
+    {
+      "key": "rel-092",
+      "kind": "serving",
+      "source": "c-01",
+      "target": "vs-01",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-093",
+      "kind": "serving",
+      "source": "c-02",
+      "target": "vs-01",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-094",
+      "kind": "serving",
+      "source": "c-03",
+      "target": "vs-01",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-095",
+      "kind": "serving",
+      "source": "c-04",
+      "target": "vs-01",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-096",
+      "kind": "serving",
+      "source": "c-05",
+      "target": "vs-01",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-097",
+      "kind": "serving",
+      "source": "c-06",
+      "target": "vs-01",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-098",
+      "kind": "serving",
+      "source": "c-07",
+      "target": "vs-02",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-099",
+      "kind": "serving",
+      "source": "c-08",
+      "target": "vs-01",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-100",
+      "kind": "serving",
+      "source": "c-09",
+      "target": "vs-01",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-101",
+      "kind": "serving",
+      "source": "c-09",
+      "target": "vs-02",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-102",
+      "kind": "serving",
+      "source": "c-10",
+      "target": "vs-03",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-103",
+      "kind": "serving",
+      "source": "c-12",
+      "target": "vs-03",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-104",
+      "kind": "serving",
+      "source": "c-13",
+      "target": "vs-03",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-105",
+      "kind": "serving",
+      "source": "c-14",
+      "target": "vs-03",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-106",
+      "kind": "serving",
+      "source": "c-15",
+      "target": "vs-03",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-107",
+      "kind": "serving",
+      "source": "c-16",
+      "target": "vs-01",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-108",
+      "kind": "serving",
+      "source": "c-16",
+      "target": "vs-02",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-109",
+      "kind": "serving",
+      "source": "c-17",
+      "target": "vs-01",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-110",
+      "kind": "serving",
+      "source": "c-18",
+      "target": "vs-01",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-111",
+      "kind": "serving",
+      "source": "c-18",
+      "target": "vs-03",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-112",
+      "kind": "serving",
+      "source": "c-19",
+      "target": "vs-01",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-113",
+      "kind": "serving",
+      "source": "c-20",
+      "target": "vs-01",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-114",
+      "kind": "serving",
+      "source": "c-21",
+      "target": "vs-01",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-115",
+      "kind": "serving",
+      "source": "c-22",
+      "target": "vs-01",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-116",
+      "kind": "serving",
+      "source": "c-22",
+      "target": "vs-02",
+      "meta": {
+        "source": "00-decisions/02-capability-catalogue-decision.md §3b (VS stage trace) + 01-prior/02-strategy-motivation-analysis.md §4 chains"
+      }
+    },
+    {
+      "key": "rel-117",
+      "kind": "composition",
+      "source": "vs-01",
+      "target": "st-01",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-118",
+      "kind": "composition",
+      "source": "vs-01",
+      "target": "st-02",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-119",
+      "kind": "composition",
+      "source": "vs-01",
+      "target": "st-03",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-120",
+      "kind": "composition",
+      "source": "vs-01",
+      "target": "st-04",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-121",
+      "kind": "composition",
+      "source": "vs-02",
+      "target": "st-05",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-122",
+      "kind": "composition",
+      "source": "vs-02",
+      "target": "st-06",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-123",
+      "kind": "composition",
+      "source": "vs-02",
+      "target": "st-07",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-124",
+      "kind": "composition",
+      "source": "vs-02",
+      "target": "st-08",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-125",
+      "kind": "composition",
+      "source": "vs-03",
+      "target": "st-09",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-126",
+      "kind": "composition",
+      "source": "vs-03",
+      "target": "st-10",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-127",
+      "kind": "composition",
+      "source": "vs-03",
+      "target": "st-11",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-128",
+      "kind": "composition",
+      "source": "vs-03",
+      "target": "st-12",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-129",
+      "kind": "composition",
+      "source": "vs-03",
+      "target": "st-13",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-130",
+      "kind": "composition",
+      "source": "vs-03",
+      "target": "st-14",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-131",
+      "kind": "flow",
+      "source": "st-01",
+      "target": "st-02",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-132",
+      "kind": "flow",
+      "source": "st-02",
+      "target": "st-03",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-133",
+      "kind": "flow",
+      "source": "st-03",
+      "target": "st-04",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-134",
+      "kind": "flow",
+      "source": "st-05",
+      "target": "st-06",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-135",
+      "kind": "flow",
+      "source": "st-06",
+      "target": "st-07",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-136",
+      "kind": "flow",
+      "source": "st-07",
+      "target": "st-08",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-137",
+      "kind": "flow",
+      "source": "st-09",
+      "target": "st-10",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-138",
+      "kind": "flow",
+      "source": "st-10",
+      "target": "st-11",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-139",
+      "kind": "flow",
+      "source": "st-11",
+      "target": "st-12",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-140",
+      "kind": "flow",
+      "source": "st-12",
+      "target": "st-13",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    },
+    {
+      "key": "rel-141",
+      "kind": "flow",
+      "source": "st-13",
+      "target": "st-14",
+      "meta": {
+        "source": "01-prior/02-strategy-motivation-analysis.md §3.10 + 00-decisions/03-data-architecture-evolution.md §3.1"
+      }
+    }
+  ],
+  "views": [
+    {
+      "key": "view-motivation-overview",
+      "artifact_type_key": "motivation_overview",
+      "kind": "archimate_view",
+      "name": "DRAFT - Motivation overview (stakeholders, drivers, assessments, goals, outcomes, requirements, principles)",
+      "meta": {
+        "viewpoint": "Motivation",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ap-01",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "ap-02",
+          "bounds": {
+            "x": 320,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "ap-03",
+          "bounds": {
+            "x": 600,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "ap-04",
+          "bounds": {
+            "x": 880,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "ap-05",
+          "bounds": {
+            "x": 1160,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "ap-06",
+          "bounds": {
+            "x": 40,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "ap-07",
+          "bounds": {
+            "x": 320,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "ap-08",
+          "bounds": {
+            "x": 600,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "ap-09",
+          "bounds": {
+            "x": 880,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "ap-10",
+          "bounds": {
+            "x": 1160,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "ap-11",
+          "bounds": {
+            "x": 40,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "ap-12",
+          "bounds": {
+            "x": 320,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "ap-13",
+          "bounds": {
+            "x": 600,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "ap-14",
+          "bounds": {
+            "x": 880,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        },
+        {
+          "element": "ap-15",
+          "bounds": {
+            "x": 1160,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 14
+        },
+        {
+          "element": "ap-16",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 15
+        },
+        {
+          "element": "ap-17",
+          "bounds": {
+            "x": 320,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 16
+        },
+        {
+          "element": "ap-18",
+          "bounds": {
+            "x": 600,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 17
+        },
+        {
+          "element": "ap-19",
+          "bounds": {
+            "x": 880,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 18
+        },
+        {
+          "element": "ap-20",
+          "bounds": {
+            "x": 1160,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 19
+        },
+        {
+          "element": "dr-01",
+          "bounds": {
+            "x": 40,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 20
+        },
+        {
+          "element": "dr-02",
+          "bounds": {
+            "x": 320,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 21
+        },
+        {
+          "element": "dr-03",
+          "bounds": {
+            "x": 600,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 22
+        },
+        {
+          "element": "dr-04",
+          "bounds": {
+            "x": 880,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 23
+        },
+        {
+          "element": "dr-05",
+          "bounds": {
+            "x": 1160,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 24
+        },
+        {
+          "element": "dr-06",
+          "bounds": {
+            "x": 40,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 25
+        },
+        {
+          "element": "dr-07",
+          "bounds": {
+            "x": 320,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 26
+        },
+        {
+          "element": "dr-08",
+          "bounds": {
+            "x": 600,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 27
+        },
+        {
+          "element": "dr-09",
+          "bounds": {
+            "x": 880,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 28
+        },
+        {
+          "element": "dr-10",
+          "bounds": {
+            "x": 1160,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 29
+        },
+        {
+          "element": "as-01",
+          "bounds": {
+            "x": 40,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 30
+        },
+        {
+          "element": "as-02",
+          "bounds": {
+            "x": 320,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 31
+        },
+        {
+          "element": "as-03",
+          "bounds": {
+            "x": 600,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 32
+        },
+        {
+          "element": "as-04",
+          "bounds": {
+            "x": 880,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 33
+        },
+        {
+          "element": "as-05",
+          "bounds": {
+            "x": 1160,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 34
+        },
+        {
+          "element": "as-06",
+          "bounds": {
+            "x": 40,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 35
+        },
+        {
+          "element": "as-07",
+          "bounds": {
+            "x": 320,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 36
+        },
+        {
+          "element": "as-08",
+          "bounds": {
+            "x": 600,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 37
+        },
+        {
+          "element": "go-01",
+          "bounds": {
+            "x": 880,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 38
+        },
+        {
+          "element": "go-02",
+          "bounds": {
+            "x": 1160,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 39
+        },
+        {
+          "element": "go-03",
+          "bounds": {
+            "x": 40,
+            "y": 1320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 40
+        },
+        {
+          "element": "go-04",
+          "bounds": {
+            "x": 320,
+            "y": 1320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 41
+        },
+        {
+          "element": "go-05",
+          "bounds": {
+            "x": 600,
+            "y": 1320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 42
+        },
+        {
+          "element": "go-06",
+          "bounds": {
+            "x": 880,
+            "y": 1320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 43
+        },
+        {
+          "element": "go-07",
+          "bounds": {
+            "x": 1160,
+            "y": 1320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 44
+        },
+        {
+          "element": "go-08",
+          "bounds": {
+            "x": 40,
+            "y": 1480,
+            "w": 220,
+            "h": 80
+          },
+          "position": 45
+        },
+        {
+          "element": "go-09",
+          "bounds": {
+            "x": 320,
+            "y": 1480,
+            "w": 220,
+            "h": 80
+          },
+          "position": 46
+        },
+        {
+          "element": "go-10",
+          "bounds": {
+            "x": 600,
+            "y": 1480,
+            "w": 220,
+            "h": 80
+          },
+          "position": 47
+        },
+        {
+          "element": "go-11",
+          "bounds": {
+            "x": 880,
+            "y": 1480,
+            "w": 220,
+            "h": 80
+          },
+          "position": 48
+        },
+        {
+          "element": "go-12",
+          "bounds": {
+            "x": 1160,
+            "y": 1480,
+            "w": 220,
+            "h": 80
+          },
+          "position": 49
+        },
+        {
+          "element": "rq-01",
+          "bounds": {
+            "x": 40,
+            "y": 1640,
+            "w": 220,
+            "h": 80
+          },
+          "position": 50
+        },
+        {
+          "element": "rq-02",
+          "bounds": {
+            "x": 320,
+            "y": 1640,
+            "w": 220,
+            "h": 80
+          },
+          "position": 51
+        },
+        {
+          "element": "rq-03",
+          "bounds": {
+            "x": 600,
+            "y": 1640,
+            "w": 220,
+            "h": 80
+          },
+          "position": 52
+        },
+        {
+          "element": "rq-04",
+          "bounds": {
+            "x": 880,
+            "y": 1640,
+            "w": 220,
+            "h": 80
+          },
+          "position": 53
+        },
+        {
+          "element": "rq-05",
+          "bounds": {
+            "x": 1160,
+            "y": 1640,
+            "w": 220,
+            "h": 80
+          },
+          "position": 54
+        },
+        {
+          "element": "rq-06",
+          "bounds": {
+            "x": 40,
+            "y": 1800,
+            "w": 220,
+            "h": 80
+          },
+          "position": 55
+        },
+        {
+          "element": "rq-07",
+          "bounds": {
+            "x": 320,
+            "y": 1800,
+            "w": 220,
+            "h": 80
+          },
+          "position": 56
+        },
+        {
+          "element": "rq-08",
+          "bounds": {
+            "x": 600,
+            "y": 1800,
+            "w": 220,
+            "h": 80
+          },
+          "position": 57
+        },
+        {
+          "element": "rq-09",
+          "bounds": {
+            "x": 880,
+            "y": 1800,
+            "w": 220,
+            "h": 80
+          },
+          "position": 58
+        },
+        {
+          "element": "rq-10",
+          "bounds": {
+            "x": 1160,
+            "y": 1800,
+            "w": 220,
+            "h": 80
+          },
+          "position": 59
+        },
+        {
+          "element": "rq-11",
+          "bounds": {
+            "x": 40,
+            "y": 1960,
+            "w": 220,
+            "h": 80
+          },
+          "position": 60
+        },
+        {
+          "element": "rq-12",
+          "bounds": {
+            "x": 320,
+            "y": 1960,
+            "w": 220,
+            "h": 80
+          },
+          "position": 61
+        },
+        {
+          "element": "rq-13",
+          "bounds": {
+            "x": 600,
+            "y": 1960,
+            "w": 220,
+            "h": 80
+          },
+          "position": 62
+        },
+        {
+          "element": "rq-14",
+          "bounds": {
+            "x": 880,
+            "y": 1960,
+            "w": 220,
+            "h": 80
+          },
+          "position": 63
+        },
+        {
+          "element": "out-04",
+          "bounds": {
+            "x": 1160,
+            "y": 1960,
+            "w": 220,
+            "h": 80
+          },
+          "position": 64
+        },
+        {
+          "element": "out-05",
+          "bounds": {
+            "x": 40,
+            "y": 2120,
+            "w": 220,
+            "h": 80
+          },
+          "position": 65
+        },
+        {
+          "element": "out-07",
+          "bounds": {
+            "x": 320,
+            "y": 2120,
+            "w": 220,
+            "h": 80
+          },
+          "position": 66
+        },
+        {
+          "element": "out-10",
+          "bounds": {
+            "x": 600,
+            "y": 2120,
+            "w": 220,
+            "h": 80
+          },
+          "position": 67
+        },
+        {
+          "element": "sh-01",
+          "bounds": {
+            "x": 880,
+            "y": 2120,
+            "w": 220,
+            "h": 80
+          },
+          "position": 68
+        },
+        {
+          "element": "sh-02",
+          "bounds": {
+            "x": 1160,
+            "y": 2120,
+            "w": 220,
+            "h": 80
+          },
+          "position": 69
+        },
+        {
+          "element": "sh-03",
+          "bounds": {
+            "x": 40,
+            "y": 2280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 70
+        },
+        {
+          "element": "sh-04",
+          "bounds": {
+            "x": 320,
+            "y": 2280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 71
+        },
+        {
+          "element": "sh-05",
+          "bounds": {
+            "x": 600,
+            "y": 2280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 72
+        },
+        {
+          "element": "sh-06",
+          "bounds": {
+            "x": 880,
+            "y": 2280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 73
+        },
+        {
+          "element": "sh-07",
+          "bounds": {
+            "x": 1160,
+            "y": 2280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 74
+        },
+        {
+          "element": "sh-08",
+          "bounds": {
+            "x": 40,
+            "y": 2440,
+            "w": 220,
+            "h": 80
+          },
+          "position": 75
+        },
+        {
+          "element": "con-01",
+          "bounds": {
+            "x": 320,
+            "y": 2440,
+            "w": 220,
+            "h": 80
+          },
+          "position": 76
+        },
+        {
+          "element": "con-02",
+          "bounds": {
+            "x": 600,
+            "y": 2440,
+            "w": 220,
+            "h": 80
+          },
+          "position": 77
+        },
+        {
+          "element": "con-03",
+          "bounds": {
+            "x": 880,
+            "y": 2440,
+            "w": 220,
+            "h": 80
+          },
+          "position": 78
+        },
+        {
+          "element": "con-04",
+          "bounds": {
+            "x": 1160,
+            "y": 2440,
+            "w": 220,
+            "h": 80
+          },
+          "position": 79
+        },
+        {
+          "element": "con-05",
+          "bounds": {
+            "x": 40,
+            "y": 2600,
+            "w": 220,
+            "h": 80
+          },
+          "position": 80
+        },
+        {
+          "element": "con-06",
+          "bounds": {
+            "x": 320,
+            "y": 2600,
+            "w": 220,
+            "h": 80
+          },
+          "position": 81
+        },
+        {
+          "element": "con-07",
+          "bounds": {
+            "x": 600,
+            "y": 2600,
+            "w": 220,
+            "h": 80
+          },
+          "position": 82
+        },
+        {
+          "element": "con-08",
+          "bounds": {
+            "x": 880,
+            "y": 2600,
+            "w": 220,
+            "h": 80
+          },
+          "position": 83
+        }
+      ],
+      "connections": [
+        "rel-001",
+        "rel-002",
+        "rel-003",
+        "rel-004",
+        "rel-005",
+        "rel-006",
+        "rel-007",
+        "rel-008",
+        "rel-009",
+        "rel-010",
+        "rel-011",
+        "rel-012",
+        "rel-013",
+        "rel-014",
+        "rel-015",
+        "rel-016",
+        "rel-017",
+        "rel-018",
+        "rel-019",
+        "rel-020",
+        "rel-021",
+        "rel-022",
+        "rel-023",
+        "rel-024",
+        "rel-025",
+        "rel-026",
+        "rel-027",
+        "rel-028",
+        "rel-029",
+        "rel-030",
+        "rel-031",
+        "rel-032",
+        "rel-033",
+        "rel-034",
+        "rel-035",
+        "rel-036",
+        "rel-037",
+        "rel-038",
+        "rel-039",
+        "rel-040",
+        "rel-041",
+        "rel-042",
+        "rel-043",
+        "rel-044",
+        "rel-045",
+        "rel-046",
+        "rel-047",
+        "rel-048",
+        "rel-049",
+        "rel-050",
+        "rel-051"
+      ]
+    },
+    {
+      "key": "view-strategy-capability-map",
+      "artifact_type_key": "strategy_capability_map",
+      "kind": "archimate_view",
+      "name": "DRAFT - Strategy capability map (21 active capabilities, value streams, courses of action, goals/outcomes, resources)",
+      "meta": {
+        "viewpoint": "Strategy",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "c-01",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "c-02",
+          "bounds": {
+            "x": 320,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "c-03",
+          "bounds": {
+            "x": 600,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "c-04",
+          "bounds": {
+            "x": 880,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "c-05",
+          "bounds": {
+            "x": 1160,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "c-06",
+          "bounds": {
+            "x": 40,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "c-07",
+          "bounds": {
+            "x": 320,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "c-08",
+          "bounds": {
+            "x": 600,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "c-09",
+          "bounds": {
+            "x": 880,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "c-10",
+          "bounds": {
+            "x": 1160,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "c-12",
+          "bounds": {
+            "x": 40,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "c-13",
+          "bounds": {
+            "x": 320,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "c-14",
+          "bounds": {
+            "x": 600,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "c-15",
+          "bounds": {
+            "x": 880,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        },
+        {
+          "element": "c-16",
+          "bounds": {
+            "x": 1160,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 14
+        },
+        {
+          "element": "c-17",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 15
+        },
+        {
+          "element": "c-18",
+          "bounds": {
+            "x": 320,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 16
+        },
+        {
+          "element": "c-19",
+          "bounds": {
+            "x": 600,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 17
+        },
+        {
+          "element": "c-20",
+          "bounds": {
+            "x": 880,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 18
+        },
+        {
+          "element": "c-21",
+          "bounds": {
+            "x": 1160,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 19
+        },
+        {
+          "element": "c-22",
+          "bounds": {
+            "x": 40,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 20
+        },
+        {
+          "element": "vs-01",
+          "bounds": {
+            "x": 320,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 21
+        },
+        {
+          "element": "vs-02",
+          "bounds": {
+            "x": 600,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 22
+        },
+        {
+          "element": "vs-03",
+          "bounds": {
+            "x": 880,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 23
+        },
+        {
+          "element": "coa-01",
+          "bounds": {
+            "x": 1160,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 24
+        },
+        {
+          "element": "coa-02",
+          "bounds": {
+            "x": 40,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 25
+        },
+        {
+          "element": "coa-03",
+          "bounds": {
+            "x": 320,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 26
+        },
+        {
+          "element": "coa-04",
+          "bounds": {
+            "x": 600,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 27
+        },
+        {
+          "element": "coa-05",
+          "bounds": {
+            "x": 880,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 28
+        },
+        {
+          "element": "coa-06",
+          "bounds": {
+            "x": 1160,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 29
+        },
+        {
+          "element": "coa-07",
+          "bounds": {
+            "x": 40,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 30
+        },
+        {
+          "element": "go-01",
+          "bounds": {
+            "x": 320,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 31
+        },
+        {
+          "element": "go-02",
+          "bounds": {
+            "x": 600,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 32
+        },
+        {
+          "element": "go-03",
+          "bounds": {
+            "x": 880,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 33
+        },
+        {
+          "element": "go-04",
+          "bounds": {
+            "x": 1160,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 34
+        },
+        {
+          "element": "go-05",
+          "bounds": {
+            "x": 40,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 35
+        },
+        {
+          "element": "go-06",
+          "bounds": {
+            "x": 320,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 36
+        },
+        {
+          "element": "go-07",
+          "bounds": {
+            "x": 600,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 37
+        },
+        {
+          "element": "go-08",
+          "bounds": {
+            "x": 880,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 38
+        },
+        {
+          "element": "go-09",
+          "bounds": {
+            "x": 1160,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 39
+        },
+        {
+          "element": "go-10",
+          "bounds": {
+            "x": 40,
+            "y": 1320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 40
+        },
+        {
+          "element": "go-11",
+          "bounds": {
+            "x": 320,
+            "y": 1320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 41
+        },
+        {
+          "element": "go-12",
+          "bounds": {
+            "x": 600,
+            "y": 1320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 42
+        },
+        {
+          "element": "out-04",
+          "bounds": {
+            "x": 880,
+            "y": 1320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 43
+        },
+        {
+          "element": "out-05",
+          "bounds": {
+            "x": 1160,
+            "y": 1320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 44
+        },
+        {
+          "element": "out-07",
+          "bounds": {
+            "x": 40,
+            "y": 1480,
+            "w": 220,
+            "h": 80
+          },
+          "position": 45
+        },
+        {
+          "element": "out-10",
+          "bounds": {
+            "x": 320,
+            "y": 1480,
+            "w": 220,
+            "h": 80
+          },
+          "position": 46
+        },
+        {
+          "element": "res-01",
+          "bounds": {
+            "x": 600,
+            "y": 1480,
+            "w": 220,
+            "h": 80
+          },
+          "position": 47
+        },
+        {
+          "element": "res-02",
+          "bounds": {
+            "x": 880,
+            "y": 1480,
+            "w": 220,
+            "h": 80
+          },
+          "position": 48
+        },
+        {
+          "element": "res-03",
+          "bounds": {
+            "x": 1160,
+            "y": 1480,
+            "w": 220,
+            "h": 80
+          },
+          "position": 49
+        },
+        {
+          "element": "res-04",
+          "bounds": {
+            "x": 40,
+            "y": 1640,
+            "w": 220,
+            "h": 80
+          },
+          "position": 50
+        },
+        {
+          "element": "res-05",
+          "bounds": {
+            "x": 320,
+            "y": 1640,
+            "w": 220,
+            "h": 80
+          },
+          "position": 51
+        },
+        {
+          "element": "res-06",
+          "bounds": {
+            "x": 600,
+            "y": 1640,
+            "w": 220,
+            "h": 80
+          },
+          "position": 52
+        },
+        {
+          "element": "res-07",
+          "bounds": {
+            "x": 880,
+            "y": 1640,
+            "w": 220,
+            "h": 80
+          },
+          "position": 53
+        },
+        {
+          "element": "res-08",
+          "bounds": {
+            "x": 1160,
+            "y": 1640,
+            "w": 220,
+            "h": 80
+          },
+          "position": 54
+        },
+        {
+          "element": "res-09",
+          "bounds": {
+            "x": 40,
+            "y": 1800,
+            "w": 220,
+            "h": 80
+          },
+          "position": 55
+        },
+        {
+          "element": "res-10",
+          "bounds": {
+            "x": 320,
+            "y": 1800,
+            "w": 220,
+            "h": 80
+          },
+          "position": 56
+        },
+        {
+          "element": "res-11",
+          "bounds": {
+            "x": 600,
+            "y": 1800,
+            "w": 220,
+            "h": 80
+          },
+          "position": 57
+        },
+        {
+          "element": "res-12",
+          "bounds": {
+            "x": 880,
+            "y": 1800,
+            "w": 220,
+            "h": 80
+          },
+          "position": 58
+        },
+        {
+          "element": "res-13",
+          "bounds": {
+            "x": 1160,
+            "y": 1800,
+            "w": 220,
+            "h": 80
+          },
+          "position": 59
+        },
+        {
+          "element": "res-14",
+          "bounds": {
+            "x": 40,
+            "y": 1960,
+            "w": 220,
+            "h": 80
+          },
+          "position": 60
+        }
+      ],
+      "connections": [
+        "rel-049",
+        "rel-050",
+        "rel-051",
+        "rel-052",
+        "rel-053",
+        "rel-054",
+        "rel-055",
+        "rel-056",
+        "rel-057",
+        "rel-058",
+        "rel-059",
+        "rel-060",
+        "rel-061",
+        "rel-062",
+        "rel-063",
+        "rel-064",
+        "rel-065",
+        "rel-092",
+        "rel-093",
+        "rel-094",
+        "rel-095",
+        "rel-096",
+        "rel-097",
+        "rel-098",
+        "rel-099",
+        "rel-100",
+        "rel-101",
+        "rel-102",
+        "rel-103",
+        "rel-104",
+        "rel-105",
+        "rel-106",
+        "rel-107",
+        "rel-108",
+        "rel-109",
+        "rel-110",
+        "rel-111",
+        "rel-112",
+        "rel-113",
+        "rel-114",
+        "rel-115",
+        "rel-116"
+      ]
+    },
+    {
+      "key": "view-value-stream-stages",
+      "artifact_type_key": "value_stream_stages",
+      "kind": "archimate_view",
+      "name": "DRAFT - Value streams VS-01..VS-03 composed of stages ST-01..ST-14",
+      "meta": {
+        "viewpoint": "Value Stream",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "vs-01",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "vs-02",
+          "bounds": {
+            "x": 320,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "vs-03",
+          "bounds": {
+            "x": 600,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "st-01",
+          "bounds": {
+            "x": 880,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "st-02",
+          "bounds": {
+            "x": 1160,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "st-03",
+          "bounds": {
+            "x": 40,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "st-04",
+          "bounds": {
+            "x": 320,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "st-05",
+          "bounds": {
+            "x": 600,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "st-06",
+          "bounds": {
+            "x": 880,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "st-07",
+          "bounds": {
+            "x": 1160,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "st-08",
+          "bounds": {
+            "x": 40,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "st-09",
+          "bounds": {
+            "x": 320,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "st-10",
+          "bounds": {
+            "x": 600,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "st-11",
+          "bounds": {
+            "x": 880,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        },
+        {
+          "element": "st-12",
+          "bounds": {
+            "x": 1160,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 14
+        },
+        {
+          "element": "st-13",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 15
+        },
+        {
+          "element": "st-14",
+          "bounds": {
+            "x": 320,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 16
+        },
+        {
+          "element": "out-04",
+          "bounds": {
+            "x": 600,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 17
+        },
+        {
+          "element": "out-05",
+          "bounds": {
+            "x": 880,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 18
+        },
+        {
+          "element": "out-07",
+          "bounds": {
+            "x": 1160,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 19
+        },
+        {
+          "element": "out-10",
+          "bounds": {
+            "x": 40,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 20
+        }
+      ],
+      "connections": [
+        "rel-052",
+        "rel-053",
+        "rel-054",
+        "rel-117",
+        "rel-118",
+        "rel-119",
+        "rel-120",
+        "rel-121",
+        "rel-122",
+        "rel-123",
+        "rel-124",
+        "rel-125",
+        "rel-126",
+        "rel-127",
+        "rel-128",
+        "rel-129",
+        "rel-130",
+        "rel-131",
+        "rel-132",
+        "rel-133",
+        "rel-134",
+        "rel-135",
+        "rel-136",
+        "rel-137",
+        "rel-138",
+        "rel-139",
+        "rel-140",
+        "rel-141"
+      ]
+    },
+    {
+      "key": "view-principles-requirements",
+      "artifact_type_key": "principles_requirements",
+      "kind": "archimate_view",
+      "name": "DRAFT - Principles AP-01..AP-20, requirements RQ-01..RQ-14 and goals GO-01..GO-12",
+      "meta": {
+        "viewpoint": "Motivation",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ap-01",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "ap-02",
+          "bounds": {
+            "x": 320,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "ap-03",
+          "bounds": {
+            "x": 600,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "ap-04",
+          "bounds": {
+            "x": 880,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "ap-05",
+          "bounds": {
+            "x": 1160,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "ap-06",
+          "bounds": {
+            "x": 40,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "ap-07",
+          "bounds": {
+            "x": 320,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "ap-08",
+          "bounds": {
+            "x": 600,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "ap-09",
+          "bounds": {
+            "x": 880,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "ap-10",
+          "bounds": {
+            "x": 1160,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "ap-11",
+          "bounds": {
+            "x": 40,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "ap-12",
+          "bounds": {
+            "x": 320,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "ap-13",
+          "bounds": {
+            "x": 600,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "ap-14",
+          "bounds": {
+            "x": 880,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        },
+        {
+          "element": "ap-15",
+          "bounds": {
+            "x": 1160,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 14
+        },
+        {
+          "element": "ap-16",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 15
+        },
+        {
+          "element": "ap-17",
+          "bounds": {
+            "x": 320,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 16
+        },
+        {
+          "element": "ap-18",
+          "bounds": {
+            "x": 600,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 17
+        },
+        {
+          "element": "ap-19",
+          "bounds": {
+            "x": 880,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 18
+        },
+        {
+          "element": "ap-20",
+          "bounds": {
+            "x": 1160,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 19
+        },
+        {
+          "element": "rq-01",
+          "bounds": {
+            "x": 40,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 20
+        },
+        {
+          "element": "rq-02",
+          "bounds": {
+            "x": 320,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 21
+        },
+        {
+          "element": "rq-03",
+          "bounds": {
+            "x": 600,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 22
+        },
+        {
+          "element": "rq-04",
+          "bounds": {
+            "x": 880,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 23
+        },
+        {
+          "element": "rq-05",
+          "bounds": {
+            "x": 1160,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 24
+        },
+        {
+          "element": "rq-06",
+          "bounds": {
+            "x": 40,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 25
+        },
+        {
+          "element": "rq-07",
+          "bounds": {
+            "x": 320,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 26
+        },
+        {
+          "element": "rq-08",
+          "bounds": {
+            "x": 600,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 27
+        },
+        {
+          "element": "rq-09",
+          "bounds": {
+            "x": 880,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 28
+        },
+        {
+          "element": "rq-10",
+          "bounds": {
+            "x": 1160,
+            "y": 840,
+            "w": 220,
+            "h": 80
+          },
+          "position": 29
+        },
+        {
+          "element": "rq-11",
+          "bounds": {
+            "x": 40,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 30
+        },
+        {
+          "element": "rq-12",
+          "bounds": {
+            "x": 320,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 31
+        },
+        {
+          "element": "rq-13",
+          "bounds": {
+            "x": 600,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 32
+        },
+        {
+          "element": "rq-14",
+          "bounds": {
+            "x": 880,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 33
+        },
+        {
+          "element": "go-01",
+          "bounds": {
+            "x": 1160,
+            "y": 1000,
+            "w": 220,
+            "h": 80
+          },
+          "position": 34
+        },
+        {
+          "element": "go-02",
+          "bounds": {
+            "x": 40,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 35
+        },
+        {
+          "element": "go-03",
+          "bounds": {
+            "x": 320,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 36
+        },
+        {
+          "element": "go-04",
+          "bounds": {
+            "x": 600,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 37
+        },
+        {
+          "element": "go-05",
+          "bounds": {
+            "x": 880,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 38
+        },
+        {
+          "element": "go-06",
+          "bounds": {
+            "x": 1160,
+            "y": 1160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 39
+        },
+        {
+          "element": "go-07",
+          "bounds": {
+            "x": 40,
+            "y": 1320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 40
+        },
+        {
+          "element": "go-08",
+          "bounds": {
+            "x": 320,
+            "y": 1320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 41
+        },
+        {
+          "element": "go-09",
+          "bounds": {
+            "x": 600,
+            "y": 1320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 42
+        },
+        {
+          "element": "go-10",
+          "bounds": {
+            "x": 880,
+            "y": 1320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 43
+        },
+        {
+          "element": "go-11",
+          "bounds": {
+            "x": 1160,
+            "y": 1320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 44
+        },
+        {
+          "element": "go-12",
+          "bounds": {
+            "x": 40,
+            "y": 1480,
+            "w": 220,
+            "h": 80
+          },
+          "position": 45
+        }
+      ],
+      "connections": [
+        "rel-008",
+        "rel-009",
+        "rel-010",
+        "rel-011",
+        "rel-012",
+        "rel-013",
+        "rel-014",
+        "rel-015",
+        "rel-016",
+        "rel-017",
+        "rel-018",
+        "rel-019",
+        "rel-020",
+        "rel-021",
+        "rel-022",
+        "rel-023",
+        "rel-024",
+        "rel-025",
+        "rel-026",
+        "rel-027",
+        "rel-028",
+        "rel-029",
+        "rel-030",
+        "rel-031",
+        "rel-032",
+        "rel-033",
+        "rel-034",
+        "rel-035",
+        "rel-036",
+        "rel-037",
+        "rel-038",
+        "rel-039",
+        "rel-040",
+        "rel-041",
+        "rel-042",
+        "rel-043",
+        "rel-044",
+        "rel-045",
+        "rel-046",
+        "rel-047",
+        "rel-048"
+      ]
+    }
+  ]
+}

@@ -1,10 +1,24 @@
 # ArchiMate 3.2 Motivation & Strategy analysis — the conveyor programme
 
+> **PRIOR INPUT — historical working document, not a decision.** This is a prior input; where it differs from `00-decisions/*`, the decisions win (read `00-decisions/` in order; the package landing page is `INDEX.md`). Original text is retained below.
+>
+> **Still authoritative as input:** §3 element inventory definitions — stakeholders `SH-01…SH-08`, drivers `DR-01…DR-10`, assessments `AS-01…AS-08`, goals `GO-01…GO-12`, outcomes `OUT-xx`, requirements `RQ-01…RQ-14`, constraints `CON-01…CON-08` (modelled as `requirement` tagged *constraint*), resources `RES-01…RES-14`, value streams `VS-01…VS-03` with stages `ST-01…ST-14`, courses of action `COA-01…COA-07`; §2 Gemini legality critique; §5 gaps `G-01…G-12`; §6 disjointment diagnosis; §7 strategic implications.
+>
+> **Superseded where different:**
+> - **Capability catalogue** — the prior 17-capability catalogue and `CAP-01…CAP-14` rows → decided **22 defined / 21 active** `C-01…C-22` (`C-11` DEFERRED) in `00-decisions/02-capability-catalogue-decision.md` §3. There is no one-to-one `CAP-##` → `C-##` table; do not rename mechanically.
+> - **Principles** — `PR-01…PR-11` (old SPEC P1–P11) → **AP-01…AP-20** in `00-decisions/01-principles-authoritative.md` §2; old `P#` → `AP-##` crosswalk is `00-decisions/01-principles-authoritative.md` §4a (e.g. `PR-03` = SPEC P3 → `AP-02`). `PF-01…PF-10` is old PF-1 P1–P10.
+> - **Courses of action** — `COA-N1…COA-N6` (§7) are prior analysis-only proposals, not the canonical `COA-01…COA-07` (§3.11; `00-decisions/02-capability-catalogue-decision.md` §3b).
+> - **Unit names** — prior `CU0…CU8` are not canonical; see top-level `UNITS.md` (and `00-decisions/06-final-review-readiness.md` §1).
+> - **Migrations** — prior `0217–0219` → decided `0226–0228` (`00-decisions/03-data-architecture-evolution.md` §4).
+> - **`coverage.json`** — not a missing file to restore: it is a gitignored build product; `scripts/build-programme-seed.py` is retired (D-7, `00-decisions/03-data-architecture-evolution.md` §8).
+>
+> **Edge legality (`00-decisions/03-data-architecture-evolution.md` §3.1; profile `crates/domain/src/profile/archimate.rs`):** the relationship kind is `serving` (not Gemini's `serves`); pinned directions are `capability -[serving]-> value_stream`, `capability -[realization]-> course_of_action`, `outcome -[realization]-> goal`. The §4 trace-chain diagrams below are corrected to these pinned directions; their old ids (`PR-##`, `CAP-##`) are the prior namespaces listed above and are not renamed.
+
 **Scope.** Evidence-grounded Motivation + Strategy model for `nonagenticai/conveyor` (SPEC_V2), used to steer the programme's further development and the conveyor application's own architecture capability.
 
 **Evidence basis.** Repo citations read at `origin/main` `d1e3b86951` (worktree HEAD `62564aa679` is one commit behind; `git show origin/main:<path>` used). Live DB rows were not queried: **BUILT** = migration, action, seed row, test or code exists in the tree ("seed row present" where it is a seed); **CLAIMED** = SPEC_V2 / plan / decision text or a committed model snapshot only; **ABSENT** = no row, action or model element. `docs/design/data/coverage.json` (cited by SPEC §0.2) is **not tracked on origin/main** (exists only in the local worktree), so status comes from `seed/programme.json`, `seed/programme-definition.json`, plans and the committed 2026-12-16 study snapshot.
 
-**Sources.** `archimate-src-togaf-adm-non-agentic.md`, `archimate-src-adm-applied-architecture-capability.md`, `archimate-src-articles.md` (7 readable of 8), `archimate-src-gemini-model-ideas.md` (draft under critique), `archimate-src-repo-evidence.md` (survey re-verified); `crates/domain/src/profile/archimate.rs`; `.claude/skills/archimate-modeller/SKILL.md`.
+**Sources.** `03-sources/01-deck-togaf-adm-non-agentic.md`, `03-sources/02-deck-adm-applied-architecture-capability.md`, `03-sources/03-articles-digest.md` (7 readable of 8), `03-sources/04-gemini-model-ideas.md` (draft under critique), `03-sources/05-repo-evidence.md` (survey re-verified); `crates/domain/src/profile/archimate.rs`; `.claude/skills/archimate-modeller/SKILL.md`.
 
 ## 1. Source synthesis — Motivation & Strategy elements and legal relationships
 
@@ -49,11 +63,11 @@
 | 12 | `D1/D2 --influences--> G1/G2/G3` | **LEGAL** | Driver/Assessment→Influence→Goal (SKILL.md; P0 model `d1`, `d2`). |
 | 13 | `P1…P5 --influences--> G1/G2` | **LEGAL** | Principle→Influence→Goal/Outcome (SKILL.md; P0 `d4–d13`). |
 | 14 | `R1 --realizes--> P3` | **LEGAL** | Requirement→Realization→Principle (SKILL.md `principle_realization`); semantics fit P3 (card/action/evidence). |
-| 15 | **`G1/G2/G3 --realizes--> O1/O2`** | **REVERSED [ILLEGAL]** | `OUT -->|realization| GOAL` (SKILL.md `outcome -[realization]-> goal`; P0 `d3` `out-reviewed → goal-audit`). Swap edge ends. |
+| 15 | **`G1/G2/G3 --realizes--> O1/O2`** | **REVERSED [ILLEGAL]** | `OUT -->\|realization\| GOAL` (SKILL.md `outcome -[realization]-> goal`; P0 `d3` `out-reviewed → goal-audit`). Swap edge ends. |
 | 16 | **`C1 --restricts--> G1/G3`** | **ILLEGAL kind** | `restricts` is not one of the 11 kinds. Legal: `requirement -[influence]-> goal` or same-layer `association`. |
 | 17 | `RES* --assigned to--> CAP*` | **LEGAL (assignment is right)** | ArchiMate 3.2: Resource **assigned to** Capability; profile `assignment: Any` (`archimate.rs:163–166`). Fault is element typing (#3), not the relationship. |
-| 18 | **`COA1/2/3 --realizes--> CAP*`** | **REVERSED [ILLEGAL semantics]** | Standard: **Capability realizes Course of Action** (`CAP -->|realization| COA`); Course of Action realizes/influences Goal/Outcome. To say "the change creates the capability": `work_package/deliverable/business_function/application_component -[realization]-> capability`. |
-| 19 | `CAP* --serves--> VS*` | **LEGAL** | Serving is provider→consumer (`archimate.rs:171–174`; Lankhorst cross-mapping). Add Value Stream **stages** by `composition` and `flow`. |
+| 18 | **`COA1/2/3 --realizes--> CAP*`** | **REVERSED [ILLEGAL semantics]** | Standard: **Capability realizes Course of Action** (`CAP -->\|realization\| COA`); Course of Action realizes/influences Goal/Outcome. To say "the change creates the capability": `work_package/deliverable/business_function/application_component -[realization]-> capability`. |
+| 19 | `CAP* --serves--> VS*` | **LEGAL** | Serving is provider→consumer (`archimate.rs:171–174`; Lankhorst cross-mapping); the profile relationship kind is `serving` (not `serves`). Add Value Stream **stages** by `composition` and `flow`. |
 | 20 | `VS* --realizes--> OUT` | **LEGAL** | Value Stream realizes Outcome (Realization Any), once OUT is Motivation-typed (SKILL.md `benefits_diagram`). |
 
 ### 2.3 Numbers / evidence claims
@@ -160,7 +174,7 @@ IDs are stable here. Constraints are modelled as `requirement` tagged *constrain
 | RQ-01 | Delivery-item standard (D69) | Work package spec: one BDD story, Gherkin `@verify` per scenario, INVEST DoR, derived acceptance DoD. | §5.8 L735–900; D69 L2444; `work_package_spec` | BUILT |
 | RQ-02 | Typed ADM artefacts and phase gates (D63) | Artifacts are catalog/matrix/diagram with phase, plateau, entries, links; mandatory set refuses phase advance. | §8.1 L1263–1358; D63 L2438; `0054_architecture.sql`; `architecture.*` | BUILT |
 | RQ-03 | Benefit profile six field groups | Refuse a benefit without baseline, target, method and owner; transitions measured before/after. | §8.3 L1400–1477; D62 L2437; `0044_plan_spine.sql:264`; `0089`/`0136` | BUILT |
-| RQ-04 | Requirements Catalog types and trace links | Requirements typed `condition|constraint|assumption|delta`; requirements, principles, ADRs are governed assets with `trace_link`. | §8.1 L1318–1320; §8.5 L1495; `0044:414`; `requirements.*`/`principles.*`/`decisions.*` | BUILT |
+| RQ-04 | Requirements Catalog types and trace links | Requirements typed `condition\|constraint\|assumption\|delta`; requirements, principles, ADRs are governed assets with `trace_link`. | §8.1 L1318–1320; §8.5 L1495; `0044:414`; `requirements.*`/`principles.*`/`decisions.*` | BUILT |
 | RQ-05 | Decision ladder enforcement | Rule→laya→generation→human; generation has no path to a state transition. | §7; P2; D30 | BUILT (T2 closed) |
 | RQ-06 | Dual control on gates | Approver ≠ assignee/executor; D77 sole-holder exception recorded on the decision. | §5.4; P4; D77 | BUILT |
 | RQ-07 | Fail closed on missing configuration | Unresolved binding/pack/prompt/tool refuses `409 *_not_ready` before first call/action. | P8 L261 | BUILT |
@@ -279,12 +293,14 @@ flowchart TB
   RQ01 -->|realization| PR03
   RQ02 -->|realization| PR07
   CAPS -->|realization| RQ01 & RQ02
-  CAPS -->|serves| VS01
+  CAPS -->|serving| VS01
   VS01 -->|composition| ST01 & ST02 & ST03 & ST04
   ST01 -->|flow| ST02 -->|flow| ST03 -->|flow| ST04
   VS01 -->|realization| OUT04
   OUT04 -->|realization| GO01
 ```
+
+*Diagram ids/edges: `PR-##` = old SPEC principle labels → `AP-##` via the crosswalk in `00-decisions/01-principles-authoritative.md` §4a; `CAP-##` = prior 17-capability rows → canonical `C-##` (`00-decisions/02-capability-catalogue-decision.md` §3; no one-to-one rename). Edges use profile kind `serving` (`capability -[serving]-> value_stream`) and pinned `outcome -[realization]-> goal` (`00-decisions/03-data-architecture-evolution.md` §3.1).*
 
 ### Chain 2 — §9 self-development and CMMI-5 loop
 
@@ -320,13 +336,15 @@ flowchart LR
   CAPS -->|realization| RQ09 & RQ06
   CAPS -->|realization| COA06
   COA06 -->|realization| GO06
-  CAPS -->|serves| VS02
+  CAPS -->|serving| VS02
   VS02 -->|composition| ST05 & ST06 & ST07 & ST08
   ST05 -->|flow| ST06 -->|flow| ST07 -->|flow| ST08
   VS02 -->|realization| OUT10
   OUT10 -->|realization| GO06
   OUT05 -->|realization| GO05
 ```
+
+*Diagram ids/edges: `PR-##` = old SPEC principle labels → `AP-##` via the crosswalk in `00-decisions/01-principles-authoritative.md` §4a; `CAP-##` = prior 17-capability rows → canonical `C-##` (`00-decisions/02-capability-catalogue-decision.md` §3; no one-to-one rename). Edges use profile kind `serving` (`capability -[serving]-> value_stream`) and pinned `outcome -[realization]-> goal` (`00-decisions/03-data-architecture-evolution.md` §3.1).*
 
 ### Chain 3 — §8.3 benefits / measurement chain (MSP)
 
@@ -356,12 +374,14 @@ flowchart TB
   CAPS -->|realization| RQ03
   CAPS -->|realization| COA01
   COA01 -->|realization| GO04
-  CAPS -->|serves| VS01
+  CAPS -->|serving| VS01
   VS01 -->|composition| ST01 & ST02 & ST03 & ST04
   ST01 -->|flow| ST02 -->|flow| ST03 -->|flow| ST04
   VS01 -->|realization| OUT04
   OUT04 -->|realization| GO04
 ```
+
+*Diagram ids/edges: `PR-##` = old SPEC principle labels → `AP-##` via the crosswalk in `00-decisions/01-principles-authoritative.md` §4a; `CAP-##` = prior 17-capability rows → canonical `C-##` (`00-decisions/02-capability-catalogue-decision.md` §3; no one-to-one rename). Edges use profile kind `serving` (`capability -[serving]-> value_stream`) and pinned `outcome -[realization]-> goal` (`00-decisions/03-data-architecture-evolution.md` §3.1).*
 
 ### Chain 4 — Marketing / sales / content chain (merqi M0–M8, Wave D)
 
@@ -396,7 +416,7 @@ flowchart TB
   RQ14 -->|realization| PR04
   RQ13 -->|realization| GO08
   CAPS -->|realization| RQ14 & RQ13
-  CAPS -->|serves| VS03
+  CAPS -->|serving| VS03
   CAPS -->|realization| COA02
   COA01 -->|realization| GO08
   COA02 -->|realization| GO08
@@ -405,6 +425,8 @@ flowchart TB
   VS03 -->|realization| OUT07
   OUT07 -->|realization| GO08
 ```
+
+*Diagram ids/edges: `PR-##` = old SPEC principle labels → `AP-##` via the crosswalk in `00-decisions/01-principles-authoritative.md` §4a; `CAP-##` = prior 17-capability rows → canonical `C-##` (`00-decisions/02-capability-catalogue-decision.md` §3; no one-to-one rename). Edges use profile kind `serving` (`capability -[serving]-> value_stream`) and pinned `outcome -[realization]-> goal` (`00-decisions/03-data-architecture-evolution.md` §3.1).*
 
 ## 5. Gap analysis — claimed vs built vs absent (most important first)
 
@@ -453,7 +475,7 @@ flowchart TB
 
 **What a single connected model must add (ArchiMate-legal).**
 1. **One Motivation spine** with typed elements/storage for Stakeholder, Driver, Assessment, Goal, Outcome, Principle, Requirement (Constraint as tagged requirement), and a link from existing rows/artefacts to them (reuse `trace_link` or a thin link table; no second store — P1/P10). Legal: `Driver/Assessment -[influence]-> Goal`; `Outcome -[realization]-> Goal`; `Principle -[influence]-> Goal|Outcome`; `Requirement -[realization]-> Principle|Goal`; `work_package/application_component/business_service -[realization]-> Outcome`.
-2. **One Strategy spine** using `capability` (exists) plus first-class Resource, Course of Action and Value Stream (with type-composed stages): `RESOURCE -[assignment]-> CAPABILITY`; `CAPABILITY -[realization]-> COURSE_OF_ACTION`; `CAPABILITY -[serves]-> VALUE_STREAM stage`; `VALUE_STREAM -[realization]-> OUTCOME`; stages `composition` + `flow`. Cross-map capabilities to stages (Lankhorst).
+2. **One Strategy spine** using `capability` (exists) plus first-class Resource, Course of Action and Value Stream (with type-composed stages): `RESOURCE -[assignment]-> CAPABILITY`; `CAPABILITY -[realization]-> COURSE_OF_ACTION`; `CAPABILITY -[serving]-> VALUE_STREAM stage`; `VALUE_STREAM -[realization]-> OUTCOME`; stages `composition` + `flow`. Cross-map capabilities to stages (Lankhorst).
 3. **Link marketing rows to the spine**: `strategy_set` → tenant/portfolio/product application/programme and `strategic_theme`/Goal/Outcome; `campaign` → `programme` (or make campaigns programme rows per D1/D5) and → Goal/Outcome/Capability; `lead` (via its card) → capability/goal/outcome/benefit trace; `benefit_link` text refs → resolved capability/strategic_theme/goal rows where they exist; `trace_link` as the generic edge.
 4. **Share one value-stream catalogue** (VS-01 outcome chain, VS-02 improvement loop, VS-03 marketing/content) so campaigns, benefits and the buildout are read against the same in-motion stages; register current courses of action (M8 closure, Wave D, Wave B, C2/T20, M7, CMMI-5, tool estate) as rows a named procedure reads (portfolio in-flight read / tranche review / GTM-strategy read).
 5. **Fix the principle namespace** (PF-1 vs SPEC P1–P11) before models cite it; one approved catalogue, the other retired or namespaced.

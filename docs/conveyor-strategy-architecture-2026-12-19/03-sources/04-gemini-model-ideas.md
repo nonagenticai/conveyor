@@ -1,5 +1,7 @@
 # Source — Gemini-drafted ArchiMate model ideas for conveyor
 
+> **CRITIQUED STIMULUS — not the model.** Uses kinds/relationships outside the repo profile (`constraint`, `restricts`, reversed realizations). The legal analysis is `01-prior/02` §2; the target model is `05-model/`.
+
 Captured verbatim from the owner's message (2026-12-19). This is **proposal material only** — model
 elements, relationships and mappings should be verified against the ArchiMate 3.2 metamodel and the
 actual conveyor SPEC_V2 / code before being treated as fact.

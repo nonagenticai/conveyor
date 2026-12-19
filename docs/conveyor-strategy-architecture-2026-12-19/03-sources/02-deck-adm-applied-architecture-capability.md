@@ -342,6 +342,15 @@ To define: a compliance process that supports waivers and waiver management.
 
 Compliance categories: The Open Group
 
+**Visual content (image, not text runs).** `media/image.png` (732x768): Open Group compliance categories illustration. The six categories and definitions as worded in the illustration (no text runs in the deck carry them):
+
+- **Irrelevant** — no features in common, question of conformance does not arise
+- **Consistent** — common features follow the specification; some specified features missing, extra features exist
+- **Compliant** — some specified features missing, but all implemented features are covered by and in accordance with the specification
+- **Conformant** — all specified features implemented in accordance with the specification, but some more features are implemented not in accordance with it
+- **Fully Conformant** — full correspondence, all specified features implemented in accordance, no uncovered features
+- **Non-conformant** — any of the above where some specified features are implemented not in accordance
+
 Non-Agentic
 
 13
@@ -381,6 +390,20 @@ If Phase H shows that the architecture no longer serves its purpose, raise a Req
 [image: picture]
 
 ADM and contract reference from the source material
+
+**Visual content (image, not text runs).** `media/image2.png` (1090x792): TOGAF ADM cycle + ADM Steps panel. ADM cycle: phase circle `Preliminary, A–H, Requirements Management`; flow labels `Request for Architecture Work`, `Statement of Architecture Work`, `Contract`, `Planning / Design / Transition / Execution`, `Architecture Domains: Business / Data / Application / Technology`. ADM Steps 1–9:
+
+1. Select reference models, viewpoints and tools
+2. Develop Baseline Architecture Description (high-level model of existing building blocks, re-using definitions from Architecture Repository)
+3. Develop Target Architecture Description (create catalog/matrices/diagrams, document building blocks and rationale, identify impacted building blocks from Architecture Repository, define new blocks, select standards from reference models in Architecture Continuum, map to Architecture Landscape, publish reusable standards)
+4. Perform Gap Analysis
+5. Define Roadmap Components
+6. Resolve impacts across the Architecture Landscape
+7. Formal stakeholder review
+8. Finalize the architecture
+9. Create the Architecture Definition Document
+
+Also: `A. Architecture Vision: High level model of candidate building blocks`; `E. Opportunities and Solutions: Associate building block gaps with work packages`. The same nine steps are in D1 Slide 15's speaker note.
 
 Non-Agentic
 
@@ -488,6 +511,8 @@ Architecture maturity profile
 Illustrative baseline and development stages
 
 [chart: RADAR_MARKERS (81)]
+
+**Visual content (chart data, not text runs).** Radar chart (`chart1.xml`) with three series — **Baseline**, **Stage 1**, **Stage 2** — across nine dimensions. Values: Architecture process 2 / 3 / 4; the other eight dimensions (Architecture development, Business linkage, Senior management involvement, Operating unit participation, Architecture communication, IT security, Architecture governance, IT investment and acquisition strategy) are 1 / 2 / 3. The scale line (0–5) is on the Slide 20 table.
 
 Non-Agentic
 
@@ -813,6 +838,8 @@ RCDA supports solution decisions by prioritizing risk and cost.
 
 Architecture levels: The Open Group
 
+**Visual content (image, not text runs).** `media/image3.png` (768x546): architecture levels. `STRATEGIC ARCHITECTURE` — Enterprise Vision and Architecture Definition · Enterprise-Level Initiatives; `SEGMENT ARCHITECTURE` — Segment Vision & Architecture Definition · Segment-Level Initiatives; `CAPABILITY ARCHITECTURE` — Capability Vision & Architecture Definition · Capability-Level Initiatives. Architecture Domains: Technology, Application, Data, Business. Axes: Breadth and Level. ADM phase circles per level.
+
 Non-Agentic
 
 33
@@ -872,6 +899,8 @@ Architecture within delivery
 [image: picture]
 
 [image: picture]
+
+**Visual content (image, not text runs).** `media/image4.png` (1423x792) — RCDA decision cycle: Architectural decisions; Identify & prioritize architectural concerns; Architectural concerns (backlog); Research possible solutions; Decide best fitting solution. `media/image5.png` (1962x953) — Architecture within delivery: User features; Architectural runway improvements; Product backlog; Sprint backlog; Architectural decisions; Architectural concerns; Architecture microcycle; Daily; Sprint; Solution increment.
 
 Non-Agentic
 
@@ -1119,6 +1148,8 @@ Use the TOGAF catalog of artifacts as a reference.
 [image: picture]
 
 Artifact overview: The Open Group
+
+**Visual content (image, not text runs).** `media/image6.png` (1024x663): the Open Group TOGAF artifact overview chart — the same catalog/matrix/diagram taxonomy by phase/domain as D1 Slide 58. Summary of the image: see `01-deck-togaf-adm-non-agentic.md` under Slide 58 ("Visual content"). The transcript's four prose bullets carry none of the artefact names; the chart also has an extension legend.
 
 Non-Agentic
 
@@ -1432,6 +1463,8 @@ TOGAF artifact reference
 
 © The Open Group
 
+**Visual content (image, not text runs).** `media/image7.png` (1024x663, byte-identical copy of S45 `media/image6.png`, sha256 `eea2d0…`): the same Open Group TOGAF artifact reference chart as D1 Slide 58. Summary of the image: see `01-deck-togaf-adm-non-agentic.md` under Slide 58 ("Visual content").
+
 Non-Agentic
 
 58
@@ -1467,4 +1500,11 @@ Non-Agentic
 - Speaker notes: 59 of 59 slides have non-empty notes.
 - Non-text placeholders: 8 tables rendered as markdown, 1 chart, 7 image(s).
 - SmartArt/diagram parts: none; XML-only diagram text fallbacks triggered: 0.
-- Partial extraction (diagram-only slides): none.
+- Partial extraction notes (diagram-only slides — text runs do not carry the diagram content):
+  - S13 — image: six Open Group compliance category definitions lost.
+  - S15 — image: ADM phase circle, flow labels and ADM Steps 1–9 lost.
+  - S21 — chart placeholder: radar chart data lost (values are on the S20 table).
+  - S33 — image: Strategic/Segment/Capability architecture levels, axes and domains lost.
+  - S35 — two images: RCDA decision cycle nodes and Architecture-within-delivery labels lost.
+  - S45 — image: full Open Group artifact reference chart lost.
+  - S58 — image: full Open Group artifact reference chart lost (byte-identical to the S45 image).

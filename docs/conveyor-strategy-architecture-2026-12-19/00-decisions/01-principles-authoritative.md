@@ -2,10 +2,10 @@
 
 **Authority:** architecture authority acting on the owner's delegated decision for the recommendation; formal
 Architecture Board / owner sign-off of the catalogue text and adoption date remains the owner's (§6).
-**Evidence:** re-verified at `origin/main` = `719bff5352` (2026-12-19); line citations were originally measured at `d1e3b86951` and are to be refreshed at issue pickup (NT-1); no live DB queried. Companion inputs:
-`~/Downloads/archimate-principle-catalogue-argument-spec.md`, `...-pf1.md`,
-`~/Downloads/archimate-conveyor-strategy-architecture-report-plan.md` §3/§7/G-04,
-`~/Downloads/archimate-analysis-strategy-motivation.md` §3.5.
+**Evidence:** re-verified at `origin/main` = `719bff5352` (2026-12-19); line citations were originally measured at `d1e3b86951` and are to be refreshed at issue pickup (NT-1); no live DB queried. Companion inputs (package-relative):
+`02-inputs/01-argument-spec-invariants.md`, `02-inputs/02-argument-pf1-architecture-principles.md`,
+`01-prior/01-strategy-motivation-report-plan.md` §3/§7/G-04,
+`01-prior/02-strategy-motivation-analysis.md` §3.5.
 
 ## 1. Decision
 
@@ -17,7 +17,7 @@ catalogue keeps two groups inside one namespace: **System invariants (AP-01…AP
 `P#` series survives as an authority: a new `AP-##` makes "P4" stop being two things, and the alias table (§4)
 maps every old citation deterministically by source namespace.
 
-- **Why the evolved PF-1 carrier wins.** SPEC §8.1 (`docs/SPEC_V2.md:1273`) defines the architecture-principles
+- **Why the evolved PF-1 carrier wins.** SPEC §8.1 (`docs/SPEC_V2.md:1519`) defines the architecture-principles
   catalogue as `architecture_artifact(type='principles_catalog')` with entries `{uid, statement, rationale,
   implications}` approved by the Architecture Board. PF-1 is the only artefact of that shape: Board-approved,
   project-scoped, versioned, with `principle_derivation`/`principle_realization` mandatory for Preliminary
@@ -190,8 +190,9 @@ vs PF-1 P10 (AP-20, estate absorption boundary).
 ### 4b. Committed repo changes (exact files, nature)
 
 - `docs/SPEC_V2.md` — §3 L250-264: replace P1–P11 table with checked projection of AP-01…AP-20 + alias note;
-  re-key in-body `P#` at L109, 527, 702, 728, 814, 1049, 1104, 1111, 1475, 1981, 2025, 2258, 2328 and decisions
-  §15 L2405–2463 (D30/31/34/40/50/77/85) to AP-##; add decision row (next D#) recording the synthesis.
+  re-key in-body `P#` at L109, 527, 702, 728, 814, 1049, 1104, 1111, 1721, 2244, 2288, 2521, 2591 (plus L1063,
+  2625, 2637, 2642, 2706, 2745, 2885) and decisions §15 L2648–2748 (D30 L2668, D31 L2669, D34 L2672, D40 L2678,
+  D50 L2688, D77 L2716, D79 L2718, D85 L2725) to AP-##; add decision row (next D#) recording the synthesis.
 - `docs/plans/architecture/programme-architecture.md` — §2 L36-54: delete false "PF-1 = SPEC P1–P11 adopted
   unchanged"; state single PF-1 v5 catalogue AP-01…AP-20; re-key body L126,133,141,143,153,219,239,282
   (P3→AP-02, P2→AP-01, P5→AP-04, P6→AP-05, P1→AP-11, P10→AP-09) and L177 data-principle pointer to DP-*.
@@ -232,7 +233,7 @@ vs PF-1 P10 (AP-20, estate absorption boundary).
   L1147-1255 (regenerate, do not hand-edit if a generated facts file).
 - `crates/actions/tests/architecture_phase_review.rs` — fixture "PF-1" reference → v5; add a test that
   `phases_advance` refuses a mismatched catalogue snapshot/keys.
-- `scripts/ci/check-data-architecture.py` / data check — assert DP refs resolve to AP parents; no bare P#.
+- `scripts/check-data-architecture.py` / data check — assert DP refs resolve to AP parents; no bare P#.
 - **Do not touch** `seed/output-standard.json` / `seed/catalogue.json` occurrences of "P1" (severity/label, not
   principle citations) — the namespace lint must be context-scoped, not a blind text replace.
 
@@ -254,7 +255,8 @@ vs PF-1 P10 (AP-20, estate absorption boundary).
 
 **Dependency order:** P-U1 → P-U2 → P-U3. ID `AP-##` in this file is the contract; P-U1 lands the catalogue and
 snapshot, P-U2 migrates citations/models/checks, P-U3 refreshes derivation/realization and hardens gates.
-**Unit prefixes:** `P-U#` = this principle decision; `C-U#`/`CU#` = capability catalogue decision; `DU#` = data
+**Unit prefixes:** `P-U#` = this principle decision; `C-U#` = capability catalogue decision (prior `CU#` aliases
+are crosswalked in `00-decisions/02-capability-catalogue-decision.md` §6 — not identity aliases); `DU#` = data
 architecture evolution. Emit each as a full issue
 body via `issue-create` (INVEST DoR, `@verify` per scenario, per-scenario DoD); IDs below are proposed, unique.
 
@@ -353,20 +355,20 @@ at HEAD, and Preliminary to refuse a conflicting catalogue, so the catalogue is 
 
 ## 7. Verification log (line citations originally measured at `origin/main` `d1e3b86951`; re-verified at `719bff5352` 2026-12-19 where noted, read-only)
 
-1. `docs/SPEC_V2.md:250-264` carries §3 "Principles — hard invariants" P1–P11 (verbs/mechanisms); `:1273` §8.1
+1. `docs/SPEC_V2.md:250-264` carries §3 "Principles — hard invariants" P1–P11 (verbs/mechanisms); `:1519` §8.1
    requires `architecture_artifact(type='principles_catalog')` entries `{uid, statement, rationale, implications}`
    approved by the Architecture Board.
 2. `docs/plans/architecture/programme-architecture.md:4` is `status: draft`; `:38-54` claims PF-1 = SPEC P1–P11
    "adopted here unchanged" while the table and body (`:126,133,141,143,153,219,239,282`) use SPEC meanings — the drift.
-3. `docs/architecture/p0/models/preliminary_psa.archimate.json:39-63` has `p1…p10` with PF-1 titles (P1 one model,
-   P4 publication is a decision, …), relationships `d4–d13` influence and `r1–r10` realization; description and
+3. `docs/architecture/p0/models/preliminary_psa.archimate.json:37-94` has `p1…p10` with PF-1 titles (P1 one model,
+   P4 publication is a decision, …), relationships `d4–d13` influence (`:147-206`) and `r1–r10` realization (`:207-266`); description and
    `docs/architecture/p0/manifest.json` cite stale row `01a2024a-b65e-7ac0-85ae-9d5faa632ab0`.
 4. `scripts/ci/check-p0-notation.py:27` `PRINCIPLE_KEYS = [f"p{i}" for i in range(1, 11)]`; `:102-116` require
    every key drawn in derivation and realized in realization; wired via `scripts/ci/tests/check-p0-notation.sh` at
    `scripts/ci/design-pack.sh:84`.
 5. `docs/evidence/architecture-links/2026-12-12-reissue.md`/`.measure.json`: v4 `01a26a20-e88e-71d6-87b4-8aaacace8015`
    approved, project-scoped PLATFORM, 10 entries P1–P10, supersedes v3 `01a2618d-…`; page `01a2757c-9199-7578-9358-31365340f499`
-   PROVEN (`claims.json:1576`); `scripts/ci/tests/architecture_reissue_evidence.sh` asserts the receipt.
+   PROVEN (`claims.json:1580` at `origin/main`; `:1576` at `d1e3b86951`); `scripts/ci/tests/architecture_reissue_evidence.sh` asserts the receipt.
 6. `docs/evidence/t9-live/pf1-20261210T200252Z.json:337-474` has per-entry statement/rationale/implications/evidence;
    `docs/evidence/reauthor/2026-12-15/authoring/successors/01a2024b-189b-…md` has only 7 benefit edges
    (B5→P1; B1→P4/P5/P7; B4→P9; B6→P8; B2→P10; P2/P3/P6 none); realization successor lists `scripts/build-programme-seed.py`,
@@ -379,5 +381,25 @@ at HEAD, and Preliminary to refuse a conflicting catalogue, so the catalogue is 
    `docs/design/architecture/data-architecture.md:42-64` has separate data principles P1–P6 (review `:146-154` P7–P13);
    no principle rows in `seed/`; `principles.list` returned no rows (`claims.json:781`, 2026-12-18).
 8. `docs/plans/inception/{T6,T17,W1,C1,T12}` and `docs/plans/architecture/capability-model.md:311-321` cite SPEC-P#
-   meanings; `docs/plans/T9-architecture-capability.md:48` records PF-1 "proposed for P0 acceptance";
+   meanings; `docs/plans/T9-architecture-capability.md:47-50` (phrase at `:50`) records PF-1 "proposed for P0 acceptance";
    `docs/plans/P0-programme-definition.md:91-96` §3 item 14 requires the principles catalogue with statement/rationale/implications.
+
+---
+
+## Enhancement addendum (2026-12-19, post-review)
+
+**Status: NEW — added after the sign-off review; not part of the decided text above.** Method notes grounded in the TOGAF ADM source decks (`03-sources/01-deck-togaf-adm-non-agentic.md`, `03-sources/02-deck-adm-applied-architecture-capability.md`). Every new item is labelled **PROPOSED** or **GAP** and is not decided; the decisions are AP-01…AP-20 and §1–§6 only.
+
+### A. AP-01…AP-20 → TOGAF Preliminary / Phase G compliance and waiver cycle
+
+- **Source grounding.** The Preliminary Phase list includes Architecture Board, Architecture compliance, Architecture contracts, Architecture governance, Architecture maturity analysis and development planning, and Architecture Skills Framework (`03-sources/01` slide 2; same list in `03-sources/02` slide 2). The governance framework supports architecture compliance and is the foundation of Implementation Governance in ADM Phase G (`03-sources/01` slide 18; Phase G = Implementation Governance, slide 7). The deck's compliance review uses **six categories** — Irrelevant, Consistent, Compliant, Conformant, Fully conformant, Non-conformant (`03-sources/01` slide 13) — and says to define "a formal review process, waiver approval and ongoing waiver management" (slide 13). The waiver cycle is a Plan–Do–Check–Act governance process: deviation decisions reject the change, mitigate the deviation, or accept it for a defined period through a waiver; waivers have an approval and reassessment process; asset owners accept the risks of deviations; a review calendar is maintained (example: six risk reviews a year) (`03-sources/01` slide 51; same in `03-sources/02` slide 51). The deck does not include detailed principle definitions (`03-sources/01` slide 39); AP-01…AP-20 come from SPEC §3 + PF-1 as decided in §1–§2.
+- **What the decision already fixes.** Phase-G `architecture_compliance_review` records one level per project against AP entries, and a deviation goes only through `architecture_waiver` naming owner, reason, cost/risk and review date (§3 bullet 4); AP-01…AP-20 are the principles catalogue; Preliminary refuses a missing/conflicting catalogue (`architecture_phase_review.rs:17-21`).
+- **GAP:** the compliance-review "one level" has no fixed vocabulary mapped to the six TOGAF categories (slide 13); no approval/reassessment cycle, review calendar or asset-owner risk-acceptance record is specified for `architecture_waiver` (slide 51).
+- **PROPOSED (not decided):** adopt the six categories (slide 13) as the enumerated `architecture_compliance_review` level vocabulary against AP-01…AP-20; map `architecture_waiver` to the slide-51 lifecycle (reject / mitigate / time-boxed waiver with approval, asset-owner acceptance and scheduled reassessment); add a Preliminary governance dossier covering the compliance procedure, waiver management and the architecture contract chain (`03-sources/01` slides 2, 15–16).
+- **PROPOSED (not decided):** define a small KPI set for governance — indicator, measurement frequency, method and target — covering principle compliance and waiver controls (`03-sources/01` slide 49).
+
+### B. PF-1 v5 derivation/realization obligation (method note)
+
+- **Decided obligation (not new):** every AP-01…AP-20 entry must carry at least one derivation edge (`principle -[influence]-> goal|outcome`; benefits B1–B6) and at least one realization path (`application_component|system_software|artifact|business_service -[realization]-> principle`) existing at HEAD (§2b; §3 "Motivation layer / capability connection"; P-U3 `@verify=principles-der-1`). For the two P0 views the rules admit only driver/assessment/principle `-[influence]-> goal|outcome` and outcome `-[realization]-> goal` in the derivation view, and core `-[realization]-> principle` in the realization view (`check-p0-notation.py:89-116`); Preliminary requires `principles_catalog` + `principle_derivation` + `principle_realization` (`architecture_phase_review.rs:17-21`).
+- **GAP (as at 2026-12-19):** the committed P0 model still carries `p1…p10` with 7 derivation edges for 10 principles (`preliminary_psa.archimate.json:37-94,147-266`; §7 items 3 and 6), so the 20-entry v5 model, its 20-element views, `PRINCIPLE_KEYS = ap-01…ap-20` and the 20-entry receipts are not yet authored. Do not claim the obligation is met until `check-p0-notation.py` and `check-principles.py` pass on all 20 entries (P-U1/P-U2/P-U3).
+- **PROPOSED (not decided):** extend the offline checker (extend `model-artefacts.py --check` / `check-p0-notation.py`; no Rust compile) to assert for every AP-01…AP-20: an entry exists, ≥1 derivation edge, ≥1 realization edge, and every realization evidence path exists at HEAD — reporting "profile/ID/reference legality verified offline; rendering, hashing, DB and phase-gate behaviour not verified".

@@ -1,5 +1,7 @@
 # ArchiMate decisions — independent adversarial sign-off review
 
+> **REVIEW RECORD — historical, not a decision.** This is the independent adversarial review written on 2026-12-19; it is kept as the review trail, not as a decision. **Verdict as written:** **SIGN-OFF WITH CONDITIONS** — "5 must-fix items block issue-splitting" (MF-1…MF-5), plus SF-1…SF-8 and NT-1…NT-2. **Disposition:** all five must-fix items (MF-1…MF-5) and all should-fix/nice-to-have items were **applied** in `04-consistency-audit.md` §9 (migrations renumbered 0226/0227/0228; create-only importer + AP-12 bootstrap; composite tenant FKs; C-U9 model core added so strict `campaign.create` no longer deadlocks against C-U6; tenant-editable 7-domain defaults with `operations`→`organisation_governance`), and pre-fix facts in this text (e.g. `0217`–`0219`, wrong 9→7 mapping) are superseded by the decisions as corrected. **Current status:** the decisions are complete and **owner sign-off is pending** — see the top-level `DECISION-REGISTER.md` for the decision rows and `UNITS.md` for the canonical unit set. Splitting now waits only on owner sign-off and the unit contract bodies.
+
 **Reviewer:** fresh, read-only (repo read via `git -C … show origin/main:…`; no other file written). **Date:** 2026-12-19.
 **Evidence base:** docs pinned `d1e3b86951`; `origin/main` is now **`719bff5352`** (#3045 conversation surface, +292 lines SPEC, migrations 0223–0225, 169 files). All line cites below checked against the pinned sha unless marked origin/main.
 
@@ -75,7 +77,7 @@
 | `output-standard.json` concept[6] business_capability → table `business_capability`; `framework_targets.rs:32` | parsed; test file | CONFIRMED |
 | `PRINCIPLE_KEYS` at `check-p0-notation.py:27`; view rules :89-116 | read | CONFIRMED |
 | `architecture_phase_review.rs:17-21` Preliminary P set; `business_capability_map` at B/F (:34,:41) | read | CONFIRMED |
-| 44 `architecture.*` actions; `capabilities.*` 8; `capability_domains.list|update`; `trace_links.create|delete|list|view` | counted | CONFIRMED |
+| 44 `architecture.*` actions; `capabilities.*` 8; `capability_domains.list\|update`; `trace_links.create\|delete\|list\|view` | counted | CONFIRMED |
 | FORCE RLS on model / strategy_set / campaign | `0009:205-243`; `0200:45-49`; `0208:33-37` | CONFIRMED |
 | `capabilities.publish` human gate | `capabilities.rs:380-426` | CONFIRMED |
 | `seed_programme.rs:5-7` retired note; `publish-data.sh:413` | read | CONFIRMED |
