@@ -1,28 +1,33 @@
 #![forbid(unsafe_code)]
-//! B03 (#1715): the research family — eight evidence acquisitions.
+//! B03 (#1715): the research family — seven active evidence acquisitions. The retired
+//! `research.book_query` action stays registered for wire compatibility and fails closed with a
+//! typed `unavailable` naming the retirement (owner ruling 2026-12-07: book claims cite captured
+//! published secondary sources, never the book shelf).
 //!
-//! Seven are `Effect::Read`; `research.web_capture` is an `Effect::Write` because it stores a
-//! document, but it is idempotent: the row id is content-addressed over the URL and the Markdown's
+//! Six of the seven active operations are `Effect::Read`; `research.web_capture` is an
+//! `Effect::Write` because it stores a document, but it is idempotent: the row id is
+//! content-addressed over the URL and the Markdown's
 //! hash, so a repeat capture of unchanged evidence resolves to the same row rather than duplicating
 //! it. Every operation is one builtin `ActionSpec` with a closed input
 //! (`#[serde(deny_unknown_fields)]`). The result distinguishes evidence from a **typed absence**:
 //! an `unavailable { reason }` or `not_found` is a successful document, not a bare error and not an
 //! empty collection a writer could read as "nothing exists". The two rules this area enforces are
 //! the blog contract's (§4 citation, §5 evidence): a borrowed idea is a page span from the edition
-//! actually opened, and a claim about conveyor resolves to a dated artefact — or is recorded as an
-//! `open_question`, never replaced by a substitute.
+//! actually opened (or, under the 2026-12-07 ruling, a captured secondary source), and a claim
+//! about conveyor resolves to a dated artefact — or is recorded as an `open_question`, never
+//! replaced by a substitute.
 //!
-//! **Transports, not external actions.** These handlers are internal because two of them need a
-//! tenant header a caller must not forge (`research.book_query` sets `X-Tenant-Id` from the
-//! caller's tenancy) and the rest need a typed absence the external engine cannot express (its
-//! 401/404 is a failed call, not a document). This module therefore owns the small read transports
-//! it composes — the same shape as `ingest.rs`, `strata.rs`, `produce.rs` and `github.rs`, which is
-//! why it is on `crates/api/tests/externals_declared.rs`'s allowlist.
+//! **Transports, not external actions.** These handlers are internal because they need a typed
+//! absence the external engine cannot express (its 401/404 is a failed call, not a document) and
+//! because GitHub reads use the tenant's sealed token rather than a shared platform credential.
+//! This module therefore owns the small read transports it composes — the same shape as
+//! `ingest.rs`, `produce.rs` and `github.rs`, which is why it is on
+//! `crates/api/tests/externals_declared.rs`'s allowlist.
 //!
 //! The GitHub reads reuse [`GitHub`]'s read-only methods (`branch_head`, `tree`, `file_at`,
-//! `pull`, `check_runs`); the book query reuses [`Strata`]; the media, literature and webscraper
-//! reads are plain bounded HTTP against configured base URLs. Every external failure becomes a
-//! typed absence; only a database failure (the captured document) is an `ActionError`.
+//! `pull`, `check_runs`); the media, literature and webscraper reads are plain bounded HTTP
+//! against configured base URLs. Every external failure becomes a typed absence; only a database
+//! failure (the captured document) is an `ActionError`.
 
 use std::time::Duration;
 
@@ -38,7 +43,6 @@ use conveyor_store as store;
 
 use crate::integrations::audio::LICENCE_TOKEN_SECRET;
 use crate::integrations::github::{GitHub, GitHubError, RepoRef};
-use crate::integrations::strata::{RAG_TOKEN_SECRET, Strata, StrataError};
 use crate::invoke::{ActionError, HandlerCtx};
 
 /// The per-tenant sealed GitHub read token. There is **no** platform fallback: a tenant read of a
@@ -57,8 +61,6 @@ pub const LITERATURE_URL_ENV: &str = "RESEARCH_LITERATURE_URL";
 const SCRAPER_URL_ENV: &str = "CONVEYOR_EXTERNAL_WEBSCRAPER_URL";
 /// The reference CLI's spelling of the same base URL.
 const SCRAPER_URL_FALLBACK: &str = "RESEARCH_WEBSCRAPER_URL";
-/// The books leaf a query defaults to when the input names none.
-const BOOKS_LEAF_ENV: &str = "CONVEYOR_STRATA_BOOKS_LEAF";
 
 /// The registers and templates a snapshot matches by default (the plan's six paths).
 pub const RESEARCH_PATHS: &[&str] = &[
@@ -70,8 +72,15 @@ pub const RESEARCH_PATHS: &[&str] = &[
     "docs/blog/role-map.md",
 ];
 
-/// The prefix every `research.repo_read` path must sit under.
-const RESEARCH_PREFIX: &str = "docs/blog/";
+/// The prefix every `research.repo_read` path and `research.repo_snapshot` match must sit under:
+/// the repository's documented public docs. Tenant-scoped GitHub tokens (see
+/// [`GITHUB_TOKEN_SECRET`]) remain the only credential that can reach a repository, so a private
+/// repository's docs are visible only to the tenant holding its token.
+const RESEARCH_PREFIX: &str = "docs/";
+
+/// The retired `research.book_query` message: owner ruling 2026-12-07 retires the book shelf route
+/// and requires every book claim to cite a captured published secondary source.
+pub const BOOK_QUERY_RETIRED: &str = "book_query retired: books are cited only through captured published secondary sources (owner ruling 2026-12-07); capture the secondary source with research.web_capture";
 
 // ── the typed outcomes ─────────────────────────────────────────────────────────────────────
 
@@ -152,16 +161,18 @@ pub struct BookHit {
     pub text: String,
 }
 
-/// `research.book_query`'s result.
+/// `research.book_query`'s result. The action is retired by the owner ruling of 2026-12-07 and
+/// only returns [`BookQueryOut::Unavailable`]; the `Found` variant remains in the wire schema and
+/// is never produced by this action.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum BookQueryOut {
-    /// The shelf answered; `hits` may be empty and that is distinct from `unavailable`.
+    /// Retained in the wire schema for compatibility; never produced after the retirement.
     Found {
         /// The matching passages.
         hits: Vec<BookHit>,
     },
-    /// The shelf is not configured or refused the call.
+    /// The shelf is not configured, refused the call, or the route is retired.
     Unavailable {
         /// Why the shelf could not be asked.
         reason: String,
@@ -368,9 +379,14 @@ pub async fn repo_snapshot(
     }
 }
 
-/// Whether `path` is matched by the patterns (exact, or a trailing-`*` prefix). Empty patterns use
-/// [`RESEARCH_PATHS`].
+/// Whether `path` is inside the research allow-list and matched by the patterns (exact, or a
+/// trailing-`*` prefix). Empty patterns use [`RESEARCH_PATHS`]. The same allow-list that gates
+/// `repo_read` gates every snapshot entry, so a caller pattern can never list a path the read
+/// action would refuse.
 fn is_selected(path: &str, patterns: &[String]) -> bool {
+    if !allowed_path(path) {
+        return false;
+    }
     if patterns.is_empty() {
         return RESEARCH_PATHS.contains(&path);
     }
@@ -421,84 +437,37 @@ pub fn is_full_sha(value: &str) -> bool {
     value.len() == 40 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
-/// The research allow-list: the `docs/blog/` subtree and the six named registers.
-fn allowed_path(path: &str) -> bool {
-    path.starts_with(RESEARCH_PREFIX) || RESEARCH_PATHS.contains(&path)
-}
-
-/// `research.book_query`: a page-span query under the caller's tenancy.
-pub async fn book_query(
-    strata: &Strata,
-    token: &str,
-    tenant: TenantId,
-    query: &str,
-    source_ids: &[String],
-    leaf_ids: &[String],
-    top_k: u32,
-) -> BookQueryOut {
-    let mut body = json!({"query": query, "top_k": top_k.max(1)});
-    if !leaf_ids.is_empty() {
-        body["leaf_ids"] = json!(leaf_ids);
-    }
-    if !source_ids.is_empty() {
-        body["source_ids"] = json!(source_ids);
-    }
-    match strata.query(token, tenant, &body).await {
-        // `Strata::query` returns the `results` member. Only a real array is a sheet of hits: an
-        // empty array is a Found with no passages, but a missing or wrong-shaped payload is a
-        // typed `unavailable` and never reads as "the shelf has nothing".
-        Ok(results) => match results.as_array() {
-            Some(rows) => BookQueryOut::Found {
-                hits: book_hits(rows),
-            },
-            None => BookQueryOut::Unavailable {
-                reason: "strata-rag answered a results field that is not an array".to_owned(),
-            },
-        },
-        Err(StrataError::Unauthorized) => BookQueryOut::Unavailable {
-            reason: "strata-rag rejected the tenant token".to_owned(),
-        },
-        Err(error) => BookQueryOut::Unavailable {
-            reason: error.to_string(),
-        },
-    }
-}
-
-/// Map the shelf's hit objects to page-span hits. A missing span is `0`, never invented.
-fn book_hits(rows: &[Value]) -> Vec<BookHit> {
-    rows.iter()
-        .map(|hit| {
-            let source = hit
-                .get("source")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_owned();
-            let title = hit
-                .get("title")
-                .and_then(Value::as_str)
-                .filter(|title| !title.is_empty())
-                .map(str::to_owned)
-                .unwrap_or_else(|| source.clone());
-            let span = |name: &str| {
-                hit.get(name).and_then(Value::as_u64).or_else(|| {
-                    hit.get("metadata")
-                        .and_then(|meta| meta.get(name))
-                        .and_then(Value::as_u64)
-                })
-            };
-            BookHit {
-                title,
-                source,
-                page_start: span("page_start").unwrap_or(0) as u32,
-                page_end: span("page_end").unwrap_or(0) as u32,
-                text: hit
-                    .get("text")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_owned(),
-            }
+/// Whether `path` is a repository-relative path with no traversal, absolute root, backslash or
+/// empty/dot segments. The path reaches the GitHub Contents API, so a `..` segment must never
+/// slip through a prefix check.
+fn is_repo_relative_path(path: &str) -> bool {
+    !path.is_empty()
+        && !path.starts_with('/')
+        && !path.ends_with('/')
+        && !path.contains('\\')
+        && path.split('/').all(|segment| {
+            !segment.is_empty()
+                && segment != "."
+                && segment != ".."
+                && !segment.chars().any(char::is_control)
         })
-        .collect()
+}
+
+/// The research allow-list: the documented public `docs/` subtree (which includes the named blog
+/// registers) as a safely relative path. Private-repository access remains scoped by the tenant's
+/// own sealed GitHub token ([`GITHUB_TOKEN_SECRET`]); there is no platform fallback.
+fn allowed_path(path: &str) -> bool {
+    is_repo_relative_path(path)
+        && (path.starts_with(RESEARCH_PREFIX) || RESEARCH_PATHS.contains(&path))
+}
+
+/// `research.book_query` is retired by the owner ruling of 2026-12-07: book claims cite captured
+/// published secondary sources, never the book shelf. Fail closed with a typed `unavailable` and
+/// never contact strata-rag.
+pub fn book_query() -> BookQueryOut {
+    BookQueryOut::Unavailable {
+        reason: BOOK_QUERY_RETIRED.to_owned(),
+    }
 }
 
 /// `research.media_search`: `POST /api/search` behind the licence bearer.
@@ -729,17 +698,47 @@ pub async fn capture_static(
         }
     };
     let status = response.status();
-    let body: Value = response.json().await.unwrap_or(Value::Null);
-    // The webscraper's success shape carries `"error": null`; only a present non-null error is a
-    // refusal. JSON `null` is not an error value, and the HTTP status still gates the response.
-    let error = body.get("error").filter(|error| !error.is_null());
-    if !status.is_success() || error.is_some() {
-        let detail = error
+    let body_text = match response.text().await {
+        Ok(text) => text,
+        Err(error) => {
+            return CaptureResult::Unavailable {
+                reason: transport_reason("the webscraper", &error),
+            };
+        }
+    };
+    let parsed: Result<Value, serde_json::Error> = serde_json::from_str(&body_text);
+    let refusal_detail = |body: &Value| -> String {
+        body.get("error")
+            .filter(|error| !error.is_null())
             .map(|error| match error.as_str() {
                 Some(text) => format!(": {text}"),
                 None => format!(": {error}"),
             })
-            .unwrap_or_default();
+            .unwrap_or_default()
+    };
+    if !status.is_success() {
+        // The webscraper's success shape carries `"error": null`; only a present non-null error is
+        // a refusal. A non-success status is always a refusal, with any JSON error detail kept.
+        let detail = parsed.as_ref().ok().map(refusal_detail).unwrap_or_default();
+        return CaptureResult::Unavailable {
+            reason: format!(
+                "the webscraper refused {url:?} (HTTP {status}){detail}; no substituted source was recorded"
+            ),
+        };
+    }
+    let body = match parsed {
+        Ok(Value::Object(map)) => Value::Object(map),
+        Ok(_) | Err(_) => {
+            return CaptureResult::Unavailable {
+                reason: format!(
+                    "the webscraper answered an unreadable response for {url:?} (HTTP {status}): the body was not a JSON object; no capture was recorded"
+                ),
+            };
+        }
+    };
+    let error = body.get("error").filter(|error| !error.is_null());
+    if error.is_some() {
+        let detail = refusal_detail(&body);
         return CaptureResult::Unavailable {
             reason: format!(
                 "the webscraper refused {url:?} (HTTP {status}){detail}; no substituted source was recorded"
@@ -1104,47 +1103,11 @@ async fn research_repo_read(
     tenancy = "tenant"
 )]
 async fn research_book_query(
-    tx: &mut PgConnection,
-    ctx: HandlerCtx,
-    input: BookQueryIn,
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    _input: BookQueryIn,
 ) -> Result<BookQueryOut, ActionError> {
-    let Some(strata) = Strata::from_env() else {
-        return Ok(BookQueryOut::Unavailable {
-            reason: "strata-rag is not configured (CONVEYOR_EXTERNAL_STRATA_RAG_URL)".to_owned(),
-        });
-    };
-    let token = match store::secret::open_named_tx(&mut *tx, ctx.tenant, RAG_TOKEN_SECRET).await {
-        Ok(bytes) => match String::from_utf8(bytes) {
-            Ok(token) if !token.trim().is_empty() => token.trim().to_owned(),
-            _ => {
-                return Ok(BookQueryOut::Unavailable {
-                    reason: format!("the tenant's {RAG_TOKEN_SECRET} is not a bearer token"),
-                });
-            }
-        },
-        Err(_) => {
-            return Ok(BookQueryOut::Unavailable {
-                reason: format!(
-                    "the tenant has no {RAG_TOKEN_SECRET} secret; the shelf cannot be asked"
-                ),
-            });
-        }
-    };
-    let leaf_ids = if input.leaf_ids.is_empty() {
-        env_nonempty(BOOKS_LEAF_ENV).into_iter().collect()
-    } else {
-        input.leaf_ids
-    };
-    Ok(book_query(
-        &strata,
-        &token,
-        ctx.tenant,
-        &input.query,
-        &input.source_ids,
-        &leaf_ids,
-        input.top_k.unwrap_or(8),
-    )
-    .await)
+    Ok(book_query())
 }
 
 #[crate::action(
@@ -1551,36 +1514,26 @@ mod tests {
     fn only_the_research_subtree_is_readable() {
         assert!(allowed_path("docs/blog/sources.toml"));
         assert!(allowed_path("docs/blog/templates/article.html"));
+        assert!(allowed_path("docs/SPEC_V2.md"));
+        assert!(allowed_path("docs/design/GEMBA-WALK-PRESENCE.md"));
         assert!(!allowed_path("src/main.rs"));
-        assert!(!allowed_path("docs/other/file.md"));
+        assert!(!allowed_path("docsx/readme.md"));
+        assert!(!allowed_path("docs/blog/../secrets"));
+        assert!(!allowed_path("docs//blog/sources.toml"));
+        assert!(!allowed_path("/docs/blog/sources.toml"));
+        assert!(!allowed_path("docs\\blog\\sources.toml"));
+        assert!(!allowed_path("docs/./blog/sources.toml"));
     }
 
     #[test]
-    fn a_book_hit_carries_its_page_span() {
-        let rows = json!([{
-            "title": "A Book",
-            "source": "edition-1",
-            "page_start": 12,
-            "page_end": 14,
-            "text": "passage"
-        }]);
-        let hits = book_hits(rows.as_array().expect("an array"));
-        assert_eq!(
-            hits,
-            vec![BookHit {
-                title: "A Book".to_owned(),
-                source: "edition-1".to_owned(),
-                page_start: 12,
-                page_end: 14,
-                text: "passage".to_owned(),
-            }]
-        );
-        // A metadata-carried span is read too; a missing span is 0, never invented.
-        let meta_rows = json!([{"source": "e", "metadata": {"page_start": 3}}]);
-        let meta = book_hits(meta_rows.as_array().expect("an array"));
-        assert_eq!((meta[0].page_start, meta[0].page_end), (3, 0));
-        // An empty array is a genuine no-hits answer, distinct from an unavailable payload.
-        assert!(book_hits(&[]).is_empty());
+    fn book_query_is_retired_and_fails_closed() {
+        let out = book_query();
+        let BookQueryOut::Unavailable { reason } = out else {
+            panic!("the retired book query must never answer Found");
+        };
+        assert!(reason.contains("book_query retired"), "{reason}");
+        assert!(reason.contains("secondary"), "{reason}");
+        assert!(reason.contains("research.web_capture"), "{reason}");
     }
 
     #[test]
