@@ -78,9 +78,9 @@ A Partial; B Decided 2026-12-19; C Data Covered (strongest); **D Technology GAP/
 (two COA schemes unreconciled); F Covered; G Partial (G-07: 100 of 151 live contracts carry no
 compliance review, measured 2026-12-16); H Partial (one table row only).
 
-**Open gaps carried (not resolved here):** G-01…G-07 in the package (`ARCHITECTURE-VISION.md` §5),
-G-01…G-13 in the as-is measurement (`docs/plans/architecture/current-state.md`), and
-GAP-01…GAP-14 (`TRACEABILITY.md`); P0 model still `p1…p10` with stale row id (v5 20-entry model
+**Open gaps carried (not resolved here):** G-01…G-07 in the package (`ARCHITECTURE-VISION.md` §3),
+G-01…G-13 in the programme gap closure (`docs/plans/architecture/future-state.md:34,313-325`; also
+`plateau-plan.md:131`), and GAP-01…GAP-14 (`TRACEABILITY.md`); P0 model still `p1…p10` with stale row id (v5 20-entry model
 absent); the 14 canonical delivery units (P-U1, P-U2, P-U3, C-U0…C-U9, DU4) are unsplit into
 issue contracts; Phase D and E are thin; no live `models.*` publish; the programme-architecture page
 still cites PF-1 as SPEC §3 P1–P11 "adopted unchanged".
@@ -114,7 +114,7 @@ OUT catalogue and the GAP-01…11/14 disconnected families (#3119); Phase D/GAP 
 COA reconciliation; closure debt 327 items over 117 reviews (303 carried by 41 issues, owners
 #3042/#3064–#3069); claims ledger at `docs/evidence/claims.json` (3,565 rows: 3,120 PROVEN,
 427 UNPROVEN, 17 HONEST-EMPTY, 1 MISSING; the 2026-12-16 `PROGRAMME-PROGRESS.md` snapshot was
-3,342 rows: 2,990 PROVEN / 324 UNPROVEN / 8 MISSING / 3 FALSE).
+3,342 rows: 2,990 PROVEN / 324 UNPROVEN / 17 HONEST-EMPTY / 8 MISSING / 3 FALSE).
 
 ## 5. What this session lands
 
