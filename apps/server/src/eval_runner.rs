@@ -31,6 +31,7 @@ use std::time::Duration;
 use chrono::Utc;
 use conveyor_actions::eval::runs::{CASE_JOB_KIND, REGRADE_JOB_KIND};
 use conveyor_actions::invoke::{Authority, HandlerCtx, InvokeRequest, UsageContext, invoke};
+use conveyor_actions::prompt::{PromptError, compile_for_audit};
 use conveyor_actions::registry::registry;
 use conveyor_actions::workflow::agent::run_step;
 use conveyor_auth::Role;
@@ -145,6 +146,36 @@ pub async fn run_case(
 
     // ── the subject ────────────────────────────────────────────────────────────────────
     //
+    // A prompt subject compiles its pinned recipe (honouring the round's `environment.prompt`
+    // snapshot) before any call, so a fact-bearing or unresolved recipe is refused by name with
+    // no model call and no slot written. Every other subject sends the case request as built.
+    let (request, prompt_identity) = if eval.subject_kind == SubjectKind::Prompt {
+        match prompt_subject_request(pool, tenant, &eval, &run.environment, &request).await {
+            Ok((request, identity)) => (request, Some(identity)),
+            Err((class, detail)) => {
+                return fail(
+                    pool,
+                    tenant,
+                    &Slot {
+                        run_id,
+                        case_id,
+                        rep,
+                        attempt,
+                    },
+                    class,
+                    detail,
+                    None,
+                    None,
+                    None,
+                    deadline,
+                )
+                .await;
+            }
+        }
+    } else {
+        (request, None)
+    };
+
     // `agent_run` runs through the one loop the step executors drive (`run_step`); its handler
     // deliberately refuses a direct invocation (CONTRACT §17). Every other subject is an
     // ordinary action and goes through `invoke`.
@@ -154,24 +185,34 @@ pub async fn run_case(
         rep,
         attempt,
     };
-    let (output, invocation_id, tool_calls) =
-        match call_subject(pool, tenant, app_key, &slot, &eval, &request, deadline).await {
-            Ok(result) => result,
-            Err((class, detail, served)) => {
-                return fail(
-                    pool,
-                    tenant,
-                    &slot,
-                    class,
-                    detail,
-                    served.as_deref(),
-                    None,
-                    None,
-                    deadline,
-                )
-                .await;
-            }
-        };
+    let (output, invocation_id, tool_calls) = match call_subject(
+        pool,
+        tenant,
+        app_key,
+        &slot,
+        &eval,
+        &request,
+        prompt_identity.as_ref(),
+        deadline,
+    )
+    .await
+    {
+        Ok(result) => result,
+        Err((class, detail, served)) => {
+            return fail(
+                pool,
+                tenant,
+                &slot,
+                class,
+                detail,
+                served.as_deref(),
+                None,
+                None,
+                deadline,
+            )
+            .await;
+        }
+    };
 
     // ⛔ The model comes from the RESPONSE, never from the config.
     let served = output
@@ -290,12 +331,132 @@ pub async fn run_case(
     .await
 }
 
+/// The compiled pinned recipe identity a prompt subject's ledger call carries.
+struct PromptIdentity {
+    /// `<key>@<version>` — the compiled recipe pin, never a synthetic label.
+    prompt_ref: String,
+    /// The recipe's version within its key.
+    prompt_version: String,
+    /// SHA-256 of the compiled prompt text.
+    prompt_sha256: String,
+}
+
+/// Compile a prompt subject's pinned recipe and build its `completions.create` request.
+///
+/// `environment.prompt` is the round's snapshot (the climb's bound target when one exists);
+/// `eval.prompt_ref` is the fallback for an ordinary start. v1 uses the audit compiler, which
+/// accepts literal all-`System` recipes and refuses a fact-bearing recipe by name: a fact-bearing
+/// prompt is measured through a bound `agent.run`, not through defaults the recipe never ran on.
+async fn prompt_subject_request(
+    pool: &PgPool,
+    tenant: TenantId,
+    eval: &store::eval::Eval,
+    environment: &Value,
+    base: &Value,
+) -> Result<(Value, PromptIdentity), (FailureClass, String)> {
+    let pin = environment
+        .get("prompt")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|pin| !pin.is_empty())
+        .map(str::to_owned)
+        .or_else(|| {
+            eval.prompt_ref
+                .as_deref()
+                .map(str::trim)
+                .filter(|pin| !pin.is_empty())
+                .map(str::to_owned)
+        })
+        .ok_or_else(|| {
+            (
+                FailureClass::Harness,
+                "prompt_unresolved: the prompt subject names no prompt_ref".to_owned(),
+            )
+        })?;
+    let compiled = compile_for_audit(pool, tenant, &pin)
+        .await
+        .map_err(prompt_compile_failure)?;
+    let identity = PromptIdentity {
+        prompt_ref: format!("{}@{}", compiled.key, compiled.version),
+        prompt_version: compiled.version.clone(),
+        prompt_sha256: compiled.sha256.clone(),
+    };
+    let request = completions_request(base, &compiled.text)?;
+    Ok((request, identity))
+}
+
+/// Map a prompt-compile refusal onto the eval's failure class and a typed detail code.
+fn prompt_compile_failure(error: PromptError) -> (FailureClass, String) {
+    let code = match &error {
+        PromptError::InvalidRef(_) => "prompt_invalid_ref",
+        PromptError::Unresolved(_) => "prompt_unresolved",
+        PromptError::Retired { .. } => "prompt_retired",
+        PromptError::MissingSource { .. } => "prompt_missing_source",
+        PromptError::AuditNeedsRunFacts { .. } => "prompt_fact_bearing_unsupported",
+        PromptError::Empty(_) => "prompt_empty",
+        PromptError::BudgetExceeded { .. } => "prompt_over_budget",
+        PromptError::Store(_) => "prompt_store_error",
+        PromptError::Knowledge(_) => "prompt_knowledge_error",
+        PromptError::SeatNoPromptRef { .. } => "prompt_seat_no_prompt_ref",
+    };
+    let class = if matches!(&error, PromptError::Store(_)) {
+        FailureClass::Serving
+    } else {
+        FailureClass::Harness
+    };
+    (class, format!("{code}: {error}"))
+}
+
+/// Turn a case request into the `completions.create` body with the compiled recipe as the system
+/// turn.
+fn completions_request(base: &Value, system: &str) -> Result<Value, (FailureClass, String)> {
+    let mut object = match base {
+        Value::Object(object) => object.clone(),
+        _ => {
+            return Err((
+                FailureClass::Harness,
+                "prompt_request_invalid: the case request is not an object".to_owned(),
+            ));
+        }
+    };
+    let messages_field = object.remove("messages");
+    let input_field = object.remove("input");
+    let mut messages = vec![json!({"role": "system", "content": system})];
+    match messages_field {
+        Some(Value::Array(existing)) => messages.extend(existing),
+        Some(Value::Null) | None => {
+            let Some(input) = input_field else {
+                return Err((
+                    FailureClass::Harness,
+                    "prompt_request_invalid: the case input must carry `messages` or `input`"
+                        .to_owned(),
+                ));
+            };
+            let content = match input {
+                Value::String(text) => text,
+                other => other.to_string(),
+            };
+            messages.push(json!({"role": "user", "content": content}));
+        }
+        Some(_) => {
+            return Err((
+                FailureClass::Harness,
+                "prompt_request_invalid: `messages` must be an array".to_owned(),
+            ));
+        }
+    }
+    object.insert("messages".to_owned(), Value::Array(messages));
+    Ok(Value::Object(object))
+}
+
 /// Invoke the subject and return `(output document, action invocation id, tool-call count)`.
 ///
 /// The action path is unchanged: the eval's `entry_action` is invoked through the ordinary
 /// engine, and a failure is returned as the class the caller records. The `agent_run` path is the
 /// executor-backed adapter; it returns no action invocation id because the loop's calls are
-/// `agent.run`'s own.
+/// `agent.run`'s own. A `prompt` subject calls `completions.create` with the compiled recipe's
+/// `prompt_ref`/`prompt_version`/`prompt_sha256` on the ledger row.
+#[allow(clippy::too_many_arguments)]
 async fn call_subject(
     pool: &PgPool,
     tenant: TenantId,
@@ -303,11 +464,55 @@ async fn call_subject(
     slot: &Slot,
     eval: &store::eval::Eval,
     request: &Value,
+    prompt_identity: Option<&PromptIdentity>,
     deadline: CaseDeadline,
 ) -> Result<(Value, Option<Uuid>, i32), (FailureClass, String, Option<String>)> {
     if eval.subject_kind == SubjectKind::AgentRun {
         return agent_subject(pool, tenant, app_key, slot, eval, request, deadline).await;
     }
+
+    let (action, usage) = if eval.subject_kind == SubjectKind::Prompt {
+        let Some(identity) = prompt_identity else {
+            return Err((
+                FailureClass::Harness,
+                "prompt_identity_missing: the compiled prompt identity was not built".to_owned(),
+                None,
+            ));
+        };
+        (
+            "completions.create".to_owned(),
+            UsageContext {
+                caller_kind: CallerKind::Eval,
+                run_id: None,
+                run_step_id: None,
+                conversation_turn_id: None,
+                eval_run_id: Some(slot.run_id),
+                prompt_ref: Some(identity.prompt_ref.clone()),
+                prompt_version: Some(identity.prompt_version.clone()),
+                prompt_sha256: Some(identity.prompt_sha256.clone()),
+                call_role: Some("subject".to_owned()),
+                correlation_id: None,
+                benchmark_case_id: None,
+            },
+        )
+    } else {
+        (
+            eval.entry_action.clone(),
+            UsageContext {
+                caller_kind: CallerKind::Eval,
+                run_id: None,
+                run_step_id: None,
+                conversation_turn_id: None,
+                eval_run_id: Some(slot.run_id),
+                prompt_ref: None,
+                prompt_version: None,
+                prompt_sha256: None,
+                call_role: Some("subject".to_owned()),
+                correlation_id: None,
+                benchmark_case_id: None,
+            },
+        )
+    };
 
     let outcome = invoke(
         pool,
@@ -315,7 +520,7 @@ async fn call_subject(
         tenant,
         InvokeRequest {
             credential_alias: None,
-            action: eval.entry_action.clone(),
+            action,
             input: request.clone(),
             precondition: None,
             idempotency_key: Some(format!(
@@ -338,18 +543,7 @@ async fn call_subject(
             // D23's amendment (S19 §9): an eval's model call is attributed to the eval run, so the
             // ledger and `inference_usage.report` see the instrument that is measuring everything
             // else. The engine records it only when the subject action captures usage.
-            usage: Some(UsageContext {
-                caller_kind: CallerKind::Eval,
-                run_id: None,
-                run_step_id: None,
-                conversation_turn_id: None,
-                eval_run_id: Some(slot.run_id),
-                prompt_ref: Some(format!("eval:{}", eval.entry_action)),
-                prompt_version: None,
-                prompt_sha256: None,
-                correlation_id: None,
-                benchmark_case_id: None,
-            }),
+            usage: Some(usage),
         },
     )
     .await;
@@ -1184,9 +1378,10 @@ async fn invoke_judge(
                 // the judge's spend lands on the same ledger key the report reads; the one-shot
                 // `eval.grade` seam has no run and leaves it empty.
                 eval_run_id,
-                prompt_ref: Some("eval_judge".to_owned()),
+                prompt_ref: None,
                 prompt_version: None,
                 prompt_sha256: None,
+                call_role: Some("judge".to_owned()),
                 correlation_id: None,
                 benchmark_case_id: None,
             }),

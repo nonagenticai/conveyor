@@ -201,9 +201,10 @@ async fn finish_run(
                     run_step_id: None,
                     conversation_turn_id: None,
                     eval_run_id: Some(run_id),
-                    prompt_ref: Some("eval:completions.create"),
+                    prompt_ref: None,
                     prompt_version: None,
                     prompt_sha256: None,
+                    call_role: Some("subject"),
                     model: "stub-model",
                     served_model: None,
                     usage: Some(Usage {

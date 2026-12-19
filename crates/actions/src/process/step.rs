@@ -851,9 +851,12 @@ async fn invoke_and_record(
             run_step_id: Some(row.id),
             conversation_turn_id: None,
             eval_run_id: None,
-            prompt_ref: Some(format!("process:{}", process.key)),
-            prompt_version: Some(format!("{}:{}", process.version, step.position)),
+            // The pre-dispatch step compiles no recipe: the synthetic process label is not a
+            // prompt pin, so the identity stays empty and the role names the attempt.
+            prompt_ref: None,
+            prompt_version: None,
             prompt_sha256: None,
+            call_role: Some("attempt".to_owned()),
             correlation_id: Some(format!(
                 "run:{}:{}:{}",
                 row.run_id, row.position, row.attempt

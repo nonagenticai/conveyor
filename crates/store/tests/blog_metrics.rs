@@ -157,6 +157,7 @@ async fn inference_call(db: &support::TestDb, tenant: TenantId, run: Uuid) {
         prompt_ref: None,
         prompt_version: None,
         prompt_sha256: None,
+        call_role: None,
         model: "local-llm",
         served_model: None,
         usage: Some(usage),

@@ -23,6 +23,7 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::memory::{MemoryKind, MemoryLine, StepMemoryLine};
+use crate::prompt_audit::{Confidence, FindingAction, Pattern};
 
 /// What a section is rendered FROM.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -563,6 +564,21 @@ pub struct CompiledPrompt {
     pub sha256: String,
 }
 
+/// One rendered section block as it appears in the compiled text (no block separator).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Block {
+    /// What the section rendered from.
+    pub source: PromptSource,
+    /// The authored recipe position of the section this block renders. It lets a measured block
+    /// be matched to its own recipe section even when two sections share a source kind.
+    pub position: i32,
+    /// The rendered size of the block, heading included, in characters.
+    pub chars: u32,
+    /// Whether the block's text changes between calls with the same recipe and different run
+    /// facts (a per-run value, such as the current step or selected memory).
+    pub volatile: bool,
+}
+
 /// Render one recipe against the run's facts.
 ///
 /// Deterministic: the same recipe and the same facts produce byte-identical text, which is what
@@ -577,10 +593,24 @@ pub fn compile(
     definition: &PromptDefinition,
     facts: &PromptFacts,
 ) -> Result<CompiledPrompt, PromptCompileError> {
+    compile_with_layout(definition, facts).map(|(compiled, _)| compiled)
+}
+
+/// [`compile`], also returning the rendered block layout (one entry per rendered section, in
+/// rendered order) for cache-awareness analysis and per-section budget accounting.
+///
+/// The compiled text is byte-identical to [`compile`]: this is the same one renderer, not a
+/// second path. Each block's `chars` is the block as written (heading included), and the blocks
+/// are joined in the compiled text by `"\n\n"`.
+pub fn compile_with_layout(
+    definition: &PromptDefinition,
+    facts: &PromptFacts,
+) -> Result<(CompiledPrompt, Vec<Block>), PromptCompileError> {
     let mut ordered: Vec<&PromptSection> = definition.sections.iter().collect();
-    ordered.sort_by_key(|section| section.source.trust_rank());
+    ordered.sort_by_key(|section| (section.source.trust_rank(), section.position));
 
     let mut blocks: Vec<String> = Vec::with_capacity(ordered.len());
+    let mut layout: Vec<Block> = Vec::with_capacity(ordered.len());
     for section in ordered {
         match render(section.source, section, facts) {
             Some(body) if !body.trim().is_empty() => {
@@ -595,6 +625,12 @@ pub fn compile(
                         limit,
                     });
                 }
+                layout.push(Block {
+                    source: section.source,
+                    position: section.position,
+                    chars: measured,
+                    volatile: is_volatile(section.source, facts),
+                });
                 blocks.push(block);
             }
             _ if section.required => {
@@ -615,11 +651,103 @@ pub fn compile(
             return Err(PromptCompileError::PromptOverBudget { measured, limit });
         }
     }
-    Ok(CompiledPrompt {
-        sha256: sha256_hex(&text),
-        key: definition.key.clone(),
-        version: definition.version.to_string(),
-        text,
+    Ok((
+        CompiledPrompt {
+            sha256: sha256_hex(&text),
+            key: definition.key.clone(),
+            version: definition.version.to_string(),
+            text,
+        },
+        layout,
+    ))
+}
+
+/// Whether a rendered section carries per-run facts that change between calls with the same
+/// recipe.
+///
+/// `System`, `Capability` and `Role` are stable. `Process` is volatile only when a step is being
+/// executed; `Knowledge` when it carries selected hits; `Memory` when it renders memory rows or
+/// prior steps; `ProjectCard` when it carries a card.
+fn is_volatile(source: PromptSource, facts: &PromptFacts) -> bool {
+    match source {
+        PromptSource::System | PromptSource::Capability | PromptSource::Role => false,
+        PromptSource::Process => facts.step.is_some(),
+        PromptSource::Knowledge => !facts.knowledge.hits.is_empty(),
+        PromptSource::Memory => !facts.memory.is_empty() || !facts.prior_steps.is_empty(),
+        PromptSource::ProjectCard => facts.card.is_some(),
+    }
+}
+
+/// The minimum number of stable characters after the first volatile block before a layout is
+/// reported as cache-hostile.
+pub const CACHE_HOSTILE_MIN_TAIL_CHARS: u32 = 1024;
+
+/// A layout finding: a volatile block precedes substantial stable text, so the stable suffix
+/// cannot be reused from a provider's prefix cache.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CacheHostile {
+    /// The first volatile block's source.
+    pub source: PromptSource,
+    /// Its offset in the compiled text, in characters (the `"\n\n"` separator is counted).
+    pub offset: u32,
+    /// The stable characters that follow it: the sum of the later stable blocks' rendered sizes.
+    pub tail_chars: u32,
+    /// The whole compiled text, in characters.
+    pub total_chars: u32,
+}
+
+impl CacheHostile {
+    /// The audit pattern this layout is reported under (group 4, cache-hostile order).
+    pub fn pattern(&self) -> Pattern {
+        Pattern::CacheHostileOrder
+    }
+
+    /// The audit confidence: Medium, so the finding is reported and never blocks a gate.
+    pub fn confidence(&self) -> Confidence {
+        Confidence::Medium
+    }
+
+    /// The audit action: flag it for a person.
+    pub fn action(&self) -> FindingAction {
+        FindingAction::Flag
+    }
+
+    /// The finding evidence, naming the volatile source, its offset and the stable tail.
+    pub fn evidence(&self) -> String {
+        format!(
+            "volatile {} block at offset {} precedes {} stable chars of {} total",
+            self.source.as_str(),
+            self.offset,
+            self.tail_chars,
+            self.total_chars
+        )
+    }
+}
+
+/// Detect a cache-hostile block layout over a compiled prompt.
+///
+/// Walks the rendered order; at the first volatile block it computes the stable tail after it
+/// (the sum of every later stable block's rendered size). The layout is flagged when the tail is
+/// at least [`CACHE_HOSTILE_MIN_TAIL_CHARS`] characters and at least one tenth of `total_chars`.
+/// The result is a pure function of the layout: it never depends on clocks, models or IO.
+pub fn cache_hostile_layout(blocks: &[Block], total_chars: u32) -> Option<CacheHostile> {
+    let first = blocks.iter().position(|block| block.volatile)?;
+    // Blocks join with "\n\n", so each preceding block contributes its chars plus the separator.
+    let offset = blocks[..first].iter().fold(0u32, |offset, block| {
+        offset.saturating_add(block.chars).saturating_add(2)
+    });
+    let tail_chars = blocks[first + 1..]
+        .iter()
+        .filter(|block| !block.volatile)
+        .fold(0u32, |tail, block| tail.saturating_add(block.chars));
+    if tail_chars < CACHE_HOSTILE_MIN_TAIL_CHARS || tail_chars < total_chars / 10 {
+        return None;
+    }
+    Some(CacheHostile {
+        source: blocks[first].source,
+        offset,
+        tail_chars,
+        total_chars,
     })
 }
 

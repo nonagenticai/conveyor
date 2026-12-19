@@ -8,10 +8,13 @@
 //! **The action-description surface is absent by construction** (S16 CCR-7): `ActionSpec` carries
 //! no authored description — the OpenAPI text is generated boilerplate (`crates/actions/src/
 //! openapi.rs`). The `actions` surface therefore yields no items until specs carry descriptions.
-//! Process templates and the copilot system prompt are the two real surfaces.
+//! Process templates, the copilot system prompt and catalogue recipe `System` sections are the
+//! real surfaces.
 
+use conveyor_domain::prompt::PromptSource;
 use conveyor_domain::prompt_audit::{Confidence, FindingAction, FindingDraft, Pattern};
 use conveyor_store::process::{ProcessRecord, ProcessStepRecord};
+use conveyor_store::prompt::PromptRecord;
 
 /// One piece of prompt text the audit can inspect.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -69,6 +72,29 @@ pub fn copilot_items(system_prompt: &str, identity: &str) -> Vec<SurfaceItem> {
     }]
 }
 
+/// The literal `System` sections of one catalogue recipe version.
+///
+/// One item per non-empty `System` section: `recipe:<key>@<version>#<position>` with identity
+/// `<key>@<version> sha256:<section-template sha>`. Non-System sections carry only selector JSON —
+/// no literal text — so they are not scan items.
+pub fn recipe_items(prompt: &PromptRecord) -> Vec<SurfaceItem> {
+    let key = &prompt.definition.key;
+    let version = prompt.definition.version;
+    let mut items = Vec::new();
+    for section in &prompt.definition.sections {
+        if section.source != PromptSource::System || section.template.trim().is_empty() {
+            continue;
+        }
+        let section_sha = crate::spec::sha256_hex(section.template.as_bytes());
+        items.push(SurfaceItem {
+            location: format!("recipe:{key}@{version}#{}", section.position),
+            text: section.template.clone(),
+            identity: Some(format!("{key}@{version} sha256:{section_sha}")),
+        });
+    }
+    items
+}
+
 /// Every string leaf of a JSON value, in document order.
 pub fn collect_strings(value: &serde_json::Value, out: &mut Vec<String>) {
     match value {
@@ -92,6 +118,11 @@ pub fn collect_strings(value: &serde_json::Value, out: &mut Vec<String>) {
 /// The result is ordered by `(location, pattern, evidence)` and contains no duplicates, so two runs
 /// over the same input are byte-identical — the reproducibility the publish gate relies on.
 pub fn scan(items: &[SurfaceItem]) -> Vec<FindingDraft> {
+    query_items(items)
+}
+
+/// The shared deterministic verdict input: the scan over a set of items, ordered and deduplicated.
+pub fn query_items(items: &[SurfaceItem]) -> Vec<FindingDraft> {
     let mut findings: Vec<FindingDraft> = items.iter().flat_map(signals_for).collect();
     findings.sort_by(|left, right| {
         (&left.location, left.pattern.as_str(), &left.evidence).cmp(&(
@@ -106,6 +137,14 @@ pub fn scan(items: &[SurfaceItem]) -> Vec<FindingDraft> {
             && left.evidence == right.evidence
     });
     findings
+}
+
+/// True when at least one finding is `high` and therefore blocks activation/publish until
+/// acknowledged.
+pub fn blocking_high(findings: &[FindingDraft]) -> bool {
+    findings
+        .iter()
+        .any(|finding| finding.confidence == Confidence::High)
 }
 
 /// The findings a single item produces.
@@ -379,5 +418,72 @@ mod tests {
             1,
             "one finding per location and pattern: {findings:?}"
         );
+    }
+
+    #[test]
+    fn recipe_items_scan_only_non_empty_system_sections_with_section_identity() {
+        let definition = conveyor_domain::prompt::PromptDefinition {
+            key: "agent_custom".to_owned(),
+            version: 2,
+            title: "Custom".to_owned(),
+            sections: vec![
+                conveyor_domain::prompt::PromptSection {
+                    position: 1,
+                    source: PromptSource::System,
+                    required: true,
+                    template: "Think step by step and answer.".to_owned(),
+                    selector: serde_json::json!({}),
+                    budget_chars: None,
+                },
+                conveyor_domain::prompt::PromptSection {
+                    position: 2,
+                    source: PromptSource::Memory,
+                    required: false,
+                    template: String::new(),
+                    selector: serde_json::json!({"limit": 4}),
+                    budget_chars: None,
+                },
+                conveyor_domain::prompt::PromptSection {
+                    position: 3,
+                    source: PromptSource::System,
+                    required: false,
+                    template: "   ".to_owned(),
+                    selector: serde_json::json!({}),
+                    budget_chars: None,
+                },
+                conveyor_domain::prompt::PromptSection {
+                    position: 4,
+                    source: PromptSource::System,
+                    required: false,
+                    template: "Answer briefly.".to_owned(),
+                    selector: serde_json::json!({}),
+                    budget_chars: None,
+                },
+            ],
+            budget_chars: None,
+        };
+        let record = PromptRecord {
+            id: uuid::Uuid::nil(),
+            definition,
+            status: "draft".to_owned(),
+        };
+        let items = recipe_items(&record);
+        assert_eq!(items.len(), 2, "only non-empty system sections: {items:?}");
+        assert_eq!(items[0].location, "recipe:agent_custom@2#1");
+        assert_eq!(items[0].text, "Think step by step and answer.");
+        let sha = crate::spec::sha256_hex(items[0].text.as_bytes());
+        assert_eq!(
+            items[0].identity.as_deref(),
+            Some(format!("agent_custom@2 sha256:{sha}").as_str())
+        );
+        assert_eq!(items[1].location, "recipe:agent_custom@2#4");
+        assert!(
+            items
+                .iter()
+                .all(|item| !item.location.contains("#2") && !item.location.contains("#3")),
+            "non-system and empty sections are not scan items"
+        );
+        let findings = query_items(&items);
+        assert!(blocking_high(&findings), "1d is high confidence");
     }
 }
