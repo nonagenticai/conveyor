@@ -135,16 +135,18 @@ impl OpenAiProvider {
         timeout: Duration,
         max_concurrent: Option<usize>,
         slot_wait: Duration,
-    ) -> Self {
-        Self {
+    ) -> Result<Self, BuildError> {
+        super::reject_blocked_literal_target(
+            &name,
+            &endpoint,
+            super::loopback_targets_allowed_for_tests(),
+        )?;
+        Ok(Self {
             name,
             endpoint: endpoint.trim_end_matches('/').to_owned(),
             model_id,
             api_key,
-            client: reqwest::Client::builder()
-                .redirect(reqwest::redirect::Policy::none())
-                .build()
-                .unwrap_or_else(|_| reqwest::Client::new()),
+            client: super::byo_http_client(),
             timeout,
             slot: max_concurrent.map(|slots| Arc::new(Semaphore::new(slots.max(1)))),
             max_concurrent,
@@ -153,7 +155,7 @@ impl OpenAiProvider {
             success_total: AtomicU64::new(0),
             error_total: AtomicU64::new(0),
             render: RenderOptions::default(),
-        }
+        })
     }
 
     /// Acquire the provider's concurrency slot, clamped to the attempt deadline and honouring
