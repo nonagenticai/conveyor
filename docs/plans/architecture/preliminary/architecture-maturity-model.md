@@ -104,8 +104,8 @@ a target is a recorded Board decision, never asserted here.
 managed* against the Stage 1 milestone (score 4 for Architecture process, 3 for the other eight
 dimensions in the deck's illustrative table, slide 20).
 
-The measured baseline is ahead of the deck's illustrative baseline on six dimensions
-(`architecture_process`, `it_security`, `senior_management` at 3; five at 2; one at 1), so the
+The measured baseline is ahead of the deck's illustrative baseline on eight of the nine
+dimensions (three at 3, five at 2) and equal on `operating_unit_participation` (1 = 1), so the
 milestone schedule is read against the measured baseline row-by-row, not against the illustrative
 numbers.
 
