@@ -1889,6 +1889,48 @@ async fn contract_build_keeps_bounds_and_refuses_unrepairable_input() {
         share.chars().count()
     );
 
+    for (label, description) in [
+        (
+            "punctuation tail",
+            format!("{} — {}", "a".repeat(108), "b".repeat(100)),
+        ),
+        (
+            "dangling word",
+            format!("{} reliability, the {}", "w".repeat(140), "plus more"),
+        ),
+    ] {
+        let outcome = invoke(
+            &fixture.pg.runtime,
+            registry(),
+            fixture.seeded.tenant,
+            blog_support::request(
+                "blog.contract_build",
+                fixture.seeded.user_id,
+                contract_input(vocabulary.clone(), &description),
+            ),
+        )
+        .await
+        .unwrap_or_else(|error| {
+            panic!(
+                "over-cap {label} description refused: {} — {}",
+                error.code, error.detail
+            )
+        });
+        assert_eq!(outcome.status, 200, "{}", outcome.body);
+        let normalized = outcome.body["output"]["description"]
+            .as_str()
+            .expect("the contract carries a description");
+        assert!(
+            (110..=160).contains(&normalized.chars().count()),
+            "{label}: description is {} chars after normalization: {normalized:?}",
+            normalized.chars().count()
+        );
+        assert!(
+            !normalized.contains(",."),
+            "{label}: dangling punctuation survives: {normalized:?}"
+        );
+    }
+
     for (description, code) in [
         ("a".repeat(109), "description_out_of_range"),
         (
@@ -1966,10 +2008,10 @@ fn contract_build_schema_documents_manifest_normalization() {
     fn find_description(value: &Value) -> Option<&str> {
         match value {
             Value::Object(map) => {
-                if let Some(text) = map.get("description").and_then(Value::as_str) {
-                    if text.contains("normalized from model prose to 110–160 characters") {
-                        return Some(text);
-                    }
+                if let Some(text) = map.get("description").and_then(Value::as_str)
+                    && text.contains("normalized from model prose to 110–160 characters")
+                {
+                    return Some(text);
                 }
                 map.values().find_map(find_description)
             }

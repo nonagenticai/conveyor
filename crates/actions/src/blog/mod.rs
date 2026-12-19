@@ -1532,6 +1532,13 @@ const DANGLING_DESCRIPTION_WORDS: [&str; 18] = [
     "that", "the", "to",
 ];
 
+/// Trailing separators left by a word-boundary cut; stripped only while the floor holds.
+fn strip_trailing_separators(text: &str) -> &str {
+    text.trim_end_matches(|ch: char| {
+        ch.is_whitespace() || matches!(ch, ',' | ';' | ':' | '-' | '—' | '–')
+    })
+}
+
 /// Normalize a model-produced description to one line and the 110–160-character contract range.
 fn normalize_description(raw: &str) -> String {
     let collapsed = raw.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -1540,21 +1547,29 @@ fn normalize_description(raw: &str) -> String {
     }
     let mut trimmed =
         normalize_model_prose(&collapsed, DESCRIPTION_MIN_CHARS, DESCRIPTION_MAX_CHARS);
-    trimmed = trimmed
-        .trim_end_matches(|ch: char| {
-            ch.is_whitespace() || matches!(ch, ',' | ';' | ':' | '-' | '—' | '–')
-        })
-        .to_owned();
-    while let Some((prefix, last_word)) = trimmed.rsplit_once(' ') {
+    loop {
+        let without_separators = strip_trailing_separators(&trimmed);
+        if without_separators.chars().count() >= DESCRIPTION_MIN_CHARS {
+            trimmed = without_separators.to_owned();
+        }
+        let Some((prefix, last_word)) = trimmed.rsplit_once(' ') else {
+            break;
+        };
         let word = last_word
             .trim_matches(|ch: char| !ch.is_alphanumeric())
             .to_ascii_lowercase();
-        if !DANGLING_DESCRIPTION_WORDS.contains(&word.as_str())
-            || prefix.chars().count() < DESCRIPTION_MIN_CHARS
-        {
+        if !DANGLING_DESCRIPTION_WORDS.contains(&word.as_str()) {
             break;
         }
-        trimmed = prefix.trim_end().to_owned();
+        let candidate = prefix.trim_end();
+        if candidate.chars().count() < DESCRIPTION_MIN_CHARS {
+            break;
+        }
+        trimmed = candidate.to_owned();
+    }
+    let cleaned = strip_trailing_separators(&trimmed);
+    if cleaned.chars().count() >= DESCRIPTION_MIN_CHARS {
+        trimmed = cleaned.to_owned();
     }
     if !trimmed.ends_with(['.', '!', '?']) && trimmed.chars().count() < DESCRIPTION_MAX_CHARS {
         trimmed.push('.');
