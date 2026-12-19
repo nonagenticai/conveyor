@@ -21,7 +21,7 @@ use conveyor_inference_router::catalog::Catalog;
 use conveyor_inference_router::config::Config;
 use conveyor_inference_router::metering::{CostEvent, CostSink};
 use conveyor_inference_router::policy::PolicyStore;
-use conveyor_inference_router::provider::BoxFuture;
+use conveyor_inference_router::provider::{self, BoxFuture};
 use conveyor_inference_router::routing::RouterService;
 use conveyor_inference_router::state::{AppDeps, AppState};
 use conveyor_inference_router::tenant_provider::{
@@ -48,6 +48,9 @@ const FIXTURE: &str = include_str!("fixtures/admin-test-key.jwks.json");
 const DER: &[u8] = include_bytes!("fixtures/admin-test-key.der");
 
 fn sealer() -> Sealer {
+    // Test-only hatch: this binary's stubs bind 127.0.0.1; production builds cannot enable it.
+    static LOOPBACK_HATCH: std::sync::Once = std::sync::Once::new();
+    LOOPBACK_HATCH.call_once(provider::allow_loopback_targets_for_tests);
     Sealer::from_bytes([7u8; 32])
 }
 
@@ -709,6 +712,7 @@ fn credential(provider: &str, model: &str, enabled: bool) -> (Uuid, CredentialMa
             default_model: model.to_owned(),
             models: vec![model.to_owned()],
             enabled,
+            has_key: true,
         },
     );
     (id, map)
@@ -761,6 +765,7 @@ async fn invalid_byo_hops_and_byo_mode_combinations_are_refused() {
             default_model: "gpt-4.1".to_owned(),
             models: vec!["gpt-4.1".to_owned()],
             enabled: false,
+            has_key: true,
         },
     );
     let mut credentials = credentials;
@@ -1560,6 +1565,212 @@ async fn unsafe_urls_authorization_and_provider_test_are_enforced() {
     .await
     .expect("audit count");
     assert_eq!(audits, 1);
+}
+
+/// @verify=IRDEF.8
+#[tokio::test]
+async fn provider_put_refuses_secret_shaped_header_params() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrate");
+    let state = admin_state(db.pool.clone());
+    let headers = admin_headers(&["super_admin"], None);
+    let path = format!("/api/admin/tenants/{TENANT_A}/providers/secretparams");
+    let base = json!({
+        "provider": "openai",
+        "protocol": "openai",
+        "base_url": "https://api.example.com/v1",
+        "default_model": "gpt-4.1",
+        "api_key": "sk-safe",
+    });
+    let mut safe = base.clone();
+    safe["params"] = json!({"max_tokens": 512, "timeout": 5, "max_concurrent": 1});
+    let (status, body) = admin_send(state.clone(), Method::PUT, &path, &headers, Some(safe)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    for key in [
+        "x-api-key",
+        "X-Api-Key",
+        "apikey",
+        "bearer",
+        "credential",
+        "auth",
+    ] {
+        let mut params = serde_json::Map::new();
+        params.insert(key.to_owned(), json!("sk-secret"));
+        let mut document = base.clone();
+        document["params"] = Value::Object(params);
+        let (status, body) =
+            admin_send(state.clone(), Method::PUT, &path, &headers, Some(document)).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{key}: {body}");
+        let detail = body["detail"].as_str().unwrap_or_default();
+        assert!(detail.contains("secret-shaped"), "{key}: {body}");
+    }
+}
+
+/// @verify=IRDEF.9
+#[tokio::test]
+async fn policy_put_rejects_a_keyless_credential() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrate");
+    let state = admin_state(db.pool.clone());
+    let headers = admin_headers(&["super_admin"], None);
+    let keyless = seed_provider(
+        &db.pool,
+        TENANT_A,
+        "keyless-policy",
+        "openai",
+        "openai",
+        "https://api.example.com/v1",
+        "gpt-4.1",
+        &["gpt-4.1"],
+        None,
+        true,
+    )
+    .await;
+    let doc = json!({
+        "schema": 1,
+        "setup": "byo",
+        "byo_mode": "byo_required",
+        "tiers": {"medium": [{
+            "target": {"kind": "byo", "provider": "openai", "credential_id": keyless},
+            "model": "gpt-4.1"
+        }]}
+    });
+    let path = format!("/api/admin/tenants/{TENANT_A}/inference-policy");
+    let (status, body) = admin_send(state.clone(), Method::PUT, &path, &headers, Some(doc)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert_eq!(body["error"], "policy_invalid");
+    let violations = body["violations"].as_array().expect("violations");
+    assert!(
+        violations.iter().any(|violation| {
+            violation["path"] == "tiers.medium.0.target.credential_id"
+                && violation["code"] == "credential_key_missing"
+        }),
+        "{body}"
+    );
+
+    // The same policy with a key-bearing credential is accepted.
+    let keyed = seed_provider(
+        &db.pool,
+        TENANT_A,
+        "keyed-policy",
+        "openai",
+        "openai",
+        "https://api.example.com/v1",
+        "gpt-4.1",
+        &["gpt-4.1"],
+        Some("sk-keyed"),
+        true,
+    )
+    .await;
+    let doc = json!({
+        "schema": 1,
+        "setup": "byo",
+        "byo_mode": "byo_required",
+        "tiers": {"medium": [{
+            "target": {"kind": "byo", "provider": "openai", "credential_id": keyed},
+            "model": "gpt-4.1"
+        }]}
+    });
+    let (status, body) = admin_send(state, Method::PUT, &path, &headers, Some(doc)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+}
+
+/// @verify=IRDEF.10
+#[tokio::test]
+async fn policy_failover_cost_events_carry_per_attempt_hop_attribution() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrate");
+    let (fail_addr, fail_stub) = spawn_openai_stub(Some(500), false).await;
+    let (ok_addr, ok_stub) = spawn_openai_stub(None, false).await;
+    let fail_id = seed_provider(
+        &db.pool,
+        TENANT_A,
+        "failing",
+        "openai",
+        "openai",
+        &format!("http://{fail_addr}/v1"),
+        "byo-model",
+        &["byo-model"],
+        Some("sk-fail"),
+        true,
+    )
+    .await;
+    let ok_id = seed_provider(
+        &db.pool,
+        TENANT_A,
+        "working",
+        "openai",
+        "openai",
+        &format!("http://{ok_addr}/v1"),
+        "byo-model",
+        &["byo-model"],
+        Some("sk-ok"),
+        true,
+    )
+    .await;
+    let doc = json!({
+        "schema": 1,
+        "setup": "byo",
+        "byo_mode": "byo_required",
+        "tiers": {"medium": [
+            {
+                "target": {"kind": "byo", "provider": "openai", "credential_id": fail_id},
+                "model": "byo-model",
+                "failover_on_error": true,
+            },
+            {
+                "target": {"kind": "byo", "provider": "openai", "credential_id": ok_id},
+                "model": "byo-model",
+                "failover_on_error": true,
+            }
+        ]}
+    });
+    seed_policy(&db.pool, TENANT_A, doc).await;
+    let licence = licence_stub(TENANT_A.to_owned()).await;
+    let recorder = Arc::new(Recorder::default());
+    let state = dispatch_state(
+        db.pool.clone(),
+        EMPTY_CATALOG,
+        Some(format!("http://{licence}/license/introspect")),
+        Arc::clone(&recorder),
+    );
+    let (status, body, _) = post_chat(
+        state,
+        TOKEN,
+        json!({
+            "model": "tier-medium",
+            "messages": [{"role": "user", "content": "hi"}],
+            "max_tokens": 8
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(fail_stub.hits.lock().expect("hits").len(), 1);
+    assert_eq!(ok_stub.hits.lock().expect("hits").len(), 1);
+    {
+        let events = recorder.0.lock().expect("recorder");
+        assert_eq!(events.len(), 2, "one cost event per attempt");
+        for (event, (index, reason)) in events.iter().zip([(0, "first"), (1, "failover_error")]) {
+            let usage_extra: Value =
+                serde_json::from_str(event.usage_extra.as_deref().expect("usage_extra"))
+                    .expect("usage_extra json");
+            assert_eq!(usage_extra["hop_index"], index, "{usage_extra}");
+            assert_eq!(usage_extra["hop_reason"], reason, "{usage_extra}");
+        }
+    }
+    let row: Value =
+        sqlx::query_scalar("SELECT to_jsonb(t) FROM inference_call t ORDER BY id DESC LIMIT 1")
+            .fetch_one(&db.pool)
+            .await
+            .expect("ledger row");
+    assert_eq!(row["hop_index"], 1);
+    assert_eq!(row["hop_reason"], "failover_error");
 }
 
 /// @verify=BYO.6

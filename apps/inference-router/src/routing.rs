@@ -339,6 +339,10 @@ pub struct ProviderAttempt {
     pub bodies: Option<provider::UpstreamBodies>,
     /// The tenant credential used by a BYO attempt (`None` for platform/owner).
     pub credential_id: Option<Uuid>,
+    /// The policy hop index this attempt belonged to (`None` outside a policy route).
+    pub hop_index: Option<i16>,
+    /// The policy hop reason for this attempt (`first` for hop 0, else `failover_error`).
+    pub hop_reason: Option<&'static str>,
     /// The model the upstream reported serving THIS attempt, when it answered.
     pub served_model: Option<String>,
     /// The upstream provider's per-call request id for THIS attempt, when it answered.
@@ -1445,6 +1449,8 @@ impl RouterService {
             ));
             if let Some(attempt) = attempts.last_mut() {
                 attempt.credential_id = credential_id;
+                attempt.hop_index = Some(hop.index);
+                attempt.hop_reason = Some(hop_reason(hop));
             }
             match result {
                 Ok(served) => {
@@ -1453,11 +1459,7 @@ impl RouterService {
                         attempts,
                         served_hop: Some(ServedHop {
                             index: hop.index,
-                            reason: if hop.index == 0 {
-                                "first"
-                            } else {
-                                "failover_error"
-                            },
+                            reason: hop_reason(hop),
                             key_owner: key_owner(&hop.hop.target.kind),
                             credential_id,
                         }),
@@ -2013,6 +2015,8 @@ impl RouterService {
             ));
             if let Some(attempt) = attempts.last_mut() {
                 attempt.credential_id = credential_id;
+                attempt.hop_index = Some(hop.index);
+                attempt.hop_reason = Some(hop_reason(hop));
             }
             match result {
                 Ok(upstream) => {
@@ -2043,11 +2047,7 @@ impl RouterService {
                         attempts,
                         served_hop: Some(ServedHop {
                             index: hop.index,
-                            reason: if hop.index == 0 {
-                                "first"
-                            } else {
-                                "failover_error"
-                            },
+                            reason: hop_reason(hop),
                             key_owner: key_owner(&hop.hop.target.kind),
                             credential_id,
                         }),
@@ -2103,6 +2103,15 @@ fn provider_has_capacity(snap: &CatalogSnapshot, name: &str) -> bool {
     }
 }
 
+/// The policy hop reason: the first hop is `first`, every later hop follows a failure.
+fn hop_reason(hop: &ResolvedHop) -> &'static str {
+    if hop.index == 0 {
+        "first"
+    } else {
+        "failover_error"
+    }
+}
+
 /// `inference_call.key_owner`: which party's credential a hop would spend.
 fn key_owner(kind: &str) -> &'static str {
     match kind {
@@ -2147,6 +2156,8 @@ fn attempt_of(
         }),
         bodies: result.as_ref().ok().map(|upstream| upstream.bodies.clone()),
         credential_id: None,
+        hop_index: None,
+        hop_reason: None,
         served_model: result
             .as_ref()
             .ok()
@@ -2304,6 +2315,8 @@ fn attempt_of_stream(
         }),
         bodies: None,
         credential_id: None,
+        hop_index: None,
+        hop_reason: None,
         served_model: None,
         provider_request_id: None,
     }

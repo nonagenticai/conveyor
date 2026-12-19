@@ -107,12 +107,13 @@ pub struct ResolvedHop {
 }
 
 /// The tier a request names, or `None` for a concrete model. The human model identifiers
-/// `small`/`medium`/`large` map onto the policy tiers so a tenant with an active policy can
-/// still request them.
+/// `small`/`medium`/`large` and the deployed catalog aliases (`small`, `tier-low`, `medium`,
+/// `tier-medium`, `tier-flash`, `tier-high`) map onto the policy tiers so a tenant with an active
+/// policy can request them; an undeclared name such as `tier-small` stays concrete.
 fn requested_tier(model: &str) -> Option<&'static str> {
     match model.trim().to_ascii_lowercase().as_str() {
-        "tier-small" | "tier-flash" | "small" => Some("small"),
-        "tier-medium" | "medium" => Some("medium"),
+        "small" | "tier-low" | "tier-flash" => Some("small"),
+        "medium" | "tier-medium" => Some("medium"),
         "tier-high" | "large" => Some("high"),
         "default" | "" => Some("medium"),
         _ => None,
@@ -361,14 +362,17 @@ mod tests {
         ));
         // No `high` tier: `high` inherits medium before falling back to small.
         assert!(resolve(&only_medium, "tier-high", true, None).is_some());
-        // No `small` tier: smallest asks medium first.
-        assert!(resolve(&only_medium, "tier-small", true, None).is_some());
+        // No `small` tier: smallest asks medium first. `small` and the live `tier-low` alias
+        // both map to the small tier.
+        assert!(resolve(&only_medium, "small", true, None).is_some());
+        assert!(resolve(&only_medium, "tier-low", true, None).is_some());
 
         let only_small = doc(&format!(
             r#"{{"small":[{}]}}"#,
             platform_hop("local-llm", "pgx-local")
         ));
-        assert!(resolve(&only_small, "tier-small", true, None).is_some());
+        assert!(resolve(&only_small, "small", true, None).is_some());
+        assert!(resolve(&only_small, "tier-low", true, None).is_some());
         // `high` tries high -> medium -> small, so it still resolves.
         assert!(resolve(&only_small, "tier-high", true, None).is_some());
     }
