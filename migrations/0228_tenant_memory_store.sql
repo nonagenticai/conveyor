@@ -1,4 +1,4 @@
--- 0219_tenant_memory_store.sql — MEM-5: the tenant's one memory store id in `strata_rag`.
+-- 0228_tenant_memory_store.sql — MEM-5: the tenant's one memory store id in `strata_rag`.
 --
 -- Consolidation and recall resolve the tenant's memory leaf through this cache under a
 -- per-tenant advisory lock. The table holds the id only (strata owns the store itself); the

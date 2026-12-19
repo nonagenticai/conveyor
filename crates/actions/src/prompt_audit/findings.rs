@@ -1,19 +1,24 @@
 #![forbid(unsafe_code)]
-//! `prompt_findings.list` and `prompt_findings.decide`.
+//! `prompt_findings.list` · `.decide` · `.apply`.
 //!
-//! `decide` is the person's gate: `open → accepted | rejected`. `accepted → applied` is not an
-//! action here — it belongs to the ordinary `processes.update` that applies the text, so the audit
-//! never writes the surface it audits (CONTRACT §18). A `note` the slice names has no column to
-//! persist it, so it is not accepted rather than silently discarded (S16 CCR-8).
+//! `decide` is the person's gate: `open → accepted | rejected`. A process finding's
+//! `accepted → applied` belongs to the ordinary `processes.update` that carries the text; a
+//! recipe finding's `accepted → applied` is `apply` here, the explicit human-triggered
+//! `prompts:write` action that creates the recipe's next **draft** version through the catalogue.
+//! The audit itself never writes the surface it audits (CONTRACT §18), and `apply` never
+//! activates what it creates. A `note` the slice names has no column to persist it, so it is not
+//! accepted rather than silently discarded (S16 CCR-8).
 
 use conveyor_domain::prompt_audit::{Confidence, FindingStatus};
 use conveyor_store as store;
-use conveyor_store::prompt_audit::{ListFindings, decide_finding_tx, list_findings_tx};
+use conveyor_store::prompt_audit::{
+    ListFindings, apply_finding_tx, decide_finding_tx, list_findings_tx,
+};
 use sqlx::PgConnection;
 
 use super::{
-    FindingView, PromptFindingDecideIn, PromptFindingListIn, decode_cursor, emit_event,
-    finding_view, invalid, store_error,
+    FindingView, PromptFindingApplyIn, PromptFindingDecideIn, PromptFindingListIn, decode_cursor,
+    emit_event, finding_view, invalid, store_error,
 };
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::views::Page;
@@ -130,4 +135,53 @@ async fn prompt_findings_decide(
     )
     .await?;
     Ok(finding_view(row))
+}
+
+/// Apply one accepted recipe finding to its recipe's latest version as a new draft.
+///
+/// The whole section is changed (never the truncated `evidence` excerpt): `rewrite` sets the
+/// target system section's template to `replacement`, `add` appends a system section at
+/// `max(position) + 1`, `remove` deletes the target section. The new version is a draft and still
+/// goes through the activation gate; nothing is activated here.
+#[crate::action(
+    name = "prompt_findings.apply",
+    version = 1,
+    kind = "internal",
+    scopes = ["prompts:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn prompt_findings_apply(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: PromptFindingApplyIn,
+) -> Result<FindingView, ActionError> {
+    let applied = apply_finding_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.finding_id,
+        ctx.actor_id,
+        input.allow_stale,
+    )
+    .await
+    .map_err(|error| store_error(error, "prompt_findings.apply"))?;
+    emit_event(
+        &mut *tx,
+        &ctx,
+        "prompt_audit_finding.applied",
+        applied.finding.audit_id,
+        serde_json::json!({
+            "finding_id": applied.finding.id,
+            "status": applied.finding.status,
+            "applied_by": ctx.actor_id,
+            "applied_prompt_id": applied.prompt_id,
+            "prompt_key": applied.prompt_key,
+            "prompt_version": applied.prompt_version,
+        }),
+    )
+    .await?;
+    Ok(finding_view(applied.finding))
 }

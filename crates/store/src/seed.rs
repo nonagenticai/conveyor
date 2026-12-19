@@ -396,7 +396,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
     const ROWS: [Row; 12] = [
         Row {
             id: "0195f4a0-0000-7000-8000-000000000001",
-            prompt_ref: "copilot.system@1",
+            prompt_ref: "copilot_system@1",
             prompt_version: "1",
             sha: A,
             model: SONNET,
@@ -410,7 +410,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000002",
-            prompt_ref: "copilot.system@1",
+            prompt_ref: "copilot_system@1",
             prompt_version: "1",
             sha: B,
             model: SONNET,
@@ -424,7 +424,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000003",
-            prompt_ref: "process.review@2",
+            prompt_ref: "process_review@2",
             prompt_version: "2",
             sha: C,
             model: HAIKU,
@@ -438,7 +438,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000004",
-            prompt_ref: "process.review@2",
+            prompt_ref: "process_review@2",
             prompt_version: "2",
             sha: C,
             model: HAIKU,
@@ -452,7 +452,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000005",
-            prompt_ref: "copilot.system@1",
+            prompt_ref: "copilot_system@1",
             prompt_version: "1",
             sha: A,
             model: SONNET,
@@ -466,7 +466,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000006",
-            prompt_ref: "copilot.system@1",
+            prompt_ref: "copilot_system@1",
             prompt_version: "1",
             sha: B,
             model: SONNET,
@@ -480,7 +480,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000007",
-            prompt_ref: "workflow.step@1",
+            prompt_ref: "workflow_step@1",
             prompt_version: "1",
             sha: A,
             model: HAIKU,
@@ -494,7 +494,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000008",
-            prompt_ref: "process.review@2",
+            prompt_ref: "process_review@2",
             prompt_version: "2",
             sha: C,
             model: SONNET,
@@ -508,7 +508,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000009",
-            prompt_ref: "copilot.system@1",
+            prompt_ref: "copilot_system@1",
             prompt_version: "1",
             sha: A,
             model: SONNET,
@@ -522,7 +522,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000010",
-            prompt_ref: "copilot.system@1",
+            prompt_ref: "copilot_system@1",
             prompt_version: "1",
             sha: B,
             model: HAIKU,
@@ -536,7 +536,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000011",
-            prompt_ref: "copilot.system@1",
+            prompt_ref: "copilot_system@1",
             prompt_version: "1",
             sha: A,
             model: SONNET,
@@ -550,7 +550,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000012",
-            prompt_ref: "process.review@2",
+            prompt_ref: "process_review@2",
             prompt_version: "2",
             sha: C,
             model: SONNET,
@@ -1941,6 +1941,34 @@ const BUILTIN_PROMPTS: &[PromptSeed] = &[
     },
 ];
 
+/// The seeded `agent@1` recipe's whole-prompt character ceiling: the workflow engine's default
+/// prompt ceiling (`DEFAULT_MAX_PROMPT_CHARS`, `crates/workflow/src/agent.rs`). Kept separate
+/// from `BUILTIN_PROMPTS` so the section tuple literals the S21 gate greps stay untouched.
+fn seeded_prompt_budget(key: &str) -> Option<i32> {
+    match key {
+        "agent" => Some(60_000),
+        _ => None,
+    }
+}
+
+/// The explicit, normalized selector JSON written for a seeded section. The stored default
+/// `'{}'` is valid, but writing the normalized config makes the seeded recipe's selection
+/// explicit in the row: knowledge asks for the default 8 hits (`query` absent = derive from the
+/// card), memory selects the default 8 hot rows plus one digest and the run's prior steps.
+fn seeded_section_selector(key: &str, source_kind: &str) -> Value {
+    match (key, source_kind) {
+        ("agent", "knowledge") => serde_json::json!({"top_k": 8}),
+        ("agent", "memory") => serde_json::json!({
+            "kinds": [],
+            "limit": 8,
+            "include_digest": true,
+            "include_steps": true,
+            "step_limit": 8,
+        }),
+        _ => serde_json::json!({}),
+    }
+}
+
 /// Seed the built-in prompts for one tenant (SPEC D27).
 ///
 /// Idempotent **and additive**: an existing `(key, version)` is left exactly as it is, because a
@@ -1962,7 +1990,11 @@ pub async fn prompts_for_tenant(pool: &PgPool, tenant_id: Uuid) -> Result<(), Se
         .bind(prompt.version)
         .bind(prompt.status)
         .bind(prompt.title)
-        .bind(prompt.budget_chars)
+        .bind(
+            prompt
+                .budget_chars
+                .or_else(|| seeded_prompt_budget(prompt.key)),
+        )
         .fetch_optional(&mut *tx)
         .await?;
         let Some(prompt_id) = inserted else {
@@ -1971,8 +2003,8 @@ pub async fn prompts_for_tenant(pool: &PgPool, tenant_id: Uuid) -> Result<(), Se
         for section in prompt.sections {
             sqlx::query(
                 "INSERT INTO prompt_section
-                     (tenant_id, prompt_id, position, source_kind, required, template)
-                 VALUES ($1, $2, $3, $4, $5, $6)",
+                     (tenant_id, prompt_id, position, source_kind, required, template, selector)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7)",
             )
             .bind(tenant_id)
             .bind(prompt_id)
@@ -1980,6 +2012,7 @@ pub async fn prompts_for_tenant(pool: &PgPool, tenant_id: Uuid) -> Result<(), Se
             .bind(section.source_kind)
             .bind(section.required)
             .bind(section.template)
+            .bind(seeded_section_selector(prompt.key, section.source_kind))
             .execute(&mut *tx)
             .await?;
         }

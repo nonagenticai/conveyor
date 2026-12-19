@@ -226,10 +226,6 @@ declaration that contradicts its columns:
 | `append-only` | must not carry `updated_at` or `deleted_at` unless a column has an authored exception with a reason and evidence | Never updated in place; history is the rows |
 | `configuration` | must not carry `deleted_at` | Reference or vocabulary data |
 
-A table with a bounded controlled in-place update (for example `work_package_memory`'s validity
-window and `consolidated_at` stamp) is classified `mutable` and records its controlled-update rule
-in its catalogue `notes`; its body and supersession chain are never rewritten.
-
 The grant-enforced append-only ledgers (`event`, `audit_event`, `action_invocation`) carry an
 authored exception for their envelope `updated_at`, because `scripts/grants-runtime.sql` revokes
 UPDATE on them (only `event`'s relay cursor columns are granted column-level UPDATE). Retention is
@@ -277,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-297 tables in 13 bounded contexts; 3671 columns; 28 core entities.
+297 tables in 13 bounded contexts; 3681 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -391,12 +387,12 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `capability_domain` | inference | force | mutable | 7 | `0188_capability_domain_patterns.sql` |
 | `capability_knowledge` | inference | force | mutable | 9 | `0020_capability.sql` |
 | `capability_relation` | inference | force | append-only | 5 | `0020_capability.sql` |
-| `inference_call` | inference | force | append-only | 28 | `0024_s16_inference_audit.sql` |
+| `inference_call` | inference | force | append-only | 29 | `0024_s16_inference_audit.sql` |
 | `laya_inference_config` | inference | force | mutable | 8 | `0040_organisation.sql` |
 | `memory_record_exclusion` | inference | force | append-only | 7 | `0205_knowledge_read_models.sql` |
-| `prompt` | inference | force | mutable | 9 | `0030_prompt_catalogue.sql` |
+| `prompt` | inference | force | mutable | 11 | `0030_prompt_catalogue.sql` |
 | `prompt_audit` | inference | force | mutable | 11 | `0024_s16_inference_audit.sql` |
-| `prompt_audit_finding` | inference | force | mutable | 15 | `0024_s16_inference_audit.sql` |
+| `prompt_audit_finding` | inference | force | mutable | 22 | `0024_s16_inference_audit.sql` |
 | `prompt_section` | inference | force | append-only | 10 | `0030_prompt_catalogue.sql` |
 | `runner_artefact` | inference | force | append-only | 9 | `0041_runner.sql` |
 | `runner_run` | inference | force | append-only | 14 | `0041_runner.sql` |
@@ -531,7 +527,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `source_of_truth_matrix` | spine | none | mutable | 7 | `0206_master_data.sql` |
 | `tenant` | spine | none | mutable | 8 | `0001_platform.sql` |
 | `tenant_halt` | spine | force | mutable | 6 | `0190_tenant_halt.sql` |
-| `tenant_memory_store` | spine | force | mutable | 3 | `0219_tenant_memory_store.sql` |
+| `tenant_memory_store` | spine | force | mutable | 3 | `0228_tenant_memory_store.sql` |
 | `tenant_role_scope` | spine | force | mutable | 6 | `0028_rbac_provisioning.sql` |
 | `webhook_subscription` | spine | force | mutable | 12 | `0004_board.sql` |
 | `worker_heartbeat` | spine | none | mutable | 2 | `0184_worker_heartbeat.sql` |

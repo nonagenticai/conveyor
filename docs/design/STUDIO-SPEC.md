@@ -682,6 +682,7 @@ memory records, policies and jobs. The subject table makes the measured thing ex
 | Memory | **proposed — not wired**: recall usefulness, stale/conflicting facts, unsupported synthesis and digest omissions |
 | Scope policies | cross-card/project/tenant exclusion and authorised recall |
 | Job outcomes | acceptance, failures, latency, context size and cost |
+| Prompt recipe | instruction adherence, cost, cache-hit ratio and per-section budget calibration |
 
 Memory evaluation is proposed and not built: the `eval.subject_kind` CHECK allows only
 `completions`, `copilot`, `process`, `external` and `agent_run`

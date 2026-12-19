@@ -1,4 +1,4 @@
--- 0222_read_model_indexes.sql — MEM-10: index the memory read model's newest-first page.
+-- 0231_read_model_indexes.sql — MEM-10: index the memory read model's newest-first page.
 --
 -- `memory_records::list_records_as_of_tx` reads both `work_package_memory` and `lesson` for one
 -- tenant in `(created_at DESC, id DESC)` order. Each UNION arm now carries the tenant, card,

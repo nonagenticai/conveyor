@@ -238,6 +238,8 @@ pub struct UsageContext {
     /// has a different identity, and the two must never share a column. A caller with no compiled
     /// prompt (a process template, an eval rubric) leaves this `None`.
     pub prompt_sha256: Option<String>,
+    /// The role the call played (`subject | judge | audit | attempt`), when one applies.
+    pub call_role: Option<String>,
     /// The value sent as `X-Correlation-Id`.
     pub correlation_id: Option<String>,
     /// The trusted benchmark case this invocation works inside (#1735 P3), when the caller is the
@@ -256,6 +258,7 @@ struct CaptureRow {
     prompt_ref: Option<String>,
     prompt_version: Option<String>,
     prompt_sha256: Option<String>,
+    call_role: Option<String>,
     correlation_id: Option<String>,
     model: String,
     served_model: Option<String>,
@@ -285,6 +288,7 @@ struct FailureRefusal<'a> {
     prompt_ref: Option<&'a str>,
     prompt_version: Option<&'a str>,
     prompt_sha256: Option<&'a str>,
+    call_role: Option<&'a str>,
     /// Owned: the success path moves the local `correlation` into its own row, and the failure
     /// arm must not keep that switch alive as a borrow.
     correlation_id: Option<String>,
@@ -4046,6 +4050,7 @@ async fn invoke_external(
             prompt_ref: usage.prompt_ref.as_deref(),
             prompt_version: usage.prompt_version.as_deref(),
             prompt_sha256: usage.prompt_sha256.as_deref(),
+            call_role: usage.call_role.as_deref(),
             correlation_id: correlation.clone(),
             model: request
                 .input
@@ -4320,6 +4325,7 @@ async fn invoke_external(
                 // The compiler's own hash, carried intact. The messages array is the full
                 // request, not the prompt; its identity stays on the invocation's input hash.
                 prompt_sha256: usage.prompt_sha256.clone(),
+                call_role: usage.call_role.clone(),
                 correlation_id: correlation,
                 model: captured.model,
                 served_model: captured.served_model,
@@ -4581,6 +4587,7 @@ async fn record_bookkeeping(
             prompt_ref: capture.prompt_ref.as_deref(),
             prompt_version: capture.prompt_version.as_deref(),
             prompt_sha256: capture.prompt_sha256.as_deref(),
+            call_role: capture.call_role.as_deref(),
             model: &capture.model,
             served_model: capture.served_model.as_deref(),
             usage: capture.usage,
@@ -4844,6 +4851,7 @@ async fn record_failure(
                 prompt_ref: refusal.prompt_ref,
                 prompt_version: refusal.prompt_version,
                 prompt_sha256: refusal.prompt_sha256,
+                call_role: refusal.call_role,
                 model: refusal.model,
                 latency_ms: refusal.latency_ms,
                 outcome: refusal.outcome,

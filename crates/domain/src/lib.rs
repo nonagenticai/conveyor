@@ -96,6 +96,8 @@ pub mod profile;
 pub mod prompt;
 // S16: the prompt audit's statuses, decisions, cadence policy and finding vocabulary.
 pub mod prompt_audit;
+// Unit 1: the pure structural diff between two prompt recipe versions.
+pub mod prompt_diff;
 pub mod quality;
 // B03 (#1715, #2013): the eight `research.*` inputs — the one schema source the action
 // registry and the `blog.research` researcher tools both project.

@@ -272,6 +272,7 @@ fn attribution(run_id: Option<Uuid>, turn_id: Option<Uuid>) -> UsageContext {
         prompt_sha256: None,
         correlation_id: None,
         benchmark_case_id: None,
+        call_role: None,
     }
 }
 

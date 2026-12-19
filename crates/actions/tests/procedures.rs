@@ -430,3 +430,67 @@ async fn get_wants_exactly_one_selector_and_list_pages() {
     assert_eq!(status, 422, "{body}");
     assert_eq!(slug(&body), "action-invalid-input");
 }
+
+/// `procedures.list` must page past the store's old 200-row clamp: the action asks the store
+/// for `limit + 1` rows to decide whether a next page exists, so the store must not clamp that
+/// probe (this is the same `limit + 1` contract `processes.list` follows).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn procedures_list_pages_past_the_200_row_store_clamp() {
+    let (pg, running, seeded) = fixture().await;
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the seed");
+    for n in 0..205 {
+        conveyor_store::procedure::create_draft_tx(
+            &mut tx,
+            seeded.tenant,
+            &conveyor_store::procedure::NewSop {
+                key: format!("sop.page.{n:03}"),
+                title: format!("SOP page {n}"),
+                description: String::new(),
+                definition_of_ready: json!([]),
+                definition_of_done: json!([]),
+                acceptance_criteria: json!(["the result is non-empty"]),
+                inspection: json!({"kind": "checker", "rule": "non_empty"}),
+                outputs: json!(["result"]),
+                source_asset_id: None,
+                knowledge_pack_ref: String::new(),
+                action_text: None,
+            },
+        )
+        .await
+        .expect("seed a draft procedure");
+    }
+    tx.commit().await.expect("commit the seed");
+
+    let (status, body) = running
+        .invoke(
+            "procedures.list",
+            TOKEN,
+            json!({"limit": 200, "status": "draft"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["items"].as_array().map(Vec::len), Some(200));
+    let cursor = text(output(&body), "next_cursor");
+
+    let (status, body) = running
+        .invoke(
+            "procedures.list",
+            TOKEN,
+            json!({"limit": 200, "status": "draft", "cursor": cursor}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["items"].as_array().map(Vec::len), Some(5));
+    assert!(
+        output(&body).get("next_cursor").is_none(),
+        "the last page carries no cursor: {body}"
+    );
+}

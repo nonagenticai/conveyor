@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-19",
-    "git_sha": "c22141cb45cd7169973e63c0161f8366daba6b77",
+    "git_sha": "1b246d93291535c65da7fbc0e95cc8e6c0c640ab",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 79,
-    "actions": 1184,
-    "attrs": 1069,
+    "actions": 1188,
+    "attrs": 1073,
     "manual": 115
   },
   "provenance": {
     "app_sha256": "e7cd927ff4fb67e6a280beedccafddc6e001ed7c95ac6dbac0f596573ccb6b19",
-    "actions_sha256": "8b8e929ec9935d11a1cea194722ed02ab1bc340070f2d7d19a02c7b5a0e01ab7",
-    "actions_json_sha256": "8f23693f9a435a9d071f97978d569b236f78788e22fec265ca47e254592d7052",
+    "actions_sha256": "55e697494d34c10534011dcba33bbdf1084f027423269bbcc9903656fa2a4d67",
+    "actions_json_sha256": "bbfdac9d51350c9232613b98cb8632753f338c46f6c258a4601f141bf8622d3f",
     "scope_map_entries": 84
   },
   "routes": [
@@ -14027,6 +14027,36 @@
       "status": "absent"
     },
     {
+      "name": "prompt_budgets.report",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "prompts:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "prompt_findings.apply",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "prompts:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "prompt_findings.decide",
       "source": "attr",
       "kind": "internal",
@@ -14073,6 +14103,36 @@
     },
     {
       "name": "prompt_recipes.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "prompts:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "prompt_recipes.diff",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "prompts:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "prompt_recipes.discard",
       "source": "attr",
       "kind": "internal",
       "effect": "write",

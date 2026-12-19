@@ -2312,6 +2312,20 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "web-only: measured prompt budgets are rendered in the operator console; the walk hosts no prompt budget or authoring surface",
+      "signer": "prompt-improvements delivery author",
+      "surface": "prompt_budgets.report"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "web-only: prompt-audit findings are applied to their recipe in the operator console; the walk hosts no prompt authoring surface",
+      "signer": "prompt-improvements delivery author",
+      "surface": "prompt_findings.apply"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-04",
       "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
       "signer": "conveyor#1466 delivery author",
@@ -2323,6 +2337,20 @@
       "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
       "signer": "conveyor#1466 delivery author",
       "surface": "prompt_recipes.create"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "web-only: prompt recipes are authored and compared in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
+      "surface": "prompt_recipes.diff"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "web-only: prompt recipes are authored and discarded in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
+      "surface": "prompt_recipes.discard"
     },
     {
       "disposition": "exempt",

@@ -1,4 +1,4 @@
--- 0218_prune_fk_safety.sql — make `run.prune` able to delete a terminal run with its evidence.
+-- 0227_prune_fk_safety.sql — make `run.prune` able to delete a terminal run with its evidence.
 --
 -- `run.prune` (crates/store/src/prune.rs) deletes terminal runs older than 180 days in one
 -- transaction. Every terminal root run writes `work_package_memory`, and the surviving FKs

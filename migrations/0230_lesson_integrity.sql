@@ -1,4 +1,4 @@
--- 0221_lesson_integrity.sql — MEM-8: a retro finding key is unique only when it is present.
+-- 0230_lesson_integrity.sql — MEM-8: a retro finding key is unique only when it is present.
 --
 -- 0056_cadence_tranche.sql made `(tenant_id, cadence_id, finding_key)` unconditionally unique,
 -- while `finding_key` defaults to `''`. A cadence raising more than one lesson without a

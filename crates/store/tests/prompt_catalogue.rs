@@ -25,7 +25,10 @@ use conveyor_store::memory::{NewMemory, insert_memory_tx};
 use conveyor_store::memory_records::{
     MemoryRecordFilter, expire_record_tx, get_record_tx, list_records_as_of_tx,
 };
-use conveyor_store::prompt::{facts_for_run_tx, facts_for_run_with_selection_tx, get_prompt_tx};
+use conveyor_store::prompt::{
+    NewPrompt, NewPromptSection, PromptStoreError, activate_prompt_tx, create_prompt_tx,
+    facts_for_run_tx, facts_for_run_with_selection_tx, get_prompt_tx, retire_prompt_tx,
+};
 use conveyor_store::seed::prompts_for_tenant;
 use serde_json::json;
 use uuid::Uuid;
@@ -1887,4 +1890,552 @@ async fn prior_steps_over_step_limit_emit_a_step_limit_entry() {
         json!({"unit": "steps", "limit": 2, "used": 2})
     );
     tx.commit().await.expect("commit");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=PROMPT-U4
+async fn two_concurrent_creates_for_one_key_yield_one_draft_and_one_typed_conflict() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-concurrent").await;
+    let tenant = tenant(&seeded);
+    let new_prompt = || NewPrompt {
+        key: "agent_race".to_owned(),
+        title: "Race".to_owned(),
+        budget_chars: None,
+        sections: vec![NewPromptSection {
+            position: 1,
+            source: PromptSource::System,
+            required: true,
+            template: "Answer briefly.".to_owned(),
+            selector: json!({}),
+            budget_chars: None,
+        }],
+    };
+
+    let first = async {
+        let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope a");
+        let outcome = create_prompt_tx(&mut tx, tenant, &new_prompt()).await;
+        match &outcome {
+            Ok(_) => tx.commit().await.expect("commit a"),
+            Err(_) => tx.rollback().await.expect("rollback a"),
+        }
+        outcome
+    };
+    let second = async {
+        let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope b");
+        let outcome = create_prompt_tx(&mut tx, tenant, &new_prompt()).await;
+        match &outcome {
+            Ok(_) => tx.commit().await.expect("commit b"),
+            Err(_) => tx.rollback().await.expect("rollback b"),
+        }
+        outcome
+    };
+    let (first, second) = tokio::join!(first, second);
+    let successes = (first.is_ok() as usize) + (second.is_ok() as usize);
+    assert_eq!(
+        successes, 1,
+        "one create wins: first={first:?} second={second:?}"
+    );
+    let conflicts: Vec<&PromptStoreError> = [&first, &second]
+        .into_iter()
+        .filter_map(|outcome| outcome.as_ref().err())
+        .collect();
+    assert_eq!(conflicts.len(), 1, "one create conflicts");
+    assert!(
+        matches!(
+            conflicts[0],
+            PromptStoreError::DraftExists { key, version } if key.as_str() == "agent_race" && *version == 1
+        ),
+        "the conflict is the typed draft_exists naming the draft: {:?}",
+        conflicts[0]
+    );
+
+    // Sequential create against the same key hits the same `uq_prompt_draft` index.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope c");
+    let sequential = create_prompt_tx(&mut tx, tenant, &new_prompt()).await;
+    assert!(
+        matches!(
+            sequential,
+            Err(PromptStoreError::DraftExists { version: 1, .. })
+        ),
+        "a second create refuses with DraftExists: {sequential:?}"
+    );
+    tx.rollback().await.expect("rollback c");
+
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM prompt WHERE tenant_id = $1 AND key = 'agent_race'",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count rows");
+    assert_eq!(rows, 1, "one draft row exists, no lost update");
+}
+
+// ── Unit 4: catalogue hardening (migration 0220, budget bound, selectors, duplicates, lineage) ──
+
+/// A one-section literal recipe for the catalogue-hardening tests.
+fn literal_recipe(key: &str) -> NewPrompt {
+    NewPrompt {
+        key: key.to_owned(),
+        title: "Catalogue hardening".to_owned(),
+        budget_chars: None,
+        sections: vec![NewPromptSection {
+            position: 1,
+            source: PromptSource::System,
+            required: true,
+            template: "Answer briefly.".to_owned(),
+            selector: json!({}),
+            budget_chars: None,
+        }],
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_budget_over_i32_max_is_refused_typed_not_silently_unbounded() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-big-budget").await;
+    let tenant = tenant(&seeded);
+
+    // A whole-prompt ceiling wider than the stored `int` column is a typed refusal, not a 500
+    // from Postgres `22003`.
+    let mut prompt = literal_recipe("big_budget");
+    prompt.budget_chars = Some(u32::MAX);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused = create_prompt_tx(&mut tx, tenant, &prompt).await;
+    assert!(
+        matches!(
+            refused,
+            Err(PromptStoreError::BudgetOutOfRange { value }) if value == i64::from(u32::MAX)
+        ),
+        "an over-i32::MAX prompt budget is refused typed: {refused:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    // The same bound applies to a section's own ceiling.
+    let mut prompt = literal_recipe("big_section_budget");
+    prompt.sections[0].budget_chars = Some(i32::MAX as u32 + 1);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused = create_prompt_tx(&mut tx, tenant, &prompt).await;
+    assert!(
+        matches!(refused, Err(PromptStoreError::BudgetOutOfRange { .. })),
+        "an over-i32::MAX section budget is refused typed: {refused:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    // The largest representable budget still stores and round-trips.
+    let mut prompt = literal_recipe("max_budget");
+    prompt.budget_chars = Some(i32::MAX as u32);
+    prompt.sections[0].budget_chars = Some(i32::MAX as u32);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let created = create_prompt_tx(&mut tx, tenant, &prompt)
+        .await
+        .expect("i32::MAX fits the int column");
+    tx.commit().await.expect("commit");
+    assert_eq!(created.definition.budget_chars, Some(i32::MAX as u32));
+    assert_eq!(
+        created.definition.sections[0].budget_chars,
+        Some(i32::MAX as u32)
+    );
+
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM prompt WHERE tenant_id = $1 AND key IN ('big_budget', 'big_section_budget')",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count refused rows");
+    assert_eq!(rows, 0, "a refused create writes no prompt row");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_zero_budget_is_refused_typed_not_by_a_database_check() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-zero-budget").await;
+    let tenant = tenant(&seeded);
+
+    // A zero whole-prompt ceiling would hit `prompt_budget_chars_positive` (23514) in Postgres
+    // and surface as a raw Db error (500). The store refuses it typed, before any write.
+    let mut prompt = literal_recipe("zero_budget");
+    prompt.budget_chars = Some(0);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused = create_prompt_tx(&mut tx, tenant, &prompt).await;
+    assert!(
+        matches!(
+            refused,
+            Err(PromptStoreError::BudgetOutOfRange { value: 0 })
+        ),
+        "a zero prompt budget is refused typed, not Db: {refused:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    // The same rule applies to a section's own ceiling.
+    let mut prompt = literal_recipe("zero_section_budget");
+    prompt.sections[0].budget_chars = Some(0);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused = create_prompt_tx(&mut tx, tenant, &prompt).await;
+    assert!(
+        matches!(
+            refused,
+            Err(PromptStoreError::BudgetOutOfRange { value: 0 })
+        ),
+        "a zero section budget is refused typed, not Db: {refused:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM prompt
+          WHERE tenant_id = $1 AND key IN ('zero_budget', 'zero_section_budget')",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count refused rows");
+    assert_eq!(rows, 0, "a refused zero-budget create writes no prompt row");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn duplicate_memory_or_knowledge_sections_and_bad_selectors_are_refused_at_create() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-duplicate").await;
+    let tenant = tenant(&seeded);
+
+    let duplicate = |source: PromptSource| NewPrompt {
+        key: "duplicate".to_owned(),
+        title: "Duplicate".to_owned(),
+        budget_chars: None,
+        sections: vec![
+            NewPromptSection {
+                position: 1,
+                source: PromptSource::System,
+                required: true,
+                template: "Answer briefly.".to_owned(),
+                selector: json!({}),
+                budget_chars: None,
+            },
+            NewPromptSection {
+                position: 2,
+                source,
+                required: false,
+                template: String::new(),
+                selector: json!({}),
+                budget_chars: None,
+            },
+            NewPromptSection {
+                position: 3,
+                source,
+                required: false,
+                template: String::new(),
+                selector: json!({}),
+                budget_chars: None,
+            },
+        ],
+    };
+
+    for (source, kind) in [
+        (PromptSource::Memory, "memory"),
+        (PromptSource::Knowledge, "knowledge"),
+    ] {
+        let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+        let refused = create_prompt_tx(&mut tx, tenant, &duplicate(source)).await;
+        assert!(
+            matches!(
+                &refused,
+                Err(PromptStoreError::DuplicateSection { kind: seen, position: 3 }) if *seen == kind
+            ),
+            "a repeated {kind} section is refused typed: {refused:?}"
+        );
+        tx.rollback().await.expect("rollback");
+    }
+
+    // A bad selector is refused by the store itself, not only by the action layer.
+    let mut prompt = literal_recipe("bad_memory_selector");
+    prompt.sections[0].source = PromptSource::Memory;
+    prompt.sections[0].template = String::new();
+    prompt.sections[0].selector = json!({"limit": 0});
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused = create_prompt_tx(&mut tx, tenant, &prompt).await;
+    assert!(
+        matches!(refused, Err(PromptStoreError::Selector(_))),
+        "an invalid memory selector is refused typed: {refused:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    let mut prompt = literal_recipe("bad_knowledge_selector");
+    prompt.sections[0].source = PromptSource::Knowledge;
+    prompt.sections[0].template = String::new();
+    prompt.sections[0].selector = json!({"query": "x", "unknown": true});
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused = create_prompt_tx(&mut tx, tenant, &prompt).await;
+    assert!(
+        matches!(refused, Err(PromptStoreError::Selector(_))),
+        "an unknown knowledge selector member is refused typed: {refused:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    // A non-knowledge/memory section carrying a selector is refused too.
+    let mut prompt = literal_recipe("unexpected_selector");
+    prompt.sections[0].selector = json!({"query": "not for system"});
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused = create_prompt_tx(&mut tx, tenant, &prompt).await;
+    assert!(
+        matches!(refused, Err(PromptStoreError::Selector(_))),
+        "a selector on a system section is refused typed: {refused:?}"
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn activation_records_lineage_and_standalone_retire_does_not() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-lineage").await;
+    let tenant = tenant(&seeded);
+
+    // Activate v1, then create and activate v2: v1 is retired with `superseded_by = v2.id`.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    create_prompt_tx(&mut tx, tenant, &literal_recipe("lineage"))
+        .await
+        .expect("create v1");
+    activate_prompt_tx(&mut tx, tenant, "lineage", 1)
+        .await
+        .expect("activate v1");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let v2 = create_prompt_tx(&mut tx, tenant, &literal_recipe("lineage"))
+        .await
+        .expect("create v2");
+    activate_prompt_tx(&mut tx, tenant, "lineage", 2)
+        .await
+        .expect("activate v2");
+    tx.commit().await.expect("commit");
+
+    let retired_link: Option<Uuid> = sqlx::query_scalar(
+        "SELECT superseded_by FROM prompt
+          WHERE tenant_id = $1 AND key = 'lineage' AND version = 1",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read v1 lineage");
+    assert_eq!(
+        retired_link,
+        Some(v2.id),
+        "the retired version names the version that replaced it"
+    );
+    let active_link: Option<Uuid> = sqlx::query_scalar(
+        "SELECT superseded_by FROM prompt
+          WHERE tenant_id = $1 AND key = 'lineage' AND version = 2",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read v2 lineage");
+    assert_eq!(active_link, None, "the active version carries no successor");
+
+    // Standalone retire records no successor.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    create_prompt_tx(&mut tx, tenant, &literal_recipe("standalone"))
+        .await
+        .expect("create standalone");
+    activate_prompt_tx(&mut tx, tenant, "standalone", 1)
+        .await
+        .expect("activate standalone");
+    tx.commit().await.expect("commit");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    retire_prompt_tx(&mut tx, tenant, "standalone", 1)
+        .await
+        .expect("retire standalone");
+    tx.commit().await.expect("commit");
+    let standalone_link: Option<Uuid> = sqlx::query_scalar(
+        "SELECT superseded_by FROM prompt
+          WHERE tenant_id = $1 AND key = 'standalone' AND version = 1",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read standalone lineage");
+    assert_eq!(
+        standalone_link, None,
+        "a standalone retire leaves superseded_by NULL"
+    );
+
+    // The self-succession CHECK refuses a row naming itself.
+    let refused = sqlx::query(
+        "UPDATE prompt SET superseded_by = id
+          WHERE tenant_id = $1 AND key = 'lineage' AND version = 2",
+    )
+    .bind(seeded.tenant)
+    .execute(&db.super_pool)
+    .await
+    .expect_err("a prompt cannot supersede itself");
+    let constraint = refused
+        .as_database_error()
+        .and_then(|error| error.constraint())
+        .unwrap_or_default()
+        .to_owned();
+    assert_eq!(constraint, "prompt_superseded_by_not_self", "{refused:?}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn reactivating_a_retired_version_clears_its_superseded_by_lineage() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-reactivate").await;
+    let tenant = tenant(&seeded);
+
+    // Activate v1, then create and activate v2: v1 is retired with `superseded_by = v2.id`.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let v1 = create_prompt_tx(&mut tx, tenant, &literal_recipe("reactivate"))
+        .await
+        .expect("create v1");
+    activate_prompt_tx(&mut tx, tenant, "reactivate", 1)
+        .await
+        .expect("activate v1");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let v2 = create_prompt_tx(&mut tx, tenant, &literal_recipe("reactivate"))
+        .await
+        .expect("create v2");
+    activate_prompt_tx(&mut tx, tenant, "reactivate", 2)
+        .await
+        .expect("activate v2");
+    tx.commit().await.expect("commit");
+
+    // Re-activating the retired v1 must clear v1's stale `superseded_by` (otherwise v1 points at
+    // v2 while v2 points back at v1 — a cycle).
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    activate_prompt_tx(&mut tx, tenant, "reactivate", 1)
+        .await
+        .expect("re-activate v1");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let read_v1 = get_prompt_tx(&mut tx, tenant, "reactivate", 1)
+        .await
+        .expect("read v1")
+        .expect("v1 exists");
+    let read_v2 = get_prompt_tx(&mut tx, tenant, "reactivate", 2)
+        .await
+        .expect("read v2")
+        .expect("v2 exists");
+    tx.commit().await.expect("commit");
+    assert_eq!(read_v1.status, "active");
+    assert_eq!(read_v2.status, "retired");
+
+    let v1_link: Option<Uuid> = sqlx::query_scalar(
+        "SELECT superseded_by FROM prompt
+          WHERE tenant_id = $1 AND key = 'reactivate' AND version = 1",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read v1 lineage");
+    assert_eq!(
+        v1_link, None,
+        "the re-activated version carries no successor"
+    );
+    let v2_link: Option<Uuid> = sqlx::query_scalar(
+        "SELECT superseded_by FROM prompt
+          WHERE tenant_id = $1 AND key = 'reactivate' AND version = 2",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read v2 lineage");
+    assert_eq!(
+        v2_link,
+        Some(v1.id),
+        "the version retired by the re-activation names the version that replaced it"
+    );
+    assert_eq!(
+        (v1_link, v2_link),
+        (None, Some(v1.id)),
+        "the lineage has no cycle: v1 -> none, v2 -> v1"
+    );
+    assert_ne!(v2_link, Some(v2.id), "a row never names itself");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_catalogue_listing_index_and_lineage_columns_are_present() {
+    let db = support::TestDb::fresh().await;
+    let definition: Option<String> = sqlx::query_scalar(
+        "SELECT indexdef FROM pg_indexes
+          WHERE schemaname = current_schema()
+            AND tablename = 'prompt'
+            AND indexname = 'prompt_tenant_key_version_idx'",
+    )
+    .fetch_optional(&db.super_pool)
+    .await
+    .expect("read the listing index");
+    let definition = definition.expect("prompt_tenant_key_version_idx exists");
+    assert!(
+        definition.contains("(tenant_id, key, version DESC)"),
+        "the listing index matches list_prompts_tx's ORDER BY: {definition}"
+    );
+
+    let columns: Vec<String> = sqlx::query_scalar(
+        "SELECT column_name FROM information_schema.columns
+          WHERE table_schema = current_schema()
+            AND table_name = 'prompt'
+            AND column_name IN ('superseded_by', 'deprecation_note')
+          ORDER BY column_name",
+    )
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read lineage columns");
+    assert_eq!(columns, vec!["deprecation_note", "superseded_by"]);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_seeded_agent_recipe_carries_explicit_selectors_and_a_budget() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-seed-config").await;
+    prompts_for_tenant(&db.super_pool, seeded.tenant)
+        .await
+        .expect("seed");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seeded))
+        .await
+        .expect("scope");
+    let agent = get_prompt_tx(&mut tx, tenant(&seeded), "agent", 1)
+        .await
+        .expect("read")
+        .expect("agent@1 exists");
+    tx.commit().await.expect("commit");
+
+    assert_eq!(agent.definition.budget_chars, Some(60_000));
+    let knowledge = agent
+        .definition
+        .sections
+        .iter()
+        .find(|section| section.source == PromptSource::Knowledge)
+        .expect("knowledge section");
+    assert_eq!(knowledge.selector, json!({"top_k": 8}));
+    conveyor_domain::prompt::KnowledgeSelector::parse(&knowledge.selector)
+        .expect("the seeded knowledge selector parses");
+    let memory = agent
+        .definition
+        .sections
+        .iter()
+        .find(|section| section.source == PromptSource::Memory)
+        .expect("memory section");
+    assert_eq!(
+        memory.selector,
+        json!({
+            "kinds": [],
+            "limit": 8,
+            "include_digest": true,
+            "include_steps": true,
+            "step_limit": 8,
+        })
+    );
+    MemorySelector::parse(&memory.selector).expect("the seeded memory selector parses");
+    let system = agent
+        .definition
+        .sections
+        .iter()
+        .find(|section| section.source == PromptSource::System)
+        .expect("system section");
+    assert_eq!(system.selector, json!({}));
 }

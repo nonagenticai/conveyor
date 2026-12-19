@@ -903,16 +903,22 @@ mod tests {
                 // action until its output status is terminal (0216_process_step_wait_kind.sql;
                 // renumbered after main's 0202-0215 set at the 2026-12-17 merge).
                 (216, "process step wait kind".to_owned()),
-                // Memory-system defect fixes, renumbered 0217-0222 over main's 0214-0216:
-                // active-record supersession index (0217), prune FK safety (0218), tenant memory
-                // store (0219), memory provenance (0220), lesson integrity (0221), read-model
-                // indexes (0222).
-                (217, "active memory".to_owned()),
-                (218, "prune fk safety".to_owned()),
-                (219, "tenant memory store".to_owned()),
-                (220, "memory provenance".to_owned()),
-                (221, "lesson integrity".to_owned()),
-                (222, "read model indexes".to_owned()),
+                (217, "prompt audit identity".to_owned()),
+                // Prompt-management plan Unit 2: finding application records who applied it, when
+                // and the draft version it created (0218_prompt_finding_apply.sql; renumbered
+                // from 0215 at the 2026-12-18 merge).
+                (218, "prompt finding apply".to_owned()),
+                // Prompt-management plan Unit 3: inference_call.call_role and the audit-exclusion
+                // index predicate (0219_inference_call_call_role.sql; renumbered from 0216 at
+                // the 2026-12-18 merge).
+                (219, "inference call call role".to_owned()),
+                // Prompt-management plan Unit 4: catalogue listing index and version lineage
+                // (0220_prompt_catalogue_hardening.sql; renumbered from 0217 at the 2026-12-18
+                // merge).
+                (220, "prompt catalogue hardening".to_owned()),
+                // Prompt-management plan Unit 5: a prompt recipe version is an eval subject
+                // (0221_eval_prompt_subject.sql; renumbered from 0218 at the 2026-12-18 merge).
+                (221, "eval prompt subject".to_owned()),
                 // S1 conversation surface: the conversation's subject anchor (subject_kind +
                 // subject_id, set together or both NULL) and seat binding (position_id)
                 // (0223_conversation_surface.sql; renumbered from 0217 per conveyor#3044/#3045,
@@ -925,6 +931,16 @@ mod tests {
                 // S1 D-C: the nullable autonomy ceiling on programme and project
                 // (0225_autonomy_ceiling.sql; renumbered from 0219).
                 (225, "autonomy ceiling".to_owned()),
+                // Memory-system defect fixes, renumbered 0226-0231 over main's 0217-0225:
+                // active-record supersession index (0226), prune FK safety (0227), tenant memory
+                // store (0228), memory provenance (0229), lesson integrity (0230), read-model
+                // indexes (0231).
+                (226, "active memory".to_owned()),
+                (227, "prune fk safety".to_owned()),
+                (228, "tenant memory store".to_owned()),
+                (229, "memory provenance".to_owned()),
+                (230, "lesson integrity".to_owned()),
+                (231, "read model indexes".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
