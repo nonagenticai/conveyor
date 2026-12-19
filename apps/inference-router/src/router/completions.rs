@@ -770,16 +770,19 @@ fn render_usage_extra(
             serde_json::json!(if key_owner == "tenant" { 1 } else { 0 }),
         );
         map.insert("policy_version".to_owned(), serde_json::json!(version));
+        // Each attempt carries its own policy hop; the served hop in `context` is only a fallback
+        // for callers that do not set per-attempt attribution (non-policy paths never reach here).
         map.insert(
             "hop_index".to_owned(),
-            serde_json::json!(context.hop_index.unwrap_or(0)),
+            serde_json::json!(attempt.hop_index.or(context.hop_index).unwrap_or(0)),
         );
         map.insert(
             "hop_reason".to_owned(),
             serde_json::json!(
-                context
+                attempt
                     .hop_reason
-                    .clone()
+                    .map(str::to_owned)
+                    .or_else(|| context.hop_reason.clone())
                     .unwrap_or_else(|| "first".to_owned())
             ),
         );
@@ -1146,9 +1149,14 @@ fn open_graceful(this: &mut GracefulStream, outcome: StreamOutcome) {
 }
 
 /// An OpenAI-shaped error frame for a failure that happened after the head went out. A `detail`
-/// refusal is wrapped; an `error` refusal is sent as-is.
-fn stream_error_frame(refusal: &Refusal) -> Bytes {
-    let payload = if refusal.body.get("error").is_some() {
+/// refusal is wrapped; an OpenAI `error` refusal (a present, non-null JSON object) is sent as-is.
+/// A non-object such as `{"error": null}` is not an OpenAI error envelope and is wrapped too.
+pub fn stream_error_frame(refusal: &Refusal) -> Bytes {
+    let payload = if refusal
+        .body
+        .get("error")
+        .is_some_and(serde_json::Value::is_object)
+    {
         refusal.body.clone()
     } else {
         serde_json::json!({

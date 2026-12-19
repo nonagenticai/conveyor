@@ -36,6 +36,8 @@ pub struct RegisteredCredential {
     pub default_model: String,
     pub models: Vec<String>,
     pub enabled: bool,
+    /// Whether the credential has a stored API key. A keyless provider cannot serve BYO hops.
+    pub has_key: bool,
 }
 
 impl RegisteredCredential {
@@ -547,7 +549,11 @@ fn semantic(
         out.push(Violation::new("tiers", "tier_count"));
     }
     let byo_mode = doc.byo_mode.as_str();
-    if doc.setup == "byo" && byo_mode == "platform_only" {
+    if (doc.setup == "byo" && byo_mode == "platform_only")
+        || (doc.setup == "owner_commercial" && byo_mode == "byo_required")
+    {
+        // setup=byo cannot forbid BYO, and owner_commercial has only owner/platform hops while
+        // runtime byo_required keeps BYO hops only — that pair always yields an empty chain.
         out.push(Violation::new("byo_mode", "byo_mode_conflict"));
     }
     let kind_allowed = |kind: &str| -> bool {
@@ -635,6 +641,12 @@ fn semantic(
                         out.push(Violation::new(
                             format!("{base}.target.credential_id"),
                             "credential_disabled",
+                        ));
+                    }
+                    if !credential.has_key {
+                        out.push(Violation::new(
+                            format!("{base}.target.credential_id"),
+                            "credential_key_missing",
                         ));
                     }
                     if !credential
@@ -1072,6 +1084,7 @@ mod tests {
                 default_model: "gpt-4.1".to_owned(),
                 models: vec!["gpt-4.1".to_owned()],
                 enabled: true,
+                has_key: true,
             },
         );
         let (_, violations) = validate_with(&byo, &["pgx-local".to_owned()], &credentials);
@@ -1091,6 +1104,7 @@ mod tests {
                 default_model: "gpt-4.1".to_owned(),
                 models: vec![],
                 enabled: true,
+                has_key: true,
             },
         );
         let byo_hop = json!({
