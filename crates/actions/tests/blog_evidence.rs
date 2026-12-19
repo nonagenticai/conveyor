@@ -162,10 +162,11 @@ async fn collected_evidence_merges_once() {
     assert_eq!(questions, 1, "the open-question row is written");
 }
 
-/// The research surface lists the eight actions; the executor predicate test below is the gate proof — an action outside the researcher's surface is refused `action-not-found`, and the
-/// refusing gate is pinned.
+/// The research surface lists the seven active actions (the retired `research.book_query` is
+/// deliberately absent); the executor predicate test below is the gate proof — an action outside
+/// the researcher's surface is refused `action-not-found`, and the refusing gate is pinned.
 ///
-/// The researcher's surface is the eight `tools` on its agent node. The first refusing gate is the
+/// The researcher's surface is the seven `tools` on its agent node. The first refusing gate is the
 /// workflow agent executor's allowed-set check (`crates/actions/src/workflow/agent.rs`,
 /// `Plan::CallTool`): a name absent from that array is answered with
 /// `/problems/action-not-found` before any dispatch. The second gate is the registry, which has no
@@ -175,8 +176,16 @@ async fn collected_evidence_merges_once() {
 fn researcher_tool_gate_refuses() {
     assert_eq!(
         RESEARCH_TOOLS.len(),
-        8,
-        "the surface is the eight B03 research actions"
+        7,
+        "the surface is the seven active B03 research actions"
+    );
+    assert!(
+        !RESEARCH_TOOLS.contains(&"research.book_query"),
+        "the retired book query is absent from the researcher surface"
+    );
+    assert!(
+        !research_tool_permitted("research.book_query"),
+        "a model naming the retired tool is refused before dispatch"
     );
     for name in RESEARCH_TOOLS {
         assert!(name.starts_with("research."), "{name} is a research action");
@@ -464,7 +473,7 @@ fn executor_refuses_a_tool_outside_the_research_surface() {
         .collect();
     assert_eq!(
         allowed, expected,
-        "the node's surface is the eight B03 actions"
+        "the node's surface is the seven active B03 actions"
     );
 
     assert!(
