@@ -508,7 +508,7 @@ async fn an_unsealed_tenant_is_refused_before_the_call() {
     .expect_err("an unsealed licence must refuse");
 
     assert_eq!(error.status, 503, "{}", error.detail);
-    assert_eq!(error.code, "action-service-unconfigured");
+    assert_eq!(error.code, "unconfigured");
     assert!(
         error.detail.contains("licence.token"),
         "the refusal names the credential: {}",

@@ -2334,21 +2334,10 @@ pub const TEST_KEK: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 /// same key scheme as S3, without requiring a MinIO image this box cannot pull.
 pub fn init_s09_env() {
     set_env("CONVEYOR_SECRET_KEK", TEST_KEK);
-    // Catalogued-service transports run through the shared destination guard, whose loopback
-    // hatch is compiled only into test/local builds. Every integration test's Postgres stub is
-    // loopback; tests that prove the strict refusal unset this after `Pg::fresh`.
+    // Every integration test's Postgres stub is loopback, and the service, webhook, media-ingest
+    // and blog-verify policies all share this destination-guard hatch, compiled only into
+    // test/local (debug) builds. Tests that prove the strict refusal unset it after `Pg::fresh`.
     set_env("CONVEYOR_PROBE_ALLOW_LOOPBACK", "1");
-    // The webhook recorder tests deliver to a loopback server, and the deployed address policy
-    // refuses loopback. Declare this process a test; the refusal itself is proved by the unit test
-    // in `crates/actions/src/board/webhooks.rs`, which runs without this variable.
-    set_env("CONVEYOR_WEBHOOK_ALLOW_LOOPBACK", "1");
-    // The same affordance for `studio.media_import`'s URL fetch: its test stub is loopback, and
-    // the deployed policy refuses it. The refusal is proved by
-    // `studio/providers.rs`'s unit test, which runs without this variable.
-    set_env("CONVEYOR_MEDIA_INGEST_ALLOW_LOOPBACK", "1");
-    // The blog verify tests point site_base and chat.url at a loopback stub; the deployed guard
-    // refuses both loopback and plain http. Its refusals are proved by `blog/verify.rs` unit tests.
-    set_env("CONVEYOR_BLOG_VERIFY_ALLOW_LOOPBACK", "1");
     if std::env::var("CONVEYOR_S3_ENDPOINT").is_err() {
         set_env("CONVEYOR_S3_BACKEND", "memory");
     }

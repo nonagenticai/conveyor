@@ -86,13 +86,13 @@ const ALLOWED_SITE_BEARER_SECRETS: &[&str] = &["site.token"];
 /// (see `docs/plans/web-presence/site-parity-inventory.md` §1 and the webchat runbook).
 const ALLOWED_SITE_BASE_HOSTS: &[&str] = &["cust.nonagentic.ai"];
 const ALLOWED_CHAT_HOSTS: &[&str] = &["chat.nonagentic.ai"];
-/// The test-only hatch for loopback stubs; a deployed process never sets it.
-const LOOPBACK_ENV: &str = "CONVEYOR_BLOG_VERIFY_ALLOW_LOOPBACK";
 /// The sentinel a refused address carries out of the connect-time resolver.
 const REFUSAL: &str = "a destination may not target";
 
+/// The test/local-build escape hatch, shared with the service destination guard. A release binary
+/// cannot open it from the environment.
 fn loopback_allowed() -> bool {
-    std::env::var(LOOPBACK_ENV).is_ok_and(|value| value == "1")
+    crate::service_endpoint::destination::loopback_hatch_enabled()
 }
 
 /// Why an address may not be targeted, or `None` when it is allowed.

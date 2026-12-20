@@ -809,15 +809,15 @@ impl ActionError {
         )
     }
 
-    /// `503` when a licence-gated action's tenant has not sealed its credential.
+    /// `503` contract code `unconfigured`: a licence-gated catalogued service has a destination
+    /// but its tenant has not sealed the credential.
     ///
-    /// The same `action-service-unconfigured` family as an unset base URL — the action is not
-    /// configured for this tenant — but the detail names the secret, because "no base URL is
-    /// configured" is untrue here and the caller's remedy is to seal one.
+    /// The detail names the secret, because "no base URL is configured" is untrue here and the
+    /// caller's remedy is to seal one.
     pub fn licence_unconfigured(tenant: TenantId) -> Self {
         Self::new(
             503,
-            "action-service-unconfigured",
+            "unconfigured",
             format!(
                 "tenant {tenant} has no sealed \"licence.token\"; the licence-gated service \
                  refuses an unauthenticated call, so nothing was sent; seal a token minted for \
@@ -826,14 +826,15 @@ impl ActionError {
         )
     }
 
-    /// `503` when a licence-gated action's tenant has not sealed its credential, naming the app
-    /// key the token must be minted for (the engine's external-call path knows its service).
+    /// `503` contract code `unconfigured`: a licence-gated catalogued service has a destination
+    /// but its tenant has not sealed the credential, naming the app key the token must be minted
+    /// for (the engine's external-call path knows its service).
     pub fn licence_unconfigured_for(service: &str, tenant: TenantId) -> Self {
         let needs = licence_app_suffix(service);
         let secret = licence_secret_for_service(service);
         Self::new(
             503,
-            "action-service-unconfigured",
+            "unconfigured",
             format!(
                 "tenant {tenant} has no sealed \"{secret}\"{needs}; the licence-gated \
                  service refuses an unauthenticated call, so nothing was sent"

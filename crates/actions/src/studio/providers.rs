@@ -31,11 +31,12 @@
 //!
 //! **URL ingest** fetches one caller-supplied URL for `studio.media_import`. It is a bounded GET
 //! (20 s, the document upload cap) that never follows a redirect and refuses the addresses an
-//! outbound fetch has no business reaching: loopback (unless the test harness opens it),
+//! outbound fetch has no business reaching: loopback (unless a test/local build opens the hatch),
 //! link-local/metadata, multicast, broadcast and the unspecified address. Private targets stay
 //! allowed — the product's own media lives there — exactly as the webhook transport's policy
-//! states. As with `integrations/registry.rs`, the check reads the literal host and the DNS
-//! addresses resolved immediately before the request; it is not pinned to the dial.
+//! states. The request goes through the shared destination-guarded, address-pinned client
+//! (`service_endpoint::probe::guarded_client`), so the resolved addresses are checked and pinned
+//! to the dial (the request URL itself may carry a signed query string).
 
 use std::net::IpAddr;
 use std::time::Duration;
@@ -82,11 +83,6 @@ pub(crate) const TRANSCRIBE_TIMEOUT_MS: u32 = 600_000;
 
 /// URL ingest is a bounded fetch, not a media job; the document upload cap is its ceiling.
 const URL_TIMEOUT_MS: u32 = 20_000;
-
-/// The test-only escape hatch: the URL-ingest test fetches from a loopback stub, and the deployed
-/// address policy refuses loopback. `tests/support::init_s09_env` sets it for the test process;
-/// the refusal itself is proved by this module's unit test, which runs without it.
-const URL_LOOPBACK_ENV: &str = "CONVEYOR_MEDIA_INGEST_ALLOW_LOOPBACK";
 
 /// The service key URL ingest reports an upstream failure under; there is no registered service
 /// (the caller supplied the URL), so the name says exactly that.
@@ -670,12 +666,30 @@ pub(crate) async fn fetch_url(url: &str) -> Result<(Vec<u8>, String), ActionErro
         }
     }
 
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_millis(u64::from(URL_TIMEOUT_MS)))
-        // A redirect would move the fetch to a target the caller never named.
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .map_err(|_| ActionError::internal())?;
+    // Guard and pin the origin through the shared destination client; the request itself keeps
+    // the full caller URL (including any signed query string). A redirect is never followed.
+    let mut origin = parsed.clone();
+    origin.set_path("/");
+    origin.set_query(None);
+    origin.set_fragment(None);
+    let client = match guarded_client(
+        origin.as_str(),
+        Some(Duration::from_millis(u64::from(URL_TIMEOUT_MS))),
+    )
+    .await
+    {
+        Ok(client) => client,
+        Err(ClientError::Refused(refusal)) => {
+            return Err(invalid_url(&format!(
+                "the source URL is refused by the destination policy: {}: {}",
+                refusal.reason_code, refusal.detail
+            )));
+        }
+        Err(ClientError::Unreachable(_)) => {
+            tracing::warn!("studio.media_import: the source URL could not be resolved");
+            return Err(ActionError::upstream_unreachable(URL_INGEST));
+        }
+    };
     let response = client.get(parsed).send().await.map_err(|error| {
         if error.is_timeout() {
             ActionError::timeout("studio.media_import", URL_TIMEOUT_MS)
@@ -765,9 +779,10 @@ pub(crate) fn redact(text: &str, secret: Option<&str>) -> String {
     }
 }
 
-/// The test-only loopback opening, mirroring the webhook transport's.
+/// The test-only loopback opening, shared with the service destination guard and compiled only
+/// into test/local (debug) builds: a release binary cannot open it from the environment.
 fn loopback_allowed() -> bool {
-    std::env::var(URL_LOOPBACK_ENV).is_ok_and(|value| value == "1")
+    crate::service_endpoint::destination::loopback_hatch_enabled()
 }
 
 /// A literal host an outbound media fetch must not reach, with the reason named for the refusal.

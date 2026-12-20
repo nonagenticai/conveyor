@@ -389,7 +389,7 @@ async fn a_missing_tenant_row_or_token_is_refused() {
     .await
     .expect_err("a missing token must refuse");
     assert_eq!(missing_token.status, 503, "{}", missing_token.detail);
-    assert_eq!(missing_token.code, "action-service-unconfigured");
+    assert_eq!(missing_token.code, "unconfigured");
     assert!(
         missing_token.detail.contains("image_gen.token"),
         "the refusal names the required secret: {}",

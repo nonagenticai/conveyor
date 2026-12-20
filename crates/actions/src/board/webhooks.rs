@@ -393,11 +393,11 @@ fn address_refusal(address: IpAddr) -> Option<&'static str> {
 }
 
 /// The one test-only escape hatch: the recorder a webhook test delivers to is a loopback server.
-/// A deployed process never sets `CONVEYOR_WEBHOOK_ALLOW_LOOPBACK`; the harness does
-/// (`support::init_s09_env`), and the refusal itself is proved by the unit test above, which runs
-/// without it.
+/// It shares the service destination guard's hatch, compiled only into test/local (debug) builds
+/// when `CONVEYOR_PROBE_ALLOW_LOOPBACK=1`; a release binary cannot open it from the environment.
+/// The refusal itself is proved by the unit test above, which runs without the hatch.
 fn loopback_allowed() -> bool {
-    std::env::var("CONVEYOR_WEBHOOK_ALLOW_LOOPBACK").is_ok_and(|value| value == "1")
+    crate::service_endpoint::destination::loopback_hatch_enabled()
 }
 
 /// The resolver every delivery uses: ordinary resolution, then [`address_refusal`] against
