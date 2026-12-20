@@ -43,8 +43,6 @@ use uuid::Uuid;
 
 const TOKEN: &str = "dev:alice";
 
-/// The base URL the external invoker reads for the `laya` service (`invoke::service_url`).
-
 /// `CONVEYOR_EXTERNAL_LAYA_URL` is process-wide and the laya tests need different stubs, so
 /// they take this lock for their whole body rather than racing each other's environment.
 static LAYA_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
