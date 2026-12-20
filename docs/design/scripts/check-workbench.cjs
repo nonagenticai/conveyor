@@ -340,7 +340,7 @@ const shot = (name) =>
     await learning("memory-digest");
     await page
       .locator('#l-digest-form [name="rationale"]')
-      .fill("Confirm the dry-run diff; the hot rows stay authoritative.");
+      .fill("Confirm the dry-run preview; the hot rows stay authoritative.");
     await submit("l-digest-form");
     check(
       (await content()).includes("Digest rebuilt v5"),

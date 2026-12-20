@@ -975,8 +975,8 @@ fn minutes_since(start: chrono::DateTime<chrono::Utc>) -> String {
     minutes_between(start, chrono::Utc::now())
 }
 
-/// Explain context on the run: what `runs.get` recorded, and the named gate for the compiled
-/// manifest detail no read provides yet (issue #2671 adds `runs.context_get`).
+/// Explain context on the run: what `runs.get` recorded, and the `runs.context_get` read gated
+/// only when that action is absent from the role's manifest.
 #[component]
 fn RunContextPanel(run: RunOut, steps: Vec<RunStep>) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
@@ -1072,7 +1072,7 @@ fn RunContextPanel(run: RunOut, steps: Vec<RunStep>) -> impl IntoView {
             {move || if !has_manifest {
                 view! {
                     <p class="muted" role="note" data-testid="run-context-gate">
-                        "Retrieved, selected, excluded and truncated context entries with their reasons are not recorded by this build: runs.context_get is not in this action manifest (issue #2671). No entries are invented here."
+                        "runs.context_get is not in this role's manifest; the retrieved, selected, excluded and truncated context entries are unavailable for this role. No entries are invented here."
                     </p>
                 }.into_any()
             } else {

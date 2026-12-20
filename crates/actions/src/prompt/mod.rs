@@ -505,6 +505,7 @@ async fn finish_compile(
         "sections": section_budgets,
         "memory_limit": memory_selector.as_ref().map(|selector| selector.limit),
         "memory_step_limit": memory_selector.as_ref().map(|selector| selector.step_limit),
+        "memory_steps_selected": facts.prior_steps.len(),
         "knowledge_top_k": knowledge_top_k,
         "knowledge_query_truncated": knowledge_query_truncated,
     });
@@ -518,16 +519,18 @@ async fn finish_compile(
     budget["blocks"] = json!(layout);
     budget["cache_hostile"] = json!(cache_hostile);
 
-    // Memory rows that were excluded or truncated by policy are not reconstructable from the
-    // prompt alone; name them instead of treating the manifest as complete.
-    let mut entries: Vec<Value> = selection.memory_entries;
-    for entry in &entries {
+    // Prior-step entries come first, then the memory rows. Memory rows that were excluded or
+    // truncated by policy are not reconstructable from the prompt alone; name them instead of
+    // treating the manifest as complete.
+    let mut entries: Vec<Value> = selection.step_entries;
+    for entry in &selection.memory_entries {
         let decision = entry.get("decision").and_then(Value::as_str);
         if matches!(decision, Some("truncated") | Some("excluded")) {
             let id = entry.get("id").and_then(Value::as_str).unwrap_or("unknown");
             missing.push(format!("memory_{}:{id}", decision.unwrap_or("excluded")));
         }
     }
+    entries.extend(selection.memory_entries);
     entries.extend(knowledge_entries);
     let reconstructable = missing.is_empty();
     let manifest = CompiledContextManifest {
@@ -822,4 +825,84 @@ fn compile_layout(
             limit,
         },
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use conveyor_domain::memory::MemoryKind;
+    use conveyor_domain::prompt::{PromptDefinition, PromptSection};
+    use serde_json::json;
+
+    fn definition(sections: Vec<PromptSection>) -> PromptDefinition {
+        PromptDefinition {
+            key: "demo".to_owned(),
+            version: 1,
+            title: "Demo".to_owned(),
+            sections,
+            budget_chars: None,
+        }
+    }
+
+    fn section(position: i32, source: PromptSource, selector: Value) -> PromptSection {
+        PromptSection {
+            position,
+            source,
+            required: false,
+            template: String::new(),
+            selector,
+            budget_chars: None,
+        }
+    }
+
+    #[test]
+    fn a_recipe_without_a_memory_section_declares_no_memory_selector() {
+        let recipe = definition(vec![
+            section(1, PromptSource::System, json!({})),
+            section(2, PromptSource::Knowledge, json!({})),
+        ]);
+        assert_eq!(
+            memory_selector_of(&recipe).expect("no memory section"),
+            None
+        );
+    }
+
+    #[test]
+    fn a_memory_section_declares_its_selector_and_the_default_is_unchanged() {
+        let empty_selector = definition(vec![
+            section(1, PromptSource::System, json!({})),
+            section(2, PromptSource::Memory, json!({})),
+        ]);
+        assert_eq!(
+            memory_selector_of(&empty_selector).expect("default selector"),
+            Some(MemorySelector::default())
+        );
+
+        let explicit = definition(vec![section(
+            1,
+            PromptSource::Memory,
+            json!({"kinds": ["fact"], "limit": 4, "include_steps": false, "step_limit": 2}),
+        )]);
+        assert_eq!(
+            memory_selector_of(&explicit).expect("explicit selector"),
+            Some(MemorySelector {
+                kinds: vec![MemoryKind::Fact],
+                limit: 4,
+                include_digest: true,
+                include_steps: false,
+                step_limit: 2,
+            })
+        );
+    }
+
+    #[test]
+    fn a_malformed_memory_selector_is_refused() {
+        let recipe = definition(vec![section(1, PromptSource::Memory, json!({"limit": 0}))]);
+        assert!(matches!(
+            memory_selector_of(&recipe),
+            Err(PromptError::Store(
+                store::prompt::PromptStoreError::Selector(_)
+            ))
+        ));
+    }
 }

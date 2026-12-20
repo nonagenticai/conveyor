@@ -338,11 +338,9 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
         ),
         PlanStoreError::Approval(error) => plan_approval_error(error, action),
         PlanStoreError::Illegal(other) => invalid("input", "plan_refused", other.to_string()),
-        PlanStoreError::Conflict { what, why } => ActionError::new(
-            409,
-            "conflict",
-            format!("the {what} cannot be removed: {why}"),
-        ),
+        PlanStoreError::Conflict { what, why } => {
+            ActionError::new(409, "conflict", format!("the {what} was refused: {why}"))
+        }
         PlanStoreError::Vocabulary { what, value } => {
             tracing::error!(what, value = %value, "a stored spine value is outside the domain");
             ActionError::internal()

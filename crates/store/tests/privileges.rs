@@ -61,3 +61,39 @@ async fn the_runtime_role_cannot_rewrite_facts_or_delete_the_anchor() {
     }
     assert_eq!(seen, 6, "every probed table answered");
 }
+
+/// `memory_record_exclusion` is an append-only isolation anchor like the audit trail: the
+/// runtime role may read and insert, but never rewrite or delete an exclusion row.
+#[tokio::test]
+async fn the_runtime_role_cannot_rewrite_or_delete_memory_record_exclusions() {
+    let db = support::TestDb::fresh().await;
+
+    let (can_select, can_insert, can_update, can_delete, can_truncate): (
+        bool,
+        bool,
+        bool,
+        bool,
+        bool,
+    ) = sqlx::query_as(
+        "SELECT has_table_privilege('conveyor_runtime', 'memory_record_exclusion', 'SELECT'),
+                has_table_privilege('conveyor_runtime', 'memory_record_exclusion', 'INSERT'),
+                has_table_privilege('conveyor_runtime', 'memory_record_exclusion', 'UPDATE'),
+                has_table_privilege('conveyor_runtime', 'memory_record_exclusion', 'DELETE'),
+                has_table_privilege('conveyor_runtime', 'memory_record_exclusion', 'TRUNCATE')",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the effective privileges for memory_record_exclusion");
+
+    assert!(can_select, "the runtime role reads exclusions");
+    assert!(can_insert, "the runtime role inserts new exclusions");
+    assert!(
+        !can_update,
+        "memory_record_exclusion must not be rewritable by the runtime role"
+    );
+    assert!(
+        !can_delete,
+        "memory_record_exclusion must not be deletable by the runtime role"
+    );
+    assert!(!can_truncate, "TRUNCATE was never granted");
+}
