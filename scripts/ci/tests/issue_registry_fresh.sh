@@ -123,28 +123,64 @@ fi
 # ── REG.2 — every open issue as of the registry's stamp is an OPEN row of the registry ───────
 # The comparison is scoped to the registry's own generated_at: an issue opened while this runs
 # belongs to the next refresh (a live-only comparison would red every PR whenever an issue is
-# opened during CI). The public GitHub API is read directly so the harness runs both in CI with
+# opened during CI). An old issue that was CLOSED at the stamp and reopened later is also the
+# next refresh's, never a missing row; its updated_at proves the state changed after the stamp.
+# The public GitHub API is read directly (all pages) so the harness runs both in CI with
 # GH_TOKEN and in the scenario-attestation sandbox where no token is passed (unauthenticated
 # requests are rate-limited but answer for a public repository).
 open_json="$(mktemp "${TMPDIR:-/tmp}/issue-registry-open.XXXXXX")"
-trap 'rm -f "$open_json"' EXIT
+page_json="$(mktemp "${TMPDIR:-/tmp}/issue-registry-page.XXXXXX")"
+trap 'rm -f "$open_json" "$page_json"' EXIT
 auth=()
 token="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
 if [ -n "$token" ]; then
   auth=(-H "Authorization: Bearer ${token}")
 fi
-fetch_rc=0
-if curl -fsSL --retry 2 --retry-delay 2 --connect-timeout 10 \
-  -H "Accept: application/vnd.github+json" "${auth[@]}" \
-  "https://api.github.com/repos/nonagenticai/conveyor/issues?state=open&per_page=100" \
-  -o "$open_json" 2>/dev/null; then
+echo '[]' > "$open_json"
+fetch_rc=1
+page=1
+while [ "$page" -le 20 ]; do
+  if ! curl -fsSL --retry 2 --retry-delay 2 --connect-timeout 10 \
+    -H "Accept: application/vnd.github+json" "${auth[@]}" \
+    "https://api.github.com/repos/nonagenticai/conveyor/issues?state=open&per_page=100&page=${page}" \
+    -o "$page_json" 2>/dev/null; then
+    fetch_rc=1
+    break
+  fi
+  if ! page_count="$(python3 -I - "$open_json" "$page_json" <<'PY'
+import json
+import sys
+
+try:
+    accumulated = json.load(open(sys.argv[1], encoding="utf-8"))
+    page = json.load(open(sys.argv[2], encoding="utf-8"))
+except (OSError, ValueError):
+    sys.exit(2)
+if not isinstance(accumulated, list) or not isinstance(page, list):
+    sys.exit(2)
+accumulated.extend(page)
+with open(sys.argv[1], "w", encoding="utf-8") as handle:
+    json.dump(accumulated, handle)
+print(len(page))
+PY
+  )"; then
+    fetch_rc=1
+    break
+  fi
+  fetch_rc=0
+  if [ "$page_count" -lt 100 ]; then
+    break
+  fi
+  page=$((page + 1))
+done
+if [ "$fetch_rc" -eq 0 ]; then
   if verdict="$(python3 -I - docs/design/data/issues.json "$open_json" <<'PY'
 import datetime
 import json
 import sys
 
 registry = json.load(open(sys.argv[1], encoding="utf-8"))
-open_rows = {row["number"] for row in registry["issues"] if row.get("state") == "OPEN"}
+rows = {row["number"]: row for row in registry["issues"] if "number" in row}
 raw = (registry.get("provenance") or {}).get("generated_at")
 try:
     stamp = datetime.datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
@@ -158,15 +194,27 @@ for issue in json.load(open(sys.argv[2], encoding="utf-8")):
     if not isinstance(issue, dict) or "pull_request" in issue:
         continue
     created = datetime.datetime.fromisoformat(issue["created_at"].replace("Z", "+00:00"))
-    live[int(issue["number"])] = created
-as_of = {number for number, created in live.items() if created <= stamp}
+    updated = datetime.datetime.fromisoformat(
+        (issue.get("updated_at") or issue["created_at"]).replace("Z", "+00:00")
+    )
+    live[int(issue["number"])] = (created, updated)
+as_of = {number for number, (created, _) in live.items() if created <= stamp}
 later = len(live) - len(as_of)
-missing = sorted(as_of - open_rows)
+missing = []
+reopened_later = 0
+for number in sorted(as_of):
+    row = rows.get(number)
+    if row is not None and row.get("state") == "OPEN":
+        continue
+    if row is not None and row.get("state") == "CLOSED" and live[number][1] > stamp:
+        reopened_later += 1
+        continue
+    missing.append(number)
 if missing:
     print("missing from the registry: " + ", ".join(f"#{n}" for n in missing))
     sys.exit(1)
 print(f"{len(as_of)} open issue(s) as of {stamp.isoformat()}, all present as OPEN rows"
-      f" ({later} opened later)")
+      f" ({later} opened later, {reopened_later} reopened or changed later)")
 PY
   )"; then
     ok "REG.2 $verdict"
