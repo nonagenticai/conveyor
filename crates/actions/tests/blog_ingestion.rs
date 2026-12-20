@@ -89,6 +89,17 @@ fn dossier_toml(body: &Value) -> &str {
         .expect("the merged dossier toml")
 }
 
+async fn dossier_count(pg: &support::Pg, tenant: Uuid) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM document \
+          WHERE tenant_id = $1 AND kind = 'export' AND meta->>'format' = 'blog-dossier'",
+    )
+    .bind(tenant)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the blog-dossier documents")
+}
+
 /// @verify=R03.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn complete_reference_accepted() {
@@ -163,6 +174,58 @@ async fn complete_reference_accepted() {
     assert_eq!(
         again["output"]["dossier"]["toml"], body["output"]["dossier"]["toml"],
         "a second identical merge renders the same canonical toml"
+    );
+}
+
+/// `@verify=B023R.5` — a research claim whose locator is a conveyor repository path must carry a
+/// matching dated artefact (§5); without one `blog.dossier_merge` refuses `artefact_missing` and
+/// stores nothing, and with a matching `repo_path` artefact it merges.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dossier_merge_requires_repo_path_claim_artefact() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let capture = capture_with_url(&pg, &seeded).await;
+    let text = "Presence reports working:true only for a running run with an unexpired lease.";
+    let locator = "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence";
+    let before = dossier_count(&pg, seeded.tenant_id).await;
+
+    let without_artefact = input(vec![reference(
+        "msp-5",
+        "secondary",
+        capture.clone(),
+        vec![claim(text, locator)],
+    )]);
+    assert_eq!(
+        refused(&pg, &seeded, without_artefact).await,
+        "artefact_missing",
+        "a repo-path claim with no matching artefact refuses typed"
+    );
+    assert_eq!(
+        dossier_count(&pg, seeded.tenant_id).await,
+        before,
+        "a refused merge stores no dossier document"
+    );
+
+    let mut with_artefact = reference("msp-5", "secondary", capture, vec![claim(text, locator)]);
+    with_artefact["artefacts"] = json!([{
+        "claim": text,
+        "kind": "repo_path",
+        "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+        "date": "2026-12-02",
+    }]);
+    let body = merged(&pg, &seeded, input(vec![with_artefact])).await;
+    let toml = dossier_toml(&body);
+    assert!(
+        toml.contains("[[artefact]]") && toml.contains("date = \"2026-12-02\""),
+        "the matching repo_path artefact is merged: {toml}"
+    );
+    let dossier =
+        conveyor_blog::model::Dossier::parse_toml(toml).expect("the merged dossier parses");
+    assert_eq!(dossier.artefact.len(), 1, "one artefact row is carried");
+    assert_eq!(
+        dossier.artefact[0].kind.as_deref(),
+        Some("repo_path"),
+        "the artefact keeps its repo_path kind"
     );
 }
 

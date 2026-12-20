@@ -895,6 +895,36 @@ fn capture_document_url(captured: &DocumentRecord) -> Option<String> {
         })
 }
 
+/// Whether a research claim's locator names a conveyor repository path (rather than a book
+/// chapter/page locator or a captured external URL), returning the path token. A path is a
+/// non-URL first token containing `/` whose last segment carries an extension
+/// (`docs/design/GEMBA-WALK-PRESENCE.md §1 Presence`).
+fn repo_path_locator(locator: &str) -> Option<&str> {
+    let token = locator
+        .trim()
+        .split_whitespace()
+        .next()?
+        .trim_end_matches([',', ';', ':', '.']);
+    if token.is_empty()
+        || token.starts_with("http://")
+        || token.starts_with("https://")
+        || token.starts_with("www.")
+    {
+        return None;
+    }
+    let (_, file) = token.rsplit_once('/')?;
+    let (stem, extension) = file.rsplit_once('.')?;
+    if stem.is_empty()
+        || extension.is_empty()
+        || !extension
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric())
+    {
+        return None;
+    }
+    Some(token)
+}
+
 /// Merge evidence documents into one canonical dossier and store it.
 #[crate::action(
     name = "blog.dossier_merge",
@@ -1062,6 +1092,32 @@ async fn blog_dossier_merge(
             document_id,
             claim: claims,
         });
+
+        // §5: every conveyor claim — one located in a repository path — must carry its dated
+        // artefact in the same research reference. A missing artefact is refused here, before any
+        // stable id is assigned or document written, so the review fact gate can never receive a
+        // conveyor claim the dossier has no evidence for.
+        for claim in &reference.claims {
+            let Some(path) = repo_path_locator(&claim.locator) else {
+                continue;
+            };
+            let wanted = conveyor_blog::normalize(&claim.text);
+            let covered = reference
+                .artefacts
+                .iter()
+                .any(|artefact| conveyor_blog::normalize(&artefact.claim) == wanted);
+            if !covered {
+                return Err(bad(
+                    "artefact_missing",
+                    format!(
+                        "research source '{}' has a claim located in repo path '{path}' with no \
+                         matching artefact; §5 requires a dated artefact naming the claim (kind \
+                         repo_path, ref '{path}', date YYYY-MM-DD)",
+                        reference.source_id
+                    ),
+                ));
+            }
+        }
 
         // B04 (§5): an artefact names one of this source's own claims by exact text, carries a kind
         // from the closed set, a non-empty ref and an ISO date. Refusing in the typed path names the

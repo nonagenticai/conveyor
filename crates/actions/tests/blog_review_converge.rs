@@ -158,6 +158,54 @@ fn converge_passes_all_resolved() {
     assert_eq!(out.resolved, 0);
 }
 
+/// `@verify=B023R.3` — a literal `not_a_claim` verdict clears its sentence, `unverifiable` still
+/// fails it, and the live 36-sentence shape converges to resolved 24 / failing 12.
+#[test]
+fn converge_accepts_not_a_claim_and_counts_live_shape() {
+    // 36 sentences: 3 resolved by dossier artefacts + 33 unresolved verified sentences.
+    let mut sentences: Vec<SentenceMapping> = (1..=3).map(resolved).collect();
+    sentences.extend((1..=33).map(unresolved));
+    let verdicts: Vec<serde_json::Value> = sentences
+        .iter()
+        .filter(|sentence| sentence.state == ClaimState::Unresolved)
+        .enumerate()
+        .map(|(index, sentence)| {
+            if index < 12 {
+                verdict(&sentence.text, "fail", "no dated artefact supports it")
+            } else if index == 12 {
+                // The prompt asks for pass with reason not_a_claim; a literal verdict is also
+                // accepted and must clear the sentence.
+                verdict(&sentence.text, "not_a_claim", "not_a_claim")
+            } else {
+                verdict(&sentence.text, "pass", "a dated artefact supports it")
+            }
+        })
+        .collect();
+    let out = converge(sentences, verdicts);
+    assert!(!out.ok, "12 failing sentences fail the article");
+    assert_eq!(out.failing.len(), 12, "{:?}", out.failing);
+    assert_eq!(out.resolved, 24, "3 resolved + 21 passing/unresolved");
+    assert!(
+        !out.failing
+            .iter()
+            .any(|failing| failing.sentence == "claim sentence 13"),
+        "the literal not_a_claim verdict clears its sentence: {:?}",
+        out.failing
+    );
+
+    // A pass verdict with reason not_a_claim clears the sentence; unverifiable still fails.
+    let out = converge(
+        vec![unresolved(1), unresolved(2)],
+        vec![
+            verdict("claim sentence 1", "pass", "not_a_claim"),
+            verdict("claim sentence 2", "unverifiable", "not enough context"),
+        ],
+    );
+    assert_eq!(out.resolved, 1);
+    assert_eq!(out.failing.len(), 1);
+    assert_eq!(out.failing[0].sentence, "claim sentence 2");
+}
+
 /// The claim map's own shape is the fixture contract: only `unresolved` sentences are verified.
 #[test]
 fn only_unresolved_sentences_carry_verdicts() {

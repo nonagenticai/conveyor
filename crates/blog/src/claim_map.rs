@@ -435,9 +435,75 @@ fn marker_close(chars: &[char], start: usize) -> Option<usize> {
     None
 }
 
+/// Whether a `.`/`!`/`?` at `index` ends a sentence: the next character (after any closing quote
+/// or bracket) is whitespace or end of text, and a period is not part of a dotted identifier
+/// (`run.queued`, `SPEC_V2.md`, `§4.7`, `www.lean.org`, `0.5`) or a common abbreviation.
+fn is_sentence_boundary(chars: &[char], index: usize) -> bool {
+    let character = chars[index];
+    if character == '.' {
+        let next = chars.get(index + 1).copied();
+        if next.is_some_and(|next| {
+            !next.is_whitespace()
+                && !matches!(next, '"' | '\'' | ')' | ']' | '}' | '\u{201d}' | '\u{2019}')
+        }) {
+            return false;
+        }
+        if is_abbreviation_before_period(chars, index) {
+            return false;
+        }
+    }
+    let mut next = index + 1;
+    while next < chars.len()
+        && matches!(
+            chars[next],
+            '"' | '\'' | ')' | ']' | '}' | '\u{201d}' | '\u{2019}'
+        )
+    {
+        next += 1;
+    }
+    next >= chars.len() || chars[next].is_whitespace()
+}
+
+/// A known abbreviation token (`ch.`, `pp.`, `e.g.`, `i.e.`, `fig.`, …) whose period precedes a
+/// digit or lowercase continuation (`ch. 4`, `pp. 3-4`, `e.g. foo`) is not a sentence boundary.
+fn is_abbreviation_before_period(chars: &[char], index: usize) -> bool {
+    let start = chars[..index]
+        .iter()
+        .rposition(|character| character.is_whitespace() || matches!(character, '(' | '[' | '{'))
+        .map(|position| position + 1)
+        .unwrap_or(0);
+    let token: String = chars[start..=index]
+        .iter()
+        .collect::<String>()
+        .to_ascii_lowercase();
+    if !matches!(
+        token.as_str(),
+        "e.g."
+            | "i.e."
+            | "ch."
+            | "pp."
+            | "p."
+            | "vs."
+            | "mr."
+            | "mrs."
+            | "ms."
+            | "dr."
+            | "st."
+            | "fig."
+            | "no."
+    ) {
+        return false;
+    }
+    chars[index + 1..]
+        .iter()
+        .find(|character| !character.is_whitespace())
+        .is_some_and(|character| character.is_ascii_digit() || character.is_lowercase())
+}
+
 /// Split visible body text into sentences on `.`/`!`/`?` boundaries, keeping any closed `{{…}}`
-/// marker whole (a `ch. 2` inside a citation marker is not a sentence boundary) and attaching a
-/// marker that follows a sentence terminator to the sentence it cites.
+/// marker whole (a `ch. 2` inside a citation marker is not a sentence boundary), keeping dotted
+/// identifiers whole (`run.queued`, `SPEC_V2.md §4.7`), and attaching a marker that follows a
+/// sentence terminator to the sentence it cites.
 fn split_sentences(body: &str) -> Vec<String> {
     let visible = visible_text(body);
     let chars: Vec<char> = visible.chars().collect();
@@ -457,7 +523,7 @@ fn split_sentences(body: &str) -> Vec<String> {
         }
         let character = chars[index];
         current.push(character);
-        if matches!(character, '.' | '!' | '?') {
+        if matches!(character, '.' | '!' | '?') && is_sentence_boundary(&chars, index) {
             // Attach a following closed marker (and the whitespace before it) to this sentence so
             // the marker stays with the sentence it annotates instead of opening the next one.
             let mut end = index + 1;

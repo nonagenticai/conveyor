@@ -112,6 +112,54 @@ fn claim_map_resolves_valid_claim_marker() {
     assert!(no_artefact.claim_id.is_none());
 }
 
+/// `@verify=B023R.1` — dotted identifiers (`run.queued`, `SPEC_V2.md §4.7`, `www.lean.org`) are
+/// not sentence boundaries; the live B-023 claim map must not produce `queued, run.` fragments.
+#[test]
+fn sentence_split_keeps_dotted_identifiers_whole() {
+    let body = "In Conveyor, the presence stream publishes tenant-wide events on every run transition (run.queued, run.started, run.finished, run.cancelled) so that clients receive real-time visual updates without polling {{claim:c111111111111}}. The open question about whether SPEC_V2.md §4.7 computed queues content reveals a relationship between visual management and feedback speed remains unresolved. The source page at www.lean.org describes a threshold of 0.5 seconds. A claim is one sentence.";
+    let map = map(body);
+    assert_eq!(map.sentences.len(), 4, "{:?}", map.sentences);
+    assert!(
+        map.sentences[0]
+            .text
+            .contains("run.queued, run.started, run.finished, run.cancelled"),
+        "the event sentence stays whole: {:?}",
+        map.sentences[0].text
+    );
+    assert!(
+        map.sentences[0].text.contains("{{claim:c111111111111}}"),
+        "the claim marker stays attached to its sentence: {:?}",
+        map.sentences[0].text
+    );
+    assert_eq!(
+        map.sentences[0].state,
+        ClaimState::Resolved,
+        "the claim marker still resolves the sentence"
+    );
+    assert!(
+        map.sentences[1]
+            .text
+            .contains("SPEC_V2.md §4.7 computed queues content"),
+        "the section identifier stays whole: {:?}",
+        map.sentences[1].text
+    );
+    assert!(
+        map.sentences[2].text.contains("www.lean.org")
+            && map.sentences[2].text.contains("0.5 seconds"),
+        "the URL and decimal stay whole: {:?}",
+        map.sentences[2].text
+    );
+    for fragment in ["queued,", "started,", "finished,", "md §", "7 computed"] {
+        assert!(
+            !map.sentences
+                .iter()
+                .any(|sentence| sentence.text.starts_with(fragment)),
+            "no fragment starts with {fragment:?}: {:?}",
+            map.sentences
+        );
+    }
+}
+
 #[test]
 fn unclosed_marker_does_not_swallow_following_sentences() {
     let body = "Every conveyor metric figure is a read-time aggregate. {{claim:c111111111111 unclosed. The river runs past the old mill every spring.";
