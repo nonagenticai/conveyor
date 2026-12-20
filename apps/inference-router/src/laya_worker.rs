@@ -220,6 +220,12 @@ async fn policy_updater_body(
     let mut stored = 0usize;
     for current in policies {
         let samples = recent_evidence_samples(pool, &current).await?;
+        // No judged quality evidence means no basis to change an audited policy: shadow rows
+        // are unjudged and an empty window would otherwise be read as a quality-floor breach
+        // and auto-disable the policy. Leave the live row exactly as written.
+        if !samples.iter().any(|sample| sample.quality_score.is_some()) {
+            continue;
+        }
         let evidence = PolicyEvidence {
             samples,
             previous: Some(current.clone()),
@@ -512,24 +518,30 @@ pub fn spawn_laya_workers(pool: PgPool, cache: Arc<LayaPolicyCache>, config: Con
         }
     });
 
-    let judge = JudgeClient::from_config(&config);
-    let judge_pool = pool.clone();
-    let judge_config = config.clone();
-    tokio::spawn(async move {
-        let holder = holder_id();
-        let interval = Duration::from_secs_f64(judge_config.laya_judge_interval_seconds);
-        loop {
-            match run_judge_once(&judge_pool, &judge, &judge_config, &holder).await {
-                Ok(processed) => {
-                    if processed > 0 {
-                        tracing::info!(processed, "laya judge processed quality samples");
+    if config.vllm_licence_token.is_some() {
+        let judge = JudgeClient::from_config(&config);
+        let judge_pool = pool.clone();
+        let judge_config = config.clone();
+        tokio::spawn(async move {
+            let holder = holder_id();
+            let interval = Duration::from_secs_f64(judge_config.laya_judge_interval_seconds);
+            loop {
+                match run_judge_once(&judge_pool, &judge, &judge_config, &holder).await {
+                    Ok(processed) => {
+                        if processed > 0 {
+                            tracing::info!(processed, "laya judge processed quality samples");
+                        }
                     }
+                    Err(error) => tracing::warn!(%error, "laya judge worker failed"),
                 }
-                Err(error) => tracing::warn!(%error, "laya judge worker failed"),
+                tokio::time::sleep(interval).await;
             }
-            tokio::time::sleep(interval).await;
-        }
-    });
+        });
+    } else {
+        tracing::info!(
+            "laya judge worker not spawned: INFERENCE_ROUTER_VLLM_LICENCE_TOKEN is unset"
+        );
+    }
 
     let retention_config = config;
     tokio::spawn(async move {
