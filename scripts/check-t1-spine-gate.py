@@ -28,6 +28,40 @@ import re
 import sys
 import tomllib
 from pathlib import Path
+import importlib.util
+
+
+def _load_gate_evidence():
+    spec = importlib.util.spec_from_file_location(
+        "gate_evidence", Path(__file__).resolve().parent / "ci" / "gate_evidence.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    spec.loader.exec_module(module)
+    return module
+
+
+gate_evidence = _load_gate_evidence()
+
+
+def _gate_prefix() -> str:
+    return str(globals().get("CHECK_ID") or Path(__file__).name)
+
+
+def _gate_binding_payload() -> dict:
+    return gate_evidence.binding_payload(
+        globals().get("ROOT", Path(__file__).resolve().parent.parent), globals()
+    )
+
+
+def _emit_gate_binding() -> int:
+    try:
+        payload = _gate_binding_payload()
+    except Exception as error:
+        print(f"{_gate_prefix()}: cannot compute binding: {error}", file=sys.stderr)
+        return 1
+    print(json.dumps(payload, indent=2, sort_keys=True))
+    return 0
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "acceptance" / "programme" / "T1.toml"
@@ -36,49 +70,56 @@ CHECK_ID = "T1-spine-gate"
 
 #: the manifest gate, clause by clause, and the (test file, test name) that prove each one.
 CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
-    "The A–D artefacts, the delivery contract, the closure review and the declared outputs exist": (
+    "one project with a baseline, a change request and a refused self-approval": (
         (
-            "crates/actions/tests/togaf_phase_g.rs",
-            "phase_g_requires_a_live_contract_a_review_and_a_waiver",
+            "crates/actions/tests/plan_spine.rs",
+            "a_baseline_does_not_move_when_rows_change",
         ),
         (
-            "crates/actions/tests/togaf_close_gate.rs",
-            "a_programme_track_project_is_not_exempt_from_phase_g",
+            "crates/actions/tests/plan_spine.rs",
+            "a_wbs_edit_after_a_baseline_requires_an_approved_change",
         ),
         (
-            "crates/actions/tests/closure_gate.rs",
-            "a_missing_closure_review_blocks_close",
-        ),
-        ("crates/actions/tests/closure_gate.rs", "an_expected_output_blocks_close"),
-        (
-            "crates/actions/tests/closure_gate.rs",
-            "all_outputs_published_close_proceeds",
+            "crates/actions/tests/plan_spine.rs",
+            "a_direct_change_request_authorises_a_post_baseline_wbs_acceptance",
         ),
         (
-            "crates/actions/tests/programme_close.rs",
-            "close_refuses_a_missing_mandatory_artefact",
+            "crates/actions/tests/plan_spine.rs",
+            "a_project_baseline_change_cannot_self_approve",
         ),
     ),
-    "the project re-closes through the one gate.": (
+    "WSJF recomputes from inputs": (
         (
-            "crates/actions/tests/programme_close.rs",
-            "a_programme_project_closes_through_the_one_gate",
+            "crates/actions/tests/plan_spine.rs",
+            "wsjf_recomputes_when_an_input_changes",
+        ),
+    ),
+    "the portfolio view lists the in-flight set": (
+        (
+            "crates/actions/tests/plan_spine.rs",
+            "the_portfolio_lists_only_the_in_flight_set",
+        ),
+    ),
+    "a dependency cycle is refused": (
+        (
+            "crates/actions/tests/plan_spine.rs",
+            "a_two_node_dependency_cycle_is_refused",
         ),
         (
-            "crates/actions/tests/close_gate.rs",
-            "a_pending_closure_gate_refuses_a_second_request",
+            "crates/actions/tests/plan_spine.rs",
+            "a_deep_dependency_cycle_leaves_no_row",
         ),
+    ),
+    "a benefit profile without baseline, target, method or owner is refused": (
         (
-            "crates/actions/tests/close_gate.rs",
-            "a_human_approved_closure_gate_refuses_a_second_request",
+            "crates/actions/tests/plan_spine.rs",
+            "a_benefit_without_baseline_target_method_or_owner_is_refused",
         ),
+    ),
+    "a benefit-map edge names its five levels": (
         (
-            "crates/actions/tests/close_gate.rs",
-            "a_human_decision_on_the_superseding_gate_closes",
-        ),
-        (
-            "crates/actions/tests/reclosure_evidence.rs",
-            "the_ten_projects_closed_with_a_human_closure_decision",
+            "crates/actions/tests/plan_spine.rs",
+            "a_benefit_map_edge_names_its_five_levels",
         ),
     ),
 }
@@ -251,6 +292,78 @@ def main(argv: list[str] | None = None) -> int:
     if args.self_test:
         return self_test()
     return check()
+
+
+
+
+# ── gate integrity wiring (issue #3130): binding, ignored tests, content-bound --check ──────
+def _emit_gate_binding_entry():
+    return _emit_gate_binding()
+
+_gate_original_mapping_problems = mapping_problems
+
+
+def mapping_problems(*args, **kwargs):
+    problems = list(_gate_original_mapping_problems(*args, **kwargs))
+    root = kwargs.get("root") or globals().get("ROOT") or Path(__file__).resolve().parent.parent
+    try:
+        problems.extend(
+            gate_evidence.ignored_test_problems(
+                root, gate_evidence.mapped_refs(globals())
+            )
+        )
+    except OSError:
+        pass
+    return problems
+
+_gate_original_check = check
+
+
+def check(*args, **kwargs):
+    problems = list(
+        gate_evidence.project_receipt_problems(
+            globals().get("ROOT", Path(__file__).resolve().parent.parent), globals()
+        )
+    )
+    if "mapping_problems" in globals():
+        try:
+            problems.extend(mapping_problems())
+        except Exception as error:
+            problems.append(str(error))
+    if problems:
+        for problem in problems:
+            print(f"{_gate_prefix()}: {problem}", file=sys.stderr)
+        return 1
+    return _gate_original_check(*args, **kwargs)
+
+_gate_original_main = main
+_GATE_MAIN_TAKES_ARGV = getattr(main, "__code__", None) is not None and main.__code__.co_argcount >= 1
+
+
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    if "--binding" in args:
+        return _emit_gate_binding_entry()
+    if False and "--check" in args:
+        return _gate_generic_check()
+    evidence_path = None
+    if False is False and "--evidence" in args:
+        index = args.index("--evidence")
+        if index + 1 < len(args):
+            evidence_path = args[index + 1]
+            args = args[:index] + args[index + 2:]
+        else:
+            args = args[:index]
+    if evidence_path is not None:
+        globals()["EVIDENCE"] = Path(evidence_path)
+    if _GATE_MAIN_TAKES_ARGV:
+        return _gate_original_main(args if argv is not None else args)
+    saved_argv = sys.argv
+    sys.argv = [saved_argv[0], *args]
+    try:
+        return _gate_original_main()
+    finally:
+        sys.argv = saved_argv
 
 
 if __name__ == "__main__":

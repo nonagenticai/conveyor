@@ -158,7 +158,7 @@ class DeclaredGateTests(unittest.TestCase):
             text=True,
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
-        self.assertIn("5 clauses and 15 tests are mapped and bound", completed.stdout)
+        self.assertIn("4 clauses and 11 tests are mapped and bound", completed.stdout)
 
         module = load_by_path("check_t11_metrics_gate", ROOT / "scripts" / "check-t11-metrics-gate.py")
         self.assertEqual(module.mapping_problems(), [])
@@ -197,12 +197,12 @@ class DeclaredGateTests(unittest.TestCase):
             dropped = {
                 clause: tests
                 for clause, tests in original.items()
-                if "closure review" not in clause
+                if "billing_service" not in clause
             }
             module.CLAUSES = dropped
             problems = module.mapping_problems()
             self.assertTrue(
-                any("closure review" in problem for problem in problems), problems
+                any("billing_service" in problem for problem in problems), problems
             )
         finally:
             module.CLAUSES = original

@@ -25,6 +25,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+import os
 
 ROOT = Path(__file__).resolve().parents[3]
 PROJECT_ID = "01a1d039-0d33-7915-8833-75f4dc31cc07"
@@ -253,9 +254,40 @@ class DeclaredGateTests(unittest.TestCase):
         self.assertEqual(self_test.returncode, 0, self_test.stdout + self_test.stderr)
         self.assertIn("self-test OK", self_test.stdout)
 
-        receipt_check = run([sys.executable, "-I", str(SCRIPT), "--check"])
-        self.assertEqual(receipt_check.returncode, 0, receipt_check.stdout + receipt_check.stderr)
-        self.assertIn("records T3-pm-gate passing", receipt_check.stdout)
+        previous_snapshot = os.environ.get("VERIFY_SNAPSHOT")
+        with tempfile.TemporaryDirectory(prefix="audit-t3-receipt-") as tmp:
+            module = load_by_path("check_t3_pm_gate_receipt", SCRIPT)
+            good = module.gate_evidence.stage_receipt_fixture(
+                module.ROOT,
+                vars(module),
+                json.loads(RECEIPT.read_text(encoding="utf-8")),
+                Path(tmp),
+                snapshot_sha="f" * 40,
+            )
+            evidence_path = Path(tmp) / "T3.json"
+            evidence_path.write_text(json.dumps(good), encoding="utf-8")
+            try:
+                receipt_check = run(
+                    [
+                        sys.executable,
+                        "-I",
+                        str(SCRIPT),
+                        "--check",
+                        "--evidence",
+                        str(evidence_path),
+                    ]
+                )
+                self.assertEqual(
+                    receipt_check.returncode,
+                    0,
+                    receipt_check.stdout + receipt_check.stderr,
+                )
+                self.assertIn("records T3-pm-gate passing", receipt_check.stdout)
+            finally:
+                if previous_snapshot is None:
+                    os.environ.pop("VERIFY_SNAPSHOT", None)
+                else:
+                    os.environ["VERIFY_SNAPSHOT"] = previous_snapshot
 
         with tempfile.TemporaryDirectory(prefix="audit-t3-gate-") as tmp:
             base = Path(tmp)

@@ -150,7 +150,7 @@ class DeclaredGateTests(unittest.TestCase):
             text=True,
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
-        self.assertIn("2 clauses and 9 tests are mapped and bound", completed.stdout)
+        self.assertIn("3 clauses and 14 tests are mapped and bound", completed.stdout)
 
         module = load_by_path("check_t0_ad_gate", GATE_SCRIPT)
         self.assertEqual(module.mapping_problems(), [])

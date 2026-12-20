@@ -396,11 +396,13 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
 /// 135–139 ship with the #1590–#1594 lane: 135/136 are the numbers main reserved for it, and
 /// its 137–138 renumbered to 138–139 above #1575's 0134 and conveyor#1577's 0137 at the
 /// integration merge. 217–222 are reserved for the #3044 memory lane (its migrations
-/// 0217–0222); the conversation-surface lane starts at 0223. 226–232 are held by in-flight
-/// lanes (the #3044 memory lane holds 0226–0231), and C-U2's `0233_trace_link_meta.sql`
-/// follows them. Reserved numbers stay allowed whether or not the owning lane has landed, so
-/// this test is green before and after it.
-const RESERVED_GAPS: [i64; 10] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 232];
+/// 0217–0222); the conversation-surface lane starts at 0223. Reserved numbers stay allowed
+/// whether or not the owning lane has landed, so this test is green before and after it.
+const RESERVED_GAPS: [i64; 9] = [6, 84, 87, 217, 218, 219, 220, 221, 222];
+
+/// Numbers held by another in-flight lane on this branch alone: C-U1's `0232`
+/// (capability domain vocabulary) has not merged yet, and C-U2 ships `0233_trace_link_meta.sql`.
+const IN_FLIGHT_GAPS: [i64; 1] = [232];
 
 /// The highest version this test knows when it was written. A migration above it needs no edit
 /// here — but every known version below it must exist, so deleting the highest migration file
@@ -462,7 +464,11 @@ fn ledger_problems(applied: &[i64], files: &[i64], known_max: i64) -> Vec<String
     }
 
     let missing_known: Vec<i64> = (1..=known_max)
-        .filter(|version| !RESERVED_GAPS.contains(version) && !files.contains(version))
+        .filter(|version| {
+            !RESERVED_GAPS.contains(version)
+                && !IN_FLIGHT_GAPS.contains(version)
+                && !files.contains(version)
+        })
         .collect();
     if !missing_known.is_empty() {
         problems.push(format!(
@@ -472,7 +478,11 @@ fn ledger_problems(applied: &[i64], files: &[i64], known_max: i64) -> Vec<String
 
     if let Some(max) = files.iter().copied().max() {
         let gaps: Vec<i64> = (1..=max)
-            .filter(|version| !RESERVED_GAPS.contains(version) && !files.contains(version))
+            .filter(|version| {
+                !RESERVED_GAPS.contains(version)
+                    && !IN_FLIGHT_GAPS.contains(version)
+                    && !files.contains(version)
+            })
             .collect();
         if !gaps.is_empty() {
             problems.push(format!(
@@ -499,7 +509,7 @@ fn ordering_problem(label: &str, versions: &[i64]) -> Option<String> {
 
 #[cfg(test)]
 mod ledger_problems_cases {
-    use super::{RESERVED_GAPS, ledger_problems};
+    use super::{IN_FLIGHT_GAPS, RESERVED_GAPS, ledger_problems};
 
     /// The synthetic ceiling the cases ratchet against.
     const KNOWN: i64 = 12;
@@ -507,7 +517,7 @@ mod ledger_problems_cases {
     /// A small sound set: contiguous from 1, with the reserved numbers absent.
     fn sound() -> Vec<i64> {
         (1..=KNOWN)
-            .filter(|version| !RESERVED_GAPS.contains(version))
+            .filter(|version| !RESERVED_GAPS.contains(version) && !IN_FLIGHT_GAPS.contains(version))
             .collect()
     }
 

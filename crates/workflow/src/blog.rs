@@ -108,11 +108,11 @@ pub const FRAMINGS: [(&str, &str, &str); 5] = [
 ];
 
 /// The writer's system instruction.
-pub const WRITER_SYSTEM: &str = r#"You are a blog argument writer. Write only the argumentative core: the claim, the transfer (naming explicitly what does not transfer), the mechanism, and the frontier (naming the observation that would prove the claim wrong). Do not write the classical, evidence or action beats, and do not write a questions block. Use only the dossier slices you are given. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {"slot": "<the slot from the user message>", "framing": "<the framing id from the user message>", "sections": [{"id": "claim", "text": "<paragraph>"}, {"id": "transfer", "text": "<paragraph naming what does not transfer>"}, {"id": "mechanism", "text": "<paragraph>"}, {"id": "frontier", "text": "<paragraph naming the falsifier>"}], "boundary": "<the clause in transfer that names what does not transfer>", "falsifier": "<the clause in frontier that states the observation proving the claim wrong>"}. The sections array MUST list exactly claim, transfer, mechanism and frontier in that order, and boundary and falsifier MUST be exact substrings of the transfer and frontier text."#;
+pub const WRITER_SYSTEM: &str = r#"You are a blog argument writer. Write only the argumentative core: the claim, the transfer (naming explicitly what does not transfer), the mechanism, and the frontier (naming the observation that would prove the claim wrong). Do not write the classical, evidence or action beats, and do not write a questions block. Use only the dossier slices you are given. For every sentence that makes a factual claim about conveyor, append the internal marker \{{claim:<stable-id>}} naming the dossier claim id from the slice that supports it; use only stable ids present in the slices and never invent one. Cite an external source only with \{{cite:<source-id>, § <heading>}} or \{{cite:<source-id>, <capture URL>}} copied from the slice; for a secondary source never write ch. N, and never cite a source the slice does not claim. Do not add a claim marker to the claim beat; its text must remain the manifest claim verbatim. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {"slot": "<the slot from the user message>", "framing": "<the framing id from the user message>", "sections": [{"id": "claim", "text": "<paragraph>"}, {"id": "transfer", "text": "<paragraph naming what does not transfer>"}, {"id": "mechanism", "text": "<paragraph>"}, {"id": "frontier", "text": "<paragraph naming the falsifier>"}], "boundary": "<the clause in transfer that names what does not transfer>", "falsifier": "<the clause in frontier that states the observation proving the claim wrong>"}. The sections array MUST list exactly claim, transfer, mechanism and frontier in that order, and boundary and falsifier MUST be exact substrings of the transfer and frontier text."#;
 /// The judge's system instruction (a fresh run; it sees only the cores and the rubric).
 pub const JUDGE_SYSTEM: &str = r#"You are a fresh argument judge. You see the argument cores and the rubric, and no writer conversation. Rank the cores, score each rubric axis, record disqualifications, and assign every beat one through seven to a slot or a dossier slice. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {"ranking": ["A", "B"], "scores": {"A": {"falsifiable_claim": 0, "named_boundary": 0, "evidence_coverage": 0, "audience_fit": 0, "retrieval_headings": 0}}, "disqualifications": [{"slot": "B", "reason": "boundary_missing"}], "merge_plan": [{"beat": "claim", "source": {"kind": "slot", "slot": "A"}}, {"beat": "classical", "source": {"kind": "slice", "document_id": "<slice document id>"}}, {"beat": "transfer", "source": {"kind": "slot", "slot": "A"}}, {"beat": "mechanism", "source": {"kind": "slot", "slot": "A"}}, {"beat": "evidence", "source": {"kind": "slice", "document_id": "<slice document id>"}}, {"beat": "frontier", "source": {"kind": "slot", "slot": "A"}}, {"beat": "action", "source": {"kind": "slice", "document_id": "<slice document id>"}}], "reconciliation_notes": "<notes>"}. The merge_plan array MUST assign all seven beats claim, classical, transfer, mechanism, evidence, frontier and action exactly once; every score is an integer 0-10."#;
 /// The synthesiser's system instruction.
-pub const SYNTHESISER_SYSTEM: &str = r#"You are a blog synthesiser. From the merge plan, the winning core and the remaining slices, write one article with the seven beats in fixed order, then a questions section of three to five Q&A pairs, each answer at most sixty words. The claim beat is the manifest claim verbatim. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {"sections": [{"id": "claim", "text": "<manifest claim verbatim>"}, {"id": "classical", "text": "<paragraph>"}, {"id": "transfer", "text": "<paragraph naming what does not transfer>"}, {"id": "mechanism", "text": "<paragraph>"}, {"id": "evidence", "text": "<paragraph>"}, {"id": "frontier", "text": "<paragraph naming the falsifier>"}, {"id": "action", "text": "<paragraph>"}], "questions": [{"question": "<question>", "answer": "<answer at most 60 words>"}]}. The sections array MUST list exactly claim, classical, transfer, mechanism, evidence, frontier and action in that order, and questions MUST carry three to five pairs."#;
+pub const SYNTHESISER_SYSTEM: &str = r#"You are a blog synthesiser. From the merge plan, the winning core and the remaining slices, write one article with the seven beats in fixed order, then a questions section of three to five Q&A pairs, each answer at most sixty words. The claim beat is the manifest claim verbatim. For every sentence that makes a factual claim about conveyor, append the internal marker \{{claim:<stable-id>}} naming the dossier claim id from the slice that supports it; use only stable ids present in the slices and never invent one. Cite an external source only with \{{cite:<source-id>, § <heading>}} or \{{cite:<source-id>, <capture URL>}} copied from the slice; for a secondary source never write ch. N, and never cite a source the slice does not claim. Do not add a claim marker to the claim beat; its text must remain the manifest claim verbatim. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {"sections": [{"id": "claim", "text": "<manifest claim verbatim>"}, {"id": "classical", "text": "<paragraph>"}, {"id": "transfer", "text": "<paragraph naming what does not transfer>"}, {"id": "mechanism", "text": "<paragraph>"}, {"id": "evidence", "text": "<paragraph>"}, {"id": "frontier", "text": "<paragraph naming the falsifier>"}, {"id": "action", "text": "<paragraph>"}], "questions": [{"question": "<question>", "answer": "<answer at most 60 words>"}]}. The sections array MUST list exactly claim, classical, transfer, mechanism, evidence, frontier and action in that order, and questions MUST carry three to five pairs."#;
 /// The rubric guidance the composer prepends to every judge prompt.
 pub const JUDGE_RUBRIC: &str = "Score each axis 0-10: falsifiable claim, named boundary, evidence coverage, audience fit, retrieval headings.";
 
@@ -214,6 +214,10 @@ pub struct FramingsPlan {
     /// The beat-to-slice map. The four core beats are mandatory; `classical`/`evidence`/`action`
     /// are carried for the synthesiser when supplied.
     pub beat_slices: BTreeMap<String, String>,
+    /// The stored slice TOML text per beat, filled by `blog.framings_plan` from the slice
+    /// documents so the writer and synthesiser prompts render the evidence, not only its ids.
+    #[serde(default)]
+    pub slice_texts: BTreeMap<String, String>,
 }
 
 /// The framings tool result: a plan, a split request, or a missing slice.
@@ -270,11 +274,16 @@ pub fn framings_plan(input: &FramingsPlanIn) -> FramingsPlanResult {
             argument_from: (*argument_from).to_owned(),
         })
         .collect();
+    let slice_texts = DRAFT_BEATS
+        .iter()
+        .map(|beat| ((*beat).to_owned(), String::new()))
+        .collect();
     FramingsPlanResult::Plan {
         plan: FramingsPlan {
             divergence_slots: seeds.len(),
             seeds,
             beat_slices,
+            slice_texts,
         },
     }
 }
@@ -730,7 +739,7 @@ pub fn compose_cores(
 
 /// The loop body writer's user prompt: it binds its own seed (`loops.cores.item`) plus the four
 /// core-beat slice ids the framings plan resolved.
-pub const WRITER_USER: &str = r#"Framing {{loops.cores.item.slot}} ({{loops.cores.item.framing_id}}). {{loops.cores.item.argument_from}} Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Write the argumentative core. Return ONLY the JSON ArgumentCore object for this slot and framing (slot, framing, sections, boundary, falsifier), with no prose and no code fences."#;
+pub const WRITER_USER: &str = r#"Framing {{loops.cores.item.slot}} ({{loops.cores.item.framing_id}}). {{loops.cores.item.argument_from}} Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Slice evidence TOML: claim {{steps.1.output.plan.slice_texts.claim}} transfer {{steps.1.output.plan.slice_texts.transfer}} mechanism {{steps.1.output.plan.slice_texts.mechanism}} frontier {{steps.1.output.plan.slice_texts.frontier}}. Write the argumentative core. Return ONLY the JSON ArgumentCore object for this slot and framing (slot, framing, sections, boundary, falsifier), with no prose and no code fences."#;
 
 /// The `blog.divergent_authoring` workflow.
 ///
@@ -808,7 +817,7 @@ pub fn divergent_authoring_definition() -> Definition {
             agent_input(
                 WIDE,
                 SYNTHESISER_SYSTEM,
-                "Merge plan: {{nodes.judge.output.output}}. Cores: {{nodes.cores_compose.output.prompt}}. Slices: classical {{steps.1.output.plan.beat_slices.classical}}, evidence {{steps.1.output.plan.beat_slices.evidence}}, action {{steps.1.output.plan.beat_slices.action}}. Write the one article. Return ONLY the JSON ArticleDraft object with sections (all seven beats in order) and questions, with no prose and no code fences.",
+                "Merge plan: {{nodes.judge.output.output}}. Cores: {{nodes.cores_compose.output.prompt}}. Slices: classical {{steps.1.output.plan.beat_slices.classical}}, evidence {{steps.1.output.plan.beat_slices.evidence}}, action {{steps.1.output.plan.beat_slices.action}}. Slice evidence TOML: classical {{steps.1.output.plan.slice_texts.classical}} evidence {{steps.1.output.plan.slice_texts.evidence}} action {{steps.1.output.plan.slice_texts.action}}. Write the one article. Return ONLY the JSON ArticleDraft object with sections (all seven beats in order) and questions, with no prose and no code fences.",
             ),
             node_timeout(WIDE),
         ),
