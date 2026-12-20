@@ -513,10 +513,12 @@ const INGEST_URL_ENV: &str = "CONVEYOR_STRATA_INGEST_URL";
 const LICENCES_ENV: &str = "LICENCES_BASE_URL";
 const PACK_LEAF: &str = "0195f48b-d000-7000-8000-0000000000bb";
 
+type HeaderRequest = (String, HashMap<String, String>);
+
 #[derive(Clone, Default)]
 struct HeaderCapture {
     hits: Arc<AtomicUsize>,
-    requests: Arc<Mutex<Vec<(String, HashMap<String, String>)>>>,
+    requests: Arc<Mutex<Vec<HeaderRequest>>>,
 }
 
 fn header_map(headers: &HeaderMap) -> HashMap<String, String> {
@@ -1233,7 +1235,7 @@ async fn strata_minted_token_fallback() {
 async fn strata_mint_failure_is_typed_and_does_not_fall_back() {
     let _serial = SERIAL.lock().await;
     let pg = support::Pg::fresh().await;
-    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let _alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (strata_base, strata_hits, strata_task) = hit_counter_stub().await;
     let (licence_base, licences, licence_task) = licence_stub("unused", true).await;
     support::set_env(RAG_URL_ENV, &strata_base);
