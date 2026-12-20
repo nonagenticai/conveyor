@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONVEYOR-STRATEGY",
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md \u00a71-\u00a714",
+    "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md \u00a73, \u00a74B",
+    "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/03-data-architecture-evolution.md \u00a73",
+    "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md \u00a73.10",
+    "docs/SPEC_V2.md \u00a70.1-\u00a70.4, \u00a74.7, \u00a75.8, \u00a76, \u00a78.1, \u00a78.3, \u00a710.3",
+    "docs/plans/architecture/capability-model.md \u00a73.4, \u00a75",
+    "docs/plans/architecture/service-catalogue.md \u00a72-\u00a75",
+    "crates/domain/src/profile/archimate.rs"
+  ],
+  "models": [
+    {
+      "path": "models/business_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": []
+}
