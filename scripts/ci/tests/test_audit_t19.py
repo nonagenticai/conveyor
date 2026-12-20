@@ -21,6 +21,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+import os
 
 ROOT = Path(__file__).resolve().parents[3]
 T19_ID = "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1"
@@ -227,14 +228,42 @@ class DeclaredGateTests(unittest.TestCase):
             finally:
                 module.MANIFEST = original_manifest
 
-        # --check validates the committed fresh-evidence receipt records this check passing.
-        check = subprocess.run(
-            [sys.executable, "-I", str(ROOT / "scripts" / "check-t19-meeting-gate.py"), "--check"],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-        )
-        self.assertEqual(check.returncode, 0, check.stderr)
+        # --check validates a content-bound receipt against the snapshot being verified.
+        previous_snapshot = os.environ.get("VERIFY_SNAPSHOT")
+        with tempfile.TemporaryDirectory() as tmp:
+            module = load_by_path(
+                "check_t19_meeting_gate_check",
+                ROOT / "scripts" / "check-t19-meeting-gate.py",
+            )
+            good = module.gate_evidence.stage_receipt_fixture(
+                module.ROOT,
+                vars(module),
+                json.loads(RECEIPT.read_text(encoding="utf-8")),
+                tmp,
+                snapshot_sha="f" * 40,
+            )
+            evidence_path = Path(tmp) / "T19.json"
+            evidence_path.write_text(json.dumps(good), encoding="utf-8")
+            try:
+                check = subprocess.run(
+                    [
+                        sys.executable,
+                        "-I",
+                        str(ROOT / "scripts" / "check-t19-meeting-gate.py"),
+                        "--check",
+                        "--evidence",
+                        str(evidence_path),
+                    ],
+                    cwd=ROOT,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(check.returncode, 0, check.stderr)
+            finally:
+                if previous_snapshot is None:
+                    os.environ.pop("VERIFY_SNAPSHOT", None)
+                else:
+                    os.environ["VERIFY_SNAPSHOT"] = previous_snapshot
         self.assertTrue(RECEIPT.is_file(), "the refreshed T19 receipt is missing")
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         by_id = {item.get("id"): item for item in receipt.get("checks", [])}

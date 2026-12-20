@@ -173,6 +173,26 @@ def load_build_coverage(root: pathlib.Path):
     return module
 
 
+_CLAIM_TRUTH_MODULE = None
+
+
+def load_claim_truth():
+    """The shared pure claim-truth rules (also used by `scripts/verify-project.py`)."""
+    global _CLAIM_TRUTH_MODULE
+    if _CLAIM_TRUTH_MODULE is None:
+        path = ROOT / "scripts" / "ci" / "claim_truth.py"
+        spec = importlib.util.spec_from_file_location("claim_truth_verify_claims", path)
+        if spec is None or spec.loader is None:  # pragma: no cover - defensive
+            raise ClaimError(f"cannot import {path}")
+        module = importlib.util.module_from_spec(spec)
+        # Register before exec: Python 3.14 dataclasses/typing resolve cls.__module__ via
+        # sys.modules during class creation; an unregistered module raises AttributeError.
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        _CLAIM_TRUTH_MODULE = module
+    return _CLAIM_TRUTH_MODULE
+
+
 def screen_claims(root: pathlib.Path) -> list[dict]:
     module = load_build_coverage(root)
     text = read(root / "docs" / "design" / "v2.js")
@@ -762,6 +782,19 @@ def build(root: pathlib.Path, index: dict | None) -> dict:
                 **kept,
             }
         )
+    # A rebuild derives every manifest-bearing project's claim through the same rule the
+    # `--projects` probe uses, so `--build` cannot carry a stale PROVEN across a manifest that
+    # declares open acceptance or a closure review that still lists open items.
+    now = dt.datetime.now(dt.timezone.utc)
+    window = int(EVIDENCE_WINDOW_DAYS)
+    claim_truth = load_claim_truth()
+    for row in rows:
+        if row.get("kind") != "project":
+            continue
+        key = row.get("subject") or str(row.get("id") or "").split(":", 1)[-1]
+        if not project_manifest(root, key).is_file():
+            continue
+        _derive_project_row(row, root, now, window, claim_truth)
     return {
         "version": 1,
         "schema": SCHEMA,
@@ -3209,156 +3242,154 @@ def project_receipt_problem(
 ) -> str | None:
     """Why a project's acceptance receipt does not prove the project, or None when it does.
 
-    Pure, so the self-test and the ledger's own tests drive it with fixtures. The receipt is
-    `scripts/verify-project.py`'s `project-acceptance/v1` document: the manifest's checks, their
-    results and the snapshot they ran against.
+    The receipt rules live in `scripts/ci/claim_truth.py` (`receipt_problem`) so they are shared
+    with the pure claim-truth module and never duplicated. Pure, so the self-test and the
+    ledger's own tests drive it with fixtures.
     """
-    if not isinstance(receipt, dict):
-        return "the acceptance receipt is not a JSON object"
-    named = receipt.get("project")
-    if named and named != key:
-        return f"the receipt names project {named!r}, not {key!r}"
-    verdict = receipt.get("verdict")
-    if verdict != "green":
-        failures = receipt.get("failures") or []
-        first = str(failures[0]) if failures else "no failure text recorded"
-        return f"the acceptance receipt is {verdict or 'without a verdict'}: {first}"
-    failures = receipt.get("failures") or []
-    if failures:
-        return f"the receipt is green but records a failure: {failures[0]}"
-    checks = receipt.get("checks") or []
-    if not checks:
-        return "the receipt records no check; a green verdict with no check is not a probe"
-    not_passed = [
-        str((check or {}).get("id") or "?")
-        for check in checks
-        if str((check or {}).get("result")) != "pass"
-    ]
-    if not_passed:
-        return (
-            f"the receipt is green but {len(not_passed)} check(s) did not pass: "
-            + ", ".join(not_passed[:3])
+    return load_claim_truth().receipt_problem(receipt, key, now, window)
+
+
+def _derive_project_row(
+    row: dict,
+    root: pathlib.Path,
+    now: dt.datetime,
+    window: int,
+    claim_truth=None,
+) -> bool:
+    """Derive one project row's verdict; True when it is UNPROVEN.
+
+    A project claim is PROVEN only when its receipt is green AND `scripts/ci/claim_truth.py`
+    finds no open acceptance in the manifest, no open item / draft / pending decision in the
+    published closure review, no same-approver closure gate and no closed/measured-status
+    contradiction. The receipt alone is never enough. Returns False for an HONEST-EMPTY row
+    (no manifest), which is not counted as unproven.
+    """
+    claim_truth = claim_truth or load_claim_truth()
+    key = row.get("subject") or row["id"].split(":", 1)[1]
+    # A project with no acceptance manifest is HONEST-EMPTY (its reason names the absent
+    # manifest, output and gate); there is no manifest receipt to probe. The probe owns the
+    # verdict, so a ledger row inherited as UNPROVEN from a plan's prose is re-derived here.
+    if not project_manifest(root, key).is_file():
+        plan = str(row.get("plan") or "")
+        gate = "none readable"
+        if plan and (root / plan.partition("#")[0]).exists():
+            gate = gate_of(read(root / plan.partition("#")[0]), key)
+        row["verdict"] = "HONEST-EMPTY"
+        row["reason"] = (
+            f"the acceptance manifest acceptance/programme/{key}.toml is absent; "
+            f'output: "{row.get("title") or key}"; gate: {gate}'
         )
-    # The P0-clean rule: every P0 check must have passed, and a P0 command check must carry
-    # exit 0 — a green verdict with a non-zero P0 command is not proof (#2497).
-    p0_not_clean = []
-    for check in checks:
-        check = check or {}
-        severity = str(check.get("severity") or "P0").upper()
-        if severity != "P0":
-            continue
-        identifier = str(check.get("id") or "?")
-        if str(check.get("result")) != "pass":
-            p0_not_clean.append(identifier)
-        elif check.get("kind") == "command" and check.get("exit") != 0:
-            p0_not_clean.append(f"{identifier} (exit {check.get('exit')})")
-    if p0_not_clean:
-        return (
-            f"the receipt is green but {len(p0_not_clean)} P0 check(s) did not exit 0: "
-            + ", ".join(p0_not_clean[:3])
+        row["evidence"] = None
+        row["verified_by"] = None
+        row.pop("receipt", None)
+        row.pop("execution", None)
+        row["remediation_issue"] = PROJECT_REMEDIATION
+        return False
+    relative = pathlib.PurePosixPath("docs", "evidence", "rework", f"{key}.json")
+    receipt_path = root / relative
+    row["verified_by"] = "verify-project.py (acceptance manifest)"
+    row["remediation_issue"] = PROJECT_REMEDIATION
+    # One provenance per row: the committed receipt is the executed witness, so the
+    # CI-run receipt/execution record (#2167) is cleared when the probe writes its evidence.
+    row.pop("receipt", None)
+    row.pop("execution", None)
+    if not receipt_path.exists():
+        row["verdict"] = "UNPROVEN"
+        row["reason"] = f"no acceptance receipt at {relative}"
+        row["evidence"] = None
+        return True
+    try:
+        receipt = json.loads(read(receipt_path))
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError) as error:
+        row["verdict"] = "UNPROVEN"
+        row["reason"] = f"the acceptance receipt is unreadable: {error}"
+        row["evidence"] = None
+        return True
+    checks = receipt.get("checks") if isinstance(receipt, dict) else []
+    evidence = {
+        "probe_id": "projects",
+        "sha256": sha256_file(receipt_path),
+        "recorded_at": None,
+        "file": str(relative),
+        "detail": {
+            "schema": receipt.get("schema") if isinstance(receipt, dict) else None,
+            "snapshot_sha": (
+                (receipt.get("snapshot") or {}).get("git_sha")
+                if isinstance(receipt, dict)
+                else None
+            ),
+            "checks": len(checks or []),
+        },
+    }
+    row["evidence"] = evidence
+    manifest_path = project_manifest(root, key)
+    manifest = None
+    manifest_problem = None
+    try:
+        manifest = tomllib.loads(read(manifest_path))
+    except (tomllib.TOMLDecodeError, OSError, UnicodeDecodeError) as error:
+        manifest_problem = f"the acceptance manifest is unreadable: {error}"
+    project_row = claim_truth.load_project_row(root, key)
+    seed_row = claim_truth.load_seed_row(root, key)
+    project_id = (
+        str(project_row.get("id"))
+        if isinstance(project_row, dict) and project_row.get("id")
+        else None
+    )
+    approvals, decisions = claim_truth.load_work_records(root)
+    reviews = claim_truth.load_closure_reviews(root, key, project_id)
+    problems: list[str] = []
+    if manifest_problem:
+        problems.append(manifest_problem)
+    problems.extend(
+        claim_truth.project_claim_problems(
+            manifest=manifest,
+            receipt_problem=project_receipt_problem(receipt, key, now, window),
+            closure_reviews=reviews,
+            approvals=approvals,
+            decisions=decisions,
+            project_id=project_id,
+            project_row=project_row,
+            seed_row=seed_row,
+            require_manifest=manifest is None and manifest_problem is None,
         )
-    snapshot = receipt.get("snapshot")
-    if not isinstance(snapshot, dict) or not snapshot.get("git_sha"):
-        return "the receipt names no snapshot git_sha; the revision is unproven"
+    )
+    if problems:
+        row["verdict"] = "UNPROVEN"
+        row["reason"] = problems[0]
+        return True
     generated = parse_time(receipt.get("generated_at"))
-    if generated is None:
-        return "the receipt carries no valid generated_at; the probe time is unknown"
-    age = (now - generated).days
-    if age > window:
-        return f"the acceptance receipt is {age} days old (window {window}); re-probe"
-    return None
+    evidence["recorded_at"] = generated.isoformat()
+    row["verdict"] = "PROVEN"
+    row["remediation_issue"] = None
+    row["reason"] = (
+        f"acceptance receipt green: {len(checks)} checks passed; "
+        f"probed {generated.isoformat()}"
+    )
+    return False
 
 
 def probe_projects(ledger: dict, root: pathlib.Path, now: dt.datetime | None = None) -> int:
-    """Read each project's committed acceptance receipt; the receipt is the project's probe.
+    """Read each project's committed acceptance receipt and derive its truthful claim.
 
     `docs/evidence/rework/<KEY>.json` is written by `scripts/verify-project.py` when the project's
     acceptance manifest runs. A green receipt whose every check passed and whose `generated_at`
-    is inside the ledger's window proves the project. `recorded_at` is that probe time, never
-    the time this reader ran: a 2026-11-29 receipt read on 2026-12-10 is eleven days old, not
-    zero, and must age out of the thirty-day window on its own date. A red, absent, malformed or
-    expired receipt is `UNPROVEN` with the reason it fails. Nothing here re-runs the harness or
-    invents a run: the executor reads what the harness committed.
+    is inside the ledger's window proves the project only when `scripts/ci/claim_truth.py` also
+    finds the acceptance manifest closed (no open acceptance items), a published closure review
+    with no open items and a distinct-approver closure gate. `recorded_at` is that probe time,
+    never the time this reader ran. A red, absent, malformed or expired receipt — or open
+    acceptance / closure evidence — is `UNPROVEN` with the reason it fails. Nothing here re-runs
+    the harness or invents a run: the executor reads what the harness committed.
     """
     now = now or dt.datetime.now(dt.timezone.utc)
     window = int(ledger.get("evidence_window_days", EVIDENCE_WINDOW_DAYS))
+    claim_truth = load_claim_truth()
     unproven = 0
     for row in ledger["rows"]:
         if row.get("kind") != "project":
             continue
-        key = row.get("subject") or row["id"].split(":", 1)[1]
-        # A project with no acceptance manifest is HONEST-EMPTY (its reason names the absent
-        # manifest, output and gate); there is no manifest receipt to probe. The probe owns the
-        # verdict, so a ledger row inherited as UNPROVEN from a plan's prose is re-derived here.
-        if not project_manifest(root, key).is_file():
-            plan = str(row.get("plan") or "")
-            gate = "none readable"
-            if plan and (root / plan.partition("#")[0]).exists():
-                gate = gate_of(read(root / plan.partition("#")[0]), key)
-            row["verdict"] = "HONEST-EMPTY"
-            row["reason"] = (
-                f"the acceptance manifest acceptance/programme/{key}.toml is absent; "
-                f'output: "{row.get("title") or key}"; gate: {gate}'
-            )
-            row["evidence"] = None
-            row["verified_by"] = None
-            row.pop("receipt", None)
-            row.pop("execution", None)
-            row["remediation_issue"] = PROJECT_REMEDIATION
-            continue
-        relative = pathlib.PurePosixPath("docs", "evidence", "rework", f"{key}.json")
-        receipt_path = root / relative
-        row["verified_by"] = "verify-project.py (acceptance manifest)"
-        row["remediation_issue"] = PROJECT_REMEDIATION
-        # One provenance per row: the committed receipt is the executed witness, so the
-        # CI-run receipt/execution record (#2167) is cleared when the probe writes its evidence.
-        row.pop("receipt", None)
-        row.pop("execution", None)
-        if not receipt_path.exists():
-            row["verdict"] = "UNPROVEN"
-            row["reason"] = f"no acceptance receipt at {relative}"
-            row["evidence"] = None
+        if _derive_project_row(row, root, now, window, claim_truth):
             unproven += 1
-            continue
-        try:
-            receipt = json.loads(read(receipt_path))
-        except (json.JSONDecodeError, OSError, UnicodeDecodeError) as error:
-            row["verdict"] = "UNPROVEN"
-            row["reason"] = f"the acceptance receipt is unreadable: {error}"
-            row["evidence"] = None
-            unproven += 1
-            continue
-        checks = receipt.get("checks") if isinstance(receipt, dict) else []
-        evidence = {
-            "probe_id": "projects",
-            "sha256": sha256_file(receipt_path),
-            "recorded_at": None,
-            "file": str(relative),
-            "detail": {
-                "schema": receipt.get("schema") if isinstance(receipt, dict) else None,
-                "snapshot_sha": (
-                    (receipt.get("snapshot") or {}).get("git_sha")
-                    if isinstance(receipt, dict)
-                    else None
-                ),
-                "checks": len(checks or []),
-            },
-        }
-        row["evidence"] = evidence
-        problem = project_receipt_problem(receipt, key, now, window)
-        if problem is not None:
-            row["verdict"] = "UNPROVEN"
-            row["reason"] = problem
-            unproven += 1
-            continue
-        generated = parse_time(receipt.get("generated_at"))
-        evidence["recorded_at"] = generated.isoformat()
-        row["verdict"] = "PROVEN"
-        row["remediation_issue"] = None
-        row["reason"] = (
-            f"acceptance receipt green: {len(checks)} checks passed; "
-            f"probed {generated.isoformat()}"
-        )
     return unproven
 
 

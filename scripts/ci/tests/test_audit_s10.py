@@ -17,6 +17,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -263,36 +264,43 @@ class DeclaredGateTests(unittest.TestCase):
             finally:
                 module.MANIFEST = original_manifest
 
-        # --check validates a sha-bound recorded run: a matching fixture passes, a stale one fails.
+        # --check validates a content-bound receipt against the snapshot being verified.
         original_evidence = module.EVIDENCE
+        previous_snapshot = os.environ.get("VERIFY_SNAPSHOT")
         with tempfile.TemporaryDirectory() as tmp:
-            evidence_path = Path(tmp) / "S10-copilot-gate.json"
+            evidence_path = Path(tmp) / f"{module.CHECK_ID}.json"
             module.EVIDENCE = evidence_path
             try:
-                good = {
-                    "commit": module.current_head(),
-                    "filters": list(module.TESTS),
-                    "exit": 0,
-                    "tests_passed": list(module.TESTS),
-                    "test_files": {
-                        path: "sha256:" + hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
-                        for path in module.TEST_FILES
-                    },
-                    "output_digest": "sha256:" + "a" * 64,
-                }
+                source = json.loads(RECEIPT.read_text(encoding="utf-8"))
+                good = module.gate_evidence.stage_receipt_fixture(
+                    module.ROOT, vars(module), source, tmp, snapshot_sha="f" * 40
+                )
                 evidence_path.write_text(json.dumps(good), encoding="utf-8")
                 with contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(module.check(), 0)
-                stale = dict(good, commit="0" * 40)
+                stale = copy.deepcopy(good)
+                stale_row = next(
+                    row for row in stale["checks"] if row.get("id") == module.CHECK_ID
+                )
+                test_path = sorted(stale_row["content"]["test_files"])[0]
+                stale_row["content"]["test_files"][test_path] = "sha256:" + "0" * 64
                 evidence_path.write_text(json.dumps(stale), encoding="utf-8")
                 with contextlib.redirect_stderr(io.StringIO()):
                     self.assertNotEqual(module.check(), 0)
-                short = dict(good, tests_passed=list(module.TESTS[:-1]))
+                short = copy.deepcopy(good)
+                short_row = next(
+                    row for row in short["checks"] if row.get("id") == module.CHECK_ID
+                )
+                short_row["content"]["tests_passed"] = short_row["content"]["tests_passed"][:-1]
                 evidence_path.write_text(json.dumps(short), encoding="utf-8")
                 with contextlib.redirect_stderr(io.StringIO()):
                     self.assertNotEqual(module.check(), 0)
             finally:
                 module.EVIDENCE = original_evidence
+                if previous_snapshot is None:
+                    os.environ.pop("VERIFY_SNAPSHOT", None)
+                else:
+                    os.environ["VERIFY_SNAPSHOT"] = previous_snapshot
 
         # The committed fresh-evidence receipt shows the capability check passed.
         self.assertTrue(RECEIPT.is_file(), "the refreshed S10 receipt is missing")

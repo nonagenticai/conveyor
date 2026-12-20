@@ -123,21 +123,8 @@ pub async fn evaluate_gate(
         return None;
     }
 
-    // Holdout first: the control arm never calls Laya.
-    if holdout_selected(&request_sha256, policy.holdout_percent) {
-        crate::metrics::record_laya_holdout(traffic_class.as_str());
-        let decision = stay_decision(policy.version, "holdout");
-        emit_gate_decision(&decision, traffic_class, "stay_normal");
-        return Some(evaluation(
-            decision,
-            Some(QualityArm::Control),
-            traffic_class,
-            request_sha256,
-            false,
-            Some(policy.version),
-        ));
-    }
-
+    // Pinned / tenant-policy-routed first, matching `decide_gate` precedence: those requests
+    // must never consume the holdout control arm or call Laya.
     let pinned = x_provider
         .map(str::trim)
         .is_some_and(|provider| !provider.is_empty());
@@ -148,6 +135,21 @@ pub async fn evaluate_gate(
         return Some(evaluation(
             decision,
             None,
+            traffic_class,
+            request_sha256,
+            false,
+            Some(policy.version),
+        ));
+    }
+
+    // Holdout: the control arm never calls Laya.
+    if holdout_selected(&request_sha256, policy.holdout_percent) {
+        crate::metrics::record_laya_holdout(traffic_class.as_str());
+        let decision = stay_decision(policy.version, "holdout");
+        emit_gate_decision(&decision, traffic_class, "stay_normal");
+        return Some(evaluation(
+            decision,
+            Some(QualityArm::Control),
             traffic_class,
             request_sha256,
             false,
@@ -204,8 +206,10 @@ pub async fn evaluate_gate(
         ));
     }
 
-    let wait = Duration::from_millis(config.laya_timeout_ms);
-    let (answer, elapsed) = match client.classify_permit(&built.text, wait).await {
+    let (answer, elapsed) = match client
+        .classify_within(&built.text, Duration::from_millis(config.laya_timeout_ms))
+        .await
+    {
         Ok(result) => result,
         Err(error) => {
             let decision = stay_decision(policy.version, error.coverage_class());

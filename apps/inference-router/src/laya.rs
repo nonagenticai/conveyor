@@ -410,6 +410,36 @@ impl LayaClient {
         }
     }
 
+    /// One synchronous gate call bounded by a SINGLE wall-clock budget: the permit wait and the
+    /// classify call together consume at most `budget`. A pool that stays full, a closed
+    /// semaphore or an over-budget call all map to bounded errors; the elapsed duration covers
+    /// the whole call including permit wait.
+    pub async fn classify_within(
+        &self,
+        state: &str,
+        budget: Duration,
+    ) -> Result<(LayaAnswer, Duration), LayaError> {
+        let started = Instant::now();
+        let outcome = tokio::time::timeout(budget, async {
+            let permit = Arc::clone(&self.permits)
+                .acquire_owned()
+                .await
+                .map_err(|_| LayaError::Saturated)?;
+            let answer = self.classify(state).await?;
+            drop(permit);
+            Ok::<LayaAnswer, LayaError>(answer)
+        })
+        .await;
+        match outcome {
+            Ok(Ok(answer)) => Ok((answer, started.elapsed())),
+            Ok(Err(error)) => Err(error),
+            Err(_) => {
+                self.breaker.record_failure();
+                Err(LayaError::Timeout)
+            }
+        }
+    }
+
     async fn classify_inner(
         &self,
         token: &LicenceToken,
