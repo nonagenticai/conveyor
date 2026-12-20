@@ -91,6 +91,7 @@
     "audit.list",
     "authoring.assets",
     "authoring.draft",
+    "authoring.draft_catalogue",
     "authoring.intake",
     "authoring.intakes",
     "authoring.publish",
