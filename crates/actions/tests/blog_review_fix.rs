@@ -1,6 +1,6 @@
-//! `@verify=BR.6 @verify=BR.1` — `blog.framings_plan` returns the stored slice text per beat,
-//! and `blog.research_compose` maps a loop item id back to the item's real brief source id so
-//! `blog.dossier_merge` stores that source id.
+//! `@verify=BR.6` — `blog.framings_plan` returns the stored slice text per beat, and the
+//! `blog.research_compose` action maps a loop item id back to the item's real brief source id so
+//! `blog.dossier_merge` stores that source id (supporting evidence for BR.1).
 
 mod blog_support;
 mod support;
@@ -114,7 +114,7 @@ async fn framings_plan_returns_stored_slice_text() {
     }
 }
 
-/// `@verify=BR.1`
+/// Supporting evidence for BR.1 (the BR.1 binding is the workflow mapping test).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn research_compose_maps_loop_item_to_source() {
     let pg = support::Pg::fresh().await;
