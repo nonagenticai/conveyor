@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-20T18:41:58Z"
+    "generated_at": "2026-12-20T19:48:15Z"
   },
   "issues": [
     {
@@ -300,7 +300,7 @@
       "title": "fix: duplication report-only writer, deterministic DOING checker and LIVE.2 live-proof follow-ups",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3208",
-      "updatedAt": "2026-12-20T18:35:46Z",
+      "updatedAt": "2026-12-20T18:58:13Z",
       "labels": [
         {
           "name": "unit",
@@ -418,13 +418,13 @@
             "name": "the live-proof helpers validate engine, manifest, discovery and source-aware provenance",
             "part": "P3",
             "given": [
-              "terminal duplication results for git, upload, inline and workspace sources"
+              "terminal duplication results for git, upload, inline and a terminal workspace source"
             ],
             "when": [
               "the live-proof assertions run"
             ],
             "then": [
-              "git requires a 40-hex resolved_commit with job_result, upload requires no commit with client_head, inline and workspace accept no commit and commit_provenance, and non-SHA or invented provenance values are refused"
+              "git requires a 40-hex resolved_commit with job_result, upload requires no commit with client_head, inline accepts no commit and no commit_provenance, a terminal workspace source is refused, and non-SHA or invented provenance values are refused"
             ]
           },
           {
@@ -445,87 +445,87 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "lands without another unit's files: touches only the seven files named in References; follows the merged #3072 and the revert in #3086, so it is file-disjoint from every open lane; no `blocked-by`.",
+            "evidence": "touches eight files: the seven duplication files named in References plus `scripts/ci/tests/issue_registry_fresh.sh`; no `blocked-by`; the seven duplication files are no longer carried by PR #3086, but the `issue_registry_fresh.sh` REG.2 fix is identical in both PRs, so they share that one file.",
             "met": true
           },
           {
             "criterion": "Negotiable",
-            "evidence": "the outcome is fixed (tool-free writer, deterministic non-empty DOING checker, fixed LIVE.2 proof script); comment wording and helper layout were settled in the reverted follow-up commit 97e123ba5d.",
+            "evidence": "the outcome is fixed (tool-free writer, deterministic non-empty DOING checker, fixed LIVE.2 proof script, REG.2 registry freshness); the implementation is the file contents as they stood at `97e123ba5d` (reverted from proof lane `8a7d8d5ecd`) plus the follow-up test/provenance fixes and the `97e123ba5d` REG.2 cherry-pick.",
             "met": true
           },
           {
             "criterion": "Valuable",
-            "evidence": "closes the named gap where the report-only writer held `documents.*` and `cards.*` actions, a semantic Laya judge could not inspect the cluster list, and the LIVE.2 live proof used the intake lane, external `coding_jobs.get`, a direct artifact action and source-blind provenance.",
+            "evidence": "closes the named gap where the report-only writer held `documents.*` and `cards.*` actions, a semantic Laya judge could not inspect the cluster list, the LIVE.2 live proof used the intake lane, external `coding_jobs.get`, a direct artifact action and source-blind provenance, and REG.2 failed on branches based before `97e123ba5d`.",
             "met": true
           },
           {
             "criterion": "Estimable",
-            "evidence": "baseline `main@840579c555` measured 2026-12-20; the seven files and their target blobs are named in References and Current state (diff 214 insertions, 44 deletions).",
+            "evidence": "baseline `main@840579c555` measured 2026-12-20; `git diff --numstat origin/main...8cb8f1bf53` = 8 files, +323/-56 (the seven duplication files +263/-44; `scripts/ci/tests/issue_registry_fresh.sh` +60/-12); `97e123ba5d` itself only changes `issue_registry_fresh.sh`.",
             "met": true
           },
           {
             "criterion": "Small",
-            "evidence": "one follow-up unit, one branch `issue/<n>-duplication-live-followups`, one PR.",
+            "evidence": "one follow-up unit, one branch `issue/3208-duplication-live-followups`, one PR.",
             "met": true
           },
           {
             "criterion": "Testable",
-            "evidence": "nine unique `@verify` ids (`CODDUP6.GRANT`, `CODDUP6.EVIDENCE`, `CODDUP6.REQUEST`, `CODDUP6.BUDGET`, `CODDUP6.META`, `CODDUP6.MISMATCH`, `COD-DUP5-SOP`, `CODDUP6.LIVE`, `CODDUP6.ROLLOUT`) each carry an exact `Verify:` command: two Rust test targets and `python3 -I scripts/ci/tests/test_coding_live_proof.py`.",
+            "evidence": "nine unique `@verify` ids (`CODDUP6.GRANT`, `CODDUP6.EVIDENCE`, `CODDUP6.REQUEST`, `CODDUP6.BUDGET`, `CODDUP6.META`, `CODDUP6.MISMATCH`, `COD-DUP5-SOP`, `CODDUP6.LIVE`, `CODDUP6.ROLLOUT`) each carry an exact `Verify:` command: two Rust test targets and `python3 -I scripts/ci/tests/test_coding_live_proof.py`; the local REG.2 harness also ran exit 0.",
             "met": true
           }
         ],
         "dod": [
           {
             "scenario": "CODDUP6.GRANT",
-            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; preflight run 50659021557 success (compile/lint) at `dc8a61c38b`; tagged Rust test pending PR CI at `dc8a61c38b`",
+            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `8cb8f1bf53`; local `cargo fmt --all -- --check` exit 0 at `8cb8f1bf53`; tagged Rust test awaiting PR CI at `8cb8f1bf53`",
             "evidenced": true,
             "verify": "crates/actions/tests/code_duplication_evidence.rs::writer_agent_cannot_fetch_full_artifact"
           },
           {
             "scenario": "CODDUP6.EVIDENCE",
-            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; preflight run 50659021557 success (compile/lint) at `dc8a61c38b`; tagged Rust test pending PR CI at `dc8a61c38b`",
+            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `8cb8f1bf53`; local `cargo fmt --all -- --check` exit 0 at `8cb8f1bf53`; tagged Rust test awaiting PR CI at `8cb8f1bf53`",
             "evidenced": true,
             "verify": "crates/actions/tests/code_duplication_evidence.rs::stores_verified_artifact_outside_agent_context"
           },
           {
             "scenario": "CODDUP6.REQUEST",
-            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; preflight run 50659021557 success (compile/lint) at `dc8a61c38b`; tagged Rust test pending PR CI at `dc8a61c38b`",
+            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `8cb8f1bf53`; local `cargo fmt --all -- --check` exit 0 at `8cb8f1bf53`; tagged Rust test awaiting PR CI at `8cb8f1bf53`",
             "evidenced": true,
             "verify": "crates/actions/tests/code_duplication_work_package.rs::creates_exhaustive_v6_duplication_job"
           },
           {
             "scenario": "CODDUP6.BUDGET",
-            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; preflight run 50659021557 success (compile/lint) at `dc8a61c38b`; tagged Rust test pending PR CI at `dc8a61c38b`",
+            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `8cb8f1bf53`; local `cargo fmt --all -- --check` exit 0 at `8cb8f1bf53`; tagged Rust test awaiting PR CI at `8cb8f1bf53`",
             "evidenced": true,
             "verify": "crates/actions/tests/code_duplication_work_package.rs::budget_exhausted_result_is_incomplete"
           },
           {
             "scenario": "CODDUP6.META",
-            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; preflight run 50659021557 success (compile/lint) at `dc8a61c38b`; tagged Rust test pending PR CI at `dc8a61c38b`",
+            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `8cb8f1bf53`; local `cargo fmt --all -- --check` exit 0 at `8cb8f1bf53`; tagged Rust test awaiting PR CI at `8cb8f1bf53`",
             "evidenced": true,
             "verify": "crates/actions/tests/code_duplication_evidence.rs::non_sha_resolved_commit_is_not_recorded"
           },
           {
             "scenario": "CODDUP6.MISMATCH",
-            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; preflight run 50659021557 success (compile/lint) at `dc8a61c38b`; tagged Rust test pending PR CI at `dc8a61c38b`",
+            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `8cb8f1bf53`; local `cargo fmt --all -- --check` exit 0 at `8cb8f1bf53`; tagged Rust test awaiting PR CI at `8cb8f1bf53`",
             "evidenced": true,
             "verify": "crates/actions/tests/code_duplication_evidence.rs::mismatched_artifact_bytes_are_refused"
           },
           {
             "scenario": "COD-DUP5-SOP",
-            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; preflight run 50659021557 success (compile/lint) at `dc8a61c38b`; tagged Rust test pending PR CI at `dc8a61c38b`",
+            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `8cb8f1bf53`; local `cargo fmt --all -- --check` exit 0 at `8cb8f1bf53`; tagged Rust test awaiting PR CI at `8cb8f1bf53`",
             "evidenced": true,
             "verify": "crates/actions/tests/code_duplication_work_package.rs::the_seeded_duplication_criteria_require_cluster_findings_locations_and_disclosure"
           },
           {
             "scenario": "CODDUP6.LIVE",
-            "evidence": "local `python3 -I scripts/ci/tests/test_coding_live_proof.py` exit 0 (7 tests OK) at `dc8a61c38b`",
+            "evidence": "local `python3 -I scripts/ci/tests/test_coding_live_proof.py` exit 0 (7 tests OK) at `8cb8f1bf53`",
             "evidenced": true,
             "verify": "python3 -I scripts/ci/tests/test_coding_live_proof.py"
           },
           {
             "scenario": "CODDUP6.ROLLOUT",
-            "evidence": "local `python3 -I scripts/ci/tests/test_coding_live_proof.py` exit 0 (7 tests OK) at `dc8a61c38b`",
+            "evidence": "local `python3 -I scripts/ci/tests/test_coding_live_proof.py` exit 0 (7 tests OK) at `8cb8f1bf53`",
             "evidenced": true,
             "verify": "python3 -I scripts/ci/tests/test_coding_live_proof.py"
           }
@@ -824,7 +824,7 @@
       "title": "feat(media): media.jeveration_text_to_image external action over the Jeveration model host",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3200",
-      "updatedAt": "2026-12-20T13:45:35Z",
+      "updatedAt": "2026-12-20T18:48:22Z",
       "labels": [
         {
           "name": "unit",
@@ -984,44 +984,44 @@
         "dod": [
           {
             "scenario": "JEVT2I.P1.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS \u2014 run `50660417404` shard 3: `jeveration_text_to_image::jeveration_is_registrable_and_byo_only` (Rust sources unchanged since `19ad136e6`)",
+            "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::jeveration_is_registrable_and_byo_only"
           },
           {
             "scenario": "JEVT2I.P2.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS \u2014 run `50660417404` shard 3: `jeveration_text_to_image::a_tenant_endpoint_and_token_produce_one_stored_document` (Rust sources unchanged since `19ad136e6`)",
+            "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::a_tenant_endpoint_and_token_produce_one_stored_document"
           },
           {
             "scenario": "JEVT2I.P2.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS \u2014 run `50660417404` shard 3: `jeveration_text_to_image::a_missing_tenant_row_or_token_is_refused` (Rust sources unchanged since `19ad136e6`)",
+            "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::a_missing_tenant_row_or_token_is_refused"
           },
           {
             "scenario": "JEVT2I.P2.3",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS \u2014 run `50660417404` shard 3: `jeveration_text_to_image::prompt_seed_and_unknown_fields_are_refused_before_the_call` (Rust sources unchanged since `19ad136e6`)",
+            "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::prompt_seed_and_unknown_fields_are_refused_before_the_call"
           },
           {
             "scenario": "JEVT2I.P2.4",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS \u2014 run `50660417404` shard 3: `jeveration_text_to_image::a_host_429_maps_to_a_throttled_refusal_without_retry` (Rust sources unchanged since `19ad136e6`)",
+            "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::a_host_429_maps_to_a_throttled_refusal_without_retry"
           },
           {
             "scenario": "JEVT2I.P3.1",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS \u2014 run `50660417404` shard 3: `estate_toolkits::a_draft_jeveration_toolkit_is_embedded` (Rust sources unchanged since `19ad136e6`)",
+            "evidenced": true,
             "verify": "crates/actions/tests/estate_toolkits.rs::a_draft_jeveration_toolkit_is_embedded"
           },
           {
             "scenario": "JEVT2I.P3.2",
-            "evidence": "to fill",
-            "evidenced": false,
+            "evidence": "PASS \u2014 run `50660417404` shard 1: `conveyor-api::externals_declared::every_external_action_declares_its_services_path_prefix`; registry invariants + walk coverage re-run at `40f89d30e` (Rust sources unchanged since `19ad136e6`)",
+            "evidenced": true,
             "verify": "crates/api/tests/externals_declared.rs::every_external_action_declares_its_services_path_prefix"
           }
         ],
@@ -1057,16 +1057,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `JEVT2I.P1.1` has no evidence",
-          "the DoD row for `JEVT2I.P2.1` has no evidence",
-          "the DoD row for `JEVT2I.P2.2` has no evidence",
-          "the DoD row for `JEVT2I.P2.3` has no evidence",
-          "the DoD row for `JEVT2I.P2.4` has no evidence",
-          "the DoD row for `JEVT2I.P3.1` has no evidence",
-          "the DoD row for `JEVT2I.P3.2` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -1074,7 +1066,7 @@
       "title": "feat(inference-router): Laya tool rubric, 4096-token state cap and policy admin API",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3199",
-      "updatedAt": "2026-12-20T18:32:08Z",
+      "updatedAt": "2026-12-20T18:47:24Z",
       "labels": [
         {
           "name": "unit",
@@ -8709,9 +8701,9 @@
     {
       "number": 3148,
       "title": "arch: C-U2 trace_link END_TYPES 10\u219218 and trace meta column (0233)",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3148",
-      "updatedAt": "2026-12-20T17:25:32Z",
+      "updatedAt": "2026-12-20T19:42:22Z",
       "labels": [
         {
           "name": "unit",
@@ -19867,9 +19859,9 @@
     {
       "number": 3060,
       "title": "proof: cover coding_jobs.artifacts in the Lean coding-action surface (28\u219229)",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3060",
-      "updatedAt": "2026-12-20T18:37:14Z",
+      "updatedAt": "2026-12-20T19:19:41Z",
       "labels": [
         {
           "name": "unit",
@@ -142669,7 +142661,7 @@
       "title": "ci: compile once with a nextest archive and fan tests out to eight shards",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1893",
-      "updatedAt": "2026-12-20T18:11:54Z",
+      "updatedAt": "2026-12-20T18:42:13Z",
       "labels": [
         {
           "name": "unit",
@@ -142678,10 +142670,6 @@
         {
           "name": "status:claimed",
           "color": "FBCA04"
-        },
-        {
-          "name": "status:not-ready",
-          "color": "B60205"
         }
       ],
       "readiness": {
@@ -142707,7 +142695,7 @@
           {
             "key": "shard8.2",
             "name": "doctests run in their own job",
-            "part": "P1",
+            "part": "P2",
             "given": [
               "a code pull request selects the checks suite"
             ],
@@ -142723,45 +142711,45 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "",
-            "met": false
+            "evidence": "the unit touches `.github/workflows/ci-public.yml`, `scripts/ci/tests/ci_shard_contract.sh`, `scripts/ci/conveyor_ci/verdict.py`, `scripts/ci/merge_proven.py`, per-crate `Cargo.toml`/`tests/all.rs` aggregators and `.config/nextest.toml`; no open unit is edited by it.",
+            "met": true
           },
           {
             "criterion": "Negotiable",
-            "evidence": "",
-            "met": false
+            "evidence": "the outcome is fixed (one workspace archive, eight shards with `count:N/8`, a separate doctest job); the workflow step text and aggregator generation are settled at delivery.",
+            "met": true
           },
           {
             "criterion": "Valuable",
-            "evidence": "",
-            "met": false
+            "evidence": "removes repeated whole-workspace or package-slice compiles from every code PR and queue run; the archive is the only build artifact the shards consume.",
+            "met": true
           },
           {
             "criterion": "Estimable",
-            "evidence": "",
-            "met": false
+            "evidence": "two acceptance files/commands are named (`bash scripts/ci/tests/ci_shard_contract.sh` and `actionlint .github/workflows/ci-public.yml`); the 30 crates and 1,030 direct test files are counted at `main@840579c555`.",
+            "met": true
           },
           {
             "criterion": "Small",
-            "evidence": "",
-            "met": false
+            "evidence": "one issue, one branch `issue/1893-nextest-archive`, one pull request.",
+            "met": true
           },
           {
             "criterion": "Testable",
-            "evidence": "",
-            "met": false
+            "evidence": "both scenarios carry `@verify=shard8.1` / `@verify=shard8.2`, bound to `scripts/ci/tests/ci_shard_contract.sh` and asserted by the fixture's mutation controls.",
+            "met": true
           }
         ],
         "dod": [
           {
             "scenario": "shard8.1",
-            "evidence": "`bash scripts/ci/tests/ci_shard_contract.sh` asserts the 8-entry shard matrix, the archive upload/download wiring and the `count:N/8` partition; result recorded on the PR with the head SHA.",
+            "evidence": "`bash scripts/ci/tests/ci_shard_contract.sh` -> passed, exit 0, at 012c5d5f10; the fixture asserts the eight-entry shard matrix, one `checks-build` archive (`cargo nextest archive --locked`) uploaded once with `retention-days: 1`, `download-artifact` in every shard and `--partition \"count:${SHARD}/8\"`, no shard compile, and the merge/checks aggregates require build and shards.",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/ci_shard_contract.sh"
           },
           {
             "scenario": "shard8.2",
-            "evidence": "The same fixture asserts a `checks-doc` job runs `cargo test --doc --locked` and that `checks-shard` carries no doctest step; result recorded on the PR with the head SHA.",
+            "evidence": "`bash scripts/ci/tests/ci_shard_contract.sh` -> passed, exit 0, at 012c5d5f10; the fixture asserts `checks-doc` runs `cargo test --doc --locked` with Postgres and Redis services and that `checks-shard` carries no doctest command.",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/ci_shard_contract.sh"
           }
@@ -142769,28 +142757,17 @@
         "routes": [
           {
             "id": "shard8.1",
-            "route": "refused",
-            "reason": "no `Verify:` command on the scenario"
+            "route": "harness"
           },
           {
             "id": "shard8.2",
-            "route": "refused",
-            "reason": "no `Verify:` command on the scenario"
+            "route": "harness"
           }
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "`Goal` section",
-          "`Programme` section",
-          "`References` section",
-          "`Baseline` section",
-          "`Dependencies` section",
-          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
-          "a `Verify:` line in every part of `Parts and acceptance criteria`",
-          "the DoR does not name INVEST: Independent, Negotiable, Valuable, Estimable, Small, Testable"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
