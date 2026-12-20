@@ -1588,8 +1588,13 @@ jobs:
             --workspace-remap "$GITHUB_WORKSPACE" \
             --extract-to "$RUNNER_TEMP/nextest-archive-extract" \
             --partition "count:${SHARD}/8" || rc=$?
-          if [ -f target/nextest/ci/junit.xml ]; then
-            mv target/nextest/ci/junit.xml "target/nextest/ci/junit-${SHARD}.xml"
+          # With an archive nextest resolves the JUnit file under the extracted target dir (or
+          # the workspace target dir depending on the version); collect it either way.
+          junit=$(find target/nextest "$RUNNER_TEMP/nextest-archive-extract" -name junit.xml \
+            -print -quit 2>/dev/null || true)
+          if [ -n "$junit" ]; then
+            mkdir -p target/nextest/ci
+            mv "$junit" "target/nextest/ci/junit-${SHARD}.xml"
           fi
           exit "$rc"
 
