@@ -3932,14 +3932,37 @@ async fn encode_frames(
         "-i",
         &pattern,
     ]);
-    if format == "mp4" && with_silent_audio {
+    // `anullsrc` is an infinite source. `-shortest` alone is not deterministic with one: ffmpeg
+    // can buffer audio ahead of the video encoder and carry the surplus into the container
+    // (measured on ffmpeg 8.0.1: 1.386 s for a 1.0 s 10-frame animation). Bound the silence to
+    // the frame sequence's own duration and cut the output at the same point, like
+    // `push_silence` bounds its input.
+    let silent_duration = if format == "mp4" && with_silent_audio {
+        let frames = std::fs::read_dir(frames_dir)
+            .map_err(|error| {
+                CapabilityError::Failed(format!("cannot read {frames_dir:?}: {error}"))
+            })?
+            .filter_map(Result::ok)
+            .filter(|entry| {
+                let name = entry.file_name();
+                let name = name.to_string_lossy();
+                name.starts_with("frame-") && name.ends_with(".png")
+            })
+            .count()
+            .max(1);
+        let seconds = seconds_text(frames as f64 / f64::from(fps));
         args.extend(strings(&[
             "-f",
             "lavfi",
+            "-t",
+            seconds.as_str(),
             "-i",
             "anullsrc=r=48000:cl=stereo",
         ]));
-    }
+        Some(seconds)
+    } else {
+        None
+    };
     let crf_text = crf.to_string();
     match format {
         "webm" => {
@@ -3975,7 +3998,7 @@ async fn encode_frames(
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", &crf_text, "-pix_fmt", "yuv420p",
                 "-r", &fps_text,
             ]));
-            if with_silent_audio {
+            if let Some(seconds) = &silent_duration {
                 args.extend(strings(&[
                     "-c:a",
                     "aac",
@@ -3985,7 +4008,8 @@ async fn encode_frames(
                     "48000",
                     "-ac",
                     "2",
-                    "-shortest",
+                    "-t",
+                    seconds.as_str(),
                 ]));
             }
             args.push("-movflags".to_string());
