@@ -102,7 +102,11 @@ pub const WORKFLOW_KEY: &str = "blog.review";
 pub const MAX_ATTEMPTS: i32 = 3;
 /// The sentence ceiling: at most this many unresolved sentences are verified in one review run
 /// (also the loop's `max_iterations`). Above it the plan refuses; it never truncates.
-pub const SENTENCE_CAP: u32 = 12;
+///
+/// The value fits the longest series word band (origins: 2200 words, ~23 words per sentence ≈ 96
+/// sentences), so a legitimate 1800-word article plans in one bounded run instead of returning
+/// `needs_split`; the live B-023 draft had 55 sentence fragments before marker-aware splitting.
+pub const SENTENCE_CAP: u32 = 96;
 
 /// The `BLOG-SPEC` §13 checklist version a certification records: the B06 amendment date (the
 /// `RESEARCH_SINCE` boundary). `blog.review_certify` defaults to it; a caller may name a later
@@ -112,7 +116,7 @@ pub const CHECKLIST_VERSION: &str = "2026-12-07";
 /// The editor's system instruction (a fresh run; it sees only the article and the row rubric).
 pub const EDITOR_SYSTEM: &str = "You are a fresh blog editor. Judge only rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows) and 12 (the first 40 words answer the title). Return PASS, FAIL or UNVERIFIABLE, and quote the exact sentence you judged. A verdict without a quotation is refused. Never edit the article and never move run state.";
 /// The fact-verifier's system instruction.
-pub const VERIFIER_SYSTEM: &str = "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence whose only candidate is an open question is a failed assertion, not a pass. Quote the sentence and the artefact you relied on. Never edit the article.";
+pub const VERIFIER_SYSTEM: &str = "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. If the sentence makes no factual claim about conveyor (a definition, a transition, an argument or a recommendation), answer pass with reason not_a_claim. A sentence whose only candidate is an open question is a failed assertion, not a pass. If the sentence does make a factual claim about conveyor and no candidate dated artefact supports it, answer fail or unverifiable. Quote the sentence and the artefact you relied on. Never edit the article.";
 /// The fixer's system instruction.
 pub const FIXER_SYSTEM: &str = "You are a blog fixer. You receive one failing beat, the editor's quoted verdict and the minimal dossier slice for the claims that beat depends on. Change only that beat. Do not touch any other beat, and do not clear the verdict yourself.";
 /// The fact-verifier's user prompt: exactly one sentence and its own candidate rows, and exactly

@@ -3,10 +3,12 @@
 //! Given an article body and its dossier, this splits the body into sentences, joins each
 //! conveyor assertion to the dossier claim that supports it, and classifies the result:
 //!
-//! * [`ClaimState::Resolved`] — the sentence names a dossier **artefact**, which resolves to the
+//! * [`ClaimState::Resolved`] — the sentence carries a valid `{{claim:<stable-id>}}` marker for a
+//!   dossier claim with an artefact, or names a dossier **artefact** claim, which resolves to the
 //!   source claim it supports; the mapping carries that claim's content id and its dated artefact
 //!   (`ref` + `date`). A resolved sentence has a dated artefact, which is exactly row 5's
-//!   requirement.
+//!   requirement. The marker is stripped before sentence normalization and never survives into
+//!   rendered HTML (`blog.render`).
 //! * [`ClaimState::Unresolved`] — no artefact supports the sentence. The mapping carries the
 //!   **exact sentence** (the quoted span) and the ranked candidate rows, so a fresh
 //!   `blog-fact-verifier` run can decide it.
@@ -22,7 +24,7 @@
 //! passes them to `blog.dossier_slice`, which returns the minimal evidence — never the whole
 //! dossier.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -156,15 +158,44 @@ pub fn claim_map(input: &ClaimMapInput) -> Result<ClaimMapResult, ClaimMapError>
 pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapResult {
     let artefacts = artefact_rows(dossier);
     let questions = question_rows(dossier);
+    let mut artefact_by_claim: BTreeMap<&str, usize> = BTreeMap::new();
+    for (index, row) in artefacts.iter().enumerate() {
+        artefact_by_claim.entry(row.id.as_str()).or_insert(index);
+    }
 
     let mut sentences = Vec::new();
     let mut slice_ids: BTreeSet<String> = BTreeSet::new();
     for sentence in split_sentences(body) {
-        let norm = normalize(&sentence);
+        let markers = claim_marker_ids(&sentence);
+        let visible = strip_markers(&sentence);
+        let norm = normalize(&visible);
         if norm.is_empty() {
             continue;
         }
-        // 1. A dossier artefact claim supports the sentence.
+        // 1. A valid {{claim:<stable-id>}} marker naming a dossier artefact claim resolves the
+        // sentence deterministically. A marker that names no claim, or a claim without a dated
+        // artefact, does not resolve: it falls through to the claim-text/open-question joins.
+        if let Some(artefact) = markers
+            .iter()
+            .filter_map(|id| artefact_by_claim.get(id).map(|index| &artefacts[*index]))
+            .next()
+        {
+            slice_ids.insert(artefact.id.clone());
+            sentences.push(SentenceMapping {
+                text: sentence,
+                state: ClaimState::Resolved,
+                claim_id: Some(artefact.id.clone()),
+                artefact: Some(DatedArtefact {
+                    kind: artefact.artefact.kind.clone(),
+                    reference: artefact.artefact.reference.clone(),
+                    date: artefact.artefact.date.clone(),
+                }),
+                candidates: Vec::new(),
+                reason: None,
+            });
+            continue;
+        }
+        // 2. A dossier artefact claim supports the sentence by its claim text.
         if let Some(artefact) = artefacts
             .iter()
             .find(|row| claim_supports(&norm, &row.claim_norm))
@@ -184,7 +215,7 @@ pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapR
             });
             continue;
         }
-        // 2. The sentence is answered only by an open question — a failed assertion. An open
+        // 3. The sentence is answered only by an open question — a failed assertion. An open
         // question is not evidence and carries no id, so it never enters `slice_claim_ids`: the
         // slice is a slice of the dossier's *claims* (`c…`), and an open question stays a
         // `failed` verdict.
@@ -207,7 +238,7 @@ pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapR
             });
             continue;
         }
-        // 3. No artefact supports it: rank the candidates and escalate.
+        // 4. No artefact supports it: rank the candidates and escalate.
         let candidates = rank_candidates(&norm, &artefacts);
         for candidate in &candidates {
             if let Some(id) = &candidate.id {
@@ -331,20 +362,133 @@ fn rank_candidates(sentence_norm: &str, artefacts: &[ArtefactRow<'_>]) -> Vec<Ca
         .collect()
 }
 
-/// Split visible body text into sentences on `.`/`!`/`?` boundaries.
+/// The ids of every closed `{{claim:<stable-id>}}` marker in `text`, in order.
+fn claim_marker_ids(text: &str) -> Vec<&str> {
+    const OPEN: &str = "{{claim:";
+
+    let mut ids = Vec::new();
+    let mut rest = text;
+    while let Some(start) = rest.find(OPEN) {
+        let after = &rest[start + OPEN.len()..];
+        let Some(end) = after.find("}}") else {
+            break;
+        };
+        let id = after[..end].trim();
+        if !id.is_empty() {
+            ids.push(id);
+        }
+        rest = &after[end + 2..];
+    }
+    ids
+}
+
+/// Remove closed `{{claim:…}}` and `{{cite:…}}` markers from a sentence before matching, so the
+/// marker body never pollutes claim-text or candidate matching. An unclosed marker is left to the
+/// renderer's refusal.
+fn strip_markers(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find("{{") {
+        let body = &rest[start + 2..];
+        let marker = body.starts_with("claim:") || body.starts_with("cite:");
+        if !marker {
+            out.push_str(&rest[..start + 2]);
+            rest = body;
+            continue;
+        }
+        out.push_str(&rest[..start]);
+        match body.find("}}") {
+            Some(end) => rest = &body[end + 2..],
+            None => {
+                rest = "";
+                break;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Split visible body text into sentences on `.`/`!`/`?` boundaries, keeping any `{{…}}` marker
+/// whole (a `ch. 2` inside a citation marker is not a sentence boundary) and attaching a marker
+/// that follows a sentence terminator to the sentence it cites.
 fn split_sentences(body: &str) -> Vec<String> {
     let visible = visible_text(body);
+    let chars: Vec<char> = visible.chars().collect();
     let mut sentences = Vec::new();
     let mut current = String::new();
-    for character in visible.chars() {
+    let mut depth = 0usize;
+    let mut index = 0usize;
+    while index < chars.len() {
+        let character = chars[index];
+        if character == '{' && chars.get(index + 1) == Some(&'{') {
+            depth += 1;
+            current.push(character);
+            current.push('{');
+            index += 2;
+            continue;
+        }
+        if character == '}' && chars.get(index + 1) == Some(&'}') && depth > 0 {
+            depth -= 1;
+            current.push(character);
+            current.push('}');
+            index += 2;
+            continue;
+        }
         current.push(character);
-        if matches!(character, '.' | '!' | '?') {
+        if depth == 0 && matches!(character, '.' | '!' | '?') {
+            // Attach a following marker (and the whitespace before it) to this sentence so the
+            // marker stays with the sentence it annotates instead of opening the next one.
+            let mut probe = index + 1;
+            while probe < chars.len() && chars[probe].is_whitespace() {
+                probe += 1;
+            }
+            let starts_marker = probe + 1 < chars.len()
+                && chars[probe] == '{'
+                && chars[probe + 1] == '{'
+                && (chars.get(probe + 2) == Some(&'c'));
+            let mut consumed = false;
+            let mut end = index + 1;
+            if starts_marker {
+                let mut cursor = probe;
+                let mut attached_any = false;
+                loop {
+                    let mut next = cursor;
+                    while next < chars.len() && chars[next].is_whitespace() {
+                        next += 1;
+                    }
+                    if next + 1 >= chars.len() || chars[next] != '{' || chars[next + 1] != '{' {
+                        break;
+                    }
+                    let mut close = next + 2;
+                    while close + 1 < chars.len()
+                        && !(chars[close] == '}' && chars[close + 1] == '}')
+                    {
+                        close += 1;
+                    }
+                    if close + 1 >= chars.len() {
+                        break;
+                    }
+                    end = close + 2;
+                    cursor = end;
+                    attached_any = true;
+                }
+                if attached_any {
+                    for extra in &chars[index + 1..end] {
+                        current.push(*extra);
+                    }
+                    consumed = true;
+                }
+            }
             let trimmed = current.trim();
             if !trimmed.is_empty() {
                 sentences.push(trimmed.to_string());
             }
             current.clear();
+            index = if consumed { end } else { index + 1 };
+            continue;
         }
+        index += 1;
     }
     let tail = current.trim();
     if !tail.is_empty() {

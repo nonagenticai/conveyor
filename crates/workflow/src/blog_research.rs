@@ -18,6 +18,8 @@
 //! the one `blog.dossier_merge` runs once, after the loop, so a later stage has a single dossier
 //! reference. The engine is serial: this is context isolation, not parallel research.
 
+use std::collections::BTreeSet;
+
 use conveyor_blog::model_output::{ModelJsonError, extract_json};
 use conveyor_domain::research_evidence::{
     ArtifactLookupIn, MediaSearchIn, MediaTranscriptIn, PapersSearchIn, RepoReadIn, RepoSnapshotIn,
@@ -424,7 +426,11 @@ pub fn definition() -> Definition {
         action_node(
             "research_compose",
             "blog.research_compose",
-            json!({"items": "{{loops.research.outputs}}"}),
+            json!({
+                "items": "{{loops.research.outputs}}",
+                "plan": "{{steps.1.output.items}}",
+                "sources": "{{run.inputs.sources}}"
+            }),
         ),
         // A refused plan (`needs_split` / `missing_slice`) must reach a terminal typed refusal;
         // without the false edge the condition cannot be published and a split would leave every
@@ -559,5 +565,123 @@ fn branch(from: &str, to: &str, when: EdgeWhen) -> Edge {
         from: from.to_owned(),
         to: to.to_owned(),
         when: Some(when),
+    }
+}
+
+// ── mapping loop item ids back to brief source ids ───────────────────────────────────────────
+
+/// Flatten the loop's collected outputs, first mapping a loop item id (or a non-source candidate
+/// such as a capture URL or repo path) returned as `source_id` to the brief source id that is a
+/// candidate for that item.
+///
+/// The researcher prompt forbids the loop item id, but a local model still echoes it (the live
+/// B-023 run returned `source_id: "research-1"` while the item's candidate list carried
+/// `imai-gemba-kaizen`). `plan` is the research plan's ordered item list and `sources` are the
+/// brief's source ids; the mapping is deterministic (first candidate in plan order that is a brief
+/// source). A valid brief source id passes through unchanged, and an unmappable loop item id
+/// refuses `invalid_research_item` naming the iteration rather than guessing across items.
+pub fn compose_research_with_plan(
+    items: &[Value],
+    plan: &[ResearchItem],
+    sources: &[String],
+) -> Result<Vec<Value>, Refusal> {
+    if plan.is_empty() {
+        return compose_research(items);
+    }
+    let brief: BTreeSet<&str> = sources
+        .iter()
+        .map(String::as_str)
+        .map(str::trim)
+        .filter(|source| !source.is_empty())
+        .collect();
+    let mut mapped_items = Vec::with_capacity(items.len());
+    for (index, item) in items.iter().enumerate() {
+        let inner = item.get("output").unwrap_or(item);
+        let parsed = match inner {
+            Value::String(text) => match extract_json(text) {
+                Ok(parsed) => parsed,
+                Err(_) => {
+                    // Leave malformed text for compose_research's own typed refusal.
+                    mapped_items.push(item.clone());
+                    continue;
+                }
+            },
+            other => other.clone(),
+        };
+        let mapped = map_research_source_ids(parsed, index, plan, &brief)?;
+        match item.get("output") {
+            Some(Value::String(_)) => {
+                let mut next = item.clone();
+                next["output"] =
+                    Value::String(serde_json::to_string(&mapped).expect("a JSON value serialises"));
+                mapped_items.push(next);
+            }
+            Some(_) => {
+                let mut next = item.clone();
+                next["output"] = mapped;
+                mapped_items.push(next);
+            }
+            None => mapped_items.push(mapped),
+        }
+    }
+    compose_research(&mapped_items)
+}
+
+fn map_research_source_ids(
+    value: Value,
+    index: usize,
+    plan: &[ResearchItem],
+    brief: &BTreeSet<&str>,
+) -> Result<Value, Refusal> {
+    match value {
+        Value::Object(mut object) => {
+            let Some(source_id) = object
+                .get("source_id")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+            else {
+                return Ok(Value::Object(object));
+            };
+            let plan_item = plan
+                .iter()
+                .find(|item| item.id == source_id)
+                .or_else(|| plan.get(index));
+            let Some(plan_item) = plan_item else {
+                return Ok(Value::Object(object));
+            };
+            let is_loop_id = plan.iter().any(|item| item.id == source_id);
+            let is_candidate = plan_item
+                .source_ids
+                .iter()
+                .any(|candidate| candidate == &source_id);
+            if !is_loop_id && (brief.contains(source_id.as_str()) || !is_candidate) {
+                return Ok(Value::Object(object));
+            }
+            let resolved = plan_item
+                .source_ids
+                .iter()
+                .find(|candidate| brief.contains(candidate.as_str()))
+                .cloned();
+            match resolved {
+                Some(real) => {
+                    object.insert("source_id".to_owned(), Value::String(real));
+                    Ok(Value::Object(object))
+                }
+                None => Err(refuse(
+                    index,
+                    format!(
+                        "research item {index} names source id {source_id:?}, which is not a brief source id in sources.toml and this item has no brief source id candidate"
+                    ),
+                )),
+            }
+        }
+        Value::Array(entries) => {
+            let mut out = Vec::with_capacity(entries.len());
+            for entry in entries {
+                out.push(map_research_source_ids(entry, index, plan, brief)?);
+            }
+            Ok(Value::Array(out))
+        }
+        other => Ok(other),
     }
 }

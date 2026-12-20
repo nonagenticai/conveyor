@@ -2174,12 +2174,19 @@ async fn blog_framings_plan(
     ctx: HandlerCtx,
     input: conveyor_workflow::blog::FramingsPlanIn,
 ) -> Result<conveyor_workflow::blog::FramingsPlanResult, ActionError> {
-    let result = conveyor_workflow::blog::framings_plan(&input);
+    let mut result = conveyor_workflow::blog::framings_plan(&input);
     // B05's presence check is key-only. R04 resolves every beat slice id through the documents
     // store before the plan is returned, so an id naming no stored document blocks the run here
     // instead of reaching writer A as an empty prompt. The `framings.ok` condition gates every
-    // writer on the `plan` kind, so a refusal returns no plan and no writer starts.
-    if let conveyor_workflow::blog::FramingsPlanResult::Plan { plan } = &result {
+    // writer on the `plan` kind, so a refusal returns no plan and no writer starts. The stored
+    // slice body is carried per beat as `slice_texts` so the writer and synthesiser prompts render
+    // the evidence the model must cite, not only opaque document ids.
+    if let conveyor_workflow::blog::FramingsPlanResult::Plan { plan } = &mut result {
+        let mut slice_texts: std::collections::BTreeMap<String, String> =
+            conveyor_workflow::blog::DRAFT_BEATS
+                .iter()
+                .map(|beat| ((*beat).to_owned(), String::new()))
+                .collect();
         for (beat, slice_id) in &plan.beat_slices {
             let Ok(document_id) = Uuid::parse_str(slice_id.trim()) else {
                 return Err(unresolved_slice(beat, slice_id));
@@ -2190,10 +2197,21 @@ async fn blog_framings_plan(
                     tracing::error!(%error, "blog.framings_plan: resolve a beat slice");
                     ActionError::internal()
                 })?;
-            if stored.is_none() {
+            let Some(stored) = stored else {
                 return Err(unresolved_slice(beat, slice_id));
-            }
+            };
+            let Some(text) = stored.body else {
+                return Err(ActionError::invalid_input(vec![FieldError {
+                    field: beat.clone(),
+                    code: "slice_unresolved".to_owned(),
+                    detail: format!(
+                        "beat '{beat}' slice '{slice_id}' is stored without a text body"
+                    ),
+                }]));
+            };
+            slice_texts.insert(beat.clone(), text);
         }
+        plan.slice_texts = slice_texts;
     }
     Ok(result)
 }
@@ -3984,6 +4002,14 @@ async fn blog_research_plan(
 pub struct ComposeResearchIn {
     /// The collected loop outputs, in iteration order.
     pub items: Vec<serde_json::Value>,
+    /// The research plan's ordered items (`steps.1.output.items`), used to map a loop item id
+    /// returned as `source_id` back to the item's real brief source id.
+    #[serde(default)]
+    pub plan: Vec<conveyor_workflow::blog_research::ResearchItem>,
+    /// The brief's source ids (`run.inputs.sources`), the only ids a mapped dossier source may
+    /// take.
+    #[serde(default)]
+    pub sources: Vec<String>,
 }
 
 /// `blog.research_compose` output: the flattened typed research references.
@@ -4012,14 +4038,18 @@ async fn blog_research_compose(
     _ctx: HandlerCtx,
     input: ComposeResearchIn,
 ) -> Result<ComposeResearchOut, ActionError> {
-    let research =
-        conveyor_workflow::blog_research::compose_research(&input.items).map_err(|refusal| {
-            ActionError::invalid_input(vec![FieldError {
-                field: "items".to_owned(),
-                code: refusal.code,
-                detail: refusal.detail,
-            }])
-        })?;
+    let research = conveyor_workflow::blog_research::compose_research_with_plan(
+        &input.items,
+        &input.plan,
+        &input.sources,
+    )
+    .map_err(|refusal| {
+        ActionError::invalid_input(vec![FieldError {
+            field: "items".to_owned(),
+            code: refusal.code,
+            detail: refusal.detail,
+        }])
+    })?;
     Ok(ComposeResearchOut { research })
 }
 

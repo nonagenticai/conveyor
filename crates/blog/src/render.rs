@@ -5,10 +5,11 @@
 //! call `render_markdown`. It is pure: no I/O, no clock, no network, no unordered iteration, so
 //! identical input produces identical bytes.
 //!
-//! Prose handling is deliberately narrow: escape `&`, `<`, `>` first, split on blank lines into
-//! paragraphs, then substitute `{{cite:<text>}}` markers in the escaped text with the known-safe
-//! `<span class="cite">(<text>)</span>`. Raw HTML in prose is refused before escaping, so the
-//! substitution is the only HTML the renderer ever injects from authored text.
+//! Prose handling is deliberately narrow: strip internal `{{claim:<stable-id>}}` markers, escape
+//! `&`, `<`, `>` first, split on blank lines into paragraphs, then substitute `{{cite:<text>}}`
+//! markers in the escaped text with the known-safe `<span class="cite">(<text>)</span>`. Raw HTML
+//! in prose is refused before escaping, so the substitution is the only HTML the renderer ever
+//! injects from authored text.
 //!
 //! Figures are spliced by [`render_with_figures`]: a `{{figure:<id>}}` marker in a beat's prose is
 //! replaced by that beat's committed `<figure>` element, whose `markup` is trusted and inserted
@@ -666,6 +667,15 @@ fn validate_prose(contract: &RenderContract, draft: &Draft) -> Result<(), Render
         }
     }
 
+    for (label, text) in &texts {
+        if let Some(marker) = unclosed_claim_marker(text) {
+            return Err(RenderError::new(
+                "claim_marker_unclosed",
+                format!("{label} carries an unclosed claim marker: {marker}"),
+            ));
+        }
+    }
+
     let sources = source_set(contract);
     for (label, text) in &texts {
         for id in citation_ids(text) {
@@ -801,10 +811,10 @@ fn manifest_fields(contract: &RenderContract) -> Vec<(&'static str, String)> {
     ]
 }
 
-/// Escape, then substitute citation markers — in that order, so a marker is never escaped and
-/// the injected span is never escaped again.
+/// Strip internal claim markers, escape, then substitute citation markers — in that order, so a
+/// marker is never escaped and the injected span is never escaped again.
 fn render_prose(text: &str) -> String {
-    substitute_cites(&escape_html(text))
+    substitute_cites(&escape_html(&strip_claim_markers(text)))
 }
 
 /// Escape the three characters that can open markup. Quotes are left alone; the renderer never
@@ -981,4 +991,39 @@ fn citation_ids(text: &str) -> Vec<&str> {
         rest = &after[end + 2..];
     }
     ids
+}
+
+/// The author's unclosed `{{claim:` marker, if the text carries one.
+fn unclosed_claim_marker(text: &str) -> Option<&str> {
+    const OPEN: &str = "{{claim:";
+
+    let mut rest = text;
+    while let Some(start) = rest.find(OPEN) {
+        let after = &rest[start + OPEN.len()..];
+        match after.find("}}") {
+            Some(end) => rest = &after[end + 2..],
+            None => return Some(&rest[start..]),
+        }
+    }
+    None
+}
+
+/// Remove every closed `{{claim:<stable-id>}}` internal marker from raw prose. Claim markers are
+/// authoring metadata read by `blog.claim_map`; they never render into the published article.
+fn strip_claim_markers(text: &str) -> String {
+    const OPEN: &str = "{{claim:";
+
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find(OPEN) {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + OPEN.len()..];
+        let Some(end) = after.find("}}") else {
+            out.push_str(&rest[start..]);
+            return out;
+        };
+        rest = &after[end + 2..];
+    }
+    out.push_str(rest);
+    out
 }
