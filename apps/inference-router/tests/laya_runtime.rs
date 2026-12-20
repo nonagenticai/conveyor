@@ -443,6 +443,25 @@ fn metric_value(body: &str, metric: &str, labels: &[(&str, &str)]) -> f64 {
         .sum()
 }
 
+/// A quality sample is inserted and counted by a detached task after the response returns, so a
+/// committed row can become visible a scheduling tick before its counter is incremented. Poll the
+/// scrape until the expected series have appeared; the caller's assertions still check the body.
+async fn wait_for_metrics(ready: impl Fn(&str) -> bool) -> String {
+    for _ in 0..100 {
+        let body = scrape_metrics().await;
+        if ready(&body) {
+            return body;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let body = scrape_metrics().await;
+    assert!(
+        ready(&body),
+        "metrics never reached the expected state:\n{body}"
+    );
+    body
+}
+
 // ── LAYAB-1.1 / 1.2 / 1.3: the synchronous gate ─────────────────────────────────────────────
 
 /// @verify=LAYAB-1.1
@@ -1113,7 +1132,24 @@ async fn holdout_control_skips_laya_and_captures_paired_quality_samples() {
     );
     assert_eq!(candidate["outcome_flags"]["laya_decision"], "route_small");
 
-    let body = scrape_metrics().await;
+    let body = wait_for_metrics(|body| {
+        metric_value(
+            body,
+            "inference_router_laya_holdout_requests_total",
+            &[("traffic_class", "tool_free_short")],
+        ) >= 1.0
+            && metric_value(
+                body,
+                "inference_router_laya_quality_samples_total",
+                &[("arm", "control")],
+            ) >= 1.0
+            && metric_value(
+                body,
+                "inference_router_laya_quality_samples_total",
+                &[("arm", "candidate")],
+            ) >= 1.0
+    })
+    .await;
     assert!(
         metric_value(
             &body,

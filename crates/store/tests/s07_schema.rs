@@ -399,6 +399,10 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
 /// whether or not the owning lane has landed, so this test is green before and after it.
 const RESERVED_GAPS: [i64; 9] = [6, 84, 87, 217, 218, 219, 220, 221, 222];
 
+/// Numbers held by another in-flight lane on this branch alone: C-U1's `0232`
+/// (capability domain vocabulary) has not merged yet, and C-U2 ships `0233_trace_link_meta.sql`.
+const IN_FLIGHT_GAPS: [i64; 1] = [232];
+
 /// The highest version this test knows when it was written. A migration above it needs no edit
 /// here — but every known version below it must exist, so deleting the highest migration file
 /// (which leaves a gapless directory and an equal applied set) cannot pass silently.
@@ -459,7 +463,11 @@ fn ledger_problems(applied: &[i64], files: &[i64], known_max: i64) -> Vec<String
     }
 
     let missing_known: Vec<i64> = (1..=known_max)
-        .filter(|version| !RESERVED_GAPS.contains(version) && !files.contains(version))
+        .filter(|version| {
+            !RESERVED_GAPS.contains(version)
+                && !IN_FLIGHT_GAPS.contains(version)
+                && !files.contains(version)
+        })
         .collect();
     if !missing_known.is_empty() {
         problems.push(format!(
@@ -469,7 +477,11 @@ fn ledger_problems(applied: &[i64], files: &[i64], known_max: i64) -> Vec<String
 
     if let Some(max) = files.iter().copied().max() {
         let gaps: Vec<i64> = (1..=max)
-            .filter(|version| !RESERVED_GAPS.contains(version) && !files.contains(version))
+            .filter(|version| {
+                !RESERVED_GAPS.contains(version)
+                    && !IN_FLIGHT_GAPS.contains(version)
+                    && !files.contains(version)
+            })
             .collect();
         if !gaps.is_empty() {
             problems.push(format!(
@@ -496,7 +508,7 @@ fn ordering_problem(label: &str, versions: &[i64]) -> Option<String> {
 
 #[cfg(test)]
 mod ledger_problems_cases {
-    use super::{RESERVED_GAPS, ledger_problems};
+    use super::{IN_FLIGHT_GAPS, RESERVED_GAPS, ledger_problems};
 
     /// The synthetic ceiling the cases ratchet against.
     const KNOWN: i64 = 12;
@@ -504,7 +516,7 @@ mod ledger_problems_cases {
     /// A small sound set: contiguous from 1, with the reserved numbers absent.
     fn sound() -> Vec<i64> {
         (1..=KNOWN)
-            .filter(|version| !RESERVED_GAPS.contains(version))
+            .filter(|version| !RESERVED_GAPS.contains(version) && !IN_FLIGHT_GAPS.contains(version))
             .collect()
     }
 
