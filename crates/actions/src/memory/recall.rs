@@ -21,7 +21,7 @@ use conveyor_store::memory::{
     MemoryStoreError, active_for_consolidation_tx, hot_for_card_tx, latest_digest_meta_tx,
 };
 
-use crate::integrations::strata::{RAG_TOKEN_SECRET, Strata, StrataError};
+use crate::integrations::strata::{Strata, StrataError};
 use crate::integrations::strata_dependency::{
     StrataDependencyError, StrataService, resolve_strata_dependency,
 };
