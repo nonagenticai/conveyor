@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-20T19:48:15Z"
+    "generated_at": "2026-12-20T21:01:42Z"
   },
   "issues": [
     {
@@ -298,9 +298,9 @@
     {
       "number": 3208,
       "title": "fix: duplication report-only writer, deterministic DOING checker and LIVE.2 live-proof follow-ups",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3208",
-      "updatedAt": "2026-12-20T18:58:13Z",
+      "updatedAt": "2026-12-20T20:37:21Z",
       "labels": [
         {
           "name": "unit",
@@ -1285,9 +1285,9 @@
     {
       "number": 3197,
       "title": "fix: B-023 blog review sentence segmentation, non-claim verdicts and research artefacts",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3197",
-      "updatedAt": "2026-12-20T13:00:42Z",
+      "updatedAt": "2026-12-20T20:27:10Z",
       "labels": [
         {
           "name": "unit",
@@ -1479,9 +1479,9 @@
     {
       "number": 3196,
       "title": "fix: B-023 divergent authoring core slot/framing identity and prompt contract",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3196",
-      "updatedAt": "2026-12-20T17:16:18Z",
+      "updatedAt": "2026-12-20T20:28:40Z",
       "labels": [
         {
           "name": "unit",
@@ -19972,7 +19972,7 @@
       "title": "Production unblock: seeded demo_video flow, deck output and YouTube upload",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3059",
-      "updatedAt": "2026-12-20T18:16:55Z",
+      "updatedAt": "2026-12-20T20:46:34Z",
       "labels": [
         {
           "name": "unit",
