@@ -512,11 +512,29 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
       portState.panels === 4 && portState.provenance,
       `the portfolio renders its four dashboard panels with provenance (${portState.panels}/4)`,
     );
+    // The first 12 rows are the highest-priority candidates; when 12 or more blocked /
+    // needs-human issues fill the panel no project row is shown, so the invariant is that
+    // every shown row links its target type (project -> #projects/<id>, issue -> the issue
+    // URL), never that a project row must appear in the top 12 of the live record.
+    const actionTargets = await page.evaluate(() =>
+      [...document.querySelectorAll("#main [data-pf-action]")].map((row) => ({
+        target: row.getAttribute("data-pf-action") || "",
+        href: row.querySelector("a.e-project-link")?.getAttribute("href") || "",
+      })),
+    );
+    const badActionLinks = actionTargets.filter(({ target, href }) => {
+      if (target.startsWith("project:")) return !/^#projects\/[0-9a-f-]{36}$/i.test(href);
+      if (target.startsWith("issue:")) {
+        return !/^https:\/\/github\.com\/nonagenticai\/conveyor\/issues\/\d+$/.test(href);
+      }
+      return !href;
+    });
     check(
       portState.actionRows > 0 &&
         portState.actionRows <= 12 &&
-        portState.actionLinks.length > 0,
-      `the portfolio action items link projects to #projects/<projectId> (${portState.actionLinks.length} of ${portState.actionRows})`,
+        actionTargets.length === portState.actionRows &&
+        badActionLinks.length === 0,
+      `the portfolio action items link projects to #projects/<projectId> and each row its target (${portState.actionRows} rows, ${badActionLinks.length} bad link(s))`,
     );
     check(
       /action item/.test(portState.actionHead) &&
