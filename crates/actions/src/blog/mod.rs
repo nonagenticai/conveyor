@@ -2594,6 +2594,12 @@ pub struct CheckMergePlanIn {
     /// The collected cores the judge ranked. Each is a loop iteration's terminal output, which is
     /// `{"output": <ArgumentCore>}`; [`unwrap_core`] accepts either the wrapper or a bare core.
     pub cores: Vec<serde_json::Value>,
+    /// The planned framing seeds the writer loop ran against (`{{steps.1.output.plan.seeds}}`).
+    /// When present, each collected core's identity is repaired from the seed of its writer
+    /// invocation before the guard runs, so a local model's slug/letter confusion cannot turn
+    /// every selected slot into `slot_unknown`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan: Option<Vec<conveyor_workflow::blog::FramingSlot>>,
 }
 
 #[crate::action(
@@ -2612,11 +2618,7 @@ async fn blog_check_merge_plan(
     _ctx: HandlerCtx,
     input: CheckMergePlanIn,
 ) -> Result<conveyor_workflow::blog::MergeGuardResult, ActionError> {
-    let cores = input
-        .cores
-        .iter()
-        .map(unwrap_core)
-        .collect::<Result<Vec<_>, _>>()?;
+    let cores = unwrap_cores(&input.cores, input.plan.as_deref())?;
     let judgement: conveyor_workflow::blog::Judgement =
         parse_object_or_text(&input.judgement, "judgement")?;
     Ok(conveyor_workflow::blog::check_merge_plan(
@@ -2648,6 +2650,30 @@ fn unwrap_core(
     })
 }
 
+/// Parse every collected core and, when the planned seeds are supplied, repair each core's
+/// `slot`/`framing` identity from the seed of its writer invocation. An unrecoverable identity
+/// (count mismatch or a core naming another planned seed) is a typed `invalid_input` refusal in
+/// the `cores` field with the repair code (`core_plan_mismatch` / `core_identity_conflict`).
+fn unwrap_cores(
+    values: &[serde_json::Value],
+    plan: Option<&[conveyor_workflow::blog::FramingSlot]>,
+) -> Result<Vec<conveyor_workflow::blog::ArgumentCore>, ActionError> {
+    let mut cores = values
+        .iter()
+        .map(unwrap_core)
+        .collect::<Result<Vec<_>, _>>()?;
+    if let Some(seeds) = plan {
+        conveyor_workflow::blog::normalize_core_identities(&mut cores, seeds).map_err(|error| {
+            ActionError::invalid_input(vec![FieldError {
+                field: "cores".to_owned(),
+                code: error.code.to_owned(),
+                detail: error.detail,
+            }])
+        })?;
+    }
+    Ok(cores)
+}
+
 /// `blog.cores_compose`: the N collected cores and the rubric, composed into one judge prompt under
 /// the judge-prompt budget. An over-budget composition is refused `prompt_over_budget`, and the
 /// `judge` node downstream never starts.
@@ -2656,6 +2682,11 @@ fn unwrap_core(
 pub struct ComposeCoresIn {
     /// The collected cores, each `{"output": <ArgumentCore>}` (the loop's `outputs`).
     pub cores: Vec<serde_json::Value>,
+    /// The planned framing seeds the writer loop ran against (`{{steps.1.output.plan.seeds}}`).
+    /// When present, each collected core's identity is repaired from the seed of its writer
+    /// invocation before composition, so the judge prompt names the planned slots.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan: Option<Vec<conveyor_workflow::blog::FramingSlot>>,
     /// The rubric guidance prepended to every judge prompt.
     #[serde(default)]
     pub rubric: String,
@@ -2684,11 +2715,7 @@ async fn blog_cores_compose(
     _ctx: HandlerCtx,
     input: ComposeCoresIn,
 ) -> Result<ComposeCoresOut, ActionError> {
-    let cores = input
-        .cores
-        .iter()
-        .map(unwrap_core)
-        .collect::<Result<Vec<_>, _>>()?;
+    let cores = unwrap_cores(&input.cores, input.plan.as_deref())?;
     let prompt = conveyor_workflow::blog::compose_cores(
         &cores,
         &input.rubric,
@@ -4980,7 +5007,7 @@ async fn blog_contract_build(
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_object_or_text, unwrap_core};
+    use super::{parse_object_or_text, unwrap_core, unwrap_cores};
     use serde::Deserialize;
     use serde_json::json;
 
@@ -5120,5 +5147,101 @@ mod tests {
         assert_eq!(refusal.status, 422);
         assert_eq!(refusal.errors.len(), 1);
         assert_eq!(refusal.errors[0].code, "invalid_core");
+    }
+
+    fn planned_seeds() -> Vec<conveyor_workflow::blog::FramingSlot> {
+        vec![
+            conveyor_workflow::blog::FramingSlot {
+                slot: "A".to_owned(),
+                framing_id: "constraint-first".to_owned(),
+                argument_from: "Argue from the governing constraint.".to_owned(),
+            },
+            conveyor_workflow::blog::FramingSlot {
+                slot: "B".to_owned(),
+                framing_id: "practitioner-lesson".to_owned(),
+                argument_from: "Argue from a dated defect.".to_owned(),
+            },
+            conveyor_workflow::blog::FramingSlot {
+                slot: "C".to_owned(),
+                framing_id: "measured-mechanism".to_owned(),
+                argument_from: "Argue from a mechanism and measurement.".to_owned(),
+            },
+        ]
+    }
+
+    /// The live B-023 failure (2026-12-20): every writer echoed the article slug as `slot` and
+    /// the slot letter as `framing`; `unwrap_cores` repairs identity from the planned seed.
+    #[test]
+    fn unwrap_cores_repairs_live_slug_letter_identity() {
+        let slug = "visual-management-visible-without-asking";
+        let cores: Vec<serde_json::Value> = ["A", "B", "C"]
+            .iter()
+            .map(|letter| {
+                json!({
+                    "output": serde_json::to_string(&json!({
+                        "slot": slug,
+                        "framing": letter,
+                        "sections": [
+                            {"id": "claim", "text": "claim"},
+                            {"id": "transfer", "text": "transfer"},
+                            {"id": "mechanism", "text": "mechanism"},
+                            {"id": "frontier", "text": "frontier"}
+                        ]
+                    }))
+                    .expect("core serialises")
+                })
+            })
+            .collect();
+        let seeds = planned_seeds();
+        let cores = unwrap_cores(&cores, Some(&seeds)).expect("the live confusion is repaired");
+        let identities: Vec<(&str, &str)> = cores
+            .iter()
+            .map(|core| (core.slot.as_str(), core.framing.as_str()))
+            .collect();
+        assert_eq!(
+            identities,
+            vec![
+                ("A", "constraint-first"),
+                ("B", "practitioner-lesson"),
+                ("C", "measured-mechanism")
+            ]
+        );
+    }
+
+    /// A count mismatch or a core naming another planned seed refuses a typed `invalid_input`.
+    #[test]
+    fn unwrap_cores_refuses_unrecoverable_identity() {
+        let seeds = planned_seeds();
+        let one = vec![json!({
+            "output": serde_json::to_string(&json!({
+                "slot": "A",
+                "framing": "constraint-first",
+                "sections": []
+            }))
+            .expect("core serialises")
+        })];
+        let mismatch = unwrap_cores(&one, Some(&seeds)).expect_err("count mismatch refuses");
+        assert_eq!(mismatch.errors[0].code, "core_plan_mismatch");
+
+        let conflict = vec![
+            json!({
+                "output": serde_json::to_string(&json!({
+                    "slot": "B",
+                    "framing": "practitioner-lesson",
+                    "sections": []
+                }))
+                .expect("core serialises")
+            }),
+            json!({
+                "output": serde_json::to_string(&json!({
+                    "slot": "A",
+                    "framing": "constraint-first",
+                    "sections": []
+                }))
+                .expect("core serialises")
+            }),
+        ];
+        let refused = unwrap_cores(&conflict, Some(&seeds[..2])).expect_err("conflict refuses");
+        assert_eq!(refused.errors[0].code, "core_identity_conflict");
     }
 }
