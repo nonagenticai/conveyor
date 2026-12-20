@@ -2,18 +2,18 @@
 //!
 //! `cargo test -p conveyor-actions --test trace_link_ends`.
 //!
-//! @verify=CU2.1 `model_element_to_benefit_profile_traces_and_traceability_counts_it`: a
+//! scenario id CU2.1 `model_element_to_benefit_profile_traces_and_traceability_counts_it`: a
 //! published model's outcome element traces to a benefit profile with `realises`, and
 //! `models.traceability` counts the outgoing edge.
-//! @verify=CU2.2 `end_types_admit_the_eighteen_ends_with_their_tables`: `END_TYPES` holds 18 end
+//! scenario id CU2.2 `end_types_admit_the_eighteen_ends_with_their_tables`: `END_TYPES` holds 18 end
 //! types including the eight new ones, and every new end resolves through its table.
-//! @verify=CU2.3 `foreign_missing_and_unknown_ends_are_refused_without_a_row`: a foreign or
+//! scenario id CU2.3 `foreign_missing_and_unknown_ends_are_refused_without_a_row`: a foreign or
 //! missing end is 404, an unknown type is 422 naming the allowed end types, and no row is written.
-//! @verify=CU2.4 `capability_strategy_set_and_campaign_trace_to_model_elements`: capability,
+//! scenario id CU2.4 `capability_strategy_set_and_campaign_trace_to_model_elements`: capability,
 //! strategy set and campaign edges round-trip; list reads the element from both directions.
-//! @verify=CU2.5 `existing_governed_asset_trace_links_are_unchanged`: a pre-change
+//! scenario id CU2.5 `existing_governed_asset_trace_links_are_unchanged`: a pre-change
 //! `governed_asset -> card` row reads back unchanged with the default `{}` metadata.
-//! @verify=CU2.6 `trace_link_meta_round_trips_through_create_and_list`: `meta` round-trips
+//! scenario id CU2.6 `trace_link_meta_round_trips_through_create_and_list`: `meta` round-trips
 //! unchanged, the migration adds the nullable column with default `'{}'`, and no
 //! `architecture_artifact_entry` end exists.
 
@@ -301,7 +301,7 @@ async fn trace_link_count(pg: &support::Pg, tenant: Uuid) -> i64 {
         .expect("count trace links")
 }
 
-/// @verify=CU2.1
+/// scenario id CU2.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn model_element_to_benefit_profile_traces_and_traceability_counts_it() {
     let (pg, seeded) = fixture().await;
@@ -367,7 +367,7 @@ async fn model_element_to_benefit_profile_traces_and_traceability_counts_it() {
     assert_eq!(trace["untraced"], 0, "{trace}");
 }
 
-/// @verify=CU2.2
+/// scenario id CU2.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn end_types_admit_the_eighteen_ends_with_their_tables() {
     use conveyor_store::trace_link::END_TYPES;
@@ -451,7 +451,7 @@ async fn end_types_admit_the_eighteen_ends_with_their_tables() {
     }
 }
 
-/// @verify=CU2.3
+/// scenario id CU2.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn foreign_missing_and_unknown_ends_are_refused_without_a_row() {
     let (pg, seeded) = fixture().await;
@@ -571,7 +571,7 @@ async fn foreign_missing_and_unknown_ends_are_refused_without_a_row() {
     assert_eq!(trace_link_count(&pg, seeded.tenant_id).await, 0);
 }
 
-/// @verify=CU2.4
+/// scenario id CU2.4
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn capability_strategy_set_and_campaign_trace_to_model_elements() {
     let (pg, seeded) = fixture().await;
@@ -681,7 +681,7 @@ async fn capability_strategy_set_and_campaign_trace_to_model_elements() {
     );
 }
 
-/// @verify=CU2.5
+/// scenario id CU2.5
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn existing_governed_asset_trace_links_are_unchanged() {
     let (pg, seeded) = fixture().await;
@@ -739,7 +739,7 @@ async fn existing_governed_asset_trace_links_are_unchanged() {
     assert_eq!(listed_created, created_at);
 }
 
-/// @verify=CU2.6
+/// scenario id CU2.6
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn trace_link_meta_round_trips_through_create_and_list() {
     use conveyor_store::trace_link::END_TYPES;
