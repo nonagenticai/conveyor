@@ -26,6 +26,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+import os
 
 ROOT = Path(__file__).resolve().parents[3]
 S13_ID = "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e"
@@ -310,8 +311,9 @@ class DeclaredGateTests(unittest.TestCase):
             finally:
                 module.MANIFEST = original_manifest
 
-        # --check validates the fresh-evidence receipt: the committed one passes, an empty one fails.
+        # --check validates a content-bound receipt against the snapshot being verified.
         original_evidence = module.EVIDENCE
+        previous_snapshot = os.environ.get("VERIFY_SNAPSHOT")
         with tempfile.TemporaryDirectory() as tmp:
             empty_path = Path(tmp) / "S13-empty.json"
             empty_path.write_text(json.dumps({"checks": []}), encoding="utf-8")
@@ -319,10 +321,24 @@ class DeclaredGateTests(unittest.TestCase):
             try:
                 with contextlib.redirect_stderr(io.StringIO()):
                     self.assertNotEqual(module.check(), 0)
+                good = module.gate_evidence.stage_receipt_fixture(
+                    module.ROOT,
+                    vars(module),
+                    json.loads(RECEIPT.read_text(encoding="utf-8")),
+                    tmp,
+                    snapshot_sha="f" * 40,
+                )
+                good_path = Path(tmp) / "S13.json"
+                good_path.write_text(json.dumps(good), encoding="utf-8")
+                module.EVIDENCE = good_path
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(module.check(), 0)
             finally:
                 module.EVIDENCE = original_evidence
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(module.check(), 0)
+                if previous_snapshot is None:
+                    os.environ.pop("VERIFY_SNAPSHOT", None)
+                else:
+                    os.environ["VERIFY_SNAPSHOT"] = previous_snapshot
 
         # The committed fresh-evidence receipt shows the capability check passed.
         self.assertTrue(RECEIPT.is_file(), "the refreshed S13 receipt is missing")

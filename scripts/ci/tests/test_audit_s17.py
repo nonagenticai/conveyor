@@ -142,17 +142,29 @@ class DeclaredGateTests(unittest.TestCase):
         self.assertIn("check-s17-benchmark-gate.py", rows[0].get("command", ""))
         self.assertIn("--self-test", rows[0].get("command", ""))
 
+        # The mapped live-sandbox test is #[ignore]d: the gate is honestly red.
         completed = subprocess.run(
             [sys.executable, "-I", str(ROOT / "scripts" / "check-s17-benchmark-gate.py"), "--self-test"],
             cwd=ROOT,
             capture_output=True,
             text=True,
         )
-        self.assertEqual(completed.returncode, 0, completed.stderr)
-        self.assertIn("9 clauses and 20 tests are mapped and bound", completed.stdout)
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("apps/server/tests/sandbox_live.rs", completed.stderr)
+        self.assertIn(
+            "the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes",
+            completed.stderr,
+        )
 
         module = load_by_path("check_s17_benchmark_gate", ROOT / "scripts" / "check-s17-benchmark-gate.py")
-        self.assertEqual(module.mapping_problems(), [])
+        problems = module.mapping_problems()
+        self.assertTrue(
+            any(
+                "the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes" in problem
+                for problem in problems
+            ),
+            problems,
+        )
         self.assertEqual(module.implementation_problems(), [])
         self.assertEqual(module.binding_problems(), [])
 
@@ -236,7 +248,11 @@ class DeclaredGateTests(unittest.TestCase):
             capture_output=True,
             text=True,
         )
-        self.assertEqual(completed_check.returncode, 0, completed_check.stderr)
+        self.assertNotEqual(completed_check.returncode, 0)
+        self.assertIn(
+            "the_live_sandbox_lifecycle_creates_runs_reads_logs_and_deletes",
+            completed_check.stdout + completed_check.stderr,
+        )
 
 
 class OutputProvenanceTests(unittest.TestCase):

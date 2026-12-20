@@ -130,19 +130,22 @@ class DeclaredGateTests(unittest.TestCase):
         self.assertIn("check-s07-requirements-gate.py", rows[0].get("command", ""))
         self.assertIn("--self-test", rows[0].get("command", ""))
 
-        # Positive: the capability check exits 0 against the repository's named tests/actions.
+        # The mapped eval test is #[ignore]d: the gate is honestly red and names it.
         completed = subprocess.run(
             [sys.executable, "-I", str(GATE_SCRIPT), "--self-test"],
             cwd=ROOT,
             capture_output=True,
             text=True,
         )
-        self.assertEqual(completed.returncode, 0, completed.stderr)
-        self.assertIn("8 clauses", completed.stdout)
-        self.assertIn("mapped and bound", completed.stdout)
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("crates/api/tests/search_eval.rs", completed.stderr)
+        self.assertIn("full_text_beats_the_ilike_floor", completed.stderr)
 
         module = load_by_path("check_s07_requirements_gate", GATE_SCRIPT)
-        self.assertEqual(module.mapping_problems(), [])
+        problems = module.mapping_problems()
+        self.assertTrue(
+            any("full_text_beats_the_ilike_floor" in problem for problem in problems), problems
+        )
         self.assertEqual(module.binding_problems(), [])
 
         # Positive verify-project fixture: the gate is discharged when every gate_check passes;

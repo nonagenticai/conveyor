@@ -152,6 +152,9 @@ Verify: R08.4 — `crates/workflow/tests/blog_fanout.rs::review_is_seeded_and_st
    let converge return pass? A clean draft depends on it; if not, R08 blocks on B08.
 2. **The sentence ceiling.** What is the maximum number of unresolved sentences a review may fan
    out to before it refuses? The value must be stated once, not discovered from `max_iterations`.
+   Settled at delivery: `SENTENCE_CAP = 96`, sized to the longest series band (origins 2200 words at
+   about 23 words per sentence), so a legitimate 1800-word article plans in one bounded run; the
+   live B-023 draft's 55 sentences failed the earlier 12-sentence value with `needs_split`.
 3. **Verdict input shape.** Does converge consume the verifier outputs directly, or the claim map
    re-joined to them? The former is simpler and keeps the verifier's quoted evidence; the latter
    re-derives resolution and risks a second authority.

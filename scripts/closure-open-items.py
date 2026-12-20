@@ -228,8 +228,10 @@ TAG_RE = re.compile(r"<[^>]+>")
 NONE_RE = re.compile(r"^(?:none|no open items)\.?$", re.IGNORECASE)
 # A re-authored review states "None." and then explains how each former item closed; that
 # whole paragraph is still the explicit no-open-items statement, not one item. A numbered
-# paragraph in the section keeps the section open (the self-test holds both cases).
-NONE_STATEMENT_RE = re.compile(r"^(?:none\.|none$|no open items\.?$)", re.IGNORECASE)
+# paragraph in the section keeps the section open (the self-test holds both cases).  The match
+# is a prefix because the review's own prose follows the statement ("None owned by T3. The
+# programme-level benefit waits on T6."; "No open items are recorded against ...").
+NONE_STATEMENT_RE = re.compile(r"^(?:none\b|no open items\b)", re.IGNORECASE)
 
 
 def normalise(fragment: str) -> str:
@@ -259,16 +261,36 @@ def is_none_section(body: str) -> bool:
     return not text or bool(NONE_RE.match(text))
 
 
+def is_no_item_statement(text: str) -> bool:
+    """Whether one item/paragraph is the review's explicit no-open-items statement."""
+    return bool(NONE_STATEMENT_RE.match(normalise(text)))
+
+
+def dedupe_items(items: list[str]) -> list[str]:
+    """Drop case-insensitive duplicate item texts, keeping the first spelling and order."""
+    seen: set[str] = set()
+    unique: list[str] = []
+    for item in items:
+        key = item.strip().lower()
+        if not key or key in seen or is_no_item_statement(item):
+            continue
+        seen.add(key)
+        unique.append(item)
+    return unique
+
+
 def extract_items(body: str) -> list[str]:
     """The section's items, in document order: list items, else table rows, else paragraphs.
 
     An explicit no-open-items statement is the *absence* of items, not one item: the closed set is
-    checked against the section's whole text, so `None.` in a paragraph or a list is still zero.
+    checked against the section's whole text, so `None.` in a paragraph or a list is still zero,
+    and a paragraph that states `None.` and then explains how the former items closed is dropped.
+    Items are deduplicated case-insensitively within the section.
     """
     if is_none_section(body):
         return []
     items = [normalise(m) for m in re.findall(r"<li[^>]*>(.*?)</li>", body, re.S)]
-    items = [item for item in items if item]
+    items = dedupe_items([item for item in items if item])
     if items:
         return items
     rows = [
@@ -276,19 +298,23 @@ def extract_items(body: str) -> list[str]:
         for row in re.findall(r"<tr[^>]*>(.*?)</tr>", body, re.S)
         if "<td" in row  # skip a header row
     ]
-    rows = [row for row in rows if row]
+    rows = dedupe_items([row for row in rows if row])
     if rows:
         return rows
     paragraphs = [normalise(m) for m in re.findall(r"<p[^>]*>(.*?)</p>", body, re.S)]
     paragraphs = [paragraph for paragraph in paragraphs if paragraph]
-    if paragraphs and all(NONE_STATEMENT_RE.match(paragraph) for paragraph in paragraphs):
-        return []
-    return paragraphs
+    return dedupe_items(paragraphs)
 
 
 def load_reviews(outputs_dir: str) -> list[dict]:
-    """Every published closure-review output, with its open items."""
+    """Every published closure-review output, with its open items.
+
+    Re-staged generations repeat the same items under a new page id.  The ledger carries each
+    item text once across the whole record, compared case-insensitively; a later page keeps only
+    the items not already carried by an earlier page (and therefore may carry none).
+    """
     reviews: list[dict] = []
+    seen_items: set[str] = set()
     pattern = os.path.join(outputs_dir, "output-*.html")
     for path in sorted(glob.glob(pattern)):
         with open(path, encoding="utf-8") as handle:
@@ -303,7 +329,14 @@ def load_reviews(outputs_dir: str) -> list[dict]:
             title = normalise(doc_title.group(1)) if doc_title else ""
             title = re.sub(r"\s*·\s*conveyor documents$", "", title)
         body = extract_section(source, "Open items")
-        items = extract_items(body) if body is not None else []
+        parsed = extract_items(body) if body is not None else []
+        items: list[str] = []
+        for item in parsed:
+            key = item.strip().lower()
+            if key in seen_items:
+                continue
+            seen_items.add(key)
+            items.append(item)
         reviews.append(
             {
                 "review": os.path.splitext(os.path.basename(path))[0],
@@ -435,6 +468,8 @@ def check(
             if texts is not None and tuple(texts) in published_texts:
                 continue  # carried by a page re-staged under another review id
             if review in published:
+                if texts == []:
+                    continue  # an explicit None./no-open-items review keeps its empty row
                 errors.append(
                     f"FAIL: {review} :: ledger row exists but the review has no open items"
                 )
@@ -452,8 +487,6 @@ def check(
         if not isinstance(seeded, list):
             errors.append(f"FAIL: {review} :: ledger row has no items list")
             continue
-        if not seeded:
-            errors.append(f"FAIL: {review} :: ledger row carries no items")
         for position, entry in enumerate(seeded, start=1):
             item_count += 1
             if not isinstance(entry, dict):
@@ -563,6 +596,35 @@ def committed_carriers(
     return carriers
 
 
+def committed_review_carriers(
+    ledger_path: str | None,
+) -> dict[str, dict[str, dict]]:
+    """The committed ledger's carrier rows by review id, then by normalised item text.
+
+    A review whose published item list changed length or wording still reuses the recorded
+    carrier for an item whose text is unchanged (or whose wording was re-wrapped) when the row
+    carries the same review id.
+    """
+    if not ledger_path or not os.path.exists(ledger_path):
+        return {}
+    seed = load_seed(ledger_path)
+    carriers: dict[str, dict[str, dict]] = {}
+    for row in seed["reviews"]:
+        if not isinstance(row, dict) or not isinstance(row.get("review"), str):
+            continue
+        seeded = row.get("items")
+        if not isinstance(seeded, list):
+            continue
+        by_text: dict[str, dict] = {}
+        for entry in seeded:
+            if not isinstance(entry, dict) or not isinstance(entry.get("text"), str):
+                continue
+            by_text.setdefault(normalise(entry["text"]).strip().lower(), entry)
+        if by_text:
+            carriers[row["review"]] = by_text
+    return carriers
+
+
 def build_seed(
     outputs_dir: str,
     issues_path: str | None,
@@ -578,6 +640,7 @@ def build_seed(
         if not isinstance(issues, list):
             raise ValueError(f"{issues_path}: expected a JSON list of issues")
     committed = committed_carriers(ledger_path)
+    committed_by_review = committed_review_carriers(ledger_path)
     snapshot_states: dict[int, object] = {}
     for issue in issues:
         if not isinstance(issue, dict) or "number" not in issue:
@@ -597,8 +660,6 @@ def build_seed(
     uncarried: list[str] = []
     rows: list[dict] = []
     for review in reviews:
-        if not review["items"]:
-            continue
         review_id = review["review"]
         qualified = issue_qualifications(issues, review_id)
         numbers = [number for _, number in qualified]
@@ -675,12 +736,35 @@ def build_seed(
                     f"the review's item texts match committed ledger row {source_review}; "
                     f"carrier reused ({source_evidence})"
                 )
+            elif review_id in committed_by_review and (
+                normalise(text).strip().lower() in committed_by_review[review_id]
+            ):
+                entry = committed_by_review[review_id][normalise(text).strip().lower()]
+                carrier = entry.get("carrier")
+                source_evidence = entry.get("evidence", "")
+                problem = carrier_error(carrier)
+                if problem:
+                    uncarried.append(
+                        f"UNCARRIED {review_id} :: {text} :: committed carrier is "
+                        f"unusable: {problem}"
+                    )
+                    continue
+                if carrier.startswith("issue:"):
+                    number = int(carrier.split(":", 1)[1])
+                    if not issue_is_open(state_of(number)):
+                        uncarried.append(
+                            f"UNCARRIED {review_id} :: {text} :: selected carrier issue "
+                            f"#{number} is not OPEN (state {state_of(number)!r})"
+                        )
+                        continue
+                evidence = (
+                    f"the committed ledger row for {review_id} carries this item; "
+                    f"carrier reused ({source_evidence})"
+                )
             else:
                 uncarried.append(f"UNCARRIED {review_id} :: {text}")
                 continue
             items.append({"text": text, "carrier": carrier, "evidence": evidence})
-        if not items:
-            continue
         rows.append(
             {
                 "review": review_id,
@@ -795,6 +879,8 @@ def self_test() -> int:
         "<p>&nbsp;No open items.&nbsp;</p>",
         "<ul><li>None.</li></ul>",
         "<p>None. The open items recorded at the decision were closed by the later receipts; no open item remains.</p>",
+        "<p>None.</p><p>No open items are recorded against the S05 closure: all gates pass.</p>",
+        "<p>None owned by T3. The B3 benefit profile waits on T6's approved baseline.</p>",
     ]
     open_texts = [
         "<ol><li>the sandbox proof has no receipt</li></ol>",
@@ -811,6 +897,10 @@ def self_test() -> int:
     for body in open_texts:
         if not extract_items(body):
             failures.append(f"open text {body!r} yielded no item")
+    if [item.lower() for item in extract_items(
+        "<ol><li>Alpha item</li><li>alpha ITEM</li><li>Beta item</li></ol>"
+    )] != ["alpha item", "beta item"]:
+        failures.append("items were not deduplicated case-insensitively within a section")
     page = (
         '<main class="doc-body"><h1>Review</h1><h2>Open items</h2><p>None.</p></main>'
         "<footer><p>Rendered from source at build time.</p></footer>"
@@ -836,6 +926,7 @@ def self_test() -> int:
                 )
 
         write_review("restaged", "<ol><li>alpha</li><li>beta</li></ol>")
+        write_review("clean", "<p>None.</p>")
         ledger_path = os.path.join(tmp, "committed.json")
         with open(ledger_path, "w", encoding="utf-8") as handle:
             json.dump(
@@ -867,6 +958,13 @@ def self_test() -> int:
             failures.append(
                 "the re-staged review did not reuse the committed carriers: "
                 f"{restaged['items']!r}"
+            )
+        clean = next(
+            (row for row in seeded["reviews"] if row["review"] == "output-clean"), None
+        )
+        if clean is None or clean["items"] != []:
+            failures.append(
+                f"a None. review was not included with an empty item list: {clean!r}"
             )
 
         write_review("restaged-different", "<ol><li>alpha</li><li>beta changed</li></ol>")

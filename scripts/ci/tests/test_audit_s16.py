@@ -134,18 +134,29 @@ class DeclaredGateTests(unittest.TestCase):
         self.assertIn("check-s16-ledger-gate.py", rows[0].get("command", ""))
         self.assertIn("--self-test", rows[0].get("command", ""))
 
-        # Positive: the capability check exits 0 against the repository's named tests.
+        # The mapped live-router test is #[ignore]d: the gate is honestly red.
         completed = subprocess.run(
             [sys.executable, "-I", str(ROOT / "scripts" / "check-s16-ledger-gate.py"), "--self-test"],
             cwd=ROOT,
             capture_output=True,
             text=True,
         )
-        self.assertEqual(completed.returncode, 0, completed.stderr)
-        self.assertIn("3 clauses and 16 tests are mapped and bound", completed.stdout)
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("crates/actions/tests/inference_live.rs", completed.stderr)
+        self.assertIn(
+            "one_real_call_through_the_router_writes_one_ledger_row_with_a_served_model",
+            completed.stderr,
+        )
 
         module = load_by_path("check_s16_ledger_gate", ROOT / "scripts" / "check-s16-ledger-gate.py")
-        self.assertEqual(module.mapping_problems(), [])
+        problems = module.mapping_problems()
+        self.assertTrue(
+            any(
+                "one_real_call_through_the_router_writes_one_ledger_row_with_a_served_model" in problem
+                for problem in problems
+            ),
+            problems,
+        )
         self.assertEqual(module.binding_problems(), [])
         self.assertEqual(module.ledger_shape_problems(), [])
 
