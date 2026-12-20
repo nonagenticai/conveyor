@@ -3802,7 +3802,7 @@ async fn invoke_external(
         match store::begin_scoped(pool, ctx.tenant).await {
             Ok(mut tx) => {
                 let resolved = crate::integrations::strata_dependency::resolve_strata_dependency(
-                    &mut *tx,
+                    &mut tx,
                     ctx.tenant,
                     crate::integrations::strata_dependency::StrataService::Rag,
                     Some(ctx.actor_id),
