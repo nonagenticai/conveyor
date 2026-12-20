@@ -304,14 +304,15 @@ async fn capture_document_id_resolves_stored_hash_and_repo_path() {
         captured_id.to_string()
     );
 
-    // A repository path resolves to the stored capture whose recorded URL ends with that path.
+    // A repository path resolves to the stored capture whose recorded URL ends with that path,
+    // including when the model supplies the same path as capture.url.
     let by_path = call(
         &pg,
         &seeded,
         "blog.dossier_merge",
         merge_input(
             "msp-5",
-            json!({"document_id": LIVE_REPO_PATH}),
+            json!({"document_id": LIVE_REPO_PATH, "url": LIVE_REPO_PATH}),
             simple_claim(),
         ),
     )
@@ -322,6 +323,18 @@ async fn capture_document_id_resolves_stored_hash_and_repo_path() {
         merged_source_document_id(&by_path.body),
         repo_id.to_string()
     );
+    let by_path_dossier = conveyor_blog::model::Dossier::parse_toml(
+        by_path.body["output"]["dossier"]["toml"]
+            .as_str()
+            .expect("toml"),
+    )
+    .expect("merged dossier parses");
+    let by_path_source = by_path_dossier.source.first().expect("merged source");
+    assert_eq!(
+        by_path_source.url.as_deref(),
+        Some(repo_url),
+        "the resolved capture canonicalizes the supplied repository path to the stored URL"
+    );
     assert!(
         by_path.body["output"]["dossier"]["toml"]
             .as_str()
@@ -330,13 +343,16 @@ async fn capture_document_id_resolves_stored_hash_and_repo_path() {
         "the resolved capture derives the stored URL"
     );
 
-    // Compose normalizes the same deterministic aliases to the canonical UUID.
+    // Compose normalizes the same deterministic aliases to the canonical UUID and URL.
     let composed = call(
         &pg,
         &seeded,
         "blog.research_compose",
         json!({
-            "items": [model_item("msp-5", json!({"document_id": LIVE_REPO_PATH}))]
+            "items": [model_item(
+                "msp-5",
+                json!({"document_id": LIVE_REPO_PATH, "url": LIVE_REPO_PATH})
+            )]
         }),
     )
     .await
@@ -345,6 +361,50 @@ async fn capture_document_id_resolves_stored_hash_and_repo_path() {
     assert_eq!(
         composed.body["output"]["research"][0]["capture"]["document_id"],
         json!(repo_id.to_string())
+    );
+    assert_eq!(
+        composed.body["output"]["research"][0]["capture"]["url"],
+        json!(repo_url)
+    );
+
+    // A mismatched explicit capture URL refuses typed at both compose and merge.
+    let wrong_url = "https://wrong.example/page";
+    let compose_mismatch = call(
+        &pg,
+        &seeded,
+        "blog.research_compose",
+        json!({
+            "items": [model_item(
+                "msp-5",
+                json!({"document_id": repo_id.to_string(), "url": wrong_url})
+            )]
+        }),
+    )
+    .await
+    .expect_err("compose refuses a mismatched capture url");
+    assert_eq!(compose_mismatch.status, 422);
+    assert_eq!(
+        compose_mismatch.code, "capture_url_mismatch",
+        "{}",
+        compose_mismatch.detail
+    );
+    let merge_mismatch = call(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        merge_input(
+            "msp-5",
+            json!({"document_id": repo_id.to_string(), "url": wrong_url}),
+            simple_claim(),
+        ),
+    )
+    .await
+    .expect_err("merge refuses a mismatched capture url");
+    assert_eq!(merge_mismatch.status, 422);
+    assert_eq!(
+        merge_mismatch.code, "capture_url_mismatch",
+        "{}",
+        merge_mismatch.detail
     );
 
     // Two stored documents with the same recorded URL make the alias ambiguous: refuse typed.

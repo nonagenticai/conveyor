@@ -964,6 +964,33 @@ fn artefact_refs_repo_path(reference: &str, path: &str) -> bool {
         })
 }
 
+/// Whether a supplied capture `url` names the stored capture document's URL or a repository
+/// path/URL suffix that deterministically identifies that same stored URL (for example the live
+/// `docs/design/GEMBA-WALK-PRESENCE.md` path for a stored `.../blob/main/docs/design/...` URL).
+fn capture_url_matches(supplied: &str, stored: &str) -> bool {
+    let supplied = supplied.trim();
+    let stored = stored.trim();
+    if supplied == stored {
+        return true;
+    }
+    let lower = supplied.to_ascii_lowercase();
+    if lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("www.") {
+        return false;
+    }
+    let path = repo_path_locator(supplied).or_else(|| {
+        if !supplied.chars().any(char::is_whitespace) && supplied.contains('/') {
+            Some(supplied.to_owned())
+        } else {
+            None
+        }
+    });
+    let Some(path) = path else {
+        return false;
+    };
+    let stored_path = stored.split(['?', '#']).next().unwrap_or(stored);
+    stored_path == path || stored_path.ends_with(&format!("/{path}"))
+}
+
 /// The exact length of a SHA-256 content hash / text hash.
 const CAPTURE_SHA256_LEN: usize = 64;
 /// The exact length of a git blob SHA-1 (`repo_read` / `repo_snapshot` `blob_sha`).
@@ -1010,7 +1037,9 @@ async fn resolve_capture_document_tx(
     if value.is_empty() {
         return Err(capture_id_invalid(source_id, raw, "the value is empty"));
     }
-    if let Ok(id) = Uuid::parse_str(value) {
+    if value.len() == 36
+        && let Ok(id) = Uuid::parse_str(value)
+    {
         return get_document_tx(&mut *tx, tenant, id)
             .await
             .map_err(|error| {
@@ -1266,13 +1295,17 @@ async fn blog_dossier_merge(
                 if let (Some(supplied), Some(stored)) = (url.as_deref(), document_url.as_deref())
                     && supplied != stored
                 {
-                    return Err(bad(
-                        "capture_url_mismatch",
-                        format!(
-                            "research source '{}' names url {supplied:?}, but capture document {document_id} records {stored:?}",
-                            reference.source_id
-                        ),
-                    ));
+                    if capture_url_matches(supplied, stored) {
+                        url = Some(stored.to_owned());
+                    } else {
+                        return Err(bad(
+                            "capture_url_mismatch",
+                            format!(
+                                "research source '{}' names url {supplied:?}, but capture document {document_id} records {stored:?}",
+                                reference.source_id
+                            ),
+                        ));
+                    }
                 }
                 // A document-only capture stores its URL on the fetched document
                 // (`external_ref` / `meta.url`); derive it so the merged secondary claim
@@ -4675,6 +4708,22 @@ async fn normalize_research_captures_tx(
             "document_id".to_owned(),
             Value::String(document.id.to_string()),
         );
+        if let Some(supplied) = capture_object.get("url").and_then(Value::as_str)
+            && let Some(stored) = capture_document_url(&document)
+            && supplied.trim() != stored.as_str()
+        {
+            if capture_url_matches(supplied, &stored) {
+                capture_object.insert("url".to_owned(), Value::String(stored));
+            } else {
+                return Err(bad(
+                    "capture_url_mismatch",
+                    format!(
+                        "research source '{source_id}' names url {supplied:?}, but capture document {} records {stored:?}",
+                        document.id
+                    ),
+                ));
+            }
+        }
     }
     Ok(research)
 }
