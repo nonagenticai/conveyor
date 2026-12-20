@@ -1074,6 +1074,11 @@ async fn writer_agent_cannot_fetch_full_artifact() {
         .expect("code_duplication_analysis embedded");
     let agent = &file.agents[0];
     assert!(
+        agent.allowed_actions.is_empty(),
+        "the report-only writer declares no actions (allowed_actions must be []): {:?}",
+        agent.allowed_actions
+    );
+    assert!(
         !agent
             .allowed_actions
             .iter()

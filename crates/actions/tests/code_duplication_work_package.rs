@@ -1082,6 +1082,34 @@ async fn creates_exhaustive_v6_duplication_job() {
             && context.contains("artifact_summary"),
         "the agent context carries the terminal provenance summary and artifact summary: {context}"
     );
+    let mut prompt_text = String::new();
+    for request in &inference {
+        let Some(messages) = request.get("messages").and_then(Value::as_array) else {
+            continue;
+        };
+        for message in messages {
+            if let Some(content) = message.get("content").and_then(Value::as_str) {
+                prompt_text.push_str(content);
+                prompt_text.push('\n');
+            }
+        }
+    }
+    for field in [
+        "engine",
+        "coverage",
+        "by_kind",
+        "delivery",
+        "truncated",
+        "resolved_commit",
+        "commit_provenance",
+        "artifact_format",
+    ] {
+        let key = format!("\"{field}\":");
+        assert!(
+            prompt_text.contains(&key),
+            "the agent context carries the terminal summary field {field:?}: {prompt_text}"
+        );
+    }
     assert!(
         !context.contains("artifact-only-cluster") && !context.contains("artifact_only_path.py"),
         "the full artifact cluster list never enters the agent context: {context}"
@@ -1664,6 +1692,11 @@ async fn the_seeded_duplication_type_wires_the_coding_grant_and_publishes_a_wait
         .find(|file| file.card_type == CARD_TYPE)
         .expect("code_duplication_analysis is embedded");
     let agent = &file.agents[0];
+    assert!(
+        agent.allowed_actions.is_empty(),
+        "the report-only duplication writer declares no actions (allowed_actions must be []): {:?}",
+        agent.allowed_actions
+    );
     assert!(
         !agent
             .allowed_actions

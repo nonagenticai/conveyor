@@ -298,8 +298,12 @@ class DuplicationProofAssertionTests(unittest.TestCase):
         )
         inline = job(None, None, "inline")
         self.assertIsNone(PROOF.assert_provenance(inline)["resolved_commit"])
-        workspace = job(None, None, "workspace")
-        self.assertIsNone(PROOF.assert_provenance(workspace)["commit_provenance"])
+        # The coding worker rewrites workspace sources to upload with client_head; a terminal
+        # result reporting kind workspace is outside that contract.
+        with self.assertRaisesRegex(RuntimeError, "workspace.*upload"):
+            PROOF.assert_provenance(job(None, None, "workspace"))
+        with self.assertRaisesRegex(RuntimeError, "workspace.*upload"):
+            PROOF.assert_provenance(job(None, "client_head", "workspace"))
         with self.assertRaisesRegex(RuntimeError, "40-hex"):
             PROOF.assert_provenance(job("release/not-a-sha", "job_result"))
         with self.assertRaisesRegex(RuntimeError, "resolved_commit"):

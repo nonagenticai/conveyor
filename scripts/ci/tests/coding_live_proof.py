@@ -250,8 +250,10 @@ def assert_provenance(job: dict) -> dict:
     """Assert honest provenance by source kind.
 
     A git source records the checked-out 40-hex commit with `job_result`; an uploaded source
-    records no commit and asserts `client_head`; inline and workspace sources carry no commit and
-    no commit provenance. A commit value is never a branch or tag name.
+    records no commit and asserts `client_head`; an inline source carries no commit and no commit
+    provenance. The coding worker rewrites a workspace source to `upload` and reports
+    `upload`/`client_head`, so a terminal result whose source kind is `workspace` is refused.
+    A commit value is never a branch or tag name.
     """
     result = _as_object(job.get("result")) or {}
     provenance = result.get("provenance") or {}
@@ -282,7 +284,7 @@ def assert_provenance(job: dict) -> dict:
                 "upload provenance commit_provenance is "
                 f"{commit_provenance!r}, not client_head"
             )
-    elif kind in ("inline", "workspace"):
+    elif kind == "inline":
         if resolved is not None:
             raise RuntimeError(f"{kind} source provenance invented a resolved_commit")
         if commit_provenance is not None:
@@ -290,6 +292,11 @@ def assert_provenance(job: dict) -> dict:
                 f"{kind} source provenance commit_provenance is "
                 f"{commit_provenance!r}, not None"
             )
+    elif kind == "workspace":
+        raise RuntimeError(
+            "workspace sources are reported by the coding worker as upload with "
+            f"commit_provenance client_head, not a workspace terminal source: {provenance!r}"
+        )
     else:
         raise RuntimeError(
             f"terminal job has an unrecognised or missing source kind: {kind!r}"
