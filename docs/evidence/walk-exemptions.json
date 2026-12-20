@@ -1767,6 +1767,13 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
+      "reason": "Jeveration text-to-image external action delivered by conveyor#3200; the walk hosts no Jeveration image-generation surface yet, follow-up grounding when one exists",
+      "signer": "conveyor#3200 delivery author",
+      "surface": "media.jeveration_text_to_image"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
       "reason": "image prepare action delivered by conveyor#2711 F6; the walk has no image-preparation surface yet, follow-up grounding when one exists",
       "signer": "conveyor#2711 delivery author",
       "surface": "media.prepare_image"
