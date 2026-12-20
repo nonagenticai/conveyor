@@ -1,70 +1,132 @@
--- The Laya shadow calibration report (conveyor#1534).
+-- The Laya shadow calibration report (conveyor#1534, refreshed by conveyor#3099).
 --
--- The signal is observation-only: this report exists so a later enforcement decision is made on
--- live rows, never on a synthetic set. Run it against the inference-router database
--- (`~/.claude/scripts/prod-select.sh inference_router "$(cat …)"` or psql).
---
--- The Laya-classified population is still tool-free requests only: tool-bearing requests are never
--- sent to Laya (the `/v1/systemone` contract has no tools field). Since migration 0022 they are
--- recorded as a structured abstain row instead — `laya_error = 'abstain_tools'` with `tool_count`
--- and `tool_names` — so query 1 and query 5 show them and the confusion matrix's
--- `WHERE laya_error IS NULL` excludes them. One latest-wins row per `request_sha256` since 0022.
--- The deterministic hint is the baseline; `laya_level` 1 is the only level that maps to the small
--- tier, so the confusion matrix's top-left cell is the agreement the deterministic rule already
--- has. `NULL` in a served column means the ledger row was not found in the view's join window.
+-- Observation-only: this report exists so a routing decision is made on live rows, never on a
+-- synthetic set. Run it against the inference-router database (`prod-select.sh inference_router`
+-- or psql). Migration 0023 starts a clean epoch: tenant-scoped, versioned rows, binary
+-- `small_safe` + corroborating rubric, tool-bearing observations now call Laya, and the calibration
+-- view joins the ledger by tenant + request fingerprint through the new index.
 
--- 1. Outcome of the observations themselves: answered vs each error class.
-SELECT coalesce(laya_error, 'answered') AS outcome,
+-- 1. Outcome of the observations themselves: answered vs threshold abstain vs error vs skip.
+SELECT CASE
+         WHEN laya_error IS NOT NULL THEN laya_error
+         WHEN skip_reason IS NOT NULL THEN 'skip:' || skip_reason
+         ELSE 'answered'
+       END AS outcome,
        count(*) AS observations,
+       count(*) FILTER (WHERE called_laya) AS called_laya,
+       count(*) FILTER (WHERE truncated) AS truncated,
        round(avg(laya_latency_ms)) AS avg_ms,
        max(laya_latency_ms) AS max_ms
   FROM inference_laya_shadow
  GROUP BY 1
  ORDER BY 2 DESC;
 
--- 2. The confusion matrix: deterministic hint vs the Laya level, with what actually served.
---    `errors` is a request-level failure (status <> 'ok'); an enforcement gate must not trade
---    errors for latency.
+-- 2. Confusion matrix: deterministic hint vs the binary Laya answers, with what actually served.
 SELECT coalesce(route_hint, '(none)') AS deterministic_tier,
        coalesce(route_hint_reason, '(none)') AS reason,
-       laya_level,
+       small_safe_choice,
+       corroborating_choice,
+       traffic_class,
        count(*) AS observations,
-       count(*) FILTER (WHERE served_provider IS NOT NULL) AS served,
+       count(*) FILTER (WHERE status IS NOT NULL) AS served,
        round(avg(call_latency_ms)) AS served_avg_ms,
        count(*) FILTER (WHERE status IS NOT NULL AND status <> 'ok') AS errors
   FROM inference_laya_calibration
- GROUP BY 1, 2, 3
- ORDER BY 1, 2, 3;
+ GROUP BY 1, 2, 3, 4, 5
+ ORDER BY 1, 2, 3, 4, 5;
 
--- 3. The disagreement cells that matter for the gate, with a minimum-n guard.
---    A "laya-small" on a deterministic tier-medium row is the only place Laya would ROUTE
---    differently; it is a candidate only when the cell has at least 100 observations.
-SELECT route_hint, laya_level, count(*) AS observations,
-       CASE WHEN count(*) >= 100 THEN 'candidate' ELSE 'insufficient data' END AS gate
-  FROM inference_laya_calibration
- WHERE laya_error IS NULL
+-- 3. Threshold sweep over the binary rubric: both choices must agree, then probabilities clear
+--    the sweep threshold. The grid is evidence for the policy updater, not a live gate.
+WITH thresholds AS (
+    SELECT g::double precision AS threshold
+      FROM generate_series(0.50::numeric, 0.95::numeric, 0.05::numeric) AS g
+), joined AS (
+    SELECT s.*,
+           (s.small_safe_choice = 'small'
+            AND s.corroborating_choice = 'no_external_or_tools') AS agrees,
+           least(s.small_safe_probability, s.corroborating_probability) AS joint_probability,
+           least(s.small_safe_margin, s.corroborating_margin) AS joint_margin
+      FROM inference_laya_calibration s
+     WHERE s.laya_answer IS NOT NULL
+)
+SELECT j.traffic_class,
+       t.threshold,
+       count(*) AS eligible_observations,
+       count(*) FILTER (WHERE j.agrees) AS both_agree,
+       count(*) FILTER (WHERE j.agrees AND j.joint_probability >= t.threshold) AS would_route,
+       count(*) FILTER (WHERE j.agrees AND j.joint_probability >= t.threshold
+                          AND j.status IS NOT NULL AND j.status <> 'ok') AS routed_errors,
+       round(avg(j.call_latency_ms) FILTER (WHERE j.agrees AND j.joint_probability >= t.threshold)) AS avg_served_ms
+  FROM joined j
+  CROSS JOIN thresholds t
+ WHERE j.laya_error IS NULL
  GROUP BY 1, 2
  ORDER BY 1, 2;
 
--- 4. The calibration set's age and size, so "insufficient data" is a measured statement.
-SELECT min(created_at) AS first_row,
+-- 3b. Same sweep requiring a minimum margin too (the policy's margin guard).
+WITH thresholds AS (
+    SELECT g::double precision AS threshold,
+           m::double precision AS min_margin
+      FROM generate_series(0.50::numeric, 0.95::numeric, 0.05::numeric) AS g
+      CROSS JOIN (VALUES (0.0::numeric), (0.10::numeric), (0.20::numeric)) AS ms(m)
+), joined AS (
+    SELECT s.*,
+           (s.small_safe_choice = 'small'
+            AND s.corroborating_choice = 'no_external_or_tools') AS agrees,
+           least(s.small_safe_probability, s.corroborating_probability) AS joint_probability,
+           least(s.small_safe_margin, s.corroborating_margin) AS joint_margin
+      FROM inference_laya_calibration s
+     WHERE s.laya_answer IS NOT NULL
+)
+SELECT j.traffic_class,
+       t.threshold,
+       t.min_margin,
+       count(*) FILTER (WHERE j.agrees AND j.joint_probability >= t.threshold
+                          AND j.joint_margin >= t.min_margin) AS would_route,
+       count(*) FILTER (WHERE j.agrees AND j.joint_probability >= t.threshold
+                          AND j.joint_margin >= t.min_margin
+                          AND j.truncated) AS routed_truncated
+  FROM joined j
+  CROSS JOIN thresholds t
+ WHERE j.laya_error IS NULL
+ GROUP BY 1, 2, 3
+ ORDER BY 1, 2, 3;
+
+-- 4. Calibration-set age, size and rubric/model composition.
+SELECT traffic_class,
+       rubric_version,
+       prompt_version,
+       laya_model,
+       min(created_at) AS first_row,
        max(created_at) AS last_row,
        count(*) AS observations,
-       count(*) FILTER (WHERE laya_error IS NULL) AS answered,
-       count(*) FILTER (WHERE laya_error = 'abstain_tools') AS tool_abstains
-  FROM inference_laya_shadow;
-
--- 5. Tool-bearing traffic: the structured abstain population (no Laya call; tool names/count).
-SELECT count(*) AS tool_requests,
-       coalesce(round(avg(tool_count)), 0) AS avg_tools,
-       max(tool_count) AS max_tools
+       count(*) FILTER (WHERE laya_answer IS NOT NULL) AS answered,
+       count(*) FILTER (WHERE laya_error LIKE 'abstain_%') AS threshold_abstains,
+       count(*) FILTER (WHERE called_laya = false) AS not_called,
+       count(*) FILTER (WHERE truncated) AS truncated
   FROM inference_laya_shadow
- WHERE laya_error = 'abstain_tools';
+ GROUP BY 1, 2, 3, 4
+ ORDER BY 1, 2, 3, 4;
 
-SELECT name, count(*) AS observations
-  FROM inference_laya_shadow,
-       jsonb_array_elements_text(tool_names) AS name
- WHERE laya_error = 'abstain_tools'
- GROUP BY 1
- ORDER BY 2 DESC
- LIMIT 25;
+-- 5. Tool-bearing traffic: now classified, with state/truncation facts.
+SELECT count(*) AS tool_requests,
+       count(*) FILTER (WHERE called_laya) AS called_laya,
+       count(*) FILTER (WHERE truncated) AS truncated,
+       coalesce(round(avg(tool_count)), 0) AS avg_tools,
+       max(tool_count) AS max_tools,
+       round(avg(state_tokens)) AS avg_state_tokens,
+       sum(state_tokens_dropped) AS dropped_tokens
+  FROM inference_laya_shadow
+ WHERE traffic_class = 'tool_bearing';
+
+-- 6. Per-tenant volume for the first canary and policy-updater decisions.
+SELECT tenant_id,
+       traffic_class,
+       count(*) AS observations,
+       count(*) FILTER (WHERE laya_answer IS NOT NULL) AS answered,
+       count(*) FILTER (WHERE small_safe_choice = 'small'
+                          AND corroborating_choice = 'no_external_or_tools') AS both_agree,
+       count(*) FILTER (WHERE truncated) AS truncated
+  FROM inference_laya_shadow
+ GROUP BY 1, 2
+ ORDER BY 1, 2;
