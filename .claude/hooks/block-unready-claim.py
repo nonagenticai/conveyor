@@ -24,7 +24,11 @@ The parser is the cap hook's, imported rather than copied: one lexer for both br
 guards, so a wrapper that hides a lane from one cannot hide it from the other.
 
 Tested by `.claude/hooks/tests/test-guards.py`. `DOR_VERDICT_JSON` pins the verdict for tests
-and emergencies, so no case touches GitHub.
+and emergencies, so no case touches GitHub — but the pin is no longer silent: every branch
+creation that decides on a pinned verdict writes one line to the same audit trail
+`DOR_OVERRIDE` uses (`~/.claude/dor-overrides.log`, or `DOR_OVERRIDE_LOG`), tagged
+`"source": "DOR_VERDICT_JSON"`. An exported pin therefore leaves a record instead of quietly
+replacing the instrument for the rest of the session.
 """
 
 from __future__ import annotations
@@ -94,20 +98,26 @@ def override_reason(tokens: list[str]) -> str | None:
     return None
 
 
-def verdict(number: int) -> dict | None:
-    """The `unit-contract/v1` record, or None when it cannot be read (the caller fails open).
+def verdict(number: int) -> tuple[dict | None, bool]:
+    """The `unit-contract/v1` record and whether the environment supplied it.
 
     `DOR_VERDICT_JSON` is the documented test/emergency path; otherwise `board.py --contract N
     --json` is the single source the merge gate also reads. A 404 (the issue does not exist) is
     `ready` as far as this hook can see: the claim protocol needs the issue first, and refusing
     here would invent a rule the PR gate does not have.
+
+    The second element is True when the record was PINNED by the environment instead of read
+    from `board.py`. That is the caller's cue to write an audit line: an exported pin replaces
+    the verdict for every later branch creation in the session, so — exactly as `DOR_OVERRIDE`
+    is — the bypass has to remain visible after the fact. It is reported even when the pinned
+    JSON does not parse, because a malformed pin is still a bypass of the real instrument.
     """
     pinned = os.environ.get("DOR_VERDICT_JSON", "").strip()
     if pinned:
         try:
-            return json.loads(pinned)
+            return json.loads(pinned), True
         except json.JSONDecodeError:
-            return None
+            return None, True
     script = REPO_ROOT / "scripts" / "ci" / "board.py"
     try:
         out = subprocess.run(
@@ -122,12 +132,19 @@ def verdict(number: int) -> dict | None:
     try:
         record = json.loads(out.stdout.strip().splitlines()[-1] if out.stdout.strip() else "")
     except (json.JSONDecodeError, IndexError):
-        return None
-    return record if isinstance(record, dict) and "ready" in record else None
+        return None, False
+    return (record if isinstance(record, dict) and "ready" in record else None), False
 
 
-def log_override(lane: str, number: int, record: dict, reason: str) -> None:
-    """One JSON line per admitted override, never able to fail the command."""
+def log_override(
+    lane: str, number: int, record: dict | None, reason: str, source: str = "DOR_OVERRIDE"
+) -> None:
+    """One JSON line per admitted bypass, never able to fail the command.
+
+    One writer for both bypasses on purpose: `source` says which instrument was bypassed, so an
+    auditor can tell a reasoned `DOR_OVERRIDE` from a verdict the environment supplied. The log
+    path and the line shape are the same for both.
+    """
     path = os.environ.get("DOR_OVERRIDE_LOG") or os.path.expanduser("~/.claude/dor-overrides.log")
     try:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -138,7 +155,8 @@ def log_override(lane: str, number: int, record: dict, reason: str) -> None:
                         "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                         "lane": lane,
                         "issue": number,
-                        "gaps": record.get("gaps", []),
+                        "source": source,
+                        "gaps": (record or {}).get("gaps", []),
                         "reason": reason,
                     }
                 )
@@ -230,7 +248,21 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         if os.path.realpath(repo) != os.path.realpath(this_repo):
             continue  # another repository: out of scope, silently
         number = int(match.group(1))
-        record = verdict(number)
+        record, pinned = verdict(number)
+        if pinned:
+            # An exported DOR_VERDICT_JSON replaces board.py's verdict for every later branch
+            # creation in the session. Keeping it allowed is deliberate — refusing would break
+            # the documented test/emergency path the module docstring promises — but it is no
+            # longer silent: it lands in the same audit trail a DOR_OVERRIDE writes to, with a
+            # `source` that says which instrument was bypassed. A pin that does not parse is
+            # logged too, because it fails open exactly like an unreadable verdict.
+            log_override(
+                lane,
+                number,
+                record,
+                "DOR_VERDICT_JSON pinned the verdict; board.py --contract was not consulted",
+                source="DOR_VERDICT_JSON",
+            )
         if record is None:
             return True, f"`{lane}`: readiness verdict unreadable — allowed (fail open)"
         if record.get("ready") is not False:

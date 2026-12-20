@@ -948,6 +948,80 @@ def main() -> int:
         shutil.rmtree(gate_wt, ignore_errors=True)
         shutil.rmtree(OVERRIDE_AUDIT_DIR, ignore_errors=True)
 
+    # ---- unbalanced quote: a PIN on the fail-open gap -------------------------------------
+    # KNOWN GAP, pinned deliberately. `split_simple` raises ValueError on an unbalanced quote
+    # and every guard built on it returns (True, "unparseable command") — it ALLOWS. So one
+    # stray double quote inside a long `gh pr create --body "..."` switches off
+    # block-ungated-pr, block-unissued-pr AND block-pr-flags for that one command at once.
+    # Measured 2026-12-20 against all three guards.
+    #
+    # These cases assert what happens TODAY so that any future change to the fail-open
+    # semantics surfaces here first. They are a pin, not an endorsement: the gap is real and
+    # is left unfixed, because re-engineering nine guards to fail closed is a different unit.
+    # If a guard is ever made to fail closed, the assertions below flip and this file says so.
+    #
+    # The parity control is what makes the pin meaningful: the same command with an EVEN
+    # number of quotes parses and is still refused by the two PR guards. What defeats them is
+    # the unbalanced quote, not PR commands being exempt.
+    # @verify=quotebypass.1 an unbalanced quote fails open in all three PR guards
+    # @verify=quotebypass.2 quote parity is the mechanism, so a balanced body is still enforced
+    quote_total = 0
+
+    def quote_check(tag: str, ok: bool, detail: str = "") -> None:
+        nonlocal failures, quote_total
+        quote_total += 1
+        if not ok:
+            failures += 1
+        print(f"{'PASS' if ok else 'FAIL':4} {tag:34} {detail}")
+
+    # Odd quote count (5): a stray `"` around a quoted word inside the body.
+    stray_quote = 'gh pr create --title "t" --body "Closes #1 He said "hey" and left'
+    # Same shape, quotes balanced (4): the control.
+    balanced_body = 'gh pr create --title "t" --body "Closes #1\n\n## Summary\n- x"'
+    # The shortest shape that reaches the same path.
+    unterminated = 'gh pr create --body "unterminated'
+
+    bypass_guards = (
+        ("block-unissued-pr", pr_guard),
+        ("block-pr-flags", pr_flags_guard),
+        ("block-ungated-pr", gate_pr_guard),
+    )
+    for label, command in (("stray-quote", stray_quote), ("unterminated", unterminated)):
+        for gname, mod in bypass_guards:
+            allowed, reason = mod.decide(command, ROOT)
+            quote_check(
+                f"quotebypass.1-{label}-{gname.replace('block-', '')}",
+                allowed and "unparseable" in reason,
+                f"allowed={allowed} reason={reason.splitlines()[0][:40]!r}" if reason else "",
+            )
+
+    # The mechanism: the odd-count strings do not parse, the even-count one does.
+    for label, command, wants_parse in (
+        ("stray-quote", stray_quote, False),
+        ("unterminated", unterminated, False),
+        ("balanced-control", balanced_body, True),
+    ):
+        try:
+            gate_pr_guard.split_simple(command)
+            parsed = True
+        except ValueError:
+            parsed = False
+        quote_check(
+            f"quotebypass.2-{label}",
+            parsed is wants_parse,
+            f"parsed={parsed} expected={wants_parse}",
+        )
+
+    # A balanced PR body is still refused by the gate guards — the bypass is the quote, not
+    # the command. (block-pr-flags is excluded: it allows a clean body by design.)
+    for gname, mod in (("block-unissued-pr", pr_guard), ("block-ungated-pr", gate_pr_guard)):
+        allowed, _ = mod.decide(balanced_body, ROOT)
+        quote_check(
+            f"quotebypass.2-control-{gname.replace('block-', '')}",
+            not allowed,
+            f"allowed={allowed} (a balanced body must still be refused)",
+        )
+
     # ---- unready-claim guard (#2472) ------------------------------------------------------
     # @verify=DORGATE.3 the claim hook denies an unready unit, allows a ready one, admits and
     #   logs an audited override, names the repair, and fails open on an unreadable verdict.
@@ -1019,6 +1093,23 @@ def main() -> int:
     if not logged:
         failures += 1
 
+    # @verify=DORPIN.1 a verdict supplied by DOR_VERDICT_JSON leaves one audit line, tagged.
+    # Without it the bypass is invisible: an exported env var replaces board.py for the rest of
+    # the session and records nothing. The tag is what lets an auditor tell the two bypasses
+    # apart, so this asserts the tag and not merely that a line appeared.
+    if os.path.exists(dor_log):
+        os.remove(dor_log)
+    dor_decide("git switch -c issue/1927-x", not_ready)
+    pinned = []
+    if os.path.exists(dor_log):
+        with open(dor_log, encoding="utf-8") as fh:
+            pinned = [json.loads(line) for line in fh if line.strip()]
+    pin_audited = len(pinned) == 1 and pinned[0].get("source") == "DOR_VERDICT_JSON"
+    dor_total += 1
+    print(f"{'PASS' if pin_audited else 'FAIL':4} {'dor-pin-audited':34} lines={len(pinned)}")
+    if not pin_audited:
+        failures += 1
+
     # ---- registration -------------------------------------------------------------------
     with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)
@@ -1088,10 +1179,11 @@ def main() -> int:
     if not wording_ok:
         failures += 1
 
-    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total
+    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total + quote_total
     # pings above: deny, override, unknown, cap-surface, settings, all-block-hooks-registered,
     # unsigned-wording, cap-fallback,
-    # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases
+    # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases,
+    # + the unbalanced-quote fail-open pins
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 

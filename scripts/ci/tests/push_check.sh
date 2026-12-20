@@ -244,4 +244,41 @@ case "$out" in
   *) fail "no remote: missing the no-remote refusal: $out" ;;
 esac
 
+# --- no resolvable range is a refusal, never a pass -------------------------
+# @verify=push.4
+# With no upstream and no remote this gate has nothing to compare against, so it
+# checked nothing. It must not report PUSH OK: a green there would mean "I
+# verified nothing", which is exactly the state where an unfinished-commit push
+# is least visible. The hardened script refuses this state by naming it (no git
+# remote — it is never told to fetch one). A legitimate fresh clone is NOT this
+# case: cloning sets up @{u} and fetches the default branch, so its first push
+# still passes.
+reset_branch
+gitq branch --unset-upstream
+out=''
+rc=0
+if out="$(run_check)"; then rc=0; else rc=$?; fi
+[ "$rc" -eq 1 ] || fail "no-range: expected exit 1, got $rc: $out"
+case "$out" in
+  *'PUSH OK'*) fail "no-range: must not report a pass: $out" ;;
+esac
+case "$out" in
+  *'no git remote'*) ;;
+  *) fail "no-range: missing the refusal naming the state: $out" ;;
+esac
+
+# --- the same no-range state DOES pass once a base resolves ------------------
+# Proves the refusal is about the missing baseline, not about the branch.
+gitq remote add origin "$repo"
+gitq fetch -q origin main
+out=''
+rc=0
+if out="$(run_check)"; then rc=0; else rc=$?; fi
+[ "$rc" -eq 0 ] || fail "no-range-then-fetch: expected exit 0, got $rc: $out"
+case "$out" in
+  *'PUSH OK'*) ;;
+  *) fail "no-range-then-fetch: missing PUSH OK: $out" ;;
+esac
+
 printf 'ok: @verify=push.1 push-check denies wip/fixup subjects and an unmerged index, and allows clean slices and empty claim markers\n'
+printf 'ok: @verify=push.4 push-check refuses instead of passing when no outgoing range resolves, and passes again once the base is fetched\n'
