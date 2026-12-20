@@ -244,17 +244,26 @@ function validate(document, context) {
     );
   }
 
-  const seedKeys = new Set(seed.projects.map((project) => project.key));
+  // The coverage project set is the frozen seed plus any live-only project the snapshot carries
+  // (T0-LIVE.1): the live snapshot's programme.json is authoritative for membership when available.
+  const liveProjects =
+    context.programme && Array.isArray(context.programme.projects)
+      ? context.programme.projects
+      : [];
+  const expectedKeys = new Set(seed.projects.map((project) => project.key));
+  for (const project of liveProjects) {
+    if (project && project.key) expectedKeys.add(project.key);
+  }
   assert.deepEqual(
     [...projectKeys].sort(),
-    [...seedKeys].sort(),
-    "coverage and seed name different projects",
+    [...expectedKeys].sort(),
+    "coverage and seed/live snapshot name different projects",
   );
-  for (const project of seed.projects) {
-    for (const dependency of project.meta.depends_on || []) {
+  for (const project of [...seed.projects, ...liveProjects]) {
+    for (const dependency of (project.meta || {}).depends_on || []) {
       const key =
         typeof dependency === "string" ? dependency : dependency && dependency.to;
-      assert(seedKeys.has(key), `${project.key} depends on unknown ${key}`);
+      assert(expectedKeys.has(key), `${project.key} depends on unknown ${key}`);
     }
   }
   assert.deepEqual(document.cycles, [], "the dependency graph has a cycle");
@@ -366,6 +375,9 @@ function load() {
       JSON.parse(read("docs/design/data/issues.json")).issues.map((issue) => [issue.number, issue]),
     ),
     seed: JSON.parse(read("seed/programme.json")),
+    programme: fs.existsSync(path.join(root, "docs/design/data/programme.json"))
+      ? JSON.parse(read("docs/design/data/programme.json"))
+      : { projects: [] },
     spec: read("docs/SPEC_V2.md"),
     v2: read("docs/design/v2.js"),
     v2art: JSON.parse(read("scripts/v2-slice-artefacts.json")).slices,

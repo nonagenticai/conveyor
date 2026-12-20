@@ -243,6 +243,58 @@ fn unregistered_citation_is_refused() {
     );
 }
 
+/// `@verify=BR.5`
+#[test]
+fn render_strips_claim_markers() {
+    let mut draft = draft();
+    draft.beats[3].prose =
+        "A fixed emitter turns prose into the shape from code. {{claim:c111111111111}}".to_string();
+    let html = render(&contract(), &draft).expect("a valid render");
+    assert!(
+        html.contains("A fixed emitter turns prose into the shape from code."),
+        "the visible sentence survives"
+    );
+    assert!(
+        !html.contains("{{claim:"),
+        "the claim marker does not survive"
+    );
+    assert!(
+        !html.contains("c111111111111"),
+        "the claim id is not published"
+    );
+}
+
+#[test]
+fn unclosed_claim_marker_is_refused() {
+    let mut draft = draft();
+    draft.beats[1].prose = "It carries {{claim:c111111111111 and never closes.".to_string();
+    assert_eq!(
+        code(render(&contract(), &draft).unwrap_err()),
+        "claim_marker_unclosed"
+    );
+}
+
+#[test]
+fn unclosed_claim_marker_before_another_marker_is_refused() {
+    let mut draft = draft();
+    draft.beats[1].prose =
+        "It carries {{claim:c111111111111 and then {{cite:msp-5, ch. 4}}.".to_string();
+    assert_eq!(
+        code(render(&contract(), &draft).unwrap_err()),
+        "claim_marker_unclosed"
+    );
+}
+
+#[test]
+fn invalid_claim_marker_placeholder_is_refused() {
+    let mut draft = draft();
+    draft.beats[1].prose = "It carries {{claim:<stable-id>}} here.".to_string();
+    assert_eq!(
+        code(render(&contract(), &draft).unwrap_err()),
+        "claim_marker_invalid"
+    );
+}
+
 #[test]
 fn unclosed_citation_is_refused() {
     let mut draft = draft();

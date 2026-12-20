@@ -1,7 +1,7 @@
 [project]
 key = "T11"
 name = "Metrics, metering and maturity"
-gate = "The A–D artefacts, the delivery contract, the closure review and the declared outputs exist; the project re-closes through the one gate."
+gate = "every metric and every metering level recomputes from rows; the reconciliation with `billing_service` is exact or opens an incident; a C0–C5 level changes only when the measured evidence crosses its recorded threshold; a gate that never refused is flagged"
 gate_checks = ["T11-project", "T11-baseline", "T11-charter", "T11-contract", "T11-review", "T11-waivers", "T11-pi-cadence", "T11-pi-plan", "T11-pi-objectives", "T11-wsjf", "T11-demo-credits", "T11-lessons", "T11-product", "T11-artefact-standard", "T11-rework", "T11-metrics-gate"]
 [[check]]
 id = "T11-project"
@@ -109,5 +109,5 @@ description = "no unresolved P0/P1 rework package remains for the project"
 id = "T11-metrics-gate"
 kind = "command"
 severity = "P0"
-description = "the named tests exercise the declared gate clause by clause: the A–D artefacts, the delivery contract, the closure review and the declared outputs exist; and the project re-closes through the one gate."
+description = "every metric and every metering level recomputes from rows; the reconciliation with `billing_service` is exact or opens an incident; a C0–C5 level changes only when the measured evidence crosses its recorded threshold; a gate that never refused is flagged"
 command = "python3 -I scripts/check-t11-metrics-gate.py --self-test"

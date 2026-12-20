@@ -5,7 +5,7 @@
     "scripts/ci/tests/checks_merge_profile.sh": "696c3a37ed24471cc1b10cfb599cbdfeff1c367a9314c819f27b08aaecf8014e",
     "scripts/ci/tests/ci_shard_contract.sh": "d763b238fb50222e6a6fc9b540d341096f78640692d5041df1ed728461c83063",
     "scripts/ci/tests/gate_affected.sh": "6e677b6750035d755bab421c3e482b3b6bce7853e8d574c9172a1bc8f0a4a7d6",
-    "scripts/ci/tests/gate_text.sh": "e16d77f9dde88a66e3f996991d1851af3e604ee6a5e6a520bf248f0abe0c02de"
+    "scripts/ci/tests/gate_text.sh": "6770fd49f20f868284cad58b4505623a63ba6ed6dfd95ff2c16dfc6e8174f16b"
   },
   "project": "PLATFORM",
   "schema": "test-pins/v1",
