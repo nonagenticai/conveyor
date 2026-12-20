@@ -232,11 +232,10 @@ benefits, registers and iterations unchanged.
   and 16 `review_missing`.
   **17 reviews (14 continue, 1 pause, 1 stop, 1 close)** — the terminal close is the final tranche
   review. The committed
-  seed carries 17 tranches and **71 seed projects**; the record carries
-  **81 live projects** (all 71 seed rows, including `M8`, plus `CODING-DRILL`,
-  `WEBSITE-PROSPECTS`, `BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING`, `C2`, `CONTENT`,
-  `ARCH-PRELIM`, `ARCH-PRINCIPLES`, `ARCH-DATA`, `ARCH-MODEL` and `ARCH-BIZ`). This study
-  measures the record, not the seed.
+  seed carries 17 tranches and **75 seed projects**; the record carries
+  **81 live projects** (the 75 seed rows plus six live-only projects:
+  `BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING`, `ARCH-PRELIM`, `ARCH-PRINCIPLES`,
+  `ARCH-DATA`, `ARCH-MODEL` and `ARCH-BIZ`). This study measures the record, not the seed.
 - **The benefit profiles are live.** Thirteen profiles (4 active, 3 realized, 6 draft), 18
   benefits-map links, 31 measurements and 13 transitions; the realization projection reads 4
   `transitioned`, 5 `baselined` and 4 `realised`. The unmeasured-baseline rule still refuses a
@@ -414,7 +413,7 @@ a benefits discipline is supposed to make visible.
   surfaces.
 - `docs/evidence/study-snapshot-2026-12-20/` — the measured figures behind §5 on the 2026-12-20
   bundle 7867867c1f (2,204 documents, 310 governed assets, 15 closed / 1 authorised / 2 planned
-  tranches, 17 reviews — 14 continue, 1 pause, 1 stop, 1 close; 71 seed / 81 live projects),
+  tranches, 17 reviews — 14 continue, 1 pause, 1 stop, 1 close; 75 seed / 81 live projects),
   the command, the transport and the sha256 of the source projections.
 - `docs/evidence/study-snapshot-2026-12-18/` — the prior measured figures behind §5 on the 2026-12-18
   bundle 289b12db0b (2,203 documents, 310 governed assets, 15 closed / 1 authorised / 1 planned

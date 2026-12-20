@@ -27,7 +27,9 @@ The record now carries:
   recorded as planned.
 - **81 projects** (10 closed, 61 active, 2 paused (`M2`, `M6`), 7 draft (`BLOG-PROGRAMME`, `M7`
   and `ARCH-PRELIM`, `ARCH-PRINCIPLES`, `ARCH-DATA`, `ARCH-MODEL`, `ARCH-BIZ`), 1 archived
-  (`S06a`)), against **71 projects in the committed seed**: 53 have a live architecture contract
+  (`S06a`)), against **75 projects in the committed seed**: the 75 seed rows plus the six
+  live-only projects `BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING`, `ARCH-PRELIM`,
+  `ARCH-PRINCIPLES`, `ARCH-DATA`, `ARCH-MODEL` and `ARCH-BIZ`; 53 have a live architecture contract
   and 28 do not (`A1`, `ARCH-BIZ`, `ARCH-DATA`, `ARCH-MODEL`, `ARCH-PRELIM`, `ARCH-PRINCIPLES`,
   `ASSET`, `BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING`, `BLOG-PROGRAMME`, `C1`, `C2`,
   `CODING-DRILL`, `CONTENT`, `M0`, `M1`, `M3`, `M4`, `M5A`, `M5B`, `M5C`, `M5T`, `M5V`, `M6`,

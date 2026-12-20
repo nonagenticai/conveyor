@@ -56,11 +56,16 @@ except Exception as error:
 metrics = reg.get("metrics") or {}
 if metrics.get("documents") != len(outs):
     print(f"shortcut register documents {metrics.get('documents')!r} != ledger outputs {len(outs)}"); sys.exit(1)
-active = (metrics.get("projects_by_status") or {}).get("active")
-if active != (metrics.get("projects_by_status") or {}).get("active") or not isinstance(active, int):
-    print(f"shortcut register active project count is missing: {metrics.get('projects_by_status')!r}"); sys.exit(1)
-if sum((metrics.get("projects_by_status") or {}).values()) != metrics.get("projects"):
-    print(f"shortcut register project status buckets {metrics.get('projects_by_status')!r} do not sum to {metrics.get('projects')!r}"); sys.exit(1)
+buckets = metrics.get("projects_by_status") or {}
+allowed = {"active", "closed", "paused", "draft", "archived"}
+if not isinstance(buckets, dict) or not buckets or any(
+    not isinstance(v, int) or v < 0 for v in buckets.values()
+):
+    print(f"shortcut register project status buckets are invalid: {buckets!r}"); sys.exit(1)
+if set(buckets) - allowed:
+    print(f"shortcut register project status buckets carry an unknown state: {sorted(set(buckets) - allowed)}"); sys.exit(1)
+if sum(buckets.values()) != metrics.get("projects"):
+    print(f"shortcut register project status buckets {buckets!r} do not sum to {metrics.get('projects')!r}"); sys.exit(1)
 PY
 ); then
   bad_clm "CLM.REGISTER: ${why:-the shortcut register check failed}"
