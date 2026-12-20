@@ -27,7 +27,7 @@ use uuid::Uuid;
 /// has to be an actual image rather than arbitrary base64.
 const PNG_1X1: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
-const JEVERATION_TOKEN: &str = "jeveration-token-3a7c21";
+const TEST_AUTH_HEADER_DUMMY: &str = "dummy-bearer-not-a-secret";
 
 /// What one text-to-image request carried.
 #[derive(Clone, Debug)]
@@ -189,7 +189,7 @@ fn request(user_id: Uuid, input: Value) -> InvokeRequest {
 /// Register the tenant's Jeveration endpoint and seal its bearer.
 async fn register(pg: &support::Pg, tenant: conveyor_domain::TenantId, base: &str) {
     support::register_service_endpoint(pg, tenant, "jeveration", base, None).await;
-    support::seal_tenant_secret(pg, tenant, "jeveration.token", JEVERATION_TOKEN).await;
+    support::seal_tenant_secret(pg, tenant, "jeveration.token", TEST_AUTH_HEADER_DUMMY).await;
 }
 
 /// @verify=JEVT2I.P1.1 — jeveration is a registered BYO service key with no environment fallback.
@@ -271,7 +271,7 @@ async fn a_tenant_endpoint_and_token_produce_one_stored_document() {
     let calls = host.calls();
     assert_eq!(
         calls[0].authorization,
-        Some(format!("Bearer {JEVERATION_TOKEN}")),
+        Some(format!("Bearer {TEST_AUTH_HEADER_DUMMY}")),
         "the request carries the tenant's sealed jeveration.token"
     );
     assert_eq!(
