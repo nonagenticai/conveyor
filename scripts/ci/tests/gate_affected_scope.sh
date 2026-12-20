@@ -374,6 +374,7 @@ rm -f "$SB/affected_fail"
 
 # 3d. fail fast: a stale served-spec lock refuses at check 1c, BEFORE clippy and the test suite.
 # 2026-12-20: #3149 failed check 1c at 15235 s because the script kept running check 2b's suite.
+# @verify=gate-fail-fast
 git -C "$REPO" checkout -q -b spec-stale origin/main
 mkdir -p "$REPO/crates/api/src"
 printf 'pub fn changed_spec() {}\n' > "$REPO/crates/api/src/lib.rs"
@@ -407,6 +408,7 @@ fi
 
 # 3e. check 2 narrows a changed constant to the matched test target, not the closure: the
 # changed-constant run invokes `cargo test -p demo-pkg --test value`, not the whole package set.
+# @verify=gate-matched-target
 git -C "$REPO" checkout -q -b const-change origin/main
 printf 'pub const MAX_CALLS: usize = 24;\npub fn count() -> usize { 8 }\n' > "$REPO/crates/demo/src/lib.rs"
 git -C "$REPO" add -A
@@ -427,6 +429,7 @@ grep -q 'route: test -p demo-pkg --test value -- --test-threads=1' "$SB/out.log"
   || bad "the narrowed check 2 route must be named"
 
 # 3f. an array literal that grows keeps its old numbers: no changed constant, no check 2 run.
+# @verify=gate-array-literal
 git -C "$REPO" checkout -q -b arr-change origin/main
 printf 'const RESERVED_GAPS: [i64; 4] = [6, 84, 87, 234];\n' > "$REPO/crates/demo/tests/s07_schema.rs"
 git -C "$REPO" add -A
