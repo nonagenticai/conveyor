@@ -4,16 +4,16 @@
 #   2. an aggregate `checks` that is green because the test job was skipped is not green;
 #   3. every shard `success` is green.
 # #2635: a push to main skips `checks-shard`; with `--push-main-skip` the verdict verifies the
-# `merge_group` `ci` run at the same head SHA — its four shards (or the generated-only skip) and
+# `merge_group` `ci` run at the same head SHA — its eight shards (or the generated-only skip) and
 # its `checks-merge` aggregate — and is red when that queue verdict is missing or red.
 # The flattening and shard selection live in scripts/ci/gh_shards.py; its `--self-test` case table
 # is run here, so the verdict and this harness read the same rules (#1656 P4 re-delivery).
 # No network, no clock: the live half is the `merge-verdict` job on the push to main.
 #
 # @verify=redo-1475 — both contract harnesses are re-run at the package head (#1656 P4).
-# @verify=ci-flow.affected-shards.6 — an affected plan is green only with all its planned shards;
-#                                      missing/red/extra/partial-skipped shards, a full plan with
-#                                      fewer than four, and missing/unknown markers are red.
+# @verify=ci-flow.affected-shards.6 — the full eight-shard plan is green only with all eight;
+#                                      missing/red/extra/partial-skipped shards, fewer than eight,
+#                                      and missing/unknown markers are red.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -33,7 +33,16 @@ else
 fi
 
 write_run() {
-  local out="$1" id="$2" shard1="$3" shard2="$4" shard3="$5" shard4="$6" aggregate="$7"
+  local out="$1" id="$2"
+  shift 2
+  local aggregate="${!#}"
+  local statuses=("${@:1:$(($# - 1))}")
+  local shards="" i status
+  for i in $(seq 1 8); do
+    status="${statuses[$((i - 1))]:-success}"
+    printf -v shards '%s    {"name": "checks-shard (%d)", "conclusion": "%s"}' "$shards" "$i" "$status"
+    if [ "$i" -lt 8 ]; then shards+=$',\n'; fi
+  done
   cat >"$out" <<EOF
 {
   "id": $id,
@@ -42,10 +51,7 @@ write_run() {
     {"name": "classify", "conclusion": "success"},
     {"name": "checks", "conclusion": "$aggregate"},
     {"name": "shard-plan (full)", "conclusion": "success"},
-    {"name": "checks-shard (1)", "conclusion": "$shard1"},
-    {"name": "checks-shard (2)", "conclusion": "$shard2"},
-    {"name": "checks-shard (3)", "conclusion": "$shard3"},
-    {"name": "checks-shard (4)", "conclusion": "$shard4"}
+$shards
   ]
 }
 EOF
@@ -54,7 +60,7 @@ EOF
 # PC.5 — a red shard at the merge SHA is red, naming the shard and its run.
 # @verify=PC.5
 run="$tmp/red-shard.json"
-write_run "$run" 9001 failure success success success failure
+write_run "$run" 9001 failure success success success success success success success failure
 rc=0
 out=$($P --run-json "$run" --label 1475 2>&1) || rc=$?
 if [ "$rc" -eq 1 ] && [[ "$out" == *"checks-shard (1)"* ]] && [[ "$out" == *"9001"* ]] \
@@ -67,7 +73,7 @@ fi
 # PC.6 — an aggregate green because the test job was skipped is not green.
 # @verify=PC.6
 run="$tmp/skipped-shard.json"
-write_run "$run" 9002 success skipped success success success
+write_run "$run" 9002 success skipped success success success success success success success
 rc=0
 out=$($P --run-json "$run" --label 1475 2>&1) || rc=$?
 if [ "$rc" -eq 1 ] && [[ "$out" == *"checks-shard (2)"* ]] && [[ "$out" == *"skipped"* ]]; then
@@ -78,7 +84,7 @@ fi
 
 # Green — every shard success (the aggregate is not the verdict).
 run="$tmp/green.json"
-write_run "$run" 9003 success success success success success
+write_run "$run" 9003 success success success success success success success success success
 if out=$($P --run-json "$run" --label 1475 2>&1); then
   ok "every shard success is green"
 else
@@ -119,7 +125,11 @@ cat >"$run" <<'EOF'
       {"name": "checks-shard (1)", "conclusion": "success"},
       {"name": "checks-shard (2)", "conclusion": "success"},
       {"name": "checks-shard (3)", "conclusion": "success"},
-      {"name": "checks-shard (4)", "conclusion": "success"}
+      {"name": "checks-shard (4)", "conclusion": "success"},
+      {"name": "checks-shard (5)", "conclusion": "success"},
+      {"name": "checks-shard (6)", "conclusion": "success"},
+      {"name": "checks-shard (7)", "conclusion": "success"},
+      {"name": "checks-shard (8)", "conclusion": "success"}
     ]}
   ]
 }
@@ -142,7 +152,11 @@ cat >"$run" <<'EOF'
       {"name": "checks-shard (1)", "conclusion": "success"},
       {"name": "checks-shard (2)", "conclusion": "failure"},
       {"name": "checks-shard (3)", "conclusion": "success"},
-      {"name": "checks-shard (4)", "conclusion": "success"}
+      {"name": "checks-shard (4)", "conclusion": "success"},
+      {"name": "checks-shard (5)", "conclusion": "success"},
+      {"name": "checks-shard (6)", "conclusion": "success"},
+      {"name": "checks-shard (7)", "conclusion": "success"},
+      {"name": "checks-shard (8)", "conclusion": "success"}
     ]}
   ]
 }
@@ -175,7 +189,16 @@ fi
 
 # ── #2635 P2: push-main skip verifies the merge-queue verdict at the same head SHA ──────────────
 write_mq() {
-  local out="$1" id="$2" shard1="$3" shard2="$4" shard3="$5" shard4="$6" merge="$7"
+  local out="$1" id="$2"
+  shift 2
+  local merge="${!#}"
+  local statuses=("${@:1:$(($# - 1))}")
+  local shards="" i status
+  for i in $(seq 1 8); do
+    status="${statuses[$((i - 1))]:-success}"
+    printf -v shards '%s    {"name": "checks-shard (%d)", "conclusion": "%s"}' "$shards" "$i" "$status"
+    if [ "$i" -lt 8 ]; then shards+=$',\n'; fi
+  done
   cat >"$out" <<EOF
 {
   "id": $id,
@@ -184,25 +207,22 @@ write_mq() {
     {"name": "classify", "conclusion": "success"},
     {"name": "checks-merge", "conclusion": "$merge"},
     {"name": "shard-plan (full)", "conclusion": "success"},
-    {"name": "checks-shard (1)", "conclusion": "$shard1"},
-    {"name": "checks-shard (2)", "conclusion": "$shard2"},
-    {"name": "checks-shard (3)", "conclusion": "$shard3"},
-    {"name": "checks-shard (4)", "conclusion": "$shard4"}
+$shards
   ]
 }
 EOF
 }
 
 push_skip="$tmp/push-skip.json"
-write_run "$push_skip" 9007 skipped skipped skipped skipped success
+write_run "$push_skip" 9007 skipped skipped skipped skipped skipped skipped skipped skipped success
 mq_green="$tmp/mq-green.json"
-write_mq "$mq_green" 8001 success success success success success
+write_mq "$mq_green" 8001 success success success success success success success success success
 mq_red="$tmp/mq-red.json"
-write_mq "$mq_red" 8002 success failure success success failure
+write_mq "$mq_red" 8002 success failure success success success success success success failure
 mq_merge_red="$tmp/mq-merge-red.json"
-write_mq "$mq_merge_red" 8003 success success success success failure
+write_mq "$mq_merge_red" 8003 success success success success success success success success failure
 mq_generated="$tmp/mq-generated.json"
-write_mq "$mq_generated" 8004 skipped skipped skipped skipped success
+write_mq "$mq_generated" 8004 skipped skipped skipped skipped skipped skipped skipped skipped success
 
 rc=0
 out=$($P --run-json "$push_skip" --push-main-skip --merge-group-run-json "$mq_green" 2>&1) || rc=$?
@@ -246,7 +266,7 @@ fi
 
 # A failed shard in the push run is still red even when a merge-queue run passed.
 push_red="$tmp/push-red.json"
-write_run "$push_red" 9008 failure success success success failure
+write_run "$push_red" 9008 failure success success success success success success success failure
 rc=0
 out=$($P --run-json "$push_red" --push-main-skip --merge-group-run-json "$mq_green" 2>&1) || rc=$?
 if [ "$rc" -eq 1 ] && [[ "$out" == *"checks-shard (1)"* ]] && [[ "$out" == *"9008"* ]]; then
@@ -257,7 +277,7 @@ fi
 
 # A partial skip in the push run is not the push-main skip path and stays red.
 push_partial="$tmp/push-partial.json"
-write_run "$push_partial" 9009 success skipped success success success
+write_run "$push_partial" 9009 success skipped success success success success success success success
 rc=0
 out=$($P --run-json "$push_partial" --push-main-skip --merge-group-run-json "$mq_green" 2>&1) || rc=$?
 if [ "$rc" -eq 1 ] && [[ "$out" == *"checks-shard (2)"* ]] && [[ "$out" == *"skipped"* ]]; then
@@ -276,7 +296,7 @@ record = json.load(open(sys.argv[1], encoding="utf-8"))
 assert record["verdict"] == "green", record
 assert record["source"] == "merge_queue", record
 assert record["merge_queue"]["run"] == 8001, record["merge_queue"]
-assert len(record["shards"]) == 4, record["shards"]
+assert len(record["shards"]) == 8, record["shards"]
 PY
 then
   ok "#2635 the verdict record names the merge-queue source and run"
@@ -292,7 +312,7 @@ if $P --run-json "$run" --json-out "$json" >/dev/null 2>&1 \
 import json, sys
 record = json.load(open(sys.argv[1], encoding="utf-8"))
 assert record["verdict"] == "green", record
-assert len(record["shards"]) == 4, record["shards"]
+assert len(record["shards"]) == 8, record["shards"]
 assert record["schema"] == "conveyor.merge-verdict/1", record["schema"]
 PY
 then
@@ -399,49 +419,47 @@ def jobs(plan, shards, extra=()):
     return result
 
 
-case("affected plan with planned shards is green",
-     jobs("affected:2", ["success", "success"]), 0, ("GREEN",))
-case("affected plan missing a planned shard is red and named",
-     jobs("affected:2", ["success"]), 1, ("checks-shard (2)", "missing planned"))
-case("affected plan with an extra shard is red and named",
-     jobs("affected:2", ["success", "success", "success"]), 1,
-     ("checks-shard (3)", "unplanned"))
-case("affected plan with a red shard is red and named",
-     jobs("affected:2", ["success", "failure"]), 1,
+EIGHT = ["success"] * 8
+case("full eight-shard plan is green", jobs("full", EIGHT), 0, ("GREEN",))
+case("full plan missing a planned shard is red and named",
+     jobs("full", ["success"] * 7), 1, ("checks-shard (8)", "missing planned"))
+case("full plan with an extra shard is red and named",
+     jobs("full", EIGHT + ["success"]), 1, ("checks-shard (9)", "unplanned"))
+case("full plan with a red shard is red and named",
+     jobs("full", ["success", "failure"] + ["success"] * 6), 1,
      ("checks-shard (2)", "failure"))
-case("affected plan with a partial skip is red and named",
-     jobs("affected:2", ["success", "skipped"]), 1,
+case("full plan with a partial skip is red and named",
+     jobs("full", ["success", "skipped"] + ["success"] * 6), 1,
      ("checks-shard (2)", "skipped"))
-case("full plan with fewer than four shards is red and named",
+case("full plan with fewer than eight shards is red and named",
      jobs("full", ["success", "success"]), 1,
-     ("missing planned checks-shard (3)", "missing planned checks-shard (4)"))
+     ("missing planned checks-shard (3)", "missing planned checks-shard (8)"))
 case("a missing plan marker is red and named",
-     jobs(None, ["success", "success", "success", "success"]), 1,
-     ("no shard-plan marker",))
+     jobs(None, EIGHT), 1, ("no shard-plan marker",))
 case("an unknown plan marker is red and named",
      [{"name": "shard-plan (affected:9)", "conclusion": "success"}]
-     + jobs(None, ["success", "success", "success", "success"]), 1,
-     ("unknown shard-plan marker",))
+     + jobs(None, EIGHT), 1, ("unknown shard-plan marker",))
+case("the retired affected plan marker is unknown and red",
+     [{"name": "shard-plan (affected:2)", "conclusion": "success"}]
+     + jobs(None, EIGHT), 1, ("unknown shard-plan marker",))
 
 # A push-main skip validates the merge-queue run's marker and planned set.
 push_skip = tmp / "push-skip.json"
-mq_affected = write("plan-mq-affected.json", [
+mq_full = write("plan-mq-full.json", [
     {"name": "classify", "conclusion": "success"},
     {"name": "checks-merge", "conclusion": "success"},
-    {"name": "shard-plan (affected:2)", "conclusion": "success"},
-    {"name": "checks-shard (1)", "conclusion": "success"},
-    {"name": "checks-shard (2)", "conclusion": "success"},
+    {"name": "shard-plan (full)", "conclusion": "success"},
+    *({"name": f"checks-shard ({i})", "conclusion": "success"} for i in range(1, 9)),
 ])
-rc, out = run(push_skip, "--push-main-skip", "--merge-group-run-json", str(mq_affected))
+rc, out = run(push_skip, "--push-main-skip", "--merge-group-run-json", str(mq_full))
 if rc == 0 and "GREEN" in out:
-    ok("push-main skip accepts a marked affected merge-queue plan")
+    ok("push-main skip accepts a marked full eight-shard merge-queue plan")
 else:
-    bad("push-main skip accepts a marked affected merge-queue plan", f"rc={rc} {out[:300]}")
+    bad("push-main skip accepts a marked full eight-shard merge-queue plan", f"rc={rc} {out[:300]}")
 mq_no_marker = write("plan-mq-no-marker.json", [
     {"name": "classify", "conclusion": "success"},
     {"name": "checks-merge", "conclusion": "success"},
     {"name": "checks-shard (1)", "conclusion": "success"},
-    {"name": "checks-shard (2)", "conclusion": "success"},
 ])
 rc, out = run(push_skip, "--push-main-skip", "--merge-group-run-json", str(mq_no_marker))
 if rc == 1 and "shard-plan" in out:
@@ -449,7 +467,7 @@ if rc == 1 and "shard-plan" in out:
 else:
     bad("push-main skip rejects a merge-queue run with no plan marker", f"rc={rc} {out[:300]}")
 push_subset = write("plan-push-subset.json", jobs("full", ["success"]))
-rc, out = run(push_subset, "--push-main-skip", "--merge-group-run-json", str(mq_affected))
+rc, out = run(push_subset, "--push-main-skip", "--merge-group-run-json", str(mq_full))
 if rc == 1 and "checks-shard (2)" in out:
     ok("a push run carrying only a subset of planned shards is red")
 else:

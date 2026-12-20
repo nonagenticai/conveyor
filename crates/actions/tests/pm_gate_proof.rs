@@ -10,6 +10,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test pm_gate_proof`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

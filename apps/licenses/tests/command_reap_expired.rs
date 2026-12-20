@@ -17,6 +17,7 @@
 //!   (`revoked` + `deleted_at`) and `PERPETUAL_EXPIRED` (`expired`, NULL expiry): each excluded
 //!   by exactly one leg of the predicate and left untouched.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::sync::{Arc, Mutex};

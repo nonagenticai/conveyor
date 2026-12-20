@@ -8,6 +8,7 @@
 //!
 //! Nothing here drives a case; the driver's own proof is `apps/server/tests/eval_runner.rs`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::TenantId;

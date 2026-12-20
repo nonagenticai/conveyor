@@ -12,6 +12,7 @@
 //! The credential: the tenant seals `video_gen.token`; the transport sends it as the bearer on
 //! both legs, and the stub — not a provider — is what receives it here.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

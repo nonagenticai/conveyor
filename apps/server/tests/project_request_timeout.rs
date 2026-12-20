@@ -6,6 +6,7 @@
 //! tenant and pass, so the rule under test is the age and nothing else. A second run proves
 //! the status guard is the idempotency witness.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_domain::TenantId;

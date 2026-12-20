@@ -12,8 +12,7 @@
 //! The coding, inference and laya URLs are process-global, so every test in this binary takes the
 //! same serial lock.
 
-#![recursion_limit = "512"]
-
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::{BTreeSet, VecDeque};

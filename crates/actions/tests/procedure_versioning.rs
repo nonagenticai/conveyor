@@ -4,6 +4,7 @@
 //! Re-scoped 2026-11-19: the versioned knowledge is the strata pack the source names (owner
 //! decision — no PKO tables, #413), not local ontology rows.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

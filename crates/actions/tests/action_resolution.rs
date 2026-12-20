@@ -5,6 +5,7 @@
 //! refreshed. The stub echoes the path, the query and the bearer, so the bindings and the tenant
 //! credential are asserted on what the upstream received — not on what the engine says it sent.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

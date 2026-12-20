@@ -5,6 +5,7 @@
 //! database. Before this the guard only existed once the handle was built, so a setup panic
 //! orphaned the database, and a `let _ =` on the drop hid a failed `DROP DATABASE`.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use sqlx::{AssertSqlSafe, PgPool};

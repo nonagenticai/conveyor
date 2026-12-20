@@ -10,6 +10,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test ops`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

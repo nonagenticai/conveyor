@@ -9,6 +9,7 @@
 //! - review_report: a complete review reports its capture reference, scores and every finding; a
 //!   `running` review is a typed conflict naming the review.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use base64::Engine as _;

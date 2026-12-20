@@ -6,6 +6,7 @@
 //! @verify=BLOGSTART.2 — [`start_refuses_malformed_brief`]
 //! @verify=BLOGSTART.3 — [`started_brief_feeds_contract_build`]
 
+#[path = "support/mod.rs"]
 mod support;
 
 #[path = "support/blog_claim.rs"]

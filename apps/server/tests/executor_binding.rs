@@ -7,7 +7,9 @@
 //! what makes that refusal reachable: a kind absent from the map but known to the build is still
 //! a runner kind.
 
+#[path = "common/mod.rs"]
 mod common;
+#[path = "runner_harness/mod.rs"]
 mod runner_harness;
 
 use conveyor_actions::verify::VERIFY_COMMAND;

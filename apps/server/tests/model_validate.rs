@@ -7,6 +7,7 @@
 //! superuser SQL: the action surface is another test's file, and what is under test here is
 //! the queue → worker → `model_validation_run` path plus the `model.validated` event.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_api::Config;

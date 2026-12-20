@@ -24,6 +24,7 @@ use conveyor_domain::TenantId;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
+#[path = "support/mod.rs"]
 mod support;
 
 /// A realistic, full 40-hex commit SHA: `repo_read` must refuse anything shorter (a branch).

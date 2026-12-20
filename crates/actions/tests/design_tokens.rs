@@ -4,6 +4,7 @@
 //!
 //! Each acceptance scenario of issue #2743 is one test below, carrying its literal `@verify` tag.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::BTreeMap;

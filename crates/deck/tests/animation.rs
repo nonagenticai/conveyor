@@ -3,6 +3,7 @@
 //! The package is read back with the shared helper in `tests/support`, not with the writer's own
 //! helpers, so what is asserted is the bytes the writer emitted.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::BTreeMap;

@@ -6,6 +6,7 @@
 //! `tests/introspect.rs`. The happy path ALSO goes through the real router's `/license/introspect`,
 //! because "the raw token works" is the whole point of the route.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::sync::Arc;

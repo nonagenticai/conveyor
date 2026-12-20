@@ -15,6 +15,7 @@
 //! whatever keys it carries). Inventing a refusal the code does not have would be a false
 //! proof; the refusal is recorded as NEEDS-SPLIT on conveyor#2118 instead.
 
+#[path = "family_support/mod.rs"]
 mod family_support;
 
 use conveyor_produce::define;

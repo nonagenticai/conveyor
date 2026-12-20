@@ -9,6 +9,7 @@
 //! The suite is serial for the same reason `tool_platform.rs` is: `CONVEYOR_EXTERNAL_<SERVICE>_URL`
 //! is process-global, and each test points it at its own stub.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

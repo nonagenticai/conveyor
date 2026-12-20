@@ -3,6 +3,7 @@
 //!
 //! `@verify=B09.1` names this test function exactly.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_blog::{manifest_parse, parse_manifest};

@@ -5,6 +5,7 @@
 //! test builds its own tenant through [`support::seed`]; every behaviour under test goes through
 //! an action, and the superuser pool is used only to count rows a cascade should have removed.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

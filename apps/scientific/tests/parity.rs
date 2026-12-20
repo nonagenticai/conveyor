@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_scientific::config::Config;

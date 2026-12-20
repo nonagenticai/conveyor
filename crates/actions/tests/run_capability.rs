@@ -9,6 +9,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test run_capability -- --nocapture`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

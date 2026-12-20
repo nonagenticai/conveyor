@@ -8,6 +8,7 @@
 //! @verify=U3-EMAIL.3 one usage_event row (`kind = email_send`) is written per send.
 //! @verify=U3-EMAIL.4 a sender whose From domain is not the aligned sending domain is refused.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::{Arc, Mutex};

@@ -8,6 +8,7 @@
 //! `Page<JobOut>`, reads one row beyond the page to decide whether a next exists, and refuses a
 //! malformed cursor `422 invalid_cursor`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

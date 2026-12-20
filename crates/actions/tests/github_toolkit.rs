@@ -6,6 +6,7 @@
 //! static `POST /api/github` body (the gateway's closed `GithubRequest`), with its own `op` pinned
 //! by the schema; the gateway keeps the GitHub App credential and the repository allowlists.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::BTreeSet;

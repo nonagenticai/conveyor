@@ -4,6 +4,7 @@
 //! lesson by id. Another tenant's id is absent, and a role whose policy withholds
 //! `lessons:read` is refused before the handler runs.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::BTreeMap;

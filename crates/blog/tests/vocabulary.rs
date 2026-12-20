@@ -3,6 +3,7 @@
 //!
 //! `@verify=B09.3` names [unknown_label_refused_and_digests_recorded].
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_blog::{

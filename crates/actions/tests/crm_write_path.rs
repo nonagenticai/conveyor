@@ -16,6 +16,7 @@
 //! * **the idempotency key is the dedupe** — cards carry no external-ref column, so a retried
 //!   turn creates one card because the key is repeated, not because a field matches.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::HashMap;

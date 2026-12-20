@@ -8,6 +8,7 @@
 //!
 //! `cargo test -p conveyor-actions --test produce_run`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

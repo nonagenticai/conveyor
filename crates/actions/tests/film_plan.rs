@@ -1,6 +1,7 @@
 //! #2738 F1 (P3) — `produce.film_plan`: a step whose action the registry does not carry is
 //! reported blocked by name, while every registered step stays ready.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_auth::Role;

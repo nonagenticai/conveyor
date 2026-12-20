@@ -9,7 +9,7 @@
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::support;
+use super::support;
 
 /// The admin the actions run as.
 pub const TOKEN: &str = "dev:alice";

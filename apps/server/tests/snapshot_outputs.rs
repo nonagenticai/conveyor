@@ -3,6 +3,7 @@
 //!
 //! `cargo test -p conveyor-server --test snapshot_outputs`.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::collections::HashSet;

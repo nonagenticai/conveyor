@@ -6,6 +6,7 @@
 //! Data-GOV.4 scenario — a systemic breach's incident closes linking a kata (the improvement
 //! path) and the unit's catalogue/migration table set adds no metric table.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

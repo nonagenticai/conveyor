@@ -12,6 +12,7 @@
 //! grading, a laya outage) decides nothing and writes no decision; the re-entry that settles it
 //! writes exactly one.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::ListKind;

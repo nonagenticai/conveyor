@@ -11,6 +11,7 @@
 //!
 //! `cargo test -p conveyor-actions --test proofs_catalogue`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::path::Path;

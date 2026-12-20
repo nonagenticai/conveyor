@@ -9,6 +9,7 @@
 //! `audit_event`, a replay of the key returns the stored output without a second handler call, and
 //! a non-`Internal` authority is refused before the handler.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::borrow::Cow;

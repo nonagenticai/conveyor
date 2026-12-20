@@ -3,6 +3,7 @@
 //!
 //! `cargo test -p conveyor-actions --test rework_reading`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use chrono::{Duration, Utc};

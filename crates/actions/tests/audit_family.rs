@@ -13,6 +13,7 @@
 //! (ANA.P3.1) and `audit_video` by
 //! `analysis_scan_run.rs::the_audit_video_blueprint_runs_on_tenant_evidence` (ANA.P4.1).
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::BTreeSet;

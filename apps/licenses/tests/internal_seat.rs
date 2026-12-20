@@ -4,6 +4,7 @@
 //! the seat predicate is exercised against the captured schema rather than a mock. The tests pin
 //! the number billing reads (`seats`) and the human/service/unresolved partition of `subjects`.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::sync::Arc;

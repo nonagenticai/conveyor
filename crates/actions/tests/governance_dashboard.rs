@@ -4,6 +4,7 @@
 //!
 //! `cargo test -p conveyor-actions --test governance_dashboard`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use chrono::{Duration, Utc};

@@ -13,6 +13,7 @@
 //! P3: a failed run records a `proposed` lesson and no execution path promotes it; a rejection is
 //! durable and only a new independent ref reopens it.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};

@@ -9,6 +9,7 @@
 //! sweep target), one unexpired token, one long-lived token with no `expires_at` at all, and one
 //! already-revoked token whose historical `revoked_at` a sweep must never overwrite.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use chrono::{DateTime, Duration, Utc};

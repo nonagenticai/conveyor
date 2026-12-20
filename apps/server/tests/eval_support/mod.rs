@@ -27,7 +27,7 @@ use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::common::TestDb;
+use super::common::TestDb;
 
 /// The stub's per-process state: how many `FLAKY` cases it has answered.
 #[derive(Clone, Default)]

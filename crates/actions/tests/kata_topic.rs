@@ -4,6 +4,7 @@
 //! transaction, so a kata room subscribes to its own topic instead of polling. The API admits
 //! the aggregate under `kata:read`; that half is asserted in `crates/api/src/routes/events.rs`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

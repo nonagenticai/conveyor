@@ -15,6 +15,7 @@
 //! `crates/actions/tests/process.rs` and this file follows them (both harnesses are the same
 //! `support` module over real HTTP).
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::{Arc, Mutex};

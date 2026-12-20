@@ -3,6 +3,7 @@
 //! only. The read route is exercised through the same router, so the two halves are proven
 //! together — a store nobody can read, or a read that finds nothing, both fail here.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::sync::Arc;

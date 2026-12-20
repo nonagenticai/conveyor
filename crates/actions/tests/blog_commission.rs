@@ -4,6 +4,7 @@
 //! by a local listener supplied through `IntegrationSources`; the project, card and run are real
 //! DB rows.
 
+#[path = "support/mod.rs"]
 mod support;
 
 #[path = "support/blog_claim.rs"]

@@ -5,6 +5,7 @@
 //! `CARGO_BIN_EXE_conveyor` exists); the HTTP surface is the real router bound in-process to
 //! the harness's database, which is also what `/metrics` is scraped from.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::net::SocketAddr;

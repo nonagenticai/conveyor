@@ -5,6 +5,7 @@
 //! tag on the test function. The GitHub/path reads are faked by a local listener supplied through
 //! `IntegrationSources`; the project, card, brief document and run are real DB rows.
 
+#[path = "support/mod.rs"]
 mod support;
 
 #[path = "support/blog_claim.rs"]

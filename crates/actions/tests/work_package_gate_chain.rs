@@ -9,6 +9,7 @@
 //!
 //! Run: `cargo test -p conveyor-actions --test work_package_gate_chain`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{ActionError, Authority, InvokeOutcome, InvokeRequest, invoke, registry};

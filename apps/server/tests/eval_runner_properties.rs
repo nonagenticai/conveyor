@@ -10,6 +10,7 @@
 //!    spelling. `timeout` is the one class a test cannot drive (it needs a 300 s wall clock), so
 //!    its classification is asserted at the domain's own function instead and said so.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_domain::eval::{CaseDeadline, FailureClass};

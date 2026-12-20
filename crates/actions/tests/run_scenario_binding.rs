@@ -4,6 +4,7 @@
 //!
 //! `cargo test -p conveyor-actions --test run_scenario_binding`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{Authority, InvokeOutcome, InvokeRequest, Precondition, invoke, registry};

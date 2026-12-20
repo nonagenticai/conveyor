@@ -17,6 +17,7 @@
 //! The superuser pool (`pg.super_pool`) is used only to prove a row's stored pins directly;
 //! every behaviour under test goes through an action.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

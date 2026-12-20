@@ -9,6 +9,7 @@
 //! through `include_vacant`. The store suite proves the view membership; this file proves the
 //! wire reads.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_auth::Role;

@@ -16,6 +16,7 @@
 //! - **the guardrail holds.** A cheaper round that drops quality below the floor is reverted
 //!   `hold_broken`, however much money it saved.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::TenantId;

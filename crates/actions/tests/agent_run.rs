@@ -3,6 +3,7 @@
 //! `action_invocation` on the run's trace id (CONTRACT §17: "one `action_invocation` per tool
 //! call"). The caps themselves are proved in `crates/workflow/tests/workflow_agent.rs`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

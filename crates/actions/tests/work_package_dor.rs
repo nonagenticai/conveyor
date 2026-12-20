@@ -7,6 +7,7 @@
 //!
 //! `cargo test -p conveyor-actions --test work_package_dor`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{ActionError, Authority, InvokeOutcome, InvokeRequest, invoke, registry};

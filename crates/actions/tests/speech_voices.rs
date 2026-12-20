@@ -7,6 +7,7 @@
 //!
 //! `cargo test -p conveyor-actions --test speech_voices`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

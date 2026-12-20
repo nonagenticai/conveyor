@@ -1,5 +1,6 @@
 //! The Laya policy, quality loop and breaker enablers (conveyor#3099).
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::sync::Arc;

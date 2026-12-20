@@ -6,6 +6,7 @@
 //!
 //! `cargo test -p conveyor-actions --test card_handoff`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::TenantId;

@@ -8,6 +8,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test programme_bundle_verdict`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::proof::programme::{self, Leaf};

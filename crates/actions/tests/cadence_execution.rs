@@ -4,6 +4,7 @@
 //!
 //! `cargo test -p conveyor-actions --test cadence_execution`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

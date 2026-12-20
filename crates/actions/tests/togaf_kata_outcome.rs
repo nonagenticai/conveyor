@@ -5,6 +5,7 @@
 //!
 //! `cargo test -p conveyor-actions --test togaf_kata_outcome`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 #[path = "../../api/tests/architecture_support/mod.rs"]

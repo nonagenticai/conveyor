@@ -6,6 +6,7 @@
 //! none, so the port invents none, and tenant scoping is an application predicate that these
 //! tests prove is actually applied.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use axum::body::Body;

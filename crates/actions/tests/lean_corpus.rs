@@ -15,6 +15,7 @@
 //! The second test is the one that stops the corpus going vacuous: a model with an escape from
 //! `closed` must be refused, so a green corpus cannot mean "the prover says yes to everything".
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

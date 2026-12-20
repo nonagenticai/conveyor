@@ -6,6 +6,7 @@
 //! tenant, caller-app (`X-App-Id`) and licence attribution, streaming parity, failover attempt
 //! accounting, and the producer's cost-event field list.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::collections::HashMap;

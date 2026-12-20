@@ -3,6 +3,7 @@
 //! Its own binary for the reason `tests/copilot/mod.rs` gives: `CONVEYOR_EXTERNAL_INFERENCE_URL`
 //! is process-global.
 
+#[path = "copilot/mod.rs"]
 mod copilot;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

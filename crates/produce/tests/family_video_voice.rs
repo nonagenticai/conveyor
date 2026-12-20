@@ -11,6 +11,7 @@
 //! `crates/actions/tests/audition_preview_stores_no_library_asset.rs`, which must invoke
 //! `produce.speech` with preview text and assert no library asset row is written.
 
+#[path = "family_support/mod.rs"]
 mod family_support;
 
 use conveyor_produce::define;

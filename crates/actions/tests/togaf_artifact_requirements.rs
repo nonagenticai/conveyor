@@ -6,6 +6,7 @@
 //!
 //! `cargo test -p conveyor-actions --test togaf_artifact_requirements`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 #[path = "../../api/tests/architecture_support/mod.rs"]

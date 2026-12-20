@@ -12,6 +12,7 @@
 //! the action and its caller share: the action answers the job handle, and the worker's
 //! `record_result` write is what puts the video id where the caller can read it.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::{Mutex, Once, OnceLock};

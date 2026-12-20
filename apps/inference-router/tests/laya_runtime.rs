@@ -5,6 +5,7 @@
 //! Every external endpoint is an axum stub on an ephemeral localhost port; each test gets a fresh
 //! migrated Postgres database from `common`.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::collections::HashMap;

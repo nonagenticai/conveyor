@@ -11,6 +11,7 @@
 //! @verify=SAFE-P4.3 `release_kind_and_window_check`: `release` is a cadence kind, and an end before
 //! the start is refused by the action and by the table's CHECK for a raw writer.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{ActionError, Precondition};

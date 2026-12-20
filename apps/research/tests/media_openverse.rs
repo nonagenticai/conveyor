@@ -6,6 +6,7 @@
 //! must not call upstream), the federated failure path and the health probe are each exercised
 //! through the real adapter code.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::collections::HashMap;

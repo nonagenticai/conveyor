@@ -13,6 +13,7 @@
 //! There is no "not routed yet" bucket any more. Every captured case must replay, or the port is
 //! not the port.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use axum::body::Body;

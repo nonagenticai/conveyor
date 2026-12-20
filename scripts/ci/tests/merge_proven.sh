@@ -12,7 +12,7 @@
 # @verify=ci-flow.merge-proven-skip.1
 # @verify=ci-flow.merge-proven-skip.2
 # @verify=ci-flow.merge-proven-skip.3
-# @verify=ci-flow.affected-shards.7 — marked full and affected merge_group plans are proven;
+# @verify=ci-flow.affected-shards.7 — the marked full eight-shard merge_group plan is proven;
 #                                      missing/unknown marker, unplanned/fewer/red/extra shards
 #                                      are false; the generated-only all-skipped path stays
 #                                      proven; a pre-marker capture is not proven.
@@ -42,9 +42,10 @@ other_sha = "b" * 40
 ci_jobs = [
     {"name": n, "conclusion": "success"}
     for n in ("checks", "policy", "secret-scan", "no-private-refs", "checks-fast",
-              "checks-merge", "image", "service-image", "design-pack", "design-precheck")
+              "checks-merge", "checks-build", "checks-doc",
+              "image", "service-image", "design-pack", "design-precheck")
 ] + [{"name": "shard-plan (full)", "conclusion": "success"}] \
-  + [{"name": f"checks-shard ({i})", "conclusion": "success"} for i in range(1, 5)]
+  + [{"name": f"checks-shard ({i})", "conclusion": "success"} for i in range(1, 9)]
 green = {"id": 1, "head_sha": sha, "status": "completed", "conclusion": "success", "jobs": ci_jobs}
 web_green = {
     "id": 2, "head_sha": sha, "status": "completed", "conclusion": "success",
@@ -86,34 +87,22 @@ def without_job(run, job):
 def with_jobs(run, jobs):
     return {**run, "jobs": jobs}
 
-def affected_run(of):
-    base = [
-        j for j in ci_jobs
-        if not j["name"].startswith("checks-shard") and j["name"] != "shard-plan (full)"
-    ]
-    base.append({"name": f"shard-plan (affected:{of})", "conclusion": "success"})
-    base += [{"name": f"checks-shard ({i})", "conclusion": "success"}
-             for i in range(1, of + 1)]
-    return {**green, "id": 4, "jobs": base}
-
-affected = affected_run(2)
-write("affected.json", affected)
-write("affected-extra.json", with_jobs(
-    affected, affected["jobs"] + [{"name": "checks-shard (3)", "conclusion": "success"}]))
-write("affected-missing.json", with_jobs(
-    affected, [j for j in affected["jobs"] if j["name"] != "checks-shard (2)"]))
-write("affected-red.json", replace_job(affected, "checks-shard (2)", "failure"))
+write("extra-shard.json", with_jobs(
+    green, green["jobs"] + [{"name": "checks-shard (9)", "conclusion": "success"}]))
+write("missing-shard.json", without_job(green, "checks-shard (8)"))
+write("red-shard.json", replace_job(green, "checks-shard (2)", "failure"))
 write("no-marker.json", without_job(green, "shard-plan (full)"))
 write("unknown-marker.json", with_jobs(green, [
     {**j, "name": "shard-plan (affected:9)"} if j["name"] == "shard-plan (full)" else j
     for j in green["jobs"]
 ]))
 write("fewer-full.json", with_jobs(green, [
-    j for j in green["jobs"] if j["name"] not in ("checks-shard (3)", "checks-shard (4)")
+    j for j in green["jobs"] if j["name"] not in ("checks-shard (7)", "checks-shard (8)")
 ]))
 write("generated.json", with_jobs(green, [
     {**j, "conclusion": "skipped"}
-    if (j["name"] == "checks-fast" or j["name"].startswith("checks-shard")) else j
+    if (j["name"] in ("checks-fast", "checks-build", "checks-doc")
+        or j["name"].startswith("checks-shard")) else j
     for j in green["jobs"]
 ]))
 
@@ -147,10 +136,10 @@ rc, out, err = run(tmp / "designed-skip.json", web_green_path, walk_green_path)
 assert rc == 0 and out == "true", (rc, out, err)
 print("ok: ci-flow.merge-proven-skip.1 the designed merge_group skip of image and service-image is proven")
 
-# #2805: marked full and affected plans are proven; generated-only all-skipped stays proven.
-rc, out, err = run(tmp / "affected.json", web_green_path, walk_green_path)
-assert rc == 0 and out == "true", ("affected plan", rc, out, err)
-print("ok: ci-flow.affected-shards.7 a marked affected plan with its planned shards is proven")
+# #1893: the full eight-shard plan is proven; generated-only all-skipped stays proven.
+rc, out, err = run(green_path, web_green_path, walk_green_path)
+assert rc == 0 and out == "true", ("full plan", rc, out, err)
+print("ok: ci-flow.affected-shards.7 a marked full eight-shard plan with its planned shards is proven")
 rc, out, err = run(tmp / "generated.json", web_green_path, walk_green_path)
 assert rc == 0 and out == "true", ("generated-only", rc, out, err)
 print("ok: ci-flow.affected-shards.7 the generated-only all-skipped marked plan remains proven")
@@ -177,13 +166,13 @@ negative = [
     ("walk run at another SHA", (green_path, web_green_path, walk_other_sha), 0),
     ("missing plan marker", (tmp / "no-marker.json", web_green_path, walk_green_path), 0),
     ("unknown plan marker", (tmp / "unknown-marker.json", web_green_path, walk_green_path), 0),
-    ("affected plan with an extra shard",
-     (tmp / "affected-extra.json", web_green_path, walk_green_path), 0),
-    ("affected plan missing a planned shard",
-     (tmp / "affected-missing.json", web_green_path, walk_green_path), 0),
-    ("affected plan with a red planned shard",
-     (tmp / "affected-red.json", web_green_path, walk_green_path), 0),
-    ("full plan with fewer than four shards",
+    ("full plan with an extra unplanned shard",
+     (tmp / "extra-shard.json", web_green_path, walk_green_path), 0),
+    ("full plan missing a planned shard",
+     (tmp / "missing-shard.json", web_green_path, walk_green_path), 0),
+    ("full plan with a red planned shard",
+     (tmp / "red-shard.json", web_green_path, walk_green_path), 0),
+    ("full plan with fewer than eight shards",
      (tmp / "fewer-full.json", web_green_path, walk_green_path), 0),
     ("unreadable web run", (green_path, tmp / "unreadable.json", walk_green_path), 2),
     ("missing ci run file", (tmp / "absent.json", web_green_path, walk_green_path), 2),

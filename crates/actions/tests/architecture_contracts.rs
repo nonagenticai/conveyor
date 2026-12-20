@@ -10,6 +10,7 @@
 //! tenant-admin role), which is the lane the deployed `conveyor admin action invoke` uses: the
 //! machine channel intentionally forbids the architecture family.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{Authority, InvokeRequest, UsageContext, invoke, registry};

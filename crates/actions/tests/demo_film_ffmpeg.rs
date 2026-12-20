@@ -6,6 +6,7 @@
 //!
 //! `cargo test -p conveyor-actions --test demo_film_ffmpeg`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::path::{Path, PathBuf};

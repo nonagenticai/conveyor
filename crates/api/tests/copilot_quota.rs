@@ -8,6 +8,7 @@
 //! The rows are read as the superuser: `pg.owner` is under FORCE RLS, so an unscoped owner read
 //! returns zero and would make the "no row" assertion vacuous.
 
+#[path = "copilot/mod.rs"]
 mod copilot;
 
 use serde_json::json;

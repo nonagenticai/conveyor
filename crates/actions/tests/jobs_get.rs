@@ -7,6 +7,7 @@
 //! unchanged, its progress and timestamps — and that attempt's artefacts with their hashes and
 //! byte counts, so a dispatched pod job's verdict is inspectable without a pod token.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::jobs;

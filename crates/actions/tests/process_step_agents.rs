@@ -13,6 +13,7 @@
 //!
 //! One test per binary: `CONVEYOR_EXTERNAL_INFERENCE_URL` is process-global.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::{Arc, Mutex};

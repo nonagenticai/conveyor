@@ -5,6 +5,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test tranche_retire`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

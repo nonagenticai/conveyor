@@ -9,6 +9,7 @@
 //! Its own binary for the reason `tests/copilot/mod.rs` gives: `CONVEYOR_EXTERNAL_INFERENCE_URL` is
 //! process-global, so one test per process.
 
+#[path = "copilot/mod.rs"]
 mod copilot;
 
 use serde_json::json;

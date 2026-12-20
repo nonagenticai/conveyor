@@ -8,6 +8,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test programme_close`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::json;

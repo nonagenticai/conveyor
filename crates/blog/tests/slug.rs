@@ -4,6 +4,7 @@
 //!
 //! `@verify=B09.6` names [slug_words_and_i18n_collision].
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_blog::{ArticleInput, ArticleReport, check_article, contrast_ratio};

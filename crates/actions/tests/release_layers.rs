@@ -9,6 +9,7 @@
 //!
 //! `cargo test -p conveyor-actions --test release_layers`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};

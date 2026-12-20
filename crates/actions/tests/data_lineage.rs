@@ -12,6 +12,7 @@
 //!
 //! `cargo test -p conveyor-actions --test data_lineage`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{Authority, InvokeOutcome, InvokeRequest, invoke, registry};

@@ -4,6 +4,7 @@
 //! tenant and must leave every other tenant's rows untouched: that is the RLS property the
 //! per-tenant design exists for (S2-D3 — there is no `BYPASSRLS` role to do otherwise).
 
+#[path = "common/mod.rs"]
 mod common;
 
 use axum::Router;

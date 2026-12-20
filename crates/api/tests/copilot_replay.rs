@@ -4,6 +4,7 @@
 //! replay and the topic filter are all exercised. The turn event is the only durable frame: deltas
 //! are not recorded, which is why a replay cannot fabricate a partial turn (S10-D4).
 
+#[path = "copilot/mod.rs"]
 mod copilot;
 
 use std::time::Duration;

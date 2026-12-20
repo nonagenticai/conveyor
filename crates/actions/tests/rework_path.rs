@@ -14,6 +14,7 @@
 //! `dev-a` carries a second admin (`dev:reviewer`) so the deciding principal is never the
 //! requester (SPEC_V2 §5.4). The preflight compiles and runs this; no local compiling gate.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

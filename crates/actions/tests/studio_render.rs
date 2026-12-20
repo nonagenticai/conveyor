@@ -11,6 +11,7 @@
 //!
 //! `cargo test -p conveyor-actions --test studio_render -- --nocapture`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use base64::Engine as _;

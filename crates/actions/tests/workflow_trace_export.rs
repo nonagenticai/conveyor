@@ -5,6 +5,7 @@
 //! `loop` → `done` when it had nothing to iterate), and the hash must ignore a masked id so two
 //! executions that differ only by a UUID compare equal.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::TenantId;

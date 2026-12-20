@@ -11,6 +11,7 @@
 //
 //! `rbuild -- test -p conveyor-actions --test metrics`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::HashMap;

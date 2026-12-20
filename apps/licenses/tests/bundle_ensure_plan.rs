@@ -5,6 +5,7 @@
 //! module is read-only: each case asserts the plan and then that NO licence/app bundle row count
 //! changed (the assertion runs on the same untouched fixture).
 
+#[path = "common/mod.rs"]
 mod common;
 
 use chrono::Utc;

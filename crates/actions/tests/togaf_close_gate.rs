@@ -5,6 +5,7 @@
 //!
 //! `cargo test -p conveyor-actions --test togaf_close_gate`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

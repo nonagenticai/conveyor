@@ -10,6 +10,7 @@
 //! manifest-load detection and the shared typed 422; the ingest test proves both webscraper
 //! actions reach their declared paths without one repeating another's fetch.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

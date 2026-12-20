@@ -6,6 +6,7 @@
 //! engine writes the audit row (`action_invocation`) for the call that ran. The same action
 //! without a gate is still refused, so admission is the approval's, not the path's.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::json;

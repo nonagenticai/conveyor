@@ -11,6 +11,7 @@
 //!
 //! `cargo test -p conveyor-actions --test project_types`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{InvokeRequest, invoke, registry};

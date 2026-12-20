@@ -12,6 +12,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test closure_gate`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

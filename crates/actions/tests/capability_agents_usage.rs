@@ -6,6 +6,7 @@
 //! `capability_agents.create`, which mints the principal; the runs through `insert_run_tx`) and
 //! asserts the report reproduces them, including an agent that has never run.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

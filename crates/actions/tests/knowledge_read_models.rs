@@ -6,6 +6,7 @@
 //! U4.2: `memory.record_get` returns both the original and its successor, and the exclusion reason.
 //! U4.3: an imported source that nobody reviewed or published reports only imported/extracted.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::atomic::{AtomicUsize, Ordering};

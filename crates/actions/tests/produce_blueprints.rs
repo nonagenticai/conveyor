@@ -8,6 +8,7 @@
 //!
 //! `cargo test -p conveyor-actions --test produce_blueprints`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_auth::Role;

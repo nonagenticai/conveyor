@@ -6,6 +6,7 @@
 //! `approval.meta.checklist_row`, where B10's `rework_by_checklist_row_tx` reads it. There is one
 //! ledger: the rejection is the same `review.reject` approval row every other gate writes.
 
+#[path = "support/mod.rs"]
 mod support;
 
 #[path = "support/blog_claim.rs"]

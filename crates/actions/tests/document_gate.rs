@@ -6,6 +6,7 @@
 //! sets the public bit — the field `pack::outputs::Provenance` renders as the page's Gate — and
 //! an unapproved publish is refused before any row changes.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::TenantId;

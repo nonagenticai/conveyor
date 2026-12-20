@@ -9,6 +9,7 @@
 //! seeded project whose `meta.tranche` names a tranche carries that tranche; a project whose
 //! `meta.tranche` names none keeps a null `tranche_id`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_auth::Role;

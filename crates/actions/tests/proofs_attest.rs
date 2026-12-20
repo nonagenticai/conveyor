@@ -7,6 +7,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test proofs_attest`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

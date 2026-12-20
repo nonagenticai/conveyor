@@ -2,6 +2,7 @@
 //! findings persisted, and the audit's state advanced. The model here is a scripted HTTP stub;
 //! the live-router rehearsal is documented in the slice evidence.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_domain::TenantId;

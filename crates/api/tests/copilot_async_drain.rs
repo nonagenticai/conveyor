@@ -1,5 +1,6 @@
 //! S10 §5.4 / S10-D4 — a drained turn finishes once and publishes one event.
 
+#[path = "copilot/mod.rs"]
 mod copilot;
 
 use conveyor_domain::TenantId;

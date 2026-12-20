@@ -6,6 +6,7 @@
 //!
 //! `cargo test -p conveyor-actions --test portfolio`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{Authority, InvokeRequest, Precondition, invoke, registry};

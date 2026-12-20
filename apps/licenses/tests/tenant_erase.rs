@@ -4,6 +4,7 @@
 //! FK order and the quiescence predicate are exercised against the captured schema. The write is
 //! irreversible, so each refusal also asserts that nothing was deleted.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::sync::Arc;

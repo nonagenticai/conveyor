@@ -7,6 +7,7 @@
 //!
 //! `cargo test -p conveyor-actions --test togaf_profile_gates`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 #[path = "../../api/tests/architecture_support/mod.rs"]

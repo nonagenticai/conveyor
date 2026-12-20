@@ -13,6 +13,7 @@
 //! has OBSERVED the scheduled backoff — it never shortens the assertion, it only skips the
 //! wall-clock wait. A real 10 s + 20 s + 40 s + 80 s sleep would be the whole test's budget.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::process::{Child, Command, Stdio};

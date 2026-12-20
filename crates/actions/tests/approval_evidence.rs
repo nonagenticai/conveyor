@@ -12,6 +12,7 @@
 //! * an empty or whitespace-only reason is not a waiver, and a non-destructive gate still honours
 //!   a caller who turns the requirement on.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{InvokeRequest, invoke, registry};

@@ -6,6 +6,7 @@
 //!
 //! `cargo test -p conveyor-actions --test project_start_budget`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

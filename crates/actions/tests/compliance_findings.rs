@@ -3,6 +3,7 @@
 //!
 //! `cargo test -p conveyor-actions --test compliance_findings`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

@@ -5,6 +5,7 @@
 //! in `tests/introspect.rs`), so these tests exercise the handlers' role rules, the expiry policy,
 //! the stored rows and the rotation transaction.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::sync::Arc;

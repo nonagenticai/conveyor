@@ -11,6 +11,7 @@
 //! Invocations go through `conveyor_actions::invoke` with `Authority::Internal`, the detached
 //! arm's only door, exactly as the workflow engine dispatches a step.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

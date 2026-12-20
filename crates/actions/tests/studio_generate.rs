@@ -12,6 +12,7 @@
 //!
 //! `cargo test -p conveyor-actions --test studio_generate -- --nocapture`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

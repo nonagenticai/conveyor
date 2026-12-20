@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+autotests = false
 
 [dependencies]
 # READING a real workbook: deflated parts, shared strings, relationships and style-resolved
@@ -24,3 +25,9 @@ proptest = { workspace = true }
 # The fixture writer deflates its parts, so the reader's inflate path is exercised by a
 # producer that is not our own stored-ZIP writer.
 flate2 = "1.1.11"
+
+# One merged integration-test binary per crate (#1893): tests/all.rs declares every
+# direct tests/*.rs file as a module.
+[[test]]
+name = "integration"
+path = "tests/all.rs"

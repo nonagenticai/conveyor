@@ -4,6 +4,7 @@
 //!
 //! `cargo test -p conveyor-api --test copilot_intake`.
 
+#[path = "copilot/mod.rs"]
 mod copilot;
 
 use conveyor_domain::TenantId;

@@ -16,6 +16,7 @@
 //! The stub and the fixture live in `common::eval_support`, because
 //! `CONVEYOR_EXTERNAL_INFERENCE_URL` is process-global.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_actions::InvokeRequest;

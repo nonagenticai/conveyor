@@ -10,6 +10,7 @@
 //! The stub makes the test order-agnostic: whichever job reaches the stub first hangs, and the
 //! assertion is that exactly one job succeeds while the other is still `running`.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::process::{Child, Command, Stdio};

@@ -17,6 +17,7 @@
 //! The by-id operations are absent by construction: `HandlerRef` has no path templating, and #1674
 //! adds the body-carrying POST twins that make them declarable.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

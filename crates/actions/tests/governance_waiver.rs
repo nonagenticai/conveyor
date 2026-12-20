@@ -3,6 +3,7 @@
 //!
 //! `cargo test -p conveyor-actions --test governance_waiver`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 #[path = "../../api/tests/architecture_support/mod.rs"]

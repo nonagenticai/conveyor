@@ -12,6 +12,7 @@
 //! The introspection endpoint is a process-local stub (`common::introspect_url`) that answers by
 //! token prefix, so the credential is exercised end to end through the real extractor.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use axum::body::Body;

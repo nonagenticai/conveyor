@@ -10,6 +10,7 @@
 //!
 //! `cargo test -p conveyor-actions --test ask_board`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::TenantId;

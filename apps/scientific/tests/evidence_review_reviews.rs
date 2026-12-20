@@ -1,6 +1,7 @@
 // @verify=redo-319 — the decision refusal is re-proven at the package head (#1656 P7).
 //! P3 — the actor seam and the six blinding layers, driven through the real router.
 
+#[path = "evidence_review_support/mod.rs"]
 mod evidence_review_support;
 
 use axum::http::StatusCode;

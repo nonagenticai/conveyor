@@ -1,6 +1,7 @@
 //! Plan entitlements: migration 0005, the `large-model` plan registration, the plan API,
 //! and the entitlement array exposed on `/license/introspect` and `/licenses/active`.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::sync::Arc;

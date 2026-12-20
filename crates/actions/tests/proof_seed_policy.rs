@@ -11,6 +11,7 @@
 //!
 //! `cargo test -p conveyor-actions --test proof_seed_policy`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

@@ -2,6 +2,7 @@
 //! S10 §5.4 — the default stays synchronous: no `mode` means the request runs the turn and
 //! answers with its terminal state, and nothing is queued.
 
+#[path = "copilot/mod.rs"]
 mod copilot;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

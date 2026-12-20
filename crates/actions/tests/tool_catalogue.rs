@@ -4,6 +4,7 @@
 //! The catalogue is read through `tools.list`; the ledger is written by a real `tools.call`
 //! through a run-scoped binding, so the row the test reads back is the broker's own.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::TenantId;

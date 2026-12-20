@@ -7,6 +7,7 @@
 //! `CONTRADICTED <verify>: observed ...; required ...`; when the behaviour is fixed the
 //! test passes. The runner is `python3 proof/audit/witnesses/proof_bridge.py <verify>`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 #[path = "../../api/tests/architecture_support/mod.rs"]

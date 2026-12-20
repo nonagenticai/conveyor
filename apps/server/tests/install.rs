@@ -5,6 +5,7 @@
 //! real action engine, and converge on a second run: same tenant id, nothing re-created, no
 //! duplicate schedule.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::collections::BTreeSet;

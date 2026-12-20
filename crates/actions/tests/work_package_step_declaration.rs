@@ -6,6 +6,7 @@
 //!
 //! `cargo test -p conveyor-actions --test work_package_step_declaration`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{

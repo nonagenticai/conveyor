@@ -7,6 +7,7 @@
 //! when the model fails; sealed auth authenticates before the read and its plaintext never
 //! appears in the response, findings or report.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::BTreeSet;

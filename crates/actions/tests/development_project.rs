@@ -15,6 +15,7 @@
 //! recorded on the issue with the deployed digest; the offline half records the exercised
 //! rollback's evidence, including the schema generation (issue #669).
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{InvokeRequest, invoke, registry};

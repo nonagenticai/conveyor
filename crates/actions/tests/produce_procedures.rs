@@ -10,6 +10,7 @@
 //! the speech host by the same stub's `/api/tts/synthesize` route. Service URLs are process-global,
 //! so every test in this binary holds [`SERIAL`].
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::{Arc, Mutex};

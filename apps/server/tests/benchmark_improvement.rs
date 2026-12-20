@@ -13,6 +13,7 @@
 //!
 //! `rbuild -- test -p conveyor-server --test benchmark_improvement`.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_domain::TenantId;

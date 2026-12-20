@@ -6,6 +6,7 @@
 //! version, the catalogue is the eligible platform providers, a `tenant_admin` reads its own
 //! tenant only, and a policy written here is served by the store on the next epoch poll.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::sync::Arc;

@@ -13,6 +13,7 @@
 //! `tasks_meta_surfaces_progress`: the events are on the run's topic, so the existing MCP
 //! `_meta.events` and the `tools.progress` read both surface them.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::pin::Pin;

@@ -8,6 +8,7 @@
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_scientific::config::Config;

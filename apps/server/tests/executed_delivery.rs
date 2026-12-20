@@ -23,6 +23,7 @@
 //! `runner/v1` document the image reports. The live probe still needs the deployment to pin an
 //! image — #1693's deployment prerequisite, not this unit's acceptance.
 
+#[path = "runner_harness/mod.rs"]
 mod runner_harness;
 #[path = "../../../crates/actions/tests/support/mod.rs"]
 mod support;

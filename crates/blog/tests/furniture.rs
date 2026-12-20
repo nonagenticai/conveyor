@@ -3,6 +3,7 @@
 //!
 //! `@verify=B09.4` names [authored_furniture_refused_and_build_deterministic].
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_blog::{ArticleInput, ArticleReport, check_article};

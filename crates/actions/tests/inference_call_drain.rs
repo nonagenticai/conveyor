@@ -4,6 +4,7 @@
 //! provider has already prefilled the prompt and the router books a zero cost event for an
 //! attempt whose client leaves — so the request must still reach its last byte.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

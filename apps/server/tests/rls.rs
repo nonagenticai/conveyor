@@ -10,6 +10,7 @@
 //! - the runtime role scoped to A sees none of B's rows, and a forged `tenant_id = B` write
 //!   fails `WITH CHECK`.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::sync::Arc;

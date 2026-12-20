@@ -8,6 +8,7 @@
 //! `write` is refused while an action at or below `write` is allowed — the
 //! `unwrap_or(!above_write)` rule.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

@@ -9,6 +9,7 @@
 //! would refuse, a rubric with no rubric text, and the one kind that parks a row for a person
 //! instead of scoring it.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store as store;

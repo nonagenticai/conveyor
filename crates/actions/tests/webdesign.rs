@@ -10,6 +10,7 @@
 //! carries `data-webdesign="refine"`, and only then does the stub answer with a page — and, for the
 //! title-default check, without a title.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

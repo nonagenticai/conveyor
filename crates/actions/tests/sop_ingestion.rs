@@ -4,6 +4,7 @@
 //! and the `strata_ingest` handoff are the repo's stub seam. Nothing here is a mock of the engine:
 //! the actions, the transaction, the gates and the executor are the production code.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

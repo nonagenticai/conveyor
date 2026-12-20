@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use conveyor_deck::{AnimationMetadata, Deck, Slide, to_pptx, to_pptx_in, validate};
 
+#[path = "support/mod.rs"]
 mod support;
 
 use support::{assert_contains, assert_well_formed, current_year, entries, looks_like_uuid};

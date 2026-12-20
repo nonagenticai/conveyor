@@ -9,6 +9,7 @@
 //! separate rows — with a delivery grant above `write`, the programme reads `automatic` and the
 //! tenant reads `assist`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::ActionError;

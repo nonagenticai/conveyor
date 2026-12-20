@@ -5,6 +5,7 @@
 //! prove the creation path cannot do it in one call, that a model draft without the caller's
 //! meta flag is still recognised and marked, and that a person's authored output still attaches.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{Authority, InvokeRequest, UsageContext, invoke, registry};

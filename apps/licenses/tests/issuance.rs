@@ -7,6 +7,7 @@
 //!
 //! ⚠️ Requires `pub mod issuance;` in `src/db/mod.rs` (the parent wires the module).
 
+#[path = "common/mod.rs"]
 mod common;
 
 use axum::http::StatusCode;

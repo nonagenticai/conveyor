@@ -1,6 +1,7 @@
 //! Guarded deterministic-hint enforce canary: guard decisions, deterministic sampling,
 //! kill switch, timeout/5xx/connect fallback and per-provider metrics/attribution.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::net::SocketAddr;

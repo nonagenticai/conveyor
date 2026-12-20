@@ -15,11 +15,11 @@ head SHA, with the queue's `checks-merge` aggregate successful and either every 
 successful or all skipped (the generated-only path the aggregate accepts). A failed shard in the
 push run stays red, a partial skip stays red, and a missing merge-queue verdict is red.
 
-Since #2805 the expected shard set comes from the `shard-plan (full|affected:N)` marker job
-(`classify`'s fail-closed plan). Every plan-bound run must carry exactly one marker; a missing or
-unknown marker, a missing planned shard, an extra/unplanned shard, or a duplicate is red. A full
-plan requires all four shards; an affected plan requires exactly `checks-shard (1..N)`. The
-generated-only all-skipped path still passes only with its marker and `checks-merge` green.
+Since #2805 the expected shard set comes from the `shard-plan (full)` marker job (classify's
+plan). Every plan-bound run must carry exactly one marker; a missing or unknown marker, a missing
+planned shard, an extra/unplanned shard, or a duplicate is red. Since #1893 the full plan requires
+all eight archive-consuming shards (`checks-shard (1..8)`). The generated-only all-skipped path
+still passes only with its marker and `checks-merge` green.
 
 `flatten_jobs` accepts the jobs API's `{"total_count": N, "jobs": [...]}` page wrapper, a slurped
 list of pages, a bare page and a bare job dict — the first live verdict reded an all-green run
@@ -60,7 +60,8 @@ class InputError(RuntimeError):
 
 
 SHARD_RE = re.compile(r"^checks-shard(?: \((\d+)\))?$")
-PLAN_RE = re.compile(r"^shard-plan \((full|affected:([1-4]))\)$")
+PLAN_RE = re.compile(r"^shard-plan \((full)\)$")
+FULL_SHARDS = frozenset(range(1, 9))
 REQUIRED_CONCLUSION = "success"
 DOCS_ONLY_CONCLUSIONS = frozenset({"success", "skipped"})
 
@@ -91,7 +92,7 @@ def select_shards(jobs) -> list[dict]:
 
 
 def parse_plan(jobs) -> tuple[str | None, set[int] | None, dict | None, list[str]]:
-    """The single `shard-plan (full|affected:N)` marker: label, expected shards, reasons."""
+    """The single `shard-plan (full)` marker: label, expected shards, reasons."""
     markers = [job for job in jobs if str(job.get("name", "")).strip().startswith("shard-plan")]
     if not markers:
         return None, None, None, ["no shard-plan marker job in the run"]
@@ -104,7 +105,7 @@ def parse_plan(jobs) -> tuple[str | None, set[int] | None, dict | None, list[str
     if not match:
         return None, None, marker, [f"unknown shard-plan marker {name!r}"]
     label = match.group(1)
-    expected = {1, 2, 3, 4} if label == "full" else set(range(1, int(match.group(2)) + 1))
+    expected = set(FULL_SHARDS)
     reasons: list[str] = []
     if marker.get("conclusion") != REQUIRED_CONCLUSION:
         reasons.append(f"{name} finished {marker.get('conclusion')!r}")
@@ -249,7 +250,7 @@ def _page(conclusions: list[str], plan: str = "full") -> dict:
     return {"total_count": len(jobs), "jobs": jobs}
 
 
-_GREEN = ["success", "success", "success", "success"]
+_GREEN = ["success", "success", "success", "success", "success", "success", "success", "success"]
 
 
 def _without_marker(jobs: list[dict]) -> list[dict]:
@@ -260,40 +261,35 @@ CASES = (
     Case("the API page wrapper (the first live run's defect)", [_page(_GREEN)], "green"),
     Case(
         "a red shard is red and names the shard and its run",
-        _jobs(["failure", "success", "success", "success"]),
+        _jobs(["failure", "success", "success", "success", "success", "success", "success", "success"]),
         "red",
         ("checks-shard (1)", "failure", "9001"),
     ),
     Case(
         "a red shard inside the page wrapper is still red",
-        [_page(["success", "failure", "success", "success"])],
+        [_page(["success", "failure", "success", "success", "success", "success", "success", "success"])],
         "red",
         ("checks-shard (2)", "failure"),
     ),
     Case(
         "a skipped test job is not green",
-        _jobs(["success", "skipped", "success", "success"]),
+        _jobs(["success", "skipped", "success", "success", "success", "success", "success", "success"]),
         "red",
         ("checks-shard (2)", "skipped"),
     ),
     Case("every shard success is green", _jobs(_GREEN), "green"),
     Case("no shard job is not green", _jobs([], "full"), "red", ("did not run",)),
     Case(
-        "an affected plan with its planned shards is green",
-        _jobs(["success", "success"], "affected:2"),
-        "green",
-    ),
-    Case(
-        "a full plan with fewer than four shards is red and names the missing shard",
+        "a full plan with fewer than eight shards is red and names the missing shard",
         _jobs(["success", "success"], "full"),
         "red",
-        ("missing planned checks-shard (3)", "missing planned checks-shard (4)"),
+        ("missing planned checks-shard (3)", "missing planned checks-shard (8)"),
     ),
     Case(
-        "an affected plan with an extra unplanned shard is red and names it",
-        _jobs(["success", "success", "success"], "affected:2"),
+        "a full plan with an extra unplanned shard is red and names it",
+        _jobs(_GREEN + ["success"], "full"),
         "red",
-        ("unplanned checks-shard (3)",),
+        ("unplanned checks-shard (9)",),
     ),
     Case(
         "a missing plan marker is red and named",
@@ -325,6 +321,12 @@ CASES = (
         "red",
         ("appears more than once",),
     ),
+    Case(
+        "a stray checks-shard job beyond the eight is red",
+        [*_jobs(_GREEN, "full"), {"name": "checks-shard (9)", "conclusion": "success"}],
+        "red",
+        ("unplanned checks-shard (9)",),
+    ),
     Case("a docs-only push with no shard job is green", _jobs([], "full"), "green", docs_only=True),
     Case(
         "a docs-only push with no plan marker is green",
@@ -334,13 +336,13 @@ CASES = (
     ),
     Case(
         "a docs-only push's skipped shard is green",
-        _jobs(["skipped", "skipped", "skipped", "skipped"]),
+        _jobs(["skipped"] * 8),
         "green",
         docs_only=True,
     ),
     Case(
         "a docs-only push's failed shard is still red",
-        _jobs(["failure", "skipped", "skipped", "skipped"]),
+        _jobs(["failure"] + ["skipped"] * 7),
         "red",
         ("checks-shard (1)", "failure"),
         docs_only=True,

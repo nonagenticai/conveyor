@@ -8,6 +8,7 @@
 //! A flat measurement adopts nothing, and an incomparable one (a run from a different instrument)
 //! is refused; in both cases the procedure key keeps the candidate version.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::json;

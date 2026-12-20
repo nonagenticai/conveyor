@@ -5,6 +5,7 @@
 //! that were written into one. That is the structural isolation CONTRACT §20 trap 6 demands,
 //! and it is checked on the bytes rather than by reading the code.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

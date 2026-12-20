@@ -27,6 +27,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test spine_gates`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::spine::TRANCHE_RESUME_GATE;

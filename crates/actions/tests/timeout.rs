@@ -2,6 +2,7 @@
 //! The transaction rolls back, the timeout is recorded in a SEPARATE short transaction, and
 //! the idempotency claim is released so the action is retryable.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

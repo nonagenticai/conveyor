@@ -5,7 +5,9 @@
 //! header, confirms retrieval through the public webchat session/message/citation contract, and
 //! refuses an unlisted secret, non-https/private/unlisted endpoint or followed redirect.
 
+#[path = "blog_support.rs"]
 mod blog_support;
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::registry;

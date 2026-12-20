@@ -5,6 +5,7 @@
 //! and severity filters select inside one complete page, another tenant's rows never appear,
 //! and a role whose policy withholds `ops:read` is refused before the handler runs.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::BTreeMap;

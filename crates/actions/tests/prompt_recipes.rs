@@ -5,6 +5,7 @@
 //! `prompts:write` action and leaves its ordinary `action_invocation` audit row; the second
 //! activation of a version refuses, so two racing activations cannot both win.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

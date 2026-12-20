@@ -10,6 +10,7 @@
 //! * a target is a **pure function of the input**: two calls with the same input authorise the
 //!   same object, so an approval cannot be satisfied by something that drifts.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{InvokeRequest, invoke, registry};

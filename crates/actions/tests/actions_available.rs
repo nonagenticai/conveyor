@@ -6,6 +6,7 @@
 //! lease is live, so the contract must not offer a control that would 409. An absent record is
 //! a 404 and an unsupported kind is a 422: neither may read as "nothing may be done here".
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{ActionError, InvokeRequest, invoke, registry};

@@ -9,6 +9,7 @@
 //! `cargo test -p conveyor-actions --test m3`.
 // @verify=MAIN-RED.2 the M3 sales tests use the real card contracts
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

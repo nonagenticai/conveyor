@@ -13,6 +13,7 @@
 //! 3. **one published version per key**: publishing a later version retires the earlier one;
 //! 4. a **second draft** of a key is refused, because the partial unique index owns that rule.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

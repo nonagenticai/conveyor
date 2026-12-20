@@ -5,6 +5,7 @@
 //! It is a separate test binary on purpose — the register is process-global, and a refusal
 //! recorded here must not leak into the clean-estate assertions of the other binary.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use axum::body::Body;

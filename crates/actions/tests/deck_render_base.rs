@@ -9,6 +9,7 @@
 //! server's working directory. `/etc`, a `..` segment and an unanchored relative path are all
 //! refused on the field, never resolved.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{InvokeRequest, UsageContext, invoke, registry};

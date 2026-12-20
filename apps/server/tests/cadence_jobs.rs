@@ -7,6 +7,7 @@
 //!
 //! `cargo test -p conveyor-server --test cadence_jobs`.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_domain::TenantId;

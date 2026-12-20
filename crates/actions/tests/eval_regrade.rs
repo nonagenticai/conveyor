@@ -15,6 +15,7 @@
 //! What the job does with a slot — grade the stored output, never re-invoke the subject — is
 //! proved in `apps/server/tests/eval_runner.rs`, where the driver lives.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::TenantId;

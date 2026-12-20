@@ -1,6 +1,7 @@
 //! The nine-floor scenarios of ECS §14: stairs, the lift, cross-floor picking, floor unload,
 //! the andon cord and role assumption. Every assertion goes through the public API.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::time::Duration;

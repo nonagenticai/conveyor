@@ -66,13 +66,13 @@ jobs:
         run: cargo run --locked -p conveyor-spec-ir -- contracts --check
 
       - name: the contract compiler's own tests
-        run: cargo test --locked -p conveyor-spec-ir --test contracts
+        run: cargo test --locked -p conveyor-spec-ir --test integration 'contracts::'
 
       - name: the generated decision tables and their artefacts are derived, not hand edited
         run: cargo run --locked -p conveyor-spec-ir -- rules --check
 
       - name: the decision-table compiler's own tests
-        run: cargo test --locked -p conveyor-spec-ir --test rules
+        run: cargo test --locked -p conveyor-spec-ir --test integration 'rules::'
 
       - name: the generated rule table, vectors and Python module agree
         run: python3 scripts/proof/rules_runtime.py --check verify_route
@@ -99,7 +99,7 @@ jobs:
         run: python3 scripts/proof/conformance-corpus.py --check
 
       - name: compile the executable contradiction probes
-        run: cargo test --locked -p conveyor-actions --test proof_bridge_witnesses --no-run
+        run: cargo test --locked -p conveyor-actions --test integration --no-run
 
       - name: every audit witness fails as recorded and every absence reproduces
         run: bash proof/scripts/audit-witnesses.sh

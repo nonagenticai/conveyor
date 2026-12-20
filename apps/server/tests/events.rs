@@ -8,6 +8,7 @@
 //! Both tenants publish to the SAME topic string on purpose: the tenant isolation being
 //! proven is RLS, not the topic filter.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::sync::Arc;

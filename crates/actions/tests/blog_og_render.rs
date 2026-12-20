@@ -3,6 +3,7 @@
 //! Then: the action stores one PNG document and reports `width = 1200`, `height = 630`; the
 //! stored PNG's own IHDR carries those dimensions, and the title is at most three lines.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{invoke, registry};

@@ -5,15 +5,16 @@
 # @verify=CHECKSMERGE.2 — the `checks-merge` build writes no incremental artefacts
 # @verify=CHECKSMERGE.3 — the gate's reclaim step names the unused toolchains and records the space freed
 #
-# #2575: the merge queue now runs the four package-partitioned `checks-shard` jobs, so the pins
-# the old whole-workspace `checks-merge` job carried are asserted on `checks-shard` (the job that
-# does the queue's compile). `checks-shard` must set BOTH `CARGO_PROFILE_DEV_DEBUG: "0"` and
-# `CARGO_PROFILE_TEST_DEBUG: "0"`: cargo's `test` profile does not inherit an env override aimed
-# at `dev`, so nextest would otherwise build every test binary with `[profile.dev] debug = 1`
-# (Cargo.toml:251). The build then exhausted the runner disk — check-runs 150793238270 and
-# 150748616309 both died `No space left on device`. `CARGO_INCREMENTAL: "0"` removes the other
-# large consumer: incremental artefacts are a large share of a dev/test-profile target dir and CI
-# never reuses them. Run 49049277001 still died after 38 minutes with the overrides in place.
+# #1893: the compile lives in `checks-build` (the one archive compile the eight shards consume),
+# so the pins the old whole-workspace build carried are asserted there. `checks-build` must set
+# BOTH `CARGO_PROFILE_DEV_DEBUG: "0"` and `CARGO_PROFILE_TEST_DEBUG: "0"`: cargo's `test`
+# profile does not inherit an env override aimed at `dev`, so nextest would otherwise build every
+# test binary with `[profile.dev] debug = 1` (Cargo.toml:251). The build then exhausted the runner
+# disk — check-runs 150793238270 and 150748616309 both died `No space left on device`.
+# `CARGO_INCREMENTAL: "0"` removes the other large consumer: incremental artefacts are a large
+# share of a dev/test-profile target dir and CI never reuses them. Run 49049277001 still died
+# after 38 minutes with the overrides in place. `CARGO_PROFILE_TEST_STRIP: "symbols"` shrinks the
+# archive shared with the shards.
 # The job must still carry `timeout-minutes: 120`: the cap bounds a hang, not a compile.
 # Offline and seconds: the workflow file is parsed directly, no network, no compilation.
 set -euo pipefail
@@ -45,14 +46,14 @@ def job_block(name):
     return lines[start:end]
 
 
-block = job_block("checks-shard")
+block = job_block("checks-build")
 fail = False
 
 for variable in ("CARGO_PROFILE_DEV_DEBUG", "CARGO_PROFILE_TEST_DEBUG"):
     expected = f'{variable}: "0"'
     if not any(line.strip() == expected for line in block):
         print(
-            f"FAIL: the `checks-shard` job does not set {expected} "
+            f"FAIL: the `checks-build` job does not set {expected} "
             "(nextest builds every test binary with debuginfo without it)",
             file=sys.stderr,
         )
@@ -61,8 +62,17 @@ for variable in ("CARGO_PROFILE_DEV_DEBUG", "CARGO_PROFILE_TEST_DEBUG"):
 expected = 'CARGO_INCREMENTAL: "0"'
 if not any(line.strip() == expected for line in block):
     print(
-        f"FAIL: the `checks-shard` job does not set {expected} "
-        "(CI never reuses incremental artefacts; the queue's shards build test binaries)",
+        f"FAIL: the `checks-build` job does not set {expected} "
+        "(CI never reuses incremental artefacts; the archive compile builds test binaries)",
+        file=sys.stderr,
+    )
+    fail = True
+
+expected_strip = 'CARGO_PROFILE_TEST_STRIP: "symbols"'
+if not any(line.strip() == expected_strip for line in block):
+    print(
+        f"FAIL: the `checks-build` job does not set {expected_strip} "
+        "(the archive uploaded to eight shards carries debug symbols without it)",
         file=sys.stderr,
     )
     fail = True
@@ -73,19 +83,19 @@ caps = [
     if re.match(r"^    timeout-minutes:\s*\S+", line)
 ]
 if not caps:
-    print("FAIL: the `checks-shard` job carries no timeout-minutes", file=sys.stderr)
+    print("FAIL: the `checks-build` job carries no timeout-minutes", file=sys.stderr)
     fail = True
 else:
     value = caps[0].split(":", 1)[1].strip()
     if value != "120":
         print(
-            f"FAIL: `checks-shard` timeout-minutes is {value}, expected 120 "
+            f"FAIL: `checks-build` timeout-minutes is {value}, expected 120 "
             "(the cap bounds a hang, not a compile)",
             file=sys.stderr,
         )
         fail = True
     else:
-        print(f"ok: `checks-shard` timeout-minutes is {value}")
+        print(f"ok: `checks-build` timeout-minutes is {value}")
 
 # #2428: the group build still died `No space left on device` with the debug/incremental
 # overrides in place. The reclaim step must name the remaining unused toolchains; three of the
@@ -102,18 +112,18 @@ unused_toolchains = (
 named = [path for path in unused_toolchains if any(path in line for line in block)]
 if len(named) < 3:
     print(
-        f"FAIL: the `checks-shard` reclaim step names only {len(named)} of the unused "
-        "toolchains (the shard build exhausts the runner disk without them)",
+        f"FAIL: the `checks-build` reclaim step names only {len(named)} of the unused "
+        "toolchains (the archive build exhausts the runner disk without them)",
         file=sys.stderr,
     )
     fail = True
 else:
-    print(f"ok: `checks-shard` reclaim step names {len(named)} unused toolchains")
+    print(f"ok: `checks-build` reclaim step names {len(named)} unused toolchains")
 
 if fail:
     sys.exit(1)
 print(
-    "ok: `checks-shard` sets CARGO_PROFILE_DEV_DEBUG=0, "
-    "CARGO_PROFILE_TEST_DEBUG=0 and CARGO_INCREMENTAL=0"
+    "ok: `checks-build` sets CARGO_PROFILE_DEV_DEBUG=0, "
+    "CARGO_PROFILE_TEST_DEBUG=0, CARGO_PROFILE_TEST_STRIP=symbols and CARGO_INCREMENTAL=0"
 )
 PY

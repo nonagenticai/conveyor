@@ -13,6 +13,7 @@
 //!
 //! `cargo test -p conveyor-api --test copilot_surface_transport`.
 
+#[path = "copilot/mod.rs"]
 mod copilot;
 
 use reqwest::Method;

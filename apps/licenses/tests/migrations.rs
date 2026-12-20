@@ -1,6 +1,7 @@
 //! The embedded migrations must produce the Python service's schema, and `migrate --baseline`
 //! must stamp an already-schema'd database without touching it.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_licenses::db;

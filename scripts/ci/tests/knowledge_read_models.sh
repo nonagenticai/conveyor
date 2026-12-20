@@ -25,8 +25,8 @@ fi
 
 run_one() {
   local id="$1" filter="$2"
-  echo "== @verify=${id} cargo-test knowledge_read_models ${filter}"
-  python3 "$guard" test -p conveyor-actions --test knowledge_read_models "$filter" -- --nocapture
+  echo "== @verify=${id} cargo-test integration ${filter}"
+  python3 "$guard" test -p conveyor-actions --test integration "knowledge_read_models::${filter}" -- --nocapture
   echo "ok: ${id}"
 }
 

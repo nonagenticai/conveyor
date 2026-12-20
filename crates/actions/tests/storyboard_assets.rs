@@ -2,6 +2,7 @@
 //!
 //! `cargo test -p conveyor-actions --test storyboard_assets`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

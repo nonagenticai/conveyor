@@ -9,6 +9,7 @@
 //! invented; the recorded result carries the measured container/scenes/audio facts, which is the
 //! evidence `analyse.video` scores.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use base64::Engine as _;

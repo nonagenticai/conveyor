@@ -10,6 +10,7 @@
 //! action is a passthrough — the translation it must not do is the legacy `/api/image/generate` one,
 //! which belongs to w2v's provider.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::atomic::{AtomicUsize, Ordering};

@@ -14,6 +14,7 @@
 //! 2026-11-15, run 43696201698). `support::redis` starts that Redis (or uses `TEST_REDIS_URL` /
 //! `REDIS_URL`).
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_bus::{

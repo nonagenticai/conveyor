@@ -4,6 +4,7 @@
 //! two race/refusal shapes, the licence insert's full column set, the lost-insert re-read, and the
 //! migration-029 attribution rule.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use chrono::{DateTime, Utc};

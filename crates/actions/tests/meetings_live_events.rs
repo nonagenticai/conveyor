@@ -7,6 +7,7 @@
 //!
 //! `cargo test -p conveyor-actions --test meetings_live_events`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 #[path = "../../api/tests/meetings_support/mod.rs"]

@@ -6,6 +6,7 @@
 //!
 //! `cargo test -p conveyor-actions --test togaf_phase_g`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 #[path = "../../api/tests/architecture_support/mod.rs"]

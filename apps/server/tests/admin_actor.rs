@@ -5,6 +5,7 @@
 //! `conveyor-approver` for exactly that. `ActionCaller::new_as` selects the actor and refuses one
 //! that is not an active member; this pins both halves down on the real engine.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_server::admin::action::{ActionCaller, CallError};

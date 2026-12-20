@@ -6,6 +6,7 @@
 //! takes no lock and writes nothing, and the tenant advisory lock (same tenant refused, another
 //! tenant proceeds).
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::sync::{Arc, Mutex, Once};

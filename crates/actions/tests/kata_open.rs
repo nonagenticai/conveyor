@@ -4,6 +4,7 @@
 //! piece and writes no kata. A signature that already owns a live kata refuses a second open and
 //! names the existing kata.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

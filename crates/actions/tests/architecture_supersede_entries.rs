@@ -5,6 +5,7 @@
 //!
 //! `cargo test -p conveyor-actions --test architecture_supersede_entries`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 #[path = "../../api/tests/architecture_support/mod.rs"]

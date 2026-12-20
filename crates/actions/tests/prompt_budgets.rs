@@ -3,6 +3,7 @@
 //! miscalibration (measured rendered chars vs authored section budgets), never comparing tokens
 //! with characters.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

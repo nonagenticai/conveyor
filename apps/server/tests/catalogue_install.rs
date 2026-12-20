@@ -9,6 +9,7 @@
 //!
 //! `crates/actions/tests/process_catalogue.rs` proves the installed catalogue then RUNS end to end.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use uuid::Uuid;

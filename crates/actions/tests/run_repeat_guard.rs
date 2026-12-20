@@ -8,6 +8,7 @@
 //! Real HTTP, real Postgres, the served router: the refusal must be the action's `409`
 //! `run_repeat_exhausted`, not a store error rendered as a `500`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

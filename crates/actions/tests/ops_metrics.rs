@@ -3,6 +3,7 @@
 //! a surfaced problem (never an invented value), and a role without the read scope is refused
 //! before the handler.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::BTreeMap;

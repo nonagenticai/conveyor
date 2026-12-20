@@ -9,6 +9,7 @@
 //! is `422 invalid_resolution`; and no note moves a card. The store suite proves the data; this
 //! file proves the wire refusals and the composition.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_auth::Role;

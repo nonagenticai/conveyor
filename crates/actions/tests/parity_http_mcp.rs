@@ -26,6 +26,7 @@
 //! is deduped on the graph hash, and `model_views.generate` because it replaces the view's
 //! objects.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::{BTreeSet, HashMap, VecDeque};

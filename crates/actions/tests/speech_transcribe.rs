@@ -9,6 +9,7 @@
 //! the tenant's sealed `licence.token`, and a gate refusal must be a typed conveyor refusal rather
 //! than a passthrough 503/401.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

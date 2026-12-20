@@ -9,6 +9,7 @@
 //!
 //! `cargo test -p conveyor-actions --test pi_plan_approval`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{Authority, InvokeOutcome, InvokeRequest, invoke, registry};

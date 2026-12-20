@@ -4,6 +4,7 @@
 //! @verify=TOOL.11
 //! Scenario: the BYO publication surface is satisfied or waived
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

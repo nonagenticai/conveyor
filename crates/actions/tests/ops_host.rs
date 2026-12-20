@@ -2,6 +2,7 @@
 //! #172 P2 — the host actions: an unregistered host refuses with a typed error, and an approved
 //! restart reads the unit's state back through the agent's own answer.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::os::unix::fs::PermissionsExt;

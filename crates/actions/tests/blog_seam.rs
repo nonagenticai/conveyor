@@ -12,7 +12,9 @@
 //! action anywhere, so no branch is pushed and no pull request is opened — by construction, not by
 //! a stub's record. `seam_runs_end_to_end` asserts this from the list of actions the seam drove.
 
+#[path = "blog_support.rs"]
 mod blog_support;
+#[path = "support/mod.rs"]
 mod support;
 
 use base64::Engine as _;

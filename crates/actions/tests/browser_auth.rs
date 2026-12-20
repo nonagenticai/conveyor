@@ -19,6 +19,7 @@
 //! ordinary `approvals.request` gate with `requires_answer: true`, the composer seals the answer
 //! under the reserved name, and the pod's late read consumes it once.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::io::{Read, Write};

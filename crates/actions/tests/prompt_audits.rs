@@ -1,6 +1,7 @@
 //! S16 — the prompt-audit actions over real HTTP: start/get/list, the deterministic check, and
 //! the person's decision gate.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

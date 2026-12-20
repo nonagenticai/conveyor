@@ -12,6 +12,7 @@
 //! would fire first and the test would prove the wrong refusal. Both are real, and conflating them
 //! is how "we plateaued" gets reported for a loop that was merely never allowed to categorise.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::TenantId;

@@ -3,6 +3,7 @@
 //!
 //! `cargo test -p conveyor-actions --test produce_package`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::BTreeSet;

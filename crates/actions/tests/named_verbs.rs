@@ -9,6 +9,7 @@
 //!
 //! `cargo test -p conveyor-actions --test named_verbs`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

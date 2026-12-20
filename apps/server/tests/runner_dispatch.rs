@@ -9,7 +9,9 @@
 //!    the ledger's `max_attempts` is what stops the second death from looping.
 //! 3. **The reaper deletes what an abandoned attempt left behind**, and never touches a job row.
 
+#[path = "common/mod.rs"]
 mod common;
+#[path = "runner_harness/mod.rs"]
 mod runner_harness;
 
 use std::time::Duration;

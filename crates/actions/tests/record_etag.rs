@@ -5,6 +5,7 @@
 //! `If-Match` and refuses a stale one with `412` plus the current representation, so a client
 //! sends the version it actually read instead of a guess.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

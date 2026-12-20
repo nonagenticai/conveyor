@@ -7,6 +7,7 @@
 //! suite's and the lane this slice runs on reserves that file. Both name the store's one
 //! `materialise_pi_tx` path, so the column and the predicate stay one subject.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::TenantId;

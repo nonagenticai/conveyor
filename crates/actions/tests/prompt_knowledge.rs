@@ -7,6 +7,7 @@
 //! what the model would receive — pack identity, retrieved content, memory rows and the card —
 //! and about the hash staying the identity of the same recipe + facts.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use axum::Json;

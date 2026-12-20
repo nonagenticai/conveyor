@@ -7,6 +7,7 @@
 //! verdict, a rejected or unreachable markup write that restores the posture and answers 502, and
 //! an access-charge failure whose 502 must still name the markup rule it left behind.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::sync::{Arc, Mutex};

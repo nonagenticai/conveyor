@@ -10,6 +10,7 @@
 //! so this file is also the proof that a resumed session cannot inherit a number nobody can
 //! reproduce.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::TenantId;

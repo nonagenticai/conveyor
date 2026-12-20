@@ -14,6 +14,7 @@
 //!
 //! `cargo test -p conveyor-actions --test content_benchmarks`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

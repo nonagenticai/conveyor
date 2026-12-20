@@ -5,6 +5,7 @@
 //! authorise it, and a decision that names neither a gate nor a card or project is refused
 //! rather than matched to whichever approved approval the caller happened to find.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::Decision;

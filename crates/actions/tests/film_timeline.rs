@@ -2,6 +2,7 @@
 //! clip mark ranges resolve against the named take's marks, and the stored timeline document
 //! carries the resolved chapters.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use base64::Engine as _;

@@ -15,6 +15,7 @@
 //!   rounds make the next content round `content_round_refused`; `eval_climbs.compare` returns a
 //!   paired delta between two runs.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::TenantId;

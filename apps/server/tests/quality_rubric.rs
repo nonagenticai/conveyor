@@ -10,6 +10,7 @@
 //! `requirements.*` surface is another wave's file, and what is under test here is the
 //! queue → worker → `quality_evaluation` path, not the asset lifecycle.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::net::SocketAddr;

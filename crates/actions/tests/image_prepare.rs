@@ -6,6 +6,7 @@
 //! invoke the action through the real HTTP route and read the stored output documents back from
 //! the document store and the test object backend.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use base64::Engine as _;

@@ -8,6 +8,7 @@
 //! The migration is embedded and is normally applied by `migrate`; these tests run the same SQL
 //! after the fixtures exist, which is the only way to observe a data migration on a fresh schema.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_licenses::db;

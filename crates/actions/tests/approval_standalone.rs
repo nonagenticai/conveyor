@@ -10,6 +10,7 @@
 //! * a parentless request that names nothing is still refused — it authorises nothing and would
 //!   belong to no list anybody reads.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{InvokeRequest, invoke, registry};

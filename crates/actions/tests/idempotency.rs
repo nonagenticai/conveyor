@@ -1,6 +1,7 @@
 //! Property (e): two identical POSTs with one `Idempotency-Key` return the same status and
 //! body, and produce exactly ONE `action_invocation` and ONE mutation.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

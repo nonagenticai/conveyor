@@ -12,6 +12,7 @@
 //!
 //! `cargo test -p conveyor-actions --test content_evidence`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::BTreeMap;

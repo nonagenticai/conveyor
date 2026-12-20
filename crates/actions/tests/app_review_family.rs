@@ -7,6 +7,7 @@
 //! channel, exactly as the harness completes them; the external hosts (webscraper, inference) are
 //! one local stub.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::BTreeSet;

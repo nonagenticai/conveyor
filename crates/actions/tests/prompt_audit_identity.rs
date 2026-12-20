@@ -3,6 +3,7 @@
 //! `copilot:SYSTEM_PROMPT` alone names a surface, not the text that ran. The item now carries
 //! `key@version` plus the compiled sha, the same identity the inference ledger records.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::prompt::compile_for_audit;

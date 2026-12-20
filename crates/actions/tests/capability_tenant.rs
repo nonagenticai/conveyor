@@ -2,6 +2,7 @@
 //!
 //! `cargo test -p conveyor-actions --test capability_tenant`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::ActionError;

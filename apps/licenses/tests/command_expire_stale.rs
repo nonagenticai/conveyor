@@ -13,6 +13,7 @@
 //! `expires_at` is already past — proving the status leg and the deliberate absence of
 //! `starts_at`.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use chrono::{DateTime, Duration, Utc};

@@ -5,6 +5,7 @@
 //! fresh Postgres 18; the organisation spine comes from the shared kata anchor, so the job
 //! binding a grant names is a real ACTIVE binding, not a fabricated id.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::TenantId;

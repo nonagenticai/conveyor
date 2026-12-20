@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+autotests = false
 
 [dependencies]
 serde = { workspace = true }
@@ -25,3 +26,9 @@ conveyor-actions = { path = "../actions" }
 # `ActionFacts` is the domain type `validate_publish` reads; the define test passes the live
 # registry's facts through it, exactly as the action does.
 conveyor-domain = { path = "../domain" }
+
+# One merged integration-test binary per crate (#1893): tests/all.rs declares every
+# direct tests/*.rs file as a module.
+[[test]]
+name = "integration"
+path = "tests/all.rs"

@@ -1,6 +1,7 @@
 //! #171 — the gated `ops.*` writes: no approval means no call, a dry run writes nothing, an
 //! approval for another target is refused, and a real write reads its result back.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

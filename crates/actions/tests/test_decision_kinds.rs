@@ -7,6 +7,7 @@
 //!
 //! `cargo test -p conveyor-actions --test test_decision_kinds`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

@@ -5,6 +5,7 @@
 //! That proves the seed reached the draw and that no entropy was added — a test that only
 //! called the action twice could not, because the second call is refused by the lock.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::eval::{SplitCase, draw_split};

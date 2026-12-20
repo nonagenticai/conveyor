@@ -13,6 +13,7 @@
 //! `MeteringReconcileResult` shape and writes nothing; an armed run repairs (and stamps) one
 //! licence; and `license_id` narrows the sweep rather than widening it.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::sync::{Arc, Mutex};

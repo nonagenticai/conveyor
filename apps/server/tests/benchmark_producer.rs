@@ -19,6 +19,7 @@
 //!
 //! `cargo test -p conveyor-server --test benchmark_producer`.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::future::Future;

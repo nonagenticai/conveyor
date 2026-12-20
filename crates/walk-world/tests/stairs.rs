@@ -1,5 +1,6 @@
 //! Public acceptance for continuous stairs and fixed-tick floor activation.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::time::Duration;

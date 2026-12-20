@@ -18,6 +18,7 @@
 //! * `@verify=CP.12` — the refreshed differential oracle and corpus cover every divergence D1–D8
 //!   and the exact `check_dossier` ledger port.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::collections::BTreeMap;

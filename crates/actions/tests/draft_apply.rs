@@ -6,6 +6,7 @@
 //! another draft, a mismatched prompt hash, a pending approval and a service actor's
 //! `rung=human` all fail; the matching L1 and L3 decisions apply.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

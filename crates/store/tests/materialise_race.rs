@@ -6,6 +6,7 @@
 //!
 //! `cargo test -p conveyor-store --test materialise_race`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::TenantId;

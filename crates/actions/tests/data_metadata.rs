@@ -2,6 +2,7 @@
 //! `data.glossary_list|get` serve the embedded `data-entities/v2` catalogue, filter it and
 //! refuse an unknown table or term by name.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

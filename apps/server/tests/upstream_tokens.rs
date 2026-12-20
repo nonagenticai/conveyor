@@ -4,6 +4,7 @@
 //! the licences API stored as the envelope `{token, expires_at, source, licence_id}`. The engine
 //! sends `.token` for either. This binary proves the fill writes, rotates and reads back both.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use axum::response::IntoResponse;

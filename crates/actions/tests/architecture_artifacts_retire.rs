@@ -7,6 +7,7 @@
 //!
 //! `cargo test -p conveyor-actions --test architecture_artifacts_retire`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 #[path = "../../api/tests/architecture_support/mod.rs"]

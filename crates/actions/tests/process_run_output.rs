@@ -7,6 +7,7 @@
 //! Every call is a real `POST /api/actions/runs.get/invocations` against a real Postgres and the
 //! served router, like the rest of this suite.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::TenantId;

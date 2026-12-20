@@ -4,6 +4,7 @@
 //! the same adapter trait, the tenant prefix and the hash cross the call path. The oversize cap
 //! is the adapter's own check and is exercised at the adapter boundary.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use base64::Engine as _;

@@ -14,6 +14,7 @@
 //! how the engine attributes an action to a run; an HTTP invocation always carries `None`, so it
 //! cannot enter this gate.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_auth::Role;

@@ -40,46 +40,46 @@ case "$group" in
     # crates/actions/tests/positions.rs — the chain and the chart are one graph; the chart
     # carries the RACI overlay. The web proof apps/web/e2e/org-chart.spec.ts is the web-gate's
     # and is named as a NOT-RUN in the record, not claimed here.
-    "${nextest[@]}" -p conveyor-actions --test positions \
+    "${nextest[@]}" -p conveyor-actions --test integration \
       -E 'test(the_chain_and_the_chart_read_the_same_graph) | test(the_chart_carries_the_raci_overlay_of_its_scope)'
     ;;
   escalation)
     # crates/actions/tests/positions.rs — accept resolves to the lowest ancestor holding the
     # class, refuses no_authority_in_chain, and a lapsed delegation or a vacant seat stops
     # resolving while a withhold beats a delegation and a live delegation resolves.
-    "${nextest[@]}" -p conveyor-actions --test positions \
+    "${nextest[@]}" -p conveyor-actions --test integration \
       -E 'test(escalation_lands_on_the_lowest_holder) | test(no_holder_in_the_chain_refuses) | test(a_lapsed_delegation_is_ignored_by_the_escalation) | test(a_vacant_seat_cannot_decide_on_the_escalation_path) | test(a_closed_ancestor_does_not_hold_the_class) | test(a_withhold_beats_a_delegation_at_escalation) | test(a_live_delegation_resolves_the_escalation)'
     ;;
   one-accountable)
     # a second A is refused and one seat is never both R and A — at the action and at the
     # store's partial unique index — and the implementer cannot be the accountable.
-    "${nextest[@]}" -p conveyor-actions --test raci \
+    "${nextest[@]}" -p conveyor-actions --test integration \
       -E 'test(a_second_accountable_is_refused) | test(one_holder_as_accountable_and_responsible_is_refused) | test(the_implementer_cannot_be_the_accountable)'
-    "${nextest[@]}" -p conveyor-store --test raci_graph \
+    "${nextest[@]}" -p conveyor-store --test integration \
       -E 'test(a_second_accountable_is_refused) | test(a_vacant_accountable_never_collides) | test(one_holder_cannot_be_both) | test(the_implementer_cannot_be_the_accountable)'
-    "${nextest[@]}" -p conveyor-actions --test development_project \
+    "${nextest[@]}" -p conveyor-actions --test integration \
       -E 'test(the_implementer_cannot_decide_its_own_merge_gate)'
     ;;
   sole-holder)
     # one active human member may carry R and A on two seats; one seat as both letters stays
     # refused; the waiver round-trips and the sole holder may decide its own gates.
-    "${nextest[@]}" -p conveyor-actions --test raci \
+    "${nextest[@]}" -p conveyor-actions --test integration \
       -E 'test(a_one_human_tenant_completes_a_subject_with_two_seats) | test(one_seat_is_never_both_letters_in_a_one_human_tenant) | test(the_sole_member_may_account_for_the_project_they_implement)'
-    "${nextest[@]}" -p conveyor-actions --test approval_policies \
+    "${nextest[@]}" -p conveyor-actions --test integration \
       -E 'test(the_sole_holder_waiver_round_trip)'
-    "${nextest[@]}" -p conveyor-actions --test development_project \
+    "${nextest[@]}" -p conveyor-actions --test integration \
       -E 'test(the_sole_holder_implementer_decides_its_own_merge_gate)'
-    "${nextest[@]}" -p conveyor-api --test pm_self_approval \
+    "${nextest[@]}" -p conveyor-api --test integration \
       -E 'test(the_sole_holder_decides_its_own_charter_gate)'
     ;;
   benefit-accountable-seat)
     # a benefit resolves to its accountable seat through the RACI A or the change chain's
     # approve class; vacancies, an empty chain and disagreeing roots refuse or name the class.
-    "${nextest[@]}" -p conveyor-actions --test benefits_accountability \
+    "${nextest[@]}" -p conveyor-actions --test integration \
       -E 'test(the_raci_accountable_wins) | test(the_programmes_accountable_serves_a_project_with_none) | test(the_chain_escalates_to_the_lowest_ancestor_holding_approve) | test(the_change_chain_seat_itself_answers_when_it_holds_approve) | test(a_one_human_tenant_resolves_and_never_refuses) | test(an_empty_chain_names_the_class_and_its_root) | test(a_resolved_vacant_accountable_seat_is_refused) | test(a_resolved_vacant_chain_seat_is_refused) | test(several_chain_roots_that_disagree_are_ambiguous) | test(several_roots_that_agree_resolve_once)'
     # apps/server/tests/organisation_loop.rs is a conveyor-server target; the earlier
     # `-p conveyor-api` selector could never resolve (crates/api has no organisation_loop).
-    "${nextest[@]}" -p conveyor-server --test organisation_loop \
+    "${nextest[@]}" -p conveyor-server --test integration \
       -E 'test(architecture_and_benefits_acceptance)'
     ;;
   *)

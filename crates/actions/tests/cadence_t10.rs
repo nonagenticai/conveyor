@@ -12,6 +12,7 @@
 //!
 //! `cargo test -p conveyor-actions --test cadence_t10`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};

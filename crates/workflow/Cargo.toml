@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+autotests = false
 
 [dependencies]
 # R08: `blog.review_plan`/`blog.review_converge` are pure functions over the claim-map types, and
@@ -21,3 +22,9 @@ uuid = { workspace = true }
 [dev-dependencies]
 # The B05 drift test reads the seeded workflow YAML (seed/processes/workflows/catalogue.yaml).
 serde-saphyr = { workspace = true }
+
+# One merged integration-test binary per crate (#1893): tests/all.rs declares every
+# direct tests/*.rs file as a module.
+[[test]]
+name = "integration"
+path = "tests/all.rs"

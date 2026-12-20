@@ -5,6 +5,7 @@
 //! authorize and no scope switch. The coached tenant is a pinned reference the kata never
 //! writes in.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_domain::TenantId;

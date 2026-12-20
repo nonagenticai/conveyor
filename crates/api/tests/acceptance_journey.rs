@@ -43,6 +43,7 @@
 //!
 //! `cargo test -p conveyor-api --test acceptance_journey`.
 
+#[path = "copilot/mod.rs"]
 mod copilot;
 
 use conveyor_domain::TenantId;

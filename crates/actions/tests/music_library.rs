@@ -11,6 +11,7 @@
 //! bed as a declared `inputs/music` input and never echoes the run id — is proved here; the media
 //! executor's own read of that input is not.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_auth::Role;

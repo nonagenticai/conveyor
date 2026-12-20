@@ -11,6 +11,7 @@
 //! `the_queue_returns_every_class_across_projects` seeds all four kinds in two projects and opens
 //! each by its ids; `the_queue_is_tenant_scoped` proves the tenant boundary and the filter.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::path::{Path, PathBuf};

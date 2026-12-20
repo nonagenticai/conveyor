@@ -8,6 +8,7 @@
 //!
 //! `cargo test -p conveyor-actions --test architecture_record_refresh`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 #[path = "../../api/tests/architecture_support/mod.rs"]

@@ -7,6 +7,7 @@
 //! binary). It is the shape B06's `blog.check` will take: the step output is its input, and its
 //! answer is the verdict.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::process::judge::{self, JudgeError, JudgeKind};

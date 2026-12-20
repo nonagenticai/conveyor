@@ -6,6 +6,7 @@
 //!
 //! `cargo test -p conveyor-actions --test close_gate`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::json;

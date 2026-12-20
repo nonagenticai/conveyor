@@ -11,6 +11,7 @@
 //! this module can produce is grepped for the secret it was given, and its JSON is walked for a
 //! field that could carry a token.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::{Mutex, Once, OnceLock};

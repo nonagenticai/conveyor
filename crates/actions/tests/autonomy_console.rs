@@ -21,6 +21,7 @@
 //! sides (superuser sees all, owner sees none unscoped, runtime is confined and a forged write
 //! fails).
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::BTreeSet;

@@ -5,6 +5,7 @@
 //! from the operation's own fields and schemas — a projection reading a second source
 //! could not reproduce it.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::collections::BTreeSet;

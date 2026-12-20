@@ -7,6 +7,7 @@
 //!
 //! `cargo test -p conveyor-actions --test named_verbs_u2`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

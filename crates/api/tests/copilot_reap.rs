@@ -4,6 +4,7 @@
 //! reaper runs. It must flip the turn, emit its event, and be a no-op on the second run — the job is
 //! a schedule row that fires every minute.
 
+#[path = "copilot/mod.rs"]
 mod copilot;
 
 use uuid::Uuid;

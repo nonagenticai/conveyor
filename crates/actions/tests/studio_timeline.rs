@@ -11,6 +11,7 @@
 //!
 //! `cargo test -p conveyor-actions --test studio_timeline -- --nocapture`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{Authority, InvokeOutcome, InvokeRequest, invoke, registry};

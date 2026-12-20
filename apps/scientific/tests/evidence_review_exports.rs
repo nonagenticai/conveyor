@@ -1,5 +1,6 @@
 //! P4 — the inclusion-set export and its seal, driven through the real router.
 
+#[path = "evidence_review_support/mod.rs"]
 mod evidence_review_support;
 
 use axum::http::StatusCode;

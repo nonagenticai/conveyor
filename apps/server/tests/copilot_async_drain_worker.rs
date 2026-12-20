@@ -6,6 +6,7 @@
 //! but only the worker's dispatch table decides whether an accepted turn is ever drained. A
 //! missing or misspelled arm leaves every async turn `streaming` forever.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::io::{Read, Write};

@@ -10,6 +10,7 @@
 //! The fourth control — a judge must reject its three known negatives — is exercised through
 //! `eval_audit.rs`'s `judge_accepts_negatives` reversal, where the stub can be made lenient.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_server::worker;

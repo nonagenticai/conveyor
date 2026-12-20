@@ -11,6 +11,7 @@
 //!
 //! `cargo test -p conveyor-actions --test proof_policy_s5`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

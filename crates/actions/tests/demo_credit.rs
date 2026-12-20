@@ -6,6 +6,7 @@
 //!
 //! GitHub preflight: `cargo test -p conveyor-actions --test demo_credit`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

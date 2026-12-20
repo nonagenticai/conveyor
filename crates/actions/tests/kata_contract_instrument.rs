@@ -6,6 +6,7 @@
 //! opens a kata whose instrument is the tool and whose threshold is the sentence
 //! "drift detected and refused with a typed error; contract test green".
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

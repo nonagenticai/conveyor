@@ -11,6 +11,7 @@
 //!
 //! `cargo test -p conveyor-actions --test card_done_gate`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{

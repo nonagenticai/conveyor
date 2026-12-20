@@ -5,6 +5,7 @@
 //! `presence.list` must tell the same story, so a HUD shows the queue truth instead of a silent
 //! stream. The tests drive the real executor, the real gate and the real read model.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

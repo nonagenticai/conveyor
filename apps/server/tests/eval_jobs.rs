@@ -8,6 +8,7 @@
 //! a run whose cases are slow (the S17 lesson). Both are proved here by backdating one run and
 //! leaving another live, in the same tenant, in the same pass.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use chrono::{DateTime, Utc};

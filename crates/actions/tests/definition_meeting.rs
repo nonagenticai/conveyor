@@ -14,6 +14,7 @@
 //!
 //! `cargo test -p conveyor-actions --test definition_meeting`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::{Arc, Mutex};

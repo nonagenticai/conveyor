@@ -3,7 +3,7 @@
 # ⛔ `bus_delivery` shares ONE Redis across all of its tests, and exactly one of them rehearses a
 # Redis loss with `FLUSHALL` — which wipes every sibling's stream, not just its own tenant's.
 # nextest runs each test in its own PROCESS, so no in-process lock can serialise them; a test
-# group can, and does: `max-threads = 1` holds the binary to one test at a time.
+# group can, and does: `max-threads = 1` holds that module's tests to one at a time.
 #
 # MEASURED 2026-11-15 (run 43696201698, job `checks`): `bus_delivery::a_large_job_round_trips_intact`
 # died with `XREADGROUP … NOGROUP: No such key 'bus:<tenant>:process'` at 08:56:54.819, inside the
@@ -11,8 +11,10 @@
 # (finished 08:56:55.281). A positive failure, not a timing guess. The same test failed the #116
 # main run on 2026-11-14.
 #
-# The scope is the binary, not the test: a sibling added later inherits the protection, and the
-# cost is seconds on one small binary (the suite's other binaries are unaffected).
+# The scope is the `bus_delivery` module inside conveyor-actions' merged `integration` binary
+# (every direct tests/*.rs file is a module there — issue #1893), not one test: a sibling
+# added later to tests/bus_delivery.rs inherits the protection, and the cost is seconds on that
+# module (the suite's other tests are unaffected).
 [test-groups.serial-redis-loss]
 max-threads = 1
 
@@ -23,7 +25,7 @@ max-threads = 1
 # running its tests with a high `--test-threads` and checking the summary wall time equals the
 # sum of the test durations (serialised), not their maximum.
 [[profile.default.overrides]]
-filter = 'binary(bus_delivery)'
+filter = 'package(conveyor-actions) & test(/^bus_delivery::/)'
 test-group = 'serial-redis-loss'
 
 # ⛔ The `conveyor-media` browser tests launch Chromium over CDP, and the launcher serialises

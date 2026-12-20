@@ -6,6 +6,7 @@
 //! starts pending, a reverted close must name the restore, a close is one-way, and the list
 //! reads the closed row.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::json;

@@ -10,6 +10,7 @@
 //! that still called upstream leaves it moved. The ledger row and its `cost` are read back from
 //! `tool_call`, never asserted from the broker's return value alone.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

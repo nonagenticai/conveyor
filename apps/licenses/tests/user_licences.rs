@@ -5,6 +5,7 @@
 //! covered by `tests/introspect.rs`). Every case runs against a real Postgres 18 created by
 //! `common` and the embedded baseline.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::sync::Arc;

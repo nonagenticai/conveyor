@@ -5,6 +5,7 @@
 //! process-wide and unsafe in edition 2024, and a second env-setting test in the same binary would
 //! race `external_actions.rs`'s fixtures URL. One binary, one env key, one runtime.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::Arc;

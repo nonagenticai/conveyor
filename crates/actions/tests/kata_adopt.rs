@@ -7,6 +7,7 @@
 //! holding `kata_executor`) is refused even earlier: `kata.adopt` declares `evals:approve`,
 //! which is granted to `Admin` literally and never to that role.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::approval::{NewApproval, insert_approval_tx};

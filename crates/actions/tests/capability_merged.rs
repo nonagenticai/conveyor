@@ -8,6 +8,7 @@
 //! @verify=CAP-MERGE.2 `business_capabilities_absent`: the retired `business_capabilities.*`
 //! namespace is not registered, and the merged `capabilities.create|update|retire` are.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{ActionError, Precondition};

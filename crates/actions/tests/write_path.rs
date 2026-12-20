@@ -13,6 +13,7 @@
 //! `rbuild -- test -p conveyor-actions --test write_path` (preflight gives the verdict on this
 //! estate; no local gate compiles).
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

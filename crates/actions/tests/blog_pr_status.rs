@@ -1,7 +1,9 @@
 //! @verify=B07.4 — `blog.pr_status` reports merge state and each check's conclusion, and an
 //! unfinished check is `pending`, never `success`.
 
+#[path = "blog_support.rs"]
 mod blog_support;
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::registry;

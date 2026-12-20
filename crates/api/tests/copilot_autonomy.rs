@@ -19,6 +19,7 @@
 //! Fail-closed: an unresolvable conversation seat or a failed autonomy scope read refuses the
 //! turn (never reads as "no ceiling set").
 
+#[path = "copilot/mod.rs"]
 mod copilot;
 
 use conveyor_store::autonomy::AutonomyCeiling;

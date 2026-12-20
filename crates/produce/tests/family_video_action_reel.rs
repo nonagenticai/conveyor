@@ -7,6 +7,7 @@
 //! under the blueprint's real phase ids and proves each value sits at exactly the path its node
 //! template reads.
 
+#[path = "family_support/mod.rs"]
 mod family_support;
 
 use conveyor_produce::define;

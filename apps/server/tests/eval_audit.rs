@@ -5,6 +5,7 @@
 //! resolution numbers from a named run, and the judge's known negatives — including the reversal
 //! (a lenient judge must be reported, not tolerated).
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_domain::TenantId;

@@ -4,7 +4,9 @@
 //! The renderer is pure, so a successful run is asserted both on the returned output and on the
 //! stored document; a refusal is asserted on the renderer's own stable code, with no HTML written.
 
+#[path = "blog_support.rs"]
 mod blog_support;
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{invoke, registry};

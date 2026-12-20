@@ -7,6 +7,7 @@
 //! no card, and a decision whose approval is still pending. The success path is one approved
 //! `draft.apply` gate plus the human decision that cites it.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::ladder::DRAFT_APPLY_GATE;

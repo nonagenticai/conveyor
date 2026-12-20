@@ -14,6 +14,7 @@
 //! * a retired target is a recorded step failure, not a dead-lettered job;
 //! * cancelling the parent cancels the live child.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use serde_json::{Value, json};

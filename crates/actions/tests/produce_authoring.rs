@@ -3,6 +3,7 @@
 //! An incomplete model answer is the caller's refusal (422 `action-invalid-input`), not a 5xx: the
 //! engine leaves the step permanently failed and buys no second completion for the same attempt.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::sync::{Arc, Mutex};

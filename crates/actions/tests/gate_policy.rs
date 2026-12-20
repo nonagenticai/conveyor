@@ -7,6 +7,7 @@
 
 #[path = "../../api/tests/architecture_support/mod.rs"]
 mod arch;
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};

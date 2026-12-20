@@ -13,6 +13,7 @@
 //! `CONVEYOR_EXTERNAL_INFERENCE_URL` is process-global: one stub per binary, behaviour chosen by
 //! the case input.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use conveyor_server::eval_runner::run_case;

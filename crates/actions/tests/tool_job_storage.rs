@@ -14,6 +14,7 @@
 //! explicitly, so a green run means bytes were re-read by another process, never that a fake
 //! agreed with itself.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use base64::Engine as _;
@@ -63,7 +64,8 @@ async fn a_job_storage_round_trip_survives_a_new_process() {
     let output = std::process::Command::new(exe)
         .args([
             "--exact",
-            "the_child_process_reads_the_job_object",
+            // The merged integration-test binary (issue #1893) names tests by module path.
+            "tool_job_storage::the_child_process_reads_the_job_object",
             "--ignored",
             "--nocapture",
         ])

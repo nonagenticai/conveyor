@@ -10,6 +10,7 @@
 //! * **RLS**: another tenant's map is a `404` and never appears in a page, and naming another
 //!   tenant's project type does not leak its maps.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_store::begin_scoped;

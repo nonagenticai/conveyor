@@ -9,6 +9,7 @@
 //! suite (`crates/store/tests/collaboration_graph.rs`) proves the data; this file proves the
 //! wire refusals and the composition.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_auth::Role;

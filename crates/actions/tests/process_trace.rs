@@ -5,6 +5,7 @@
 //! changed effect → 1 naming its position and attempt, a corrupt file → refused (exit 2 at the
 //! CLI, which maps the refusal to `Exit(2)`).
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::path::PathBuf;

@@ -7,6 +7,7 @@
 //! compiled action is refused by that same path, which is the rule that makes the fixture
 //! usable rather than a parallel, lenient path.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use conveyor_actions::ingest::{self, IngestError};

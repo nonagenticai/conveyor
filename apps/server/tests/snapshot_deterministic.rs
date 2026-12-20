@@ -5,6 +5,7 @@
 //!
 //! `cargo test -p conveyor-server --test snapshot_deterministic`.
 
+#[path = "common/mod.rs"]
 mod common;
 
 use std::path::Path;

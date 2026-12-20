@@ -8,6 +8,7 @@
 //!
 //! `cargo test -p conveyor-actions --test work_package_lean`.
 
+#[path = "support/mod.rs"]
 mod support;
 
 use std::path::{Path, PathBuf};
