@@ -1,0 +1,10 @@
+{
+  "bundle_ref": "refs/heads/design-pack-data",
+  "bundle_commit": "7867867c1f0236f2aaaabd247f7d4991f5292809",
+  "snapshot_git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+  "snapshot_generated_at": "2026-12-20T12:31:54.326933+00:00",
+  "outputs": 2204,
+  "pages": 2205,
+  "built_at": "2026-12-20T12:47:52.836987+00:00",
+  "produced_by": "docs/design/scripts/publish-data.sh --data-only from a clean origin/main worktree (e78c8420f0bb5b77ac24e4b775b0c00302233699) with the deployed pod binary on strato"
+}

@@ -1,0 +1,68 @@
+# Study snapshot — 2026-12-20 (design-pack-data bundle 7867867c1f)
+
+`figures.json` is the evidence behind every live figure in
+`docs/design/Program_Architecture_and_Benefits_Realization.md` §5 and the §7 realization sentence.
+It carries the measured values, the exact command, the transport, the bundle's manifest stamp
+and the sha256 of the four projection files (`programme.json`, `msp.json`, `architecture.json`,
+`artefacts.json`), each serialized as canonical JSON (sorted keys, compact separators, UTF-8, no
+trailing newline) before hashing.
+
+The raw snapshot is **not** committed: it is the whole tenant projection, far larger than the
+evidence it carries. The four hashes bind the installed projections; the figures are read from the
+installed `docs/design/data/snapshot.js`, whose four sections equal the projection files apart from
+each file's top-level `schema` and `generated_at` fields.
+
+This directory is the re-measure on the **2026-12-20** installed design-pack-data bundle
+**7867867c1f** (`generated_at` **2026-12-20T12:31:54.326933+00:00**, `git_sha`
+**e78c8420f0bb5b77ac24e4b775b0c00302233699**; bundle manifest `generated_at`
+2026-12-20T12:31:54.326933+00:00 / `git_sha` e78c8420f0bb5b77ac24e4b775b0c00302233699, migration
+**231** `read model indexes`, tenant `nonagentic`). No database URL, host name or secret is
+recorded here, and there were no supplementary live reads (`supplementary_live_reads: null`).
+
+The record now carries:
+
+- **2,204 documents** (all published: 2,204 of 2,204); **310 governed assets** (unchanged).
+- **18 live tranches (numbers 0–17): 15 closed / 1 authorised / 2 planned**,
+  **17 reviews (14 continue, 1 pause, 1 stop, 1 close)** — tranche 17 (Architecture buildout) is
+  recorded as planned.
+- **81 projects** (10 closed, 61 active, 2 paused (`M2`, `M6`), 7 draft (`BLOG-PROGRAMME`, `M7`
+  and `ARCH-PRELIM`, `ARCH-PRINCIPLES`, `ARCH-DATA`, `ARCH-MODEL`, `ARCH-BIZ`), 1 archived
+  (`S06a`)), against **75 projects in the committed seed**: the 75 seed rows plus the six
+  live-only projects `BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING`, `ARCH-PRELIM`,
+  `ARCH-PRINCIPLES`, `ARCH-DATA`, `ARCH-MODEL` and `ARCH-BIZ`; 53 have a live architecture contract
+  and 28 do not (`A1`, `ARCH-BIZ`, `ARCH-DATA`, `ARCH-MODEL`, `ARCH-PRELIM`, `ARCH-PRINCIPLES`,
+  `ASSET`, `BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING`, `BLOG-PROGRAMME`, `C1`, `C2`,
+  `CODING-DRILL`, `CONTENT`, `M0`, `M1`, `M3`, `M4`, `M5A`, `M5B`, `M5C`, `M5T`, `M5V`, `M6`,
+  `M7`, `M8`, `S06a`, `W1`, `WEBSITE-PROSPECTS`). ADM phase: G 55, A 12, B 1, C 1, Preliminary 8,
+  unset 4; programme stage: delivery 42, capability 25, definition 8, unset 6.
+- **319 architecture contracts: 151 live, 167 superseded and 1 draft** (168 delivery contracts),
+  with 173 compliance reviews (100 live contracts without a compliance review).
+- **13 benefit profiles** (4 active, 3 realized, 6 draft), 18 benefit-map links, 31 measurements,
+  13 transitions; realisation 4 `transitioned`, 5 `baselined`, 4 `realised`.
+- **165 architecture iterations with 1,760 focus cells**, **4 benefit dependencies**, **9 plan
+  bindings**, **8 approved strategy assets**, the six approved plan kinds, and one published
+  document in each of the four guide-paired plan categories.
+- P0's definition set: all **36** declared outputs published, plus the `evidence` and
+  `closure-review` closure outputs. **5 streams, 90 cells, 18 tranches and 20 unassigned projects**.
+
+The prior measure is `docs/evidence/study-snapshot-2026-12-18/`
+(bundle 289b12db0b, 2,203 documents, 310 governed assets, 76 projects).
+
+## Derivation
+
+Every figure is a count over the installed snapshot files; no count is typed from memory.
+`scripts/ci/check-study-freshness.py` implements exactly this table; its output against this
+evidence is the freshness verdict.
+
+| Figure | Source |
+|---|---|
+| `projects.*` | `programme.json` `projects[]`: `status`; `meta.adm_phase`; `programme_stage`; `meta.plateau` |
+| `tranches.*` | `msp.json` `tranches[]` (`state`, `number`) and `tranche_reviews[]` (`decision`) |
+| `benefits.*` | `msp.json` `benefit_profiles[]` (`status`), `benefit_links`, `benefit_measurements`, `benefit_transitions`, `benefit_realisation[]` (`state`) |
+| `contracts.*` | `architecture.json` `contracts[]` (`status`, `kind`, `project_id`), `compliance_reviews[]` (`level`, `contract_id`) |
+| `registers.*` | `msp.json` `register_items[]`, grouped by `kind` and `status` |
+| `artefacts.*` | `artefacts.json` `governed_assets[]`, `documents[]` (`published_at`), strategies and plans |
+| `streams.*` | `msp.json` `stream_matrix` |
+| `iterations.*` | `architecture.json` `iterations[]` and their focus cells (`architecture.iterations`) |
+| `benefit_dependencies.total` | `msp.json` `benefit_dependencies` (`msp.benefit_dependencies`) |
+| `plan_bindings.total` | `msp.json` `plan_bindings` (`msp.plan_bindings`) |

@@ -3,7 +3,7 @@
   "issue": "#3002",
   "status": "blocked",
   "baseline": "docs/evidence/conformance-baseline.json",
-  "reason": "The accepted baseline (docs/evidence/conformance-baseline.json) was accepted for snapshot af1468728b65b4f2cb915b8b1ef349dc0d6e1db9@2026-12-07T12:37:46Z (manifest sha256 22a8c716075031153bed461d996ca087f463ed89d94ed64dd9141b3ace824895) with 0 entries. The measured snapshot e8e55be70dd111e8a83532858960434af875ed60@2026-12-18T17:11:17.022881+00:00 (manifest sha256 dbeabdc634bcee268f908c34ac54e2e242e8a52e9ede8982e8a3f7c302c4a087) carries 39 P0/P1 gaps (2 P0, 37 P1). Re-accepting a baseline requires scripts/audit-programme-conformance.py --accept-baseline with --accepted-by, --approver, --acceptance-ref and --delegation-ref; this session may not invent an owner approval or grow the shrink-only accepted baseline. The gate therefore names this blocker; it fails on any new or worsened P0/P1 gap outside this exact record.",
+  "reason": "The accepted baseline (docs/evidence/conformance-baseline.json) was accepted for snapshot af1468728b65b4f2cb915b8b1ef349dc0d6e1db9@2026-12-07T12:37:46Z (manifest sha256 22a8c716075031153bed461d996ca087f463ed89d94ed64dd9141b3ace824895) with 0 entries. The measured snapshot e78c8420f0bb5b77ac24e4b775b0c00302233699@2026-12-20T12:31:54.326933+00:00 (manifest sha256 f420be2c3d66668b841d9d0ea9b8b41a0fb0cba1e3df61840a54bb8936a0dd81) carries 44 P0/P1 gaps (2 P0, 42 P1). Re-accepting a baseline requires scripts/audit-programme-conformance.py --accept-baseline with --accepted-by, --approver, --acceptance-ref and --delegation-ref; this session may not invent an owner approval or grow the shrink-only accepted baseline. The gate therefore names this blocker; it fails on any new or worsened P0/P1 gap outside this exact record.",
   "required_action": "programme owner accepts the current P0/P1 set via `python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --strict --fail-on P0,P1 --accept-baseline --baseline docs/evidence/conformance-baseline.json --accepted-by <decision actor> --approver <programme owner> --acceptance-ref <decision> --delegation-ref <published delegation>`, or the gaps are closed; then remove this record",
   "baseline_snapshot": {
     "git_sha": "af1468728b65b4f2cb915b8b1ef349dc0d6e1db9",
@@ -12,10 +12,10 @@
     "outputs": 1782
   },
   "recorded_from": {
-    "source": "refs/heads/design-pack-data@289b12db0b70015b1617db15457e72f78dc30de1",
-    "manifest_git_sha": "e8e55be70dd111e8a83532858960434af875ed60",
-    "manifest_generated_at": "2026-12-18T17:11:17.022881+00:00",
-    "manifest_sha256": "dbeabdc634bcee268f908c34ac54e2e242e8a52e9ede8982e8a3f7c302c4a087"
+    "source": "refs/heads/design-pack-data@7867867c1f0236f2aaaabd247f7d4991f5292809",
+    "manifest_git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+    "manifest_generated_at": "2026-12-20T12:31:54.326933+00:00",
+    "manifest_sha256": "f420be2c3d66668b841d9d0ea9b8b41a0fb0cba1e3df61840a54bb8936a0dd81"
   },
   "gaps": [
     {
@@ -39,8 +39,28 @@
       "severity": "P1"
     },
     {
+      "rule": "backlog_refinement_missing",
+      "subject": "tranche 17",
+      "severity": "P1"
+    },
+    {
       "rule": "mandatory_artefacts",
       "subject": "A1",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "ARCH-BIZ",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "ARCH-DATA",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "ARCH-MODEL",
       "severity": "P1"
     },
     {
@@ -131,6 +151,11 @@
     {
       "rule": "pi_cadence_missing",
       "subject": "tranche 16",
+      "severity": "P1"
+    },
+    {
+      "rule": "pi_cadence_missing",
+      "subject": "tranche 17",
       "severity": "P1"
     },
     {
