@@ -1040,6 +1040,34 @@ async fn tenant_service_url(pool: &PgPool, tenant: TenantId, service: &str) -> O
     }
 }
 
+/// The v2 registration's closed settings, with the top-level `model` and `provider` folded in as
+/// the pre-v2 settings readers expect. Returns `None` when the row itself is absent or empty so
+/// the caller can fall back to its legacy read.
+fn registration_settings(
+    record: Option<&crate::service_endpoint::registry::EndpointRecord>,
+) -> Option<Value> {
+    let record = record?;
+    let mut map = match record.settings.clone() {
+        Some(Value::Object(map)) => map,
+        _ => serde_json::Map::new(),
+    };
+    if !map.contains_key("model")
+        && let Some(model) = record.model.as_deref()
+    {
+        map.insert("model".to_owned(), Value::String(model.to_owned()));
+    }
+    if !map.contains_key("provider")
+        && let Some(provider) = record.provider.as_deref()
+    {
+        map.insert("provider".to_owned(), Value::String(provider.to_owned()));
+    }
+    if map.is_empty() {
+        None
+    } else {
+        Some(Value::Object(map))
+    }
+}
+
 /// The provider settings the tenant registered for `service`, or `None` when it registered none
 /// (or the read failed, which is logged and treated as absent like [`tenant_service_url`]).
 async fn tenant_service_settings(
@@ -3597,7 +3625,6 @@ async fn invoke_external(
     timeout_ms: u32,
 ) -> Result<InvokeOutcome, ActionError> {
     let service = call.service;
-    let method = call.method;
     let auth = call.auth;
     let auth_optional = call.auth_optional;
     let upload = call.upload;
@@ -3727,10 +3754,41 @@ async fn invoke_external(
         }
     }
 
-    let base = match tenant_service_url(pool, ctx.tenant, service).await {
-        Some(url) => Some(url),
-        None if !crate::service_endpoint::service::reads_env(service) => None,
-        None => service_url(service),
+    let canonical_service = crate::service_endpoint::service::normalise(service).to_owned();
+    let catalogued = crate::service_endpoint::service::lookup(canonical_service.as_str()).is_some();
+    let is_model_service = matches!(
+        canonical_service.as_str(),
+        "llm_small" | "llm_medium" | "llm_large" | "decision_model"
+    );
+    let mut endpoint_record = None;
+    let base = if catalogued {
+        let loaded = crate::service_endpoint::registry::load_for_tenant(
+            pool,
+            ctx.tenant,
+            &canonical_service,
+        )
+        .await;
+        let row = match loaded {
+            Ok(row) => row,
+            Err(error) => {
+                tracing::warn!(%error, service = %canonical_service, "read the tenant service endpoint");
+                None
+            }
+        };
+        let row_url = row.as_ref().and_then(|row| row.destination_url.clone());
+        endpoint_record = row;
+        if canonical_service == "strata_rag" || canonical_service == "strata_ingest" {
+            row_url.or_else(|| service_url(&canonical_service))
+        } else {
+            row_url
+        }
+    } else {
+        let tenant_url = tenant_service_url(pool, ctx.tenant, service).await;
+        match tenant_url {
+            Some(url) => Some(url),
+            None if !crate::service_endpoint::service::reads_env(service) => None,
+            None => service_url(service),
+        }
     };
     let Some(base) = base else {
         let elapsed = started.elapsed().as_millis() as i32;
@@ -3749,26 +3807,126 @@ async fn invoke_external(
         )
         .await;
         settle_claim(&claim_settled);
-        return Err(ActionError::unconfigured(service));
+        return Err(if catalogued {
+            ActionError::new(
+                503,
+                "unconfigured",
+                format!("no tenant service registration exists for {canonical_service:?}"),
+            )
+        } else {
+            ActionError::unconfigured(service)
+        });
     };
-    let url = external_url(&base, call, &input)?;
+    let mut gateway_prepared = None;
+    if is_model_service {
+        let Some(record) = endpoint_record.as_ref() else {
+            let elapsed = started.elapsed().as_millis() as i32;
+            record_failure(
+                pool,
+                call.name,
+                call.version,
+                ctx,
+                &input_hash,
+                request,
+                "error",
+                "error",
+                elapsed,
+                None,
+            )
+            .await;
+            settle_claim(&claim_settled);
+            return Err(ActionError::new(
+                503,
+                "unconfigured",
+                format!("no tenant service registration exists for {canonical_service:?}"),
+            ));
+        };
+        let found = crate::service_endpoint::service::lookup(&canonical_service)
+            .expect("a model service is catalogued");
+        let format = record
+            .api_format
+            .clone()
+            .or_else(|| found.default_model_format.map(str::to_owned))
+            .or_else(|| {
+                if found.formats.len() == 1 {
+                    found.formats.first().map(|format| (*format).to_owned())
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_else(|| "inference_router".to_owned());
+        let model = record.model.clone().or_else(|| {
+            if format == "systemone_jev" {
+                found.default_model.map(str::to_owned)
+            } else {
+                None
+            }
+        });
+        let registration = crate::service_endpoint::gateway::ModelRegistration {
+            service: canonical_service.clone(),
+            destination_url: base.clone(),
+            provider: record.provider.clone(),
+            api_format: format,
+            model,
+            settings: record
+                .settings
+                .clone()
+                .unwrap_or_else(|| Value::Object(serde_json::Map::new())),
+        };
+        match crate::service_endpoint::gateway::prepare(&registration, &input) {
+            Ok(prepared) => gateway_prepared = Some(prepared),
+            Err(error) => {
+                let elapsed = started.elapsed().as_millis() as i32;
+                record_failure(
+                    pool,
+                    call.name,
+                    call.version,
+                    ctx,
+                    &input_hash,
+                    request,
+                    "error",
+                    "error",
+                    elapsed,
+                    None,
+                )
+                .await;
+                settle_claim(&claim_settled);
+                return Err(error.into_action_error(&canonical_service));
+            }
+        }
+    }
+    let url = match &gateway_prepared {
+        Some(prepared) => {
+            let joined = format!("{}{}", base.trim_end_matches('/'), prepared.path);
+            reqwest::Url::parse(&joined)
+                .map_err(|_| ActionError::unconfigured(&canonical_service))?
+        }
+        None => external_url(&base, call, &input)?,
+    };
+    let method: &str = match &gateway_prepared {
+        Some(prepared) => prepared.method,
+        None => call.method,
+    };
 
     // Credential precedence (M5T spec §2): the run's `credential_alias` (the broker's grant),
-    // then the tenant's sealed `<service>.token`, then the action's declared `auth` secret. All
+    // then the tenant's sealed `<canonical>.token`, then the action's declared `auth` secret. All
     // are opened under the caller's tenant, never compiled in and never read from the
     // environment; the first one that exists and carries a bearer wins. A licence JSON envelope
     // is unwrapped by `bearer_from_secret`, so only the token goes on the wire. A missing
     // required `auth` is a typed 503 (the caller treats an unreachable/unconfigured destination
     // as an outage, never as a decision).
-    let tenant_secret = format!(
-        "{}.token",
-        crate::service_endpoint::service::normalise(service)
-    );
+    let canonical_auth = auth.map(crate::service_endpoint::service::canonical_secret_name);
+    let tenant_secret = crate::service_endpoint::service::credential_name(&canonical_service);
     let mut candidates: Vec<&str> = Vec::new();
     if let Some(alias) = request.credential_alias.as_deref() {
         candidates.push(alias);
     }
     candidates.push(&tenant_secret);
+    if let Some(name) = canonical_auth.as_deref()
+        && !candidates.contains(&name)
+    {
+        candidates.push(name);
+    }
     if let Some(name) = auth
         && !candidates.contains(&name)
     {
@@ -3826,12 +3984,65 @@ async fn invoke_external(
         // authenticated action keeps the generic base-URL refusal.
         let error = if licence_gated_auth(auth) {
             ActionError::licence_unconfigured_for(service, ctx.tenant)
+        } else if catalogued {
+            ActionError::new(
+                503,
+                "unconfigured",
+                format!("no tenant credential is sealed for service {canonical_service:?}"),
+            )
         } else {
             ActionError::unconfigured(service)
         };
         return Err(error);
     }
-    let client = reqwest::Client::new();
+    let client = if is_model_service {
+        match crate::service_endpoint::probe::guarded_client(&base, None).await {
+            Ok(client) => client,
+            Err(crate::service_endpoint::probe::ClientError::Refused(refusal)) => {
+                let elapsed = started.elapsed().as_millis() as i32;
+                record_failure(
+                    pool,
+                    call.name,
+                    call.version,
+                    ctx,
+                    &input_hash,
+                    request,
+                    "refused",
+                    "refused",
+                    elapsed,
+                    None,
+                )
+                .await;
+                settle_claim(&claim_settled);
+                return Err(ActionError::new(
+                    422,
+                    "destination_not_allowed",
+                    format!("{}: {}", refusal.reason_code, refusal.detail),
+                ));
+            }
+            Err(crate::service_endpoint::probe::ClientError::Unreachable(detail)) => {
+                tracing::warn!(action = call.name, service = canonical_service, %detail, "model destination unreachable");
+                let elapsed = started.elapsed().as_millis() as i32;
+                record_failure(
+                    pool,
+                    call.name,
+                    call.version,
+                    ctx,
+                    &input_hash,
+                    request,
+                    "error",
+                    "error",
+                    elapsed,
+                    None,
+                )
+                .await;
+                settle_claim(&claim_settled);
+                return Err(ActionError::upstream_unreachable(service));
+            }
+        }
+    } else {
+        reqwest::Client::new()
+    };
     let correlation = request
         .usage
         .as_ref()
@@ -3841,9 +4052,14 @@ async fn invoke_external(
     let mut upload_units: Option<Decimal> = None;
     // A streamed model completion: the inference service's only declared action family. The body
     // asks for SSE and the response is folded back into the non-streamed document (#972).
-    let streams_completion = call.service == crate::integrations::inference::SERVICE
-        && call.method == "POST"
-        && call.captures_usage;
+    let streams_completion = match &gateway_prepared {
+        Some(prepared) => call.captures_usage && call.method == "POST" && prepared.stream,
+        None => {
+            call.service == crate::integrations::inference::SERVICE
+                && call.method == "POST"
+                && call.captures_usage
+        }
+    };
     let mut builder = match upload {
         Some(upload) => {
             // One document's bytes, fetched under the caller's tenant and hash-verified by the
@@ -3885,7 +4101,9 @@ async fn invoke_external(
             client.post(url.as_str()).multipart(form)
         }
         None => {
-            let mut body = if call.name == "produce.speech" {
+            let mut body = if let Some(prepared) = &gateway_prepared {
+                Some(prepared.body.clone())
+            } else if call.name == "produce.speech" {
                 match serde_json::from_value::<crate::integrations::audio::SpeechIn>(input.clone())
                 {
                     Ok(speech) => {
@@ -3906,7 +4124,10 @@ async fn invoke_external(
                     input.clone(),
                 ) {
                     Ok(image) => {
-                        let settings = tenant_service_settings(pool, ctx.tenant, service).await;
+                        let settings = match registration_settings(endpoint_record.as_ref()) {
+                            Some(settings) => Some(settings),
+                            None => tenant_service_settings(pool, ctx.tenant, service).await,
+                        };
                         Some(crate::integrations::imagegen::request_body(
                             &image,
                             settings.as_ref(),
@@ -3916,7 +4137,10 @@ async fn invoke_external(
                 }
             } else if call.name == "analyse.vision" || call.name == "analyse.ocr" {
                 let loaded = external_document(pool, ctx, &input, call.name).await?;
-                let settings = tenant_service_settings(pool, ctx.tenant, service).await;
+                let settings = match registration_settings(endpoint_record.as_ref()) {
+                    Some(settings) => Some(settings),
+                    None => tenant_service_settings(pool, ctx.tenant, service).await,
+                };
                 Some(if call.name == "analyse.vision" {
                     let prompt = input.get("prompt").and_then(Value::as_str).ok_or_else(|| {
                         ActionError::invalid_input(vec![FieldError {
@@ -3965,6 +4189,11 @@ async fn invoke_external(
     if let Some(correlation) = &correlation {
         builder = builder.header("X-Correlation-Id", correlation);
     }
+    if let Some(prepared) = &gateway_prepared {
+        for (name, value) in &prepared.headers {
+            builder = builder.header(*name, *value);
+        }
+    }
     // The caller's tenant, for the external actions that scope themselves to it (every current
     // one). `ctx` is Copy and is not consumed until the failure recorder below.
     if call.tenancy == Tenancy::Tenant {
@@ -3999,7 +4228,21 @@ async fn invoke_external(
         builder = builder.header("Idempotency-Key", key);
     }
     if let Some(token) = &bearer {
-        builder = builder.bearer_auth(token);
+        match gateway_prepared
+            .as_ref()
+            .map(|prepared| prepared.auth)
+            .unwrap_or(crate::service_endpoint::gateway::AuthHeader::Bearer)
+        {
+            crate::service_endpoint::gateway::AuthHeader::Bearer => {
+                builder = builder.bearer_auth(token)
+            }
+            crate::service_endpoint::gateway::AuthHeader::XApiKey => {
+                builder = builder.header("x-api-key", token)
+            }
+            crate::service_endpoint::gateway::AuthHeader::XGoogApiKey => {
+                builder = builder.header("x-goog-api-key", token)
+            }
+        }
     }
     // A declared artefact carries its payload inside the JSON response (CONTRACT §6), so ask for
     // JSON explicitly instead of relying on the service's default. It matters: the narration
@@ -4030,6 +4273,17 @@ async fn invoke_external(
     };
 
     let elapsed = started.elapsed().as_millis().min(i32::MAX as u128) as i32;
+    let requested_model = gateway_prepared
+        .as_ref()
+        .and_then(|prepared| prepared.requested_model.clone())
+        .or_else(|| {
+            request
+                .input
+                .get("model")
+                .and_then(Value::as_str)
+                .filter(|model| !model.is_empty())
+                .map(str::to_owned)
+        });
     // Clones, because the closure below captures them and the success path still needs
     // the originals.
     let failure_ctx = (*ctx).clone();
@@ -4052,12 +4306,7 @@ async fn invoke_external(
             prompt_sha256: usage.prompt_sha256.as_deref(),
             call_role: usage.call_role.as_deref(),
             correlation_id: correlation.clone(),
-            model: request
-                .input
-                .get("model")
-                .and_then(Value::as_str)
-                .filter(|model| !model.is_empty())
-                .unwrap_or("unrouted"),
+            model: requested_model.as_deref().unwrap_or("unrouted"),
             status_code: None,
             cause: conveyor_domain::inference::RefusalCause::Outage.as_str(),
             outcome: "error",
@@ -4223,6 +4472,21 @@ async fn invoke_external(
         )
         .await;
     }
+    if gateway_prepared.is_some() && status.is_redirection() {
+        return failure(
+            ActionError::new(
+                422,
+                "destination_not_allowed",
+                "redirect_not_allowed: the destination answered a 3xx; redirects are not followed",
+            ),
+            false,
+            Some((
+                Some(status.as_u16()),
+                conveyor_domain::inference::RefusalCause::Outage.as_str(),
+            )),
+        )
+        .await;
+    }
     if status.is_client_error() {
         let detail = String::from_utf8_lossy(&body).to_string();
         // The upstream's body is logged, never echoed: an inference or ingest service can put a
@@ -4281,6 +4545,30 @@ async fn invoke_external(
             .await;
         }
     };
+    let output = if let Some(prepared) = &gateway_prepared {
+        match crate::service_endpoint::gateway::finalize(prepared, &output) {
+            Ok(normalized) => normalized,
+            Err(error) => {
+                tracing::warn!(
+                    action = call.name,
+                    service,
+                    %error,
+                    "the model provider answered a body the adapter could not read"
+                );
+                return failure(
+                    ActionError::upstream_failed(service, status.as_u16()),
+                    true,
+                    Some((
+                        Some(status.as_u16()),
+                        conveyor_domain::inference::RefusalCause::Outage.as_str(),
+                    )),
+                )
+                .await;
+            }
+        }
+    } else {
+        output
+    };
     breaker_record_success(ctx.tenant, call.name);
 
     // A successful call after the window clears the alias's refusals: the credential works again
@@ -4310,7 +4598,7 @@ async fn invoke_external(
         .filter(|_| call.captures_usage)
         .map(|usage| {
             let captured = conveyor_domain::inference::capture(
-                request.input.get("model").and_then(Value::as_str),
+                requested_model.as_deref(),
                 &output,
                 media.map(|(surface, _)| surface),
             );

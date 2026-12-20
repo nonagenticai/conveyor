@@ -19,8 +19,12 @@ use conveyor_domain::procedure::{CheckerRule, Inspection};
 /// The sealed secret that holds a tenant's laya bearer token.
 pub const LAYA_TOKEN_SECRET: &str = "laya.token";
 
-/// The service key; the base URL is `CONVEYOR_EXTERNAL_LAYA_URL`.
+/// The handler service key; `invoke.rs` resolves it to the canonical `decision_model` row
+/// (conveyor#3209 P1), and the legacy `laya` alias normalises to `decision_model`.
 pub const LAYA_SERVICE: &str = "laya";
+
+/// The canonical decision-model service key this action resolves through.
+pub const DECISION_MODEL_SERVICE: &str = "decision_model";
 
 /// The operation every judge call uses.
 pub const LAYA_PATH: &str = "/v1/systemone";
@@ -31,8 +35,9 @@ pub const LAYA_DEFAULT_TIMEOUT_MS: i32 = 1_500;
 /// The seam's hard budget (SPEC_V2 §10.2): no conveyor→laya call outlives 3 s.
 pub const LAYA_HARD_TIMEOUT_MS: i32 = 3_000;
 
-/// The default model the estate's laya gateway serves.
-pub const DEFAULT_LAYA_MODEL: &str = "system-1";
+/// The default model the decision-model service serves (conveyor#3209 P1; `systemone_jev`'s
+/// catalogue default is `jev-latest`).
+pub const DEFAULT_LAYA_MODEL: &str = "jev-latest";
 
 /// The question key the judge asks and reads.
 pub const JUDGE_QUESTION: &str = "accept";
