@@ -15,6 +15,12 @@
       "evidence": "docs/plans/05-W2V-ABSORPTION.md §5"
     },
     {
+      "label": "jeveration-model-host",
+      "status": "live",
+      "services": ["jeveration"],
+      "evidence": "crates/actions/src/integrations/jeveration.rs; crates/actions/tests/jeveration_text_to_image.rs — text-to-image model host, measured 2026-12-20"
+    },
+    {
       "label": "strata-retrieval",
       "status": "live",
       "services": ["strata_rag"],
@@ -945,6 +951,9 @@
       "disposition": "ALREADY-PRESENT", "target": "tool:media_production.studio_timeline_revisions" },
     { "source": "conveyor-production", "operation": "media.verify_recording", "method": "IN-PROCESS", "path": "crates/actions/src/media_verify_recording.rs",
       "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/agent_tool_grant.rs",
-      "disposition": "ALREADY-PRESENT", "target": "tool:media_production.media_verify_recording" }
+      "disposition": "ALREADY-PRESENT", "target": "tool:media_production.media_verify_recording" },
+    { "source": "jeveration-model-host", "operation": "text-to-image", "method": "POST", "path": "/v1/text-to-image",
+      "consumer": "crates/actions/src/integrations/jeveration.rs", "sample": "crates/actions/tests/jeveration_text_to_image.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:jeveration.text_to_image" }
   ]
 }

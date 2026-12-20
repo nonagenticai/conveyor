@@ -97,6 +97,12 @@ const RAW: &[(&str, &str)] = &[
         "unlimited_svg",
         include_str!("../../../../seed/toolkits/unlimited_svg.json"),
     ),
+    // Jeveration's text-to-image capability: draft until a dated live probe and one recorded
+    // live call exist (T14's publication gate names published toolkits only).
+    (
+        "jeveration",
+        include_str!("../../../../seed/toolkits/jeveration.json"),
+    ),
     // The `artifacts`, `billing` and `worker_management` manifests were removed by #450: their
     // actions are internal now, and a toolkit binds External handlers only (SPEC_V2 §11.2,
     // §11.3, D57; #46) — the exceptions are the explicitly declared internal toolkits (`ops`,

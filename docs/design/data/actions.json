@@ -617,6 +617,7 @@
     "media.generate_svg",
     "media.generate_video",
     "media.inspect_app",
+    "media.jeveration_text_to_image",
     "media.mux_video",
     "media.ocr",
     "media.prepare_image",

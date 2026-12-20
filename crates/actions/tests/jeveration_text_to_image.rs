@@ -1,0 +1,502 @@
+//! `media.jeveration_text_to_image` — text-to-image on the Jeveration model host.
+//!
+//! The BYO properties are the point: the destination is the tenant's `jeveration` service-endpoint
+//! row only (no environment fallback and no platform hint), the sealed `jeveration.token` is the
+//! required bearer, the returned `image_b64` PNG is stored as one tenant document and the call is
+//! metered as one `jeveration` image unit. A host `429` cooldown maps to the engine's retryable
+//! `503 action-upstream-throttled` refusal with no automatic retry.
+
+mod support;
+
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+use axum::extract::State;
+use axum::http::{HeaderMap, HeaderValue, StatusCode};
+use axum::response::{IntoResponse, Response};
+use conveyor_actions::agent_surface;
+use conveyor_actions::integrations::objects::Objects;
+use conveyor_actions::{InvokeRequest, UsageContext, invoke, registry};
+use conveyor_auth::Role;
+use conveyor_domain::inference::CallerKind;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use uuid::Uuid;
+
+/// A real 1×1 PNG: the object store's content-type check reads the magic bytes, so a stub payload
+/// has to be an actual image rather than arbitrary base64.
+const PNG_1X1: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+const JEVERATION_TOKEN: &str = "jeveration-token-3a7c21";
+
+/// What one text-to-image request carried.
+#[derive(Clone, Debug)]
+struct HostCall {
+    authorization: Option<String>,
+    tenant_header: Option<String>,
+    body: Value,
+}
+
+/// One local text-to-image host stub: counts calls, records the headers and body, and can refuse
+/// with a fixed status (and optional `Retry-After`) for the cooldown test.
+struct Host {
+    base: String,
+    hits: Arc<AtomicUsize>,
+    calls: Arc<Mutex<Vec<HostCall>>>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+struct HostState {
+    hits: Arc<AtomicUsize>,
+    calls: Arc<Mutex<Vec<HostCall>>>,
+    refusal: Option<(StatusCode, Option<HeaderValue>, Value)>,
+}
+
+impl Host {
+    async fn start() -> Host {
+        Self::start_with_refusal(None).await
+    }
+
+    async fn refusing(status: u16, retry_after: Option<&'static str>, body: Value) -> Host {
+        Self::start_with_refusal(Some((
+            StatusCode::from_u16(status).expect("a status"),
+            retry_after.map(HeaderValue::from_static),
+            body,
+        )))
+        .await
+    }
+
+    async fn start_with_refusal(refusal: Option<(StatusCode, Option<HeaderValue>, Value)>) -> Host {
+        let hits = Arc::new(AtomicUsize::new(0));
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let state = Arc::new(HostState {
+            hits: hits.clone(),
+            calls: calls.clone(),
+            refusal,
+        });
+        let app = axum::Router::new()
+            .route("/v1/text-to-image", axum::routing::post(text_to_image))
+            .route("/health", axum::routing::get(|| async { "ok" }))
+            .with_state(state);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the Jeveration stub");
+        let base = format!("http://{}", listener.local_addr().expect("addr"));
+        let task = tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        Host {
+            base,
+            hits,
+            calls,
+            task,
+        }
+    }
+
+    fn hits(&self) -> usize {
+        self.hits.load(Ordering::SeqCst)
+    }
+
+    fn calls(&self) -> Vec<HostCall> {
+        self.calls
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .clone()
+    }
+}
+
+impl Drop for Host {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+async fn text_to_image(
+    State(state): State<Arc<HostState>>,
+    headers: HeaderMap,
+    axum::Json(body): axum::Json<Value>,
+) -> Response {
+    state.hits.fetch_add(1, Ordering::SeqCst);
+    let header = |name: &str| {
+        headers
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned)
+    };
+    state
+        .calls
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .push(HostCall {
+            authorization: header("authorization"),
+            tenant_header: header("x-tenant-id"),
+            body: body.clone(),
+        });
+    if let Some((status, retry_after, refusal)) = &state.refusal {
+        let mut response = (*status, axum::Json(refusal.clone())).into_response();
+        if let Some(value) = retry_after {
+            response.headers_mut().insert("retry-after", value.clone());
+        }
+        return response;
+    }
+    let seed = body.get("seed").and_then(Value::as_u64).unwrap_or(7);
+    axum::Json(json!({
+        "image_b64": PNG_1X1,
+        "width": 512,
+        "height": 512,
+        "seed": seed,
+        "elapsed_ms": 145.6,
+        "cuda": {"allocated": 1}
+    }))
+    .into_response()
+}
+
+fn request(user_id: Uuid, input: Value) -> InvokeRequest {
+    InvokeRequest {
+        credential_alias: None,
+        action: "media.jeveration_text_to_image".to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: user_id,
+        actor_kind: "user".to_owned(),
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Role,
+        request_id: Some("rid-jeveration".to_owned()),
+        trace_id: Some("trace-jeveration".to_owned()),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        // The ledger row is written for an ATTRIBUTABLE call: the agent run that asked for the
+        // image is the caller the ledger records.
+        usage: Some(UsageContext {
+            caller_kind: CallerKind::AgentRun,
+            run_id: Some(Uuid::now_v7()),
+            run_step_id: None,
+            conversation_turn_id: None,
+            eval_run_id: None,
+            prompt_ref: Some("agent@1".to_owned()),
+            prompt_version: Some("1".to_owned()),
+            prompt_sha256: None,
+            correlation_id: Some("corr-jeveration".to_owned()),
+            benchmark_case_id: None,
+            call_role: Some("subject".to_owned()),
+        }),
+    }
+}
+
+/// Register the tenant's Jeveration endpoint and seal its bearer.
+async fn register(pg: &support::Pg, tenant: conveyor_domain::TenantId, base: &str) {
+    support::register_service_endpoint(pg, tenant, "jeveration", base, None).await;
+    support::seal_tenant_secret(pg, tenant, "jeveration.token", JEVERATION_TOKEN).await;
+}
+
+/// @verify=JEVT2I.P1.1 — jeveration is a registered BYO service key with no environment fallback.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn jeveration_is_registrable_and_byo_only() {
+    let pg = support::Pg::fresh().await;
+    let _alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::unset_env("CONVEYOR_EXTERNAL_JEVERATION_URL");
+
+    let service = conveyor_actions::service_endpoint::service::lookup("jeveration")
+        .expect("jeveration is in the service vocabulary");
+    assert!(
+        service.tenant_registrable,
+        "a tenant admin registers the destination"
+    );
+    assert!(
+        service.env_var.is_none(),
+        "JSON is BYO only: no deployment environment fallback"
+    );
+    assert!(
+        service.platform_hint.is_none(),
+        "no platform default URL is advertised"
+    );
+    assert!(
+        !conveyor_actions::service_endpoint::service::reads_env("jeveration"),
+        "the engine must never fall back to an environment variable for jeveration"
+    );
+
+    let running = support::Running::start(&pg).await;
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.list",
+            "dev:alice",
+            json!({}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let rows = body["output"]["services"]
+        .as_array()
+        .expect("the services array");
+    assert_eq!(rows.len(), 9, "nine tenant-registrable services: {body}");
+    let row = rows
+        .iter()
+        .find(|row| row["service"] == "jeveration")
+        .expect("jeveration is listed");
+    assert_eq!(row["source"], "unconfigured");
+    assert_eq!(row["resolved_url"], json!(null));
+    assert_eq!(row["credential_present"], false);
+    assert_eq!(row["platform_default_url"], json!(null));
+}
+
+/// @verify=JEVT2I.P2.1 — the tenant row, sealed token and prompt/seed drive one stored PNG and
+/// one ledger row.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_tenant_endpoint_and_token_produce_one_stored_document() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let host = Host::start().await;
+    // A configured deployment env var must be ignored: jeveration is DB-BYO only.
+    support::set_env("CONVEYOR_EXTERNAL_JEVERATION_URL", "http://127.0.0.1:1");
+    register(&pg, seeded.tenant, &host.base).await;
+
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            seeded.user_id,
+            json!({"prompt": "a red fox in snow", "seed": 42}),
+        ),
+    )
+    .await
+    .expect("the render");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert_eq!(host.hits(), 1, "exactly one render");
+    let calls = host.calls();
+    assert_eq!(
+        calls[0].authorization,
+        Some(format!("Bearer {JEVERATION_TOKEN}")),
+        "the request carries the tenant's sealed jeveration.token"
+    );
+    assert_eq!(
+        calls[0].tenant_header,
+        Some(seeded.tenant.to_string()),
+        "the tenant attribution header carries the tenant id, not the bearer"
+    );
+    assert_eq!(
+        calls[0].body,
+        json!({"prompt": "a red fox in snow", "seed": 42}),
+        "the request body is the caller's prompt and seed only"
+    );
+    assert_eq!(
+        outcome.body["output"]["seed"], 42,
+        "the host answer is passed through"
+    );
+    assert_eq!(outcome.body["output"]["width"], 512);
+    assert_eq!(outcome.body["output"]["height"], 512);
+
+    #[derive(sqlx::FromRow)]
+    struct Row {
+        id: Uuid,
+        kind: String,
+        title: String,
+        status: String,
+        object_key: Option<String>,
+        content_hash: Option<String>,
+        meta: Value,
+    }
+    let rows: Vec<Row> = sqlx::query_as(
+        "SELECT id, kind, title, status, object_key, content_hash, meta FROM document",
+    )
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("the document rows");
+    assert_eq!(rows.len(), 1, "one render, one document");
+    let row = &rows[0];
+    assert_eq!(row.kind, "document");
+    assert_eq!(row.title, "Generated image");
+    assert_eq!(row.status, "active");
+    assert_eq!(row.meta["content_type"], "image/png");
+
+    let key = row.object_key.as_deref().expect("the row addresses bytes");
+    assert_eq!(
+        key,
+        conveyor_actions::integrations::objects::key_for(
+            seeded.tenant_id,
+            row.id,
+            row.content_hash.as_deref().expect("a hash")
+        )
+    );
+    let objects = Objects::from_env().expect("the test object backend");
+    let stored = objects.get(key).await.expect("the stored bytes");
+    assert!(
+        stored.starts_with(&[0x89, b'P', b'N', b'G']),
+        "the bytes the row addresses are the PNG the host returned"
+    );
+    assert_eq!(
+        row.meta["size_bytes"].as_i64(),
+        Some(stored.len() as i64),
+        "the meta records the decoded length, not the base64 length"
+    );
+    let expected_hash: String = Sha256::digest(&stored)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    assert_eq!(
+        row.content_hash.as_deref(),
+        Some(expected_hash.as_str()),
+        "the hash is of the decoded bytes"
+    );
+    assert_eq!(
+        outcome.body["output"]["document"]["id"].as_str(),
+        Some(row.id.to_string().as_str()),
+        "the caller is given the document, not only the base64"
+    );
+
+    let call: (String, Option<String>, Option<f64>) =
+        sqlx::query_as("SELECT model, usage_unit, usage_units::float8 FROM inference_call")
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the ledger");
+    assert_eq!(call.0, "jeveration", "the surface is the pricing identity");
+    assert_eq!(call.1.as_deref(), Some("image"));
+    assert_eq!(call.2, Some(1.0), "one render, one image");
+}
+
+/// @verify=JEVT2I.P2.2 — a missing tenant row or missing token is a typed refusal before any call.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_missing_tenant_row_or_token_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let host = Host::start().await;
+    // Even a configured env var must not rescue either refusal: jeveration is BYO only.
+    support::set_env("CONVEYOR_EXTERNAL_JEVERATION_URL", &host.base);
+
+    let missing_row = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(seeded.user_id, json!({"prompt": "a red fox"})),
+    )
+    .await
+    .expect_err("no tenant row must refuse");
+    assert_eq!(missing_row.status, 503, "{}", missing_row.detail);
+    assert_eq!(missing_row.code, "action-service-unconfigured");
+    assert!(
+        missing_row.detail.contains("jeveration"),
+        "the refusal names the service: {}",
+        missing_row.detail
+    );
+    assert_eq!(host.hits(), 0, "the env host was never called");
+
+    support::register_service_endpoint(&pg, seeded.tenant, "jeveration", &host.base, None).await;
+    let missing_token = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(seeded.user_id, json!({"prompt": "a red fox"})),
+    )
+    .await
+    .expect_err("a missing token must refuse");
+    assert_eq!(missing_token.status, 503, "{}", missing_token.detail);
+    assert_eq!(missing_token.code, "action-service-unconfigured");
+    assert!(
+        missing_token.detail.contains("jeveration"),
+        "the refusal names the service: {}",
+        missing_token.detail
+    );
+    assert_eq!(host.hits(), 0, "nothing was sent without a sealed token");
+}
+
+/// @verify=JEVT2I.P2.3 — prompt, seed and unknown-field bounds are refused by the schema before
+/// any call; the 4000-character boundary is accepted.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn prompt_seed_and_unknown_fields_are_refused_before_the_call() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let host = Host::start().await;
+    register(&pg, seeded.tenant, &host.base).await;
+
+    for (label, input) in [
+        ("empty prompt", json!({"prompt": ""})),
+        ("prompt past the cap", json!({"prompt": "a".repeat(4001)})),
+        ("negative seed", json!({"prompt": "a red fox", "seed": -1})),
+        (
+            "unknown field",
+            json!({"prompt": "a red fox", "size": "512x512"}),
+        ),
+        ("missing prompt", json!({})),
+    ] {
+        let error = invoke(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            request(seeded.user_id, input),
+        )
+        .await
+        .expect_err("an invalid input must be refused");
+        assert_eq!(error.status, 422, "{label}: {}", error.detail);
+        assert_eq!(host.hits(), 0, "{label} must be refused before any call");
+    }
+
+    let largest = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            seeded.user_id,
+            json!({"prompt": "a".repeat(4000), "seed": 7}),
+        ),
+    )
+    .await
+    .expect("a 4000-character prompt is at the cap and accepted");
+    assert_eq!(largest.status, 200, "{}", largest.body);
+    assert_eq!(
+        host.hits(),
+        1,
+        "only the accepted boundary call reached the host"
+    );
+}
+
+/// @verify=JEVT2I.P2.4 — a host 429 cooldown maps to the retryable throttled refusal and the
+/// engine makes exactly one request (no auto-retry and no Retry-After propagation).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_host_429_maps_to_a_throttled_refusal_without_retry() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let host = Host::refusing(429, Some("5"), json!({"error": "cooldown"})).await;
+    register(&pg, seeded.tenant, &host.base).await;
+
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(seeded.user_id, json!({"prompt": "a red fox"})),
+    )
+    .await
+    .expect_err("a 429 cooldown is a refusal to the caller");
+    assert_eq!(error.status, 503, "{}", error.detail);
+    assert_eq!(error.code, "action-upstream-throttled");
+    assert!(
+        error.detail.contains("429"),
+        "the refusal names the upstream status: {}",
+        error.detail
+    );
+    assert_eq!(
+        error.retry_after_secs, None,
+        "the engine does not read or propagate the upstream Retry-After header"
+    );
+    assert_eq!(
+        host.hits(),
+        1,
+        "the engine does not retry a 429 inside the call"
+    );
+}
+
+/// The agent surface carries the effect, so a caller can see what it costs.
+#[test]
+fn the_jeveration_action_is_spend() {
+    let spec = registry()
+        .get("media.jeveration_text_to_image")
+        .expect("the action is registered");
+    let entry = agent_surface::entry(spec);
+    assert_eq!(entry.effect, "spend");
+    assert_eq!(entry.kind, "external");
+    assert!(entry.idempotent, "a replay returns the first render");
+}

@@ -3177,12 +3177,18 @@ async fn invoke_internal(
     }
 }
 
-/// The four non-token surfaces, keyed by the handler's service. Any other external (the router)
+/// The five non-token surfaces, keyed by the handler's service. Any other external (the router)
 /// returns `None` and keeps the token identity.
 fn media_surface(service: &str) -> Option<(&'static str, &'static str)> {
     match service {
         crate::integrations::imagegen::SERVICE => {
             Some((crate::integrations::imagegen::SERVICE, "image"))
+        }
+        // One text-to-image render is one image unit on the `jeveration` surface. No
+        // `commercial_price` row exists for `jeveration` at this baseline, so the report counts
+        // those ledger rows as unpriced, never as $0; adding a rate is a commercial decision.
+        crate::integrations::jeveration::SERVICE => {
+            Some((crate::integrations::jeveration::SERVICE, "image"))
         }
         // One SVG is one unit, and the unit is the image that was converted: the ledger's CHECK
         // constraint admits `image`, `character` and `second`. The `unlimited_svg` model key is
@@ -3215,6 +3221,8 @@ fn media_units(
             .get("data")
             .and_then(Value::as_array)
             .map(|data| Decimal::from(data.len() as u64)),
+        // One render is one unit: the host returns one image for one prompt, whatever its size.
+        crate::integrations::jeveration::SERVICE => output.get("image_b64").map(|_| Decimal::ONE),
         crate::integrations::audio::SPEECH_SERVICE => input
             .get("text")
             .and_then(Value::as_str)

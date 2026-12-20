@@ -5,9 +5,9 @@
 //! registry's `service` key, the deployment environment variable and whether a tenant may
 //! register the service at all. The engine resolves **tenant row → env → `unconfigured`**; a
 //! platform hint is advertised only where one is verified, and the destination URL is ordinary
-//! configuration while the `<service>.token` credential stays write-only. `image_gen` is BYO
-//! only: it has no deployment environment variable and no platform hint, so its tenant row is the
-//! only destination.
+//! configuration while the `<service>.token` credential stays write-only. `image_gen` and
+//! `jeveration` are BYO only: they have no deployment environment variable and no platform hint,
+//! so their tenant row is the only destination.
 //!
 //! The legacy alias `llm` normalises to `inference` at every boundary, so it is never stored.
 
@@ -51,7 +51,7 @@ pub struct Service {
 }
 
 /// Every service, registrable services first (the spec's order).
-pub static SERVICES: [Service; 14] = [
+pub static SERVICES: [Service; 15] = [
     Service {
         key: INFERENCE,
         label: "Inference",
@@ -127,6 +127,17 @@ pub static SERVICES: [Service; 14] = [
         env_var: Some("CONVEYOR_EXTERNAL_LAYA_URL"),
         tenant_registrable: true,
         platform_hint: Some(PlatformHint::Url("https://api.nonagentic.ai/laya/")),
+        settings: &[],
+        setting_values: &[],
+    },
+    Service {
+        key: "jeveration",
+        label: "Jeveration",
+        // BYO only, like `image_gen`: the tenant row is the only destination; no env fallback
+        // or platform hint. The endpoint is admin-configured per tenant and never compiled in.
+        env_var: None,
+        tenant_registrable: true,
+        platform_hint: None,
         settings: &[],
         setting_values: &[],
     },
@@ -209,7 +220,8 @@ pub fn is_registrable(key: &str) -> bool {
 }
 
 /// Whether `key` may fall back to its deployment environment variable when no tenant row exists.
-/// A service with no `env_var` (`image_gen`) is BYO only: the tenant row is the only destination.
+/// A service with no `env_var` (`image_gen`, `jeveration`) is BYO only: the tenant row is the
+/// only destination.
 pub fn reads_env(key: &str) -> bool {
     lookup(key).is_none_or(|service| service.env_var.is_some())
 }
@@ -245,7 +257,7 @@ mod tests {
     }
 
     #[test]
-    fn exactly_the_eight_registrable_services() {
+    fn exactly_the_nine_registrable_services() {
         let keys: Vec<&str> = registrable().map(|service| service.key).collect();
         assert_eq!(
             keys,
@@ -257,7 +269,8 @@ mod tests {
                 "video_gen",
                 "vlm",
                 "ocr",
-                "laya"
+                "laya",
+                "jeveration"
             ]
         );
         assert!(is_registrable("inference"));
@@ -284,10 +297,11 @@ mod tests {
     #[test]
     fn every_env_var_is_the_uppercased_key() {
         for service in &SERVICES {
-            if service.key == "image_gen" {
+            if matches!(service.key, "image_gen" | "jeveration") {
                 assert_eq!(
                     service.env_var, None,
-                    "image_gen is DB-BYO only and reads no environment variable"
+                    "{} is DB-BYO only and reads no environment variable",
+                    service.key
                 );
                 continue;
             }
@@ -396,6 +410,7 @@ mod tests {
             "video_gen",
             "vlm",
             "ocr",
+            "jeveration",
             "webscraper",
             "media_discovery",
             "lean4",

@@ -161,7 +161,7 @@ async fn an_admin_registers_a_service_endpoint_and_credential_and_a_member_canno
     let rows = body["output"]["services"]
         .as_array()
         .expect("the services array");
-    assert_eq!(rows.len(), 8, "eight tenant-registrable services");
+    assert_eq!(rows.len(), 9, "nine tenant-registrable services");
     assert_eq!(rows[0]["service"], "inference");
     assert_eq!(rows[0]["source"], "tenant");
     assert_eq!(rows[0]["resolved_url"], "https://router.example/v1");
@@ -174,6 +174,9 @@ async fn an_admin_registers_a_service_endpoint_and_credential_and_a_member_canno
     assert_eq!(rows[5]["service"], "vlm");
     assert_eq!(rows[6]["service"], "ocr");
     assert_eq!(rows[7]["service"], "laya");
+    assert_eq!(rows[8]["service"], "jeveration");
+    assert_eq!(rows[8]["source"], "unconfigured");
+    assert_eq!(rows[8]["platform_default_url"], json!(null));
     for row in rows {
         for field in ["service", "source", "credential_present"] {
             assert!(
@@ -385,7 +388,8 @@ async fn vlm_and_ocr_are_registrable() {
             "video_gen",
             "vlm",
             "ocr",
-            "laya"
+            "laya",
+            "jeveration"
         ],
         "the list returns every registrable service in vocabulary order"
     );

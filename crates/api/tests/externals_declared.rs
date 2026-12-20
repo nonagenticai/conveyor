@@ -295,6 +295,8 @@ fn the_displays_are_read_only_and_carry_a_timeout() {
 /// by `crates/actions/tests/external_paths.rs` (#2594).
 ///
 /// It would have caught `retrieval.query` declaring `/query` against a service that serves `/api/query`.
+///
+/// @verify=JEVT2I.P3.2 — the new `jeveration` service declares its measured `/v1` prefix.
 #[test]
 fn every_external_action_declares_its_services_path_prefix() {
     //   service              prefix   measured from
@@ -311,9 +313,12 @@ fn every_external_action_declares_its_services_path_prefix() {
     // are internal reads now, so no external path reaches those services. SPEC §12 T11's
     // reconciliation re-adds billing as a **Rust shim** destination (`billing_shim`), never the
     // Python billing service directly (owner decision 2026-11-24).
-    const PREFIXES: [(&str, &str); 17] = [
+    const PREFIXES: [(&str, &str); 18] = [
         ("fixtures", ""),
         ("image_gen", ""),
+        // The Jeveration host's bridge mounts its text-to-image route bare under /v1:
+        // POST /v1/text-to-image (crates/actions/src/integrations/jeveration.rs).
+        ("jeveration", "/v1"),
         // #1746: the SVG host mounts its one route bare — POST /api/svg on the service root.
         ("unlimited_svg", ""),
         ("coding", "/api"),

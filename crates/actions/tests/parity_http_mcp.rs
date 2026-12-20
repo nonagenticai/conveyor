@@ -8486,6 +8486,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             503,
         ),
+        // #3200: the same property for the Jeveration model host. It is BYO only (no env
+        // fallback), so with no tenant row both transports answer the same typed 503 refusal.
+        expecting(
+            plain(
+                "media.jeveration_text_to_image",
+                json!({"prompt": "parity", "seed": 1}),
+                None,
+            ),
+            503,
+        ),
         // ── #170/#171/#958: the ops.* cluster verbs (T7) ──────────────────────────────────
         // A cluster verb is a toolkit operation the broker dispatches under a run's binding
         // (#958); a direct HTTP or MCP caller is refused by the shared `invoke` with the SAME

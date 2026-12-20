@@ -301,8 +301,9 @@ async fn a_publish_is_idempotent_and_a_change_bumps_the_version() {
     // internal `ops` toolkit, which binds the engine's own cluster actions. #1673 adds the
     // media-discovery draft. #1746 adds the SVG host's `unlimited_svg`; #1743 adds the
     // scholarly discovery draft; #2679 adds the draft github gateway toolkit; #2935 adds the
-    // draft internal `media_production` toolkit (14 embedded manifests in all).
-    assert_eq!(rows.len(), 14, "one row per embedded manifest: {first}");
+    // draft internal `media_production` toolkit; #3200 adds the draft `jeveration` toolkit
+    // (15 embedded manifests in all).
+    assert_eq!(rows.len(), 15, "one row per embedded manifest: {first}");
     for (key, outcome, version) in &rows {
         assert_eq!(outcome, "created", "{key} on the first publish");
         assert_eq!(*version, 1, "{key} starts at version 1");
@@ -837,4 +838,26 @@ fn coding_toolkit_round3() {
             assert!(tool.verify.is_some(), "{} declares verification", tool.key);
         }
     }
+}
+
+/// @verify=JEVT2I.P3.1 — the embedded jeveration toolkit ships as a draft beside the image host
+/// toolkit and maps its one tool to media.jeveration_text_to_image.
+#[test]
+fn a_draft_jeveration_toolkit_is_embedded() {
+    let manifests =
+        conveyor_actions::toolkits::manifest::manifests().expect("the embedded manifests validate");
+    let toolkit = manifests
+        .iter()
+        .find(|manifest| manifest.key == "jeveration")
+        .expect("the jeveration toolkit is embedded");
+    assert_eq!(toolkit.service, "jeveration");
+    assert_eq!(
+        toolkit.status, "draft",
+        "the toolkit stays draft until the T14 live probe and one recorded live call exist"
+    );
+    assert_eq!(toolkit.auth_adapter, "none");
+    assert!(toolkit.licence_app.is_none());
+    assert_eq!(toolkit.tools.len(), 1);
+    assert_eq!(toolkit.tools[0].key, "text_to_image");
+    assert_eq!(toolkit.tools[0].action, "media.jeveration_text_to_image");
 }
