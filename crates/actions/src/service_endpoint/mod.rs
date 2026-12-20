@@ -1,21 +1,20 @@
 #![forbid(unsafe_code)]
-//! `service_endpoint.*` — the tenant's per-service destinations and sealed credentials
-//! (conveyor#1725 P6, M5T tool-estate spec §2 and §5).
+//! `service_endpoint.*` — the tenant's BYO service registry (conveyor#3209 P1;
+//! `docs/contracts/tenant-services/v1/` is authority).
 //!
-//! One row per (tenant, registrable service) in `tenant_service_endpoint`, plus the sealed
-//! `<service>.token` secret the engine sends as the bearer. The destination is ordinary
-//! configuration — a console may show it — while the credential is write-only: it is never
-//! returned, logged or placed on the outbox event.
+//! Every canonical service is BYO: the tenant's `tenant_service_endpoint` row names its
+//! destination, provider, API format, model and closed settings, and its sealed
+//! `<canonical>.token` secret is write-only. A missing model row resolves to the typed
+//! `unconfigured` state; a missing `strata_rag` / `strata_ingest` row resolves to the
+//! deployment's `standard_dependency` (and keeps its deployment environment variable).
 //!
-//! Resolution is **tenant row → `CONVEYOR_EXTERNAL_<SERVICE>_URL` → `unconfigured`**, the same
-//! order the engine applies (`invoke::tenant_service_url`), except for a service with no
-//! environment variable (`image_gen`): its tenant row is the only destination. `get` and `list`
-//! report which leg won (`tenant`, `env`, `platform` for a verified hint applied as the default,
-//! or `unconfigured`) and advertise a platform URL only where one is verified.
-//!
-//! The legacy `llm` alias normalises to `inference` at this boundary, so it is never stored.
+//! The legacy `llm` / `inference` aliases normalise to `llm_medium`; `laya` normalises to
+//! `decision_model`. Nothing is stored under an alias and no response ever carries a token.
 
+pub mod destination;
+pub mod gateway;
 pub mod probe;
+pub mod registry;
 pub mod service;
 
 use conveyor_domain::Version;
@@ -25,297 +24,414 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 
-use crate::integrations::inference::INFERENCE_TOKEN_SECRET;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::{FieldError, HandlerOutput};
-use service::{PlatformHint, Service};
+use service::{Service, SettingKind};
 
-/// A 422 with one field error, matching the family's other surfaces.
-fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
-    ActionError::invalid_input(vec![FieldError {
+pub use probe::ServiceProbeOut;
+
+/// A 422 error with one field error and the contract code at both levels.
+pub(crate) fn field_error(
+    code: &'static str,
+    field: &str,
+    detail: impl Into<String>,
+) -> ActionError {
+    let detail = detail.into();
+    ActionError::new(422, code, detail.clone()).with_errors(vec![FieldError {
         field: field.to_owned(),
         code: code.to_owned(),
-        detail: detail.into(),
+        detail,
     }])
 }
 
-/// The sealed credential's name for a service: `<service>.token` (`inference.token` for
-/// inference, the same name every inference caller already used).
-fn credential_name(service: &str) -> String {
-    if service == service::INFERENCE {
-        INFERENCE_TOKEN_SECRET.to_owned()
-    } else {
-        format!("{service}.token")
-    }
+/// The sealed credential name for a canonical service key.
+pub fn credential_name(service: &str) -> String {
+    service::credential_name(service)
 }
 
 /// The stored shape of one service: what `get` returns and `list` repeats.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
-pub struct ServiceEndpointView {
-    /// The vocabulary key.
+pub struct ServiceView {
+    /// The canonical vocabulary key.
     pub service: String,
-    /// Which leg won: `tenant | env | platform | unconfigured`.
+    /// `tenant`, `standard_dependency` (strata only) or `unconfigured`.
     pub source: String,
-    /// The destination the engine will call, from the tenant row or the environment only.
-    pub resolved_url: Option<String>,
-    /// Whether the sealed `<service>.token` exists.
-    pub credential_present: bool,
-    /// The verified platform URL a tenant may adopt, where one exists.
-    pub platform_default_url: Option<String>,
-    /// The closed provider settings registered with the destination, where any
-    /// (conveyor#2030).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub settings: Option<Value>,
+    /// The registered destination URL, when one exists.
+    pub destination_url: Option<String>,
+    /// The registered provider label.
+    pub provider: Option<String>,
+    /// The registered API format.
+    pub api_format: Option<String>,
+    /// The registered model.
+    pub model: Option<String>,
+    /// Whether the sealed `<canonical>.token` credential exists.
+    pub token_present: bool,
+    /// The closed provider settings object (`{}` when none).
+    pub settings: Value,
 }
 
-/// One row per tenant-registrable service.
+/// One row per canonical service, in catalogue order.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
-pub struct ServiceEndpointListOut {
-    /// The registrable services, in vocabulary order.
-    pub services: Vec<ServiceEndpointView>,
+pub struct ServiceListOut {
+    /// The canonical services, in catalogue order.
+    pub services: Vec<ServiceView>,
 }
 
 /// Name one service.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct ServiceIn {
-    /// The service key (`inference`, `tts`, ...); `llm` normalises to `inference`.
+pub struct ServiceKeyIn {
+    /// The service key (`llm_medium`, `decision_model`, ...); legacy aliases normalise.
     pub service: String,
 }
 
-/// Register or replace one service destination, and optionally its credential and settings.
+/// Register or replace one service (conveyor `set` body + service key).
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct SetServiceEndpointIn {
-    /// The service key (`inference`, `tts`, ...); `llm` normalises to `inference`.
+pub struct ServiceWrite {
+    /// The service key.
     pub service: String,
-    /// The base URL the engine appends the service path to. `https` only, no userinfo.
-    pub destination_url: String,
-    /// A bearer to seal under `<service>.token`; omitted leaves the existing credential alone.
-    /// The value is never returned, logged or outboxed.
+    /// The base URL the engine appends the format path to. Required per service.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub destination_url: Option<String>,
+    /// The provider label. Required per service (`llm_*`, `decision_model`, `video_gen`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<String>,
+    /// The API format. Required for the LLM tiers; defaults per service otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_format: Option<String>,
+    /// The model. `decision_model` + `systemone_jev` defaults to `jev-latest`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// The write-only credential. Omitted/null/blank preserves the stored token.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("x-secret" = true))]
-    pub credential: Option<String>,
-    /// The closed per-service provider settings (`model`, `voice`, ...) to store with the
-    /// destination; omitted leaves the stored settings alone. An unknown key is a 422.
+    pub token: Option<String>,
+    /// Delete the stored token; cannot combine with a non-blank token.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clear_token: Option<bool>,
+    /// The closed per-service settings object; omitted preserves the stored settings.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub settings: Option<Value>,
-    /// Remove the sealed `<service>.token` and keep the destination. Refused together with a
-    /// new `credential` (conveyor#2030).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub clear_credential: Option<bool>,
 }
 
-/// The write acknowledgement: the service, the source it now resolves from, and whether a
-/// credential is sealed. It has no field that could carry the credential's value.
+/// The test body (conveyor `service_endpoint.test` input): service key plus optional drafts.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
-pub struct SetServiceEndpointOut {
-    /// The vocabulary key the write normalised to.
+#[serde(deny_unknown_fields)]
+pub struct ServiceTestIn {
+    /// The service key.
     pub service: String,
-    /// Which leg now wins: `tenant` after a set.
-    pub source: String,
-    /// Whether the sealed `<service>.token` exists.
-    pub credential_present: bool,
+    /// Optional draft override; omitted uses the stored registration.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub destination_url: Option<String>,
+    /// Optional draft provider.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider: Option<String>,
+    /// Optional draft API format.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_format: Option<String>,
+    /// Optional draft model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// Optional draft token; never persisted or echoed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("x-secret" = true))]
+    pub token: Option<String>,
+    /// Optional draft settings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settings: Option<Value>,
 }
 
-/// Resolve a caller-named key to a tenant-registrable service row.
-fn registrable(raw: &str) -> Result<&'static Service, ActionError> {
+/// Compatibility aliases for the pre-v2 Rust names.
+pub type ServiceIn = ServiceKeyIn;
+/// Compatibility alias for the pre-v2 write input name.
+pub type SetServiceEndpointIn = ServiceWrite;
+
+/// Resolve a caller-named key to a canonical service row.
+pub(crate) fn registrable(raw: &str) -> Result<&'static Service, ActionError> {
     let key = service::normalise(raw);
     let Some(found) = service::lookup(key) else {
-        return Err(invalid(
-            "service",
+        return Err(field_error(
             "unknown_service",
-            format!("{raw:?} is not a service key"),
+            "service",
+            format!("{raw:?} is not a canonical service key"),
         ));
     };
     if !found.tenant_registrable {
-        return Err(invalid(
+        return Err(field_error(
+            "unknown_service",
             "service",
-            "not_registrable",
-            format!("{key:?} is deployment-only and cannot be registered by a tenant"),
+            format!("{key:?} cannot be registered by a tenant"),
         ));
     }
     Ok(found)
 }
 
-/// Validate the destination the engine will append a path to.
-///
-/// `http::Uri` rather than a request client: this is shape validation, and a parser that builds a
-/// request would be exactly the second transport the externals rule forbids.
-fn destination_input(raw: &str) -> Result<String, ActionError> {
-    let text = raw.trim();
-    if text.is_empty() || text.chars().any(char::is_whitespace) {
-        return Err(invalid(
-            "destination_url",
-            "invalid_url",
-            "must be an absolute https URL with no whitespace",
-        ));
-    }
-    let uri: http::Uri = text.parse().map_err(|_| {
-        invalid(
-            "destination_url",
-            "invalid_url",
-            "must be an absolute https URL",
-        )
-    })?;
-    if uri.scheme_str() != Some("https") {
-        return Err(invalid(
-            "destination_url",
-            "invalid_url",
-            "must use https; a tenant destination is never plaintext",
-        ));
-    }
-    let Some(authority) = uri.authority() else {
-        return Err(invalid(
-            "destination_url",
-            "invalid_url",
-            "must name a host",
-        ));
-    };
-    if authority.as_str().contains('@') {
-        return Err(invalid(
-            "destination_url",
-            "credential_in_url",
-            "must not embed a credential; use the credential field",
-        ));
-    }
-    if uri.path_and_query().and_then(|part| part.query()).is_some() {
-        return Err(invalid(
-            "destination_url",
-            "invalid_url",
-            "must not carry a query",
-        ));
-    }
-    Ok(text.to_owned())
+fn provider_allowed(found: &Service) -> bool {
+    found.provider_label.is_some()
+        || found.required_fields.contains(&"provider")
+        || found.optional_fields.contains(&"provider")
 }
 
-/// Which leg wins for this service, and the URL it resolves to.
-fn resolved(found: &Service, tenant_url: Option<String>) -> (String, Option<String>) {
-    match tenant_url {
-        Some(url) => ("tenant".to_owned(), Some(url)),
-        None => {
-            let env_url = found
-                .env_var
-                .and_then(|_| crate::invoke::service_url(found.key));
-            match env_url {
-                Some(url) => ("env".to_owned(), Some(url)),
-                None => match found.platform_hint {
-                    Some(PlatformHint::Url(_)) => ("platform".to_owned(), None),
-                    Some(PlatformHint::DeploymentDefault) | None => {
-                        ("unconfigured".to_owned(), None)
-                    }
-                },
+fn model_allowed(found: &Service) -> bool {
+    found.required_fields.contains(&"model") || found.optional_fields.contains(&"model")
+}
+
+/// Validate an `api_format` against the service's formats, applying the catalogue default.
+pub(crate) fn validate_api_format(
+    found: &Service,
+    raw: Option<&str>,
+) -> Result<Option<String>, ActionError> {
+    let trimmed = raw.map(str::trim).filter(|value| !value.is_empty());
+    match trimmed {
+        Some(format) => {
+            if found.formats.contains(&format) {
+                Ok(Some(format.to_owned()))
+            } else {
+                Err(field_error(
+                    "invalid_format",
+                    "api_format",
+                    format!(
+                        "{format:?} is not a format of {}; the formats are [{}]",
+                        found.key,
+                        found.formats.join(", ")
+                    ),
+                ))
             }
         }
+        None => Ok(found
+            .default_model_format
+            .or_else(|| {
+                if found.formats.len() == 1 {
+                    found.formats.first().copied()
+                } else {
+                    None
+                }
+            })
+            .map(str::to_owned)),
     }
 }
 
-/// The platform URL a `get` may advertise: only a verified hint, never the deployment default.
-fn platform_url(found: &Service) -> Option<String> {
-    match found.platform_hint {
-        Some(PlatformHint::Url(url)) => Some(url.to_owned()),
-        Some(PlatformHint::DeploymentDefault) | None => None,
+/// Validate a provider label against the service's field allowance and closed value set.
+pub(crate) fn validate_provider(
+    found: &Service,
+    raw: Option<&str>,
+) -> Result<Option<String>, ActionError> {
+    let Some(raw) = raw else {
+        return Ok(None);
+    };
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(field_error(
+            "invalid_field",
+            "provider",
+            "provider must be a non-empty string when supplied",
+        ));
     }
+    if !provider_allowed(found) {
+        return Err(field_error(
+            "invalid_field",
+            "provider",
+            format!("provider is not a field of service {:?}", found.key),
+        ));
+    }
+    if let Some(values) = found.closed_values("provider")
+        && !values.contains(&trimmed)
+    {
+        return Err(field_error(
+            "invalid_setting",
+            "provider",
+            format!(
+                "provider must be one of [{}] for service {:?}",
+                values.join(", "),
+                found.key
+            ),
+        ));
+    }
+    Ok(Some(trimmed.to_owned()))
 }
 
-/// Validate the closed provider settings against the service's declared key set.
+/// Validate the closed provider settings against the service's `settings_schema`.
 ///
-/// `None` means "leave the stored settings untouched". Every unknown or malformed key is
-/// refused by name with a 422, so a typo is a visible refusal rather than a silent no-op
-/// (conveyor#2030, CR-M5T-008). A key that declares a closed value set (the video provider
-/// dialect, conveyor#2106) accepts only its listed values and refuses anything else by name.
-fn settings_input(found: &Service, raw: Option<Value>) -> Result<Option<Value>, ActionError> {
+/// `None` leaves the stored settings untouched; an empty object stores `{}`.
+pub(crate) fn validate_settings(
+    found: &Service,
+    raw: Option<Value>,
+) -> Result<Option<Value>, ActionError> {
     let Some(value) = raw else {
         return Ok(None);
     };
     let Value::Object(map) = value else {
-        return Err(invalid(
+        return Err(field_error(
+            "invalid_field",
             "settings",
-            "invalid_settings",
-            "must be an object of the service's closed setting keys",
+            "settings must be a closed JSON object",
         ));
     };
     let mut errors = Vec::new();
+    let mut primary = "invalid_setting";
     for (key, value) in &map {
-        if !found.settings.contains(&key.as_str()) {
+        let Some(spec) = found.setting(key) else {
+            primary = "unknown_setting";
             errors.push(FieldError {
                 field: format!("settings.{key}"),
                 code: "unknown_setting".to_owned(),
                 detail: format!(
-                    "{key:?} is not a setting {service} defines; the closed set is [{}]",
-                    found.settings.join(", "),
-                    service = found.key
+                    "{key:?} is not a setting {} defines; the closed set is [{}]",
+                    found.key,
+                    found.settings.join(", ")
                 ),
             });
             continue;
-        }
-        let closed_values = found
-            .setting_values
-            .iter()
-            .find(|(setting, _)| *setting == key.as_str())
-            .map(|(_, values)| *values);
-        match value {
-            Value::String(text) if !text.trim().is_empty() && text.chars().count() <= 200 => {
-                if let Some(values) = closed_values
-                    && !values.contains(&text.as_str())
-                {
-                    errors.push(FieldError {
-                        field: format!("settings.{key}"),
-                        code: "invalid_setting".to_owned(),
-                        detail: format!("{key:?} must be one of [{}]", values.join(", ")),
-                    });
+        };
+        let valid = match spec.kind {
+            SettingKind::String {
+                min_length,
+                max_length,
+            } => match value.as_str() {
+                Some(text) => {
+                    let length = text.chars().count();
+                    length >= min_length
+                        && length <= max_length
+                        && (spec.closed.is_empty() || spec.closed.contains(&text))
                 }
-            }
-            _ => errors.push(FieldError {
+                None => false,
+            },
+            SettingKind::Integer { minimum, maximum } => match value.as_i64() {
+                Some(number) => number >= minimum && maximum.is_none_or(|upper| number <= upper),
+                None => false,
+            },
+        };
+        if !valid {
+            errors.push(FieldError {
                 field: format!("settings.{key}"),
                 code: "invalid_setting".to_owned(),
-                detail: "must be a non-empty string of at most 200 characters".to_owned(),
-            }),
+                detail: match spec.kind {
+                    SettingKind::String {
+                        min_length,
+                        max_length,
+                    } => format!(
+                        "must be a string of {min_length}..={max_length} characters{}",
+                        if spec.closed.is_empty() {
+                            String::new()
+                        } else {
+                            format!(" drawn from [{}]", spec.closed.join(", "))
+                        }
+                    ),
+                    SettingKind::Integer { minimum, maximum } => match maximum {
+                        Some(maximum) => format!("must be an integer in {minimum}..={maximum}"),
+                        None => format!("must be an integer at least {minimum}"),
+                    },
+                },
+            });
         }
     }
     if !errors.is_empty() {
-        return Err(ActionError::invalid_input(errors));
+        return Err(
+            ActionError::new(422, primary, "the settings do not match the service schema")
+                .with_errors(errors),
+        );
     }
     Ok(Some(Value::Object(map)))
 }
 
-/// Build one service's view from the row, the environment, the hint and the sealed name.
+/// Build one service's view from its row (or its absent state).
+pub(crate) fn build_view(
+    found: &Service,
+    record: Option<&registry::EndpointRecord>,
+    token_present: bool,
+) -> ServiceView {
+    match record {
+        Some(row) => ServiceView {
+            service: found.key.to_owned(),
+            source: "tenant".to_owned(),
+            destination_url: row.destination_url.clone(),
+            provider: row.provider.clone(),
+            api_format: row.api_format.clone(),
+            model: row.model.clone(),
+            token_present,
+            settings: row.settings.clone().unwrap_or_else(|| json!({})),
+        },
+        None => {
+            let standard = found.strata_standard_dependency;
+            let destination_url = if standard {
+                found
+                    .env_var
+                    .and_then(|name| std::env::var(name).ok())
+                    .filter(|value| !value.trim().is_empty())
+            } else {
+                None
+            };
+            ServiceView {
+                service: found.key.to_owned(),
+                source: if standard {
+                    "standard_dependency".to_owned()
+                } else {
+                    "unconfigured".to_owned()
+                },
+                destination_url,
+                provider: None,
+                api_format: None,
+                model: None,
+                token_present,
+                settings: json!({}),
+            }
+        }
+    }
+}
+
+async fn secret_record(
+    conn: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    name: &str,
+    action: &'static str,
+) -> Result<Option<store::secret::SecretRecord>, ActionError> {
+    let records = store::secret::list_secrets_tx(&mut *conn, tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, "list the tenant's secrets");
+            ActionError::internal()
+        })?;
+    Ok(records.into_iter().find(|record| record.name == name))
+}
+
+/// Build one service's view by reading the row and the sealed token existence.
 async fn view(
     conn: &mut PgConnection,
     ctx: &HandlerCtx,
     found: &Service,
-) -> Result<ServiceEndpointView, ActionError> {
-    let tenant_url = store::tenant_service_endpoint::destination(&mut *conn, ctx.tenant, found.key)
+) -> Result<ServiceView, ActionError> {
+    let record = registry::read_row(&mut *conn, ctx.tenant, found.key)
         .await
         .map_err(|error| {
             tracing::error!(%error, service = found.key, action = ctx.action, "read the service endpoint");
             ActionError::internal()
         })?;
-    let settings = store::tenant_service_endpoint::settings(&mut *conn, ctx.tenant, found.key)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, service = found.key, action = ctx.action, "read the service settings");
-            ActionError::internal()
-        })?;
-    let (source, resolved_url) = resolved(found, tenant_url);
-    let credential_present =
+    let token_present =
         store::secret::exists_named_tx(&mut *conn, ctx.tenant, &credential_name(found.key))
             .await
             .map_err(|error| {
                 tracing::error!(%error, service = found.key, action = ctx.action, "check the service credential");
                 ActionError::internal()
             })?;
-    Ok(ServiceEndpointView {
-        service: found.key.to_owned(),
-        source,
-        resolved_url,
-        credential_present,
-        platform_default_url: platform_url(found),
-        settings,
-    })
+    Ok(build_view(found, record.as_ref(), token_present))
 }
 
-/// Register the destination, and optionally the credential, for the caller's tenant.
+/// A sealing failure is a refusal only when the credential raced another writer; everything else
+/// is ours and must not leak the value or the database message.
+fn seal_failure(error: store::secret::SecretError, service: &str, ctx: &HandlerCtx) -> ActionError {
+    match error {
+        store::secret::SecretError::VersionMismatch { current } => {
+            ActionError::precondition(format!("the credential moved to version {current}"))
+        }
+        other => {
+            tracing::error!(%other, service, action = ctx.action, "seal the service credential");
+            ActionError::internal()
+        }
+    }
+}
+
+/// Register or replace one service and its write-only credential.
 #[crate::action(
     name = "service_endpoint.set",
     version = 1,
@@ -330,47 +446,157 @@ async fn view(
 async fn set_endpoint(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
-    input: SetServiceEndpointIn,
-) -> Result<HandlerOutput<SetServiceEndpointOut>, ActionError> {
+    input: ServiceWrite,
+) -> Result<HandlerOutput<ServiceView>, ActionError> {
     let found = registrable(&input.service)?;
-    let destination = destination_input(&input.destination_url)?;
-    let settings = settings_input(found, input.settings)?;
-    let clear_credential = input.clear_credential.unwrap_or(false);
-    if clear_credential && input.credential.is_some() {
-        return Err(invalid(
-            "clear_credential",
-            "conflict",
-            "clear_credential cannot be combined with a new credential",
+    let name = credential_name(found.key);
+    let existing_row = registry::read_row(&mut *tx, ctx.tenant, found.key)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, service = found.key, action = ctx.action, "read the service endpoint");
+            ActionError::internal()
+        })?;
+    let existing_secret = secret_record(&mut *tx, ctx.tenant, &name, ctx.action).await?;
+    let token_present_before = existing_secret.is_some();
+
+    let token_supplied = input
+        .token
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned);
+    let clear_token = input.clear_token.unwrap_or(false);
+    if clear_token && token_supplied.is_some() {
+        return Err(field_error(
+            "clear_token_conflict",
+            "clear_token",
+            "clear_token cannot be combined with a non-blank token",
         ));
     }
-    let name = credential_name(found.key);
 
-    let mut credential_present =
-        store::secret::exists_named_tx(&mut *tx, ctx.tenant, &name)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, service = found.key, action = ctx.action, "check the service credential");
-                ActionError::internal()
-            })?;
+    let api_format = validate_api_format(found, input.api_format.as_deref())?;
+    if found.required_fields.contains(&"api_format") && api_format.is_none() {
+        return Err(field_error(
+            "missing_required_field",
+            "api_format",
+            format!("api_format is required for service {:?}", found.key),
+        ));
+    }
 
-    let mut credential_updated = false;
-    if let Some(credential) = input.credential.as_deref() {
-        if credential.trim().is_empty() {
-            return Err(invalid(
-                "credential",
-                "required",
-                "must not be empty when present",
+    let provider = validate_provider(found, input.provider.as_deref())?;
+    if found.required_fields.contains(&"provider") && provider.is_none() {
+        return Err(field_error(
+            "missing_required_field",
+            "provider",
+            format!("provider is required for service {:?}", found.key),
+        ));
+    }
+
+    let destination = match input.destination_url.as_deref() {
+        Some(raw) if !raw.trim().is_empty() => match destination::check_url(raw) {
+            Ok(_) => Some(raw.to_owned()),
+            Err(refusal) if refusal.reason_code == "invalid_url" => {
+                return Err(field_error(
+                    "invalid_field",
+                    "destination_url",
+                    refusal.detail,
+                ));
+            }
+            Err(refusal) => {
+                return Err(field_error(
+                    "destination_not_allowed",
+                    "destination_url",
+                    format!("{}: {}", refusal.reason_code, refusal.detail),
+                ));
+            }
+        },
+        _ => {
+            if found.required_fields.contains(&"destination_url") {
+                return Err(field_error(
+                    "missing_required_field",
+                    "destination_url",
+                    format!("destination_url is required for service {:?}", found.key),
+                ));
+            }
+            None
+        }
+    };
+
+    if !found.required_any_of.is_empty() {
+        let satisfies = found.required_any_of.iter().any(|field| match *field {
+            "destination_url" => destination.is_some(),
+            "token" => token_supplied.is_some(),
+            other => match other {
+                "provider" => provider.is_some(),
+                "api_format" => api_format.is_some(),
+                "model" => input.model.as_deref().is_some_and(|v| !v.trim().is_empty()),
+                _ => false,
+            },
+        });
+        if !satisfies {
+            return Err(field_error(
+                "missing_required_field",
+                found
+                    .required_any_of
+                    .first()
+                    .copied()
+                    .unwrap_or("destination_url"),
+                format!(
+                    "at least one of [{}] is required for service {:?}",
+                    found.required_any_of.join(", "),
+                    found.key
+                ),
             ));
         }
-        let existing = store::secret::list_secrets_tx(&mut *tx, ctx.tenant)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, service = found.key, action = ctx.action, "list the tenant's secrets");
-                ActionError::internal()
-            })?
-            .into_iter()
-            .find(|record| record.name == name);
-        match existing {
+    }
+
+    let mut model = input
+        .model
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned);
+    let effective_format = api_format
+        .as_deref()
+        .or(found.default_model_format)
+        .unwrap_or("");
+    if found.key == "decision_model" && effective_format == "systemone_jev" && model.is_none() {
+        model = Some(found.default_model.unwrap_or("jev-latest").to_owned());
+    }
+    if model.is_some() && !model_allowed(found) {
+        return Err(field_error(
+            "invalid_field",
+            "model",
+            format!("model is not a field of service {:?}", found.key),
+        ));
+    }
+    if found.required_fields.contains(&"model") && model.is_none() {
+        return Err(field_error(
+            "missing_required_field",
+            "model",
+            format!("model is required for service {:?}", found.key),
+        ));
+    }
+    let settings = validate_settings(found, input.settings)?;
+
+    if found.required_fields.contains(&"token")
+        && existing_row.is_none()
+        && token_supplied.is_none()
+    {
+        return Err(field_error(
+            "token_required",
+            "token",
+            format!(
+                "service {:?} requires a token; supply a non-blank token on the first save",
+                found.key
+            ),
+        ));
+    }
+
+    let mut token_updated = false;
+    let mut token_cleared = false;
+    if let Some(token) = token_supplied.as_deref() {
+        match existing_secret {
             Some(record) => {
                 let version =
                     Version::new(record.version.max(1) as u64).unwrap_or(Version::INITIAL);
@@ -379,7 +605,7 @@ async fn set_endpoint(
                     ctx.tenant,
                     record.id,
                     version,
-                    credential.as_bytes(),
+                    token.as_bytes(),
                 )
                 .await
                 .map_err(|error| seal_failure(error, found.key, &ctx))?;
@@ -389,27 +615,16 @@ async fn set_endpoint(
                     &mut *tx,
                     ctx.tenant,
                     &name,
-                    credential.as_bytes(),
+                    token.as_bytes(),
                     "tenant",
                 )
                 .await
                 .map_err(|error| seal_failure(error, found.key, &ctx))?;
             }
         }
-        credential_present = true;
-        credential_updated = true;
-    } else if clear_credential {
-        // Clear the sealed token and keep the destination (conveyor#2030): the endpoint is
-        // configuration the tenant still owns; only the credential goes.
-        let existing = store::secret::list_secrets_tx(&mut *tx, ctx.tenant)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, service = found.key, action = ctx.action, "list the tenant's secrets");
-                ActionError::internal()
-            })?
-            .into_iter()
-            .find(|record| record.name == name);
-        if let Some(record) = existing {
+        token_updated = true;
+    } else if clear_token {
+        if let Some(record) = existing_secret {
             let version = Version::new(record.version.max(1) as u64).unwrap_or(Version::INITIAL);
             store::secret::delete_secret_tx(&mut *tx, ctx.tenant, record.id, version)
                 .await
@@ -425,16 +640,28 @@ async fn set_endpoint(
                     }
                 })?;
         }
-        credential_present = false;
-        credential_updated = true;
+        token_cleared = true;
     }
+    let token_present = if token_updated {
+        true
+    } else if token_cleared {
+        false
+    } else {
+        token_present_before
+    };
 
-    store::tenant_service_endpoint::set_destination(
+    let write = registry::EndpointWrite {
+        destination_url: destination.as_deref(),
+        provider: provider.as_deref(),
+        api_format: api_format.as_deref(),
+        model: model.as_deref(),
+        settings: settings.as_ref(),
+    };
+    let record = registry::upsert_row(
         &mut *tx,
         ctx.tenant,
         found.key,
-        &destination,
-        settings.as_ref(),
+        write,
         ctx.actor_id,
     )
     .await
@@ -442,23 +669,25 @@ async fn set_endpoint(
         tracing::error!(%error, service = found.key, action = ctx.action, "write the service endpoint");
         ActionError::internal()
     })?;
-
     emit_endpoint_event(
         &mut *tx,
         &ctx,
         found.key,
-        &destination,
-        credential_updated,
+        record.destination_url.as_deref(),
+        record.provider.as_deref(),
+        record.api_format.as_deref(),
+        record.model.as_deref(),
+        token_updated,
+        token_cleared,
         settings.is_some(),
-        clear_credential,
     )
     .await?;
 
-    Ok(HandlerOutput::ok(SetServiceEndpointOut {
-        service: found.key.to_owned(),
-        source: "tenant".to_owned(),
-        credential_present,
-    }))
+    Ok(HandlerOutput::ok(build_view(
+        found,
+        Some(&record),
+        token_present,
+    )))
 }
 
 /// Read one service's registration.
@@ -476,13 +705,13 @@ async fn set_endpoint(
 async fn get_endpoint(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
-    input: ServiceIn,
-) -> Result<ServiceEndpointView, ActionError> {
+    input: ServiceKeyIn,
+) -> Result<ServiceView, ActionError> {
     let found = registrable(&input.service)?;
     view(&mut *tx, &ctx, found).await
 }
 
-/// Every tenant-registrable service, one row each.
+/// Every canonical service, one row each, in catalogue order.
 #[crate::action(
     name = "service_endpoint.list",
     version = 1,
@@ -498,8 +727,8 @@ async fn list_endpoints(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
     _input: crate::views::EmptyIn,
-) -> Result<ServiceEndpointListOut, ActionError> {
-    let rows = store::tenant_service_endpoint::list(&mut *tx, ctx.tenant)
+) -> Result<ServiceListOut, ActionError> {
+    let rows = registry::list_rows(&mut *tx, ctx.tenant)
         .await
         .map_err(|error| {
             tracing::error!(%error, action = ctx.action, "list the service endpoints");
@@ -513,23 +742,15 @@ async fn list_endpoints(
         })?;
     let mut services = Vec::new();
     for found in service::registrable() {
-        let row = rows.iter().find(|row| row.service == found.key);
-        let tenant_url = row.map(|row| row.destination_url.clone());
-        let (source, resolved_url) = resolved(found, tenant_url);
+        let record = rows.iter().find(|row| row.service == found.key);
         let name = credential_name(found.key);
-        services.push(ServiceEndpointView {
-            service: found.key.to_owned(),
-            source,
-            resolved_url,
-            credential_present: sealed.iter().any(|record| record.name == name),
-            platform_default_url: platform_url(found),
-            settings: row.and_then(|row| row.settings.clone()),
-        });
+        let token_present = sealed.iter().any(|secret| secret.name == name);
+        services.push(build_view(found, record, token_present));
     }
-    Ok(ServiceEndpointListOut { services })
+    Ok(ServiceListOut { services })
 }
 
-/// Remove one registration: the row and the sealed `<service>.token`.
+/// Remove one registration: the row and the sealed `<canonical>.token`.
 #[crate::action(
     name = "service_endpoint.delete",
     version = 1,
@@ -544,27 +765,17 @@ async fn list_endpoints(
 async fn delete_endpoint(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
-    input: ServiceIn,
-) -> Result<ServiceEndpointView, ActionError> {
+    input: ServiceKeyIn,
+) -> Result<ServiceView, ActionError> {
     let found = registrable(&input.service)?;
-
-    store::tenant_service_endpoint::delete_destination(&mut *tx, ctx.tenant, found.key)
+    registry::delete_row(&mut *tx, ctx.tenant, found.key)
         .await
         .map_err(|error| {
             tracing::error!(%error, service = found.key, action = ctx.action, "delete the service endpoint");
             ActionError::internal()
         })?;
-
     let name = credential_name(found.key);
-    let existing = store::secret::list_secrets_tx(&mut *tx, ctx.tenant)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, service = found.key, action = ctx.action, "list the tenant's secrets");
-            ActionError::internal()
-        })?
-        .into_iter()
-        .find(|record| record.name == name);
-    if let Some(record) = existing {
+    if let Some(record) = secret_record(&mut *tx, ctx.tenant, &name, ctx.action).await? {
         let version = Version::new(record.version.max(1) as u64).unwrap_or(Version::INITIAL);
         store::secret::delete_secret_tx(&mut *tx, ctx.tenant, record.id, version)
             .await
@@ -580,23 +791,23 @@ async fn delete_endpoint(
                 }
             })?;
     }
-
-    let mut out = view(&mut *tx, &ctx, found).await?;
-    out.credential_present = false;
-    Ok(out)
+    Ok(build_view(found, None, false))
 }
 
-/// The audit event: the service, the destination and whether the credential or settings moved
-/// — never the credential's value.
+/// The audit event: the service, its configuration and whether token/settings moved — never the
+/// token value.
 #[allow(clippy::too_many_arguments)]
 async fn emit_endpoint_event(
     conn: &mut PgConnection,
     ctx: &HandlerCtx,
     service: &str,
-    destination_url: &str,
-    credential_updated: bool,
+    destination_url: Option<&str>,
+    provider: Option<&str>,
+    api_format: Option<&str>,
+    model: Option<&str>,
+    token_updated: bool,
+    token_cleared: bool,
     settings_updated: bool,
-    credential_cleared: bool,
 ) -> Result<(), ActionError> {
     let row = store::NewEvent {
         topic: format!("tenant_service_endpoint:{}", ctx.tenant),
@@ -606,8 +817,11 @@ async fn emit_endpoint_event(
         payload: json!({
             "service": service,
             "destination_url": destination_url,
-            "credential_updated": credential_updated,
-            "credential_cleared": credential_cleared,
+            "provider": provider,
+            "api_format": api_format,
+            "model": model,
+            "token_updated": token_updated,
+            "token_cleared": token_cleared,
             "settings_updated": settings_updated,
         }),
         correlation_id: None,
@@ -622,92 +836,55 @@ async fn emit_endpoint_event(
     Ok(())
 }
 
-/// A sealing failure is a refusal only when the credential raced another writer; everything else
-/// is ours and must not leak the value or the database message.
-fn seal_failure(error: store::secret::SecretError, service: &str, ctx: &HandlerCtx) -> ActionError {
-    match error {
-        store::secret::SecretError::VersionMismatch { current } => {
-            ActionError::precondition(format!("the credential moved to version {current}"))
-        }
-        other => {
-            tracing::error!(%other, service, action = ctx.action, "seal the service credential");
-            ActionError::internal()
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::Map;
 
     #[test]
-    fn the_llm_alias_is_registrable_and_stored_as_inference() {
+    fn legacy_keys_are_registrable_and_stored_as_the_canonical_key() {
         assert_eq!(
             registrable("llm").expect("llm is registrable").key,
-            "inference"
+            "llm_medium"
         );
         assert_eq!(
-            credential_name(registrable("llm").expect("registrable").key),
-            "inference.token"
+            registrable("inference")
+                .expect("inference is registrable")
+                .key,
+            "llm_medium"
+        );
+        assert_eq!(
+            credential_name(registrable("laya").expect("laya is registrable").key),
+            "decision_model.token"
         );
     }
 
     #[test]
-    fn deployment_only_and_unknown_keys_are_refused() {
-        assert_eq!(
-            registrable("webscraper").unwrap_err().errors[0].code,
-            "not_registrable"
-        );
-        assert_eq!(
-            registrable("gpt").unwrap_err().errors[0].code,
-            "unknown_service"
-        );
+    fn unknown_and_non_canonical_keys_are_refused_with_unknown_service() {
+        for key in ["webscraper", "gpt", "inference-router"] {
+            let error = registrable(key).unwrap_err();
+            assert_eq!(error.errors[0].code, "unknown_service", "{key}");
+            assert_eq!(error.code, "unknown_service", "{key}");
+        }
     }
 
     #[test]
-    fn the_destination_must_be_https_without_a_credential() {
-        assert_eq!(
-            destination_input("http://plain.example/v1")
-                .unwrap_err()
-                .errors[0]
-                .code,
-            "invalid_url"
-        );
-        assert_eq!(
-            destination_input("https://user:pass@plain.example/v1")
-                .unwrap_err()
-                .errors[0]
-                .code,
-            "credential_in_url"
-        );
-        assert_eq!(
-            destination_input("https://plain.example/v1?x=1")
-                .unwrap_err()
-                .errors[0]
-                .code,
-            "invalid_url"
-        );
-        assert_eq!(
-            destination_input("https://plain.example/v1").expect("a valid destination"),
-            "https://plain.example/v1"
-        );
-    }
-
-    #[test]
-    fn the_closed_settings_set_refuses_an_unknown_key_by_name() {
+    fn the_closed_settings_schema_refuses_unknown_and_malformed_keys_by_name() {
         let tts = registrable("tts").expect("tts is registrable");
-        let accepted = settings_input(
+        let accepted = validate_settings(
             tts,
             Some(Value::Object(Map::from_iter([
                 ("voice".to_owned(), Value::String("alloy".to_owned())),
-                ("model".to_owned(), Value::String("tts-1".to_owned())),
+                ("language".to_owned(), Value::String("en-US".to_owned())),
             ]))),
         )
-        .expect("voice and model are tts settings");
-        assert_eq!(accepted, Some(json!({"voice": "alloy", "model": "tts-1"})));
+        .expect("voice and language are tts settings");
+        assert_eq!(
+            accepted,
+            Some(json!({"voice": "alloy", "language": "en-US"}))
+        );
 
-        let unknown = settings_input(
+        let unknown = validate_settings(
             tts,
             Some(Value::Object(Map::from_iter([(
                 "speed".to_owned(),
@@ -717,12 +894,8 @@ mod tests {
         .expect_err("speed is not a tts setting");
         assert_eq!(unknown.errors[0].field, "settings.speed");
         assert_eq!(unknown.errors[0].code, "unknown_setting");
-        assert!(
-            unknown.errors[0].detail.contains("speed"),
-            "the refusal names the key"
-        );
 
-        let malformed = settings_input(
+        let malformed = validate_settings(
             tts,
             Some(Value::Object(Map::from_iter([(
                 "voice".to_owned(),
@@ -732,40 +905,50 @@ mod tests {
         .expect_err("a non-string setting is refused");
         assert_eq!(malformed.errors[0].code, "invalid_setting");
 
-        let laya = registrable("laya").expect("laya is registrable");
+        let embedding = registrable("embedding").expect("embedding is registrable");
         assert_eq!(
-            settings_input(
-                laya,
-                Some(Value::Object(Map::from_iter([(
-                    "model".to_owned(),
-                    Value::String("x".to_owned())
-                )])))
-            )
-            .expect_err("laya defines no settings")
-            .errors[0]
-                .code,
-            "unknown_setting"
+            validate_settings(embedding, Some(json!({"dimensions": 1024})))
+                .expect("dimensions integer")
+                .as_ref()
+                .and_then(|value| value.get("dimensions"))
+                .and_then(Value::as_i64),
+            Some(1024)
         );
+        let too_small =
+            validate_settings(embedding, Some(json!({"dimensions": 0}))).expect_err("minimum is 1");
+        assert_eq!(too_small.errors[0].field, "settings.dimensions");
+    }
 
-        // The video provider dialect is a closed value set (conveyor#2106): a listed dialect
-        // round-trips and anything else is refused by name.
+    #[test]
+    fn the_video_provider_dialect_is_a_closed_top_level_field() {
         let video = registrable("video_gen").expect("video_gen is registrable");
         assert_eq!(
-            settings_input(video, Some(json!({"provider": "runway", "model": "gen-3"})))
-                .expect("runway is a video provider dialect"),
-            Some(json!({"provider": "runway", "model": "gen-3"}))
+            validate_provider(video, Some("runway")).expect("runway is a dialect"),
+            Some("runway".to_owned())
         );
-        let unknown_provider = settings_input(video, Some(json!({"provider": "kling-pro"})))
-            .expect_err("kling-pro is not a listed video provider dialect");
-        assert_eq!(unknown_provider.errors[0].field, "settings.provider");
-        assert_eq!(unknown_provider.errors[0].code, "invalid_setting");
-        assert!(
-            unknown_provider.errors[0].detail.contains("provider"),
-            "the refusal names the key"
+        let error = validate_provider(video, Some("kling-pro")).expect_err("not a dialect");
+        assert_eq!(error.errors[0].field, "provider");
+        assert_eq!(error.errors[0].code, "invalid_setting");
+        assert!(error.errors[0].detail.contains("runway"));
+    }
+
+    #[test]
+    fn formats_validate_against_the_service_set_and_default_where_declared() {
+        let decision = registrable("decision_model").expect("decision_model");
+        assert_eq!(
+            validate_api_format(decision, None).expect("default format"),
+            Some("systemone_jev".to_owned())
         );
-        assert!(
-            unknown_provider.errors[0].detail.contains("runway"),
-            "the refusal lists the closed set"
+        assert_eq!(
+            validate_api_format(decision, Some("openai_chat")).expect("accepted"),
+            Some("openai_chat".to_owned())
+        );
+        let error = validate_api_format(decision, Some("bogus")).expect_err("invalid format");
+        assert_eq!(error.errors[0].code, "invalid_format");
+        let tts = registrable("tts").expect("tts");
+        assert_eq!(
+            validate_api_format(tts, None).expect("single format default"),
+            Some("/api/tts/synthesize".to_owned())
         );
     }
 }

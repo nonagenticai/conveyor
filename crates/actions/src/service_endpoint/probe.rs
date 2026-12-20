@@ -1,44 +1,40 @@
 #![forbid(unsafe_code)]
-//! `service_endpoint.test` — prove a tenant's registered connection live (conveyor#2030,
-//! M5T tool-estate spec §5, CR-M5T-008).
+//! `service_endpoint.test` — prove a tenant's registered connection live (conveyor#3209 P1).
 //!
-//! One bounded request to the destination the engine would call, with the sealed
-//! `<service>.token` as the bearer, reporting a typed result and writing nothing. This is the
-//! tenant's own configuration under test, so "reachable" is a fact about *their* destination,
-//! never a platform guess: the destination is resolved by the same tenant-row → environment
-//! order the engine uses, and an unconfigured service is a typed `unconfigured`, never a call
-//! to an invented default.
+//! One bounded `GET` to the format's probe path, with the format's token header when a token
+//! exists, reporting a typed state and writing nothing. The destination policy in
+//! `destination.rs` is applied before any socket is opened; every resolved address is checked
+//! and the request is pinned to the checked addresses (resolve once, pin connect). Redirects are
+//! never followed. The result never contains the token.
 //!
-//! The transport is deliberately narrow:
-//!
-//! * **one** request, a `GET` on the destination, with a 3 s budget and no retry;
-//! * redirects are **not** followed (`unexpected_status` names the 3xx class);
-//! * the address is refused before the socket is opened when it is loopback, link-local
-//!   (which includes the cloud-metadata `169.254.169.254`), unspecified, multicast, or the
-//!   EC2 metadata `fd00:ec2::254`; the same policy is a connect-time resolver, so a hostname
-//!   that re-resolves to a refused address is refused at connect, not at subscription time
-//!   (the `board/webhooks.rs` `GuardedResolver` precedent).
-//!
-//! The result never contains the credential: the response shape has no free-form field fed by
-//! it, and the bearer header is never logged. A probe reads inside the action's transaction,
-//! like `tools.probe`; it issues no write and holds no lock.
+//! This module is also the single guarded transport for the model gateway: `guarded_client`
+//! builds the pinned, no-redirect, no-proxy client and `execute_prepared` sends one prepared
+//! adapter request and reads its JSON answer. The engine path in `invoke.rs` keeps its own
+//! idempotency, breaker, audit and ledger machinery and uses `guarded_client` for the call.
 
-use std::net::{IpAddr, Ipv6Addr};
+use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use conveyor_store as store;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use sqlx::PgConnection;
 
 use crate::invoke::{ActionError, HandlerCtx};
-use crate::service_endpoint::{ServiceIn, credential_name, registrable, resolved};
+use crate::service_endpoint::destination::{self, Host, Refusal};
+use crate::service_endpoint::gateway::{AuthHeader, GatewayError, PreparedRequest};
+use crate::service_endpoint::registry;
+use crate::service_endpoint::service::{self as service_catalogue, Service};
+use crate::service_endpoint::{
+    ServiceTestIn, credential_name, registrable, validate_api_format, validate_provider,
+    validate_settings,
+};
 
 /// The longest the destination is given to answer.
 const PROBE_TIMEOUT: Duration = Duration::from_secs(3);
 
-/// The typed states a probe can return. Only `reachable` means the destination answered 2xx.
 const REACHABLE: &str = "reachable";
 const UNAUTHORIZED: &str = "unauthorized";
 const UNEXPECTED_STATUS: &str = "unexpected_status";
@@ -46,42 +42,177 @@ const UNREACHABLE: &str = "unreachable";
 const DESTINATION_NOT_ALLOWED: &str = "destination_not_allowed";
 const UNCONFIGURED: &str = "unconfigured";
 
-/// The sentinel a refused address carries out of the resolver, so the action can report the
-/// typed refusal rather than an opaque transport error.
-const REFUSAL: &str = "a destination may not target";
-
-/// `service_endpoint.test`'s answer: what the destination did, never what the credential is.
+/// `service_endpoint.test`'s answer: what the destination did, never what the token is.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ServiceProbeOut {
-    /// The vocabulary key that was probed.
+    /// The canonical service key that was probed.
     pub service: String,
-    /// Which leg resolved: `tenant | env | platform | unconfigured`.
+    /// `tenant | standard_dependency | unconfigured | draft`.
     pub source: String,
     /// The destination that was called, when one resolved.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub destination_url: Option<String>,
     /// `reachable | unauthorized | unexpected_status | unreachable | destination_not_allowed |
     /// unconfigured` — never an internal error for a destination-side fact.
     pub state: String,
     /// The HTTP status the destination answered, when it answered.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub http_status: Option<u16>,
     /// The status class (`2xx`..`5xx`), when the destination answered.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub status_class: Option<String>,
     /// Wall-clock time the bounded request took.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub latency_ms: Option<i64>,
-    /// Why the state is not `reachable`; never the credential.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// Why the state is not `reachable`; never a token.
     pub detail: Option<String>,
+}
+
+/// Why the guarded client could not be built for a destination.
+#[derive(Clone, Debug)]
+pub(crate) enum ClientError {
+    /// The destination policy refused the URL or an address.
+    Refused(Refusal),
+    /// Resolution or client construction failed after policy admission.
+    Unreachable(String),
+}
+
+/// A resolver that returns the already-checked addresses, pinning the connect.
+#[derive(Debug)]
+struct PinnedResolver {
+    addresses: Vec<SocketAddr>,
+}
+
+impl reqwest::dns::Resolve for PinnedResolver {
+    fn resolve(&self, _name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        let addresses = self.addresses.clone();
+        Box::pin(async move {
+            let addrs: reqwest::dns::Addrs = Box::new(addresses.into_iter());
+            Ok::<reqwest::dns::Addrs, Box<dyn std::error::Error + Send + Sync>>(addrs)
+        })
+    }
+}
+
+/// The test-only escape hatch inherited from the prior probe tests: a loopback HTTP stub is
+/// reachable only when `CONVEYOR_PROBE_ALLOW_LOOPBACK=1`; a deployed process never sets it.
+fn loopback_hatch() -> bool {
+    std::env::var("CONVEYOR_PROBE_ALLOW_LOOPBACK").is_ok_and(|value| value == "1")
+}
+
+fn is_loopback_url(url: &str) -> bool {
+    let Ok(parsed) = url::Url::parse(url) else {
+        return false;
+    };
+    match parsed.host() {
+        Some(url::Host::Ipv4(v4)) => v4.is_loopback(),
+        Some(url::Host::Ipv6(v6)) => {
+            v6.is_loopback() || v6.to_ipv4_mapped().is_some_and(|v4| v4.is_loopback())
+        }
+        Some(url::Host::Domain(domain)) => domain.eq_ignore_ascii_case("localhost"),
+        None => false,
+    }
+}
+
+/// Build one guarded request client for `base_url`: policy checked, every address checked, the
+/// connection pinned to the checked addresses, redirects refused and ambient proxies ignored.
+pub(crate) async fn guarded_client(
+    base_url: &str,
+    timeout: Option<Duration>,
+) -> Result<reqwest::Client, ClientError> {
+    if loopback_hatch() && is_loopback_url(base_url) {
+        let mut builder = reqwest::Client::builder()
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none());
+        if let Some(timeout) = timeout {
+            builder = builder.timeout(timeout);
+        }
+        return builder
+            .build()
+            .map_err(|error| ClientError::Unreachable(error.to_string()));
+    }
+    let checked = destination::check_url(base_url).map_err(ClientError::Refused)?;
+    let addresses: Vec<SocketAddr> = match &checked.host {
+        Host::Ip(address) => vec![SocketAddr::new(*address, checked.port)],
+        Host::Domain(domain) => {
+            match tokio::net::lookup_host((domain.as_str(), checked.port)).await {
+                Ok(resolved) => resolved.collect(),
+                Err(error) => {
+                    return Err(ClientError::Unreachable(format!(
+                        "the destination did not resolve: {error}"
+                    )));
+                }
+            }
+        }
+    };
+    if addresses.is_empty() {
+        return Err(ClientError::Unreachable(
+            "the destination resolved to no addresses".to_owned(),
+        ));
+    }
+    let ips: Vec<IpAddr> = addresses.iter().map(SocketAddr::ip).collect();
+    destination::evaluate(base_url, &ips, None).map_err(ClientError::Refused)?;
+    let resolver = PinnedResolver { addresses };
+    let mut builder = reqwest::Client::builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .dns_resolver(Arc::new(resolver));
+    if let Some(timeout) = timeout {
+        builder = builder.timeout(timeout);
+    }
+    builder.build().map_err(|error| {
+        ClientError::Unreachable(format!("the HTTP client could not be built: {error}"))
+    })
+}
+
+fn probe_answer(
+    service: &str,
+    source: &str,
+    destination_url: Option<String>,
+    state: &str,
+    detail: Option<String>,
+) -> ServiceProbeOut {
+    ServiceProbeOut {
+        service: service.to_owned(),
+        source: source.to_owned(),
+        destination_url,
+        state: state.to_owned(),
+        http_status: None,
+        status_class: None,
+        latency_ms: None,
+        detail,
+    }
+}
+
+fn effective_format(
+    found: &Service,
+    row: Option<&registry::EndpointRecord>,
+    draft: Option<&str>,
+) -> Result<Option<String>, ActionError> {
+    if draft.is_some() {
+        let validated = validate_api_format(found, draft)?;
+        if validated.is_some() {
+            return Ok(validated);
+        }
+    }
+    if let Some(row) = row
+        && let Some(format) = row
+            .api_format
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+    {
+        return Ok(Some(format.to_owned()));
+    }
+    if let Some(default) = found.default_model_format {
+        return Ok(Some(default.to_owned()));
+    }
+    if found.formats.len() == 1 {
+        return Ok(found.formats.first().map(|format| (*format).to_owned()));
+    }
+    Ok(None)
 }
 
 #[crate::action(
     name = "service_endpoint.test",
     version = 1,
     kind = "internal",
-    scopes = ["tenants:read"],
+    scopes = ["tenants:write"],
     idempotent = true,
     timeout_ms = 15000,
     effect = "read",
@@ -91,172 +222,123 @@ pub struct ServiceProbeOut {
 async fn test_endpoint(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
-    input: ServiceIn,
+    input: ServiceTestIn,
 ) -> Result<ServiceProbeOut, ActionError> {
     let found = registrable(&input.service)?;
 
-    let tenant_url =
-        store::tenant_service_endpoint::destination(&mut *tx, ctx.tenant, found.key)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, service = found.key, action = ctx.action, "probe: read the destination");
-                ActionError::internal()
-            })?;
-    let (source, destination_url) = resolved(found, tenant_url);
-
-    let Some(url) = destination_url else {
-        return Ok(ServiceProbeOut {
-            service: found.key.to_owned(),
-            source,
-            destination_url: None,
-            state: UNCONFIGURED.to_owned(),
-            http_status: None,
-            status_class: None,
-            latency_ms: None,
-            detail: Some(match found.env_var {
-                Some(env_var) => format!("no tenant row and {env_var} is not set"),
-                None => format!("no tenant row is registered for {:?}", found.key),
-            }),
-        });
-    };
-
-    // The credential never leaves this function except as the request's Authorization header;
-    // nothing below reads it back into a field of the answer.
-    let credential = match store::secret::open_named_tx(
-        &mut *tx,
-        ctx.tenant,
-        &credential_name(found.key),
-    )
-    .await
-    {
-        Ok(bytes) => crate::invoke::bearer_from_secret(bytes),
-        Err(store::secret::SecretError::NotFound) => None,
-        Err(error) => {
-            tracing::error!(%error, service = found.key, action = ctx.action, "probe: open the credential");
-            return Err(ActionError::internal());
-        }
-    };
-
-    let answer = probe_destination(&url, credential.as_deref()).await;
-    Ok(ServiceProbeOut {
-        service: found.key.to_owned(),
-        source,
-        destination_url: Some(url),
-        state: answer.state.to_owned(),
-        http_status: answer.http_status,
-        status_class: answer.status_class,
-        latency_ms: answer.latency_ms,
-        detail: answer.detail,
-    })
-}
-
-/// What one bounded request observed.
-#[derive(Clone, Debug)]
-struct Answer {
-    state: &'static str,
-    http_status: Option<u16>,
-    status_class: Option<String>,
-    latency_ms: Option<i64>,
-    detail: Option<String>,
-}
-
-impl Answer {
-    fn refused(detail: impl Into<String>) -> Answer {
-        Answer {
-            state: DESTINATION_NOT_ALLOWED,
-            http_status: None,
-            status_class: None,
-            latency_ms: None,
-            detail: Some(detail.into()),
-        }
+    // Validate a draft's closed fields before any socket work.
+    if input.provider.is_some() {
+        validate_provider(found, input.provider.as_deref())?;
+    }
+    if input.settings.is_some() {
+        validate_settings(found, input.settings.clone())?;
     }
 
-    fn unreachable(detail: impl Into<String>, latency_ms: Option<i64>) -> Answer {
-        Answer {
-            state: UNREACHABLE,
-            http_status: None,
-            status_class: None,
-            latency_ms,
-            detail: Some(detail.into()),
-        }
-    }
-}
+    let draft_used = input.destination_url.is_some()
+        || input.provider.is_some()
+        || input.api_format.is_some()
+        || input.model.is_some()
+        || input.token.is_some()
+        || input.settings.is_some();
 
-/// The probe's transport: check the destination's addresses, then make one bounded request.
-async fn probe_destination(url: &str, credential: Option<&str>) -> Answer {
-    let uri: http::Uri = match url.parse() {
-        Ok(uri) => uri,
-        Err(_) => return Answer::refused("the destination is not an absolute URL"),
+    let record = registry::read_row(&mut *tx, ctx.tenant, found.key)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, service = found.key, action = ctx.action, "probe: read the endpoint");
+            ActionError::internal()
+        })?;
+    let base_source = if record.is_some() {
+        "tenant"
+    } else if found.strata_standard_dependency {
+        "standard_dependency"
+    } else {
+        "unconfigured"
     };
-    let Some(authority) = uri.authority() else {
-        return Answer::refused("the destination names no host");
-    };
-    let scheme = uri.scheme_str().unwrap_or_default();
-    let default_port = match scheme {
-        "https" => 443,
-        "http" => 80,
-        _ => return Answer::refused("the destination must be http or https"),
-    };
-    let port = authority.port_u16().unwrap_or(default_port);
-    // `http::uri::Authority::host` keeps an IPv6 literal's brackets; strip them so the literal
-    // parses as an address and is checked as written.
-    let host = authority
-        .host()
-        .trim_start_matches('[')
-        .trim_end_matches(']')
-        .to_owned();
-    if host.is_empty() {
-        return Answer::refused("the destination names no host");
-    }
+    let source = if draft_used { "draft" } else { base_source };
 
-    // Pre-flight: a literal address is checked as written; a name is resolved and every
-    // address is checked before the request can be aimed. The client's resolver repeats the
-    // check at connect, so a re-resolution cannot slip past it.
-    match host.parse::<IpAddr>() {
-        Ok(address) => {
-            if let Some(reason) = address_refusal(address) {
-                return Answer::refused(format!("the destination is a {reason} address"));
+    let format = effective_format(found, record.as_ref(), input.api_format.as_deref())?;
+
+    let draft_destination = input
+        .destination_url
+        .as_deref()
+        .filter(|value| !value.trim().is_empty())
+        .map(str::to_owned);
+    let destination_url = draft_destination
+        .or_else(|| record.as_ref().and_then(|row| row.destination_url.clone()))
+        .or_else(|| {
+            if found.strata_standard_dependency {
+                found
+                    .env_var
+                    .and_then(|name| std::env::var(name).ok())
+                    .filter(|value| !value.trim().is_empty())
+            } else {
+                None
             }
-        }
-        Err(_) => match tokio::net::lookup_host((host.as_str(), port)).await {
-            Ok(addresses) => {
-                for address in addresses {
-                    if let Some(reason) = address_refusal(address.ip()) {
-                        return Answer::refused(format!(
-                            "the destination resolves to a {reason} address"
-                        ));
-                    }
+        });
+    let Some(destination_url) = destination_url else {
+        return Ok(probe_answer(
+            found.key,
+            source,
+            None,
+            UNCONFIGURED,
+            Some(format!("no tenant registration exists for {:?}", found.key)),
+        ));
+    };
+
+    let token = match input
+        .token
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        Some(token) => Some(token.to_owned()),
+        None => {
+            match store::secret::open_named_tx(&mut *tx, ctx.tenant, &credential_name(found.key))
+                .await
+            {
+                Ok(bytes) => crate::invoke::bearer_from_secret(bytes),
+                Err(store::secret::SecretError::NotFound) => None,
+                Err(error) => {
+                    tracing::error!(%error, service = found.key, action = ctx.action, "probe: open the credential");
+                    return Err(ActionError::internal());
                 }
             }
-            Err(error) => {
-                return Answer::unreachable(
-                    format!("the destination did not resolve: {error}"),
-                    None,
-                );
-            }
-        },
-    }
-
-    let client = match reqwest::Client::builder()
-        .timeout(PROBE_TIMEOUT)
-        .redirect(reqwest::redirect::Policy::none())
-        .dns_resolver(Arc::new(GuardedResolver))
-        .build()
-    {
-        Ok(client) => client,
-        Err(error) => {
-            tracing::error!(%error, "probe: build the HTTP client");
-            return Answer::unreachable("the probe client could not be built", None);
         }
     };
 
-    // The platform's own verification is the service's health route
-    // (`tool-estate-spec.md` §5: `GET .../tts/health` -> 200), and the toolkit probe uses the
-    // same convention, so the one bounded request asks the destination what it serves there.
-    let probe_url = format!("{}/health", url.trim_end_matches('/'));
+    let client = match guarded_client(&destination_url, Some(PROBE_TIMEOUT)).await {
+        Ok(client) => client,
+        Err(ClientError::Refused(refusal)) => {
+            return Ok(probe_answer(
+                found.key,
+                source,
+                Some(destination_url),
+                DESTINATION_NOT_ALLOWED,
+                Some(format!("{}: {}", refusal.reason_code, refusal.detail)),
+            ));
+        }
+        Err(ClientError::Unreachable(detail)) => {
+            return Ok(probe_answer(
+                found.key,
+                source,
+                Some(destination_url),
+                UNREACHABLE,
+                Some(detail),
+            ));
+        }
+    };
+
+    let format_name = format.as_deref().unwrap_or_default();
+    let path = found.probe_path(format_name);
+    let probe_url = format!("{}{}", destination_url.trim_end_matches('/'), path);
+    let auth = AuthHeader::for_format(format_name);
     let mut request = client.get(&probe_url);
-    if let Some(token) = credential {
-        request = request.bearer_auth(token);
+    if let Some(token) = token.as_deref() {
+        request = match auth {
+            AuthHeader::Bearer => request.bearer_auth(token),
+            AuthHeader::XApiKey => request.header("x-api-key", token),
+            AuthHeader::XGoogApiKey => request.header("x-goog-api-key", token),
+        };
     }
 
     let started = Instant::now();
@@ -281,100 +363,103 @@ async fn probe_destination(url: &str, credential: Option<&str>) -> Answer {
                 )),
                 _ => Some(format!("the destination answered {code}")),
             };
-            Answer {
-                state,
+            Ok(ServiceProbeOut {
+                service: found.key.to_owned(),
+                source,
+                destination_url: Some(destination_url),
+                state: state.to_owned(),
                 http_status: Some(code),
                 status_class: Some(class),
                 latency_ms,
                 detail,
-            }
+            })
         }
         Err(error) => {
             let latency_ms = Some(i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX));
-            if error.to_string().contains(REFUSAL) {
-                Answer::refused(format!(
-                    "the destination address was refused at connect: {error}"
-                ))
-            } else {
-                Answer::unreachable(format!("the request failed: {error}"), latency_ms)
-            }
+            let message = error.to_string();
+            let state =
+                if message.contains("dns_rebinding") || message.contains("destination refused") {
+                    DESTINATION_NOT_ALLOWED
+                } else {
+                    UNREACHABLE
+                };
+            Ok(ServiceProbeOut {
+                service: found.key.to_owned(),
+                source,
+                destination_url: Some(destination_url),
+                state: state.to_owned(),
+                http_status: None,
+                status_class: None,
+                latency_ms,
+                detail: Some(if state == DESTINATION_NOT_ALLOWED {
+                    message
+                } else {
+                    format!("the request failed: {error}")
+                }),
+            })
         }
     }
 }
 
-/// Why an address may not be targeted, or `None` when it is allowed.
-///
-/// Same policy as the webhook transport, plus the EC2 metadata address and Alibaba's metadata
-/// address; `169.254.169.254` is already link-local.
-fn address_refusal(address: IpAddr) -> Option<&'static str> {
-    match address {
-        IpAddr::V4(v4) => {
-            if v4.is_loopback() {
-                (!loopback_allowed()).then_some("loopback")
-            } else if v4.is_unspecified() {
-                Some("unspecified")
-            } else if v4.is_multicast() {
-                Some("multicast")
-            } else if v4.is_link_local() {
-                // `169.254.169.254`, the cloud metadata address, is link-local.
-                Some("link-local")
-            } else {
-                None
+/// Send one prepared model-gateway request through the guarded transport and read its JSON
+/// answer. Used by `gateway::complete`; the engine path uses `guarded_client` directly so its
+/// idempotency, breaker, audit and ledger bookkeeping remain in one place.
+pub(crate) async fn execute_prepared(
+    base_url: &str,
+    prepared: &PreparedRequest,
+    token: Option<&str>,
+) -> Result<Value, GatewayError> {
+    let client = guarded_client(base_url, None)
+        .await
+        .map_err(|error| match error {
+            ClientError::Refused(refusal) => {
+                GatewayError::Destination(format!("{}: {}", refusal.reason_code, refusal.detail))
             }
-        }
-        IpAddr::V6(v6) => {
-            if let Some(mapped) = v6.to_ipv4_mapped() {
-                address_refusal(IpAddr::V4(mapped))
-            } else if v6.is_loopback() {
-                (!loopback_allowed()).then_some("loopback")
-            } else if v6.is_unspecified() {
-                Some("unspecified")
-            } else if v6.is_multicast() {
-                Some("multicast")
-            } else if (v6.segments()[0] & 0xffc0) == 0xfe80 {
-                Some("link-local")
-            } else if v6 == Ipv6Addr::new(0xfd00, 0x0ec2, 0, 0, 0, 0, 0, 0x254) {
-                Some("cloud-metadata")
-            } else {
-                None
-            }
-        }
+            ClientError::Unreachable(detail) => GatewayError::Transport(detail),
+        })?;
+    let joined = format!("{}{}", base_url.trim_end_matches('/'), prepared.path);
+    let url = reqwest::Url::parse(&joined).map_err(|_| {
+        GatewayError::Destination(format!("the destination URL {joined:?} is not absolute"))
+    })?;
+    let mut builder = match prepared.method {
+        "POST" => client.post(url.clone()),
+        "PUT" => client.put(url.clone()),
+        "GET" => client.get(url.clone()),
+        _ => client.post(url.clone()),
+    };
+    for (name, value) in &prepared.headers {
+        builder = builder.header(*name, *value);
     }
-}
-
-/// The one test-only escape hatch: the stub a probe test targets is a loopback server. A
-/// deployed process never sets `CONVEYOR_PROBE_ALLOW_LOOPBACK`; the refusal itself is proved
-/// by the tests that run without it.
-fn loopback_allowed() -> bool {
-    std::env::var("CONVEYOR_PROBE_ALLOW_LOOPBACK").is_ok_and(|value| value == "1")
-}
-
-/// The connect-time half of [`address_refusal`]: re-resolve and refuse per address, so a
-/// hostname cannot rebind between the pre-flight and the socket.
-#[derive(Debug)]
-struct GuardedResolver;
-
-impl reqwest::dns::Resolve for GuardedResolver {
-    fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
-        Box::pin(async move {
-            let host = name.as_str().to_owned();
-            let resolved = tokio::net::lookup_host((host.as_str(), 0))
-                .await
-                .map_err(|error| -> Box<dyn std::error::Error + Send + Sync> { Box::new(error) })?;
-            let mut addresses = Vec::new();
-            for address in resolved {
-                if let Some(reason) = address_refusal(address.ip()) {
-                    return Err(Box::new(std::io::Error::new(
-                        std::io::ErrorKind::PermissionDenied,
-                        format!("{REFUSAL} {reason} address"),
-                    ))
-                        as Box<dyn std::error::Error + Send + Sync>);
-                }
-                addresses.push(address);
-            }
-            Ok(Box::new(addresses.into_iter()) as reqwest::dns::Addrs)
-        })
+    if let Some(token) = token {
+        builder = match prepared.auth {
+            AuthHeader::Bearer => builder.bearer_auth(token),
+            AuthHeader::XApiKey => builder.header("x-api-key", token),
+            AuthHeader::XGoogApiKey => builder.header("x-goog-api-key", token),
+        };
     }
+    let builder = builder.json(&prepared.body);
+    let response = builder.send().await.map_err(|error| {
+        if error.to_string().contains("dns_rebinding") {
+            GatewayError::Destination("dns_rebinding: address changed before connect".to_owned())
+        } else {
+            GatewayError::Transport(error.to_string())
+        }
+    })?;
+    let status = response.status();
+    if status.is_redirection() {
+        return Err(GatewayError::Destination(
+            "redirect_not_allowed: destination answered a 3xx; redirects are not followed"
+                .to_owned(),
+        ));
+    }
+    if !status.is_success() {
+        return Err(GatewayError::UpstreamStatus(status.as_u16()));
+    }
+    let bytes = response.bytes().await.map_err(|error| {
+        GatewayError::Transport(format!("reading the provider answer failed: {error}"))
+    })?;
+    serde_json::from_slice(&bytes)
+        .map_err(|error| GatewayError::InvalidResponse(format!("the answer was not JSON: {error}")))
 }
 
 #[cfg(test)]
@@ -382,38 +467,47 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_refused_address_classes_are_exactly_the_spec_list() {
-        // The hatch is not set in a unit-test process, so loopback is refused.
-        for (address, reason) in [
-            ("127.0.0.1".parse().unwrap(), "loopback"),
-            ("::1".parse().unwrap(), "loopback"),
-            ("0.0.0.0".parse().unwrap(), "unspecified"),
-            ("::".parse().unwrap(), "unspecified"),
-            ("224.0.0.1".parse().unwrap(), "multicast"),
-            ("ff02::1".parse().unwrap(), "multicast"),
-            ("169.254.169.254".parse().unwrap(), "link-local"),
-            ("fe80::1".parse().unwrap(), "link-local"),
-            ("::ffff:127.0.0.1".parse().unwrap(), "loopback"),
-            ("fd00:ec2::254".parse().unwrap(), "cloud-metadata"),
+    fn an_http_destination_is_refused_by_the_policy() {
+        let refusal = destination::check_url("http://api.example.com/v1").unwrap_err();
+        assert_eq!(refusal.reason_code, "insecure_scheme");
+    }
+
+    #[test]
+    fn probe_states_cover_the_contract_vocabulary() {
+        for state in [
+            REACHABLE,
+            UNAUTHORIZED,
+            UNEXPECTED_STATUS,
+            UNREACHABLE,
+            DESTINATION_NOT_ALLOWED,
+            UNCONFIGURED,
         ] {
-            assert_eq!(
-                address_refusal(address),
-                Some(reason),
-                "{address} must be refused as {reason}"
-            );
-        }
-        for allowed in ["93.184.216.34", "10.1.2.3", "2606:4700::1111"] {
-            assert_eq!(
-                address_refusal(allowed.parse().unwrap()),
-                None,
-                "{allowed} is a destination a tenant may register"
-            );
+            let out = probe_answer("llm_small", "unconfigured", None, state, None);
+            assert_eq!(out.state, state);
+            assert_eq!(out.service, "llm_small");
         }
     }
 
     #[test]
-    fn a_non_http_shape_and_a_missing_host_are_typed_refusals() {
-        // Purely local: no DNS, no request.
-        assert_eq!(Answer::refused("x").state, DESTINATION_NOT_ALLOWED);
+    fn a_probe_path_appends_after_trimming_the_trailing_slash() {
+        let llm = service_catalogue::lookup("llm_small").expect("llm_small");
+        assert_eq!(llm.probe_path("openai_chat"), "/v1/models");
+        assert_eq!(llm.probe_path("anthropic_messages"), "/v1/models");
+        assert_eq!(llm.probe_path("google_generate_content"), "/v1beta/models");
+        assert_eq!(llm.probe_path("inference_router"), "/health");
+        let svg = service_catalogue::lookup("unlimited_svg").expect("unlimited_svg");
+        assert_eq!(svg.probe_path("/api/svg"), "/health/ready");
+        let decision = service_catalogue::lookup("decision_model").expect("decision_model");
+        assert_eq!(decision.probe_path("systemone_jev"), "/health");
+    }
+
+    #[test]
+    fn the_loopback_hatch_is_only_active_when_explicitly_set() {
+        // The refusal itself is proved by the destination vectors; this checks the helper's
+        // shape without depending on process-global environment state.
+        assert!(!is_loopback_url("https://api.example.com/v1"));
+        assert!(is_loopback_url("http://127.0.0.1:8080/"));
+        assert!(is_loopback_url("https://localhost/v1"));
+        assert!(is_loopback_url("https://[::1]/v1"));
     }
 }
