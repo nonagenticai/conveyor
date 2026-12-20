@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # @verify=CSURF.4 — the coding-surface Lean obligation exists, is generated and is proved.
+# @verify=CODPROOF.LEAN — the extraction and generated proof artefacts contain all 29 actions.
 #
 # The full `lake build` + axiom check run in `.github/workflows/proof.yml` (paths: proof/**,
 # crates/proof-core/**) and locally through `bash proof/scripts/check.sh`. This bounded gate
@@ -32,8 +33,9 @@ extracted = (root / "proof/extracted/ProofCore.lean").read_text()
 block = re.search(r"inductive CodingAction where\n((?:\| .*\n)+)", extracted)
 assert block, "extracted ProofCore.lean lacks inductive CodingAction"
 constructors = re.findall(r"^\| (\w+) : CodingAction$", block.group(1), re.M)
-assert len(constructors) == 28, f"expected 28 CodingAction constructors, got {len(constructors)}"
+assert len(constructors) == 29, f"expected 29 CodingAction constructors, got {len(constructors)}"
 for constructor in (
+    "JobsArtifacts",
     "GithubCall",
     "CapabilitiesGet",
     "WorkspacesGraph",
@@ -59,3 +61,4 @@ print("coding-surface proof artefacts: OK")
 PY
 
 echo "ok: CSURF.4"
+echo "ok: CODPROOF.LEAN the extraction and generated proof artefacts contain 29 CodingAction constructors including JobsArtifacts"

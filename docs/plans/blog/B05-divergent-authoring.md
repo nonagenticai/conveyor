@@ -71,7 +71,12 @@ JSON-only object with no prose or code fences: the writer returns `ArgumentCore`
 `sections`, `boundary`, `falsifier`); the judge returns `Judgement` (`ranking`, `scores`,
 `disqualifications`, `merge_plan` with all seven beats, `reconciliation_notes`); the synthesiser
 returns `ArticleDraft` (`sections` in beat order and `questions`). The drift test keeps the seeded
-prompts equal to the Rust builders.
+prompts equal to the Rust builders. The writer echoes the exact plan seed identifiers (`slot` is
+the single capital letter and `framing` is the hyphenated framing id); `blog.cores_compose` and
+`blog.check_merge_plan` also repair each collected core's identity from the planned seed of its
+writer invocation when a local model echoes the article slug as `slot` or the slot letter as
+`framing`, refusing a seed count mismatch (`core_plan_mismatch`) or a core naming another planned
+seed (`core_identity_conflict`) without weakening the boundary/falsifier validation.
 
 ### Node chain
 

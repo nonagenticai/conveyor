@@ -365,7 +365,7 @@ All **81 live snapshot projects** from `programme.json`, with status, phase/tran
 
 ## 6. Standards and architecture
 
-**Standards artefacts: 2,781 — 2,289 evidenced, 232 partial, 260 absent** (standard version 7; 94 findings; mandatory 2,452; due 2,126 of which 1,981 evidenced, 115 partial, 30 due-absent; 652 scheduled).
+**Standards artefacts: 2,781 — 2,289 evidenced, 232 partial, 260 absent** (standard version 7; 94 findings; mandatory 2,452; due 2,126 of which 1,981 evidenced, 115 partial, 30 due-absent; 655 scheduled).
 
 | Body | Artefacts | Evidenced | Partial | Absent |
 |---|---|---|---|---|
