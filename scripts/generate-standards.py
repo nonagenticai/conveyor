@@ -737,11 +737,14 @@ def documents_for(
     category: str,
     scope: str,
     programme_projects: dict[str, set[str]],
+    required_status: Any = None,
 ) -> list[dict[str, Any]]:
     documents = (snapshot.get("artefacts") or {}).get("documents") or []
     selected: list[dict[str, Any]] = []
     for doc in documents:
         if doc.get("category") != category:
+            continue
+        if not status_allows(doc, required_status):
             continue
         # #537 made publication a timestamp. Read it when present; fall back to the old flag for
         # a snapshot produced before that change so a rebase never drops every document.
@@ -827,6 +830,86 @@ def normalise(text: str) -> str:
     return " ".join(html.unescape(text).split()).strip().lower()
 
 
+# A standards artefact is evidence only from a current, approved record. Drafts and superseded
+# rows are proposals or history; a superseded architecture artefact is not a delivered artefact
+# and a draft benefit profile is not an approved benefit. The status filter is applied to every
+# row source (rows_for), every document source (documents_for) and the phase artefact census
+# (phase_artefacts); a source may narrow it further with its own `status`.
+NON_CURRENT_STATUSES = frozenset({
+    "draft", "proposed", "superseded", "archived", "retired", "rejected", "withdrawn",
+    "deprecated", "obsolete", "stale", "pending",
+})
+
+
+def row_status(row: dict[str, Any]) -> str:
+    return str(row.get("status") or row.get("state") or "").strip().lower()
+
+
+def status_allows(row: dict[str, Any], required: Any = None) -> bool:
+    """Whether a record row is approved/current (and matches an optional status filter)."""
+    status = row_status(row)
+    if status in NON_CURRENT_STATUSES:
+        return False
+    if required is not None:
+        allowed = {str(value).strip().lower() for value in (
+            required if isinstance(required, (list, tuple, set)) else [required]
+        )}
+        return status in allowed
+    return True
+
+
+def source_evidences(source: dict[str, Any]) -> bool:
+    """Whether a resolved source counts as evidence for its section.
+
+    An explicit absence row (`None recorded — 0 waivers`) states the honest absence so the page
+    can render it; it is not evidence that the record exists. A real waiver row carries no
+    `explicit_absence` marker and does evidence the section.
+    """
+    if int(source.get("count") or 0) <= 0:
+        return False
+    if source.get("kind") in {"rows", "computed"}:
+        candidates = source.get("rows")
+        if candidates is None:
+            candidates = source.get("items") or []
+        if candidates and all(
+            isinstance(row, dict) and row.get("explicit_absence") for row in candidates
+        ):
+            return False
+    return True
+
+
+def rows_withheld_for_status(
+    snapshot: dict[str, Any],
+    source: dict[str, Any],
+    subject: dict[str, Any],
+    category: str,
+    phase: str | None,
+) -> int:
+    """Rows that match the source but are excluded because they are not approved/current.
+
+    A draft or superseded row is not evidence, but its existence is a real partial state (the
+    record exists and is not yet approved), never an absence. The section resolver uses this
+    count to report partial instead of absent without counting the row as evidence.
+    """
+    document = snapshot.get(Path(source["file"]).stem)
+    if document is None:
+        return 0
+    value = pointer(document, source.get("pointer", "/"))
+    if isinstance(value, dict):
+        value = [value]
+    if not isinstance(value, list):
+        return 0
+    wanted = substitute(source.get("match") or {}, subject, category, phase)
+    required_status = source.get("status")
+    return sum(
+        1
+        for row in value
+        if isinstance(row, dict)
+        and matches(row, wanted)
+        and not status_allows(row, required_status)
+    )
+
+
 def rows_for(
     snapshot: dict[str, Any],
     source: dict[str, Any],
@@ -843,7 +926,13 @@ def rows_for(
     if not isinstance(value, list):
         return []
     wanted = substitute(source.get("match") or {}, subject, category, phase)
-    rows = [row for row in value if isinstance(row, dict) and matches(row, wanted)]
+    required_status = source.get("status")
+    rows = [
+        row for row in value
+        if isinstance(row, dict)
+        and matches(row, wanted)
+        and status_allows(row, required_status)
+    ]
     if source.get("validate") == "wsjf":
         # A WSJF read must go through the category's own filter: `/wbs_nodes` unfiltered is
         # every phase and milestone, not the plan's candidate set, so an unfiltered source is
@@ -1440,6 +1529,7 @@ def computed_rows(
         return [{
             "kind": "waiver_status",
             "waivers": 0,
+            "explicit_absence": True,
             "title": f"None recorded — 0 waivers for this {scope}",
         }]
     if name == "programme_charter":
@@ -1586,6 +1676,7 @@ def computed_rows(
         phase = str(source.get("phase") or subject.get("phase") or "")
         profile = (architecture.get("profiles") or [{}])[0]
         wanted = (profile.get("artifact_requirements") or {}).get(phase) or {}
+        required_status = source.get("status")
         names = {
             str(row.get("key")): str(row.get("name") or row.get("key"))
             for row in architecture.get("standard") or []
@@ -1596,6 +1687,7 @@ def computed_rows(
                 evidence = [
                     artifact for artifact in architecture.get("artifacts") or []
                     if str(artifact.get("phase_code") or "").lower() == phase
+                    and status_allows(artifact, required_status)
                 ]
                 # A required type is evidenced by an artefact of that type in this phase. The
                 # old count matched any artefact in the phase, so one artefact "satisfied"
@@ -1867,6 +1959,7 @@ def resolve_documents(
     category: str | None = None,
     scope: str | None = None,
     require_heading: bool = True,
+    required_status: Any = None,
 ) -> tuple[dict[str, Any], bool, bool]:
     """Resolve one heading against the published documents.
 
@@ -1880,7 +1973,9 @@ def resolve_documents(
     """
     wanted = category or str(template.get("document_category") or "")
     scope = scope or ("subject" if subject["kind"] in {"project", "card", "phase"} else "programme")
-    docs = documents_for(snapshot, subject, wanted, scope, programme_projects)
+    docs = documents_for(
+        snapshot, subject, wanted, scope, programme_projects, required_status
+    )
     pages = {str(doc.get("id")): document_headings(outputs_dir, str(doc.get("id"))) for doc in docs}
     absent_pages = sorted(
         document_id for document_id, headings in pages.items() if headings is None
@@ -2014,6 +2109,16 @@ def resolve_section(
             kind = source["kind"]
             if kind == "rows":
                 rows = rows_for(snapshot, source, subject, category, subject.get("phase"))
+                withheld = rows_withheld_for_status(
+                    snapshot, source, subject, category, subject.get("phase")
+                )
+                if withheld and not rows:
+                    # The record exists but is draft/superseded: a partial section, not an
+                    # absence (the evidence ratchet's required-absent count must not grow for
+                    # a row whose only defect is that it is not yet approved).
+                    missing_headings.add(
+                        f"{heading} ({withheld} row(s) not approved/current)"
+                    )
                 entry = {
                     "kind": "rows", "file": source.get("file", ""),
                     "pointer": source.get("pointer", ""), "count": len(rows),
@@ -2037,6 +2142,7 @@ def resolve_section(
                     heading, template, subject, snapshot, outputs_dir, programme_projects,
                     wanted_category, wanted_scope,
                     require_heading=bool(source.get("require_heading", True)),
+                    required_status=source.get("status"),
                 )
                 if not heading_found and has_documents:
                     missing_headings.add(heading)
@@ -2080,7 +2186,7 @@ def resolve_section(
         if not heading_found and has_documents:
             missing_headings.add(heading)
 
-    evidence = [source for source in resolved if source["count"] > 0]
+    evidence = [source for source in resolved if source_evidences(source)]
     status = "evidenced" if evidence else ("partial" if missing_headings else "absent")
     # The pages the section selected but the pack does not carry. The status rule stays as it was
     # (#1479): a selected document with no page makes the section partial and names the page, it
@@ -2242,11 +2348,14 @@ def row_summary(row: dict[str, Any]) -> dict[str, Any]:
         title = row.get("axis_b")
     elif isinstance(row.get("axis_a"), str) and row.get("axis_a"):
         title = row.get("axis_a")
-    return {
+    summary = {
         "title": str(title),
         "status": str(row.get("status") or row.get("state") or ""),
         "id": str(row.get("id") or ""),
     }
+    if row.get("explicit_absence"):
+        summary["explicit_absence"] = True
+    return summary
 
 
 # --- applicability and instances -------------------------------------------------------------
@@ -4099,15 +4208,16 @@ def self_test_computed_sources(fixture: dict[str, Any]) -> None:
     assert rows[0]["phase_h_outcome"] is None, rows
     assert "r-new" in rows[0]["title"] and "compliant governs" in rows[0]["title"], rows
 
-    # The Waivers heading is evidence even when the project has none: the computed source is an
-    # explicit none with the count, never the template sentence (deep review
-    # w4-proj-compliance-waivers).
+    # The Waivers heading renders the honest explicit none with the count, never the template
+    # sentence (deep review w4-proj-compliance-waivers), but an explicit absence is NOT evidence
+    # for an approval-bound section (T0-REC.3): the row is marked so resolve_section refuses it.
     snap = json.loads(json.dumps(fixture))
     rows = computed_rows(
         "waiver_status", {}, snap,
         {"kind": "project", "id": "p1", "project_id": "p1"}, {},
     )
     assert rows and rows[0]["waivers"] == 0 and "None recorded" in rows[0]["title"], rows
+    assert rows[0].get("explicit_absence") is True, rows
     snap["architecture"]["waivers"] = [{
         "id": "w1", "project_id": "p1", "reason": "legacy import",
         "reassess_at": "2026-12-15", "owner_user_id": "u1",
@@ -4564,10 +4674,94 @@ def self_test_due_set_and_status(outputs: Path, std: dict[str, Any]) -> None:
     print("generate-standards: self-test case due-set-and-status OK")
 
 
+def self_test_approved_evidence(std: dict[str, Any]) -> None:
+    """T0-REC.3: draft rows, superseded artefacts and explicit-none rows evidence nothing."""
+    snap = {
+        "msp": {
+            "benefit_profiles": [
+                {"id": "b-draft", "reference": "B-LOOP", "status": "draft"},
+                {"id": "b-active", "reference": "B1", "status": "active"},
+            ],
+            "benefit_links": [],
+            "benefit_transitions": [],
+        },
+        "architecture": {
+            "profiles": [{"artifact_requirements": {"a": {"psa": ["stakeholder_map"]}}}],
+            "standard": [{"key": "stakeholder_map", "name": "Stakeholder Map"}],
+            "artifacts": [
+                {"id": "draft-art", "artifact_kind": "stakeholder_map", "phase_code": "a",
+                 "status": "draft"},
+                {"id": "old-art", "artifact_kind": "stakeholder_map", "phase_code": "a",
+                 "status": "superseded"},
+                {"id": "ok-art", "artifact_kind": "stakeholder_map", "phase_code": "a",
+                 "status": "approved"},
+            ],
+            "waivers": [],
+        },
+    }
+    source = {
+        "kind": "rows", "file": "msp.json", "pointer": "/benefit_profiles",
+        "match": {"reference": "$subject_key"},
+    }
+    draft = {"kind": "benefit", "id": "b-draft", "key": "B-LOOP"}
+    active = {"kind": "benefit", "id": "b-active", "key": "B1"}
+    assert rows_for(snap, source, draft, "benefit-evaluation", None) == []
+    assert len(rows_for(snap, source, active, "benefit-evaluation", None)) == 1
+    rows = computed_rows(
+        "phase_artefacts", {"phase": "a"}, snap,
+        {"kind": "phase", "id": "p1:a", "project_id": "p1", "phase": "a"}, {},
+    )
+    assert len(rows) == 1 and rows[0]["evidence"] == 1, rows
+    with tempfile.TemporaryDirectory() as tmp:
+        template = {"sources": {"Waivers": [{"kind": "computed", "name": "waiver_status"}]}}
+        subject = {"kind": "project", "id": "p1", "project_id": "p1"}
+        section = resolve_section(
+            "Waivers", template, "compliance-review", subject, snap, Path(tmp),
+            {"pg": {"p1"}},
+        )
+        assert section["status"] != "evidenced", section
+        snap["architecture"]["waivers"] = [{
+            "id": "w1", "project_id": "p1", "reason": "legacy",
+            "reassess_at": "2026-12-15", "status": "active",
+        }]
+        section = resolve_section(
+            "Waivers", template, "compliance-review", subject, snap, Path(tmp),
+            {"pg": {"p1"}},
+        )
+        assert section["status"] == "evidenced", section
+    # The B-LOOP benefit-evaluation standard: a draft profile does not evidence its
+    # baseline/measurement sections; an approved (active) profile does.
+    fixture = self_test_fixture()
+    fixture["msp"]["benefit_profiles"] = [{
+        "id": "b-loop", "reference": "B-LOOP", "status": "draft",
+        "description": "The loop", "baseline": {"value": 10}, "target": {"value": 15},
+    }]
+    fixture["msp"]["benefit_transitions"] = [{
+        "id": "tr1", "benefit_id": "b-loop", "baseline_value": 10, "post_value": 14,
+    }]
+    with tempfile.TemporaryDirectory() as tmp:
+        outputs = Path(tmp)
+        instances, _ = build_instances(std, fixture, outputs)
+        artefact = next(
+            row for row in instances if row["id"] == "std-msp-benefit-evaluation-b-loop"
+        )
+        sections = {section["heading"]: section for section in artefact["sections"]}
+        assert sections["Baseline and target"]["status"] != "evidenced", sections
+        assert sections["Measurement method"]["status"] != "evidenced", sections
+        fixture["msp"]["benefit_profiles"][0]["status"] = "active"
+        instances, _ = build_instances(std, fixture, outputs)
+        artefact = next(
+            row for row in instances if row["id"] == "std-msp-benefit-evaluation-b-loop"
+        )
+        assert artefact["status"] == "evidenced", artefact["sections"]
+    print("generate-standards: self-test case approved-evidence OK")
+
+
 def self_test() -> int:
     fixture = self_test_fixture()
     std = json.loads(STANDARD_PATH.read_text(encoding="utf-8"))
     self_test_sources_declared(std)
+    self_test_approved_evidence(std)
     self_test_computed_sources(fixture)
     self_test_card_decisions(fixture)
     self_test_require_heading()

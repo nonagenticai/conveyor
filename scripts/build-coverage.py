@@ -482,6 +482,78 @@ def read(path: pathlib.Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def load_record_freshness():
+    """The seed/live comparison module (`scripts/ci/record-freshness.py`).
+
+    The live-status rule has one implementation (FRESH.5): the seed and live snapshot statuses
+    are compared there and reused here rather than copied into a second heuristic.
+    """
+    import importlib.util
+
+    path = pathlib.Path(__file__).resolve().parent / "ci" / "record-freshness.py"
+    spec = importlib.util.spec_from_file_location("record_freshness", path)
+    if spec is None or spec.loader is None:
+        raise SystemExit(f"coverage: cannot load {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def programme_projects(root: pathlib.Path) -> tuple[list[dict], dict[str, str], bool]:
+    """The project rows coverage measures, with live snapshot status winning over the seed.
+
+    The seed is frozen; the live snapshot (`docs/design/data/programme.json`) carries the
+    current status, any `meta.reopen_reason` and projects that never entered the seed. When the
+    snapshot is present its rows are merged over the seed rows (its meta wins key by key),
+    live-only projects are included, and the comparison rule is `record-freshness.py`'s
+    `seed_live_statuses`. Without a snapshot the frozen seed is used unchanged.
+    """
+    seed_document = json.loads(read(root / "seed" / "programme.json"))
+    seed_rows = [
+        row for row in seed_document.get("projects") or []
+        if isinstance(row, dict) and row.get("key")
+    ]
+    seed_by = {str(row["key"]): row for row in seed_rows}
+    live_path = root / "docs" / "design" / "data" / "programme.json"
+    if not live_path.exists():
+        return seed_rows, {}, False
+    live_document = json.loads(read(live_path))
+    live_rows = [
+        row for row in live_document.get("projects") or []
+        if isinstance(row, dict) and row.get("key")
+    ]
+    live_by = {str(row["key"]): row for row in live_rows}
+    merged_status, _errors, _warnings = load_record_freshness().seed_live_statuses(
+        seed_document, live_document
+    )
+    projects: list[dict] = []
+    for key in sorted(merged_status):
+        base = dict(seed_by.get(key) or {})
+        live = live_by.get(key)
+        if live is not None:
+            merged = {**base}
+            for field, value in live.items():
+                if field == "meta":
+                    continue
+                if value is not None or field not in base:
+                    merged[field] = value
+            merged["meta"] = {
+                **(base.get("meta") or {}),
+                **(live.get("meta") or {}),
+            }
+            merged["status"] = merged_status[key]
+            merged["_live_only"] = key not in seed_by
+            merged["_seed_status"] = (seed_by.get(key) or {}).get("status")
+            projects.append(merged)
+        else:
+            merged = dict(base)
+            merged["status"] = merged_status[key]
+            merged["_live_only"] = False
+            merged["_seed_status"] = base.get("status")
+            projects.append(merged)
+    return projects, seed_by, True
+
+
 def parse_frontmatter(text: str) -> dict[str, object]:
     match = FRONT.match(text)
     if not match:
@@ -1354,7 +1426,7 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
         )
     actions = set(json.loads(read(actions_path))["actions"])
     tables = table_index(root)
-    projects = seed["projects"]
+    projects, seed_by_key, has_live_snapshot = programme_projects(root)
     v2 = v2_artefacts(root)
     refuse_cross_track_credits(v2, projects, root)
     levels, cycles = tranches(projects)
@@ -1434,10 +1506,15 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
                     "gap": override["gap"],
                 }
         else:
+            fallback_evidence = (
+                [meta.get("plan", "")]
+                if meta.get("plan")
+                else (["docs/design/data/programme.json"] if project.get("_live_only") else [])
+            )
             measured = {
                 "status": "planned",
                 "measured": {"tables": [0, 0], "actions": [0, 0], "modules": [0, 0]},
-                "evidence": [meta.get("plan", "")] if meta.get("plan") else [],
+                "evidence": fallback_evidence,
                 "gap": "unknown project shape; add an evidence row",
             }
         deferred = bool(
@@ -1461,7 +1538,16 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
             "tranche": levels.get(key, 0),
             "deferred": deferred,
             "units": units(project, registry),
+            # The live programme status from the snapshot wins over the frozen seed's status;
+            # the seed status is kept beside it so a reopened project is visible as a change.
+            "project_status": str(project.get("status") or ""),
         }
+        if project.get("_seed_status") is not None:
+            row["seed_status"] = str(project.get("_seed_status") or "")
+        if project.get("_live_only"):
+            row["live_only"] = True
+        if meta.get("reopen_reason"):
+            row["reopen_reason"] = str(meta["reopen_reason"])
         if deferred_to:
             row["deferred_to_tranche"] = deferred_to
         if meta.get("roadmap"):
@@ -1517,8 +1603,16 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
 
     page_rows, invoked = screens(root, proofs, window, apply_proofs)
     action_names = {item["name"] for item in invoked}
+    project_status_counts: dict[str, int] = {}
+    for row in rows:
+        status = row.get("project_status") or ""
+        if status:
+            project_status_counts[status] = project_status_counts.get(status, 0) + 1
     summary_projects = {
         "total": len(rows),
+        "live_snapshot": has_live_snapshot,
+        "seed_total": len(seed_by_key),
+        "by_project_status": dict(sorted(project_status_counts.items())),
         "by_status": {
             status: sum(1 for row in rows if row["status"] == status)
             for status in STATUSES
