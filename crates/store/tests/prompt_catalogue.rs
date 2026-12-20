@@ -153,7 +153,11 @@ async fn agent_v2_frames_memory_and_prior_steps_as_untrusted_data() {
 
     assert_eq!(v1.status, "active");
     assert_eq!(v2.status, "draft");
-    assert_eq!(v1.definition.budget_chars, None, "agent@1 is unbounded");
+    assert_eq!(
+        v1.definition.budget_chars,
+        Some(60_000),
+        "agent@1 carries the seeded 60_000-character ceiling"
+    );
     assert_eq!(
         v2.definition.budget_chars,
         Some(60_000),
