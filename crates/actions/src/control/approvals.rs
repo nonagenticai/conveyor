@@ -34,8 +34,8 @@ use crate::invoke::{ActionError, Authority, HandlerCtx, InvokeRequest};
 use crate::views::{EmptyIn, Page};
 
 use super::views::{
-    ApprovalDecideIn, ApprovalDecisionOut, ApprovalListIn, ApprovalOut, ApprovalRequestIn,
-    GateKindOut, ScenarioEvidenceIn,
+    ApprovalDecideIn, ApprovalDecisionOut, ApprovalEscalateIn, ApprovalListIn, ApprovalOut,
+    ApprovalRequestIn, GateKindOut, ScenarioEvidenceIn,
 };
 use super::{approval_error, invalid, parent_error, store_error};
 
@@ -866,6 +866,106 @@ async fn approvals_request(
         multicast_card_done_request_tx(&mut *tx, ctx.tenant, &record).await?;
         ensure_card_done_laya_evaluated(&mut *tx, &ctx, approval.id).await?;
     }
+    Ok(approval_out(&record))
+}
+
+/// Escalate a pending approval by opening a linked escalation approval.
+///
+/// The source approval is never decided or mutated: the escalation is a NEW pending approval
+/// whose `meta` names the source approval (`source_approval_id`, `source_gate`) and the
+/// `reason`, and whose parents mirror the source so it appears in the same project, card or run
+/// lists. There is one decision store — a person answers either gate through `approvals.decide`.
+/// An unknown approval is refused `404 approval_not_found`; a terminal one is refused
+/// `409 approval_not_pending`.
+#[crate::action(
+    name = "approvals.escalate",
+    version = 1,
+    kind = "internal",
+    scopes = ["approvals:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn approvals_escalate(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ApprovalEscalateIn,
+) -> Result<ApprovalOut, ActionError> {
+    let reason = input.reason.trim();
+    if reason.is_empty() {
+        return Err(invalid(
+            "reason",
+            "missing",
+            "an escalation reason is required",
+        ));
+    }
+    let source = store::approval::get_approval_tx(&mut *tx, ctx.tenant, input.approval_id)
+        .await
+        .map_err(|error| approval_error(error, "approvals.escalate"))?
+        .ok_or_else(|| {
+            ActionError::new(
+                404,
+                "approval_not_found",
+                format!("no approval {} in this tenant", input.approval_id),
+            )
+        })?;
+    if source.approval.status != ApprovalStatus::Pending {
+        return Err(ActionError::new(
+            409,
+            "approval_not_pending",
+            format!(
+                "approval {} is {}; only a pending approval can be escalated",
+                input.approval_id,
+                source.approval.status.as_str()
+            ),
+        ));
+    }
+    let mut meta = serde_json::Map::new();
+    meta.insert(
+        "source_approval_id".to_owned(),
+        Value::String(source.approval.id.to_string()),
+    );
+    meta.insert(
+        "source_gate".to_owned(),
+        Value::String(source.approval.gate.clone()),
+    );
+    meta.insert("reason".to_owned(), Value::String(reason.to_owned()));
+    meta.insert(
+        "description".to_owned(),
+        Value::String(format!(
+            "Escalation of approval {}: {reason}",
+            source.approval.id
+        )),
+    );
+    let new = store::approval::NewApproval {
+        run_id: source.approval.run_id,
+        card_id: source.approval.card_id,
+        project_id: source.approval.project_id,
+        eval_id: source.eval_id,
+        gate: format!("escalation:{}", source.approval.id),
+        kind: "escalation".to_owned(),
+        required_decisions: 1,
+        requested_by: Some(ctx.actor_id),
+        expires_at: None,
+        callback_url: None,
+        correlation_id: Some(source.approval.id),
+        meta: Value::Object(meta),
+    };
+    let escalation = store::approval::insert_approval_tx(&mut *tx, ctx.tenant, &new)
+        .await
+        .map_err(|error| approval_error(error, "approvals.escalate"))?;
+    let record = store::approval::get_approval_tx(&mut *tx, ctx.tenant, escalation.id)
+        .await
+        .map_err(|error| approval_error(error, "approvals.escalate"))?
+        .ok_or_else(|| {
+            tracing::error!(
+                approval = %escalation.id,
+                "the escalation gate just inserted is absent"
+            );
+            ActionError::internal()
+        })?;
     Ok(approval_out(&record))
 }
 

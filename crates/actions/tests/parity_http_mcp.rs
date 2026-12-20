@@ -3991,6 +3991,12 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let id = seed_card(pg, ctx, "active").await;
             ctx.push("approvals.request", id);
         }
+        "approvals.escalate" => {
+            // A fresh pending run-scoped gate each round: the escalation approval copies the
+            // source's parents and adds its own gate, so round B is a real insert too.
+            let id = seed_gate(pg, ctx).await;
+            ctx.push("approvals.escalate", id);
+        }
         "channels.get" | "channels.test" => {
             // A read/test needs a real binding; one fresh web route per round.
             let key = Uuid::now_v7();
@@ -4530,7 +4536,7 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         // ── T3: the PM job (#74) ─────────────────────────────────────────────────────────
         // A fresh chartered project per round: `pm.plan` and `pm.route_gate` both name it, and a
         // shared row would make round B a replay of round A's work rather than an execution.
-        "pm.get" | "pm.plan" | "pm.route_gate" => {
+        "pm.get" | "pm.plan" | "pm.baseline" | "pm.route_gate" => {
             let project = seed_parity_project(pg, ctx).await;
             seed_pm_approved_gate(pg, ctx, project, "charter").await;
             if sample.name == "pm.route_gate" {
@@ -6573,6 +6579,19 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 })
             });
             sample
+        },
+        {
+            // Escalating a pending run gate opens a linked escalation approval and leaves the
+            // source pending; each round prepares its own pending gate.
+            let mut sample = plain("approvals.escalate", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| {
+                json!({
+                    "approval_id": ctx.pop("approvals.escalate"),
+                    "reason": "parity escalation",
+                })
+            });
+            expecting(sample, 200)
         },
         plain("approvals.list", json!({"limit": 10}), None),
         // ── #282: the tenant's approval policy ───────────────────────────────────────────
@@ -9719,6 +9738,20 @@ fn pm_samples() -> Vec<Sample> {
                     "job_binding_id": ctx.pm_binding_id,
                     "project_id": ctx.pop("pm.plan"),
                     "wbs": [{ "kind": "phase", "title": "Parity phase" }],
+                })
+            });
+            expecting(sample, 201)
+        },
+        {
+            // The §10.4 `pm.baseline` name shares `plan_project`: a prepared project with an
+            // approved charter gate writes the WBS and scope baseline and opens the baseline gate.
+            let mut sample = plain("pm.baseline", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| {
+                json!({
+                    "job_binding_id": ctx.pm_binding_id,
+                    "project_id": ctx.pop("pm.baseline"),
+                    "wbs": [{ "kind": "phase", "title": "Parity baseline phase" }],
                 })
             });
             expecting(sample, 201)

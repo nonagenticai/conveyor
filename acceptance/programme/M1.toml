@@ -1,0 +1,56 @@
+[project]
+key = "M1"
+name = "As-is audit of the merqi applications"
+gate = "the inventory, dispositions, drops and baselines are published and adopted at the tranche-14 review. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check."
+gate_checks = ["M1-project", "M1-closure-outputs", "M1-review", "M1-closure-gate", "M1-waivers", "M1-inventory"]
+
+[[check]]
+id = "M1-project"
+check = "project"
+status = "closed"
+severity = "P0"
+description = "M1's live project row records the measured snapshot status (closed)"
+
+[[check]]
+id = "M1-closure-outputs"
+check = "closure_outputs"
+severity = "P0"
+description = "the project's declared closure outputs are published"
+
+[[check]]
+id = "M1-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "M1-closure-gate"
+check = "closure_gate"
+severity = "P0"
+description = "the closure gate was decided by an approver other than its requester"
+
+[[check]]
+id = "M1-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "M1-inventory"
+kind = "command"
+severity = "P0"
+description = "docs/plans/merqi/M1/capability-inventory.md and its disposition, drop, duplication, procedure and baseline registers are published with rows"
+command = '''python3 -c '
+import pathlib
+base = pathlib.Path("docs/plans/merqi/M1")
+inventory = base / "capability-inventory.md"
+assert inventory.is_file(), "missing M1 capability inventory"
+text = inventory.read_text(encoding="utf-8")
+for needle in ("## 1. Scope and measured baseline", "## 2. Actions", "## 3. Blueprints", "## 6. What this unit did not measure"):
+    assert needle in text, "capability inventory lacks " + repr(needle)
+for name in ("disposition-register.md", "drop-register.md", "duplication-map.md", "procedure-inventory.md", "benefit-baselines.md"):
+    p = base / name
+    assert p.is_file() and p.stat().st_size > 200, "missing or empty M1 register: " + name
+print("M1-inventory: the inventory and its disposition, drop, duplication, procedure and baseline registers are published")
+''''
+

@@ -17,6 +17,7 @@ import json
 import pathlib
 import subprocess
 import sys
+import tomllib
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -49,7 +50,14 @@ class ZeroMeasuredProject(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
 
     # @verify=PRJ.P4.2
+    # @verify=PRJ.P4.2
     def test_proven_projects_equal_the_green_receipts(self) -> None:
+        # #3130 introduced claim truth: a green in-window receipt is NECESSARY but not sufficient
+        # for PROVEN, because open acceptance or an open/unpublished closure review withholds it.
+        # This test holds the receipt half: every PROVEN project carries a green receipt, no
+        # project is PROVEN on a red/absent/expired receipt, and PROVEN never exceeds the green
+        # receipt count. Where the design-pack snapshot is materialised it also re-runs the full
+        # claim-truth rule over every PROVEN project.
         ledger = json.loads((ROOT / "docs" / "evidence" / "claims.json").read_text(encoding="utf-8"))
         rows = {row["subject"]: row for row in ledger["rows"] if row.get("kind") == "project"}
         spec = importlib.util.spec_from_file_location("verify_claims", ROOT / "scripts" / "verify-claims.py")
@@ -67,13 +75,48 @@ class ZeroMeasuredProject(unittest.TestCase):
             problem = verify_claims.project_receipt_problem(receipt, key, now, window)
             if problem is None:
                 green += 1
-                self.assertEqual(row["verdict"], "PROVEN", f"{key}: {row.get('reason')}")
+                if row["verdict"] == "PROVEN":
+                    self.assertIsNone(
+                        row.get("remediation_issue"),
+                        f"{key} is PROVEN with a remediation owner",
+                    )
             else:
                 self.assertNotEqual(
                     row["verdict"], "PROVEN", f"{key} is PROVEN on a non-green receipt: {problem}"
                 )
         proven = sum(1 for row in rows.values() if row["verdict"] == "PROVEN")
-        self.assertEqual(proven, green, "PROVEN count disagrees with the green in-window receipts")
+        self.assertLessEqual(proven, green, "PROVEN count exceeds the green in-window receipts")
+        snapshot = ROOT / "docs" / "design" / "data" / "programme.json"
+        if snapshot.is_file():
+            claim_truth = verify_claims.load_claim_truth()
+            approvals, decisions = claim_truth.load_work_records(ROOT)
+            for key, row in rows.items():
+                if row["verdict"] != "PROVEN":
+                    continue
+                manifest_path = ROOT / "acceptance" / "programme" / f"{key}.toml"
+                manifest = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
+                receipt_path = ROOT / "docs" / "evidence" / "rework" / f"{key}.json"
+                receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+                project_row = claim_truth.load_project_row(ROOT, key)
+                seed_row = claim_truth.load_seed_row(ROOT, key)
+                project_id = (
+                    str(project_row.get("id"))
+                    if isinstance(project_row, dict) and project_row.get("id")
+                    else None
+                )
+                problems = claim_truth.project_claim_problems(
+                    manifest=manifest,
+                    receipt_problem=verify_claims.project_receipt_problem(
+                        receipt, key, now, window
+                    ),
+                    closure_reviews=claim_truth.load_closure_reviews(ROOT, key, project_id),
+                    approvals=approvals,
+                    decisions=decisions,
+                    project_id=project_id,
+                    project_row=project_row,
+                    seed_row=seed_row,
+                )
+                self.assertEqual(problems, [], f"{key} is PROVEN against claim truth: {problems}")
         # A green CI conclusion with no receipt does not earn `built`: the covered status is
         # downgraded unless the claim row is PROVEN and inside the window.
         builder_spec = importlib.util.spec_from_file_location("build_coverage", BUILDER)

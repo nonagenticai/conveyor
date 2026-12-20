@@ -1,0 +1,137 @@
+[project]
+key = "M8"
+name = "Strategy capability — the strategy and brand set"
+gate = "a strategy set carries positioning, ICP, personas, evidence-backed claims, messaging and brand identity as governed documents; every claim cites an approved source and a person approves every claim and the identity"
+gate_checks = ["M8-project", "M8-plan", "M8-SET", "M8-CLAIM-EVIDENCE", "M8-CLAIM-APPROVAL", "M8-BRAND-IDENTITY", "M8-TENANT", "M8-baseline", "M8-contract", "M8-review", "M8-waivers", "M8-pi-cadence", "M8-wsjf", "M8-demo-credits", "M8-product", "M8-artefact-standard", "M8-rework"]
+
+[[check]]
+id = "M8-project"
+check = "project"
+status = "active"
+severity = "P0"
+description = "M8's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green"
+
+[[check]]
+id = "M8-plan"
+kind = "command"
+severity = "P0"
+description = "docs/plans/merqi/M8/strategy-capability.md carries the five M8 acceptance scenarios and their named tests"
+command = '''python3 -c '
+import pathlib, re
+p = pathlib.Path("docs/plans/merqi/M8/strategy-capability.md")
+assert p.is_file(), "missing M8 strategy capability plan"
+t = p.read_text(encoding="utf-8")
+assert "## Measures (acceptance scenarios)" in t, "plan lacks the Measures (acceptance scenarios) section"
+for ident in ("M8-SET", "M8-CLAIM-EVIDENCE", "M8-CLAIM-APPROVAL", "M8-BRAND-IDENTITY", "M8-TENANT"):
+    assert ("@verify=" + ident) in t, "plan lacks @verify=" + ident
+for test in ("strategy_set_carries_elements", "claim_requires_cited_source", "claim_person_approval_gates_use", "brand_identity_grounded_and_approved", "strategy_tenant_isolation"):
+    assert test in t, "plan lacks its acceptance test " + test
+print("M8-plan: the strategy capability plan carries all five acceptance scenarios and their test bindings")
+''''
+
+[[check]]
+id = "M8-SET"
+kind = "command"
+severity = "P0"
+description = "a strategy set carries positioning, ICP, personas, claims, messaging and brand identity as governed versioned documents: crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements"
+command = '''set -e
+[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M8-SET crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8"; exit 1; }
+cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test strategy_capability strategy_set_carries_elements'''
+
+[[check]]
+id = "M8-CLAIM-EVIDENCE"
+kind = "command"
+severity = "P0"
+description = "a claim without a cited source is refused and a claim citing an approved source resolves it: crates/actions/tests/strategy_capability.rs::claim_requires_cited_source"
+command = '''set -e
+[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M8-CLAIM-EVIDENCE crates/actions/tests/strategy_capability.rs::claim_requires_cited_source: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8"; exit 1; }
+cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test strategy_capability claim_requires_cited_source'''
+
+[[check]]
+id = "M8-CLAIM-APPROVAL"
+kind = "command"
+severity = "P0"
+description = "an unapproved claim and identity are refused at publish or use and an agent cannot self-approve: crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use"
+command = '''set -e
+[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M8-CLAIM-APPROVAL crates/actions/tests/strategy_capability.rs::claim_person_approval_gates_use: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8"; exit 1; }
+cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test strategy_capability claim_person_approval_gates_use'''
+
+[[check]]
+id = "M8-BRAND-IDENTITY"
+kind = "command"
+severity = "P0"
+description = "the brand identity is grounded in brand facts or recorded provenance and person-approved: crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved"
+command = '''set -e
+[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M8-BRAND-IDENTITY crates/actions/tests/strategy_capability.rs::brand_identity_grounded_and_approved: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8"; exit 1; }
+cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test strategy_capability brand_identity_grounded_and_approved'''
+
+[[check]]
+id = "M8-TENANT"
+kind = "command"
+severity = "P0"
+description = "tenant A (conveyor) and tenant C (commonpractice) are isolated by RLS and the same actions author both: crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation"
+command = '''set -e
+[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M8-TENANT crates/actions/tests/strategy_capability.rs::strategy_tenant_isolation: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M8"; exit 1; }
+cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test strategy_capability strategy_tenant_isolation'''
+
+[[check]]
+id = "M8-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "M8-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "M8-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "M8-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "M8-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "M8-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "M8-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "M8-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "M8-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "M8-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+

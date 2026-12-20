@@ -453,6 +453,7 @@
         "approval_policies.list",
         "approval_policies.set",
         "approvals.decide",
+        "approvals.escalate",
         "approvals.list",
         "approvals.request"
       ]
@@ -1568,6 +1569,7 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
+        "pm.baseline",
         "pm.charter",
         "pm.close",
         "pm.get",

@@ -1,0 +1,107 @@
+[project]
+key = "C1"
+name = "Measurement and improvement (the CMMI-5 loop)"
+gate = "a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence"
+gate_checks = ["C1-project", "C1-plan", "C1-baseline-model", "C1-baseline", "C1-contract", "C1-review", "C1-waivers", "C1-pi-cadence", "C1-wsjf", "C1-demo-credits", "C1-product", "C1-artefact-standard", "C1-rework"]
+
+[[check]]
+id = "C1-project"
+check = "project"
+status = "active"
+severity = "P0"
+description = "C1's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green"
+
+[[check]]
+id = "C1-plan"
+kind = "command"
+severity = "P0"
+description = "docs/plans/maturity/C1-measurement-and-improvement.md carries the four CMMI-5 loop deliverables and the acceptance section"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/maturity/C1-measurement-and-improvement.md")
+assert p.is_file(), "missing C1 plan"
+t = p.read_text(encoding="utf-8")
+for needle in ("## 10. Acceptance", "C1-D1", "C1-D2", "C1-D3", "C1-D4"):
+    assert needle in t, "C1 plan lacks " + repr(needle)
+print("C1-plan: the C1 plan carries its four deliverables and acceptance section")
+''''
+
+[[check]]
+id = "C1-baseline-model"
+kind = "command"
+severity = "P0"
+description = "a standing process-performance baseline exists for the configuration subjects: an improvements.* baseline action and the improvement_baseline row named by C1-D1"
+command = '''python3 -c '
+import json, pathlib
+acts = set(json.loads(pathlib.Path("docs/design/data/actions.json").read_text(encoding="utf-8"))["actions"])
+migrations = "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in sorted(pathlib.Path("migrations").glob("*.sql")))
+missing = []
+if not any(a.startswith("improvements.") for a in acts):
+    missing.append("no improvements.* baseline action in the registry")
+if "improvement_baseline" not in migrations:
+    missing.append("no improvement_baseline row in the migrations")
+assert not missing, "C1-D1 acceptance unmet: " + "; ".join(missing)
+print("C1-baseline-model: a standing process-performance baseline exists")
+''''
+
+[[check]]
+id = "C1-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "C1-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "C1-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "C1-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "C1-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "C1-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "C1-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "C1-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "C1-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "C1-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+
