@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
+  "target": "document/01a2936f-6c0c-75c1-938f-500d92eed3ac",
+  "proposed_input": {
+    "id": "01a2936f-6c0c-75c1-938f-500d92eed3ac",
+    "publish": true
+  },
+  "description": "Publish the T12 closure-review output 01a2936f-6c0c-75c1-938f-500d92eed3ac recording the 2026-12-20 acceptance decision (reopen) for issue #3132."
+}
