@@ -552,6 +552,16 @@ async fn review_target_derives_the_failing_beat_and_minimal_slice() {
         target_convergence.body["output"]["dossier_slice"],
         json!(frontier_body)
     );
+    assert_eq!(
+        target_convergence.body["output"]["evidence"],
+        json!("A shallower queue that still saturates would prove this wrong.")
+    );
+    assert_eq!(
+        target_convergence.body["output"]["reason"],
+        json!("no dated artefact"),
+        "the target carries the verifier's reason to the fixer"
+    );
+    assert_eq!(target.body["output"]["reason"], json!("row 6 is unmet"));
 
     // (4) Unverifiable fails closed.
     let unverifiable = call(
@@ -650,4 +660,119 @@ async fn review_target_derives_the_failing_beat_and_minimal_slice() {
     .await
     .expect_err("a whole-dossier slice refuses");
     assert_eq!(whole.code, "review_slice_whole_dossier", "{whole:?}");
+}
+
+/// `@verify=BRC.2` — a clean check and passing editor never pass the re-check while the re-run
+/// fact-verification convergence still fails a sentence; the loop names the sentence and reason
+/// and reaches its terminal decision after three attempts.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn recheck_fails_on_non_ok_convergence() {
+    let fixture = fixture().await;
+    let check = json!({
+        "slug": "target",
+        "ok": true,
+        "findings": [],
+        "evidence": {
+            "words": 10,
+            "sections": [],
+            "first_40_words": "The mechanism is visible.",
+            "beats_present": [],
+            "claim": "a claim",
+            "generated": false
+        }
+    });
+    let editor_pass = json!({
+        "row": "transfer",
+        "verdict": "pass",
+        "quote": "The analogy does not transfer past local speed.",
+        "reason": "the boundary is named"
+    });
+    let failed_sentence = "The mechanism operates in two layers.";
+    let failed_reason = "no candidate artefact supports a two-layer mechanism";
+    let convergence_fail = json!({
+        "ok": false,
+        "failing": [{"sentence": failed_sentence, "reason": failed_reason}],
+        "resolved": 26
+    });
+
+    let first = call(
+        &fixture,
+        "blog.review_recheck",
+        json!({
+            "state": {},
+            "check": check,
+            "verdict": editor_pass,
+            "convergence": convergence_fail
+        }),
+    )
+    .await
+    .expect("a failed convergence is a recorded attempt, not an action error");
+    assert_eq!(first.status, 200, "{}", first.body);
+    let first_output = &first.body["output"];
+    assert_eq!(first_output["decision"], json!("Recheck"), "{first_output}");
+    assert_eq!(first_output["state"]["attempts"], json!(1));
+    assert_eq!(
+        first_output["state"]["last"],
+        json!("fail"),
+        "a failed fact gate is recorded as a failing verdict: {first_output}"
+    );
+    let finding = first_output["state"]["last_finding"]
+        .as_str()
+        .expect("the state carries the last failure detail");
+    assert!(
+        finding.contains(failed_sentence) && finding.contains(failed_reason),
+        "the failing sentence and reason are named: {finding}"
+    );
+
+    let second = call(
+        &fixture,
+        "blog.review_recheck",
+        json!({
+            "state": first_output["state"].clone(),
+            "check": check,
+            "verdict": editor_pass,
+            "convergence": convergence_fail
+        }),
+    )
+    .await
+    .expect("the second attempt records");
+    assert_eq!(second.body["output"]["decision"], json!("Recheck"));
+    assert_eq!(second.body["output"]["state"]["attempts"], json!(2));
+
+    let third = call(
+        &fixture,
+        "blog.review_recheck",
+        json!({
+            "state": second.body["output"]["state"].clone(),
+            "check": check,
+            "verdict": editor_pass,
+            "convergence": convergence_fail
+        }),
+    )
+    .await
+    .expect("the third attempt records");
+    let terminal = &third.body["output"]["decision"]["Terminal"];
+    assert_eq!(terminal["attempts"], json!(3), "{terminal}");
+    assert_eq!(terminal["last_verdict"], json!("fail"), "{terminal}");
+    let terminal_finding = terminal["finding"].as_str().expect("terminal finding");
+    assert!(
+        terminal_finding.contains(failed_sentence) && terminal_finding.contains(failed_reason),
+        "the terminal finding names the failed sentence and reason: {terminal_finding}"
+    );
+
+    // A passing convergence with a clean check and passing editor still passes.
+    let passed = call(
+        &fixture,
+        "blog.review_recheck",
+        json!({
+            "state": {},
+            "check": check,
+            "verdict": editor_pass,
+            "convergence": {"ok": true, "failing": [], "resolved": 27}
+        }),
+    )
+    .await
+    .expect("a passing convergence passes the attempt");
+    assert_eq!(passed.body["output"]["decision"], json!("Passed"));
+    assert_eq!(passed.body["output"]["state"]["passed"], json!(true));
 }

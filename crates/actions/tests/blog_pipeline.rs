@@ -3259,8 +3259,8 @@ async fn review_sees_the_authored_draft() {
     let (_class, message) = run_error(&fixture.pg, &fixture.seeded, run).await;
     let message = message.unwrap_or_default();
     assert!(
-        message.contains("convergence_failed"),
-        "the parent run carries the child's typed code: {message}"
+        message.contains("review_terminal_fail"),
+        "the parent run carries the child's terminal review refusal: {message}"
     );
     assert!(
         message.contains("The classical account treats throughput as the sum of local speeds."),

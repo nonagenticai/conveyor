@@ -695,12 +695,14 @@ fn drive_review_sentences(
                         "generated": false
                     }
                 })),
-                "claim_map" => Ok(map_value.clone()),
-                "review_plan" => Ok(plan_value.clone()),
-                "verify" => Ok(agent_output(
+                id if id == "claim_map" || id.starts_with("claim_map") => Ok(map_value.clone()),
+                id if id == "review_plan" || id.starts_with("review_plan") => {
+                    Ok(plan_value.clone())
+                }
+                id if id == "verify" || id.starts_with("verify") => Ok(agent_output(
                     r#"{"sentence":"The bounded queue sets the pace.","verdict":"pass","reason":"a dated artefact supports it","artefact":"c000000000001"}"#,
                 )),
-                "converge" => Ok(converge_value.clone()),
+                id if id == "converge" || id.starts_with("converge") => Ok(converge_value.clone()),
                 "editor" => Ok(editor_verdict(
                     "The bounded queue sets the pace.",
                     if initial_editor_passes {
@@ -734,6 +736,7 @@ fn drive_review_sentences(
                         "slice_document_id": "slice-transfer",
                         "source": "editor_row",
                         "evidence": "the transfer sentence was judged",
+                        "reason": "the editor failed the transfer row",
                     }))
                 }
                 id if id.starts_with("fix") => {
@@ -852,7 +855,10 @@ fn drive_review_sentences(
                     let decision = state.decision();
                     Ok(json!({"state": state, "decision": decision}))
                 }
-                id if id.starts_with("terminal_refuse") || id == "unaccepted_refuse" => {
+                id if id.starts_with("terminal_refuse")
+                    || id.starts_with("split_refuse")
+                    || id == "unaccepted_refuse" =>
+                {
                     Err("review_terminal_fail".to_owned())
                 }
                 other => panic!("unexpected review node {other}"),

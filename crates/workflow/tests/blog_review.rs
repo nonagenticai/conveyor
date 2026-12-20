@@ -9,15 +9,20 @@
 //! the real `blog.review_recheck` action in `crates/actions/tests/blog_seam_variable.rs`.
 
 use conveyor_blog::{
-    ArticleSections, ClaimMapInput, ClaimState, Decision, EditorVerdict, FixerRequest, Row,
-    Verdict, apply_fixer, changed_beats, claim_map, request_verdict,
+    ArticleSections, Attempt, ClaimMapInput, ClaimState, Decision, EditorVerdict, FixerRequest,
+    RecheckLoop, Row, SentenceMapping, Verdict, apply_fixer, changed_beats, claim_map,
+    request_verdict,
 };
+use conveyor_domain::template::{StepOutcome, TemplateCtx};
 use conveyor_workflow::blog_review::{
-    EDITOR_SYSTEM, FIXER_SYSTEM, ReviewPlanIn, SENTENCE_CAP, VERIFIER_SYSTEM, VERIFIER_USER,
-    agent_node_ids, review_definition, review_plan,
+    EDITOR_SYSTEM, FIXER_SYSTEM, ReviewConvergeIn, ReviewPlanIn, SENTENCE_CAP, VERIFIER_SYSTEM,
+    VERIFIER_USER, agent_node_ids, review_converge, review_definition, review_plan,
 };
 use conveyor_workflow::definition::{Definition, NodeKindTag};
-use conveyor_workflow::engine::{Engine, NodeOutcome, RunStatus};
+use conveyor_workflow::engine::{Engine, NodeOutcome, RecordedStep, RunStatus};
+use conveyor_workflow::scheduler::{HostResult, Plan, Positions, apply, plan as sched_plan};
+use serde_json::{Value, json};
+use uuid::Uuid;
 
 fn article_sections() -> ArticleSections {
     let mut beats = std::collections::BTreeMap::new();
@@ -143,16 +148,20 @@ fn drive(writer_run: &str, verifier_run: &str, pass_at: Option<u32>) -> Driven {
                     .succeeded(&definition, id, Some(NodeOutcome::Condition(again)))
                     .expect("advance")
             }
-            id if id.starts_with("terminal_refuse") => engine
+            id if id.starts_with("terminal_refuse") || id.starts_with("split_refuse") => engine
                 .failed(&definition, id, "review_terminal_fail")
                 .expect("advance"),
             // A clean draft: the plan routes into the loop, which has no unresolved sentence and
-            // therefore zero iterations; the `done` edge still fires.
-            "review.ok" | "converge.ok" => engine
+            // therefore zero iterations; the `done` edge still fires. Each attempt's re-plan has
+            // the same true branch when its claim map stays inside the sentence ceiling.
+            "review.ok" => engine
                 .succeeded(&definition, &id, Some(NodeOutcome::Condition(true)))
                 .expect("advance"),
-            "sentences" => engine
-                .succeeded(&definition, &id, Some(NodeOutcome::LoopItems(Vec::new())))
+            id if id.ends_with(".ok") => engine
+                .succeeded(&definition, id, Some(NodeOutcome::Condition(true)))
+                .expect("advance"),
+            id if id.starts_with("sentences") => engine
+                .succeeded(&definition, id, Some(NodeOutcome::LoopItems(Vec::new())))
                 .expect("advance"),
             _ => engine.succeeded(&definition, &id, None).expect("advance"),
         }
@@ -235,16 +244,28 @@ fn b06_4_recheck_is_bounded_through_the_workflow() {
             "a fourth attempt node {forbidden} must not exist"
         );
     }
-    // R08 adds exactly one loop — the per-sentence verifier fan-out, capped at SENTENCE_CAP. The
-    // fixer bound stays structural: there is still no fix/apply/recheck loop and no fourth attempt.
+    // R08 adds the per-sentence verifier fan-out, capped at SENTENCE_CAP; the fixed article is
+    // re-verified by the same fan-out on each attempt. The fixer bound stays structural: there is
+    // still no fix/apply/recheck loop and no fourth attempt.
     let loops: Vec<_> = definition
         .nodes
         .iter()
         .filter(|node| node.kind == NodeKindTag::Loop)
         .collect();
-    assert_eq!(loops.len(), 1, "only the sentence loop exists");
-    assert_eq!(loops[0].id, "sentences");
-    assert_eq!(loops[0].max_iterations, Some(SENTENCE_CAP));
+    assert_eq!(
+        loops
+            .iter()
+            .map(|node| node.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["sentences", "sentences1", "sentences2", "sentences3"],
+        "the initial and per-attempt sentence loops exist"
+    );
+    assert!(
+        loops
+            .iter()
+            .all(|node| node.max_iterations == Some(SENTENCE_CAP)),
+        "every sentence loop keeps the sentence ceiling"
+    );
 }
 
 /// The gate nodes are wired to the review-gate actions, and the editor/fixer nodes are agents.
@@ -276,9 +297,95 @@ fn the_review_graph_wires_the_gate_actions() {
     assert_eq!(action_of("claim_map"), "blog.claim_map");
     assert_eq!(action_of("review_plan"), "blog.review_plan");
     assert_eq!(action_of("converge"), "blog.review_converge");
-    assert_eq!(action_of("convergence_refuse"), "blog.split_refuse");
+    assert!(
+        definition.node("convergence_refuse").is_none(),
+        "a failed convergence is fixed, not an immediate terminal refusal"
+    );
     assert_eq!(action_of("certify"), "blog.review_certify");
+    let fixable = definition
+        .node("fixable")
+        .and_then(|node| node.predicate.clone())
+        .expect("fixable condition");
+    assert!(
+        serde_json::to_string(&fixable)
+            .expect("predicate json")
+            .contains("nodes.converge.output.ok"),
+        "a failed convergence is fixable: {fixable:?}"
+    );
     for attempt in 1..=3 {
+        assert_eq!(action_of(&format!("claim_map{attempt}")), "blog.claim_map");
+        assert_eq!(
+            action_of(&format!("review_plan{attempt}")),
+            "blog.review_plan"
+        );
+        let sentence_loop = definition
+            .node(&format!("sentences{attempt}"))
+            .expect("the per-attempt sentence loop exists");
+        assert_eq!(sentence_loop.kind, NodeKindTag::Loop);
+        assert_eq!(sentence_loop.max_iterations, Some(SENTENCE_CAP));
+        assert_eq!(
+            action_of(&format!("converge{attempt}")),
+            "blog.review_converge"
+        );
+        assert_eq!(
+            action_of(&format!("split_refuse{attempt}")),
+            "blog.split_refuse"
+        );
+        let verify = definition
+            .node(&format!("verify{attempt}"))
+            .expect("the per-attempt verifier exists");
+        assert_eq!(
+            verify.action.as_deref(),
+            Some(conveyor_workflow::AGENT_ACTION)
+        );
+        let verify_input =
+            serde_json::to_string(&verify.input_template).expect("verify input json");
+        assert!(
+            verify_input.contains(&format!("loops.sentences{attempt}.item.text"))
+                && verify_input.contains(&format!("loops.sentences{attempt}.item.candidates_text")),
+            "verify{attempt} binds its own loop item: {verify_input}"
+        );
+        let converge_input = serde_json::to_string(
+            &definition
+                .node(&format!("converge{attempt}"))
+                .expect("the per-attempt convergence exists")
+                .input_template,
+        )
+        .expect("converge input json");
+        assert!(
+            converge_input.contains(&format!("nodes.claim_map{attempt}.output.sentences"))
+                && converge_input.contains(&format!("loops.sentences{attempt}.outputs")),
+            "converge{attempt} re-verifies the fixed claim map: {converge_input}"
+        );
+        let target_convergence = if attempt == 1 {
+            "nodes.converge.output"
+        } else {
+            "nodes.converge1.output"
+        };
+        let target_input = serde_json::to_string(
+            &definition
+                .node(&format!("target{attempt}"))
+                .expect("target exists")
+                .input_template,
+        )
+        .expect("target input json");
+        if attempt > 1 {
+            // attempt 2 reads converge1, attempt 3 reads converge2
+            let expected = if attempt == 2 {
+                "nodes.converge1.output"
+            } else {
+                "nodes.converge2.output"
+            };
+            assert!(
+                target_input.contains(expected),
+                "target{attempt} derives from the latest convergence: {target_input}"
+            );
+        } else {
+            assert!(
+                target_input.contains(target_convergence),
+                "target1 derives from the initial convergence: {target_input}"
+            );
+        }
         assert_eq!(action_of(&format!("apply{attempt}")), "blog.review_fix");
         assert_eq!(action_of(&format!("render{attempt}")), "blog.render");
         assert_eq!(action_of(&format!("check{attempt}")), "blog.check");
@@ -295,8 +402,8 @@ fn the_review_graph_wires_the_gate_actions() {
             action_of(&format!("terminal_refuse{attempt}")),
             "blog.split_refuse"
         );
-        // The recheck consumes the typed CheckReport and the editor's verdict, never the fixer
-        // request; the condition nodes compare the serialised Decision with `eq`.
+        // The recheck consumes the typed CheckReport, the editor's verdict and the re-run
+        // convergence, never the fixer request; conditions compare the Decision with `eq`.
         let recheck_input = serde_json::to_string(
             &definition
                 .node(&format!("recheck{attempt}"))
@@ -307,9 +414,10 @@ fn the_review_graph_wires_the_gate_actions() {
         assert!(
             recheck_input.contains(&format!("nodes.check{attempt}.output"))
                 && recheck_input.contains(&format!("nodes.editor{attempt}.output.output"))
+                && recheck_input.contains(&format!("nodes.converge{attempt}.output"))
                 && !recheck_input.contains("nodes.editor.output.output")
                 && !recheck_input.contains(&format!("nodes.fix{attempt}.output.output")),
-            "recheck{attempt} derives the attempt from the check result and the fresh editor verdict: {recheck_input}"
+            "recheck{attempt} derives the attempt from the check, editor verdict and convergence: {recheck_input}"
         );
         // The fresh editor re-runs on the fixed article text, not the pre-fix body.
         let editor_input = serde_json::to_string(
@@ -365,10 +473,13 @@ fn the_review_graph_wires_the_gate_actions() {
             "verify".to_string(),
             "editor".to_string(),
             "fix1".to_string(),
+            "verify1".to_string(),
             "editor1".to_string(),
             "fix2".to_string(),
+            "verify2".to_string(),
             "editor2".to_string(),
             "fix3".to_string(),
+            "verify3".to_string(),
             "editor3".to_string()
         ]
     );
@@ -395,11 +506,13 @@ fn the_review_graph_wires_the_gate_actions() {
         .expect("input json");
         assert!(
             fix_input.contains(&format!("nodes.target{attempt}.output.beat"))
+                && fix_input.contains(&format!("nodes.target{attempt}.output.evidence"))
+                && fix_input.contains(&format!("nodes.target{attempt}.output.reason"))
                 && fix_input.contains(&format!("nodes.target{attempt}.output.dossier_slice"))
                 && !fix_input.contains("run.inputs.dossier_slice")
                 && !fix_input.contains("run.inputs.failing_beat")
                 && !fix_input.contains("dossier_toml"),
-            "fix{attempt} gets the derived beat and slice: {fix_input}"
+            "fix{attempt} gets the derived beat, exact failing evidence, reason and slice: {fix_input}"
         );
     }
 
@@ -594,4 +707,664 @@ fn review_prompts_require_json_contracts() {
             "{id} user forbids prose: {user}"
         );
     }
+}
+
+// ── convergence failure → bounded fixer → re-verification ────────────────────────────────────
+
+const UNSUPPORTED_SENTENCE: &str = "The mechanism operates in two layers.";
+const UNSUPPORTED_REASON: &str = "none of the candidate artefacts supports a two-layer mechanism";
+const FIXED_MECHANISM: &str = "The mechanism is visible in presence streams and computed queues.";
+
+fn review_inputs(initial: &ArticleSections) -> Value {
+    let body = initial
+        .order
+        .iter()
+        .filter_map(|beat| initial.beats.get(beat))
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .join("\n\n");
+    let beat_slices: std::collections::BTreeMap<String, String> = [
+        "claim",
+        "classical",
+        "transfer",
+        "mechanism",
+        "evidence",
+        "frontier",
+        "action",
+    ]
+    .into_iter()
+    .map(|beat| (beat.to_owned(), format!("slice-{beat}")))
+    .collect();
+    json!({
+        "vocabulary": {},
+        "article": {
+            "slug": "convergence-review",
+            "source": "<main>initial</main>",
+            "og_cards": ["blog-convergence-review"],
+            "dossier_present": true,
+            "dossier_toml": "[meta]\nslug = \"convergence-review\"\ntitle = \"Convergence\"\n"
+        },
+        "slug": "convergence-review",
+        "body": body,
+        "dossier_toml": "[meta]\nslug = \"convergence-review\"\ntitle = \"Convergence\"\n",
+        "beat_slices": beat_slices,
+        "writer_run": "run-authoring-1",
+        "sections": initial,
+        "contract": {},
+        "questions": [
+            {"question": "Why two layers?", "answer": "They are visible in the queue."},
+            {"question": "What breaks it?", "answer": "An unbounded producer."},
+            {"question": "How is it measured?", "answer": "By queue depth."}
+        ]
+    })
+}
+
+fn convergence_sections() -> ArticleSections {
+    let mut beats = std::collections::BTreeMap::new();
+    beats.insert(
+        "claim".to_owned(),
+        "Conveyor makes work visible.".to_owned(),
+    );
+    beats.insert(
+        "classical".to_owned(),
+        "The classical account maps local speed.".to_owned(),
+    );
+    beats.insert(
+        "transfer".to_owned(),
+        "The analogy does not transfer past local speed.".to_owned(),
+    );
+    beats.insert("mechanism".to_owned(), UNSUPPORTED_SENTENCE.to_owned());
+    beats.insert(
+        "evidence".to_owned(),
+        "The measurement holds for the queue.".to_owned(),
+    );
+    beats.insert(
+        "frontier".to_owned(),
+        "A shallower queue would falsify the claim.".to_owned(),
+    );
+    beats.insert(
+        "action".to_owned(),
+        "Measure the queue, not the station.".to_owned(),
+    );
+    ArticleSections {
+        order: [
+            "claim",
+            "classical",
+            "transfer",
+            "mechanism",
+            "evidence",
+            "frontier",
+            "action",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect(),
+        beats,
+    }
+}
+
+fn test_ctx(run_id: Uuid, inputs: &Value, rows: &[RecordedStep]) -> TemplateCtx {
+    TemplateCtx {
+        run: json!({"id": run_id.to_string(), "inputs": inputs}),
+        steps: rows
+            .iter()
+            .map(|row| StepOutcome {
+                output: row.output.clone(),
+            })
+            .collect(),
+        card: json!({}),
+        board: json!({}),
+        process: json!({"key": "blog.review", "version": 1}),
+        loops: json!({}),
+        nodes: json!({}),
+        position: rows.len() + 1,
+    }
+}
+
+struct ConvergenceRun {
+    emitted: Vec<String>,
+    rows: Vec<RecordedStep>,
+    status: RunStatus,
+    fix_prompts: Vec<(String, String)>,
+    claim_map_inputs: std::collections::BTreeMap<String, Value>,
+    recheck_inputs: std::collections::BTreeMap<String, Value>,
+    target_outputs: std::collections::BTreeMap<String, Value>,
+    render_inputs: std::collections::BTreeMap<String, Value>,
+    changed_beats: Vec<(String, Vec<String>)>,
+}
+
+fn sentence_map(sentence: &str, state: ClaimState) -> serde_json::Value {
+    let map = conveyor_blog::ClaimMapResult {
+        slug: "convergence-review".to_owned(),
+        sentences: vec![SentenceMapping {
+            text: sentence.to_owned(),
+            state,
+            claim_id: None,
+            artefact: None,
+            candidates: vec![conveyor_blog::Candidate {
+                kind: "artefact".to_owned(),
+                id: Some("c000000000001".to_owned()),
+                text: "Presence is projected from live run and lease state.".to_owned(),
+                date: Some("2026-12-19".to_owned()),
+            }],
+            reason: None,
+        }],
+        slice_claim_ids: vec!["c000000000001".to_owned()],
+    };
+    serde_json::to_value(&map).expect("claim map serialises")
+}
+
+/// Drive the review graph through the scheduler with production-shaped outputs. `fix_succeeds`
+/// makes the re-run verifier clear the fixed sentence; when false every attempt keeps failing the
+/// same sentence so the bounded chain reaches its terminal refusal.
+fn drive_convergence_review(fix_succeeds: bool) -> ConvergenceRun {
+    let definition = review_definition();
+    let initial = convergence_sections();
+    let inputs = review_inputs(&initial);
+    let initial_map = sentence_map(UNSUPPORTED_SENTENCE, ClaimState::Unresolved);
+    let fixed_map = initial_map.clone();
+    let editor_pass = json!({
+        "row": "transfer",
+        "verdict": "pass",
+        "quote": "The analogy does not transfer past local speed.",
+        "reason": "the boundary is named"
+    });
+    let editor_output = json!({
+        "output": serde_json::to_string(&editor_pass).expect("editor json"),
+        "turns": 1,
+        "tool_calls": []
+    });
+    let check_output = json!({
+        "slug": "convergence-review",
+        "ok": true,
+        "findings": [],
+        "evidence": {"first_40_words": "Conveyor makes work visible."}
+    });
+    let run_id = Uuid::now_v7();
+    let mut engine = Engine::new(&definition).expect("the review graph starts");
+    let mut rows: Vec<RecordedStep> = Vec::new();
+    let mut run = ConvergenceRun {
+        emitted: Vec::new(),
+        rows: Vec::new(),
+        status: RunStatus::Running,
+        fix_prompts: Vec::new(),
+        claim_map_inputs: std::collections::BTreeMap::new(),
+        recheck_inputs: std::collections::BTreeMap::new(),
+        target_outputs: std::collections::BTreeMap::new(),
+        render_inputs: std::collections::BTreeMap::new(),
+        changed_beats: Vec::new(),
+    };
+
+    for _ in 0..512 {
+        let c = test_ctx(run_id, &inputs, &rows);
+        let positions = Positions::new(&rows);
+        let step = sched_plan(&definition, &mut engine, run_id, &c, &positions)
+            .expect("plans a review step");
+        match step {
+            Plan::Execute(request) => {
+                let id = request.node_id.clone();
+                run.emitted.push(id.clone());
+                let result: Result<Value, String> = match id.as_str() {
+                    "check" => Ok(check_output.clone()),
+                    id if id.starts_with("check") => Ok(check_output.clone()),
+                    "claim_map" => {
+                        run.claim_map_inputs
+                            .insert(id.clone(), request.input.clone());
+                        Ok(initial_map.clone())
+                    }
+                    id if id.starts_with("claim_map") => {
+                        run.claim_map_inputs
+                            .insert(id.to_owned(), request.input.clone());
+                        Ok(fixed_map.clone())
+                    }
+                    id if id == "review_plan" || id.starts_with("review_plan") => {
+                        let input: ReviewPlanIn = serde_json::from_value(request.input.clone())
+                            .expect("the review_plan input resolves");
+                        Ok(serde_json::to_value(review_plan(&input)).expect("plan json"))
+                    }
+                    id if id == "verify" || id.starts_with("verify") => {
+                        let prompt = request.input["messages"][1]["content"]
+                            .as_str()
+                            .expect("the verifier user prompt");
+                        let sentence = prompt
+                            .strip_prefix("Unresolved sentence: ")
+                            .and_then(|rest| rest.split_once(". Candidate rows:"))
+                            .map(|(sentence, _)| sentence.to_owned())
+                            .expect("the verifier prompt names its sentence");
+                        let (verdict, reason) = if id == "verify" || !fix_succeeds {
+                            ("fail", UNSUPPORTED_REASON)
+                        } else {
+                            ("pass", "a dated artefact supports the fixed sentence")
+                        };
+                        Ok(json!({
+                            "output": serde_json::to_string(&json!({
+                                "sentence": sentence,
+                                "verdict": verdict,
+                                "reason": reason,
+                                "artefact": if verdict == "pass" { json!("c000000000001") } else { Value::Null },
+                            }))
+                            .expect("verdict json"),
+                            "turns": 1,
+                            "tool_calls": []
+                        }))
+                    }
+                    id if id == "converge" || id.starts_with("converge") => {
+                        let input: ReviewConvergeIn = serde_json::from_value(request.input.clone())
+                            .expect("the converge input resolves");
+                        Ok(serde_json::to_value(review_converge(&input)).expect("converge json"))
+                    }
+                    "editor" | "editor1" | "editor2" | "editor3" => Ok(editor_output.clone()),
+                    "certify" => {
+                        let convergence_ok = request.input["convergence"]["ok"]
+                            .as_bool()
+                            .expect("certify carries the convergence result");
+                        Ok(json!({
+                            "publication_state": "pass",
+                            "accepted": convergence_ok
+                        }))
+                    }
+                    id if id.starts_with("target") => {
+                        let convergence = &request.input["convergence"];
+                        let failing = &convergence["failing"][0];
+                        let sentence = failing["sentence"]
+                            .as_str()
+                            .expect("the failing sentence")
+                            .to_owned();
+                        let reason = failing["reason"].as_str().expect("the reason").to_owned();
+                        let sections: ArticleSections =
+                            serde_json::from_value(request.input["sections"].clone())
+                                .expect("target sections");
+                        let beat = sections
+                            .order
+                            .iter()
+                            .find(|beat| {
+                                sections
+                                    .beats
+                                    .get(*beat)
+                                    .is_some_and(|text| text.contains(&sentence))
+                            })
+                            .cloned()
+                            .expect("the failing sentence occurs in a beat");
+                        let output = json!({
+                            "beat": beat,
+                            "dossier_slice": format!("slice body for {beat}"),
+                            "slice_document_id": "doc-slice",
+                            "source": "convergence",
+                            "evidence": sentence,
+                            "reason": reason
+                        });
+                        run.target_outputs.insert(id.to_owned(), output.clone());
+                        Ok(output)
+                    }
+                    id if id.starts_with("fix") && !id.starts_with("fix_") => {
+                        let prompt = request.input["messages"][1]["content"]
+                            .as_str()
+                            .expect("the fixer user prompt")
+                            .to_owned();
+                        run.fix_prompts.push((id.to_owned(), prompt.clone()));
+                        let beat = prompt
+                            .split_once("Failing beat: ")
+                            .and_then(|(_, rest)| rest.split_once(". Failure source:"))
+                            .map(|(beat, _)| beat.trim().to_owned())
+                            .expect("the fixer prompt names the failing beat");
+                        let replacement = if beat == "mechanism" {
+                            if fix_succeeds {
+                                FIXED_MECHANISM.to_owned()
+                            } else {
+                                // An unfixable beat keeps the unsupported assertion so the next
+                                // target can still locate it in the fixed sections.
+                                format!("{UNSUPPORTED_SENTENCE} The mechanism was restated.")
+                            }
+                        } else {
+                            format!("The {beat} beat is rewritten.")
+                        };
+                        let fixer = FixerRequest {
+                            failing_beat: beat,
+                            replacement,
+                            slice_claim_ids: vec!["c000000000001".to_owned()],
+                        };
+                        Ok(json!({
+                            "output": serde_json::to_string(&fixer).expect("fixer json"),
+                            "turns": 1,
+                            "tool_calls": []
+                        }))
+                    }
+                    id if id.starts_with("apply") => {
+                        let sections: ArticleSections =
+                            serde_json::from_value(request.input["sections"].clone())
+                                .expect("apply sections");
+                        let fixer: FixerRequest = match &request.input["request"] {
+                            Value::String(text) => {
+                                serde_json::from_str(text).expect("fixer JSON text")
+                            }
+                            other => serde_json::from_value(other.clone()).expect("FixerRequest"),
+                        };
+                        let next = apply_fixer(&sections, &fixer).expect("known beat");
+                        let changed = changed_beats(&sections, &next);
+                        run.changed_beats.push((id.to_owned(), changed.clone()));
+                        Ok(json!({"sections": next, "changed_beats": changed}))
+                    }
+                    id if id.starts_with("render") => {
+                        run.render_inputs
+                            .insert(id.to_owned(), request.input.clone());
+                        let section_list = request.input["draft"]["sections"]
+                            .as_array()
+                            .expect("render sections");
+                        let mut beats = std::collections::BTreeMap::new();
+                        let mut order = Vec::new();
+                        for section in section_list {
+                            let beat = section["id"].as_str().expect("section id").to_owned();
+                            let text = section["text"].as_str().expect("section text").to_owned();
+                            order.push(beat.clone());
+                            beats.insert(beat, text);
+                        }
+                        let sections = ArticleSections { order, beats };
+                        let body = sections
+                            .order
+                            .iter()
+                            .filter_map(|beat| sections.beats.get(beat))
+                            .map(String::as_str)
+                            .collect::<Vec<_>>()
+                            .join("\n\n");
+                        Ok(json!({
+                            "html": format!("<main id=\"main\">{body}</main>"),
+                            "sha256": "sha-review",
+                            "document_id": format!("doc-{id}"),
+                            "sections": sections,
+                            "questions": request.input["draft"]["questions"].clone(),
+                            "body": body
+                        }))
+                    }
+                    id if id.starts_with("recheck") => {
+                        run.recheck_inputs
+                            .insert(id.to_owned(), request.input.clone());
+                        let mut state: RecheckLoop =
+                            serde_json::from_value(request.input["state"].clone())
+                                .unwrap_or_default();
+                        let editor: EditorVerdict = match &request.input["verdict"] {
+                            Value::String(text) => {
+                                serde_json::from_str(text).expect("editor verdict text")
+                            }
+                            other => serde_json::from_value(other.clone()).expect("EditorVerdict"),
+                        };
+                        let convergence: Option<conveyor_workflow::blog_review::ReviewConvergeOut> =
+                            serde_json::from_value(request.input["convergence"].clone()).ok();
+                        let check_ok = request.input["check"]["ok"].as_bool().unwrap_or(false);
+                        let attempt = match &convergence {
+                            Some(result) if !result.ok => {
+                                let detail = result
+                                    .failing
+                                    .iter()
+                                    .map(|failing| {
+                                        format!("'{}' ({})", failing.sentence, failing.reason)
+                                    })
+                                    .collect::<Vec<_>>()
+                                    .join("; ");
+                                Attempt::StillFailing {
+                                    verdict: Verdict::Fail,
+                                    finding: format!(
+                                        "the fact-verification gate failed {} sentence(s): {detail}",
+                                        result.failing.len()
+                                    ),
+                                }
+                            }
+                            _ if check_ok && editor.verdict.clears() => Attempt::Passed,
+                            _ => Attempt::StillFailing {
+                                verdict: editor.verdict,
+                                finding: editor.reason.clone(),
+                            },
+                        };
+                        state.record(attempt).expect("within the attempt bound");
+                        let decision = state.decision();
+                        Ok(json!({"state": state, "decision": decision}))
+                    }
+                    id if id.starts_with("terminal_refuse")
+                        || id.starts_with("split_refuse")
+                        || id == "unaccepted_refuse" =>
+                    {
+                        Err("review_terminal_fail".to_owned())
+                    }
+                    other => panic!("unexpected review node {other}"),
+                };
+                let host_result = match result {
+                    Ok(output) => HostResult::succeeded(output),
+                    Err(error) => HostResult::failed(error),
+                };
+                let row = apply(&definition, &mut engine, &request, host_result)
+                    .expect("applies the outcome");
+                rows.push(row);
+            }
+            Plan::Recorded(row) => rows.push(row),
+            Plan::Finished(status) => {
+                run.rows = rows;
+                run.status = status;
+                return run;
+            }
+            other => panic!("unexpected review plan {other:?}"),
+        }
+    }
+    panic!("the review run did not finish within 512 steps");
+}
+
+/// @verify=BRC.1
+#[test]
+fn convergence_failure_feeds_the_fixer_and_reverifies() {
+    let run = drive_convergence_review(true);
+    assert_eq!(run.status, RunStatus::Succeeded, "{:?}", run.emitted);
+    for ran in [
+        "target1",
+        "fix1",
+        "apply1",
+        "render1",
+        "check1",
+        "claim_map1",
+        "review_plan1",
+        "verify1",
+        "converge1",
+        "editor1",
+        "recheck1",
+        "render_final1",
+    ] {
+        assert!(
+            run.emitted.contains(&ran.to_string()),
+            "the convergence loop runs {ran}: {:?}",
+            run.emitted
+        );
+    }
+    assert!(
+        !run.emitted
+            .iter()
+            .any(|id| id.starts_with("terminal_refuse")),
+        "a fixed convergence never reaches the terminal refusal: {:?}",
+        run.emitted
+    );
+
+    let target1 = &run.target_outputs["target1"];
+    assert_eq!(target1["source"], json!("convergence"));
+    assert_eq!(target1["beat"], json!("mechanism"));
+    assert_eq!(target1["evidence"], json!(UNSUPPORTED_SENTENCE));
+    assert_eq!(target1["reason"], json!(UNSUPPORTED_REASON));
+
+    let (_, prompt) = &run.fix_prompts[0];
+    assert!(prompt.contains("Failing beat: mechanism"), "{prompt}");
+    assert!(
+        prompt.contains(UNSUPPORTED_SENTENCE),
+        "the fixer sees the exact unsupported sentence: {prompt}"
+    );
+    assert!(
+        prompt.contains(UNSUPPORTED_REASON),
+        "the fixer sees the verifier's reason: {prompt}"
+    );
+    assert!(
+        prompt.contains("slice body for mechanism"),
+        "the fixer sees only the failing beat's slice: {prompt}"
+    );
+
+    assert_eq!(
+        run.changed_beats,
+        vec![("apply1".to_owned(), vec!["mechanism".to_owned()])],
+        "the fixer edit changes only the failing beat"
+    );
+    let claim_map1 = &run.claim_map_inputs["claim_map1"];
+    let body = claim_map1["body"].as_str().expect("claim_map1 body");
+    assert!(
+        body.contains(FIXED_MECHANISM),
+        "the re-verification claim map runs on the fixed body: {body}"
+    );
+    assert!(
+        !body.contains(UNSUPPORTED_SENTENCE),
+        "the unsupported sentence is gone from the fixed body: {body}"
+    );
+    assert_eq!(
+        run.recheck_inputs["recheck1"]["convergence"]["ok"],
+        json!(true),
+        "recheck1 consumes the re-run convergence: {}",
+        run.recheck_inputs["recheck1"]
+    );
+    let last = run.rows.last().expect("rows exist");
+    assert_eq!(last.node_id, "render_final1");
+    let final_render = &run.render_inputs["render_final1"];
+    assert_eq!(
+        final_render["draft"]["sections"][3]["text"],
+        json!(FIXED_MECHANISM),
+        "the terminal render carries the fixed mechanism beat"
+    );
+}
+
+/// @verify=BRC.3
+#[test]
+fn unfixable_convergence_refuses_after_three_attempts() {
+    let run = drive_convergence_review(false);
+    assert_eq!(run.status, RunStatus::Failed, "{:?}", run.emitted);
+    assert_eq!(
+        run.emitted
+            .iter()
+            .filter(|id| id.starts_with("recheck"))
+            .count(),
+        3,
+        "exactly three bounded attempts run: {:?}",
+        run.emitted
+    );
+    assert_eq!(
+        run.emitted
+            .iter()
+            .filter(|id| id.starts_with("fix") && !id.starts_with("fix_"))
+            .count(),
+        3,
+        "exactly three fixer attempts run: {:?}",
+        run.emitted
+    );
+    assert!(
+        run.emitted.contains(&"terminal_refuse3".to_string()),
+        "the persistent failure ends at the terminal refusal: {:?}",
+        run.emitted
+    );
+    assert!(
+        !run.emitted.iter().any(|id| id.starts_with("render_final")),
+        "no failed article is rendered: {:?}",
+        run.emitted
+    );
+    for (id, prompt) in &run.fix_prompts {
+        assert!(
+            prompt.contains(UNSUPPORTED_SENTENCE) && prompt.contains(UNSUPPORTED_REASON),
+            "{id} carries the exact sentence and reason on every attempt: {prompt}"
+        );
+    }
+    let recheck3 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "recheck3")
+        .expect("recheck3 ran");
+    let finding = recheck3.output["decision"]["Terminal"]["finding"]
+        .as_str()
+        .expect("the terminal decision names a finding");
+    assert!(
+        finding.contains(UNSUPPORTED_SENTENCE) && finding.contains(UNSUPPORTED_REASON),
+        "the terminal finding names the failed sentence and reason: {finding}"
+    );
+    assert_eq!(
+        recheck3.output["decision"]["Terminal"]["last_verdict"],
+        json!("fail")
+    );
+}
+
+/// @verify=BRC.4
+#[test]
+fn split_plan_still_refuses_without_fixer() {
+    let definition = review_definition();
+    let initial = convergence_sections();
+    let inputs = review_inputs(&initial);
+    // More unresolved sentences than SENTENCE_CAP: the real review_plan returns needs_split.
+    let sentences: Vec<SentenceMapping> = (0..=SENTENCE_CAP)
+        .map(|index| SentenceMapping {
+            text: format!("Conveyor claim sentence {index}."),
+            state: ClaimState::Unresolved,
+            claim_id: None,
+            artefact: None,
+            candidates: vec![conveyor_blog::Candidate {
+                kind: "artefact".to_owned(),
+                id: Some(format!("c{index:012}")),
+                text: "An artefact row.".to_owned(),
+                date: Some("2026-12-19".to_owned()),
+            }],
+            reason: None,
+        })
+        .collect();
+    let map = conveyor_blog::ClaimMapResult {
+        slug: "convergence-review".to_owned(),
+        sentences,
+        slice_claim_ids: Vec::new(),
+    };
+    let map_value = serde_json::to_value(&map).expect("claim map json");
+    let run_id = Uuid::now_v7();
+    let mut engine = Engine::new(&definition).expect("the review graph starts");
+    let mut rows: Vec<RecordedStep> = Vec::new();
+    let mut emitted: Vec<String> = Vec::new();
+    let mut status = RunStatus::Running;
+    for _ in 0..128 {
+        let c = test_ctx(run_id, &inputs, &rows);
+        let positions = Positions::new(&rows);
+        let step = sched_plan(&definition, &mut engine, run_id, &c, &positions)
+            .expect("plans a split review step");
+        match step {
+            Plan::Execute(request) => {
+                let id = request.node_id.clone();
+                emitted.push(id.clone());
+                let result = match id.as_str() {
+                    "check" => HostResult::succeeded(json!({
+                        "slug": "convergence-review",
+                        "ok": true,
+                        "findings": [],
+                        "evidence": {"first_40_words": "Conveyor makes work visible."}
+                    })),
+                    "claim_map" => HostResult::succeeded(map_value.clone()),
+                    id if id == "review_plan" || id.starts_with("review_plan") => {
+                        let input: ReviewPlanIn = serde_json::from_value(request.input.clone())
+                            .expect("review_plan input");
+                        HostResult::succeeded(
+                            serde_json::to_value(review_plan(&input)).expect("plan json"),
+                        )
+                    }
+                    "split_refuse" => HostResult::failed("needs_split"),
+                    other => panic!("a split review must not run {other}"),
+                };
+                let row = apply(&definition, &mut engine, &request, result).expect("apply outcome");
+                rows.push(row);
+            }
+            Plan::Recorded(row) => rows.push(row),
+            Plan::Finished(finished) => {
+                status = finished;
+                break;
+            }
+            other => panic!("unexpected split plan {other:?}"),
+        }
+    }
+    assert_eq!(status, RunStatus::Failed, "{emitted:?}");
+    assert!(emitted.contains(&"split_refuse".to_string()));
+    assert!(
+        !emitted
+            .iter()
+            .any(|id| id == "verify" || id.starts_with("target") || id.starts_with("fix")),
+        "no verifier or fixer runs on a split: {emitted:?}"
+    );
 }

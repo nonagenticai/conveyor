@@ -1108,15 +1108,20 @@ async fn drive_seeded_review(
                     "check" => HostResult::succeeded(
                         invoke_action(pg, seeded, "blog.check", request.input.clone()).await,
                     ),
-                    "claim_map" => HostResult::succeeded(claim_map_value.clone()),
-                    "review_plan" => HostResult::succeeded(
-                        invoke_action(pg, seeded, "blog.review_plan", request.input.clone()).await,
-                    ),
-                    "converge" => HostResult::succeeded(
+                    id if id == "claim_map" || id.starts_with("claim_map") => {
+                        HostResult::succeeded(claim_map_value.clone())
+                    }
+                    id if id == "review_plan" || id.starts_with("review_plan") => {
+                        HostResult::succeeded(
+                            invoke_action(pg, seeded, "blog.review_plan", request.input.clone())
+                                .await,
+                        )
+                    }
+                    id if id == "converge" || id.starts_with("converge") => HostResult::succeeded(
                         invoke_action(pg, seeded, "blog.review_converge", request.input.clone())
                             .await,
                     ),
-                    "verify" => {
+                    id if id == "verify" || id.starts_with("verify") => {
                         let verdict = json!({
                             "sentence": "The bounded queue sets the pace of the whole line.",
                             "verdict": "pass",
@@ -1171,7 +1176,7 @@ async fn drive_seeded_review(
                             .expect("the fixer user prompt");
                         let beat = prompt
                             .split_once("Failing beat: ")
-                            .and_then(|(_, rest)| rest.split_once(". Verdict:"))
+                            .and_then(|(_, rest)| rest.split_once(". Failure source:"))
                             .map(|(beat, _)| beat.trim().to_owned())
                             .expect("the fixer prompt names the derived failing beat");
                         let mut replacement =
@@ -1218,10 +1223,8 @@ async fn drive_seeded_review(
                         )
                     }
                     id if id.starts_with("terminal_refuse")
-                        || matches!(
-                            id,
-                            "unaccepted_refuse" | "convergence_refuse" | "split_refuse"
-                        ) =>
+                        || id.starts_with("split_refuse")
+                        || matches!(id, "unaccepted_refuse" | "convergence_refuse") =>
                     {
                         match invoke(
                             &pg.runtime,
