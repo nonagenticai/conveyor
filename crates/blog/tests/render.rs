@@ -243,6 +243,7 @@ fn unregistered_citation_is_refused() {
     );
 }
 
+/// `@verify=BR.5`
 #[test]
 fn render_strips_claim_markers() {
     let mut draft = draft();
