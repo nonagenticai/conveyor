@@ -139,4 +139,3 @@ id = "M4-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
-

@@ -57,4 +57,3 @@ kind = "command"
 severity = "P0"
 description = "the agent wiring check passes: the bound-role dispositions, role text, grants and model aliases are measured"
 command = '''bash scripts/ci/tests/agent_wiring_check.sh'''
-

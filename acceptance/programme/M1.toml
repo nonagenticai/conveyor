@@ -53,4 +53,3 @@ for name in ("disposition-register.md", "drop-register.md", "duplication-map.md"
     assert p.is_file() and p.stat().st_size > 200, "missing or empty M1 register: " + name
 print("M1-inventory: the inventory and its disposition, drop, duplication, procedure and baseline registers are published")
 ''''
-
