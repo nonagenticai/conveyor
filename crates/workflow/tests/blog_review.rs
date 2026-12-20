@@ -13,7 +13,8 @@ use conveyor_blog::{
     Verdict, apply_fixer, changed_beats, claim_map, request_verdict,
 };
 use conveyor_workflow::blog_review::{
-    ReviewPlanIn, SENTENCE_CAP, agent_node_ids, review_definition, review_plan,
+    EDITOR_SYSTEM, FIXER_SYSTEM, ReviewPlanIn, SENTENCE_CAP, VERIFIER_SYSTEM, VERIFIER_USER,
+    agent_node_ids, review_definition, review_plan,
 };
 use conveyor_workflow::definition::{Definition, NodeKindTag};
 use conveyor_workflow::engine::{Engine, NodeOutcome, RunStatus};
@@ -549,4 +550,48 @@ fn a_true_plan_still_runs_the_reviewer() {
         "a true plan never reaches the refusal node: {:?}",
         driven.emitted
     );
+}
+
+/// @verify=BRO.12
+#[test]
+fn review_prompts_require_json_contracts() {
+    for prompt in [EDITOR_SYSTEM, VERIFIER_SYSTEM, FIXER_SYSTEM, VERIFIER_USER] {
+        assert!(prompt.contains("JSON"), "{prompt}");
+        assert!(prompt.contains("no prose"), "{prompt}");
+        assert!(
+            prompt.contains("no code fences") || prompt.contains("no prose and no markdown"),
+            "{prompt}"
+        );
+    }
+    for key in ["\"row\"", "\"verdict\"", "\"quote\"", "\"reason\""] {
+        assert!(EDITOR_SYSTEM.contains(key), "editor shape names {key}");
+    }
+    for key in ["\"failing_beat\"", "\"replacement\"", "\"slice_claim_ids\""] {
+        assert!(FIXER_SYSTEM.contains(key), "fixer shape names {key}");
+    }
+    let definition = review_definition();
+    for (id, marker) in [
+        ("verify", "JSON"),
+        ("editor", "EditorVerdict"),
+        ("fix1", "FixerRequest"),
+    ] {
+        let node = definition
+            .nodes
+            .iter()
+            .find(|node| node.id == id)
+            .unwrap_or_else(|| panic!("review node {id}"));
+        let template = node.input_template.as_ref().expect("input template");
+        let system = template["messages"][0]["content"]
+            .as_str()
+            .expect("system content");
+        let user = template["messages"][1]["content"]
+            .as_str()
+            .expect("user content");
+        assert!(system.contains("JSON"), "{id} system is JSON-only");
+        assert!(user.contains(marker), "{id} user names {marker}: {user}");
+        assert!(
+            user.contains("no prose") || user.contains("no markdown"),
+            "{id} user forbids prose: {user}"
+        );
+    }
 }

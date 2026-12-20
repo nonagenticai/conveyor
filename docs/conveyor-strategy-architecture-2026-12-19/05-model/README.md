@@ -1,0 +1,232 @@
+# DRAFT — conveyor target Motivation & Strategy ArchiMate model and viewpoints
+
+**Status:** DRAFT machine-readable input to delivery unit **C-U9** ("Publish programme
+Motivation/Strategy model core", Wave 2). It is **not a published artefact**: no `content_hash`, no
+`model_id`, no `view_id`, no `graph_hash`, no `render_sha256`, no database row. The owner signed all
+package decisions on 2026-12-19 (decision date and adoption date 2026-12-19; `../DECISION-REGISTER.md`);
+this directory stays an offline draft until C-U9 picks it up and publishes the programme model.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `conveyor-target.archimate.json` | DRAFT ArchiMate 3.2 model (`model-artefacts/v1`, `language="archimate"`, `language_version="3.2"`, `phase_code="a"`): 143 elements, 141 relationships, 4 `archimate_view` objects |
+| `check_model.py` | Offline stdlib Python checker (`python3 05-model/check_model.py`; exit 0 = PASS, exit 1 = errors). Optional path argument; default is `conveyor-target.archimate.json` beside the script |
+| `VIEWPOINTS.md` | 6 Mermaid viewpoints with legend and source lines: (a) Motivation overview, (b) Strategy capability map by the 7 domains, (c) value streams and stages, (d) outcome/benefit chain GO/OUT, (e) roadmap waves 1–4, (f) TOGAF ADM governance cycle with GAPs |
+| `README.md` | This scope, verification, non-goals, gaps and provenance statement |
+
+**Phase B business model companion (separate source of record):** `docs/architecture/conveyor-strategy/` (manifest, `models/business_hld.archimate.json`, one artefact binding `business_capability_map` plus four unbound draft views, README) and the Mermaid viewpoints in `BUSINESS-VIEWPOINTS.md`. It is checked by `scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY` and `05-model/check_business_model.py`.
+
+## Scope and model contents
+
+One DRAFT Motivation + Strategy graph for the **conveyor programme**, using only the
+`conveyor-archimate-3.2-v1` profile (`crates/domain/src/profile/archimate.rs`: 30 element kinds,
+11 relationship kinds). No new element kind, no new table, no second store.
+
+**Elements (143):**
+
+| Family | Keys | Kind | Count | Source |
+|---|---|---|---|---|
+| Principles | `ap-01`..`ap-20` | `principle` | 20 | `00-decisions/01-principles-authoritative.md` §2a (PF-1 v5 AP-01…AP-20) |
+| Capabilities | `c-01`..`c-10`, `c-12`..`c-22` | `capability` | 21 active | `00-decisions/02-capability-catalogue-decision.md` §3/§3a/§3b; **C-11 (Sales) DEFERRED and excluded** |
+| Value streams | `vs-01`..`vs-03` | `value_stream` | 3 | `01-prior/02-strategy-motivation-analysis.md` §3.10; `00-decisions/02-...` §3b |
+| Stages | `st-01`..`st-14` | `value_stream` + `meta.type="stage"`, `meta.key="st-xx"` | 14 | analysis §3.10; `00-decisions/03-data-architecture-evolution.md` §3.1 (no `stage` kind) |
+| Courses of action | `coa-01`..`coa-07` | `course_of_action` | 7 | analysis §3.11 |
+| Stakeholders | `sh-01`..`sh-08` | `stakeholder` | 8 | analysis §3.1 |
+| Drivers | `dr-01`..`dr-10` | `driver` | 10 | analysis §3.2 |
+| Assessments | `as-01`..`as-08` | `assessment` | 8 | analysis §3.3 |
+| Goals | `go-01`..`go-12` | `goal` | 12 | analysis §3.4 |
+| Requirements | `rq-01`..`rq-14` | `requirement` (`meta.type="requirement"`) | 14 | analysis §3.6 |
+| Constraints | `con-01`..`con-08` | `requirement` + `meta.type="constraint"` | 8 | analysis §3.7; `00-decisions/03-...` §3.1 |
+| Resources | `res-01`..`res-14` | `resource` | 14 | analysis §3.8 |
+| Outcomes | `out-04`, `out-05`, `out-07`, `out-10` | `outcome` | 4 | labels from the documented chains only (see OUT gaps below) |
+
+Every element also carries `meta.key` (its stable key), `meta.id` (the canonical uppercase ID) and
+documentation. Capability elements carry `meta.domain` (one of the 7 L1 default domain codes) and
+`meta.domain_label`; the capability trace columns of `00-decisions/02-capability-catalogue-decision.md`
+§3b are stored as `meta.value_streams`, `meta.stages`, `meta.goals`, `meta.principles`,
+`meta.outcomes` (no ArchiMate edge is invented for them). C-11 is absent from every list and from
+the model.
+
+**Relationships (141) — only profile kinds and only edges supported by a source line:**
+
+| Kind | Count | Pairs / source |
+|---|---|---|
+| `influence` | 36 | drivers/assessments → goals per analysis §4 chains 1–4 (`dr-02→go-04`, `dr-07→go-01`, `dr-04→go-06`, `dr-04→go-05`, `dr-05→go-08`, `as-08→go-04`, `as-04→go-08`); principles → goals from chains + `00-decisions/01-principles-authoritative.md` §2b derivation mapped to `principle -[influence]-> goal` as `03-data-architecture-evolution.md` §3.1 and the P0 model use |
+| `realization` | 55 | requirement → principle (chains + analysis §3.6 evidence crosswalked by `01-...` §4a, 11 edges); requirement → goal (`rq-13→go-08`, chain 4); outcome → goal (`out-05→go-05`, `out-07→go-08`, `out-10→go-06`); value_stream → outcome (`vs-01→out-04`, `vs-02→out-10`, `vs-03→out-07`); course_of_action → goal (4); capability → course_of_action (7); capability → requirement (26) |
+| `serving` | 25 | capability → value_stream, from `00-decisions/02-...` §3b VS/stage trace rows and the chains (mapping never uses `serves`) |
+| `composition` | 14 | value_stream → its stages (`vs-01→st-01..04`, `vs-02→st-05..08`, `vs-03→st-09..14`) |
+| `flow` | 11 | stage → next stage within each value stream (`st-01→02→03→04`, `st-05→06→07→08`, `st-09→10→11→12→13→14`) |
+
+Every relationship carries `meta.source` naming the document and section (or chain) that supports it.
+Source groups: `00-decisions/01-principles-authoritative.md` §§2a, 2b, 4a; `00-decisions/02-capability-catalogue-decision.md` §§3, 3a, 3b; `00-decisions/03-data-architecture-evolution.md` §3.1; `01-prior/02-strategy-motivation-analysis.md` §3.1–§3.11 and §4 chains 1–4.
+
+**Explicit translations (never an invented edge):**
+
+- Old `PR-xx` SPEC principle ids in the prior chains are translated through the explicit crosswalk in
+  `00-decisions/01-principles-authoritative.md` §4a (`PR-03`/SPEC P3 → `AP-02`, `PR-04`/P4 → `AP-03`,
+  `PR-05`/P5 → `AP-04`, `PR-07`/P7 → `AP-06`; SPEC P2→`AP-01`, P8→`AP-07`, P9→`AP-08`, P10→`AP-09`,
+  P11→`AP-10`; PF-1 P3→`AP-13`).
+- Old `CAP-01`…`CAP-14` ids in the prior chains are translated through the explicit table in
+  `01-prior/02-strategy-motivation-analysis.md` §3.9 (`CAP-01`→`C-01`, `CAP-02`→`C-02`,
+  `CAP-03`→`C-03`, `CAP-04`→`C-04`, `CAP-06`→`C-07`, `CAP-08`→`C-09`, `CAP-09`→`C-10`,
+  `CAP-10`→`C-11` **excluded**, `CAP-11`→`C-12` and `C-13`, `CAP-12`→`C-14` and `C-15`). A chain's
+  `CAPS` group is expanded only to those active mapped capabilities.
+- **Chain 4 RQ-id anomaly:** chain 4 labels `RQ-14` with RQ-12's definition ("M8 claim evidence and
+  person approval"). The model translates that edge to `rq-12` by explicit definition match and does
+  **not** create an `rq-14 → ap-03` edge; `rq-14` (tenant isolation) realizes `ap-13` from the
+  inventory §3.6 evidence "PF-1 P3". This anomaly is a gap for C-U7/C-U9 to confirm.
+- `requirement -[realization]-> goal` is included only for `rq-13 → go-08`, which chain 4 draws
+  explicitly; the pinned target graph in `03-...` §3.1 names `requirement -[realization]-> principle`.
+
+**Views (4 `archimate_view` objects, each `meta.viewpoint` + `meta.metamodel="ArchiMate 3.2"`):**
+
+| View | Objects | Connections | Viewpoint |
+|---|---|---|---|
+| `view-motivation-overview` | 84 (all Motivation + stakeholders + constraints) | 51 | Motivation |
+| `view-strategy-capability-map` | 61 (21 capabilities, 3 VS, 7 COA, 12 goals, 4 outcomes, 14 resources) | 42 | Strategy |
+| `view-value-stream-stages` | 21 (3 VS, 14 stages, 4 outcomes) | 28 | Value Stream |
+| `view-principles-requirements` | 46 (20 principles, 14 requirements, 12 goals) | 41 | Motivation |
+
+Every view object references an existing element; every connection references an existing
+relationship and both endpoints are placed in that view (checked).
+
+## What `check_model.py` verifies — and what it does not
+
+Run from the package directory:
+
+```sh
+python3 05-model/check_model.py
+```
+
+It parses the 30 element kinds + layers and the 11 relationship kinds + rules from
+`crates/domain/src/profile/archimate.rs` when the repo file is present (exact 30/11 fallback
+embedded otherwise) and verifies:
+
+- JSON shape and header: `schema="model-artefacts/v1"`, `language="archimate"`,
+  `language_version="3.2"`, `phase_code="a"`, DRAFT title/description, list fields;
+- unique element, relationship and view keys; no duplicate `(kind, source, target)` edge;
+- every element kind and relationship kind is in the repo profile; forbidden kind strings
+  `constraint`, `stage`, `restricts`, `serves` are rejected;
+- ID bounds and completeness: AP 1-20, C 1-22 **excluding C-11** (explicit rejection if present),
+  VS 1-3, ST 1-14, COA 1-7, plus inventory families SH 1-8, DR 1-10, AS 1-8, GO 1-12, RQ 1-14,
+  CON 1-8, RES 1-14; OUT ids restricted to the four documented labels; stage elements must be
+  `value_stream` with `meta.type="stage"` and `meta.key="st-xx"`; constraints must be `requirement`
+  with `meta.type="constraint"`; capability elements must state a `meta.domain`;
+- relationship endpoints exist and every relationship has `meta.source`;
+- the **SameLayer** rule (both endpoints in the same layer) for `composition`, `aggregation`,
+  `specialization`, `association`;
+- views: 3–4 `archimate_view` objects with `meta.viewpoint` and `meta.metamodel="ArchiMate 3.2"`;
+  bounded objects with unique positions; connections exist and both endpoints are placed.
+
+**Explicit scope line printed by the checker:** "Scope: profile + reference legality only; not
+ArchiMate certification, render, hash, DB or publish."
+
+**Explicit non-goals:** no rendering/SVG/PNG/PDF, no `content_hash` or graph hash, no database row,
+no `models.publish` / `architecture.artifacts_*` call, no HTTP/MCP call, no ArchiMate 3.2
+certification, no full metamodel conformance. The repo profile is deliberately permissive: only
+the four structural kinds have a layer rule; the 30×11×30 standard relationship table, direction
+rules and semantic viewpoint conformance are **not** enforced. Green means "profile + reference
+legality only", never "ArchiMate conformance certified".
+
+## Unresolved gaps (carried forward, not invented away)
+
+1. **OUT catalogue missing.** The inventory (`01-prior/02-strategy-motivation-analysis.md` §3) has
+   **no outcome table**; `00-decisions/03-...` §3.1 writes `outcome OUT-xx (including OUT-04, OUT-07,
+   OUT-10)` without enumerating the catalogue. Only four OUT ids carry a label in the documented
+   chain diagrams (§4): **OUT-04** (O3 every decision auditable), **OUT-05** (O5 conveyor runs
+   itself), **OUT-07** (O8 marketing and sales run on governed runs), **OUT-10** (O11
+   configuration changes measured). These four are modelled as `out-04`, `out-05`, `out-07`,
+   `out-10` and marked `meta.catalogue_status="label from documented chain only; OUT catalogue
+   absent from inventory"`. All other OUT ids (OUT-01…OUT-03, OUT-06, OUT-08, OUT-09, OUT-11…)
+   are **undefined and excluded**; the full OUT catalogue must be authored/reconciled before C-U9
+   publishes (and the inventory wording for OUT-04/05/07/10 must be confirmed). **Owner decision
+   2026-12-19:** author the full OUT catalogue from sources now before C-U9 publishes; four labels
+   confirmed; undefined ids stay explicit GAP.
+2. **OUT-04 → GO-01 vs GO-04 conflict.** Chain 1 realizes `OUT-04` to `GO-01`; chain 3
+   realizes `OUT-04` to `GO-04`; `00-decisions/02-capability-catalogue-decision.md` §3b (C-21) marks
+   the conflict unresolved and assigns reconciliation to CU7. **Both conflicting edges are
+   omitted** from the model; only `vs-01 -[realization]-> out-04` is present. **Owner decision
+   2026-12-19:** keep both edges — `OUT-04 → GO-01` and `OUT-04 → GO-04`; `out-04` carries no goal
+   edge in this file until the follow-up unit re-authors the model.
+3. **Disconnected element families / elements** (present as elements, no relationship edge because
+   the sources state no specific pair; the pinned edge *kind* alone is not an edge):
+   - **Stakeholders SH-01…SH-08 (8)** — no stakeholder edge in the sources;
+   - **Constraints CON-01…CON-08 (8)** — `requirement` with `meta.type="constraint"`, no edges;
+   - **Resources RES-01…RES-14 (14)** — the pinned edge `resource -[assignment]-> capability` exists
+     as a kind, but neither the inventory nor the decision docs give a RES→C mapping line, so **no
+     assignment edge is invented**; resources are unconnected until a mapping is authored;
+   - **Courses of action COA-03, COA-04, COA-05, COA-07 (4)** — no explicit realization/realized-by
+     line in the chains (COA-01, COA-02, COA-06 are connected);
+   - **Drivers DR-01, DR-03, DR-06, DR-08, DR-09, DR-10 (6)** and **Assessments AS-01, AS-02,
+     AS-03, AS-05, AS-06, AS-07 (6)** — no explicit influence line in the sources;
+   - **Goals GO-09 (1)** — appears in the `d02 §3b` capability meta trace (`meta.goals`) but has no
+     relationship edge;
+   - **Requirements RQ-04 and RQ-11 (2)** — no principle/realization line in the chains or evidence
+     crosswalk;
+   - **OUT-04** — no goal edge (conflict above);
+   - Every capability (21 active) is connected via `serving`; every principle (20), value stream
+     (3), stage (14), goal except GO-09 (11), requirement except RQ-04/RQ-11 (12), outcome (4) have
+     at least one relationship edge.
+   - **Owner decision 2026-12-19:** source-grounded follow-up pass — author edges only from stated
+     sources; no invented edges; the rest stays GAP.
+4. **Business layer moved to a separate Phase B draft (this file stays Motivation/Strategy).**
+   The package's inventory in *this* model still defines only Motivation (7 kinds) and Strategy
+   (4 kinds) elements; no Business-layer element is added here. The Phase B Business-layer draft is
+   in `../BUSINESS-ARCHITECTURE.md` and `docs/architecture/conveyor-strategy/` (162-element model
+   with `business_actor`, `business_role`, `business_process`, `business_function`,
+   `business_service`, `business_object`; 5 views; decided by the owner 2026-12-19
+   (`P-BA-01…P-BA-08`: adopt the Business layer, extend C-U9/C-U6; separate Phase B draft; 3
+   `artifact_type` rows via DB/migration); not published in this package, no `content_hash`). The
+   Application and Technology layers remain an open gap in both drafts.
+5. **C-11 excluded.** C-11 Sales is DEFERRED (merqi ruling 26; owner decision O-11) and is not
+   seeded active until M3 opens; it is excluded from the model and all views (22 defined / 21
+   active capabilities). Adding it to the model requires M3 opening plus the owner decision.
+6. **Chain 4 RQ-14/RQ-12 anomaly** (translated to `rq-12` by definition match; see above) and
+   **GO-09 meta-only trace** need confirmation during C-U9 authoring.
+7. **ADM governance gaps marked in `VIEWPOINTS.md` (f):** Board charter (organisational role and
+   updated charter undefined — deck slide 11); compliance categories and waiver cycle (formal
+   review process, waiver approval and ongoing waiver management to define — deck slide 13; plus
+   G-07: 100 of 151 live contracts have no compliance review); contract chain (SAW → delivery
+   contract → business usage agreement / Statement of Intent → Request for Architecture Work not
+   wired as a documented chain — deck slides 14–16); maturity/skills baseline (9 dimensions / 7
+   skill categories tables+actions exist, but AS-06 is CLAIMED and P0 baseline documents are only
+   proposed — deck slides 19–23); Phase D/E facilitation is thin (D = C-02 + C-08
+   `technology_standards`; E = C-20 + C-21 + C-02 artefacts; no dedicated capability/unit/artefact
+   chain — deck slides 5–6). **Owner decisions 2026-12-19:** Board charter, Design Board, the six
+   compliance categories with waiver/PDCA cycle, the full contract chain, RCDA, the 9-dimension
+   maturity model and the 7-category Skills Framework are adopted as follow-ups (`P-BA-06`,
+   `P-BA-07`, Table B #2/#3/#4/#5).
+8. **Stages and constraints are not kinds.** ST-01…ST-14 are `value_stream` elements tagged
+   `meta.type="stage"` (with `meta.key="st-xx"`); CON-01…CON-08 are `requirement` elements tagged
+   `meta.type="constraint"`. No `stage`, `constraint`, `restricts` or `serves` string is used.
+9. **No `content_hash` / published binding.** Capability rows ↔ elements, stakeholder_profile,
+   benefit_profile, governed_asset principle/requirement and SAFe `value_stream` row bindings in
+   `00-decisions/03-...` §3.1/§3.3 are not applied here (C-U6/C-U2); this model has no
+   `meta.governed_asset_id`, `meta.stakeholder_profile_id` or `trace_link` rows.
+10. **Other owner decisions 2026-12-19 (framework):** Table B #6 (TOGAF taxonomy + mandatory
+   metadata standard), Table B #7 (extend the profile with the `plateau` kind and transition /
+   Implementation & Migration elements), and Table C (Business Model Canvas, three-horizon + SWOT /
+   Balanced Scorecard, Enterprise Continuum + industry templates) adopted; rp-05/rp-07 uncited
+   principles remain a follow-up. `OUT-04`, OUT catalogue and disconnected-family follow-ups as
+   items 1–3 above.
+
+## Provenance
+
+- **Authorship:** authored 2026-12-19 as the `05-model/` output of the
+  `docs/conveyor-strategy-architecture-2026-12-19` package for issue/intake #3100; draft input to
+  C-U9. No live DB, network, render or publish was used.
+- **Source documents (priority order):**
+  1. `00-decisions/01-principles-authoritative.md` (AP-01…AP-20 catalogue §2a, derivation §2b, crosswalk §4a);
+  2. `00-decisions/02-capability-catalogue-decision.md` (C-01…C-22 / 7 domains, §3/§3a/§3b, ADM facilitation §4B);
+  3. `00-decisions/03-data-architecture-evolution.md` §3 (target Motivation/Strategy graph, pinned edges, identifiers);
+  4. `01-prior/02-strategy-motivation-analysis.md` §3 (inventory SH/DR/AS/GO/RQ/CON/RES/VS/ST/COA) and §4 (chains 1–4);
+  5. `INDEX.md` (canonical units, waves) and `00-decisions/06-final-review-readiness.md` §1 (wave table);
+  6. `00-decisions/04-consistency-audit.md`, `00-decisions/05-final-review-adversarial.md` (profile legality, gaps G-07 etc.);
+  7. `03-sources/01-deck-togaf-adm-non-agentic.md` and `03-sources/02-deck-adm-applied-architecture-capability.md` (ADM GAP sources);
+  8. `crates/domain/src/profile/archimate.rs` (profile 30 kinds / 11 relationships, parsed by the checker) and `docs/architecture/p0/models/preliminary_psa.archimate.json` (JSON shape).
+- **Baseline noted in the package:** `origin/main` `719bff5352` (2026-12-19); docs originally
+  measured at `d1e3b86951`. No file outside `05-model/` was edited by this authoring task.
+- **Verification:** `python3 05-model/check_model.py` exits 0; see its printed PASS summary for
+  counts. The checker verifies profile + reference legality only, not certification, render, hash,
+  DB or publish.
