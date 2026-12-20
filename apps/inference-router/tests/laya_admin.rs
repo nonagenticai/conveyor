@@ -180,6 +180,7 @@ async fn migrated() -> common::TestDb {
     db
 }
 
+/// @verify=LAYAA-R3.1
 #[tokio::test]
 async fn admin_policy_api_enforces_roles_and_lists_with_history() {
     let db = migrated().await;
@@ -301,6 +302,7 @@ async fn admin_policy_api_enforces_roles_and_lists_with_history() {
     assert_eq!(status, StatusCode::FORBIDDEN);
 }
 
+/// @verify=LAYAA-R3.2
 #[tokio::test]
 async fn admin_policy_put_is_versioned_audited_and_invalidates_cache() {
     let db = migrated().await;
@@ -453,6 +455,7 @@ async fn insert_shadow(
     .expect("shadow insert");
 }
 
+/// @verify=LAYAA-R3.3
 #[tokio::test]
 async fn admin_laya_summaries_are_aggregate_and_time_bounded() {
     let db = migrated().await;
@@ -570,6 +573,7 @@ async fn admin_laya_summaries_are_aggregate_and_time_bounded() {
     assert_eq!(quality["hours"], 24);
 }
 
+/// @verify=LAYAA-R3.4
 #[test]
 fn contract_lock_matches_the_admin_routes() {
     let served = serde_json::to_value(conveyor_inference_router::router::openapi())

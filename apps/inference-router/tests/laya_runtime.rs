@@ -1673,6 +1673,7 @@ async fn per_class_guards_exclude_outliers_and_keep_normal_route() {
     assert_eq!(sample["outcome_flags"]["laya_decision"], "stay_normal");
 }
 
+/// @verify=LAYAA-R1.1
 #[test]
 fn tool_bearing_requests_use_the_tool_rubric_and_version() {
     use conveyor_inference_router::laya::{
@@ -1751,6 +1752,7 @@ fn tool_bearing_requests_use_the_tool_rubric_and_version() {
     assert!(state.text.contains("Fetch one order by id"));
 }
 
+/// @verify=LAYAA-R2.1
 #[test]
 fn state_budget_keeps_4096_tokens_and_reports_truncation() {
     use conveyor_inference_router::laya::build_state;
