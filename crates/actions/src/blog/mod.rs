@@ -2406,12 +2406,19 @@ async fn blog_framings_plan(
     ctx: HandlerCtx,
     input: conveyor_workflow::blog::FramingsPlanIn,
 ) -> Result<conveyor_workflow::blog::FramingsPlanResult, ActionError> {
-    let result = conveyor_workflow::blog::framings_plan(&input);
+    let mut result = conveyor_workflow::blog::framings_plan(&input);
     // B05's presence check is key-only. R04 resolves every beat slice id through the documents
     // store before the plan is returned, so an id naming no stored document blocks the run here
     // instead of reaching writer A as an empty prompt. The `framings.ok` condition gates every
-    // writer on the `plan` kind, so a refusal returns no plan and no writer starts.
-    if let conveyor_workflow::blog::FramingsPlanResult::Plan { plan } = &result {
+    // writer on the `plan` kind, so a refusal returns no plan and no writer starts. The stored
+    // slice body is carried per beat as `slice_texts` so the writer and synthesiser prompts render
+    // the evidence the model must cite, not only opaque document ids.
+    if let conveyor_workflow::blog::FramingsPlanResult::Plan { plan } = &mut result {
+        let mut slice_texts: std::collections::BTreeMap<String, String> =
+            conveyor_workflow::blog::DRAFT_BEATS
+                .iter()
+                .map(|beat| ((*beat).to_owned(), String::new()))
+                .collect();
         for (beat, slice_id) in &plan.beat_slices {
             let Ok(document_id) = Uuid::parse_str(slice_id.trim()) else {
                 return Err(unresolved_slice(beat, slice_id));
@@ -2422,12 +2429,54 @@ async fn blog_framings_plan(
                     tracing::error!(%error, "blog.framings_plan: resolve a beat slice");
                     ActionError::internal()
                 })?;
-            if stored.is_none() {
+            let Some(stored) = stored else {
                 return Err(unresolved_slice(beat, slice_id));
-            }
+            };
+            // An uploaded document (`documents.create`) keeps its bytes in the object store
+            // with `body` NULL, while a composed document has an inline body. Resolve the text
+            // from whichever storage shape the slice was stored in.
+            let text = match stored.body {
+                Some(text) => text,
+                None => {
+                    let loaded = crate::documents::actions::fetch_bytes(
+                        &mut *tx,
+                        ctx.tenant,
+                        document_id,
+                        "blog.framings_plan",
+                    )
+                    .await
+                    .map_err(|error| {
+                        if error.status == 404 {
+                            slice_without_text(beat, slice_id)
+                        } else {
+                            tracing::error!(
+                                beat,
+                                code = error.code,
+                                detail = error.detail,
+                                "blog.framings_plan: read a beat slice body"
+                            );
+                            error
+                        }
+                    })?;
+                    String::from_utf8(loaded.bytes)
+                        .map_err(|_| slice_without_text(beat, slice_id))?
+                }
+            };
+            slice_texts.insert(beat.clone(), text);
         }
+        plan.slice_texts = slice_texts;
     }
     Ok(result)
+}
+
+/// A beat slice stored without readable UTF-8 text. The field is the beat, so the refusal says
+/// which beat failed as well as which id.
+fn slice_without_text(beat: &str, slice_id: &str) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: beat.to_owned(),
+        code: "slice_unresolved".to_owned(),
+        detail: format!("beat '{beat}' slice '{slice_id}' is stored without a readable text body"),
+    }])
 }
 
 /// A beat slice id that names no document stored in the tenant. The field is the beat, so the
@@ -4216,6 +4265,14 @@ async fn blog_research_plan(
 pub struct ComposeResearchIn {
     /// The collected loop outputs, in iteration order.
     pub items: Vec<serde_json::Value>,
+    /// The research plan's ordered items (`steps.1.output.items`), used to map a loop item id
+    /// returned as `source_id` back to the item's real brief source id.
+    #[serde(default)]
+    pub plan: Vec<conveyor_workflow::blog_research::ResearchItem>,
+    /// The brief's source ids (`run.inputs.sources`), the only ids a mapped dossier source may
+    /// take.
+    #[serde(default)]
+    pub sources: Vec<String>,
     /// The pinned vocabulary fetched before the research child, when supplied; rendered into the
     /// exact allowed-id guidance the outline planner prompt carries.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -4252,14 +4309,18 @@ async fn blog_research_compose(
     _ctx: HandlerCtx,
     input: ComposeResearchIn,
 ) -> Result<ComposeResearchOut, ActionError> {
-    let research =
-        conveyor_workflow::blog_research::compose_research(&input.items).map_err(|refusal| {
-            ActionError::invalid_input(vec![FieldError {
-                field: "items".to_owned(),
-                code: refusal.code,
-                detail: refusal.detail,
-            }])
-        })?;
+    let research = conveyor_workflow::blog_research::compose_research_with_plan(
+        &input.items,
+        &input.plan,
+        &input.sources,
+    )
+    .map_err(|refusal| {
+        ActionError::invalid_input(vec![FieldError {
+            field: "items".to_owned(),
+            code: refusal.code,
+            detail: refusal.detail,
+        }])
+    })?;
     Ok(ComposeResearchOut {
         research,
         outline_vocabulary: conveyor_workflow::blog_research::outline_vocabulary_guidance(
