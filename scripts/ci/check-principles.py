@@ -20,7 +20,9 @@ The named allowlist (paths excluded by name, asserted to stay minimal):
   * `seed/output-standard.json` — severity labels P1… (not principle citations)
   * `seed/catalogue.json` — catalogue labels P0…P3 (not principle citations)
   * `docs/evidence/**` — immutable approved artefact bodies / historical evidence and receipts
-  * `docs/design/data/issues.json` — historical design-pack snapshot
+  * `docs/design/data/**` — generated design-pack data snapshot (the fetched pack writes large
+    generated JSON/JS here; not authored principle citations)
+  * `docs/design/docs/**` — generated mirror of the docs tree (design-pack copy)
   * `docs/architecture/content/**` — historical design-pack snapshot
   * `docs/architecture/gemba-walk/**` — historical design-pack snapshot
   * `docs/architecture/principles/catalogue.v5.json` — the crosswalk alias table itself
@@ -71,7 +73,8 @@ ALLOWLIST_PREFIXES = (
     ("seed/output-standard.json", "severity labels P1… (not principle citations)"),
     ("seed/catalogue.json", "catalogue labels P0…P3 (not principle citations)"),
     ("docs/evidence/", "immutable approved artefact bodies / historical evidence and receipts"),
-    ("docs/design/data/issues.json", "historical design-pack snapshot"),
+    ("docs/design/data/", "generated design-pack data snapshot (not authored citations)"),
+    ("docs/design/docs/", "generated mirror of the docs tree (design-pack copy)"),
     ("docs/architecture/content/", "historical design-pack snapshot"),
     ("docs/architecture/gemba-walk/", "historical design-pack snapshot"),
     ("docs/architecture/principles/catalogue.v5.json", "the crosswalk alias table itself"),
