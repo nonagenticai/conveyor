@@ -7,7 +7,7 @@ stateDiagram-v2
   [*] --> Hot: observation, claim or verdict
   Hot --> Hot: successor - original retained
   Hot --> Digest: consolidate
-  Digest --> Digest: rebuild - dry-run diff
+  Digest --> Digest: rebuild - dry-run preview
   Hot --> Cand: propose lesson
   Cand --> Reviewed: person and at least two evidence refs
   Cand --> Rejected: one ref or unsupported

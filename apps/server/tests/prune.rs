@@ -927,6 +927,51 @@ async fn seed_project(db: &common::TestDb, tenant: TenantId, key: &str) -> Uuid 
     .expect("seed a project")
 }
 
+/// Seed the minimal board/list/type/card chain a `work_package_memory` or a
+/// `coach_interruption` fixture needs.
+async fn seed_card(db: &common::TestDb, tenant: TenantId, project: Uuid, slug: &str) -> Uuid {
+    let board: Uuid = sqlx::query_scalar(
+        "INSERT INTO board (tenant_id, project_id, name, position)
+         VALUES ($1, $2, $3, 0) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project)
+    .bind(format!("Prune board {slug}"))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a board");
+    let list: Uuid = sqlx::query_scalar(
+        "INSERT INTO list (tenant_id, board_id, name, position, kind)
+         VALUES ($1, $2, 'Active', 1024, 'active') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(board)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a list");
+    let card_type: Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label)
+         VALUES ($1, $2, 'Feature') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(format!("feature-{slug}"))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a card type");
+    sqlx::query_scalar(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
+         VALUES ($1, $2, $3, $4, $5, 1024) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(board)
+    .bind(list)
+    .bind(card_type)
+    .bind(format!("Prune card {slug}"))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a card")
+}
+
 #[tokio::test]
 async fn action_invocation_prune_keeps_the_window_and_the_other_tenant() {
     let db = common::TestDb::fresh().await;
@@ -1166,6 +1211,566 @@ async fn run_prune_detaches_the_approval_and_skips_a_pending_gate() {
             .expect("read the approval");
     assert!(linked.is_none(), "the approval is detached, not deleted");
     assert_eq!(status, "approved", "the decision itself is unchanged");
+}
+
+#[tokio::test]
+async fn run_prune_detaches_children_and_evidence_instead_of_failing_the_fk() {
+    let db = common::TestDb::fresh().await;
+    let (a, _b) = tenants(&db).await;
+    let project = seed_project(&db, a, "run-prune-children").await;
+    let card = seed_card(&db, a, project, "interrupted").await;
+    let coach_card = seed_card(&db, a, project, "coach").await;
+
+    let old: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, card_id, status, started_at, finished_at,
+                          created_at, updated_at)
+         VALUES ($1, $2, $3, 'succeeded',
+                 now() - interval '181 days', now() - interval '181 days',
+                 now() - interval '181 days', now() - interval '181 days')
+         RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(project)
+    .bind(card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed an old terminal run");
+    let step: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_step (tenant_id, run_id, position, action, status)
+         VALUES ($1, $2, 1, 'agent.run', 'succeeded') RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(old)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a run step");
+    let memory: Uuid = sqlx::query_scalar(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, run_id, kind, source, body)
+         VALUES ($1, $2, $3, $4, 'fact', 'agent', 'a fact from the pruned run')
+         RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(project)
+    .bind(card)
+    .bind(old)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed work_package_memory");
+    let decision: Uuid = sqlx::query_scalar(
+        "INSERT INTO decision (tenant_id, kind, rung, actor_kind, run_id, run_step_id)
+         VALUES ($1, 'run.prune.test', 'rule', 'system', $2, $3) RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(old)
+    .bind(step)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a decision");
+    let annotation: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_annotation (tenant_id, run_id, run_step_id, author_id, body)
+         VALUES ($1, $2, $3, $4, 'keep this annotation') RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(old)
+    .bind(step)
+    .bind(Uuid::now_v7())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a run annotation");
+    let interruption: Uuid = sqlx::query_scalar(
+        "INSERT INTO coach_interruption
+             (tenant_id, coach_card_id, interrupted_card_id, failed_run_id, signature,
+              window_ends_at)
+         VALUES ($1, $2, $3, $4, 'sig-run-prune', now() + interval '1 day') RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(coach_card)
+    .bind(card)
+    .bind(old)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a coach interruption");
+    // A fresh child run started from one of the old run's workflow steps. It survives the
+    // prune and must be detached with BOTH columns cleared (`run_parent_step_check`).
+    let child: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, card_id, parent_run_id, workflow_step_id,
+                          status, started_at, finished_at, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, 'succeeded',
+                 now() - interval '30 minutes', now() - interval '29 minutes',
+                 now() - interval '30 minutes', now() - interval '29 minutes')
+         RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(project)
+    .bind(card)
+    .bind(old)
+    .bind(step)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a child run");
+
+    worker::run_kind(&db.runtime, &config(), None, a, "run.prune", &json!({}))
+        .await
+        .expect("run.prune must not fail on the NO ACTION FKs");
+
+    let count = |sql: &'static str, id: Uuid| {
+        let pool = db.super_pool.clone();
+        async move {
+            sqlx::query_scalar::<_, i64>(sql)
+                .bind(id)
+                .fetch_one(&pool)
+                .await
+                .expect("count")
+        }
+    };
+    assert_eq!(
+        count("SELECT count(*) FROM run WHERE id = $1", old).await,
+        0,
+        "the old terminal run is pruned"
+    );
+    assert_eq!(
+        count("SELECT count(*) FROM run_step WHERE id = $1", step).await,
+        0,
+        "run_step is owned by the run and cascades"
+    );
+
+    let memory_run: Option<Uuid> =
+        sqlx::query_scalar("SELECT run_id FROM work_package_memory WHERE id = $1")
+            .bind(memory)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read work_package_memory");
+    assert!(
+        memory_run.is_none(),
+        "the card's memory survives with its run link detached"
+    );
+
+    let (dec_run, dec_step): (Option<Uuid>, Option<Uuid>) =
+        sqlx::query_as("SELECT run_id, run_step_id FROM decision WHERE id = $1")
+            .bind(decision)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read decision");
+    assert!(
+        dec_run.is_none() && dec_step.is_none(),
+        "the decision survives with both run links detached"
+    );
+
+    let (ann_run, ann_step): (Option<Uuid>, Option<Uuid>) =
+        sqlx::query_as("SELECT run_id, run_step_id FROM run_annotation WHERE id = $1")
+            .bind(annotation)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read run_annotation");
+    assert!(
+        ann_run.is_none() && ann_step.is_none(),
+        "the annotation survives with both run links detached"
+    );
+
+    let (failed_run, trigger_kind): (Option<Uuid>, String) =
+        sqlx::query_as("SELECT failed_run_id, trigger_kind FROM coach_interruption WHERE id = $1")
+            .bind(interruption)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read coach_interruption");
+    assert!(failed_run.is_none(), "the interruption survives detached");
+    assert_eq!(
+        trigger_kind, "failed_run",
+        "the cause is history and stays on the detached interruption"
+    );
+
+    let (child_parent, child_step, child_status): (Option<Uuid>, Option<Uuid>, String) =
+        sqlx::query_as("SELECT parent_run_id, workflow_step_id, status FROM run WHERE id = $1")
+            .bind(child)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the surviving child run");
+    assert!(
+        child_parent.is_none(),
+        "the child run is detached from its parent"
+    );
+    assert!(
+        child_step.is_none(),
+        "workflow_step_id is cleared with parent_run_id so the check holds"
+    );
+    assert_eq!(
+        child_status, "succeeded",
+        "the child run itself is untouched"
+    );
+}
+
+/// A live child under an old terminal parent makes the parent ineligible: `run.prune` skips it
+/// instead of detaching a live child into a second live root (which would violate `uq_run_live`,
+/// since the card already has a live root), and the surviving evidence of another tenant is
+/// never detached by this tenant's prune.
+#[tokio::test]
+async fn run_prune_skips_a_parent_with_a_running_child_and_leaves_other_tenants_evidence() {
+    let db = common::TestDb::fresh().await;
+    let (a, b) = tenants(&db).await;
+    let project = seed_project(&db, a, "run-prune-live-child").await;
+    let card = seed_card(&db, a, project, "live-child").await;
+    let b_project = seed_project(&db, b, "run-prune-live-child-b").await;
+    let b_card = seed_card(&db, b, b_project, "live-child-b").await;
+
+    let seed_old_run = |tenant: TenantId, project: Uuid, card: Uuid| {
+        let pool = db.super_pool.clone();
+        async move {
+            sqlx::query_scalar::<_, Uuid>(
+                "INSERT INTO run (tenant_id, project_id, card_id, status, started_at, finished_at,
+                                  created_at, updated_at)
+                 VALUES ($1, $2, $3, 'succeeded',
+                         now() - interval '181 days', now() - interval '181 days',
+                         now() - interval '181 days', now() - interval '181 days')
+                 RETURNING id",
+            )
+            .bind(tenant.as_uuid())
+            .bind(project)
+            .bind(card)
+            .fetch_one(&pool)
+            .await
+            .expect("seed an old terminal run")
+        }
+    };
+
+    let old_parent = seed_old_run(a, project, card).await;
+    let old_evidence = seed_old_run(a, project, card).await;
+    let b_old = seed_old_run(b, b_project, b_card).await;
+
+    let process: Uuid = sqlx::query_scalar(
+        "INSERT INTO process (tenant_id, key, title)
+         VALUES ($1, 'prune-live-child', 'Prune live child') RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed process");
+    let process_step: Uuid = sqlx::query_scalar(
+        "INSERT INTO process_step (tenant_id, process_id, position, kind)
+         VALUES ($1, $2, 1, 'call') RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(process)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed process step");
+    let live_child: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, card_id, parent_run_id, step_id, status, depth)
+         VALUES ($1, $2, $3, $4, $5, 'running', 1) RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(project)
+    .bind(card)
+    .bind(old_parent)
+    .bind(process_step)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a running child under the old parent");
+    // The card already has a live root: detaching the running child from its old parent would
+    // turn it into a second live root and violate `uq_run_live`.
+    let live_root: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, card_id, status, depth)
+         VALUES ($1, $2, $3, 'running', 0) RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(project)
+    .bind(card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed the card's existing live root");
+
+    let a_memory: Uuid = sqlx::query_scalar(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, run_id, kind, source, body)
+         VALUES ($1, $2, $3, $4, 'fact', 'agent', 'memory of the pruned run')
+         RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(project)
+    .bind(card)
+    .bind(old_evidence)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed A's evidence memory");
+    let b_memory: Uuid = sqlx::query_scalar(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, run_id, kind, source, body)
+         VALUES ($1, $2, $3, $4, 'fact', 'agent', 'memory of the other tenant run')
+         RETURNING id",
+    )
+    .bind(b.as_uuid())
+    .bind(b_project)
+    .bind(b_card)
+    .bind(b_old)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed B's evidence memory");
+
+    worker::run_kind(&db.runtime, &config(), None, a, "run.prune", &json!({}))
+        .await
+        .expect("run.prune for A");
+
+    let count_run = |id: Uuid| {
+        let pool = db.super_pool.clone();
+        async move {
+            sqlx::query_scalar::<_, i64>("SELECT count(*) FROM run WHERE id = $1")
+                .bind(id)
+                .fetch_one(&pool)
+                .await
+                .expect("count run")
+        }
+    };
+    assert_eq!(
+        count_run(old_parent).await,
+        1,
+        "the old parent with a running child is skipped"
+    );
+    let (child_status, child_parent): (String, Option<Uuid>) =
+        sqlx::query_as("SELECT status, parent_run_id FROM run WHERE id = $1")
+            .bind(live_child)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the running child");
+    assert_eq!(child_status, "running");
+    assert_eq!(
+        child_parent,
+        Some(old_parent),
+        "the running child keeps its parent link"
+    );
+    assert_eq!(
+        count_run(live_root).await,
+        1,
+        "the card's existing live root is untouched"
+    );
+    assert_eq!(
+        count_run(old_evidence).await,
+        0,
+        "the eligible old run is pruned"
+    );
+    let a_memory_run: Option<Uuid> =
+        sqlx::query_scalar("SELECT run_id FROM work_package_memory WHERE id = $1")
+            .bind(a_memory)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read A's evidence memory");
+    assert!(
+        a_memory_run.is_none(),
+        "A's surviving evidence is detached from its pruned run"
+    );
+    assert_eq!(
+        count_run(b_old).await,
+        1,
+        "the other tenant's old run is untouched"
+    );
+    let b_memory_run: Option<Uuid> =
+        sqlx::query_scalar("SELECT run_id FROM work_package_memory WHERE id = $1")
+            .bind(b_memory)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read B's evidence memory");
+    assert_eq!(
+        b_memory_run,
+        Some(b_old),
+        "the other tenant's evidence keeps its run link"
+    );
+}
+
+/// The worker's `run.prune` dispatch deletes every eligible old run and skips an old terminal
+/// run with a pending gate together with its evidence. Batching itself is covered by the store
+/// test with a batch of one (`crates/store/tests/s16_prune.rs`).
+#[tokio::test]
+async fn run_prune_worker_dispatch_deletes_old_runs_and_skips_a_pending_gate_with_its_evidence() {
+    let db = common::TestDb::fresh().await;
+    let (a, _b) = tenants(&db).await;
+    let project = seed_project(&db, a, "run-prune-dispatch").await;
+    let card = seed_card(&db, a, project, "dispatch").await;
+
+    let mut old_ids = Vec::new();
+    for _ in 0..5 {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO run (tenant_id, project_id, card_id, status, started_at, finished_at,
+                              created_at, updated_at)
+             VALUES ($1, $2, $3, 'succeeded',
+                     now() - interval '181 days', now() - interval '181 days',
+                     now() - interval '181 days', now() - interval '181 days')
+             RETURNING id",
+        )
+        .bind(a.as_uuid())
+        .bind(project)
+        .bind(card)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed an old terminal run");
+        sqlx::query(
+            "INSERT INTO run_step (tenant_id, run_id, position, action, status)
+             VALUES ($1, $2, 1, 'agent.run', 'succeeded')",
+        )
+        .bind(a.as_uuid())
+        .bind(id)
+        .execute(&db.super_pool)
+        .await
+        .expect("seed a run step");
+        sqlx::query(
+            "INSERT INTO work_package_memory
+                 (tenant_id, project_id, card_id, run_id, kind, source, body)
+             VALUES ($1, $2, $3, $4, 'fact', 'agent', 'memory from a pruned run')",
+        )
+        .bind(a.as_uuid())
+        .bind(project)
+        .bind(card)
+        .bind(id)
+        .execute(&db.super_pool)
+        .await
+        .expect("seed work_package_memory");
+        old_ids.push(id);
+    }
+
+    // An old terminal run with a pending gate is skipped, and none of its evidence is
+    // detached or deleted.
+    let pending_run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, card_id, status, started_at, finished_at,
+                          created_at, updated_at)
+         VALUES ($1, $2, $3, 'failed',
+                 now() - interval '181 days', now() - interval '181 days',
+                 now() - interval '181 days', now() - interval '181 days')
+         RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(project)
+    .bind(card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a pending-gated old run");
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, run_id, gate, kind, status)
+         VALUES ($1, $2, 'review', 'single', 'pending')",
+    )
+    .bind(a.as_uuid())
+    .bind(pending_run)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed a pending approval");
+    let pending_step: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_step (tenant_id, run_id, position, action, status)
+         VALUES ($1, $2, 1, 'agent.run', 'failed') RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(pending_run)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed the pending run's step");
+    let pending_memory: Uuid = sqlx::query_scalar(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, run_id, kind, source, body)
+         VALUES ($1, $2, $3, $4, 'fact', 'agent', 'memory of the gated run')
+         RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(project)
+    .bind(card)
+    .bind(pending_run)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed the pending run's memory");
+    let pending_decision: Uuid = sqlx::query_scalar(
+        "INSERT INTO decision (tenant_id, kind, rung, actor_kind, run_id, run_step_id)
+         VALUES ($1, 'run.prune.pending', 'rule', 'system', $2, $3) RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(pending_run)
+    .bind(pending_step)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed the pending run's decision");
+    let pending_annotation: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_annotation (tenant_id, run_id, run_step_id, author_id, body)
+         VALUES ($1, $2, $3, $4, 'annotation on the gated run') RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(pending_run)
+    .bind(pending_step)
+    .bind(Uuid::now_v7())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed the pending run's annotation");
+    let pending_interruption: Uuid = sqlx::query_scalar(
+        "INSERT INTO coach_interruption
+             (tenant_id, coach_card_id, interrupted_card_id, failed_run_id, signature,
+              window_ends_at)
+         VALUES ($1, $2, $3, $4, 'sig-run-prune-pending', now() + interval '1 day')
+         RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(card)
+    .bind(card)
+    .bind(pending_run)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed the pending run's interruption");
+
+    worker::run_kind(&db.runtime, &config(), None, a, "run.prune", &json!({}))
+        .await
+        .expect("run.prune through the worker dispatch");
+
+    let survives = |sql: &'static str, id: Uuid| {
+        let pool = db.super_pool.clone();
+        async move {
+            sqlx::query_scalar::<_, i64>(sql)
+                .bind(id)
+                .fetch_one(&pool)
+                .await
+                .expect("count")
+        }
+    };
+    for id in &old_ids {
+        assert_eq!(
+            survives("SELECT count(*) FROM run WHERE id = $1", *id).await,
+            0,
+            "every eligible old run is deleted by the worker-dispatched prune"
+        );
+    }
+    assert_eq!(
+        survives("SELECT count(*) FROM run WHERE id = $1", pending_run).await,
+        1,
+        "the terminal run with a pending gate is skipped"
+    );
+    assert_eq!(
+        survives("SELECT count(*) FROM run_step WHERE id = $1", pending_step).await,
+        1,
+        "the skipped run's step is untouched"
+    );
+    let memory_run: Option<Uuid> =
+        sqlx::query_scalar("SELECT run_id FROM work_package_memory WHERE id = $1")
+            .bind(pending_memory)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read gated memory");
+    assert_eq!(
+        memory_run,
+        Some(pending_run),
+        "the skipped run's memory keeps its link"
+    );
+    let (dec_run, dec_step): (Option<Uuid>, Option<Uuid>) =
+        sqlx::query_as("SELECT run_id, run_step_id FROM decision WHERE id = $1")
+            .bind(pending_decision)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read gated decision");
+    assert_eq!((dec_run, dec_step), (Some(pending_run), Some(pending_step)));
+    let (ann_run, ann_step): (Option<Uuid>, Option<Uuid>) =
+        sqlx::query_as("SELECT run_id, run_step_id FROM run_annotation WHERE id = $1")
+            .bind(pending_annotation)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read gated annotation");
+    assert_eq!((ann_run, ann_step), (Some(pending_run), Some(pending_step)));
+    let failed_run: Option<Uuid> =
+        sqlx::query_scalar("SELECT failed_run_id FROM coach_interruption WHERE id = $1")
+            .bind(pending_interruption)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read gated interruption");
+    assert_eq!(failed_run, Some(pending_run));
 }
 
 #[tokio::test]

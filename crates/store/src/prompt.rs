@@ -16,7 +16,7 @@ use conveyor_domain::organisation::ReleaseAnatomy;
 use conveyor_domain::prompt::{
     CapabilityFacts, CardFacts, KnowledgeFacts, KnowledgeSelector, MemorySelector, ProcessFacts,
     ProjectFacts, PromptDefinition, PromptFacts, PromptSection, PromptSource, SelectorError,
-    StepFacts,
+    StepFacts, cap_manifest_history, step_manifest_entries,
 };
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -177,21 +177,32 @@ pub struct PromptSelection {
     pub eligible_sources: Vec<Value>,
     /// The eligible memory selector policies.
     pub eligible_memory: Vec<Value>,
-    /// The per-entry memory manifest decisions.
+    /// The per-entry memory manifest decisions, history-capped.
     pub memory_entries: Vec<Value>,
+    /// The prior-step manifest entries (`kind: "step"`), including any `step_limit` truncation.
+    pub step_entries: Vec<Value>,
 }
 
 /// The facts a run-scoped compile draws from. An absent run yields empty facts (a required
 /// section then refuses by name); a run whose step row is not visible yet renders the process
 /// without a "current step".
-pub async fn facts_for_run_tx(
+///
+/// `memory_selector` is the recipe's declared memory selection, or `None` when the recipe has no
+/// `Memory` section: without that section no card memory or prior-step memory is selected or
+/// recorded in the selection manifest. Passing a `&MemorySelector` still selects memory (the
+/// default `agent@1`/`agent@2` behavior).
+pub async fn facts_for_run_tx<'a, S>(
     conn: &mut PgConnection,
     tenant: TenantId,
     run_id: Uuid,
     run_step_id: Option<Uuid>,
-    memory_selector: &MemorySelector,
+    memory_selector: S,
     release: Option<&ReleaseAnatomy>,
-) -> Result<PromptFacts, PromptStoreError> {
+) -> Result<PromptFacts, PromptStoreError>
+where
+    S: Into<Option<&'a MemorySelector>>,
+{
+    let memory_selector: Option<&MemorySelector> = memory_selector.into();
     Ok(
         facts_for_run_with_selection_tx(
             conn,
@@ -207,14 +218,21 @@ pub async fn facts_for_run_tx(
 }
 
 /// The facts plus the selection manifest the context manifest records at call time.
-pub async fn facts_for_run_with_selection_tx(
+///
+/// `memory_selector` accepts either `Option<&MemorySelector>` (the recipe compiler passes `None`
+/// when there is no `Memory` section) or a `&MemorySelector` (select memory with that policy).
+pub async fn facts_for_run_with_selection_tx<'a, S>(
     conn: &mut PgConnection,
     tenant: TenantId,
     run_id: Uuid,
     run_step_id: Option<Uuid>,
-    memory_selector: &MemorySelector,
+    memory_selector: S,
     release: Option<&ReleaseAnatomy>,
-) -> Result<(PromptFacts, PromptSelection), PromptStoreError> {
+) -> Result<(PromptFacts, PromptSelection), PromptStoreError>
+where
+    S: Into<Option<&'a MemorySelector>>,
+{
+    let memory_selector: Option<&MemorySelector> = memory_selector.into();
     let mut facts = PromptFacts::default();
     let mut selection = PromptSelection::default();
     let run: Option<RunFactRow> = sqlx::query_as(
@@ -239,19 +257,23 @@ pub async fn facts_for_run_with_selection_tx(
 
     facts.step = read_step(conn, tenant, run_step_id).await?;
     // The run's own earlier steps: the Memory source's episodic class (S21 step 7). A plain run
-    // with no current step selects none, and a child run reads only its own `run_step` rows.
-    if memory_selector.include_steps
+    // with no current step selects none, a child run reads only its own `run_step` rows, and a
+    // recipe without a Memory section selects no prior steps at all.
+    if let Some(selector) = memory_selector
+        && selector.include_steps
         && let Some(step) = &facts.step
     {
-        facts.prior_steps = read_prior_steps(
+        let prior = read_prior_steps(
             conn,
             tenant,
             run_id,
             step.position,
             step.attempt,
-            memory_selector.step_limit,
+            selector.step_limit,
         )
         .await?;
+        facts.prior_steps = prior.lines;
+        selection.step_entries = prior.entries;
     }
     facts.process = match process_id {
         Some(id) => read_process(conn, tenant, id).await?,
@@ -324,16 +346,16 @@ pub async fn facts_for_run_with_selection_tx(
             hits: Vec::new(),
         };
     }
-    if let Some(card_id) = card_id {
+    if let (Some(card_id), Some(selector)) = (card_id, memory_selector) {
         let memory = crate::memory::select_for_prompt_with_manifest_tx(
-            &mut *conn,
-            tenant,
-            card_id,
-            memory_selector,
+            &mut *conn, tenant, card_id, selector,
         )
         .await?;
         facts.memory = memory.lines;
-        selection.memory_entries = memory.entries;
+        // A card accumulates history over its life; the manifest keeps the prompt's included rows
+        // and a bounded window of excluded/truncated history, collapsing the rest into one
+        // `history_cap` entry instead of one entry per historical row.
+        selection.memory_entries = cap_manifest_history(memory.entries, "memory");
         selection.eligible_memory.push(memory.eligible_memory);
     }
     Ok((facts, selection))
@@ -438,13 +460,17 @@ pub async fn facts_for_conversation_seat_tx(
 
 /// [`facts_for_conversation_seat_tx`] with the recipe's memory selector and the selection manifest
 /// the context manifest records.
-pub async fn facts_for_conversation_seat_with_selection_tx(
+pub async fn facts_for_conversation_seat_with_selection_tx<'a, S>(
     conn: &mut PgConnection,
     tenant: TenantId,
     conversation_id: Uuid,
     seat: &ConversationSeat,
-    memory_selector: &MemorySelector,
-) -> Result<(PromptFacts, PromptSelection), PromptStoreError> {
+    memory_selector: S,
+) -> Result<(PromptFacts, PromptSelection), PromptStoreError>
+where
+    S: Into<Option<&'a MemorySelector>>,
+{
+    let memory_selector: Option<&MemorySelector> = memory_selector.into();
     let mut facts = PromptFacts::default();
     let mut selection = PromptSelection::default();
 
@@ -556,16 +582,15 @@ pub async fn facts_for_conversation_seat_with_selection_tx(
     }
     if let (Some("card"), Some(card_id)) = (subject_kind.as_deref(), subject_id) {
         facts.card = read_card(conn, tenant, card_id).await?;
-        let memory = crate::memory::select_for_prompt_with_manifest_tx(
-            &mut *conn,
-            tenant,
-            card_id,
-            memory_selector,
-        )
-        .await?;
-        facts.memory = memory.lines;
-        selection.memory_entries = memory.entries;
-        selection.eligible_memory.push(memory.eligible_memory);
+        if let Some(selector) = memory_selector {
+            let memory = crate::memory::select_for_prompt_with_manifest_tx(
+                &mut *conn, tenant, card_id, selector,
+            )
+            .await?;
+            facts.memory = memory.lines;
+            selection.memory_entries = cap_manifest_history(memory.entries, "memory");
+            selection.eligible_memory.push(memory.eligible_memory);
+        }
     }
     Ok((facts, selection))
 }
@@ -688,6 +713,14 @@ async fn read_step(
     }))
 }
 
+/// The prior steps read plus the manifest entries that record the selection.
+struct PriorStepsSelection {
+    /// The selected lines, oldest first.
+    lines: Vec<StepMemoryLine>,
+    /// The per-step manifest entries and any `step_limit` truncation entry.
+    entries: Vec<Value>,
+}
+
 /// The run's own earlier steps, oldest first — the Memory section's episodic class (S21 step 7).
 ///
 /// Same `run_id` only: a child run's trace is its own. Terminal statuses only — a `queued` or
@@ -695,8 +728,11 @@ async fn read_step(
 /// `(position, attempt)` is lexicographically before the current step's, so a retry sees its own
 /// earlier failed attempt as well as every earlier position. The newest `limit` qualify, then the
 /// selection is re-ordered oldest first. The body is the output's text when it carries one, else
-/// the compact output JSON; a failed attempt's body is its error. Nothing is truncated here: the
-/// section budget refuses with the measured size instead.
+/// the compact output JSON; a failed attempt's body is its error. A `{"text": null}` output is not
+/// a string body (`jsonb_typeof` keeps the compact JSON instead of decoding SQL NULL into
+/// `String`). Nothing is truncated here: the section budget refuses with the measured size
+/// instead. The selection also emits its manifest entries — ids, actions and statuses, never
+/// bodies — recording `step_limit` and the `selected` count.
 async fn read_prior_steps(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -704,18 +740,26 @@ async fn read_prior_steps(
     position: i32,
     attempt: i32,
     limit: u32,
-) -> Result<Vec<StepMemoryLine>, PromptStoreError> {
-    let rows: Vec<(i32, i32, String, String, String)> = sqlx::query_as(
-        "SELECT position, attempt, action, status,
-                CASE WHEN status = 'failed' THEN coalesce(error, '')
-                     WHEN output ? 'text' THEN output->>'text'
-                     ELSE output::text END
+) -> Result<PriorStepsSelection, PromptStoreError> {
+    let rows: Vec<(i32, i32, String, String, String, i64)> = sqlx::query_as(
+        "SELECT position, attempt, action, status, body, total
            FROM (
-                 SELECT position, attempt, action, status, output, error
-                   FROM run_step
-                  WHERE tenant_id = $1 AND run_id = $2
-                    AND status IN ('succeeded', 'failed')
-                    AND (position, attempt) < ($3, $4)
+                 SELECT position, attempt, action, status, body, total
+                   FROM (
+                         SELECT position, attempt, action, status, body,
+                                count(*) OVER () AS total
+                           FROM (
+                                 SELECT position, attempt, action, status,
+                                        CASE WHEN status = 'failed' THEN coalesce(error, '')
+                                             WHEN jsonb_typeof(output->'text') = 'string'
+                                                  THEN output->>'text'
+                                             ELSE coalesce(output::text, '') END AS body
+                                   FROM run_step
+                                  WHERE tenant_id = $1 AND run_id = $2
+                                    AND status IN ('succeeded', 'failed')
+                                    AND (position, attempt) < ($3, $4)
+                                ) qualifying
+                        ) counted
                   ORDER BY position DESC, attempt DESC
                   LIMIT $5
                 ) recent
@@ -728,15 +772,23 @@ async fn read_prior_steps(
     .bind(i64::from(limit))
     .fetch_all(&mut *conn)
     .await?;
-    Ok(rows
+    let qualifying = rows
+        .first()
+        .map(|row| usize::try_from(row.5).unwrap_or(usize::MAX))
+        .unwrap_or(0);
+    let lines: Vec<StepMemoryLine> = rows
         .into_iter()
-        .map(|(position, attempt, action, status, body)| StepMemoryLine {
-            id: format!("{position}.{attempt}"),
-            action,
-            status,
-            body,
-        })
-        .collect())
+        .map(
+            |(position, attempt, action, status, body, _)| StepMemoryLine {
+                id: format!("{position}.{attempt}"),
+                action,
+                status,
+                body,
+            },
+        )
+        .collect();
+    let entries = step_manifest_entries(&lines, limit, qualifying);
+    Ok(PriorStepsSelection { lines, entries })
 }
 
 async fn read_process(

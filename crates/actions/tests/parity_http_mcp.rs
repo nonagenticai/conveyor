@@ -5141,10 +5141,6 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("media_discovery.score", json!({}), None),
         plain("media_discovery.search", json!({}), None),
         plain("media_discovery.sources", json!({}), None),
-        plain("memory.record_exclude", json!({}), None),
-        plain("memory.record_get", json!({}), None),
-        plain("memory.record_supersede", json!({}), None),
-        plain("memory.records_list", json!({}), None),
         plain("metrics.predictability", json!({}), None),
         plain("models.export_bpmn", json!({}), None),
         plain("music.attach", json!({}), None),
@@ -5299,6 +5295,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("youtube.consent_url", json!({}), None),
         plain("youtube.token_import", json!({}), None),
         // END registry-gen
+        // The four lifecycle/read-by-id memory verbs carry required fields, so an empty input
+        // is a 422 on both transports; the list verb has no required filter and returns a page.
+        // These live OUTSIDE the generated block: `check-registry-invariants.py --write`
+        // replaces everything between BEGIN and END with `plain(…)`, so an `expecting` sample
+        // inside it is a generator red (`scripts/ci/tests/registry_gen.sh`).
+        expecting(plain("memory.record_exclude", json!({}), None), 422),
+        expecting(plain("memory.record_expire", json!({}), None), 422),
+        expecting(plain("memory.record_get", json!({}), None), 422),
+        expecting(plain("memory.record_supersede", json!({}), None), 422),
+        expecting(plain("memory.records_list", json!({}), None), 200),
         // Session 9: the four conversation-surface actions assert their refusal status on
         // empty input (the schema requires `id`/`kind`/`subject_kind`/`subject_id`), so two
         // identical 422s cannot pass as parity without the declared status.
@@ -8246,6 +8252,14 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.input = Box::new(|ctx: &Ctx| json!({"card_id": ctx.anchor_card, "limit": 10}));
             sample
         },
+        {
+            // Dry run by default: the summary is computed and nothing is written, so the body is
+            // identical across the two independent executions.
+            let mut sample = plain("memory.digest_rebuild", json!({}), None);
+            sample.deterministic = true;
+            sample.input = Box::new(|ctx: &Ctx| json!({"card_id": ctx.anchor_card}));
+            expecting(sample, 200)
+        },
         // ── S15 step 5: the capability aggregate's seven actions ───────────────────────────
         {
             // No action creates a capability, so the page is the seed plus the anchor in both
@@ -10513,7 +10527,12 @@ fn spine_samples() -> Vec<Sample> {
                     "programme_id": ctx.pop("programme_lessons.propose"),
                     "cadence_id": ctx.pop("programme_lessons.propose"),
                     "finding_key": "F-1",
-                    "statement": "accept the increment with its evidence",
+                    // The lesson now carries a tenant-wide statement fingerprint, so each
+                    // round's statement is minted fresh (like the other creating samples).
+                    "statement": format!(
+                        "accept the increment with its evidence {}",
+                        Uuid::now_v7().simple()
+                    ),
                     "evidence": ["parity:retro:note", "parity:retro:run"],
                 })
             });

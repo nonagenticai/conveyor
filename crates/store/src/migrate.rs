@@ -903,9 +903,6 @@ mod tests {
                 // action until its output status is terminal (0216_process_step_wait_kind.sql;
                 // renumbered after main's 0202-0215 set at the 2026-12-17 merge).
                 (216, "process step wait kind".to_owned()),
-                // Prompt-management plan Unit 1: the finding's prompt/section identity columns
-                // (0217_prompt_audit_identity.sql; renumbered from 0214 over main's
-                // 0214_signup_approvals .. 0216_process_step_wait_kind at the 2026-12-18 merge).
                 (217, "prompt audit identity".to_owned()),
                 // Prompt-management plan Unit 2: finding application records who applied it, when
                 // and the draft version it created (0218_prompt_finding_apply.sql; renumbered
@@ -934,9 +931,18 @@ mod tests {
                 // S1 D-C: the nullable autonomy ceiling on programme and project
                 // (0225_autonomy_ceiling.sql; renumbered from 0219).
                 (225, "autonomy ceiling".to_owned()),
+                // Memory-system defect fixes, renumbered 0226-0231 over main's 0217-0225:
+                // active-record supersession index (0226), prune FK safety (0227), tenant memory
+                // store (0228), memory provenance (0229), lesson integrity (0230), read-model
+                // indexes (0231).
+                (226, "active memory".to_owned()),
+                (227, "prune fk safety".to_owned()),
+                (228, "tenant memory store".to_owned()),
+                (229, "memory provenance".to_owned()),
+                (230, "lesson integrity".to_owned()),
+                (231, "read model indexes".to_owned()),
                 // conveyor#3147 (C-U1, absorbs DU2): the seven tenant-editable default capability
-                // domains and the 9→7 remap (0232_capability_domain_vocabulary.sql; renumbered
-                // from 0227 over the claimed memory lane's 0226-0231).
+                // domains and the 9→7 remap (0232_capability_domain_vocabulary.sql).
                 (232, "capability domain vocabulary".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \

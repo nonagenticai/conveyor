@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-296 tables in 13 bounded contexts; 3677 columns; 28 core entities.
+297 tables in 13 bounded contexts; 3681 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -389,7 +389,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `capability_relation` | inference | force | append-only | 5 | `0020_capability.sql` |
 | `inference_call` | inference | force | append-only | 29 | `0024_s16_inference_audit.sql` |
 | `laya_inference_config` | inference | force | mutable | 8 | `0040_organisation.sql` |
-| `memory_record_exclusion` | inference | force | configuration | 7 | `0205_knowledge_read_models.sql` |
+| `memory_record_exclusion` | inference | force | append-only | 7 | `0205_knowledge_read_models.sql` |
 | `prompt` | inference | force | mutable | 11 | `0030_prompt_catalogue.sql` |
 | `prompt_audit` | inference | force | mutable | 11 | `0024_s16_inference_audit.sql` |
 | `prompt_audit_finding` | inference | force | mutable | 22 | `0024_s16_inference_audit.sql` |
@@ -406,7 +406,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `tool_source` | inference | force | mutable | 14 | `0070_tool_authoring.sql` |
 | `toolkit` | inference | force | mutable | 14 | `0055_tool_platform.sql` |
 | `toolkit_probe` | inference | force | mutable | 10 | `0185_tool_retirement.sql` |
-| `work_package_memory` | inference | force | append-only | 16 | `0020_capability.sql` |
+| `work_package_memory` | inference | force | mutable | 17 | `0020_capability.sql` |
 | `kata` | kata | force | mutable | 32 | `0066_kata.sql` |
 | `kata_adoption` | kata | force | append-only | 6 | `0067_kata_gate.sql` |
 | `kata_candidate` | kata | force | mutable | 12 | `0094_kata_union.sql` |
@@ -527,6 +527,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `source_of_truth_matrix` | spine | none | mutable | 7 | `0206_master_data.sql` |
 | `tenant` | spine | none | mutable | 8 | `0001_platform.sql` |
 | `tenant_halt` | spine | force | mutable | 6 | `0190_tenant_halt.sql` |
+| `tenant_memory_store` | spine | force | mutable | 3 | `0228_tenant_memory_store.sql` |
 | `tenant_role_scope` | spine | force | mutable | 6 | `0028_rbac_provisioning.sql` |
 | `webhook_subscription` | spine | force | mutable | 12 | `0004_board.sql` |
 | `worker_heartbeat` | spine | none | mutable | 2 | `0184_worker_heartbeat.sql` |

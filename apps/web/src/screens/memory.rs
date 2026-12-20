@@ -9,13 +9,17 @@
 //!
 //! conveyor#2736: the record lifecycle renders the memory-record taxonomy and the
 //! Current / History / Derivation views from `memory.records_list` / `memory.record_get` (the
-//! record model served by #2671). History shows the successor and the exclusion reason; a
-//! correction adds a successor (`memory.record_supersede`) and an exclusion requires a reason
-//! (`memory.record_exclude`). An absent action is a named fail-closed gate, never an invented
-//! history.
+//! record model served by `memory.records_list` / `memory.record_get`). History shows the
+//! successor and the exclusion reason; a correction adds a successor (`memory.record_supersede`)
+//! and an exclusion requires a reason (`memory.record_exclude`). An absent action is a named
+//! fail-closed gate, never an invented history.
+//!
+//! The same screen carries the write and digest controls: `memory.remember` writes one hot row,
+//! `memory.record_expire` sets the validity window of a work-package memory record, and
+//! `memory.digest_rebuild` previews a dry run before an explicit confirmed rebuild of the derived
+//! digest.
 
 use leptos::prelude::*;
-use leptos_router::components::A;
 use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
@@ -29,6 +33,39 @@ const RECORD_VIEWS: [(&str, &str); 3] = [
     ("history", "History"),
     ("derivation", "Derivation"),
 ];
+
+/// One line of the `memory.digest_rebuild` summary: the action's factual output fields
+/// (`changed`, `written`, counts, truncation, content hash and digest id). The notice prefix
+/// names the outcome (dry-run preview, rebuilt, changed-not-written or unchanged).
+fn digest_summary(body: &Value) -> String {
+    let mut parts = Vec::new();
+    for key in ["changed", "written"] {
+        if let Some(value) = body.get(key).and_then(Value::as_bool) {
+            parts.push(format!("{key} {value}"));
+        }
+    }
+    for key in ["rows_offered", "rows_kept"] {
+        if let Some(value) = body.get(key).and_then(Value::as_u64) {
+            parts.push(format!("{key} {value}"));
+        }
+    }
+    if let Some(truncated) = body.get("truncated").and_then(Value::as_bool) {
+        parts.push(format!("truncated {truncated}"));
+    }
+    if let Some(hash) = body.get("content_hash").and_then(Value::as_str) {
+        let short: String = hash.chars().take(12).collect();
+        parts.push(format!("content hash {short}"));
+    }
+    if let Some(id) = body.get("digest_id").and_then(Value::as_str) {
+        let short: String = id.chars().take(12).collect();
+        parts.push(format!("digest {short}"));
+    }
+    if parts.is_empty() {
+        body.to_string()
+    } else {
+        parts.join(" · ")
+    }
+}
 
 #[component]
 pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
@@ -56,11 +93,31 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
     let record_id_input = RwSignal::new(String::new());
     let selected_record = RwSignal::new(Option::<String>::None);
     let record_refresh = RwSignal::new(0_u32);
+    let record_detail_refresh = RwSignal::new(0_u32);
     let record_busy = RwSignal::new(false);
     let record_notice = RwSignal::new(Option::<String>::None);
     let exclude_reason = RwSignal::new(String::new());
     let successor_body = RwSignal::new(String::new());
     let successor_reason = RwSignal::new(String::new());
+    let expire_until = RwSignal::new(String::new());
+    let expire_from = RwSignal::new(String::new());
+    let expire_reason = RwSignal::new(String::new());
+
+    // MEM-11 — write one hot row (`memory.remember`) and rebuild the derived digest
+    // (`memory.digest_rebuild`: dry-run preview, then explicit confirm).
+    let remember_notice = RwSignal::new(Option::<String>::None);
+    let remember_busy = RwSignal::new(false);
+    let remember_card = RwSignal::new(String::new());
+    let remember_body = RwSignal::new(String::new());
+    let remember_kind = RwSignal::new("fact".to_owned());
+    let remember_source = RwSignal::new("human".to_owned());
+    let remember_run_id = RwSignal::new(String::new());
+    let remember_capability_id = RwSignal::new(String::new());
+    let remember_supersedes_id = RwSignal::new(String::new());
+    let digest_busy = RwSignal::new(false);
+    let digest_preview_card = RwSignal::new(Option::<String>::None);
+    let digest_result = RwSignal::new(Option::<Value>::None);
+    let digest_notice = RwSignal::new(Option::<String>::None);
 
     let recall_fn = move |_| {
         let client = ctx.client();
@@ -183,7 +240,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
     let record_detail = LocalResource::new(move || {
         let record = selected_record.get();
         let _tenant = ctx.tenant.get();
-        let _ = record_refresh.get();
+        let _ = record_detail_refresh.get();
         let enabled = ctx.has_action("memory.record_get");
         let client = ctx.client();
         async move {
@@ -208,6 +265,23 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
         records_applied.set(records_filter.get_untracked());
     };
 
+    // One entry point for choosing a record: the chosen id and nothing carried over from the
+    // previously inspected record (view tab, notice, per-record forms, digest preview).
+    let select_record = Callback::new(move |id: String| {
+        record_notice.set(None);
+        digest_notice.set(None);
+        digest_result.set(None);
+        digest_preview_card.set(None);
+        record_view.set("current".to_owned());
+        exclude_reason.set(String::new());
+        successor_body.set(String::new());
+        successor_reason.set(String::new());
+        expire_until.set(String::new());
+        expire_from.set(String::new());
+        expire_reason.set(String::new());
+        selected_record.set(Some(id));
+    });
+
     let open_record = move |_| {
         let id = record_id_input.get_untracked().trim().to_owned();
         if id.is_empty() {
@@ -216,8 +290,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
             ));
             return;
         }
-        record_notice.set(None);
-        selected_record.set(Some(id));
+        select_record.run(id);
     };
 
     let exclude_record = move |_| {
@@ -227,6 +300,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
         };
         let reason = exclude_reason.get_untracked();
         let client = ctx.client();
+        let record_at_call = selected_record.get_untracked();
         record_busy.set(true);
         leptos::task::spawn_local(async move {
             match client
@@ -238,14 +312,21 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                 .await
             {
                 Ok(_) => {
-                    record_notice.set(Some(
-                        "Excluded from recall: the exclusion is recorded with its reason and the original row is retained."
-                            .to_owned(),
-                    ));
-                    exclude_reason.set(String::new());
                     record_refresh.update(|n| *n += 1);
+                    if selected_record.get_untracked() == record_at_call {
+                        record_detail_refresh.update(|n| *n += 1);
+                        record_notice.set(Some(
+                            "Excluded from recall: the exclusion is recorded with its reason and the original row is retained."
+                                .to_owned(),
+                        ));
+                        exclude_reason.set(String::new());
+                    }
                 }
-                Err(error) => record_notice.set(Some(format!("Refused · {error}"))),
+                Err(error) if selected_record.get_untracked() == record_at_call => {
+                    record_refresh.update(|n| *n += 1);
+                    record_notice.set(Some(format!("Refused · {error}")));
+                }
+                Err(_) => record_refresh.update(|n| *n += 1),
             }
             record_busy.set(false);
         });
@@ -259,6 +340,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
         let body = successor_body.get_untracked();
         let reason = successor_reason.get_untracked();
         let client = ctx.client();
+        let record_at_call = selected_record.get_untracked();
         record_busy.set(true);
         leptos::task::spawn_local(async move {
             match client
@@ -270,25 +352,207 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                 .await
             {
                 Ok(_) => {
-                    record_notice.set(Some(
-                        "Successor recorded: the original row is retained and the correction is history."
-                            .to_owned(),
-                    ));
-                    successor_body.set(String::new());
-                    successor_reason.set(String::new());
                     record_refresh.update(|n| *n += 1);
+                    if selected_record.get_untracked() == record_at_call {
+                        record_detail_refresh.update(|n| *n += 1);
+                        record_notice.set(Some(
+                            "Successor recorded: the original row is retained and the correction is history."
+                                .to_owned(),
+                        ));
+                        successor_body.set(String::new());
+                        successor_reason.set(String::new());
+                    }
                 }
-                Err(error) => record_notice.set(Some(format!("Refused · {error}"))),
+                Err(error) if selected_record.get_untracked() == record_at_call => {
+                    record_refresh.update(|n| *n += 1);
+                    record_notice.set(Some(format!("Refused · {error}")));
+                }
+                Err(_) => record_refresh.update(|n| *n += 1),
             }
             record_busy.set(false);
         });
     };
 
+    let remember_memory = move |_| {
+        let card_id = remember_card.get_untracked().trim().to_owned();
+        let body = remember_body.get_untracked().trim().to_owned();
+        if card_id.is_empty() || body.is_empty() {
+            remember_notice.set(Some(
+                "A hot memory row needs its card id and its text.".to_owned(),
+            ));
+            return;
+        }
+        let mut input = json!({
+            "card_id": card_id,
+            "body": body,
+            "kind": remember_kind.get_untracked(),
+            "source": remember_source.get_untracked(),
+        });
+        for (key, value) in [
+            ("run_id", remember_run_id.get_untracked()),
+            ("capability_id", remember_capability_id.get_untracked()),
+            ("supersedes_id", remember_supersedes_id.get_untracked()),
+        ] {
+            let trimmed = value.trim().to_owned();
+            if !trimmed.is_empty() {
+                input[key] = Value::String(trimmed);
+            }
+        }
+        let client = ctx.client();
+        let supersedes = input
+            .get("supersedes_id")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let selected_before = selected_record.get_untracked();
+        remember_busy.set(true);
+        leptos::task::spawn_local(async move {
+            match client
+                .invoke("memory.remember", input, InvokeOptions::default())
+                .await
+            {
+                Ok(invocation) => {
+                    let id = invocation
+                        .output
+                        .get("id")
+                        .and_then(Value::as_str)
+                        .map(|id| format!(" · {id}"))
+                        .unwrap_or_default();
+                    remember_notice.set(Some(format!("Memory row recorded{id}")));
+                    remember_body.set(String::new());
+                    remember_supersedes_id.set(String::new());
+                    record_refresh.update(|n| *n += 1);
+                    if supersedes.is_some() && selected_before == supersedes {
+                        record_detail_refresh.update(|n| *n += 1);
+                    }
+                }
+                Err(error) => remember_notice.set(Some(format!("Refused · {error}"))),
+            }
+            remember_busy.set(false);
+        });
+    };
+
+    let expire_record = move |_| {
+        let Some(record_id) = selected_record.get_untracked() else {
+            record_notice.set(Some("Choose a record first.".to_owned()));
+            return;
+        };
+        let valid_until = expire_until.get_untracked().trim().to_owned();
+        if valid_until.is_empty() {
+            record_notice.set(Some(
+                "An expiry needs valid_until as an RFC 3339 timestamp.".to_owned(),
+            ));
+            return;
+        }
+        let reason = expire_reason.get_untracked();
+        let mut input = json!({
+            "record_id": record_id,
+            "valid_until": valid_until,
+            "reason": reason,
+        });
+        let valid_from = expire_from.get_untracked().trim().to_owned();
+        if !valid_from.is_empty() {
+            input["valid_from"] = Value::String(valid_from);
+        }
+        let client = ctx.client();
+        let record_at_call = selected_record.get_untracked();
+        record_busy.set(true);
+        leptos::task::spawn_local(async move {
+            match client
+                .invoke("memory.record_expire", input, InvokeOptions::default())
+                .await
+            {
+                Ok(_) => {
+                    record_refresh.update(|n| *n += 1);
+                    if selected_record.get_untracked() == record_at_call {
+                        record_detail_refresh.update(|n| *n += 1);
+                        record_notice.set(Some(
+                            "Validity window updated: the record and its history stay and recall honours the new window."
+                                .to_owned(),
+                        ));
+                        expire_until.set(String::new());
+                        expire_from.set(String::new());
+                        expire_reason.set(String::new());
+                    }
+                }
+                Err(error) if selected_record.get_untracked() == record_at_call => {
+                    record_refresh.update(|n| *n += 1);
+                    record_notice.set(Some(format!("Refused · {error}")));
+                }
+                Err(_) => record_refresh.update(|n| *n += 1),
+            }
+            record_busy.set(false);
+        });
+    };
+
+    let digest_rebuild = Callback::new(move |(card_id, dry_run, confirm): (String, bool, bool)| {
+        let client = ctx.client();
+        let input = json!({
+            "card_id": card_id.clone(),
+            "dry_run": dry_run,
+            "confirm": confirm,
+        });
+        let record_at_call = selected_record.get_untracked();
+        digest_busy.set(true);
+        leptos::task::spawn_local(async move {
+            match client
+                .invoke("memory.digest_rebuild", input, InvokeOptions::default())
+                .await
+            {
+                Ok(invocation) => {
+                    let output = invocation.output;
+                    if !dry_run {
+                        record_refresh.update(|n| *n += 1);
+                        if selected_record.get_untracked() == record_at_call {
+                            record_detail_refresh.update(|n| *n += 1);
+                        }
+                    }
+                    if selected_record.get_untracked() == record_at_call {
+                        let summary = digest_summary(&output);
+                        if dry_run {
+                            digest_preview_card.set(Some(card_id));
+                            digest_notice.set(Some(format!(
+                                "Dry-run preview — nothing written · {summary}"
+                            )));
+                        } else {
+                            digest_preview_card.set(None);
+                            let written = output
+                                .get("written")
+                                .and_then(Value::as_bool)
+                                .unwrap_or(false);
+                            let changed = output
+                                .get("changed")
+                                .and_then(Value::as_bool)
+                                .unwrap_or(false);
+                            let prefix = if written {
+                                "Digest rebuilt"
+                            } else if changed {
+                                "Digest changed; not written"
+                            } else {
+                                "Digest unchanged"
+                            };
+                            digest_notice.set(Some(format!("{prefix} · {summary}")));
+                        }
+                        digest_result.set(Some(output));
+                    }
+                }
+                Err(error) if selected_record.get_untracked() == record_at_call => {
+                    record_refresh.update(|n| *n += 1);
+                    digest_notice.set(Some(format!("Refused · {error}")));
+                }
+                Err(_) => record_refresh.update(|n| *n += 1),
+            }
+            digest_busy.set(false);
+        });
+    });
+
     let retry = Callback::new(move |_| {
         set_recall.set(None);
         set_lesson.set(None);
     });
-    let record_retry = Callback::new(move |_| record_refresh.update(|n| *n += 1));
+    let record_retry = Callback::new(move |_| {
+        record_refresh.update(|n| *n += 1);
+        record_detail_refresh.update(|n| *n += 1);
+    });
 
     view! {
         <section class="screen" data-testid="memory-workbench">
@@ -340,13 +604,30 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                     let hot = body.get("hot").and_then(Value::as_array).cloned().unwrap_or_default();
                                     let cold = body.get("cold").and_then(Value::as_array).cloned().unwrap_or_default();
                                     let degraded = body.get("degraded").and_then(Value::as_bool).unwrap_or(false);
+                                    let truncated = body.get("truncated").and_then(Value::as_bool).unwrap_or(false);
+                                    let warnings = body.get("warnings").and_then(Value::as_array).cloned().unwrap_or_default();
                                     view! {
                                         <p class="muted" data-testid="memory-counts">
                                             {format!("{} hot row(s) · {} cold hit(s)", hot.len(), cold.len())}
                                             {if degraded { " · the semantic half is degraded" } else { "" }}
+                                            {if truncated { " · the digest was truncated" } else { "" }}
                                         </p>
+                                        {truncated.then(|| view! {
+                                            <p class="muted" data-testid="memory-truncated">
+                                                "The card's digest was shortened to fit its byte cap; hot rows stay authoritative."
+                                            </p>
+                                        })}
+                                        {(!warnings.is_empty()).then(|| view! {
+                                            <div data-testid="memory-warnings">
+                                                <h3>"Recall warnings"</h3>
+                                                <ul>{warnings.into_iter().map(|warning| {
+                                                    let line = warning.as_str().map(str::to_owned).unwrap_or_else(|| warning.to_string());
+                                                    view! { <li class="muted">{line}</li> }
+                                                }).collect_view()}</ul>
+                                            </div>
+                                        })}
                                         {if hot.is_empty() {
-                                            view! { <Empty message="No hot row exists for this card: no run has recorded a fact, attempt, decision or blocker yet.".to_owned()/> }.into_any()
+                                            view! { <Empty message="No hot row is active for this card: nothing has been remembered yet, or every row is excluded, superseded, expired or not yet valid.".to_owned()/> }.into_any()
                                         } else {
                                             view! {
                                                 <table class="table">
@@ -380,67 +661,113 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                         "The lesson family exposes propose, review and promote; the screen shows the
                         lesson each call returns (T8)."
                     </p>
-                    <form class="toolbar" on:submit=move |event| {
-                        event.prevent_default();
-                        propose(());
-                    }>
-                        <label class="field">
-                            <span>"Statement"</span>
-                            <input type="text" placeholder="what the organisation should learn"
-                                prop:value=move || statement.get()
-                                on:input=move |event| set_statement.set(event_target_value(&event))/>
-                        </label>
-                        <label class="field">
-                            <span>"Evidence 1"</span>
-                            <select on:change=move |event| set_kind_one.set(event_target_value(&event))>
-                                <option value="card">"card"</option>
-                                <option value="run">"run"</option>
-                            </select>
-                            <input type="text" placeholder="card or run UUID"
-                                prop:value=move || ref_one.get()
-                                on:input=move |event| set_ref_one.set(event_target_value(&event))/>
-                        </label>
-                        <label class="field">
-                            <span>"Evidence 2"</span>
-                            <select on:change=move |event| set_kind_two.set(event_target_value(&event))>
-                                <option value="run">"run"</option>
-                                <option value="card">"card"</option>
-                            </select>
-                            <input type="text" placeholder="a different card or run UUID"
-                                prop:value=move || ref_two.get()
-                                on:input=move |event| set_ref_two.set(event_target_value(&event))/>
-                        </label>
-                        <button class="btn" type="submit" disabled=move || busy.get()>"Propose"</button>
-                    </form>
+                    {move || {
+                        if !ctx.has_action("lessons.propose") {
+                            return view! {
+                                <p class="muted" data-testid="memory-lessons-propose-gate">
+                                    "lessons.propose is not in this role's manifest; no lesson can be proposed from this screen."
+                                </p>
+                            }.into_any();
+                        }
+                        view! {
+                            <form class="toolbar" on:submit=move |event| {
+                                event.prevent_default();
+                                propose(());
+                            }>
+                                <label class="field">
+                                    <span>"Statement"</span>
+                                    <input type="text" placeholder="what the organisation should learn"
+                                        prop:value=move || statement.get()
+                                        on:input=move |event| set_statement.set(event_target_value(&event))/>
+                                </label>
+                                <label class="field">
+                                    <span>"Evidence 1"</span>
+                                    <select on:change=move |event| set_kind_one.set(event_target_value(&event))>
+                                        <option value="card">"card"</option>
+                                        <option value="run">"run"</option>
+                                    </select>
+                                    <input type="text" placeholder="card or run UUID"
+                                        prop:value=move || ref_one.get()
+                                        on:input=move |event| set_ref_one.set(event_target_value(&event))/>
+                                </label>
+                                <label class="field">
+                                    <span>"Evidence 2"</span>
+                                    <select on:change=move |event| set_kind_two.set(event_target_value(&event))>
+                                        <option value="run">"run"</option>
+                                        <option value="card">"card"</option>
+                                    </select>
+                                    <input type="text" placeholder="a different card or run UUID"
+                                        prop:value=move || ref_two.get()
+                                        on:input=move |event| set_ref_two.set(event_target_value(&event))/>
+                                </label>
+                                <button class="btn" type="submit" disabled=move || busy.get()>"Propose"</button>
+                            </form>
+                        }.into_any()
+                    }}
 
-                    <form class="toolbar" on:submit=move |event| {
-                        event.prevent_default();
-                        review(());
-                    }>
-                        <label class="field">
-                            <span>"Lesson id"</span>
-                            <input type="text" placeholder="the proposed lesson UUID"
-                                prop:value=move || lesson_id.get()
-                                on:input=move |event| set_lesson_id.set(event_target_value(&event))/>
-                        </label>
-                        <label class="field">
-                            <span>"Decision"</span>
-                            <select on:change=move |event| set_decision.set(event_target_value(&event))>
-                                <option value="approve">"approve"</option>
-                                <option value="reject">"reject"</option>
-                            </select>
-                        </label>
-                        <label class="field">
-                            <span>"Note"</span>
-                            <input type="text" placeholder="the reviewer's note"
-                                prop:value=move || note.get()
-                                on:input=move |event| set_note.set(event_target_value(&event))/>
-                        </label>
-                        <button class="btn" type="submit" disabled=move || busy.get()>"Review"</button>
-                        <button class="btn" type="button" disabled=move || busy.get() on:click=move |_| promote(())>
-                            "Promote"
-                        </button>
-                    </form>
+                    {move || {
+                        if !ctx.has_action("lessons.review") && !ctx.has_action("lessons.promote") {
+                            return view! {
+                                <p class="muted" data-testid="memory-lessons-review-gate">
+                                    "lessons.review and lessons.promote are not in this role's manifest; the lesson lifecycle is read-only for this role."
+                                </p>
+                            }.into_any();
+                        }
+                        view! {
+                            <form class="toolbar" on:submit=move |event| {
+                                event.prevent_default();
+                                if ctx.has_action("lessons.review") {
+                                    review(());
+                                }
+                            }>
+                                <label class="field">
+                                    <span>"Lesson id"</span>
+                                    <input type="text" placeholder="the proposed lesson UUID"
+                                        prop:value=move || lesson_id.get()
+                                        on:input=move |event| set_lesson_id.set(event_target_value(&event))/>
+                                </label>
+                                <label class="field">
+                                    <span>"Decision"</span>
+                                    <select on:change=move |event| set_decision.set(event_target_value(&event))>
+                                        <option value="approve">"approve"</option>
+                                        <option value="reject">"reject"</option>
+                                    </select>
+                                </label>
+                                <label class="field">
+                                    <span>"Note"</span>
+                                    <input type="text" placeholder="the reviewer's note"
+                                        prop:value=move || note.get()
+                                        on:input=move |event| set_note.set(event_target_value(&event))/>
+                                </label>
+                                {move || {
+                                    if ctx.has_action("lessons.review") {
+                                        view! { <button class="btn" type="submit" disabled=move || busy.get()>"Review"</button> }.into_any()
+                                    } else {
+                                        view! {
+                                            <p class="muted" data-testid="memory-lessons-review-gate">
+                                                "lessons.review is not in this role's manifest; a lesson cannot be reviewed from this screen."
+                                            </p>
+                                        }.into_any()
+                                    }
+                                }}
+                                {move || {
+                                    if ctx.has_action("lessons.promote") {
+                                        view! {
+                                            <button class="btn" type="button" disabled=move || busy.get() on:click=move |_| promote(())>
+                                                "Promote"
+                                            </button>
+                                        }.into_any()
+                                    } else {
+                                        view! {
+                                            <p class="muted" data-testid="memory-lessons-promote-gate">
+                                                "lessons.promote is not in this role's manifest; a lesson cannot be promoted from this screen."
+                                            </p>
+                                        }.into_any()
+                                    }
+                                }}
+                            </form>
+                        }.into_any()
+                    }}
 
                     {move || match lesson.get() {
                         None => view! { <p class="muted">"The lifecycle is proposed → reviewed → promoted (or rejected)."</p> }.into_any(),
@@ -457,9 +784,9 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                             <td class="num">{int(&body, "independent_count")}</td>
                                             <td>{text(&body, "statement")}</td>
                                             <td>
-                                                <A href=format!("/evals?subject=copilot&id={lesson_id}") attr:class="btn small">
-                                                    "Evaluate"
-                                                </A>
+                                                <span class="muted" data-testid="memory-lesson-eval-none">
+                                                    "No eval subject kind covers lessons yet."
+                                                </span>
                                             </td>
                                         </tr>
                                     </tbody>
@@ -468,6 +795,80 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                         }
                     }}
                 </div>
+            </div>
+
+            <div class="panel" data-testid="memory-remember">
+                <h2>"Remember a work-package fact"</h2>
+                <p class="muted">
+                    "memory.remember writes one hot row for a card; the row is the record and the derived digest is built from it."
+                </p>
+                {move || {
+                    if !ctx.has_action("memory.remember") {
+                        return view! {
+                            <p class="muted" data-testid="memory-remember-gate">
+                                "memory.remember is not in this role's manifest; no hot row can be written from this screen."
+                            </p>
+                        }.into_any();
+                    }
+                    view! {
+                        <form class="toolbar" on:submit=move |event| {
+                            event.prevent_default();
+                            remember_memory(());
+                        }>
+                            <label class="field">
+                                <span>"Remember card"</span>
+                                <input type="text" placeholder="the work package (card) UUID"
+                                    prop:value=move || remember_card.get()
+                                    on:input=move |event| remember_card.set(event_target_value(&event))/>
+                            </label>
+                            <label class="field">
+                                <span>"Text"</span>
+                                <input type="text" placeholder="what the card learned"
+                                    prop:value=move || remember_body.get()
+                                    on:input=move |event| remember_body.set(event_target_value(&event))/>
+                            </label>
+                            <label class="field">
+                                <span>"Kind"</span>
+                                <select on:change=move |event| remember_kind.set(event_target_value(&event))>
+                                    <option value="fact">"fact"</option>
+                                    <option value="attempt">"attempt"</option>
+                                    <option value="decision">"decision"</option>
+                                    <option value="blocker">"blocker"</option>
+                                </select>
+                            </label>
+                            <label class="field">
+                                <span>"Source"</span>
+                                <select on:change=move |event| remember_source.set(event_target_value(&event))>
+                                    <option value="human">"human"</option>
+                                    <option value="agent">"agent"</option>
+                                    <option value="system">"system"</option>
+                                </select>
+                            </label>
+                            <label class="field">
+                                <span>"Run id (optional)"</span>
+                                <input type="text" placeholder="the run that learned it"
+                                    prop:value=move || remember_run_id.get()
+                                    on:input=move |event| remember_run_id.set(event_target_value(&event))/>
+                            </label>
+                            <label class="field">
+                                <span>"Capability id (optional)"</span>
+                                <input type="text" placeholder="the capability the run executed under"
+                                    prop:value=move || remember_capability_id.get()
+                                    on:input=move |event| remember_capability_id.set(event_target_value(&event))/>
+                            </label>
+                            <label class="field">
+                                <span>"Supersedes id (optional)"</span>
+                                <input type="text" placeholder="same-card row this replaces"
+                                    prop:value=move || remember_supersedes_id.get()
+                                    on:input=move |event| remember_supersedes_id.set(event_target_value(&event))/>
+                            </label>
+                            <button class="btn" type="submit" disabled=move || remember_busy.get()>"Remember"</button>
+                        </form>
+                        {move || remember_notice.get().map(|message| view! {
+                            <p class="muted" data-testid="memory-remember-notice">{message}</p>
+                        })}
+                    }.into_any()
+                }}
             </div>
 
             <div class="panel" data-testid="memory-record-lifecycle">
@@ -484,7 +885,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                             <div data-testid="memory-records-gate">
                                 <Planned
                                     title="Memory record lifecycle".to_owned()
-                                    detail="memory.records_list and memory.record_get are not in this role's manifest: the record taxonomy and Current/History/Derivation views read the memory record model served by #2671. No record history is invented before the actions land.".to_owned()
+                                    detail="memory.records_list and memory.record_get are not in this role's manifest; this view is unavailable for this role.".to_owned()
                                 />
                             </div>
                         }.into_any();
@@ -539,10 +940,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                                                 <td>{body}</td>
                                                                 <td>
                                                                     <button class="btn small" type="button"
-                                                                        on:click=move |_| {
-                                                                            record_notice.set(None);
-                                                                            selected_record.set(Some(id_for_click.clone()));
-                                                                        }>
+                                                                        on:click=move |_| select_record.run(id_for_click.clone())>
                                                                         "Inspect"
                                                                     </button>
                                                                 </td>
@@ -580,7 +978,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                             if !ctx.has_action("memory.record_get") {
                                 return view! {
                                     <p class="muted" data-testid="memory-record-get-gate">
-                                        "memory.record_get is not in this role's manifest; the record view appears when the action lands."
+                                        "memory.record_get is not in this role's manifest; this view is unavailable for this role."
                                     </p>
                                 }.into_any();
                             }
@@ -604,6 +1002,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
 
                                     let record_id = text(&record, "id");
                                     let record_kind = text(&record, "record_kind");
+                                    let memory_kind = text(&record, "kind");
                                     let taxonomy = text(&record, "taxonomy");
                                     let status = text(&record, "status");
                                     let body_text = text(&record, "body");
@@ -621,7 +1020,13 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                     let supersedes_id = text(&supersession, "supersedes_id");
                                     let superseded_by = text(&supersession, "superseded_by");
 
-                                    let recall_state = if exclusion_reason.is_some() { "excluded" } else { "eligible unless excluded" };
+                                    let recall_state = match (status.as_str(), exclusion_reason.is_some()) {
+                                        ("excluded", _) | (_, true) => "excluded from recall".to_owned(),
+                                        ("superseded", _) => "superseded · not recalled".to_owned(),
+                                        ("expired", _) => "expired · not recalled".to_owned(),
+                                        ("not_yet_valid", _) => "not yet valid · not recalled".to_owned(),
+                                        _ => "eligible unless excluded".to_owned(),
+                                    };
                                     let what = format!("{record_kind} · {taxonomy} · {status} · {body_text}");
                                     let where_origin = format!("card {card_id} · run {run_id} · capability {capability_id} · origin {origin_text}");
                                     let when_applicable = format!("recorded {recorded_at} · valid {valid_from} → {valid_until}");
@@ -684,16 +1089,59 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                         </div>
                                     }.into_any();
 
-                                    let derivation_note = "Cold digest · derived, never the record of truth. The hot rows are the record; a rebuild is a dry-run diff with explicit confirmation.".to_owned();
+                                    let derivation_note = "Cold digest · derived, never the record of truth. The hot rows are the record; a rebuild previews a dry run (counts and content hash) and requires explicit confirmation.".to_owned();
                                     let derivation_origin = format!("origin {origin_text} · card {card_id} · recorded {recorded_at}");
-                                    let derivation_digest_gate = "No digest-rebuild action is in this role's manifest; the derived digest stays a read of memory.recall.".to_owned();
+                                    let rebuild_preview_card = card_id.clone();
+                                    let rebuild_confirm_card = card_id.clone();
+                                    let rebuild_confirm_gate = card_id.clone();
+                                    let has_card = card_id != "—" && !card_id.is_empty();
+                                    let derivation_rebuild = if !has_card {
+                                        view! {
+                                            <p class="muted" data-testid="memory-digest-no-card">
+                                                "This record has no card; a work-package digest rebuild names a card."
+                                            </p>
+                                        }.into_any()
+                                    } else if ctx.has_action("memory.digest_rebuild") {
+                                        view! {
+                                            <div data-testid="memory-digest-rebuild">
+                                                <h4>"Rebuild the derived digest"</h4>
+                                                <p class="muted">
+                                                    "Preview the dry run first (it returns counts, truncation, content hash and whether the digest changed, not a diff), then confirm: the rebuild writes the new digest row and stamps the rendered rows; the hot rows stay the record."
+                                                </p>
+                                                <div class="toolbar">
+                                                    <button class="btn" type="button" data-testid="memory-digest-preview"
+                                                        disabled=move || digest_busy.get()
+                                                        on:click=move |_| digest_rebuild.run((rebuild_preview_card.clone(), true, false))>
+                                                        "Preview rebuild (dry run)"
+                                                    </button>
+                                                    <button class="btn" type="button" data-testid="memory-digest-confirm"
+                                                        disabled=move || digest_busy.get() || digest_preview_card.get().as_deref() != Some(rebuild_confirm_gate.as_str())
+                                                        on:click=move |_| digest_rebuild.run((rebuild_confirm_card.clone(), false, true))>
+                                                        "Confirm rebuild"
+                                                    </button>
+                                                </div>
+                                                {move || digest_notice.get().map(|message| view! {
+                                                    <p class="muted" data-testid="memory-digest-notice">{message}</p>
+                                                })}
+                                                {move || digest_result.get().map(|output| view! {
+                                                    <pre class="mono" data-testid="memory-digest-summary">{digest_summary(&output)}</pre>
+                                                })}
+                                            </div>
+                                        }.into_any()
+                                    } else {
+                                        view! {
+                                            <p class="muted" data-testid="memory-digest-gate">
+                                                "memory.digest_rebuild is not in this role's manifest; the derived digest stays a read of memory.recall."
+                                            </p>
+                                        }.into_any()
+                                    };
                                     let derivation_view = view! {
                                         <div data-testid="memory-record-derivation">
                                             <p class="muted">{derivation_note}</p>
                                             <p class="muted">{derivation_origin}</p>
-                                            <p class="muted" data-testid="memory-digest-gate">{derivation_digest_gate}</p>
+                                            {derivation_rebuild}
                                             <p class="muted">
-                                                "Included and omitted hot rows, conflicts and the rebuild dry-run diff belong beside the record; the Recall panel above reads the live hot rows and the cold digest."
+                                                "Included and omitted hot rows, conflicts and a rebuild preview belong beside the record; the Recall panel above reads the live hot rows and the cold digest."
                                             </p>
                                         </div>
                                     }.into_any();
@@ -724,11 +1172,23 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                     } else {
                                         view! {
                                             <p class="muted" data-testid="memory-record-exclude-gate">
-                                                "memory.record_exclude is not in this role's manifest; exclusion is read-only until it lands."
+                                                "memory.record_exclude is not in this role's manifest; exclusion is read-only for this role."
                                             </p>
                                         }.into_any()
                                     };
-                                    let successor_form = if ctx.has_action("memory.record_supersede") {
+                                    let successor_form = if record_kind != "work_package_memory" {
+                                        view! {
+                                            <p class="muted" data-testid="memory-record-supersede-lesson-gate">
+                                                "memory.record_supersede adds a successor to a work-package memory record only; a lesson is curated through the lesson lifecycle (lessons.review and lessons.promote), so no successor form is offered here."
+                                            </p>
+                                        }.into_any()
+                                    } else if memory_kind == "digest" {
+                                        view! {
+                                            <p class="muted" data-testid="memory-record-supersede-digest-gate">
+                                                "A derived digest cannot be superseded: memory.digest_rebuild rebuilds it from the hot rows, and a correction supersedes a hot row so the digest is derived again."
+                                            </p>
+                                        }.into_any()
+                                    } else if ctx.has_action("memory.record_supersede") {
                                         view! {
                                             <h4>"Correct by adding a successor"</h4>
                                             <form class="toolbar" on:submit=move |event| {
@@ -753,7 +1213,55 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                     } else {
                                         view! {
                                             <p class="muted" data-testid="memory-record-supersede-gate">
-                                                "memory.record_supersede is not in this role's manifest; the record is read-only until it lands."
+                                                "memory.record_supersede is not in this role's manifest; the record is read-only for this role."
+                                            </p>
+                                        }.into_any()
+                                    };
+
+                                    let expire_form = if record_kind != "work_package_memory" {
+                                        view! {
+                                            <p class="muted" data-testid="memory-record-expire-lesson-gate">
+                                                "memory.record_expire sets the validity window of a work-package memory record only; a lesson is curated through the lesson lifecycle (lessons.review and lessons.promote), so no expiry form is offered here."
+                                            </p>
+                                        }.into_any()
+                                    } else if memory_kind == "digest" {
+                                        view! {
+                                            <p class="muted" data-testid="memory-record-expire-digest-gate">
+                                                "A derived digest cannot be expired: memory.digest_rebuild rebuilds it from the hot rows, and an expiry applies to a hot row so the digest is derived again."
+                                            </p>
+                                        }.into_any()
+                                    } else if ctx.has_action("memory.record_expire") {
+                                        view! {
+                                            <h4>"Set the validity window"</h4>
+                                            <form class="toolbar" on:submit=move |event| {
+                                                event.prevent_default();
+                                                expire_record(());
+                                            }>
+                                                <label class="field">
+                                                    <span>"Valid until (required, RFC 3339 UTC)"</span>
+                                                    <input type="text" placeholder="e.g. 2026-12-31T00:00:00Z"
+                                                        prop:value=move || expire_until.get()
+                                                        on:input=move |event| expire_until.set(event_target_value(&event))/>
+                                                </label>
+                                                <label class="field">
+                                                    <span>"Valid from (optional, RFC 3339 UTC)"</span>
+                                                    <input type="text" placeholder="the window's start when adjusted"
+                                                        prop:value=move || expire_from.get()
+                                                        on:input=move |event| expire_from.set(event_target_value(&event))/>
+                                                </label>
+                                                <label class="field">
+                                                    <span>"Validity reason"</span>
+                                                    <input type="text" placeholder="why the validity window changes (required)"
+                                                        prop:value=move || expire_reason.get()
+                                                        on:input=move |event| expire_reason.set(event_target_value(&event))/>
+                                                </label>
+                                                <button class="btn" type="submit" disabled=move || record_busy.get()>"Set validity"</button>
+                                            </form>
+                                        }.into_any()
+                                    } else {
+                                        view! {
+                                            <p class="muted" data-testid="memory-record-expire-gate">
+                                                "memory.record_expire is not in this role's manifest; validity is read-only for this role."
                                             </p>
                                         }.into_any()
                                     };
@@ -774,6 +1282,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                                 }).collect_view()}
                                             </nav>
                                             {body_view}
+                                            {expire_form}
                                             {exclude_form}
                                             {successor_form}
                                         </div>

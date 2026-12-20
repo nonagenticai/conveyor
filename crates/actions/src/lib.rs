@@ -141,7 +141,8 @@ pub mod media;
 // #1802 P4: the narration mux — one ffmpeg job joining a stored video and its narration.
 pub mod media_mux;
 pub mod produce;
-// S15: work-package memory — remember (the only writing action) and recall.
+// S15: work-package memory — remember, recall, the record read model and lifecycle, and digest
+// rebuild.
 pub mod memory;
 // T19 (SPEC_V2 §6.8, D66; issue #606): the meetings family — the decision forum's typed record.
 pub mod meetings;
