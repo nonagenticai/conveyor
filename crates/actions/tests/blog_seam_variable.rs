@@ -179,6 +179,7 @@ async fn drive_research(pg: &support::Pg, seeded: &support::Seeded) -> ResearchR
         "series": "origins",
         "audience": "engineering leaders",
         "word_target": 1800,
+        "vocabulary": null,
     });
 
     // One captured source document per plan item; the deterministic plan places sorted source `k`

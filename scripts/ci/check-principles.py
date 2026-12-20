@@ -25,6 +25,8 @@ The named allowlist (paths excluded by name, asserted to stay minimal):
   * `docs/design/docs/**` — generated mirror of the docs tree (design-pack copy)
   * `docs/architecture/content/**` — historical design-pack snapshot
   * `docs/architecture/gemba-walk/**` — historical design-pack snapshot
+  * `docs/conveyor-strategy-architecture-2026-12-19/**` — the #3100 decision-record package, which
+    names the retired ids and the old→new crosswalk as history
   * `docs/architecture/principles/catalogue.v5.json` — the crosswalk alias table itself
   * `docs/SPEC_V2.md` D100 decision row and the crosswalk block between the
     `principles-crosswalk` markers (the alias table itself)
@@ -77,6 +79,7 @@ ALLOWLIST_PREFIXES = (
     ("docs/design/docs/", "generated mirror of the docs tree (design-pack copy)"),
     ("docs/architecture/content/", "historical design-pack snapshot"),
     ("docs/architecture/gemba-walk/", "historical design-pack snapshot"),
+    ("docs/conveyor-strategy-architecture-2026-12-19/", "the #3100 decision-record package (names the retired ids and crosswalk as history)"),
     ("docs/architecture/principles/catalogue.v5.json", "the crosswalk alias table itself"),
 )
 
