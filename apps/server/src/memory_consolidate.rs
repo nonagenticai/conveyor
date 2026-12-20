@@ -31,12 +31,14 @@
 //! so the prune cannot race a newer consolidation.
 
 use chrono::{DateTime, Utc};
-use conveyor_actions::integrations::strata::{RAG_TOKEN_SECRET, Strata, StrataError};
+use conveyor_actions::integrations::strata::{Strata, StrataError};
+use conveyor_actions::integrations::strata_dependency::{
+    StrataDependencyError, StrataService, resolve_strata_dependency,
+};
 use conveyor_actions::memory::store::{MemoryStoreResolveError, resolve_memory_store};
 use conveyor_domain::TenantId;
 use conveyor_domain::memory::{Digest, digest, digest_source_id, digest_source_run};
 use conveyor_store as store;
-use conveyor_store::secret::{SecretError, open_named_tx};
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -151,29 +153,15 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
         .await
         .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
 
-    let token = match open_named_tx(&mut tx, tenant, RAG_TOKEN_SECRET).await {
-        Ok(bytes) => String::from_utf8(bytes).map_err(|_| {
-            JobFailure::permanent(format!(
-                "memory.consolidate: {RAG_TOKEN_SECRET} is not a UTF-8 bearer token"
-            ))
-        })?,
-        Err(SecretError::NotFound) => {
-            return Err(JobFailure::permanent(format!(
-                "memory.consolidate: this tenant has no {RAG_TOKEN_SECRET} secret"
-            )));
-        }
-        Err(error) => {
-            return Err(JobFailure::retryable(format!(
-                "memory.consolidate: cannot read {RAG_TOKEN_SECRET}: {error}"
-            )));
-        }
-    };
-    let token = token.trim().to_owned();
-    let client = Strata::from_env().ok_or_else(|| {
-        JobFailure::permanent(
-            "memory.consolidate: CONVEYOR_EXTERNAL_STRATA_RAG_URL is not configured",
-        )
-    })?;
+    let dependency = resolve_strata_dependency(&mut tx, tenant, StrataService::Rag, None)
+        .await
+        .map_err(dependency_failure)?;
+    let token = dependency.token;
+    let client = Strata::from_base(&dependency.base_url)
+        .ok_or_else(|| {
+            JobFailure::permanent("memory.consolidate: the strata_rag endpoint URL is malformed")
+        })?
+        .with_actor(dependency.actor);
 
     let store_id = resolve_memory_store(&mut tx, &client, &token, tenant, true)
         .await
@@ -402,39 +390,26 @@ async fn no_op_prune_prerequisites(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Option<(String, Strata)> {
-    let token = match open_named_tx(&mut *conn, tenant, RAG_TOKEN_SECRET).await {
-        Ok(bytes) => match String::from_utf8(bytes) {
-            Ok(token) => token.trim().to_owned(),
-            Err(_) => {
-                tracing::warn!(
-                    "memory.consolidate: no-op prune skipped: {RAG_TOKEN_SECRET} is not a UTF-8 \
-                     bearer token"
-                );
-                return None;
-            }
-        },
-        Err(SecretError::NotFound) => {
-            tracing::warn!(
-                "memory.consolidate: no-op prune skipped: this tenant has no {RAG_TOKEN_SECRET} \
-                 secret"
-            );
-            return None;
-        }
+    let dependency = match resolve_strata_dependency(&mut *conn, tenant, StrataService::Rag, None)
+        .await
+    {
+        Ok(dependency) => dependency,
         Err(error) => {
             tracing::warn!(
                 %error,
-                "memory.consolidate: no-op prune skipped: cannot read {RAG_TOKEN_SECRET}"
+                "memory.consolidate: no-op prune skipped: the strata_rag dependency is unavailable"
             );
             return None;
         }
     };
-    let Some(client) = Strata::from_env() else {
+    let Some(client) = Strata::from_base(&dependency.base_url) else {
         tracing::warn!(
-            "memory.consolidate: no-op prune skipped: CONVEYOR_EXTERNAL_STRATA_RAG_URL is not \
-             configured"
+            "memory.consolidate: no-op prune skipped: the strata_rag endpoint URL is malformed"
         );
         return None;
     };
+    let client = client.with_actor(dependency.actor);
+    let token = dependency.token;
     match resolve_memory_store(&mut *conn, &client, &token, tenant, false).await {
         Ok(Some(_store_id)) => Some((token, client)),
         Ok(None) => {
@@ -451,6 +426,17 @@ async fn no_op_prune_prerequisites(
             );
             None
         }
+    }
+}
+
+/// A strata dependency-resolution failure as a job failure: an unconfigured endpoint or an
+/// invalid/missing tenant credential is permanent; a licence mint/reachability fault is retried.
+fn dependency_failure(error: StrataDependencyError) -> JobFailure {
+    match &error {
+        StrataDependencyError::MintFailed { .. } | StrataDependencyError::Database { .. } => {
+            JobFailure::retryable(format!("memory.consolidate: {error}"))
+        }
+        _ => JobFailure::permanent(format!("memory.consolidate: {error}")),
     }
 }
 

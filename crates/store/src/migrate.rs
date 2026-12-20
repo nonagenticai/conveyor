@@ -945,6 +945,9 @@ mod tests {
                 // strata destination, and the legacy inference/laya row + credential copy
                 // (0232_tenant_service_endpoint_v2.sql).
                 (232, "tenant service endpoint v2".to_owned()),
+                // conveyor#3209 P2: the provider-slot sync outbox, last-pushed state and the
+                // endpoint trigger that enqueues a pending update (0233_slot_sync_outbox.sql).
+                (233, "slot sync outbox".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

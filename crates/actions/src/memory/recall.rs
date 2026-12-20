@@ -16,13 +16,15 @@ use uuid::Uuid;
 use conveyor_domain::TenantId;
 use conveyor_domain::memory::{digest_source_id, rows_content_hash};
 use conveyor_store::parent::{Parent, ParentError, ensure_parent_tx};
-use conveyor_store::secret::{SecretError, open_named_tx};
 
 use conveyor_store::memory::{
     MemoryStoreError, active_for_consolidation_tx, hot_for_card_tx, latest_digest_meta_tx,
 };
 
 use crate::integrations::strata::{RAG_TOKEN_SECRET, Strata, StrataError};
+use crate::integrations::strata_dependency::{
+    StrataDependencyError, StrataService, resolve_strata_dependency,
+};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::memory::MemoryOut;
 use crate::memory::store::{MemoryStoreResolveError, resolve_memory_store};
@@ -186,6 +188,13 @@ async fn memory_recall(
                             format!("{action}: {detail}"),
                         ));
                     }
+                    Err(ColdError::Dependency(detail)) => {
+                        return Err(ActionError::new(
+                            503,
+                            "strata_dependency_unavailable",
+                            format!("{action}: {detail}"),
+                        ));
+                    }
                     Err(ColdError::Unavailable(detail)) => {
                         degraded = true;
                         warnings.push(detail);
@@ -196,6 +205,13 @@ async fn memory_recall(
                 return Err(ActionError::new(
                     502,
                     "upstream_failed",
+                    format!("{action}: {detail}"),
+                ));
+            }
+            Err(ColdError::Dependency(detail)) => {
+                return Err(ActionError::new(
+                    503,
+                    "strata_dependency_unavailable",
                     format!("{action}: {detail}"),
                 ));
             }
@@ -326,6 +342,8 @@ fn hit_is_current(hit: &Value, identity: &ColdIdentity) -> bool {
 enum ColdError {
     /// The tenant's credential is wrong; never degrade silently.
     Unauthorized(String),
+    /// The licence bundle-token dependency is unavailable; a typed error, not a degradation.
+    Dependency(String),
     /// Strata is unconfigured/unreachable/empty; the hot half still answers.
     Unavailable(String),
 }
@@ -343,28 +361,22 @@ async fn resolve_cold_client(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
 ) -> Result<ColdClient, ColdError> {
-    let token = match open_named_tx(&mut *tx, ctx.tenant, RAG_TOKEN_SECRET).await {
-        Ok(bytes) => String::from_utf8(bytes)
-            .map_err(|_| ColdError::Unavailable("the strata token is not UTF-8".to_owned()))?,
-        Err(SecretError::NotFound) => {
-            return Err(ColdError::Unavailable(format!(
-                "this tenant has no {RAG_TOKEN_SECRET} secret; the digest was not searched"
-            )));
-        }
-        Err(_) => {
-            return Err(ColdError::Unavailable(
-                "the strata token could not be read".to_owned(),
-            ));
-        }
-    };
-    let token = token.trim().to_owned();
-    if token.is_empty() {
-        return Err(ColdError::Unavailable(
-            "the strata token is empty".to_owned(),
-        ));
-    }
-    let strata = Strata::from_env()
-        .ok_or_else(|| ColdError::Unavailable("strata_rag is not configured".to_owned()))?;
+    let dependency =
+        resolve_strata_dependency(&mut *tx, ctx.tenant, StrataService::Rag, Some(ctx.actor_id))
+            .await
+            .map_err(|error| match &error {
+                StrataDependencyError::MintFailed { .. } => {
+                    ColdError::Dependency(error.to_string())
+                }
+                StrataDependencyError::Database { .. } => {
+                    ColdError::Unavailable("the strata token could not be read".to_owned())
+                }
+                _ => ColdError::Unavailable(format!("{error}; the digest was not searched")),
+            })?;
+    let strata = Strata::from_base(&dependency.base_url)
+        .ok_or_else(|| ColdError::Unavailable("strata_rag is not configured".to_owned()))?
+        .with_actor(dependency.actor);
+    let token = dependency.token;
 
     let store_id = resolve_memory_store(&mut *tx, &strata, &token, ctx.tenant, false)
         .await

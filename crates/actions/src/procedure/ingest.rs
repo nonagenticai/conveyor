@@ -40,6 +40,9 @@ use conveyor_store::governance::NewAsset;
 use conveyor_store::process::{NewProcess, ProcessDerivation};
 
 use crate::integrations::convert::{ConvertRequest, ModelDraft};
+use crate::integrations::strata_dependency::{
+    StrataDependencyError, StrataService, resolve_strata_dependency,
+};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
@@ -413,6 +416,31 @@ fn sha256_hex(bytes: &[u8]) -> String {
     out
 }
 
+/// The uniform strata_ingest dependency failure as the procedure intake's typed refusal.
+fn strata_dependency_error(error: StrataDependencyError) -> ActionError {
+    match &error {
+        StrataDependencyError::Unconfigured { .. }
+        | StrataDependencyError::InvalidDestination { .. } => ActionError::new(
+            503,
+            "source.strata_unavailable",
+            format!("strata_ingest is not configured: {error}"),
+        ),
+        StrataDependencyError::InvalidTenantToken { .. }
+        | StrataDependencyError::TenantTokenMissing { .. } => ActionError::new(
+            422,
+            "source.strata_not_configured",
+            format!("{error}; create a credential before importing an ontology"),
+        ),
+        StrataDependencyError::MintFailed { .. } => {
+            ActionError::new(503, "strata_dependency_unavailable", format!("{error}"))
+        }
+        StrataDependencyError::Database { .. } => {
+            tracing::error!(%error, "procedures.ingest: resolve the strata ingest dependency");
+            ActionError::internal()
+        }
+    }
+}
+
 /// Submit a stored document to `strata_ingest` and return the knowledge-pack reference.
 ///
 /// The document is written to the object store and the `document` row in the caller's transaction,
@@ -426,45 +454,24 @@ async fn submit_to_strata(
     media_type: &str,
     store_id: Uuid,
 ) -> Result<(Uuid, String), ActionError> {
-    let token = match store::secret::open_named_tx(&mut *tx, ctx.tenant, INGEST_TOKEN_SECRET).await
-    {
-        Ok(bytes) => String::from_utf8(bytes).map_err(|_| {
-            ActionError::new(
-                422,
-                "source.strata_not_configured",
-                format!("this tenant's {INGEST_TOKEN_SECRET} is not a UTF-8 bearer token"),
-            )
-        })?,
-        Err(store::secret::SecretError::NotFound) => {
-            return Err(ActionError::new(
-                422,
-                "source.strata_not_configured",
-                format!(
-                    "this tenant has no {INGEST_TOKEN_SECRET} secret; create one before importing an ontology"
-                ),
-            ));
-        }
-        Err(error) => {
-            tracing::error!(%error, "read the strata ingest token");
-            return Err(ActionError::internal());
-        }
-    };
-    let token = token.trim().to_owned();
-    if token.is_empty() || !token.bytes().all(|byte| byte.is_ascii_graphic()) {
-        return Err(ActionError::new(
-            422,
-            "source.strata_not_configured",
-            format!("this tenant's {INGEST_TOKEN_SECRET} is not a legal bearer token"),
-        ));
-    }
+    let dependency = resolve_strata_dependency(
+        &mut *tx,
+        ctx.tenant,
+        StrataService::Ingest,
+        Some(ctx.actor_id),
+    )
+    .await
+    .map_err(strata_dependency_error)?;
+    let token = dependency.token;
 
-    let ingest = crate::integrations::ingest::Ingest::from_env().ok_or_else(|| {
-        ActionError::new(
-            503,
-            "source.strata_unavailable",
-            "CONVEYOR_STRATA_INGEST_URL is not configured",
-        )
-    })?;
+    let ingest =
+        crate::integrations::ingest::Ingest::from_base(&dependency.base_url).ok_or_else(|| {
+            ActionError::new(
+                503,
+                "source.strata_unavailable",
+                "the strata_ingest endpoint URL is malformed",
+            )
+        })?;
 
     let content_hash = sha256_hex(bytes);
     let objects = crate::integrations::objects::Objects::from_env().ok_or_else(|| {

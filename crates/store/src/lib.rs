@@ -248,9 +248,11 @@ pub mod scope;
 pub mod search;
 pub mod secret;
 pub mod seed;
+// conveyor#3209 P2: the provider-slot sync outbox and last-pushed state.
 pub mod seed_benchmark;
 pub mod seed_organisation;
 pub mod seed_programme;
+pub mod slot_sync;
 // conveyor#2441 P3: the early-access signup queue (0214_signup_approvals.sql).
 pub mod signup;
 pub mod snapshot;
