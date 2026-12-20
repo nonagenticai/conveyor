@@ -25,7 +25,7 @@ async fn an_unavailable_router_fails_the_turn_and_runs_no_tool() {
     .await;
 
     assert_eq!(status, 503, "an unavailable router must answer 503: {body}");
-    assert_eq!(body["type"], "action-service-unconfigured", "{body}");
+    assert_eq!(body["type"], "unconfigured", "{body}");
     assert!(
         body["detail"]
             .as_str()
@@ -46,10 +46,7 @@ async fn an_unavailable_router_fails_the_turn_and_runs_no_tool() {
     assert_eq!(assistant["role"], "assistant");
     assert_eq!(assistant["meta"]["status"], "failed", "{assistant}");
     assert_eq!(assistant["meta"]["error"]["status"], 503, "{assistant}");
-    assert_eq!(
-        assistant["meta"]["error"]["type"],
-        "/problems/action-service-unconfigured"
-    );
+    assert_eq!(assistant["meta"]["error"]["type"], "/problems/unconfigured");
 
     // Zero tool invocations, zero model calls: the copilot never invents a tool call.
     assert_eq!(

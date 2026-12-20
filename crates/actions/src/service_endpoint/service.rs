@@ -501,6 +501,35 @@ pub fn deployment_env_var(service: &str) -> String {
     format!("CONVEYOR_EXTERNAL_{}_URL", service.to_ascii_uppercase())
 }
 
+/// Every deployment environment variable accepted for a strata standard dependency: the
+/// catalogue's canonical name first, then the legacy aliases the uniform dependency rule accepts.
+pub fn strata_env_vars(service: &str) -> &'static [&'static str] {
+    match normalise(service) {
+        "strata_rag" => &[
+            "CONVEYOR_EXTERNAL_STRATA_RAG_URL",
+            "CONVEYOR_STRATA_RAG_URL",
+            "STRATA_RAG_URL",
+        ],
+        "strata_ingest" => &[
+            "CONVEYOR_EXTERNAL_STRATA_INGEST_URL",
+            "CONVEYOR_STRATA_INGEST_URL",
+            "STRATA_INGEST_URL",
+        ],
+        _ => &[],
+    }
+}
+
+/// The deployment's fallback URL for a strata standard dependency, reading the same canonical
+/// variable and legacy aliases as the uniform strata dependency rule.
+pub fn env_fallback_url(service: &str) -> Option<String> {
+    strata_env_vars(service).iter().find_map(|name| {
+        std::env::var(*name)
+            .ok()
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -84,6 +84,10 @@ pub async fn enqueue_tx(
 }
 
 /// The oldest pending outbox row for the tenant, if any.
+///
+/// Claims the row with `FOR UPDATE SKIP LOCKED` for the rest of the caller's transaction, so two
+/// concurrent drainers can never push the same pending row: the loser skips the locked row and
+/// sees no work (or a later row) instead of duplicating the provider push.
 pub async fn next_pending_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -93,7 +97,8 @@ pub async fn next_pending_tx(
            FROM slot_sync_outbox
           WHERE tenant_id = $1 AND status = 'pending'
           ORDER BY created_at, id
-          LIMIT 1",
+          LIMIT 1
+          FOR UPDATE SKIP LOCKED",
     )
     .bind(tenant.as_uuid())
     .fetch_optional(conn)
@@ -156,13 +161,17 @@ pub async fn mark_failed_tx(
     Ok(())
 }
 
-/// Serialise concurrent syncs of one tenant's service for the rest of the transaction.
-pub async fn lock_service_tx(
+/// Serialise concurrent syncs against one tenant's strata service for the rest of the transaction.
+///
+/// The lock is keyed by the strata owner (`strata_rag` / `strata_ingest`), not the source service:
+/// the provider-set PUT replaces the whole owner document, so two different source services on
+/// the same owner must not read-modify-write it concurrently.
+pub async fn lock_owner_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
-    service: &str,
+    owner: &str,
 ) -> Result<(), sqlx::Error> {
-    let name = format!("conveyor_slot_sync:{}:{}", tenant.as_uuid(), service);
+    let name = format!("conveyor_slot_sync:{}:{}", tenant.as_uuid(), owner);
     sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
         .bind(name)
         .execute(conn)

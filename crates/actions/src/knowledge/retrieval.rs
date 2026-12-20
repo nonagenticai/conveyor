@@ -106,7 +106,7 @@ pub async fn resolve_targets_tx_with_actor(
             .ok_or_else(|| {
                 ActionError::new(
                     503,
-                    "action-service-unconfigured",
+                    "unconfigured",
                     format!(
                         "{action}: the strata_rag endpoint is not configured \
                          (CONVEYOR_EXTERNAL_STRATA_RAG_URL is unset or malformed)"
@@ -131,11 +131,9 @@ pub async fn resolve_targets_tx_with_actor(
 fn dependency_error(error: StrataDependencyError, action: &str) -> ActionError {
     match &error {
         StrataDependencyError::Unconfigured { .. }
-        | StrataDependencyError::InvalidDestination { .. } => ActionError::new(
-            503,
-            "action-service-unconfigured",
-            format!("{action}: {error}"),
-        ),
+        | StrataDependencyError::InvalidDestination { .. } => {
+            ActionError::new(503, "unconfigured", format!("{action}: {error}"))
+        }
         StrataDependencyError::InvalidTenantToken { secret, .. }
         | StrataDependencyError::TenantTokenMissing { secret, .. } => ActionError::new(
             422,

@@ -775,11 +775,37 @@ impl ActionError {
     }
 
     /// `503` when the service's base URL is not configured.
+    ///
+    /// Deployment-only services outside the tenant-services catalogue keep this pre-contract
+    /// code; every catalogued BYO service uses [`Self::tenant_service_unconfigured`] instead.
     pub fn unconfigured(service: &str) -> Self {
         Self::new(
             503,
             "action-service-unconfigured",
             format!("no base URL is configured for service {service:?}"),
+        )
+    }
+
+    /// `503` contract code `unconfigured`: a catalogued tenant service has no registration.
+    ///
+    /// The tenant-services contract freezes the invocation code as `unconfigured`, not
+    /// `action-service-unconfigured`; every direct and engine transport of a catalogued service
+    /// answers this constructor so the refusal is one shape across the surface.
+    pub fn tenant_service_unconfigured(service: &str) -> Self {
+        Self::new(
+            503,
+            "unconfigured",
+            format!("no tenant service registration exists for {service:?}"),
+        )
+    }
+
+    /// `503` contract code `unconfigured`: a catalogued service requires a tenant credential
+    /// that is not sealed.
+    pub fn tenant_credential_unconfigured(service: &str) -> Self {
+        Self::new(
+            503,
+            "unconfigured",
+            format!("no tenant credential is sealed for service {service:?}"),
         )
     }
 
@@ -1103,11 +1129,9 @@ fn strata_dependency_action_error(
     use crate::integrations::strata_dependency::StrataDependencyError;
     match &error {
         StrataDependencyError::Unconfigured { .. }
-        | StrataDependencyError::InvalidDestination { .. } => ActionError::new(
-            503,
-            "action-service-unconfigured",
-            format!("{action}: {error}"),
-        ),
+        | StrataDependencyError::InvalidDestination { .. } => {
+            ActionError::new(503, "unconfigured", format!("{action}: {error}"))
+        }
         StrataDependencyError::InvalidTenantToken { secret, .. }
         | StrataDependencyError::TenantTokenMissing { secret, .. } => ActionError::new(
             422,
@@ -3556,9 +3580,21 @@ fn external_url(
             path = path.replace(&format!("{{{member}}}"), &encode_segment(&value));
         }
     }
-    let joined = format!("{}{}", base.trim_end_matches('/'), path);
-    let mut url =
-        reqwest::Url::parse(&joined).map_err(|_| ActionError::unconfigured(call.service))?;
+    let joined = crate::service_endpoint::gateway::join_endpoint(base, &path);
+    let mut url = reqwest::Url::parse(&joined).map_err(|_| {
+        if crate::service_endpoint::service::lookup(call.service).is_some() {
+            ActionError::new(
+                503,
+                "unconfigured",
+                format!(
+                    "the destination for service {:?} could not be joined to the action path",
+                    call.service
+                ),
+            )
+        } else {
+            ActionError::unconfigured(call.service)
+        }
+    })?;
     if let Some(bindings) = call.bindings
         && !bindings.query.is_empty()
     {
@@ -3840,7 +3876,8 @@ async fn invoke_external(
         let row_url = row.as_ref().and_then(|row| row.destination_url.clone());
         endpoint_record = row;
         if canonical_service == "strata_ingest" {
-            Ok(row_url.or_else(|| service_url(&canonical_service)))
+            Ok(row_url
+                .or_else(|| crate::service_endpoint::service::env_fallback_url(&canonical_service)))
         } else {
             Ok(row_url)
         }
@@ -3892,11 +3929,7 @@ async fn invoke_external(
         .await;
         settle_claim(&claim_settled);
         return Err(if catalogued {
-            ActionError::new(
-                503,
-                "unconfigured",
-                format!("no tenant service registration exists for {canonical_service:?}"),
-            )
+            ActionError::tenant_service_unconfigured(&canonical_service)
         } else {
             ActionError::unconfigured(service)
         });
@@ -3919,11 +3952,7 @@ async fn invoke_external(
             )
             .await;
             settle_claim(&claim_settled);
-            return Err(ActionError::new(
-                503,
-                "unconfigured",
-                format!("no tenant service registration exists for {canonical_service:?}"),
-            ));
+            return Err(ActionError::tenant_service_unconfigured(&canonical_service));
         };
         let found = crate::service_endpoint::service::lookup(&canonical_service)
             .expect("a model service is catalogued");
@@ -3981,9 +4010,17 @@ async fn invoke_external(
     }
     let url = match &gateway_prepared {
         Some(prepared) => {
-            let joined = format!("{}{}", base.trim_end_matches('/'), prepared.path);
-            reqwest::Url::parse(&joined)
-                .map_err(|_| ActionError::unconfigured(&canonical_service))?
+            let joined = crate::service_endpoint::gateway::join_endpoint(&base, &prepared.path);
+            reqwest::Url::parse(&joined).map_err(|_| {
+                ActionError::new(
+                    503,
+                    "unconfigured",
+                    format!(
+                        "the destination for service {canonical_service:?} could not be joined to \
+                         the prepared path"
+                    ),
+                )
+            })?
         }
         None => external_url(&base, call, &input)?,
     };
@@ -4073,17 +4110,13 @@ async fn invoke_external(
         let error = if licence_gated_auth(auth) {
             ActionError::licence_unconfigured_for(service, ctx.tenant)
         } else if catalogued {
-            ActionError::new(
-                503,
-                "unconfigured",
-                format!("no tenant credential is sealed for service {canonical_service:?}"),
-            )
+            ActionError::tenant_credential_unconfigured(&canonical_service)
         } else {
             ActionError::unconfigured(service)
         };
         return Err(error);
     }
-    let client = if is_model_service {
+    let client = if is_model_service || catalogued {
         match crate::service_endpoint::probe::guarded_client(&base, None).await {
             Ok(client) => client,
             Err(crate::service_endpoint::probe::ClientError::Refused(refusal)) => {
@@ -4578,7 +4611,7 @@ async fn invoke_external(
         )
         .await;
     }
-    if gateway_prepared.is_some() && status.is_redirection() {
+    if (gateway_prepared.is_some() || catalogued) && status.is_redirection() {
         return failure(
             ActionError::new(
                 422,

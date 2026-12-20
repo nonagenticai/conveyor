@@ -355,10 +355,7 @@ pub(crate) fn build_view(
         None => {
             let standard = found.strata_standard_dependency;
             let destination_url = if standard {
-                found
-                    .env_var
-                    .and_then(|name| std::env::var(name).ok())
-                    .filter(|value| !value.trim().is_empty())
+                service::env_fallback_url(found.key)
             } else {
                 None
             };

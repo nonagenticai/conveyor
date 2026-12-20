@@ -11,9 +11,13 @@
 //!   the catalogue's canonical name). The deployment variable is never a platform model fallback:
 //!   strata is the standard dependency the contract names.
 //! * **Token** — the tenant's sealed `<service>.token` secret when present (write-only, opened
-//!   only for the call), otherwise a cached short-lived licence bundle token minted through
+//!   only for the call). When it is absent, only a deployment-URL destination may fall back to a
+//!   cached short-lived licence bundle token minted through
 //!   `conveyor_auth::licence::LicenceSyncClient::mint_bundle_token` for app `strata-rag` or
-//!   `strata-ingest` with a 60-minute TTL.
+//!   `strata-ingest` with a 60-minute TTL. A tenant-chosen destination URL (the row's
+//!   `destination_url`) never receives the deployment bundle token: with no tenant secret the
+//!   resolution is a typed [`StrataDependencyError::TenantTokenMissing`]. A token-only override
+//!   row pairs with the deployment URL and its tenant token.
 //! * **Actor** — `X-Actor-Id` on `strata_rag` is the caller's non-nil subject uuid, else the
 //!   deployment's `SERVICE_ACTOR_ID`; when neither exists the header is omitted.
 //!
@@ -82,18 +86,7 @@ impl StrataService {
 
     /// Deployment environment variables accepted for the standard dependency, canonical first.
     pub fn env_vars(self) -> &'static [&'static str] {
-        match self {
-            StrataService::Rag => &[
-                "CONVEYOR_EXTERNAL_STRATA_RAG_URL",
-                "CONVEYOR_STRATA_RAG_URL",
-                "STRATA_RAG_URL",
-            ],
-            StrataService::Ingest => &[
-                "CONVEYOR_EXTERNAL_STRATA_INGEST_URL",
-                "CONVEYOR_STRATA_INGEST_URL",
-                "STRATA_INGEST_URL",
-            ],
-        }
+        catalogue::strata_env_vars(self.key())
     }
 }
 
@@ -261,16 +254,22 @@ pub fn decode_bearer(bytes: Vec<u8>, label: &str) -> Result<String, String> {
 /// Resolve one strata service's destination, credential and actor for `tenant`.
 ///
 /// `subject` is the caller's subject uuid when the invocation has one; a non-nil value wins over
-/// the configured `SERVICE_ACTOR_ID`. The tenant secret is checked before any mint, so a tenant
-/// with its own `<service>.token` never calls the licences service.
+/// the configured `SERVICE_ACTOR_ID`. The URL is resolved first because it decides whom a
+/// credential may be sent to: a tenant-chosen destination (`UrlOrigin::TenantRow`) may only carry
+/// that tenant's sealed `<service>.token` and is refused with `TenantTokenMissing` when absent —
+/// the deployment's minted bundle token is NEVER sent to a tenant-chosen host. Only the
+/// deployment's own standard-dependency URL (`UrlOrigin::Environment`) may fall back to the minted
+/// bundle token. A token-only override row therefore pairs with the deployment URL and its tenant
+/// token wins over the mint.
 pub async fn resolve_strata_dependency(
     conn: &mut PgConnection,
     tenant: TenantId,
     service: StrataService,
     subject: Option<Uuid>,
 ) -> Result<StrataDependency, StrataDependencyError> {
-    let (token, token_origin) = resolve_token(&mut *conn, tenant, service).await?;
     let (base_url, url_origin) = resolve_base_url(&mut *conn, tenant, service).await?;
+    let allow_mint = matches!(&url_origin, UrlOrigin::Environment(_));
+    let (token, token_origin) = resolve_token(&mut *conn, tenant, service, allow_mint).await?;
     Ok(StrataDependency {
         service,
         base_url,
@@ -285,6 +284,7 @@ async fn resolve_token(
     conn: &mut PgConnection,
     tenant: TenantId,
     service: StrataService,
+    allow_mint: bool,
 ) -> Result<(String, TokenOrigin), StrataDependencyError> {
     let secret = service.secret_name();
     match conveyor_store::secret::open_named_tx(&mut *conn, tenant, &secret).await {
@@ -297,6 +297,16 @@ async fn resolve_token(
                 }
             })?;
             Ok((token, TokenOrigin::TenantSecret))
+        }
+        Err(conveyor_store::secret::SecretError::NotFound) if !allow_mint => {
+            Err(StrataDependencyError::TenantTokenMissing {
+                service: service.key(),
+                secret,
+                detail: "the tenant destination override requires this tenant's own sealed \
+                         credential; the deployment licence bundle token is never sent to a \
+                         tenant-chosen host"
+                    .to_owned(),
+            })
         }
         Err(conveyor_store::secret::SecretError::NotFound) => {
             let token = mint_cached(tenant, service).await.map_err(|detail| {

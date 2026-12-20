@@ -38,6 +38,8 @@ use uuid::Uuid;
 use crate::documents::actions::{DocumentOut, NewBytesDocument, create_from_bytes, fetch_bytes};
 use crate::integrations::audio::LICENCE_TOKEN_SECRET;
 use crate::invoke::{ActionError, HandlerCtx, bearer_from_secret, licence_refusal_marker};
+use crate::service_endpoint::gateway::join_endpoint;
+use crate::service_endpoint::probe::{ClientError, guarded_client};
 use crate::spec::FieldError;
 
 /// The action name, exactly as the registry declares it.
@@ -393,13 +395,13 @@ async fn media_captions(
             tracing::error!(%error, action = ACTION, "read the tenant ASR registration");
             ActionError::internal()
         })?
-        .ok_or_else(|| ActionError::unconfigured(SERVICE))?;
+        .ok_or_else(|| ActionError::tenant_service_unconfigured(SERVICE))?;
     let base = record
         .destination_url
         .as_deref()
         .map(str::trim)
         .filter(|base| !base.is_empty())
-        .ok_or_else(|| ActionError::unconfigured(SERVICE))?
+        .ok_or_else(|| ActionError::tenant_service_unconfigured(SERVICE))?
         .to_owned();
     let model = record
         .model
@@ -439,10 +441,29 @@ async fn media_captions(
         form = form.text("model", model);
     }
     // This transport owns its own timeout and error mapping, exactly as `produce.rs` does.
+    let client = match guarded_client(&base, Some(Duration::from_millis(u64::from(TIMEOUT_MS))))
+        .await
+    {
+        Ok(client) => client,
+        Err(ClientError::Refused(refusal)) => {
+            tracing::warn!(
+                service = SERVICE,
+                action = ACTION,
+                reason = refusal.reason_code,
+                "the ASR destination was refused by policy"
+            );
+            return Err(crate::service_endpoint::probe::refusal_action_error(
+                &refusal,
+            ));
+        }
+        Err(ClientError::Unreachable(detail)) => {
+            tracing::warn!(service = SERVICE, action = ACTION, %detail, "the ASR destination is unreachable");
+            return Err(ActionError::upstream_failed(SERVICE, 502));
+        }
+    };
     let bearer = format!("Bearer {token}");
-    let response = reqwest::Client::new()
-        .post(format!("{}{PATH}", base.trim_end_matches('/')))
-        .timeout(Duration::from_millis(u64::from(TIMEOUT_MS)))
+    let response = client
+        .post(join_endpoint(&base, PATH))
         .header(reqwest::header::AUTHORIZATION, bearer.clone())
         .header("X-Tenant-Id", bearer)
         .multipart(form)
@@ -457,6 +478,9 @@ async fn media_captions(
         })?;
 
     let status = response.status();
+    if status.is_redirection() {
+        return Err(crate::service_endpoint::probe::redirect_action_error());
+    }
     let body = response
         .bytes()
         .await

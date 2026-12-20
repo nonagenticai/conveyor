@@ -61,6 +61,8 @@ use conveyor_store as store;
 
 use crate::documents::actions::{NewBytesDocument, create_from_bytes};
 use crate::invoke::bearer_from_secret;
+use crate::service_endpoint::gateway::join_endpoint;
+use crate::service_endpoint::probe::{ClientError, guarded_client};
 use crate::{ActionError, FieldError, HandlerCtx};
 
 /// The action's own name, for the timeout refusal.
@@ -79,7 +81,7 @@ pub fn resolve_destination(registered: Option<String>) -> Result<String, ActionE
     registered
         .map(|url| url.trim().to_owned())
         .filter(|url| !url.is_empty())
-        .ok_or_else(|| ActionError::unconfigured(SERVICE))
+        .ok_or_else(|| ActionError::tenant_service_unconfigured(SERVICE))
 }
 
 /// The tenant's required bearer for the provider; sealed per tenant, never logged.
@@ -231,7 +233,7 @@ pub(crate) async fn generate_video(
             tracing::error!(%error, "media.generate_video: read the tenant video_gen registration");
             ActionError::internal()
         })?
-        .ok_or_else(|| ActionError::unconfigured(SERVICE))?;
+        .ok_or_else(|| ActionError::tenant_service_unconfigured(SERVICE))?;
     let base = resolve_destination(record.destination_url.clone())?;
     if let Some(format) = record
         .api_format
@@ -284,7 +286,24 @@ pub(crate) async fn generate_video(
         .min(u64::from(TIMEOUT_MS).saturating_sub(1));
     let interval_ms = env_millis(POLL_INTERVAL_ENV, DEFAULT_POLL_INTERVAL_MS);
     let deadline = Instant::now() + Duration::from_millis(budget_ms);
-    let client = reqwest::Client::new();
+    let client = match guarded_client(&base, None).await {
+        Ok(client) => client,
+        Err(ClientError::Refused(refusal)) => {
+            tracing::warn!(
+                service = SERVICE,
+                action = ACTION,
+                reason = refusal.reason_code,
+                "the video_gen destination was refused by policy"
+            );
+            return Err(crate::service_endpoint::probe::refusal_action_error(
+                &refusal,
+            ));
+        }
+        Err(ClientError::Unreachable(detail)) => {
+            tracing::warn!(service = SERVICE, action = ACTION, %detail, "the video_gen destination is unreachable");
+            return Err(ActionError::upstream_failed(SERVICE, 502));
+        }
+    };
 
     let clip = match plan.dialect {
         Dialect::Generic => {
@@ -846,14 +865,18 @@ async fn send(
     let timeout = deadline
         .saturating_duration_since(Instant::now())
         .max(Duration::from_millis(1));
-    request.timeout(timeout).send().await.map_err(|error| {
+    let response = request.timeout(timeout).send().await.map_err(|error| {
         if error.is_timeout() {
             ActionError::timeout(ACTION, TIMEOUT_MS)
         } else {
             tracing::warn!(%error, "media.generate_video: the video_gen transport failed");
             ActionError::upstream_failed(SERVICE, 502)
         }
-    })
+    })?;
+    if response.status().is_redirection() {
+        return Err(crate::service_endpoint::probe::redirect_action_error());
+    }
+    Ok(response)
 }
 
 /// `{base}/v1/videos`.
@@ -870,7 +893,7 @@ fn job_url(base: &str, job_id: &str) -> Result<reqwest::Url, ActionError> {
                 service = SERVICE,
                 "media.generate_video: the base URL cannot carry a path"
             );
-            ActionError::unconfigured(SERVICE)
+            ActionError::tenant_service_unconfigured(SERVICE)
         })?;
         segments.push(job_id);
     }
@@ -879,10 +902,14 @@ fn job_url(base: &str, job_id: &str) -> Result<reqwest::Url, ActionError> {
 
 /// Join one provider path (already percent-escaped by the mapping) to the base URL.
 fn join_url(base: &str, path: &str) -> Result<reqwest::Url, ActionError> {
-    let joined = format!("{}{path}", base.trim().trim_end_matches('/'));
+    let joined = join_endpoint(base.trim(), path);
     reqwest::Url::parse(&joined).map_err(|error| {
         tracing::error!(%error, service = SERVICE, "media.generate_video: parse the provider URL");
-        ActionError::unconfigured(SERVICE)
+        ActionError::new(
+            503,
+            "unconfigured",
+            format!("the video_gen destination URL {joined:?} is not absolute"),
+        )
     })
 }
 
@@ -1148,12 +1175,34 @@ mod tests {
     fn the_registered_destination_refuses_absence_without_an_environment_leg() {
         let error = resolve_destination(None).expect_err("no registration must refuse");
         assert_eq!(error.status, 503);
-        assert_eq!(error.code, "action-service-unconfigured");
+        assert_eq!(error.code, "unconfigured");
         assert_eq!(
             resolve_destination(Some(" https://video.example/v1 ".to_owned()))
                 .expect("a registered destination resolves"),
             "https://video.example/v1"
         );
         assert!(resolve_destination(Some("   ".to_owned())).is_err());
+    }
+
+    #[test]
+    fn provider_paths_join_without_repeating_a_version_prefix() {
+        assert_eq!(
+            join_url("https://video.example/v1", VIDEOS_PATH)
+                .expect("v1 base joins")
+                .as_str(),
+            "https://video.example/v1/videos"
+        );
+        assert_eq!(
+            join_url("https://video.example", VIDEOS_PATH)
+                .expect("bare base joins")
+                .as_str(),
+            "https://video.example/v1/videos"
+        );
+        assert_eq!(
+            join_url("https://video.example/api/", "/api/v1/videos")
+                .expect("api base joins")
+                .as_str(),
+            "https://video.example/api/v1/videos"
+        );
     }
 }

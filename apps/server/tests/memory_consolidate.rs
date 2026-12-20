@@ -84,6 +84,8 @@ fn set_env(base: &str) {
     // SAFETY: set before the first `Strata::from_env` call in this binary.
     unsafe {
         std::env::set_var("CONVEYOR_EXTERNAL_STRATA_RAG_URL", base);
+        // The test stub is loopback; the guarded transport opens it only in the test build.
+        std::env::set_var("CONVEYOR_PROBE_ALLOW_LOOPBACK", "1");
     }
 }
 

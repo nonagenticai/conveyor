@@ -281,6 +281,11 @@ fn ingest_action_error(error: IngestError, action: &str) -> ActionError {
             "ingest_upstream_failed",
             format!("{action}: the ingest service answered a body this client cannot read"),
         ),
+        E::Destination(message) => ActionError::new(
+            422,
+            "destination_not_allowed",
+            format!("{action}: {message}"),
+        ),
         E::Transport(message) => ActionError::new(
             503,
             "ingest_unavailable",

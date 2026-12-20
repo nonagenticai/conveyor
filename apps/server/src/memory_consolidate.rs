@@ -457,7 +457,7 @@ fn store_failure(error: MemoryStoreResolveError) -> JobFailure {
 /// 5xx and refusals (the documented retryable class) are retried.
 fn strata_failure(error: StrataError) -> JobFailure {
     match error {
-        StrataError::Unauthorized | StrataError::Protocol => {
+        StrataError::Unauthorized | StrataError::Protocol | StrataError::Destination(_) => {
             JobFailure::permanent(format!("memory.consolidate: {error}"))
         }
         StrataError::Unavailable => {

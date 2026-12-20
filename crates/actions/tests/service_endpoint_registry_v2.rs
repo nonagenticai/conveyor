@@ -232,8 +232,15 @@ async fn migration_maps_inference_and_laya() {
         .await
         .expect("run migration 0232 over the legacy rows");
 
-    let (destination, format, model): (String, Option<String>, Option<String>) = sqlx::query_as(
-        "SELECT destination_url, api_format, model FROM tenant_service_endpoint
+    let (destination, provider, format, model, settings): (
+        String,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<Value>,
+    ) = sqlx::query_as(
+        "SELECT destination_url, provider, api_format, model, settings
+           FROM tenant_service_endpoint
           WHERE tenant_id = $1 AND service = 'llm_medium'",
     )
     .bind(alice.tenant_id)
@@ -241,11 +248,23 @@ async fn migration_maps_inference_and_laya() {
     .await
     .expect("llm_medium row");
     assert_eq!(destination, "https://router.example/v1");
+    assert_eq!(provider.as_deref(), Some("inference_router"));
     assert_eq!(format.as_deref(), Some("inference_router"));
     assert_eq!(model.as_deref(), Some("router-model"));
+    assert_eq!(
+        settings, None,
+        "the legacy model setting moved to the top level"
+    );
 
-    let (destination, format, model): (String, Option<String>, Option<String>) = sqlx::query_as(
-        "SELECT destination_url, api_format, model FROM tenant_service_endpoint
+    let (destination, provider, format, model, settings): (
+        String,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<Value>,
+    ) = sqlx::query_as(
+        "SELECT destination_url, provider, api_format, model, settings
+           FROM tenant_service_endpoint
           WHERE tenant_id = $1 AND service = 'decision_model'",
     )
     .bind(alice.tenant_id)
@@ -253,8 +272,10 @@ async fn migration_maps_inference_and_laya() {
     .await
     .expect("decision_model row");
     assert_eq!(destination, "https://laya.example/v1");
+    assert_eq!(provider.as_deref(), Some("systemone"));
     assert_eq!(format.as_deref(), Some("systemone_jev"));
     assert_eq!(model.as_deref(), Some("jev-latest"));
+    assert_eq!(settings, None);
 
     let new_tokens: Vec<(String, Vec<u8>)> = sqlx::query_as(
         "SELECT name, ciphertext FROM secret
@@ -302,6 +323,158 @@ async fn migration_maps_inference_and_laya() {
             .await
             .expect("open copied laya token"),
         b"old-laya-token"
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+/// The migration backfill produces valid v2 rows: closed settings keep only their v2 keys,
+/// provider/model move to the top level, and the legacy `llm` / `llm.token` aliases land on
+/// `llm_medium` like `inference` did.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn migration_normalises_legacy_llm_and_closed_settings() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let bob = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    support::seal_tenant_secret(&pg, bob.tenant, "llm.token", "old-llm-token").await;
+
+    for (service, destination, settings) in [
+        (
+            "tts",
+            "https://tts.example/",
+            json!({"voice": "alloy", "language": "en-US", "model": "tts-1"}),
+        ),
+        (
+            "image_gen",
+            "https://image.example/",
+            json!({"size": "1024x1024", "model": "img-1"}),
+        ),
+        (
+            "video_gen",
+            "https://video.example/v1",
+            json!({"provider": "kling", "model": "vid-1"}),
+        ),
+        (
+            "llm_medium",
+            "https://router-canonical.example/v1",
+            json!({"provider": "acme", "model": "m1"}),
+        ),
+    ] {
+        sqlx::query(
+            "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url, settings)
+             VALUES ($1, $2, $3, $4)",
+        )
+        .bind(alice.tenant_id)
+        .bind(service)
+        .bind(destination)
+        .bind(settings)
+        .execute(&pg.super_pool)
+        .await
+        .expect("seed the legacy settings row");
+    }
+    sqlx::query(
+        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url, settings)
+         VALUES ($1, 'llm', 'https://legacy-llm.example/v1', $2)",
+    )
+    .bind(bob.tenant_id)
+    .bind(json!({"model": "alias-model"}))
+    .execute(&pg.super_pool)
+    .await
+    .expect("seed the legacy llm alias row");
+
+    let sql = include_str!("../../../migrations/0232_tenant_service_endpoint_v2.sql");
+    for run in 0..2 {
+        sqlx::raw_sql(sql)
+            .execute(&pg.owner)
+            .await
+            .unwrap_or_else(|error| panic!("run migration 0232 (pass {run}): {error}"));
+    }
+
+    let (model, settings): (Option<String>, Option<Value>) = sqlx::query_as(
+        "SELECT model, settings FROM tenant_service_endpoint
+          WHERE tenant_id = $1 AND service = 'tts'",
+    )
+    .bind(alice.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("tts row");
+    assert_eq!(model.as_deref(), Some("tts-1"));
+    assert_eq!(
+        settings,
+        Some(json!({"voice": "alloy", "language": "en-US"}))
+    );
+
+    let (model, settings): (Option<String>, Option<Value>) = sqlx::query_as(
+        "SELECT model, settings FROM tenant_service_endpoint
+          WHERE tenant_id = $1 AND service = 'image_gen'",
+    )
+    .bind(alice.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("image_gen row");
+    assert_eq!(model.as_deref(), Some("img-1"));
+    assert_eq!(settings, Some(json!({"size": "1024x1024"})));
+
+    let (provider, model, settings, format): (
+        Option<String>,
+        Option<String>,
+        Option<Value>,
+        Option<String>,
+    ) = sqlx::query_as(
+        "SELECT provider, model, settings, api_format FROM tenant_service_endpoint
+              WHERE tenant_id = $1 AND service = 'video_gen'",
+    )
+    .bind(alice.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("video_gen row");
+    assert_eq!(provider.as_deref(), Some("kling"));
+    assert_eq!(model.as_deref(), Some("vid-1"));
+    assert_eq!(settings, None);
+    assert_eq!(format.as_deref(), Some("/v1/videos"));
+
+    let (provider, model, settings): (Option<String>, Option<String>, Option<Value>) =
+        sqlx::query_as(
+            "SELECT provider, model, settings FROM tenant_service_endpoint
+              WHERE tenant_id = $1 AND service = 'llm_medium'",
+        )
+        .bind(alice.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("canonical llm_medium row");
+    assert_eq!(provider.as_deref(), Some("acme"));
+    assert_eq!(model.as_deref(), Some("m1"));
+    assert_eq!(settings, None);
+
+    let (destination, provider, format, model, settings): (
+        String,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<Value>,
+    ) = sqlx::query_as(
+        "SELECT destination_url, provider, api_format, model, settings
+           FROM tenant_service_endpoint
+          WHERE tenant_id = $1 AND service = 'llm_medium'",
+    )
+    .bind(bob.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("llm alias row migrated to llm_medium");
+    assert_eq!(destination, "https://legacy-llm.example/v1");
+    assert_eq!(provider.as_deref(), Some("inference_router"));
+    assert_eq!(format.as_deref(), Some("inference_router"));
+    assert_eq!(model.as_deref(), Some("alias-model"));
+    assert_eq!(settings, None);
+
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, bob.tenant)
+        .await
+        .expect("scope the secret open");
+    assert_eq!(
+        conveyor_store::secret::open_named_tx(&mut tx, bob.tenant, "llm_medium.token")
+            .await
+            .expect("open copied llm token"),
+        b"old-llm-token"
     );
     tx.rollback().await.expect("rollback");
 }
@@ -444,8 +617,6 @@ async fn openai_chat_adapter() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn destination_guard_refuses_rebinding() {
     let _serial = SERIAL.lock().await;
-    support::unset_env(ALLOW_LOOPBACK);
-
     let allow_initial: Vec<std::net::IpAddr> = vec!["93.184.216.34".parse().expect("public")];
     let connect = vec!["169.254.169.254".parse().expect("metadata")];
     let refused = destination::evaluate(
@@ -465,6 +636,7 @@ async fn destination_guard_refuses_rebinding() {
     assert_eq!(loopback.reason_code, "loopback");
 
     let pg = support::Pg::fresh().await;
+    support::unset_env(ALLOW_LOOPBACK);
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (base, observed, task) = stub(json!({
         "choices": [{"message": {"role": "assistant", "content": "should not happen"}}]
@@ -1039,6 +1211,84 @@ async fn slot_sync_clear_and_delete_remove_registration() {
     support::unset_env(RAG_URL_ENV);
 }
 
+/// Two concurrent drains never push the same pending outbox row twice: the store claims the row
+/// with `FOR UPDATE SKIP LOCKED`, so the loser skips it while the winner is mid-push.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn concurrent_slot_drains_do_not_duplicate_a_push() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (base, providers, providers_task) = providers_stub().await;
+    providers.set_get_delay(Some(std::time::Duration::from_millis(150)));
+    support::seal_tenant_secret(
+        &pg,
+        alice.tenant,
+        "strata_rag.token",
+        "strata-platform-token",
+    )
+    .await;
+    support::set_env(RAG_URL_ENV, &base);
+    support::unset_env(LICENCES_ENV);
+    strata_dependency::clear_minted_token_cache();
+
+    let running = support::Running::start(&pg).await;
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.set",
+            "dev:alice",
+            json!({
+                "service": "embedding",
+                "destination_url": "https://embed.example/v1",
+                "api_format": "openai_embeddings",
+                "model": "embed-model",
+                "token": "sk-embed-secret",
+                "settings": {"dimensions": 1024},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        pending_slot_rows(&pg, alice.tenant_id, "embedding").await,
+        1
+    );
+
+    let (first, second) = tokio::join!(
+        slot_sync::drain_pending(&pg.runtime, alice.tenant, None),
+        slot_sync::drain_pending(&pg.runtime, alice.tenant, None)
+    );
+    let first = first.expect("first drain");
+    let second = second.expect("second drain");
+    assert!(
+        first.failed.is_empty() && second.failed.is_empty(),
+        "{first:?} / {second:?}"
+    );
+    assert_eq!(
+        first.outcomes.len() + second.outcomes.len(),
+        1,
+        "the pending row must be pushed exactly once: {first:?} / {second:?}"
+    );
+    assert_eq!(
+        providers.gets.load(Ordering::SeqCst),
+        1,
+        "the losing drainer must skip the locked row instead of reading the provider set"
+    );
+    assert_eq!(
+        providers
+            .puts
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .len(),
+        1,
+        "one PUT for one pending row"
+    );
+
+    providers_task.abort();
+    support::unset_env(RAG_URL_ENV);
+}
+
 /// URL precedence: tenant row URL, else the deployment standard dependency; token precedence:
 /// tenant `<service>.token` before any mint.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1130,6 +1380,52 @@ async fn strata_url_and_token_precedence() {
     licence_task.abort();
     support::unset_env(RAG_URL_ENV);
     support::unset_env(LICENCES_ENV);
+    strata_dependency::clear_minted_token_cache();
+}
+
+/// A token-only strata override (the row carries no destination URL) pairs with the deployment
+/// URL, and its sealed tenant token wins over the minted bundle token.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn token_only_override_pairs_with_the_deployment_url() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::set_env(RAG_URL_ENV, "https://deployment-rag.internal:8092");
+    support::unset_env(LICENCES_ENV);
+    strata_dependency::clear_minted_token_cache();
+    support::seal_tenant_secret(&pg, alice.tenant, "strata_rag.token", "tenant-only-token").await;
+    sqlx::query(
+        "INSERT INTO tenant_service_endpoint (tenant_id, service) VALUES ($1, 'strata_rag')",
+    )
+    .bind(alice.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the token-only override row");
+
+    let mut tx = begin_scoped(&pg.runtime, alice.tenant)
+        .await
+        .expect("scope");
+    let dependency = strata_dependency::resolve_strata_dependency(
+        &mut tx,
+        alice.tenant,
+        StrataService::Rag,
+        Some(alice.user_id),
+    )
+    .await
+    .expect("the token-only override pairs with the deployment URL");
+    assert_eq!(dependency.base_url, "https://deployment-rag.internal:8092");
+    assert_eq!(
+        dependency.url_origin,
+        strata_dependency::UrlOrigin::Environment(RAG_URL_ENV)
+    );
+    assert_eq!(dependency.token, "tenant-only-token");
+    assert_eq!(
+        dependency.token_origin,
+        strata_dependency::TokenOrigin::TenantSecret
+    );
+    tx.rollback().await.expect("rollback");
+
+    support::unset_env(RAG_URL_ENV);
     strata_dependency::clear_minted_token_cache();
 }
 
@@ -1279,9 +1575,14 @@ struct ProvidersStub {
     secrets: Arc<Mutex<HashMap<String, String>>>,
     headers: Arc<Mutex<Vec<HashMap<String, String>>>>,
     gets: Arc<AtomicUsize>,
+    get_delay: Arc<Mutex<Option<std::time::Duration>>>,
 }
 
 impl ProvidersStub {
+    fn set_get_delay(&self, delay: Option<std::time::Duration>) {
+        *self.get_delay.lock().unwrap_or_else(|p| p.into_inner()) = delay;
+    }
+
     fn last_put(&self) -> Value {
         self.puts
             .lock()
@@ -1307,6 +1608,10 @@ async fn providers_get(State(state): State<ProvidersStub>, headers: HeaderMap) -
         .lock()
         .unwrap_or_else(|p| p.into_inner())
         .push(header_map(&headers));
+    let delay = *state.get_delay.lock().unwrap_or_else(|p| p.into_inner());
+    if let Some(delay) = delay {
+        tokio::time::sleep(delay).await;
+    }
     let view = state.view.lock().unwrap_or_else(|p| p.into_inner()).clone();
     Json(view)
 }

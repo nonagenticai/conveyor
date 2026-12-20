@@ -56,6 +56,8 @@ use crate::integrations::imagegen::{
 use crate::invoke::{
     ActionError, HandlerCtx, bearer_from_secret, licence_refusal_marker, registration_settings,
 };
+use crate::service_endpoint::gateway::join_endpoint;
+use crate::service_endpoint::probe::{ClientError, guarded_client};
 use crate::service_endpoint::registry;
 use crate::service_endpoint::service::normalise;
 
@@ -201,7 +203,7 @@ async fn endpoint_tx(
             tracing::error!(%error, %service, "studio.media_generate: read the tenant registration");
             ActionError::internal()
         })?
-        .ok_or_else(|| ActionError::unconfigured(service))
+        .ok_or_else(|| ActionError::tenant_service_unconfigured(service))
 }
 
 /// The registered destination of a canonical row, or the typed `unconfigured` refusal.
@@ -215,7 +217,35 @@ fn destination_of<'a>(
         .as_deref()
         .map(str::trim)
         .filter(|url| !url.is_empty())
-        .ok_or_else(|| ActionError::unconfigured(service))
+        .ok_or_else(|| ActionError::tenant_service_unconfigured(service))
+}
+
+/// Build the guarded, redirect-disabled, address-pinned client for a catalogued service
+/// destination, mapping a policy refusal to the contract's `destination_not_allowed` refusal.
+async fn guarded(
+    base: &str,
+    timeout_ms: u32,
+    service: &str,
+    action: &'static str,
+) -> Result<reqwest::Client, ActionError> {
+    match guarded_client(base, Some(Duration::from_millis(u64::from(timeout_ms)))).await {
+        Ok(client) => Ok(client),
+        Err(ClientError::Refused(refusal)) => {
+            tracing::warn!(
+                service,
+                %action,
+                reason = refusal.reason_code,
+                "the service destination was refused by policy"
+            );
+            Err(crate::service_endpoint::probe::refusal_action_error(
+                &refusal,
+            ))
+        }
+        Err(ClientError::Unreachable(detail)) => {
+            tracing::warn!(service, %action, %detail, "the service destination is unreachable");
+            Err(ActionError::upstream_unreachable(service))
+        }
+    }
 }
 
 /// The bearer the engine would send for `service`, by the same order it uses.
@@ -260,7 +290,7 @@ pub(crate) async fn bearer_tx(
         Some(name) if name == IMAGE_TOKEN_SECRET => {
             Err(ActionError::licence_unconfigured_for(service, ctx.tenant))
         }
-        Some(_) => Err(ActionError::unconfigured(service)),
+        Some(_) => Err(ActionError::tenant_credential_unconfigured(service)),
         None => Ok(None),
     }
 }
@@ -289,7 +319,7 @@ pub(crate) async fn generate_image(
     let base = destination_of(&record, IMAGE_SERVICE)?.to_owned();
     let token = bearer_tx(&mut *tx, ctx, IMAGE_SERVICE, Some(IMAGE_TOKEN_SECRET))
         .await?
-        .ok_or_else(|| ActionError::unconfigured(IMAGE_SERVICE))?;
+        .ok_or_else(|| ActionError::tenant_credential_unconfigured(IMAGE_SERVICE))?;
     // Fold the v2 top-level model into the closed settings object the image request builder
     // reads; the registered size stays the default canvas.
     let settings = registration_settings(Some(&record));
@@ -301,13 +331,13 @@ pub(crate) async fn generate_image(
             .and_then(serde_json::Value::as_str)
             .and_then(crate::integrations::imagegen::ImageSize::parse)
     });
+    let client = guarded(&base, TIMEOUT_MS, IMAGE_SERVICE, action).await?;
     let started = std::time::Instant::now();
     let response = licence_headers(
-        reqwest::Client::new()
-            .post(format!("{}{IMAGES_PATH}", base.trim_end_matches('/')))
+        client
+            .post(join_endpoint(&base, IMAGES_PATH))
             // A declared artefact is carried in the JSON answer; ask for it explicitly.
             .header(reqwest::header::ACCEPT, "application/json")
-            .timeout(Duration::from_millis(u64::from(TIMEOUT_MS)))
             .json(&body),
         &token,
     )
@@ -322,6 +352,9 @@ pub(crate) async fn generate_image(
         }
     })?;
     let status = response.status();
+    if status.is_redirection() {
+        return Err(crate::service_endpoint::probe::redirect_action_error());
+    }
     let body = response
         .bytes()
         .await
@@ -391,12 +424,12 @@ pub(crate) async fn generate_speech(
         .ok_or_else(|| ActionError::licence_unconfigured(ctx.tenant))?;
     let settings = registration_settings(Some(&record));
     let body = crate::integrations::audio::speech_body_from_settings(&input, settings.as_ref())?;
+    let client = guarded(&base, TIMEOUT_MS, SPEECH_SERVICE, "studio.media_generate").await?;
     let started = std::time::Instant::now();
     let response = licence_headers(
-        reqwest::Client::new()
-            .post(format!("{}{SPEECH_PATH}", base.trim_end_matches('/')))
+        client
+            .post(join_endpoint(&base, SPEECH_PATH))
             .header(reqwest::header::ACCEPT, "application/json")
-            .timeout(Duration::from_millis(u64::from(TIMEOUT_MS)))
             .json(&body),
         &token,
     )
@@ -411,6 +444,9 @@ pub(crate) async fn generate_speech(
         }
     })?;
     let status = response.status();
+    if status.is_redirection() {
+        return Err(crate::service_endpoint::probe::redirect_action_error());
+    }
     let body = response
         .bytes()
         .await
@@ -510,11 +546,17 @@ pub(crate) async fn transcribe(
     if let Some(model) = model {
         form = form.text("model", model);
     }
+    let client = guarded(
+        &base,
+        TRANSCRIBE_TIMEOUT_MS,
+        TRANSCRIBE_SERVICE,
+        "studio.caption_transcribe",
+    )
+    .await?;
     let response = licence_headers(
-        reqwest::Client::new()
-            .post(format!("{}{TRANSCRIBE_PATH}", base.trim_end_matches('/')))
+        client
+            .post(join_endpoint(&base, TRANSCRIBE_PATH))
             .header(reqwest::header::ACCEPT, "application/json")
-            .timeout(Duration::from_millis(u64::from(TRANSCRIBE_TIMEOUT_MS)))
             .multipart(form),
         &token,
     )
@@ -529,6 +571,9 @@ pub(crate) async fn transcribe(
         }
     })?;
     let status = response.status();
+    if status.is_redirection() {
+        return Err(crate::service_endpoint::probe::redirect_action_error());
+    }
     let body = response
         .bytes()
         .await

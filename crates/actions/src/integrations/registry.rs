@@ -132,7 +132,7 @@ fn observed_digest(header: Option<&str>, body: &str, expected: &str) -> Option<S
 /// stay refused unconditionally: an override that also reached `169.254.169.254` would be a real
 /// SSRF hole, not a test affordance.
 fn probe_loopback_allowed() -> bool {
-    std::env::var("CONVEYOR_PROBE_ALLOW_LOOPBACK").is_ok_and(|value| value == "1")
+    crate::service_endpoint::destination::loopback_hatch_enabled()
 }
 
 /// Why a literal live-check host is not a routable liveness target, if it is one.

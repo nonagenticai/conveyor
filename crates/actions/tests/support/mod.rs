@@ -2328,6 +2328,10 @@ pub const TEST_KEK: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 /// same key scheme as S3, without requiring a MinIO image this box cannot pull.
 pub fn init_s09_env() {
     set_env("CONVEYOR_SECRET_KEK", TEST_KEK);
+    // Catalogued-service transports run through the shared destination guard, whose loopback
+    // hatch is compiled only into test/local builds. Every integration test's Postgres stub is
+    // loopback; tests that prove the strict refusal unset this after `Pg::fresh`.
+    set_env("CONVEYOR_PROBE_ALLOW_LOOPBACK", "1");
     // The webhook recorder tests deliver to a loopback server, and the deployed address policy
     // refuses loopback. Declare this process a test; the refusal itself is proved by the unit test
     // in `crates/actions/src/board/webhooks.rs`, which runs without this variable.

@@ -412,7 +412,7 @@ async fn sync_service_in_tx(
 ) -> Result<SlotSyncOutcome, SlotSyncError> {
     let mapping =
         mapping(service).ok_or_else(|| SlotSyncError::UnknownService(service.to_owned()))?;
-    store::slot_sync::lock_service_tx(&mut *conn, tenant, service).await?;
+    store::slot_sync::lock_owner_tx(&mut *conn, tenant, mapping.owner_service.key()).await?;
 
     let row = registry::read_row(&mut *conn, tenant, service).await?;
     let token = read_source_token(&mut *conn, tenant, service).await?;
@@ -513,7 +513,10 @@ pub async fn push_service(
 ///
 /// Each pending row is processed in its own scoped transaction: success marks it `succeeded`
 /// and records the last-pushed state; failure marks it `failed` with the typed error text and
-/// continues to the next row.
+/// continues to the next row. The row is claimed with `FOR UPDATE SKIP LOCKED` and each owner's
+/// provider-set push takes a per-tenant owner advisory lock, so concurrent drainers (another
+/// server replica, an operator call, or the periodic drainer) never duplicate a push or lose a
+/// concurrent slot update.
 pub async fn drain_pending(
     pool: &sqlx::PgPool,
     tenant: TenantId,
