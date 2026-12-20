@@ -460,9 +460,9 @@ fn a_missing_video_provider_is_a_typed_refusal() {
     )
     .expect("the validated phase is not silently skipped");
 
-    // With no tenant registration and no deployment environment, the transport's destination
-    // resolution is the typed unconfigured(video_gen) refusal.
-    let error = conveyor_actions::integrations::video::resolve_destination(None, None)
+    // With no tenant registration the transport's destination resolution is the typed
+    // unconfigured(video_gen) refusal; there is no deployment environment leg.
+    let error = conveyor_actions::integrations::video::resolve_destination(None)
         .expect_err("no video_gen registration must refuse");
     assert_eq!(error.status, 503, "{}", error.detail);
     assert_eq!(error.code, "action-service-unconfigured");
@@ -472,23 +472,10 @@ fn a_missing_video_provider_is_a_typed_refusal() {
         error.detail
     );
 
-    // The tenant registration wins over the environment; the environment is the fallback.
     let tenant = "https://tenant.example.test/videos";
-    let environment = "https://env.example.test/videos";
     assert_eq!(
-        conveyor_actions::integrations::video::resolve_destination(
-            Some(tenant.to_owned()),
-            Some(environment.to_owned()),
-        )
-        .expect("the tenant destination resolves"),
+        conveyor_actions::integrations::video::resolve_destination(Some(tenant.to_owned()))
+            .expect("the tenant destination resolves"),
         tenant
-    );
-    assert_eq!(
-        conveyor_actions::integrations::video::resolve_destination(
-            None,
-            Some(environment.to_owned())
-        )
-        .expect("the environment destination resolves"),
-        environment
     );
 }

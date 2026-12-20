@@ -14,17 +14,18 @@
 //! `produce.rs`: the transport owns its own timeout and error mapping, which is the one reason
 //! this file is on the no-reqwest allowlist (`crates/api/tests/externals_declared.rs`).
 //!
-//! **The destination.** Resolved tenant row → `CONVEYOR_EXTERNAL_ASR_URL` → `unconfigured`
-//! (conveyor#2064), the same order every M5T tool uses: a tenant that registered its own
-//! transcription host must be answered from that host, and an absent destination is a typed
-//! refusal rather than a guess. The deployment default is the second leg only.
+//! **The destination.** Resolved from the tenant's canonical v2 `asr` registration row
+//! (`conveyor#3209`): there is no deployment environment fallback, and a missing row or
+//! destination is the typed `unconfigured(asr)` refusal. The row's top-level `model`, when
+//! present, is forwarded with the transcription request.
 //!
-//! **The licence credential.** The ASR host's gate resolves the tenant from the token itself and
-//! refuses an anonymous call: it reads the credential from `X-Tenant-Id: Bearer <token>` first
-//! and `Authorization` second (#410, measured 2026-11-19). The tenant's sealed `licence.token` is
-//! opened under the caller's tenant and presented in both headers; an unsealed tenant is refused
-//! before any call, and a gate refusal stays a typed conveyor refusal rather than a passthrough
-//! 401/503.
+//! **The credential.** The tenant's sealed `asr.token` is tried first (the canonical service
+//! credential), then `licence.token` for the ASR host's licence gate. The ASR host's gate
+//! resolves the tenant from the token itself and refuses an anonymous call: it reads the
+//! credential from `X-Tenant-Id: Bearer <token>` first and `Authorization` second (#410,
+//! measured 2026-11-19). The opened token is presented in both headers; an unsealed tenant is
+//! refused before any call, and a gate refusal stays a typed conveyor refusal rather than a
+//! passthrough 401/503.
 
 use std::time::Duration;
 
@@ -36,15 +37,13 @@ use uuid::Uuid;
 
 use crate::documents::actions::{DocumentOut, NewBytesDocument, create_from_bytes, fetch_bytes};
 use crate::integrations::audio::LICENCE_TOKEN_SECRET;
-use crate::invoke::{
-    ActionError, HandlerCtx, bearer_from_secret, licence_refusal_marker, service_url,
-};
+use crate::invoke::{ActionError, HandlerCtx, bearer_from_secret, licence_refusal_marker};
 use crate::spec::FieldError;
 
 /// The action name, exactly as the registry declares it.
 pub const ACTION: &str = "media.captions";
 
-/// The transcription service key: `CONVEYOR_EXTERNAL_ASR_URL`.
+/// The canonical transcription service key.
 const SERVICE: &str = "asr";
 
 /// The route the ASR host mounts for an OpenAI-shaped transcription.
@@ -387,38 +386,58 @@ async fn media_captions(
     let windows = shot_windows(&input.shots)?;
     let loaded = fetch_bytes(tx, ctx.tenant, input.document, ACTION).await?;
 
-    // The tenant's sealed licence, opened under the caller's tenant: the host resolves the tenant
-    // from the token itself, so a bare tenant id is refused as an invalid token (#410).
-    let opened = store::secret::open_named_tx(&mut *tx, ctx.tenant, LICENCE_TOKEN_SECRET)
-        .await
-        .map_err(|error| match error {
-            store::secret::SecretError::NotFound => ActionError::licence_unconfigured(ctx.tenant),
-            error => crate::documents::secret_error(error, ACTION),
-        })?;
-    let token =
-        bearer_from_secret(opened).ok_or_else(|| ActionError::licence_unconfigured(ctx.tenant))?;
-
-    // The destination resolves tenant row → `CONVEYOR_EXTERNAL_ASR_URL` → `unconfigured`, the
-    // same order every M5T tool uses (M5T §Outcome): a tenant that registered its own transcription
-    // host in `/settings/services` must not be answered from the deployment's default, and a
-    // missing destination is a visible refusal rather than a guess.
-    let registered = store::tenant_service_endpoint::destination(&mut *tx, ctx.tenant, SERVICE)
+    // The canonical v2 registration row: destination and top-level model, no environment leg.
+    let record = crate::service_endpoint::registry::read_row(&mut *tx, ctx.tenant, SERVICE)
         .await
         .map_err(|error| {
-            tracing::error!(%error, action = ACTION, "read the tenant ASR destination");
+            tracing::error!(%error, action = ACTION, "read the tenant ASR registration");
             ActionError::internal()
-        })?;
-    let base = registered
-        .or_else(|| service_url(SERVICE))
+        })?
         .ok_or_else(|| ActionError::unconfigured(SERVICE))?;
+    let base = record
+        .destination_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|base| !base.is_empty())
+        .ok_or_else(|| ActionError::unconfigured(SERVICE))?
+        .to_owned();
+    let model = record
+        .model
+        .as_deref()
+        .map(str::trim)
+        .filter(|model| !model.is_empty())
+        .map(str::to_owned);
+
+    // The tenant's sealed credential: the canonical `asr.token` first, then the licence token the
+    // ASR host's gate introspects. The host resolves the tenant from the token itself, so a bare
+    // tenant id is refused as an invalid token (#410).
+    let canonical_secret = crate::service_endpoint::service::credential_name(SERVICE);
+    let mut token = None;
+    for name in [canonical_secret.as_str(), LICENCE_TOKEN_SECRET] {
+        match store::secret::open_named_tx(&mut *tx, ctx.tenant, name).await {
+            Ok(bytes) => {
+                if let Some(found) = bearer_from_secret(bytes) {
+                    token = Some(found);
+                    break;
+                }
+            }
+            Err(store::secret::SecretError::NotFound) => {}
+            Err(error) => return Err(crate::documents::secret_error(error, ACTION)),
+        }
+    }
+    let token = token.ok_or_else(|| ActionError::licence_unconfigured(ctx.tenant))?;
+
     let content_type = loaded.content_type.clone();
     let part = reqwest::multipart::Part::bytes(loaded.bytes)
         .file_name("upload")
         .mime_str(&content_type)
         .map_err(|_| ActionError::internal())?;
-    let form = reqwest::multipart::Form::new()
+    let mut form = reqwest::multipart::Form::new()
         .part("file", part)
         .text("response_format", "verbose_json");
+    if let Some(model) = model {
+        form = form.text("model", model);
+    }
     // This transport owns its own timeout and error mapping, exactly as `produce.rs` does.
     let bearer = format!("Bearer {token}");
     let response = reqwest::Client::new()

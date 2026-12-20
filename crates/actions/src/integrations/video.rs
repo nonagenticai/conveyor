@@ -11,21 +11,24 @@
 //! `crates/api/tests/externals_declared.rs` must name this file for the same reason it names
 //! `compose.rs`; that allowlist is the parent unit's mirror, not this file's.
 //!
-//! **The destination** resolves **tenant row → `CONVEYOR_EXTERNAL_VIDEO_GEN_URL` → unconfigured**.
-//! `video_gen` is a vocabulary key with no platform host (no local video service exists), so the
-//! tenant registers its own provider. The bearer is the tenant's sealed [`TOKEN_SECRET`],
-//! **optional**: a provider that gates nothing is called anonymously rather than refused, and a
-//! sealed token is sent on the submit, poll and result legs.
+//! **The destination is the tenant's canonical v2 registration, and nothing else.** The row
+//! (`tenant_service_endpoint` service `video_gen`) supplies `destination_url`, `provider`,
+//! `api_format`, `model` and the write-only credential sealed under [`TOKEN_SECRET`]. There is no
+//! deployment environment fallback and no platform host: a missing row or destination is the
+//! typed `unconfigured(video_gen)` refusal. The bearer is required: a tenant without a sealed
+//! `video_gen.token` is refused before any request, and the sealed token is sent on the submit,
+//! poll and result legs.
 //!
-//! **The dialect is the registration's, not the caller's.** The tenant's `video_gen` registration
-//! settings carry `provider` and `model` (conveyor#2106). No `provider`, or `provider: "generic"`,
-//! selects the generic v1 wire: submit `POST {base}/v1/videos` with `{prompt, duration_seconds?,
-//! aspect_ratio?, model?, source_document_id?}`, poll `GET {base}/v1/videos/{id}` for `{id, status,
-//! result_base64?, result_url?}`, and treat `succeeded`, `failed` and `cancelled` as terminal.
-//! One of the five video dialects — `kling`, `runway`, `veo`, `sora` or `seedance` — selects that
-//! provider's submit shape and status route from [`conveyor_analysis::providers`]: the same submit
-//! → poll → result transport, with the request and answer mappings as data. A dialect the
-//! transport does not know is a 422 naming `settings.provider` before any request is sent. The two
+//! **The dialect is the registration's, not the caller's.** The row's top-level `provider`
+//! selects the wire (conveyor#2106, conveyor#3209). An absent provider (a legacy generic row) or
+//! `provider: "generic"` selects the generic v1 wire: submit `POST {base}/v1/videos` with
+//! `{prompt, duration_seconds?, aspect_ratio?, model?, source_document_id?}`, poll
+//! `GET {base}/v1/videos/{id}` for `{id, status, result_base64?, result_url?}`, and treat
+//! `succeeded`, `failed` and `cancelled` as terminal. One of the five contract dialects — `kling`,
+//! `runway`, `veo`, `sora` or `seedance` — selects that provider's submit shape and status route
+//! from [`conveyor_analysis::providers`]: the same submit → poll → result transport, with the
+//! request and answer mappings as data, and the row's top-level `model` as the model. A dialect
+//! the transport does not know is a 422 naming `provider` before any request is sent. The two
 //! callers this transport cannot honour for a dialect — `aspect_ratio` and `source_document` — are
 //! refused by name rather than silently dropped, because the captured provider submissions carry
 //! neither (the source's fixed defaults apply).
@@ -57,45 +60,37 @@ use conveyor_analysis::providers::{
 use conveyor_store as store;
 
 use crate::documents::actions::{NewBytesDocument, create_from_bytes};
-use crate::invoke::{bearer_from_secret, service_url};
+use crate::invoke::bearer_from_secret;
 use crate::{ActionError, FieldError, HandlerCtx};
 
 /// The action's own name, for the timeout refusal.
 const ACTION: &str = "media.generate_video";
 
-/// The service key: `CONVEYOR_EXTERNAL_VIDEO_GEN_URL`.
+/// The canonical service key and row key: `video_gen`.
 pub const SERVICE: &str = "video_gen";
 
-/// Resolve the `media.generate_video` destination: the tenant's registered destination wins over
-/// the deployment environment, and no destination is the typed `unconfigured(video_gen)` refusal.
-///
-/// `video_gen` is a tenant-registrable service with no platform host: there is never a guessed
-/// default and never a silent skip. The refusal is what a phase bound to an unregistered provider
-/// reports when it is run.
-pub fn resolve_destination(
-    registered: Option<String>,
-    environment: Option<String>,
-) -> Result<String, ActionError> {
+/// The canonical api format of `video_gen`; the only format the catalogue permits.
+const API_FORMAT: &str = "/v1/videos";
+
+/// Resolve the `media.generate_video` destination from the tenant's registered row destination:
+/// there is no deployment environment fallback, and a missing destination is the typed
+/// `unconfigured(video_gen)` refusal.
+pub fn resolve_destination(registered: Option<String>) -> Result<String, ActionError> {
     registered
-        .or(environment)
+        .map(|url| url.trim().to_owned())
+        .filter(|url| !url.is_empty())
         .ok_or_else(|| ActionError::unconfigured(SERVICE))
 }
 
-/// The tenant's optional bearer for the provider; sealed per tenant, never logged.
+/// The tenant's required bearer for the provider; sealed per tenant, never logged.
 pub const TOKEN_SECRET: &str = "video_gen.token";
 
-/// The registration setting that selects the provider dialect (conveyor#2106).
-const SETTINGS_PROVIDER: &str = "provider";
-
-/// The registration setting that names the provider's model (conveyor#2106).
-const SETTINGS_MODEL: &str = "model";
-
-/// The generic v1 dialect: the absence of a provider setting, and the one name a registration may
-/// spell out to select it explicitly.
+/// The generic v1 dialect: an absent provider (a legacy generic row), and the one name a
+/// registration may spell out to select it explicitly.
 const GENERIC: &str = "generic";
 
 /// The closed dialect set the transport serves, in refusal text order.
-const DIALECTS: [&str; 6] = ["generic", "kling", "runway", "veo", "sora", "seedance"];
+const DIALECTS: [&str; 5] = ["kling", "runway", "veo", "sora", "seedance"];
 
 /// The generic v1 path the provider serves; the job id is appended with path-segment escaping.
 const VIDEOS_PATH: &str = "/v1/videos";
@@ -228,35 +223,58 @@ pub(crate) async fn generate_video(
         ));
     }
 
-    // The destination: the tenant's registered provider, then the process environment, then the
-    // typed refusal. `video_gen` has no platform host, so there is no third fallback.
-    let registered = store::tenant_service_endpoint::destination(&mut *tx, ctx.tenant, SERVICE)
+    // The canonical v2 registration row (`conveyor#3209`): destination, provider, api_format,
+    // model and settings all come from the tenant row, never from the deployment environment.
+    let record = crate::service_endpoint::registry::read_row(&mut *tx, ctx.tenant, SERVICE)
         .await
         .map_err(|error| {
-            tracing::error!(%error, "media.generate_video: read the tenant video_gen destination");
+            tracing::error!(%error, "media.generate_video: read the tenant video_gen registration");
             ActionError::internal()
-        })?;
-    let base = resolve_destination(registered, service_url(SERVICE))?;
+        })?
+        .ok_or_else(|| ActionError::unconfigured(SERVICE))?;
+    let base = resolve_destination(record.destination_url.clone())?;
+    if let Some(format) = record
+        .api_format
+        .as_deref()
+        .map(str::trim)
+        .filter(|format| !format.is_empty())
+        && format != API_FORMAT
+    {
+        return Err(invalid(
+            "api_format",
+            "invalid_format",
+            format!(
+                "the video_gen registration names api_format {format:?}; the service format is \
+                 {API_FORMAT:?}"
+            ),
+        ));
+    }
 
-    // The dialect and model are the registration's (conveyor#2106). Reading them before the
-    // bearer means an unknown dialect is a 422 even when the destination is also unconfigured.
-    let settings = store::tenant_service_endpoint::settings(&mut *tx, ctx.tenant, SERVICE)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "media.generate_video: read the tenant video_gen settings");
-            ActionError::internal()
-        })?;
-    let plan = plan(settings.as_ref(), &input)?;
+    // The dialect and model are the row's top-level fields (conveyor#2106, conveyor#3209).
+    // Reading them before the bearer means an unknown dialect is a 422 even when the credential
+    // is also missing.
+    let plan = plan(record.provider.as_deref(), record.model.as_deref(), &input)?;
 
-    // The bearer is optional: a provider that gates nothing is called anonymously. A store read
-    // failure is logged and treated as absent, exactly as `produce/compose.rs` treats the
-    // inference credential it shares with the router.
+    // The bearer is the tenant's sealed `video_gen.token`; the contract makes `token` a required
+    // field of the service, so a missing or empty credential is refused before any request.
     let bearer = match store::secret::open_named_tx(&mut *tx, ctx.tenant, TOKEN_SECRET).await {
-        Ok(bytes) => bearer_from_secret(bytes),
-        Err(store::secret::SecretError::NotFound) => None,
+        Ok(bytes) => bearer_from_secret(bytes).ok_or_else(|| {
+            invalid(
+                "token",
+                "token_required",
+                "the sealed video_gen.token credential is empty",
+            )
+        })?,
+        Err(store::secret::SecretError::NotFound) => {
+            return Err(ActionError::new(
+                503,
+                "unconfigured",
+                format!("no tenant credential is sealed for service {SERVICE:?}"),
+            ));
+        }
         Err(error) => {
-            tracing::warn!(%error, "media.generate_video: open the video_gen credential");
-            None
+            tracing::error!(%error, "media.generate_video: open the video_gen credential");
+            return Err(ActionError::internal());
         }
     };
 
@@ -273,7 +291,7 @@ pub(crate) async fn generate_video(
             run_generic(
                 &client,
                 &base,
-                bearer.as_deref(),
+                Some(bearer.as_str()),
                 prompt,
                 plan.model.as_deref(),
                 &input,
@@ -297,7 +315,7 @@ pub(crate) async fn generate_video(
             run_dialect(
                 &client,
                 &base,
-                bearer.as_deref(),
+                Some(bearer.as_str()),
                 provider,
                 model,
                 prompt,
@@ -347,17 +365,26 @@ pub(crate) async fn generate_video(
     })
 }
 
-/// Resolve the registration's dialect and model, and refuse what the selected shape cannot carry
-/// before any request is sent.
-fn plan(settings: Option<&Value>, input: &GenerateVideoIn) -> Result<Plan, ActionError> {
-    let dialect = resolve_dialect(settings)?;
+/// Resolve the registration's dialect and model from the canonical row's top-level fields, and
+/// refuse what the selected shape cannot carry before any request is sent.
+fn plan(
+    provider: Option<&str>,
+    registered_model: Option<&str>,
+    input: &GenerateVideoIn,
+) -> Result<Plan, ActionError> {
+    let dialect = resolve_dialect(provider)?;
     let model = input
         .model
         .as_deref()
         .map(str::trim)
         .filter(|model| !model.is_empty())
         .map(str::to_owned)
-        .or_else(|| registration_model(settings));
+        .or_else(|| {
+            registered_model
+                .map(str::trim)
+                .filter(|model| !model.is_empty())
+                .map(str::to_owned)
+        });
 
     let Dialect::Provider(provider) = dialect else {
         return Ok(Plan { dialect, model });
@@ -405,51 +432,29 @@ fn plan(settings: Option<&Value>, input: &GenerateVideoIn) -> Result<Plan, Actio
     })
 }
 
-/// The dialect the registration selected. An absent or `generic` provider is the v1 wire; an
-/// unknown value is a 422 naming the setting, before any request.
-fn resolve_dialect(settings: Option<&Value>) -> Result<Dialect, ActionError> {
-    let Some(settings) = settings else {
+/// The dialect the row's top-level `provider` selected. An absent provider or `generic` is the
+/// generic v1 wire; an unknown value is a 422 naming `provider`, before any request.
+fn resolve_dialect(provider: Option<&str>) -> Result<Dialect, ActionError> {
+    let raw = provider.map(str::trim).filter(|value| !value.is_empty());
+    let Some(raw) = raw else {
         return Ok(Dialect::Generic);
     };
-    let Some(object) = settings.as_object() else {
-        return Err(invalid(
-            "settings",
-            "invalid_setting",
-            "the video_gen registration's settings must be an object",
-        ));
-    };
-    match object.get(SETTINGS_PROVIDER) {
-        None => Ok(Dialect::Generic),
-        Some(Value::String(raw)) if raw == GENERIC => Ok(Dialect::Generic),
-        Some(Value::String(raw)) => Provider::from_dialect(raw)
-            .map(Dialect::Provider)
-            .ok_or_else(|| {
-                invalid(
-                    "settings.provider",
-                    "unknown_dialect",
-                    format!(
-                        "the video_gen registration names dialect {raw:?}; this transport serves \
-                         one of [{}]",
-                        DIALECTS.join(", ")
-                    ),
-                )
-            }),
-        Some(_) => Err(invalid(
-            "settings.provider",
-            "invalid_setting",
-            "the video_gen registration's provider must be a string",
-        )),
+    if raw == GENERIC {
+        return Ok(Dialect::Generic);
     }
-}
-
-/// The registration's model setting, when it names one.
-fn registration_model(settings: Option<&Value>) -> Option<String> {
-    settings?
-        .get(SETTINGS_MODEL)?
-        .as_str()
-        .map(str::trim)
-        .filter(|model| !model.is_empty())
-        .map(str::to_owned)
+    Provider::from_dialect(raw)
+        .map(Dialect::Provider)
+        .ok_or_else(|| {
+            invalid(
+                "provider",
+                "unknown_dialect",
+                format!(
+                    "the video_gen registration names provider {raw:?}; this transport serves \
+                     one of [{}]",
+                    DIALECTS.join(", ")
+                ),
+            )
+        })
 }
 
 /// A model that can be put in a request body or (for Veo) a path segment without escaping out of
@@ -1037,11 +1042,11 @@ mod tests {
     fn the_generic_dialect_is_absent_or_named_generic() {
         assert!(matches!(resolve_dialect(None), Ok(Dialect::Generic)));
         assert!(
-            matches!(resolve_dialect(Some(&json!({}))), Ok(Dialect::Generic)),
-            "a registration with no provider setting is the v1 wire"
+            matches!(resolve_dialect(Some("")), Ok(Dialect::Generic)),
+            "a row with no provider is the legacy v1 wire"
         );
         assert!(matches!(
-            resolve_dialect(Some(&json!({"provider": "generic"}))),
+            resolve_dialect(Some("generic")),
             Ok(Dialect::Generic)
         ));
         for (key, provider) in [
@@ -1053,7 +1058,7 @@ mod tests {
         ] {
             assert!(
                 matches!(
-                    resolve_dialect(Some(&json!({"provider": key}))),
+                    resolve_dialect(Some(key)),
                     Ok(Dialect::Provider(found)) if found == provider
                 ),
                 "{key}"
@@ -1062,13 +1067,12 @@ mod tests {
     }
 
     #[test]
-    fn an_unknown_dialect_is_a_422_naming_the_setting() {
-        let error = resolve_dialect(Some(&json!({"provider": "midjourney"})))
-            .expect_err("an unknown dialect is refused");
+    fn an_unknown_dialect_is_a_422_naming_the_provider_field() {
+        let error = resolve_dialect(Some("midjourney")).expect_err("an unknown dialect is refused");
         assert_eq!(error.status, 422);
         assert_eq!(error.code, "action-invalid-input");
         assert_eq!(error.errors.len(), 1);
-        assert_eq!(error.errors[0].field, "settings.provider");
+        assert_eq!(error.errors[0].field, "provider");
         assert_eq!(error.errors[0].code, "unknown_dialect");
         assert!(
             error.errors[0].detail.contains("midjourney"),
@@ -1079,37 +1083,45 @@ mod tests {
 
     #[test]
     fn a_dialect_needs_a_model_and_refuses_the_fields_the_mapping_cannot_carry() {
-        let kling = json!({"provider": "kling", "model": "kling-v2"});
-        let without_model = plan(
-            Some(&json!({"provider": "kling"})),
-            &input(json!({"prompt": "a wave"})),
-        )
-        .expect_err("a dialect with no model is refused");
+        let without_model = plan(Some("kling"), None, &input(json!({"prompt": "a wave"})))
+            .expect_err("a dialect with no model is refused");
         assert_eq!(without_model.errors[0].field, "model");
 
+        let registered_model = plan(
+            Some("kling"),
+            Some("kling-v2"),
+            &input(json!({"prompt": "a wave"})),
+        )
+        .expect("the row's top-level model is used");
+        assert_eq!(registered_model.model.as_deref(), Some("kling-v2"));
+
         let caller_model = plan(
-            Some(&json!({"provider": "kling"})),
+            Some("kling"),
+            None,
             &input(json!({"prompt": "a wave", "model": "kling-v3"})),
         )
         .expect("the caller's model fills the gap");
         assert_eq!(caller_model.model.as_deref(), Some("kling-v3"));
 
         let with_ratio = plan(
-            Some(&kling),
+            Some("kling"),
+            Some("kling-v2"),
             &input(json!({"prompt": "a wave", "aspect_ratio": "16:9"})),
         )
         .expect_err("a dialect refuses an aspect ratio its mapping does not carry");
         assert_eq!(with_ratio.errors[0].field, "aspect_ratio");
 
         let with_source = plan(
-            Some(&kling),
+            Some("kling"),
+            Some("kling-v2"),
             &input(json!({"prompt": "a wave", "source_document": Uuid::now_v7()})),
         )
         .expect_err("a dialect refuses a source document it cannot address");
         assert_eq!(with_source.errors[0].field, "source_document");
 
         let traversal = plan(
-            Some(&json!({"provider": "veo", "model": "a/../../admin"})),
+            Some("veo"),
+            Some("a/../../admin"),
             &input(json!({"prompt": "a wave"})),
         )
         .expect_err("a model that could escape the Veo path is refused");
@@ -1120,6 +1132,7 @@ mod tests {
     fn the_generic_dialect_keeps_its_optional_fields() {
         let planned = plan(
             None,
+            None,
             &input(json!({
                 "prompt": "a wave",
                 "aspect_ratio": "16:9",
@@ -1129,5 +1142,18 @@ mod tests {
         .expect("the generic dialect carries both fields");
         assert_eq!(planned.dialect, Dialect::Generic);
         assert_eq!(planned.model, None);
+    }
+
+    #[test]
+    fn the_registered_destination_refuses_absence_without_an_environment_leg() {
+        let error = resolve_destination(None).expect_err("no registration must refuse");
+        assert_eq!(error.status, 503);
+        assert_eq!(error.code, "action-service-unconfigured");
+        assert_eq!(
+            resolve_destination(Some(" https://video.example/v1 ".to_owned()))
+                .expect("a registered destination resolves"),
+            "https://video.example/v1"
+        );
+        assert!(resolve_destination(Some("   ".to_owned())).is_err());
     }
 }

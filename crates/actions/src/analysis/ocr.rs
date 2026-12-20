@@ -2,10 +2,9 @@
 //! `analyse.ocr` — text and block extraction over a stored image or PDF document (#2484).
 //!
 //! **Engine-dispatched, provider-shaped.** The engine's `invoke_external` owns the destination
-//! resolution (the tenant's `ocr` row → `CONVEYOR_EXTERNAL_OCR_URL` → a typed `unconfigured`
-//! 503, never a default host), the bearer (the run's `credential_alias`, then the tenant's
-//! sealed `ocr.token`, then the action's declared `auth`), the timeout, the breaker, the audit
-//! row and the usage ledger. A direct `reqwest` call here would bypass all of them and fails
+//! resolution (the tenant's canonical v2 `ocr` row, else a typed `unconfigured` 503, never a
+//! deployment default host), the bearer (the run's `credential_alias`, then the tenant's sealed
+//! `ocr.token`), the timeout, the breaker, the audit row and the usage ledger. A direct `reqwest` call here would bypass all of them and fails
 //! `crates/api/tests/externals_declared.rs`.
 //!
 //! **The destination is the tenant's own provider.** No platform host is verified for `ocr`,
@@ -15,7 +14,8 @@
 //! document}` where `document` carries a data URI: `document_url` for a PDF and `image_url` for
 //! an image. The engine reads the stored document under the caller's tenant, encodes its
 //! verified bytes, and returns the provider's answer unchanged. The model is the registration's
-//! `settings.model` when present, otherwise [`DEFAULT_MODEL`].
+//! top-level `model` (folded into settings by the engine) when present, otherwise
+//! [`DEFAULT_MODEL`].
 //!
 //! **The existing `media.ocr` executor kind is unchanged.** That internal action dispatches a
 //! runner job for the legacy pipeline; this named action consumes the tenant's registered
@@ -34,6 +34,9 @@ use crate::spec::{
 
 /// The service key: the tenant's `ocr` row and the sealed `ocr.token`.
 pub const SERVICE: &str = "ocr";
+
+/// The canonical sealed credential the tenant registers for `ocr`.
+pub const TOKEN_SECRET: &str = "ocr.token";
 
 /// The model the live OCR host serves by default; a tenant registration may override it through
 /// its closed `settings.model`.
@@ -125,7 +128,7 @@ fn ocr() -> ActionSpec {
             service: Cow::Borrowed(SERVICE),
             method: Cow::Borrowed("POST"),
             path: Cow::Borrowed("/v1/ocr"),
-            auth: None,
+            auth: Some(Cow::Borrowed(TOKEN_SECRET)),
             auth_optional: false,
             upload: None,
         },
@@ -159,7 +162,7 @@ mod tests {
                 assert_eq!(service.as_ref(), "ocr");
                 assert_eq!(method.as_ref(), "POST");
                 assert_eq!(path.as_ref(), "/v1/ocr");
-                assert!(auth.is_none());
+                assert_eq!(auth.as_deref(), Some(TOKEN_SECRET));
                 assert!(!auth_optional);
                 assert!(upload.is_none());
             }

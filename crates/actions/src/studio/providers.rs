@@ -11,10 +11,9 @@
 //! [`crate::integrations::video::generate_video`] is called directly, so the submit → poll →
 //! result contract exists exactly once.
 //!
-//! **Destination resolution** is the engine's order (conveyor#1725 P6):
-//! tenant `service_endpoint` row → `CONVEYOR_EXTERNAL_<SERVICE>_URL` → typed `unconfigured`,
-//! except `image_gen`, which is BYO only and resolves from the tenant row alone. The store never
-//! invents a host.
+//! **Destination resolution** is the canonical v2 registry row alone (`conveyor#3209`): the
+//! tenant's `tenant_service_endpoint` row supplies the destination, top-level model and closed
+//! settings; there is no deployment environment fallback. The store never invents a host.
 //!
 //! **Credential order** is the engine's, minus the run's `credential_alias` (which only the
 //! broker can set, and only for a declared external action): the tenant's sealed
@@ -55,8 +54,9 @@ use crate::integrations::imagegen::{
     GenerateImageIn, SERVICE as IMAGE_SERVICE, TOKEN_SECRET as IMAGE_TOKEN_SECRET,
 };
 use crate::invoke::{
-    ActionError, HandlerCtx, bearer_from_secret, licence_refusal_marker, service_url,
+    ActionError, HandlerCtx, bearer_from_secret, licence_refusal_marker, registration_settings,
 };
+use crate::service_endpoint::registry;
 use crate::service_endpoint::service::normalise;
 
 /// The generation legs share the target actions' 1,200 s budget: the slowest provider (the video
@@ -187,25 +187,34 @@ pub(crate) struct GeneratedBytes {
     pub image_size: Option<crate::integrations::imagegen::ImageSize>,
 }
 
-/// Resolve a service's base URL: the tenant's registered row, then the process environment when
-/// the service has one. A BYO-only service (`image_gen`) resolves from the tenant row alone.
-pub(crate) async fn destination_tx(
+/// Read the tenant's canonical v2 registration row for `service`; a missing row is the typed
+/// `unconfigured` refusal.
+async fn endpoint_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     service: &str,
-) -> Result<String, ActionError> {
+) -> Result<registry::EndpointRecord, ActionError> {
     let service = normalise(service);
-    let registered = store::tenant_service_endpoint::destination(&mut *tx, ctx.tenant, service)
+    registry::read_row(&mut *tx, ctx.tenant, service)
         .await
         .map_err(|error| {
-            tracing::error!(%error, %service, "studio.media_generate: read the tenant destination");
+            tracing::error!(%error, %service, "studio.media_generate: read the tenant registration");
             ActionError::internal()
-        })?;
-    let env_url = crate::service_endpoint::service::reads_env(service)
-        .then(|| service_url(service))
-        .flatten();
-    registered
-        .or(env_url)
+        })?
+        .ok_or_else(|| ActionError::unconfigured(service))
+}
+
+/// The registered destination of a canonical row, or the typed `unconfigured` refusal.
+fn destination_of<'a>(
+    record: &'a registry::EndpointRecord,
+    service: &str,
+) -> Result<&'a str, ActionError> {
+    let service = normalise(service);
+    record
+        .destination_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|url| !url.is_empty())
         .ok_or_else(|| ActionError::unconfigured(service))
 }
 
@@ -276,16 +285,14 @@ pub(crate) async fn generate_image(
     action: &'static str,
     input: GenerateImageIn,
 ) -> Result<GeneratedBytes, ActionError> {
-    let base = destination_tx(&mut *tx, ctx, IMAGE_SERVICE).await?;
+    let record = endpoint_tx(&mut *tx, ctx, IMAGE_SERVICE).await?;
+    let base = destination_of(&record, IMAGE_SERVICE)?.to_owned();
     let token = bearer_tx(&mut *tx, ctx, IMAGE_SERVICE, Some(IMAGE_TOKEN_SECRET))
         .await?
         .ok_or_else(|| ActionError::unconfigured(IMAGE_SERVICE))?;
-    let settings = store::tenant_service_endpoint::settings(&mut *tx, ctx.tenant, IMAGE_SERVICE)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, service = IMAGE_SERVICE, "studio.media_generate: read the image settings");
-            ActionError::internal()
-        })?;
+    // Fold the v2 top-level model into the closed settings object the image request builder
+    // reads; the registered size stays the default canvas.
+    let settings = registration_settings(Some(&record));
     let body = crate::integrations::imagegen::request_body(&input, settings.as_ref())?;
     let image_size = input.size.or_else(|| {
         settings
@@ -377,17 +384,20 @@ pub(crate) async fn generate_speech(
     ctx: &HandlerCtx,
     input: SpeechIn,
 ) -> Result<GeneratedBytes, ActionError> {
-    let base = destination_tx(&mut *tx, ctx, SPEECH_SERVICE).await?;
+    let record = endpoint_tx(&mut *tx, ctx, SPEECH_SERVICE).await?;
+    let base = destination_of(&record, SPEECH_SERVICE)?.to_owned();
     let token = bearer_tx(&mut *tx, ctx, SPEECH_SERVICE, Some(LICENCE_TOKEN_SECRET))
         .await?
         .ok_or_else(|| ActionError::licence_unconfigured(ctx.tenant))?;
+    let settings = registration_settings(Some(&record));
+    let body = crate::integrations::audio::speech_body_from_settings(&input, settings.as_ref())?;
     let started = std::time::Instant::now();
     let response = licence_headers(
         reqwest::Client::new()
             .post(format!("{}{SPEECH_PATH}", base.trim_end_matches('/')))
             .header(reqwest::header::ACCEPT, "application/json")
             .timeout(Duration::from_millis(u64::from(TIMEOUT_MS)))
-            .json(&input),
+            .json(&body),
         &token,
     )
     .send()
@@ -457,7 +467,7 @@ pub(crate) async fn generate_speech(
 /// `studio.caption_transcribe`: upload one media document to the tenant's ASR destination and
 /// read back its timestamped segments.
 ///
-/// The destination and the credential are resolved by [`destination_tx`] and [`bearer_tx`] — the
+/// The destination and the credential are resolved by [`endpoint_tx`] and [`bearer_tx`] — the
 /// same BYO order `studio.media_generate` uses, under the same `asr` service key
 /// `media.transcribe` declares; there is no second resolution path. The route is the host's
 /// word-timing contract ([`TRANSCRIBE_PATH`]); `word_timing` maps to `word_timestamps`, which the
@@ -470,7 +480,14 @@ pub(crate) async fn transcribe(
     language: &str,
     word_timing: bool,
 ) -> Result<Vec<TranscribedSegment>, ActionError> {
-    let base = destination_tx(&mut *tx, ctx, TRANSCRIBE_SERVICE).await?;
+    let record = endpoint_tx(&mut *tx, ctx, TRANSCRIBE_SERVICE).await?;
+    let base = destination_of(&record, TRANSCRIBE_SERVICE)?.to_owned();
+    let model = record
+        .model
+        .as_deref()
+        .map(str::trim)
+        .filter(|model| !model.is_empty())
+        .map(str::to_owned);
     let token = bearer_tx(
         &mut *tx,
         ctx,
@@ -483,13 +500,16 @@ pub(crate) async fn transcribe(
         .file_name("upload")
         .mime_str(content_type)
         .map_err(|_| ActionError::internal())?;
-    let form = reqwest::multipart::Form::new()
+    let mut form = reqwest::multipart::Form::new()
         .part("file", part)
         .text("language", language.to_owned())
         .text(
             "word_timestamps",
             if word_timing { "true" } else { "false" },
         );
+    if let Some(model) = model {
+        form = form.text("model", model);
+    }
     let response = licence_headers(
         reqwest::Client::new()
             .post(format!("{}{TRANSCRIBE_PATH}", base.trim_end_matches('/')))

@@ -1309,15 +1309,19 @@ pub async fn run_ingest_job(
     } else {
         None
     };
-    let draft = crate::integrations::convert::convert(&ConvertRequest {
-        title: &input.title,
-        kind: &input.source.kind,
-        media_type: &media_type,
-        content_base64: content_base64.as_deref(),
-        text: input.source.text.as_deref(),
-        url: input.source.url.as_deref(),
-        model: input.model.as_deref(),
-    })
+    let draft = crate::integrations::convert::convert(
+        &mut *tx,
+        tenant,
+        &ConvertRequest {
+            title: &input.title,
+            kind: &input.source.kind,
+            media_type: &media_type,
+            content_base64: content_base64.as_deref(),
+            text: input.source.text.as_deref(),
+            url: input.source.url.as_deref(),
+            model: input.model.as_deref(),
+        },
+    )
     .await
     .map_err(IngestJobError::retryable)?;
     let steps = model_steps(&draft).map_err(IngestJobError::permanent)?;
