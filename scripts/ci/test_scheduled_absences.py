@@ -75,6 +75,17 @@ def scheduled_artefact_names_its_tranche_review_date() -> None:
     assert gen.tranche_review_at(snapshot, 13) == "2026-12-03"
     assert gen.tranche_review_at(snapshot, 4) is None
     assert gen.tranche_review_at({"msp": {}}, 9) is None
+    # A planned tranche recorded before its review date exists still carries its creation
+    # date, so its scheduled artefacts stay dated instead of refusing the pack; a non-planned
+    # tranche with no date stays refused.
+    planned = {"msp": {"tranches": [
+        {"id": "t17", "number": 17, "state": "planned",
+         "created_at": "2026-12-20T08:11:50+00:00", "review_at": None, "authorised_at": None},
+        {"id": "t18", "number": 18, "state": "authorised",
+         "created_at": "2026-12-20T08:11:50+00:00", "review_at": None, "authorised_at": None},
+    ]}}
+    assert gen.tranche_review_at(planned, 17) == "2026-12-20"
+    assert gen.tranche_review_at(planned, 18) is None
     gen.check_scheduled_dates([
         {"id": "a", "due_state": "scheduled", "scheduled_for": "2026-11-30"},
         {"id": "b", "due_state": "due", "scheduled_for": None},
