@@ -706,7 +706,7 @@ async fn licence_refusal_names_the_app_key() {
         }),
     )
     .await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &base, None).await;
 
     let error = invoke(
         &pg.runtime,

@@ -282,7 +282,7 @@ async fn audition_is_ephemeral_and_unconfigured_is_typed() {
     assert!((before[0].1 - 1.25).abs() < 1e-9, "{before:?}");
 
     let (base, hits, bodies) = stub_speech_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &base, None).await;
 
     // The screen's audition: the saved line's own text, voice and speed.
     let (status, body) = running
@@ -357,8 +357,13 @@ async fn audition_is_ephemeral_and_unconfigured_is_typed() {
     );
     assert_eq!(hits.load(Ordering::SeqCst), hits_before + 1);
 
-    // An unconfigured host is a typed refusal, before any call.
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", "");
+    // An unconfigured host is a typed refusal, before any call. The canonical row is the only
+    // destination, so removing it is what makes the host unconfigured.
+    sqlx::query("DELETE FROM tenant_service_endpoint WHERE tenant_id = $1 AND service = 'tts'")
+        .bind(seeded.tenant_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("remove the tenant tts row");
     let (status, body) = running
         .invoke(
             "produce.speech",

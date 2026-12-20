@@ -19,6 +19,7 @@ use std::time::Duration;
 use sqlx::postgres::PgPoolOptions;
 use sqlx::{AssertSqlSafe, PgPool};
 use tokio::sync::OnceCell;
+use uuid::Uuid;
 
 /// The image a test container runs.
 const IMAGE: &str = "postgres:19";
@@ -375,6 +376,44 @@ impl Drop for DbGuard {
         })
         .join();
     }
+}
+
+/// Register a tenant's canonical service destination row pointing at a loopback test stub.
+///
+/// The v2 registry's CHECK requires an `https` destination while the stubs speak plain HTTP on
+/// loopback, so the disposable test database drops the shape constraint for fixture rows only.
+/// The model gateway's destination guard is armed for this process with the test-only hatch; the
+/// refusal itself is proved by the actions crate's own unit and integration tests.
+pub async fn register_service_endpoint(
+    db: &TestDb,
+    tenant_id: Uuid,
+    service: &str,
+    destination: &str,
+) {
+    // SAFETY: set at fixture setup before any model client is built; the engine reads it per call.
+    unsafe {
+        std::env::set_var("CONVEYOR_PROBE_ALLOW_LOOPBACK", "1");
+    }
+    sqlx::query(
+        "ALTER TABLE tenant_service_endpoint
+         DROP CONSTRAINT IF EXISTS tenant_service_endpoint_url_shape",
+    )
+    .execute(&db.super_pool)
+    .await
+    .expect("drop the https-only shape for a loopback stub row");
+    sqlx::query(
+        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (tenant_id, service) DO UPDATE
+            SET destination_url = excluded.destination_url,
+                updated_at = now()",
+    )
+    .bind(tenant_id)
+    .bind(service)
+    .bind(destination)
+    .execute(&db.super_pool)
+    .await
+    .expect("register the tenant service endpoint");
 }
 
 /// A child `conveyor worker` that is killed on drop, so a failed assertion cannot leave a

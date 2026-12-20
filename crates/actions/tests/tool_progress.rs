@@ -236,7 +236,7 @@ async fn progress_is_capped_and_ordered() {
     // 25 frames, far beyond the cap; the destination then holds the stream open.
     let frames: Vec<String> = (0..25).map(progress_frame).collect();
     let stub = Stub::start(frames, true).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &stub.base, None).await;
 
     let run_id = seed_run(&pg, seeded.tenant).await;
     seed_model_tool(&pg, seeded.tenant, run_id, 1).await;
@@ -313,7 +313,7 @@ async fn progress_frames_do_not_alter_the_completion() {
         frames.push(completion);
     }
     let stub = Stub::start(frames, false).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &stub.base, None).await;
 
     let run_id = seed_run(&pg, seeded.tenant).await;
     seed_model_tool(&pg, seeded.tenant, run_id, 30).await;
@@ -362,7 +362,7 @@ async fn tasks_meta_surfaces_progress() {
     let mut frames: Vec<String> = (0..2).map(progress_frame).collect();
     frames.extend(completion_frames());
     let stub = Stub::start(frames, false).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &stub.base, None).await;
 
     let run_id = seed_run(&pg, seeded.tenant).await;
     seed_model_tool(&pg, seeded.tenant, run_id, 30).await;

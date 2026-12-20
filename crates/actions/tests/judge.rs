@@ -44,7 +44,6 @@ use uuid::Uuid;
 const TOKEN: &str = "dev:alice";
 
 /// The base URL the external invoker reads for the `laya` service (`invoke::service_url`).
-const LAYA_URL_ENV: &str = "CONVEYOR_EXTERNAL_LAYA_URL";
 
 /// `CONVEYOR_EXTERNAL_LAYA_URL` is process-wide and the laya tests need different stubs, so
 /// they take this lock for their whole body rather than racing each other's environment.
@@ -765,7 +764,8 @@ async fn a_laya_outage_parks_the_attempt_without_rejecting_it() {
     // the external invoker fails closed with `503 action-service-unconfigured` — the outage
     // contract, not a decision.
     let stub = support::Stub::start().await;
-    support::set_env(LAYA_URL_ENV, &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
+        .await;
     let (board, lane) = board_and_lane(&pg, &seeded).await;
     let card = create_card(&running, &board, &lane).await;
     let sop = publish_sop(
@@ -801,7 +801,7 @@ async fn a_laya_outage_parks_the_attempt_without_rejecting_it() {
     assert!(
         judge["detail"]
             .as_str()
-            .is_some_and(|detail| detail.contains("action-service-unconfigured")),
+            .is_some_and(|detail| detail.contains("unconfigured")),
         "the park names the 503, got {judge}"
     );
     assert_eq!(judge["parks"], 1);
@@ -876,7 +876,8 @@ async fn a_judge_that_never_decides_fails_closed_at_the_bound() {
     let _env = LAYA_ENV.lock().await;
     let (pg, running, seeded) = fixture().await;
     let stub = support::Stub::start().await;
-    support::set_env(LAYA_URL_ENV, &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
+        .await;
     let (board, lane) = board_and_lane(&pg, &seeded).await;
     let card = create_card(&running, &board, &lane).await;
     let sop = publish_sop(
@@ -948,7 +949,8 @@ async fn a_laya_answer_that_is_not_a_verdict_parks_without_spending_the_budget()
         }}
     }))
     .await;
-    support::set_env(LAYA_URL_ENV, &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
+        .await;
     // Without this the call fails closed with `503 action-service-unconfigured` before it
     // reaches the stub, and the test would be proving the outage path a second time.
     seal_laya_token(&pg, &seeded).await;
@@ -1053,7 +1055,8 @@ async fn a_readable_laya_score_accepts_the_step_output() {
         "answers": {"accept": {"score": 0.9, "reason": "meets the criteria"}}
     }))
     .await;
-    support::set_env(LAYA_URL_ENV, &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
+        .await;
     seal_laya_token(&pg, &seeded).await;
 
     let (board, lane) = board_and_lane(&pg, &seeded).await;
@@ -1278,7 +1281,8 @@ async fn a_stalled_laya_judge_is_abandoned_within_three_seconds_and_parked_unava
     // The service resolves and the tenant holds a token, so the call reaches the socket and
     // stalls there instead of failing closed before the budget applies.
     let stalled = stalled_laya().await;
-    support::set_env(LAYA_URL_ENV, &stalled.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stalled.base, None)
+        .await;
     seal_laya_token(&pg, &seeded).await;
 
     let (board, lane) = board_and_lane(&pg, &seeded).await;

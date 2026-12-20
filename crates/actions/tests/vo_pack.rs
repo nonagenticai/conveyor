@@ -198,7 +198,7 @@ async fn one_wav_per_scene_key_is_synthesised() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     seal_licence_token(&pg, &seeded).await;
     let stub = stub_speech_host(vec![2.0, 2.0, 2.0]).await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &stub.base, None).await;
 
     let texts = [
         "Welkom bij de demo van vandaag",
@@ -298,7 +298,7 @@ async fn supplied_audio_document_skips_synthesis() {
     let supplied_id = Uuid::parse_str(&supplied).expect("the supplied document id");
     seal_licence_token(&pg, &seeded).await;
     let stub = stub_speech_host(vec![2.0]).await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &stub.base, None).await;
 
     let outcome = conveyor_actions::invoke(
         &pg.runtime,
@@ -361,7 +361,7 @@ async fn timing_manifest_records_durations_and_word_rates() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     seal_licence_token(&pg, &seeded).await;
     let stub = stub_speech_host(vec![6.0, 4.5]).await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &stub.base, None).await;
 
     let b1 = "Welkom bij de demo van vandaag Met drie schermen en een korte uitleg";
     let b2 = "De planner opent het overzicht en ziet alle aanvragen van de groep in een oogopslag";
@@ -489,7 +489,7 @@ async fn storyboard_alignment_accepts_film_storyboard_and_timeline_documents() {
     let running = support::Running::start(&pg).await;
     seal_licence_token(&pg, &seeded).await;
     let stub = stub_speech_host(vec![2.0, 3.0]).await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &stub.base, None).await;
 
     // A stored `produce.film_storyboard` document: scenes keyed by `id`, timed in `duration_ms`.
     let storyboard_bytes = serde_json::to_vec(&json!({
@@ -623,7 +623,7 @@ async fn provider_supported_language_is_accepted_and_refused() {
     let running = support::Running::start(&pg).await;
     seal_licence_token(&pg, &seeded).await;
     let stub = stub_speech_host(vec![2.0]).await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &stub.base, None).await;
 
     // Register the tenant's Dutch provider through service_endpoint.set. The action keeps the
     // destination https-only; the test then points the stored loopback row at the stub.
@@ -634,6 +634,8 @@ async fn provider_supported_language_is_accepted_and_refused() {
             json!({
                 "service": "tts",
                 "destination_url": "https://tts.stub.example/",
+                "model": "qwen3-tts-test",
+                "token": "test-tts-token",
                 "settings": {"language": "nl-NL", "voice": "nl_NL-xander"},
             }),
             None,
@@ -735,7 +737,7 @@ async fn non_wav_supplied_document_is_refused() {
         create_document(&running, "not audio", "text/plain", b"not a wav file").await;
     seal_licence_token(&pg, &seeded).await;
     let stub = stub_speech_host(vec![2.0]).await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &stub.base, None).await;
 
     let error = conveyor_actions::invoke(
         &pg.runtime,

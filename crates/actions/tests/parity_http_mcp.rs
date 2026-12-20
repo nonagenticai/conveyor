@@ -7997,16 +7997,18 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             None,
         ),
         // ── conveyor#1725 P6: the tenant's registered service endpoints ───────────────────
-        // A tenant row must be https, and `video_gen` is registrable with no platform hint and
-        // no later sample that would call it: registering it here cannot disturb the harness's
-        // inference stub, which stays the environment fallback for every model call.
+        // A tenant row must be https. The v2 write body carries the required provider, model
+        // and write-only token; the harness's own model stub is a tenant row, never an env
+        // fallback.
         {
             let mut sample = plain("service_endpoint.set", json!({}), None);
             sample.input = Box::new(|_ctx: &Ctx| {
                 json!({
                     "service": "video_gen",
                     "destination_url": "https://video.parity.invalid/v1",
-                    "credential": "parity-video-credential",
+                    "provider": "kling",
+                    "model": "parity-video-model",
+                    "token": "parity-video-credential",
                 })
             });
             expecting(sample, 200)
@@ -11192,18 +11194,18 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     for service in [
         "coding",
         "strata_rag",
-        // S10: the copilot's model call.
-        "inference",
         // #1725 S11: the inspection passthrough.
         "webscraper",
-        // #1725 S10: the video submit/poll transport.
-        "video_gen",
     ] {
         support::set_env(
             &format!("CONVEYOR_EXTERNAL_{}_URL", service.to_ascii_uppercase()),
             &stub.base,
         );
     }
+    // The catalogue services are tenant BYO rows: S10's copilot tier (`llm_medium`) and #1725
+    // S10's video submit/poll transport resolve from these rows, never from the environment.
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &stub.base, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "video_gen", &stub.base, None).await;
     // `documents.ingest` pushes to `strata_ingest`; the same stub answers its 202 with one queued job.
     support::set_env("CONVEYOR_STRATA_INGEST_URL", &stub.base);
     // `storage.put` round-trips on object_store's in-memory backend; nothing leaves the process.

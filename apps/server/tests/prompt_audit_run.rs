@@ -9,11 +9,9 @@ use conveyor_server::prompt_audit_run;
 use serde_json::json;
 use uuid::Uuid;
 
-fn set_router(base: &str) {
-    // SAFETY: set before the first invocation in this binary; the engine reads it once per call.
-    unsafe {
-        std::env::set_var("CONVEYOR_EXTERNAL_INFERENCE_URL", base);
-    }
+async fn set_router(db: &common::TestDb, tenant: TenantId, base: &str) {
+    // The model call resolves the tenant's canonical `llm_medium` row, never an env fallback.
+    common::register_service_endpoint(db, tenant.as_uuid(), "llm_medium", base).await;
 }
 
 async fn seed_audit(db: &common::TestDb) -> (TenantId, Uuid) {
@@ -100,7 +98,7 @@ async fn the_run_persists_findings_and_marks_the_audit_succeeded() {
     })
     .to_string();
     let base = stub(answer).await;
-    set_router(&base);
+    set_router(&db, tenant, &base).await;
 
     prompt_audit_run::run(
         &db.runtime,
@@ -148,7 +146,7 @@ async fn a_malformed_answer_fails_the_audit_with_the_error_recorded() {
     let db = common::TestDb::fresh().await;
     let (tenant, audit_id) = seed_audit(&db).await;
     let base = stub("this is not JSON".to_owned()).await;
-    set_router(&base);
+    set_router(&db, tenant, &base).await;
 
     let failure = prompt_audit_run::run(
         &db.runtime,
@@ -178,7 +176,7 @@ async fn a_truncated_answer_fails_the_audit_with_the_length_error() {
     let db = common::TestDb::fresh().await;
     let (tenant, audit_id) = seed_audit(&db).await;
     let base = stub_with_reason("{\"findings\": [{\"loc".to_owned(), "length").await;
-    set_router(&base);
+    set_router(&db, tenant, &base).await;
 
     let failure = prompt_audit_run::run(
         &db.runtime,
@@ -210,7 +208,7 @@ async fn the_audit_ledger_row_carries_its_role_and_is_excluded_from_the_cadence(
     let db = common::TestDb::fresh().await;
     let (tenant, audit_id) = seed_audit(&db).await;
     let base = stub(json!({"findings": []}).to_string()).await;
-    set_router(&base);
+    set_router(&db, tenant, &base).await;
 
     prompt_audit_run::run(
         &db.runtime,
@@ -333,7 +331,7 @@ async fn the_inventory_carries_the_tenants_copilot_recipe() {
     })
     .to_string();
     let (base, bodies) = stub_capturing(answer).await;
-    set_router(&base);
+    set_router(&db, tenant, &base).await;
 
     prompt_audit_run::run(
         &db.runtime,
@@ -442,7 +440,7 @@ async fn a_recipe_surface_audit_inventories_the_recipe_and_persists_section_iden
     })
     .to_string();
     let (base, bodies) = stub_capturing(answer).await;
-    set_router(&base);
+    set_router(&db, tenant, &base).await;
 
     prompt_audit_run::run(
         &db.runtime,
@@ -533,7 +531,7 @@ async fn the_recipe_inventory_defaults_to_active_and_latest_draft() {
 
     let answer = json!({"findings": []}).to_string();
     let (base, bodies) = stub_capturing(answer).await;
-    set_router(&base);
+    set_router(&db, tenant, &base).await;
 
     prompt_audit_run::run(
         &db.runtime,
@@ -609,7 +607,7 @@ async fn a_failure_recording_write_failure_is_surfaced_and_retried() {
     let db = common::TestDb::fresh().await;
     let (tenant, audit_id) = seed_audit(&db).await;
     let base = stub("this is not JSON".to_owned()).await;
-    set_router(&base);
+    set_router(&db, tenant, &base).await;
 
     let function = common::install_raising_trigger(
         &db.owner,

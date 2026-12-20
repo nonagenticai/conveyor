@@ -369,7 +369,7 @@ async fn a_capability_agent_decides_a_gate_as_an_agent() {
     publish_process(&running, &process).await;
     let approval_id = request_agent_decidable_gate(&pg, &running, &seeded, &project_id).await;
     let (base, calls) = stub_router(&approval_id).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let run = start(&running, &card).await;
 
     execute(&pg, &seeded, &run, 1, 1).await;

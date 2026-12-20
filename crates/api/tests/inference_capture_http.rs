@@ -62,7 +62,7 @@ struct LedgerRow {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn http_and_mcp_calls_each_write_one_ledger_row() {
     let pg = support::Pg::fresh().await;
-    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
@@ -71,7 +71,7 @@ async fn http_and_mcp_calls_each_write_one_ledger_row() {
     tokio::spawn(async move {
         let _ = axum::serve(listener, stub()).await;
     });
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
 
     let running = support::Running::start(&pg).await;
     let input = json!({

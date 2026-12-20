@@ -329,7 +329,7 @@ async fn a_pdf_sop_becomes_a_pddl_procedure_draft() {
     let _env = ENV_LOCK.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (base, draft_content) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     // The real fixture path: a PDF carried as base64, exactly what a browser upload sends. The
     // bytes are a minimal synthetic PDF — the content is the model's to read, and the stub
     // answers the draft, so the fixture's job is to be a well-formed upload of the declared type.
@@ -447,10 +447,8 @@ async fn a_converter_failure_leaves_the_source_recorded_and_retryable() {
     let _env = ENV_LOCK.lock().await;
     let (pg, seeded, running) = fixture().await;
     // The Given: a converter that does not answer (HTTP 500).
-    support::set_env(
-        "CONVEYOR_EXTERNAL_INFERENCE_URL",
-        &stub_inference_failing().await,
-    );
+    let failing_base = stub_inference_failing().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &failing_base, None).await;
     let (status, body) = running
         .invoke(
             "procedures.ingest_sop",
@@ -546,7 +544,7 @@ async fn a_converter_failure_leaves_the_source_recorded_and_retryable() {
 
     // The retry converts: the same recorded source, a working converter, the draft pair.
     let (base, draft_content) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft_content.lock().await.clone_from(&receiving_draft());
     run_the_step(&pg, seeded.tenant, run_id)
         .await
@@ -593,7 +591,7 @@ async fn an_intake_is_a_run_of_the_published_authoring_process() {
     let _env = ENV_LOCK.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (base, draft_content) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft_content.lock().await.clone_from(&receiving_draft());
 
     let (status, body) = running
@@ -718,7 +716,7 @@ async fn a_lost_ack_retry_returns_the_committed_drafts() {
     let _env = ENV_LOCK.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (base, draft_content) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft_content.lock().await.clone_from(&receiving_draft());
     let (status, body) = running
         .invoke(
@@ -738,10 +736,8 @@ async fn a_lost_ack_retry_returns_the_committed_drafts() {
 
     // The attempt committed and its success ack was lost. The converter is now DOWN: a retry
     // that called it would fail retryably, so success proves the derivation short-circuit.
-    support::set_env(
-        "CONVEYOR_EXTERNAL_INFERENCE_URL",
-        &stub_inference_failing().await,
-    );
+    let failing_base = stub_inference_failing().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &failing_base, None).await;
     let retried = run_conversion(&pg, seeded.tenant, run_id)
         .await
         .expect("the retry returns the committed drafts instead of dead-lettering");
@@ -1014,7 +1010,7 @@ async fn a_corrected_source_supersedes_the_derived_process_draft_in_place() {
     let _env = ENV_LOCK.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (base, draft_content) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft_content.lock().await.clone_from(&receiving_draft());
 
     let (status, body) = running
@@ -1118,7 +1114,7 @@ async fn an_sop_yields_capability_and_job_drafts() {
     let _env = ENV_LOCK.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (base, draft_content) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft_content.lock().await.clone_from(&receiving_draft());
 
     let (status, industry) = running
@@ -1196,7 +1192,7 @@ async fn the_drafting_job_cannot_publish_its_own_procedure() {
     let _env = ENV_LOCK.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (base, draft_content) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft_content.lock().await.clone_from(&receiving_draft());
     let (status, body) = running
         .invoke(
@@ -1266,7 +1262,7 @@ async fn a_human_approval_publishes_the_procedure() {
     let _env = ENV_LOCK.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (base, draft_content) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft_content.lock().await.clone_from(&receiving_draft());
     let (status, body) = running
         .invoke(
@@ -1850,7 +1846,7 @@ async fn an_unreviewed_source_cannot_bind() {
     let _env = ENV_LOCK.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (base, draft_content) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft_content.lock().await.clone_from(&receiving_draft());
     let (status, body) = running
         .invoke(
@@ -1977,7 +1973,7 @@ async fn a_missing_operation_opens_a_tool_request_and_binds_once_published() {
     tx.commit().await.expect("commit the lane");
 
     let (base, draft_content) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft_content.lock().await.clone_from(&draft(
         vec![step(
             "procedures.list",
@@ -2275,7 +2271,7 @@ async fn a_machine_cannot_review_a_source_without_a_policy() {
     let _env = ENV_LOCK.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (base, draft) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft.lock().await.clone_from(&receiving_draft());
     let asset_id = ingest_over_http(&running, "machine-review", "machine-review-sop").await;
     let agent = reviewer_id(&pg).await;
@@ -2303,7 +2299,7 @@ async fn a_policy_naming_the_agent_admits_it() {
     let (pg, seeded, running) = fixture().await;
     declare_review_gate(&pg, &seeded, "agent").await;
     let (base, draft) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft.lock().await.clone_from(&receiving_draft());
     let asset_id = ingest_over_http(&running, "policy-review", "policy-review-sop").await;
     let agent = reviewer_id(&pg).await;
@@ -2332,7 +2328,7 @@ async fn a_delegated_rule_review_is_admitted() {
     declare_review_gate(&pg, &seeded, "rule").await;
     let delegation = published_delegation(&pg, &seeded).await;
     let (base, draft) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft.lock().await.clone_from(&receiving_draft());
     let asset_id = ingest_over_http(&running, "delegated-review", "delegated-review-sop").await;
     let reviewer = reviewer_id(&pg).await;
@@ -2397,7 +2393,7 @@ async fn a_two_source_batch_drafts_and_publishes_nothing() {
     let _env = ENV_LOCK.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (base, draft) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft.lock().await.clone_from(&plain_draft());
 
     let (status, body) = running
@@ -2451,7 +2447,7 @@ async fn a_refused_batch_item_leaves_no_partial_rows() {
     let _env = ENV_LOCK.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (base, draft) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft.lock().await.clone_from(&plain_draft());
     // The first intake records a source whose key the batch's second item repeats; its queued
     // conversion is run so the earlier work is a real draft the refused item cannot disturb.

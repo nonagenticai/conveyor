@@ -359,7 +359,7 @@ async fn the_shipped_sre_grant_projects_its_reads_and_not_its_writes() {
     support::set_env("OPS_TOKEN", "test-token");
     support::set_env("OPS_CA_PATH", "/nonexistent/conveyor-test-ca.pem");
     let (base, bodies) = stub_router_with_a_read_call().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
 
     let (_capability, agent) = seed_executor_with(&pg, &seeded, &["tools.call"]).await;
     let workflow = published_agent_workflow(&running).await;

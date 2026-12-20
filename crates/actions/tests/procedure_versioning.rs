@@ -284,7 +284,7 @@ async fn a_reingest_creates_a_new_draft_version() {
     let _env = ENV_LOCK.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (base, draft_content) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft_content
         .lock()
         .await
@@ -362,7 +362,7 @@ async fn the_published_procedure_keeps_its_source_and_pack() {
     support::set_env("CONVEYOR_STRATA_INGEST_URL", &stub.base);
     create_secret(&running).await;
     let (base, draft_content) = stub_inference().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     draft_content
         .lock()
         .await

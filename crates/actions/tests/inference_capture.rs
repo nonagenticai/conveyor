@@ -72,7 +72,7 @@ async fn a_real_external_call_records_the_router_usage_field_for_field() {
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
 
     let run_id = Uuid::now_v7();
     let step_id = Uuid::now_v7();
@@ -267,7 +267,7 @@ async fn a_capture_failure_keeps_the_call_and_never_retries_the_paid_request() {
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
 
     // Only the capture WRITE fails: the ledger itself stays readable, because the run-level
     // spend gate (§7.5/D45, #526) reads it before a capturing action dispatches. Breaking the

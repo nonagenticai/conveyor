@@ -400,7 +400,7 @@ async fn context_manifest_lists_included_and_excluded_entries() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, prompts) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (project, _board, _lane, card) = board_lane_card(&running).await;
     let (capability, agent) = seed_agent(&pg, &seeded, "knowledge_read@1", "router/medium").await;
     create_recipe(&running, "knowledge_read", "the header").await;
@@ -5537,7 +5537,7 @@ async fn context_manifest_records_layout_cache_hostile_budget_and_gates_memory()
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, _prompts) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (project, _board, _lane, card) = board_lane_card(&running).await;
 
     let (status, body) = running

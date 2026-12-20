@@ -154,7 +154,7 @@ async fn timeout_fails_closed() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (router, router_hits) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     // The stub never answers within the gate's two-second budget.
     let (gate, gate_hits) = stub_gate("allow", Duration::from_secs(5)).await;
     enable_gate(&pg, seeded.tenant, &gate).await;
@@ -195,7 +195,7 @@ async fn pending_is_deferred() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let (router, router_hits) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (gate, _) = stub_gate("pending", Duration::ZERO).await;
     enable_gate(&pg, seeded.tenant, &gate).await;
     let run = project_and_run(&pg, seeded.tenant).await;
