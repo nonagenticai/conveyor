@@ -390,10 +390,7 @@ pub async fn register_service_endpoint(
     service: &str,
     destination: &str,
 ) {
-    // SAFETY: set at fixture setup before any model client is built; the engine reads it per call.
-    unsafe {
-        std::env::set_var("CONVEYOR_PROBE_ALLOW_LOOPBACK", "1");
-    }
+    conveyor_actions::service_endpoint::destination::allow_loopback_for_tests();
     sqlx::query(
         "ALTER TABLE tenant_service_endpoint
          DROP CONSTRAINT IF EXISTS tenant_service_endpoint_url_shape",
