@@ -3,7 +3,7 @@
 Status: Accepted · Date: 2026-12-06 · Owner direction: 2026-12-05 — the owner delegated this
 decision to the session as its proxy ("nothing needs human, you are my proxy"); this record names
 that delegation, not an invented approval · Spec: `docs/SPEC_V2.md` §4.5 · Issue: #1608 · Plan:
-`docs/plans/inception/agent-layer/2026-12-05-agent-layer-measurement.md` §3 priority 5, §1.7, F5 ·
+`docs/plans/inception/agent-layer/2026-12-05-agent-layer-measurement.md` §3 P5, §1.7, F5 ·
 Related: ADR 0019
 
 ## Context

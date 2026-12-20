@@ -91,7 +91,7 @@ decision open until it can be measured.
   implementation. It would make the coverage record lie.
 - **A public read-only lens.** Rejected by the owner on 2026-11-26: the walk must have all
   functionality, so it must be able to write through the registry.
-- **A second backend for the walk.** Rejected by AP-11 and AP-12, and by ADR 0013: one action registry,
+- **A second backend for the walk.** Rejected by §3 and P4, and by ADR 0013: one action registry,
   one decision store, no second source of truth.
 
 ## Consequences
