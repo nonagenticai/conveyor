@@ -461,6 +461,13 @@ class StatusTruthTests(unittest.TestCase):
                     f"receipt failures {failures!r} name none of the open packages "
                     f"{open_keys!r}",
                 )
+            else:
+                self.assertNotIn(
+                    "mandatory artefact package",
+                    failures,
+                    f"the snapshot has no open mandatory artefact package but the receipt "
+                    f"failures say otherwise: {failures!r}",
+                )
         self.assertEqual(row.get("status"), "active")
         self.assertIn("provenance.commit=null", str(meta.get("reopen_reason") or ""))
 
