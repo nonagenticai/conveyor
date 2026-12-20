@@ -157,6 +157,10 @@
       "class": "write",
       "target": "crates/actions/tests/asset_review.rs::an_asset_never_widens_a_tool_grant"
     },
+    "authoring.draft_catalogue": {
+      "class": "write",
+      "target": "crates/actions/tests/authoring.rs::the_authoring_pipeline_is_a_seeded_procedure_that_generates_payloads"
+    },
     "authoring.intake": {
       "class": "write",
       "target": "crates/actions/tests/authoring.rs::documents_yield_linked_procedure_and_policy_drafts"
@@ -712,6 +716,10 @@
     "documents.revision_restore": {
       "class": "write",
       "target": "crates/api/tests/document_workflow.rs::a_member_drafts_and_requests_an_admin_publishes_and_history_restores"
+    },
+    "documents.store_artifact": {
+      "class": "write",
+      "target": "crates/actions/tests/code_duplication_evidence.rs::mismatched_artifact_bytes_are_refused"
     },
     "documents.update": {
       "class": "write",
@@ -2232,10 +2240,6 @@
     "youtube.upload": {
       "class": "write",
       "target": "crates/actions/tests/youtube.rs::upload_enqueues_one_job_carrying_the_validated_parameters"
-    },
-    "documents.store_artifact": {
-      "class": "write",
-      "target": "crates/actions/tests/code_duplication_evidence.rs::mismatched_artifact_bytes_are_refused"
     }
   },
   "residuals": {
