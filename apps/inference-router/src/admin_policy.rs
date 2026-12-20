@@ -178,7 +178,7 @@ pub struct PolicyDocument {
         deserialize_with = "ignore_legacy_byo_mode"
     )]
     #[allow(dead_code)]
-    _legacy_byo_mode: (),
+    _legacy_byo_mode: Option<serde_json::Value>,
     pub tiers: BTreeMap<String, Vec<Hop>>,
     #[serde(default = "nearest_larger")]
     pub tier_inheritance: String,
@@ -188,12 +188,12 @@ pub struct PolicyDocument {
     pub cascade: Cascade,
 }
 
-fn ignore_legacy_byo_mode<'de, D>(deserializer: D) -> Result<(), D::Error>
+fn ignore_legacy_byo_mode<'de, D>(deserializer: D) -> Result<Option<serde_json::Value>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
     let _ = de::IgnoredAny::deserialize(deserializer)?;
-    Ok(())
+    Ok(None)
 }
 
 fn nearest_larger() -> String {
