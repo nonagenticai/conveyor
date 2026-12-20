@@ -6,7 +6,7 @@ use conveyor_actions::spec::{ActionKind, HandlerRef};
 use conveyor_proof_core::CodingAction;
 
 /// @verify=CSURF.1 — `coding_github.call` is a declared external POST with a typed schema for
-/// all 42 closed gateway operations, and the proof-core table matches the registry.
+/// all 42 closed gateway operations.
 #[test]
 fn coding_github_gateway_action() {
     let registry = conveyor_actions::registry::registry();
@@ -98,10 +98,15 @@ fn coding_github_gateway_action() {
             "gateway op {op} missing from coding_github.call schema"
         );
     }
+}
 
-    // Every proof-core coding action matches the live registry: name, path, method and the
-    // read/write effect class.
-    assert_eq!(CodingAction::ALL.len(), 28);
+/// @verify=CODPROOF.ACTION — every proof-core coding action matches the live registry: name,
+/// path, method and the read/write effect class, over all 29 actions including
+/// `coding_jobs.artifacts`.
+#[test]
+fn coding_action_all_matches_the_registry() {
+    let registry = conveyor_actions::registry::registry();
+    assert_eq!(CodingAction::ALL.len(), 29);
     for action in CodingAction::ALL {
         let name = action.action_name();
         let spec = registry
