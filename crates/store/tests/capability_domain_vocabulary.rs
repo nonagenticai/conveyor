@@ -107,7 +107,7 @@ async fn insert_capability(
     .expect("insert a capability")
 }
 
-/// @verify=CU1.1
+/// scenario id CU1.1
 #[tokio::test]
 async fn migration_seeds_seven_defaults_and_remaps_every_capability_without_loss() {
     let db = support::TestDb::fresh_at(225).await;
@@ -196,7 +196,7 @@ async fn migration_seeds_seven_defaults_and_remaps_every_capability_without_loss
     );
 }
 
-/// @verify=CU1.2
+/// scenario id CU1.2
 #[tokio::test]
 async fn each_legacy_domain_maps_to_its_corrected_new_domain() {
     let db = support::TestDb::fresh_at(225).await;
@@ -244,7 +244,7 @@ async fn each_legacy_domain_maps_to_its_corrected_new_domain() {
     }
 }
 
-/// @verify=CU1.3
+/// scenario id CU1.3
 #[tokio::test]
 async fn trigger_ensures_defaults_only_and_chooses_the_fallback_domain() {
     let db = support::TestDb::fresh().await;
@@ -346,7 +346,7 @@ async fn trigger_ensures_defaults_only_and_chooses_the_fallback_domain() {
     assert_ne!(custom_capability.0, capability_id);
 }
 
-/// @verify=CU1.4
+/// scenario id CU1.4
 #[tokio::test]
 async fn prior_release_lazy_ensure_of_the_nine_codes_still_runs() {
     let db = support::TestDb::fresh_at(225).await;
@@ -426,7 +426,7 @@ async fn prior_release_lazy_ensure_of_the_nine_codes_still_runs() {
     assert_eq!(market_label, "Market & content");
 }
 
-/// @verify=CU1.5
+/// scenario id CU1.5
 #[tokio::test]
 async fn custom_and_renamed_domains_survive_while_unreferenced_legacy_rows_are_deleted() {
     let db = support::TestDb::fresh_at(225).await;
@@ -580,7 +580,7 @@ async fn custom_and_renamed_domains_survive_while_unreferenced_legacy_rows_are_d
     assert_eq!(frozen, 0, "no CHECK constraint freezes the domain code set");
 }
 
-/// @verify=CU1.6
+/// scenario id CU1.6
 #[tokio::test]
 async fn store_fallback_and_starters_carry_the_corrected_mapping() {
     assert_eq!(

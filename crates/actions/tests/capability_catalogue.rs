@@ -353,7 +353,7 @@ async fn create_and_publish(
     (id, out["version"].as_i64().expect("published version"))
 }
 
-/// @verify=CU1.8
+/// scenario id CU1.8
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_21_active_capabilities_are_created_and_published_through_the_actions() {
     let (_pg, running, _seeded) = fresh_running().await;
@@ -439,7 +439,7 @@ async fn the_21_active_capabilities_are_created_and_published_through_the_action
     assert_eq!(status, 404, "C-11 is absent, not active");
 }
 
-/// @verify=CU1.9
+/// scenario id CU1.9
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_tenant_edit_through_update_survives_and_no_seed_path_overwrites_it() {
     let (pg, running, _seeded) = fresh_running().await;
@@ -527,8 +527,8 @@ async fn a_tenant_edit_through_update_survives_and_no_seed_path_overwrites_it() 
     );
 }
 
-/// @verify=CU1.7
-/// @verify=CU1.10
+/// scenario id CU1.7
+/// scenario id CU1.10
 #[test]
 fn no_catalogue_seed_or_importer_exists_and_the_agent_vocabulary_stays_separate() {
     let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
@@ -590,7 +590,7 @@ fn no_catalogue_seed_or_importer_exists_and_the_agent_vocabulary_stays_separate(
     );
 }
 
-/// @verify=CU1.11
+/// scenario id CU1.11
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn capabilities_get_returns_the_catalogue_links_for_an_active_row() {
     let (pg, running, seeded) = fresh_running().await;

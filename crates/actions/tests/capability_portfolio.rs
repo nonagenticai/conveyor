@@ -119,7 +119,7 @@ fn output(body: &Value) -> &Value {
     body.get("output").unwrap_or(body)
 }
 
-/// @verify=CU1.12
+/// scenario id CU1.12
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn capabilities_portfolio_aggregates_by_c_id_and_reports_unlinked_items() {
     let fixture: Fixture = serde_json::from_str(FIXTURE).expect("the frozen fixture parses");
