@@ -127,7 +127,7 @@ case "$ID" in
 import json, pathlib, re, sys
 root = pathlib.Path(".")
 text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
-figures_doc = json.loads((root / "docs/evidence/study-snapshot-2026-12-18/figures.json").read_text(encoding="utf-8"))
+figures_doc = json.loads((root / "docs/evidence/study-snapshot-2026-12-20/figures.json").read_text(encoding="utf-8"))
 figures = figures_doc["figures"]
 seed = json.loads((root / "seed/programme.json").read_text(encoding="utf-8"))
 live = figures["projects"]["total"]
@@ -324,7 +324,7 @@ PY
     ;;
 
   PROGDOC.9)
-    E="docs/evidence/study-snapshot-2026-12-18"
+    E="docs/evidence/study-snapshot-2026-12-20"
     need "$E/figures.json" "the study figures exist"
     need "$E/README.md" "the study README exists"
     python3 -I - "$E/figures.json" <<'PY' && ok "the study figures satisfy their internal relations and name their manifest" || bad "the study figures disagree with their own relations"
@@ -337,7 +337,9 @@ ok = (
     and len(d.get("source_files", {})) == 4
     and f["projects"]["total"] == sum(f["projects"]["status"].values())
     and f["tranches"]["total"] == sum(f["tranches"]["states"].values())
-    and f["tranches"]["reviews"]["total"] == f["tranches"]["total"]
+    # A planned tranche (e.g. 17, Architecture buildout) has no review yet: a review cannot
+    # outnumber its tranches, and every review decision is accounted for below.
+    and f["tranches"]["reviews"]["total"] <= f["tranches"]["total"]
     and f["tranches"]["reviews"]["total"] == sum(
         v for k, v in f["tranches"]["reviews"].items() if k != "total"
     )
@@ -526,7 +528,7 @@ import json, pathlib, re, sys
 root = pathlib.Path(".")
 text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
 figures_doc = json.loads(
-    (root / "docs/evidence/study-snapshot-2026-12-18/figures.json").read_text(encoding="utf-8")
+    (root / "docs/evidence/study-snapshot-2026-12-20/figures.json").read_text(encoding="utf-8")
 )
 figures = figures_doc["figures"]
 seed = json.loads((root / "seed/programme.json").read_text(encoding="utf-8"))
