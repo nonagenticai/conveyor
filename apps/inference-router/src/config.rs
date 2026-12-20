@@ -1037,8 +1037,10 @@ impl Config {
                 }
                 None => 100,
             };
+        // Default is loopback; the deployment sets INFERENCE_ROUTER_LAYA_JUDGE_URL to the
+        // private pgx vLLM endpoint (this tree is public, so no estate hostname is written here).
         let laya_judge_url = non_empty(lookup("INFERENCE_ROUTER_LAYA_JUDGE_URL"))
-            .unwrap_or_else(|| "http://vllm.internal:8001/v1".to_owned());
+            .unwrap_or_else(|| "http://127.0.0.1:8001/v1".to_owned());
         let laya_judge_model = non_empty(lookup("INFERENCE_ROUTER_LAYA_JUDGE_MODEL"))
             .unwrap_or_else(|| "local-llm".to_owned());
         let laya_judge_timeout_ms: u64 =
