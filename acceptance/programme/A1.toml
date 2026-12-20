@@ -1,0 +1,60 @@
+[project]
+key = "A1"
+name = "Agent layer capability record"
+gate = "role prompts, the first tool grant and the wiring report are delivered and measured. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check."
+gate_checks = ["A1-project", "A1-closure-outputs", "A1-review", "A1-closure-gate", "A1-waivers", "A1-plan", "A1-wiring"]
+
+[[check]]
+id = "A1-project"
+check = "project"
+status = "closed"
+severity = "P0"
+description = "A1's live project row records the measured snapshot status (closed)"
+
+[[check]]
+id = "A1-closure-outputs"
+check = "closure_outputs"
+severity = "P0"
+description = "the project's declared closure outputs are published"
+
+[[check]]
+id = "A1-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "A1-closure-gate"
+check = "closure_gate"
+severity = "P0"
+description = "the closure gate was decided by an approver other than its requester"
+
+[[check]]
+id = "A1-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "A1-plan"
+kind = "command"
+severity = "P0"
+description = "docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md records the live counts, the role dispositions and the first tool grant decision"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md")
+assert p.is_file(), "acceptance target absent: docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md"
+t = p.read_text(encoding="utf-8")
+assert len([line for line in t.splitlines() if line.strip()]) >= 40, "acceptance target empty: docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md"
+for needle in ("## 1. The live counts", "## 3. Role dispositions", "## 4. The first agent→toolkit grant decision",):
+    assert needle in t, "acceptance target lacks " + repr(needle) + ": " + "docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md"
+print("acceptance target present: docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md")
+''''
+
+[[check]]
+id = "A1-wiring"
+kind = "command"
+severity = "P0"
+description = "the agent wiring check passes: the bound-role dispositions, role text, grants and model aliases are measured"
+command = '''bash scripts/ci/tests/agent_wiring_check.sh'''
+

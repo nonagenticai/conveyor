@@ -1,0 +1,156 @@
+[project]
+key = "M5B"
+name = "Content analysis"
+gate = "production QC, campaign performance and market/audience analysis report as governed documents"
+gate_checks = ["M5B-project", "M5B-brief", "M5B.1", "M5B.2", "M5B.3", "M5B.4", "M5B.5", "M5B-baseline", "M5B-contract", "M5B-review", "M5B-waivers", "M5B-pi-cadence", "M5B-wsjf", "M5B-demo-credits", "M5B-product", "M5B-artefact-standard", "M5B-rework"]
+
+[[check]]
+id = "M5B-project"
+check = "project"
+status = "active"
+severity = "P0"
+description = "M5B's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green"
+
+[[check]]
+id = "M5B-brief"
+kind = "command"
+severity = "P0"
+description = "docs/plans/merqi/M0/briefs/M5B-content-analysis.md carries its Gherkin acceptance scenarios and Verify lines"
+command = '''python3 -c '
+import pathlib, re
+p = pathlib.Path("docs/plans/merqi/M0/briefs/M5B-content-analysis.md")
+assert p.is_file(), "brief absent: docs/plans/merqi/M0/briefs/M5B-content-analysis.md"
+t = p.read_text(encoding="utf-8")
+assert "## Acceptance" in t, "brief lacks ## Acceptance"
+for ident in ["M5B.1", "M5B.2", "M5B.3", "M5B.4", "M5B.5"]:
+    assert ("@verify=" + ident) in t, "brief lacks @verify=" + ident
+assert len(re.findall("^Verify:", t, re.M)) >= 5, "brief carries fewer Verify lines than scenarios"
+print("brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0/briefs/M5B-content-analysis.md")
+''''
+
+[[check]]
+id = "M5B.1"
+kind = "command"
+severity = "P0"
+description = "the QC action is registered and records findings: docs/plans/merqi/M5B/acceptance/qc.md (to create)"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/merqi/M5B/acceptance/qc.md")
+assert p.is_file(), "acceptance target absent: docs/plans/merqi/M5B/acceptance/qc.md"
+t = p.read_text(encoding="utf-8")
+assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M5B/acceptance/qc.md"
+print("acceptance target present: docs/plans/merqi/M5B/acceptance/qc.md")
+''''
+
+[[check]]
+id = "M5B.2"
+kind = "command"
+severity = "P0"
+description = "an analysis procedure runs end to end: crates/produce/tests/ (every phase resolves and the analysis document is stored with its evidence)"
+command = '''set -e
+[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5B.2 crates/produce/tests/: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5B"; exit 1; }
+cargo nextest run --no-tests=fail --locked --color never -p conveyor-produce'''
+
+[[check]]
+id = "M5B.3"
+kind = "command"
+severity = "P0"
+description = "campaign performance is analysed from recorded facts: docs/plans/merqi/M5B/acceptance/performance.md (to create)"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/merqi/M5B/acceptance/performance.md")
+assert p.is_file(), "acceptance target absent: docs/plans/merqi/M5B/acceptance/performance.md"
+t = p.read_text(encoding="utf-8")
+assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M5B/acceptance/performance.md"
+print("acceptance target present: docs/plans/merqi/M5B/acceptance/performance.md")
+''''
+
+[[check]]
+id = "M5B.4"
+kind = "command"
+severity = "P0"
+description = "audience and market research uses the existing actions: docs/plans/merqi/M5B/acceptance/research.md (to create)"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/merqi/M5B/acceptance/research.md")
+assert p.is_file(), "acceptance target absent: docs/plans/merqi/M5B/acceptance/research.md"
+t = p.read_text(encoding="utf-8")
+assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M5B/acceptance/research.md"
+print("acceptance target present: docs/plans/merqi/M5B/acceptance/research.md")
+''''
+
+[[check]]
+id = "M5B.5"
+kind = "command"
+severity = "P0"
+description = "the analysis procedures are database-resident: docs/plans/merqi/M5B/procedure-conversion.md (to create)"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/merqi/M5B/procedure-conversion.md")
+assert p.is_file(), "acceptance target absent: docs/plans/merqi/M5B/procedure-conversion.md"
+t = p.read_text(encoding="utf-8")
+assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M5B/procedure-conversion.md"
+print("acceptance target present: docs/plans/merqi/M5B/procedure-conversion.md")
+''''
+
+[[check]]
+id = "M5B-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "M5B-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "M5B-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "M5B-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "M5B-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "M5B-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "M5B-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "M5B-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "M5B-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "M5B-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+

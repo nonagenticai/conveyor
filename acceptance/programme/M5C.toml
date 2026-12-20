@@ -1,0 +1,147 @@
+[project]
+key = "M5C"
+name = "Website review and redesign"
+gate = "a review report and a redesign specification/mockup are produced as documents; nothing is deployed (D82)"
+gate_checks = ["M5C-project", "M5C-brief", "M5C.1", "M5C.2", "M5C.3", "M5C.4", "M5C-baseline", "M5C-contract", "M5C-review", "M5C-waivers", "M5C-pi-cadence", "M5C-wsjf", "M5C-demo-credits", "M5C-product", "M5C-artefact-standard", "M5C-rework"]
+
+[[check]]
+id = "M5C-project"
+check = "project"
+status = "active"
+severity = "P0"
+description = "M5C's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green"
+
+[[check]]
+id = "M5C-brief"
+kind = "command"
+severity = "P0"
+description = "docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md carries its Gherkin acceptance scenarios and Verify lines"
+command = '''python3 -c '
+import pathlib, re
+p = pathlib.Path("docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md")
+assert p.is_file(), "brief absent: docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md"
+t = p.read_text(encoding="utf-8")
+assert "## Acceptance" in t, "brief lacks ## Acceptance"
+for ident in ["M5C.1", "M5C.2", "M5C.3", "M5C.4"]:
+    assert ("@verify=" + ident) in t, "brief lacks @verify=" + ident
+assert len(re.findall("^Verify:", t, re.M)) >= 4, "brief carries fewer Verify lines than scenarios"
+print("brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md")
+''''
+
+[[check]]
+id = "M5C.1"
+kind = "command"
+severity = "P0"
+description = "a website review runs and stores its report: docs/plans/merqi/M5C/acceptance/review-report.md (to create)"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/merqi/M5C/acceptance/review-report.md")
+assert p.is_file(), "acceptance target absent: docs/plans/merqi/M5C/acceptance/review-report.md"
+t = p.read_text(encoding="utf-8")
+assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M5C/acceptance/review-report.md"
+print("acceptance target present: docs/plans/merqi/M5C/acceptance/review-report.md")
+''''
+
+[[check]]
+id = "M5C.2"
+kind = "command"
+severity = "P0"
+description = "a redesign specification is produced as a document: docs/plans/merqi/M5C/acceptance/redesign-spec.md (to create)"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/merqi/M5C/acceptance/redesign-spec.md")
+assert p.is_file(), "acceptance target absent: docs/plans/merqi/M5C/acceptance/redesign-spec.md"
+t = p.read_text(encoding="utf-8")
+assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M5C/acceptance/redesign-spec.md"
+print("acceptance target present: docs/plans/merqi/M5C/acceptance/redesign-spec.md")
+''''
+
+[[check]]
+id = "M5C.3"
+kind = "command"
+severity = "P0"
+description = "the CRO and SEO analyses carry their evidence: docs/plans/merqi/M5C/acceptance/cro-seo.md (to create)"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/merqi/M5C/acceptance/cro-seo.md")
+assert p.is_file(), "acceptance target absent: docs/plans/merqi/M5C/acceptance/cro-seo.md"
+t = p.read_text(encoding="utf-8")
+assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M5C/acceptance/cro-seo.md"
+print("acceptance target present: docs/plans/merqi/M5C/acceptance/cro-seo.md")
+''''
+
+[[check]]
+id = "M5C.4"
+kind = "command"
+severity = "P0"
+description = "the website procedures are database-resident and document-only: docs/plans/merqi/M5C/procedure-conversion.md (to create)"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/merqi/M5C/procedure-conversion.md")
+assert p.is_file(), "acceptance target absent: docs/plans/merqi/M5C/procedure-conversion.md"
+t = p.read_text(encoding="utf-8")
+assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M5C/procedure-conversion.md"
+print("acceptance target present: docs/plans/merqi/M5C/procedure-conversion.md")
+''''
+
+[[check]]
+id = "M5C-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "M5C-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "M5C-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "M5C-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "M5C-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "M5C-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "M5C-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "M5C-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "M5C-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "M5C-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+

@@ -1,0 +1,96 @@
+[project]
+key = "ASSET"
+name = "Asset-authoring register"
+gate = "every register row resolves to governed outputs and no asset publishes itself"
+gate_checks = ["ASSET-project", "ASSET-plan", "ASSET-source", "ASSET-baseline", "ASSET-contract", "ASSET-review", "ASSET-waivers", "ASSET-pi-cadence", "ASSET-wsjf", "ASSET-demo-credits", "ASSET-product", "ASSET-artefact-standard", "ASSET-rework"]
+
+[[check]]
+id = "ASSET-project"
+check = "project"
+status = "active"
+severity = "P0"
+description = "ASSET's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green"
+
+[[check]]
+id = "ASSET-plan"
+kind = "command"
+severity = "P0"
+description = "docs/plans/asset-authoring-synthesis.md records the measured current state, options, risks, decisions and artefacts"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/asset-authoring-synthesis.md")
+assert p.is_file(), "missing asset-authoring synthesis"
+t = p.read_text(encoding="utf-8")
+for needle in ("## Current state", "## Options considered", "## Risks", "## Decisions", "## Artefacts"):
+    assert needle in t, "asset-authoring synthesis lacks " + repr(needle)
+print("ASSET-plan: the asset-authoring synthesis carries the measured current state, options, risks, decisions and artefacts")
+''''
+
+[[check]]
+id = "ASSET-source"
+kind = "command"
+severity = "P0"
+description = "every register row resolves to governed outputs and no asset publishes itself: the ASSET typed architecture source passes model-artefacts.py --check"
+command = '''python3 -I scripts/model-artefacts.py --check --project ASSET'''
+
+[[check]]
+id = "ASSET-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "ASSET-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "ASSET-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "ASSET-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "ASSET-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "ASSET-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "ASSET-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "ASSET-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "ASSET-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "ASSET-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+

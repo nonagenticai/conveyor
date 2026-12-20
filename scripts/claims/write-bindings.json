@@ -45,6 +45,10 @@
       "class": "write",
       "target": "crates/actions/tests/approvals_null_approver_email.rs::an_agent_approver_without_an_email_is_listed_by_principal"
     },
+    "approvals.escalate": {
+      "class": "write",
+      "target": "crates/actions/tests/record_actions.rs::an_escalation_opens_a_linked_approval_and_leaves_the_source_pending"
+    },
     "approvals.request": {
       "class": "write",
       "target": "crates/actions/tests/approval_standalone.rs::a_standalone_gate_authorises_the_call_it_names"
@@ -1328,6 +1332,10 @@
     "pi_risks.create": {
       "class": "write",
       "target": "crates/actions/tests/safe_cadence.rs::pi_commitments_roundtrip"
+    },
+    "pm.baseline": {
+      "class": "write",
+      "target": "crates/actions/tests/record_actions.rs::pm_baseline_shares_the_charter_gated_path_and_refuses_without_change"
     },
     "pm.charter": {
       "class": "write",
