@@ -9,7 +9,7 @@ R07 owns the research half of BLOG-SPEC §15 step 2 and the §4/§5 evidence dis
 a deterministic plan partitions the brief into at most eight research items, one researcher agent
 runs per item with its own question and only its own candidate sources, and the collected outputs
 merge into one dossier reference. It replaces the single researcher that today reads the whole
-brief in one context. The eight `research.*` operations are B03's contract; R07 binds their
+brief in one context. The seven active `research.*` operations (the retired `research.book_query` is not exposed) are B03's contract; R07 binds their
 schemas to the researcher and does not implement them.
 
 ## Current state
@@ -22,7 +22,7 @@ schemas to the researcher and does not implement them.
   research row and no review row.
 - No `blog.research_plan` action exists; nothing partitions a brief into research items, and
   nothing bounds how many questions one researcher run would carry.
-- The eight `research.*` actions are B03's target contract
+- The eight B03 `research.*` operations (seven active plus the retired book query) are B03's target contract
   (`crates/actions/src/integrations/research_evidence.rs`, to create). At this baseline no
   `research.*` action is registered; the Python CLI in the homepage repository
   (`scripts/research.py:179` web, `:216` media, `:262` book, `:309` papers) is the only
@@ -48,10 +48,11 @@ schemas to the researcher and does not implement them.
   because the loop collects the agent's raw `{"output": "<JSON text>"}` rows; it parses and
   flattens them into the `[ResearchRef]` the merge action's schema accepts, refusing a malformed
   item with its iteration index. The merge runs once, after the loop.
-- The researcher's tool array names exactly the eight B03 actions: `research.repo_snapshot`,
-  `research.repo_read`, `research.book_query`, `research.media_search`,
-  `research.media_transcript`, `research.papers_search`, `research.web_capture`,
-  `research.artifact_lookup`. The implemented schemas are permissive `{"type":"object"}` stubs,
+- The researcher's tool array names the seven active B03 actions: `research.repo_snapshot`,
+  `research.repo_read`, `research.media_search`, `research.media_transcript`,
+  `research.papers_search`, `research.web_capture`, `research.artifact_lookup`. The retired
+  `research.book_query` (owner ruling 2026-12-07) is absent; the prompt directs book claims to
+  captured secondary sources via `research.web_capture`. The implemented schemas are permissive `{"type":"object"}` stubs,
   because the workflow crate cannot depend on `conveyor-actions`; the name gate is proven, the
   argument guidance is not. A shared schema source is an open question below. The agent's tool
   array is the surface; R07.4 pins which gate refuses an action outside it, and the Open
@@ -71,7 +72,7 @@ schemas to the researcher and does not implement them.
 - **Determinism is contractual.** R11 replays a run byte-identically. Any `HashMap` iteration
   order, timestamp or random id in the partition or item ordering breaks that replay. The
   partition must be a stable sort over an ordered structure, and the test compares two calls.
-- **An agent's tool list is not a gate.** Declaring eight schemas on the agent describes intent;
+- **An agent's tool list is not a gate.** Declaring the seven active schemas on the agent describes intent;
   the refusing gate is the registry permission filter before dispatch. The test must assert which
   gate refused `action-not-found`, not merely that an unlisted call failed somewhere.
 - **"At most eight" includes one.** A one-item plan is legal and must run as a one-item loop, not
@@ -96,10 +97,11 @@ schemas to the researcher and does not implement them.
 | Artefact | Kind | Input → output |
 |---|---|---|
 | `blog.research_plan` | builtin action (to create) | brief + questions + sources + artefacts → at most eight items, or `NEEDS-SPLIT` |
-| `blog.research` | workflow (to create, seeded) | plan → loop of researchers → one merge |
-| `blog-researcher` | agent (to create) | one item (question + its candidate ids) → evidence output; working profile (20 turns / 50 tool calls / 600 s) |
+| `blog.research` | workflow (to create, seeded) | plan → loop of researchers → one merge; the parent process fetches the pinned vocabulary before this child and passes it into the outline prompt and `blog.beat_slices` |
+| `blog-researcher` | agent (to create) | one item (question + its candidate ids) → evidence output; working profile (24 turns / 50 tool calls / 600 s); the v6 prompt forbids repeated calls and URL re-captures, bounds tool use at 10 calls, stops on unavailable and asks for immediate JSON with `open_questions`; `source_id` must be a candidate source id, never the `research-N` loop item id (refused at compose and `blog.dossier_merge`) |
+| `blog-outline-planner` | agent (in `blog.research`) | merged dossier + brief + exact allowed vocabulary ids → outline + `beat_claims` + manifest; prompt names the allowed beat keys, requires the four core keys and shows the complete JSON example; the user message carries the exact allowed taxonomy topics/evidence/roles/audience from the fetched vocabulary; `blog.beat_slices` derives missing core beats from unused dossier claim ids when the outline prose is usable, refuses a blank outline `missing_core_beat`, and normalizes model-produced topics/evidence/roles deterministically against the pinned vocabulary (audience is brief-derived and validated at `blog.start`/`blog.contract_build`) |
 | `CLAIM_BATCH_CAP` | constant change | `crates/actions/src/blog_start.rs:62` 3 → 8, with `:460-478` |
-| `blog.research_compose` | builtin action (to create) | the loop's collected `{"output": "<JSON text>"}` rows → the flattened `[ResearchRef]` the merge consumes; `invalid_research_item` names the iteration |
+| `blog.research_compose` | builtin action (to create) | the loop's collected `{"output": "<JSON text>"}` rows → the flattened `[ResearchRef]` the merge consumes; `invalid_research_item` names the iteration; also renders `outline_vocabulary` scalar guidance from the fetched vocabulary |
 | `blog.dossier_merge` | builtin action (reuse) | composed research refs → one content-addressed dossier reference |
 | `tool_permitted` | platform change | the executor's resolved-surface predicate, extracted from `drive` and used for every model-named tool; R07.4 tests it against the researcher's real `tools` array |
 | `ready_nodes` | platform change | a body→loop back-edge is not an entry condition, so a condition-entered loop (the R06 and R07 graphs) becomes ready; test `foreach_outputs.rs::a_condition_entered_loop_becomes_ready` |
@@ -107,7 +109,7 @@ schemas to the researcher and does not implement them.
 | `crates/actions/tests/blog_evidence.rs` | test (to create) | R07.1, R07.3, R07.4, R07.5 |
 | `crates/workflow/tests/blog_fanout.rs` | test (to create) | R07.2 |
 
-The eight `research.*` action implementations are B03's and are referenced here, not restated.
+The seven active `research.*` action implementations (plus the retired fail-closed book query) are B03's and are referenced here, not restated.
 B08's foreach binding is referenced, not restated. No parallel node is added.
 
 ## Acceptance criteria
@@ -156,7 +158,7 @@ Verify: R07.5 — `crates/actions/tests/blog_evidence.rs::claim_cap_split` (to c
 
 | Edge | Type | What R07 needs |
 |---|---|---|
-| B03 | hard | the eight `research.*` actions and their typed `unavailable` semantics |
+| B03 | hard | the seven active `research.*` actions and their typed `unavailable` semantics |
 | B08 | hard | foreach binding; the loop cannot give each researcher its item without it |
 | B04 | soft | the dossier and per-claim addressing the merge writes into |
 | B05 | downstream | authoring consumes the merged dossier; R07 runs before it |
@@ -166,7 +168,7 @@ Verify: R07.5 — `crates/actions/tests/blog_evidence.rs::claim_cap_split` (to c
 
 ## Out of scope
 
-- Implementing the eight `research.*` actions (B03).
+- Implementing the active `research.*` actions (B03).
 - Typed evidence tables, row/document parity and cross-article queries (R09).
 - Parallel research; the engine is serial and this plan does not add concurrency.
 - The literature provider itself; a missing provider stays a typed `unavailable`.
@@ -189,7 +191,7 @@ Verify: R07.5 — `crates/actions/tests/blog_evidence.rs::claim_cap_split` (to c
    `blog.start` enforce the cap? Two authorities for one bound invite drift.
 5. **Merge reference ordering.** Does the merge reference include the ordered item outputs, so a
    reordered plan changes the id, or a set, so it does not? Stable ids depend on the answer.
-6. **Closed tool schemas.** The researcher's eight tools carry permissive `{"type":"object"}`
+6. **Closed tool schemas.** The researcher's seven active tools carry permissive `{"type":"object"}`
    stubs today. The name gate refuses an unlisted action, but a malformed argument reaches the
    action's own closed schema instead of being refused at the agent boundary. A shared schema
    source both crates can depend on would close it; it is not in this lane.

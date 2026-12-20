@@ -22,6 +22,8 @@
 # #2592: the delivered items are cleared from the debt reviews; the open ones stay carried.
 # @verify=CLOSURE.DEBT.1
 # @verify=CLOSURE.DEBT.2
+# #3042 CLO.4: the frozen reopen-debt exemption may not grow; a temp fixture re-proves it.
+# @verify=CLO.4
 set -euo pipefail
 
 dir=docs/evidence/standards-authoring/closure-review
@@ -145,6 +147,9 @@ self_test() { # a fixture review with an open item fails; an explicit None. pass
   #                   fails when its page is absent and its texts appear nowhere.
   # @verify=RETAG.3 — an unmatched page, a changed text or count, and a null carrier all fail.
   local retag; retag="$(mktemp -d "$tmp/retag.XXXXXX")"
+  # The ledger check reads the offline issue registry; the fixture carriers (issue:1..issue:6)
+  # are OPEN in this fixture registry so the retag arms test text matching, not registry state.
+  printf '{"schema":"issue-registry/v1","issues":[{"number":1,"state":"OPEN"},{"number":2,"state":"OPEN"},{"number":3,"state":"OPEN"},{"number":4,"state":"OPEN"},{"number":5,"state":"OPEN"},{"number":6,"state":"OPEN"}]}\n' >"$retag/registry.json"
   review_page() { # dir review-id open-items-html
     cat >"$1/output-$2.html" <<HTML
 <!doctype html><html><head><title>$2</title></head><body>
@@ -156,7 +161,8 @@ $3
 HTML
   }
   ledger_check() { # seed outputs
-    python3 -I "$here/scripts/closure-open-items.py" --check --seed "$1" --outputs "$2"
+    python3 -I "$here/scripts/closure-open-items.py" --check --seed "$1" --outputs "$2" \
+      --registry "$retag/registry.json"
   }
   mkdir -p "$retag/pass"
   review_page "$retag/pass" old1 '<ol><li>alpha</li></ol>'
@@ -283,6 +289,25 @@ elif grep -qF "$review" "$tmp/out"; then
 else
   bad "the removed-carrier refusal did not name $review"
 fi
+
+# CLO.4 (#3042): the frozen exemption may not grow. A temporary review carrying an open item,
+# listed as reopen debt outside the frozen 2026-12-11 set, is refused by the same check_reviews
+# the real gate runs — proved on a TEMP fixture so the committed debt baseline stays untouched.
+clo_tmp="$(mktemp -d "${TMPDIR:-/tmp}/closure-clo4.XXXXXX")"
+printf '# Closure Review — CLO4\n\n## Open items\n\n1. a grown exemption\n' >"$clo_tmp/CLO4.md"
+before_clo4="$fail"
+fail=0
+check_reviews "$clo_tmp" "CLO4" "CLO4" "S05" >"$clo_tmp/out" 2>&1
+clo4_rc="$fail"
+fail="$before_clo4"
+if [ "$clo4_rc" -eq 1 ] \
+   && grep -qF "CLO4 is listed as reopen debt but is not in the frozen 2026-12-11 set" "$clo_tmp/out"; then
+  ok "CLO.4 a grown exemption outside the frozen 2026-12-11 set still reds the gate (temp fixture)"
+else
+  bad "CLO.4 the grown-exemption temp fixture did not red the gate"
+  cat "$clo_tmp/out" >&2
+fi
+rm -rf "$clo_tmp"
 
 if [ "$fail" -eq 0 ]; then
   echo "ok: CLOSURE.DEBT.1 the delivered items are cleared from the debt reviews with evidence on main"

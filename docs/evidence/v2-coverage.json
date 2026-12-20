@@ -755,7 +755,8 @@
       "concept": "memory",
       "verdict": "exists",
       "evidence": [
-        "actions: lessons.* found (lessons.propose, lessons.review, lessons.promote)"
+        "actions: lessons.* found (lessons.propose, lessons.review, lessons.promote…)",
+        "actions: memory.* found (memory.remember, memory.recall, memory.records_list…)"
       ]
     },
     {

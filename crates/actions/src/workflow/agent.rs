@@ -263,6 +263,8 @@ pub(crate) struct RunTrace<'a> {
     pub idempotency_prefix: Option<&'a str>,
     /// `APP_KEY` — entitlement reads the invocation may perform.
     pub app_key: &'a str,
+    /// The recorded context-call row for this step's compiled prompt, when a manifest was written.
+    pub context_call_id: Option<Uuid>,
 }
 
 /// The declared action. Its handler refuses (see the module docs); the loop runs in the executor.
@@ -319,7 +321,7 @@ pub(crate) async fn resolve(
     capability_agent_id: Option<Uuid>,
     node_input: &Value,
     release: Option<&ReleaseAnatomy>,
-) -> Result<AgentConfig, ActionError> {
+) -> Result<(AgentConfig, Option<Uuid>), ActionError> {
     if let Some(agent_id) = capability_agent_id {
         return resolve_bound(
             pool,
@@ -362,7 +364,7 @@ pub(crate) async fn resolve(
     config.capability_agent_id = None;
     config.run_id = Some(run_id);
     config.run_step_id = run_step_id;
-    Ok(config)
+    Ok((config, None))
 }
 
 /// How deep a synthesized schema example expands nested objects before it falls back to a scalar
@@ -933,7 +935,7 @@ async fn resolve_bound(
     agent_id: Uuid,
     node_input: &Value,
     release: Option<&ReleaseAnatomy>,
-) -> Result<AgentConfig, ActionError> {
+) -> Result<(AgentConfig, Option<Uuid>), ActionError> {
     if let Some(claimed) = node_input
         .get("capability_agent_id")
         .and_then(Value::as_str)
@@ -1227,10 +1229,35 @@ async fn resolve_bound(
         })?
         .unwrap_or_default();
 
+    let context_budget = match node_input.get("context_budget") {
+        None | Some(Value::Null) => None,
+        Some(value) => {
+            let asked: ContextBudget = serde_json::from_value(value.clone())
+                .map_err(|error| config_invalid(format!("context_budget is invalid: {error}")))?;
+            if asked.max_prompt_chars > DEFAULT_MAX_PROMPT_CHARS {
+                return Err(cap_exceeds_bound(
+                    "context_budget.max_prompt_chars",
+                    asked.max_prompt_chars as u64,
+                    DEFAULT_MAX_PROMPT_CHARS as u64,
+                ));
+            }
+            if asked.max_tool_result_chars > DEFAULT_MAX_TOOL_RESULT_CHARS {
+                return Err(cap_exceeds_bound(
+                    "context_budget.max_tool_result_chars",
+                    asked.max_tool_result_chars as u64,
+                    DEFAULT_MAX_TOOL_RESULT_CHARS as u64,
+                ));
+            }
+            Some(asked)
+        }
+    };
+    let effective_budget = context_budget.unwrap_or_default();
+
     // The resolved path has exactly one source for the system message: the catalogue (SPEC D27).
     // A caller-supplied one here would make the compiled prompt and the input two truths, so it
     // is refused rather than silently preferred either way.
     let mut compiled_identity: Option<(String, String)> = None;
+    let mut context_call_id: Option<Uuid> = None;
     if let Some(reference) = effective_prompt.as_deref() {
         if messages.iter().any(|message| message.role == "system") {
             return Err(ActionError::new(
@@ -1279,6 +1306,46 @@ async fn resolve_bound(
                 name: None,
             },
         );
+        // Reconcile the effective ContextBudget against the compiled prompt plus the tool and
+        // message overhead BEFORE writing the manifest, so a refusal leaves no orphan manifest.
+        // The refusal names both numbers.
+        let wire_messages: Vec<Message> = messages
+            .iter()
+            .map(|message| Message {
+                role: message.role.clone(),
+                content: message.content.clone(),
+                tool_calls: message
+                    .tool_calls
+                    .iter()
+                    .map(|call| ToolCall {
+                        id: call.id.clone(),
+                        name: call.name.clone(),
+                        arguments: call.arguments.clone(),
+                    })
+                    .collect(),
+                tool_call_id: message.tool_call_id.clone(),
+                name: message.name.clone(),
+            })
+            .collect();
+        let needed_chars = prompt_chars(&wire_messages, &tools);
+        if needed_chars > effective_budget.max_prompt_chars {
+            return Err(ActionError::new(
+                422,
+                "agent.context_budget_exceeded",
+                format!(
+                    "the compiled prompt plus tool and message overhead renders {needed_chars} \
+                     chars, over the effective context_budget.max_prompt_chars of {} chars",
+                    effective_budget.max_prompt_chars
+                ),
+            ));
+        }
+        if let Some(budget) = manifest.budget.as_object_mut() {
+            budget.insert(
+                "context_budget_chars".to_owned(),
+                json!(effective_budget.max_prompt_chars),
+            );
+            budget.insert("compiled_prompt_chars".to_owned(), json!(needed_chars));
+        }
         let mut manifest_tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
             tracing::error!(%error, "agent.run: begin the context manifest write");
             ActionError::internal()
@@ -1298,40 +1365,19 @@ async fn resolve_bound(
             reconstructable: manifest.reconstructable,
             missing: manifest.missing,
         };
-        store::context_manifest::record_call_tx(&mut manifest_tx, tenant, run_id, &call)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "agent.run: record the context manifest");
-                ActionError::internal()
-            })?;
+        context_call_id = Some(
+            store::context_manifest::record_call_tx(&mut manifest_tx, tenant, run_id, &call)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "agent.run: record the context manifest");
+                    ActionError::internal()
+                })?,
+        );
         manifest_tx.commit().await.map_err(|error| {
             tracing::error!(%error, "agent.run: commit the context manifest");
             ActionError::internal()
         })?;
     }
-
-    let context_budget = match node_input.get("context_budget") {
-        None | Some(Value::Null) => None,
-        Some(value) => {
-            let asked: ContextBudget = serde_json::from_value(value.clone())
-                .map_err(|error| config_invalid(format!("context_budget is invalid: {error}")))?;
-            if asked.max_prompt_chars > DEFAULT_MAX_PROMPT_CHARS {
-                return Err(cap_exceeds_bound(
-                    "context_budget.max_prompt_chars",
-                    asked.max_prompt_chars as u64,
-                    DEFAULT_MAX_PROMPT_CHARS as u64,
-                ));
-            }
-            if asked.max_tool_result_chars > DEFAULT_MAX_TOOL_RESULT_CHARS {
-                return Err(cap_exceeds_bound(
-                    "context_budget.max_tool_result_chars",
-                    asked.max_tool_result_chars as u64,
-                    DEFAULT_MAX_TOOL_RESULT_CHARS as u64,
-                ));
-            }
-            Some(asked)
-        }
-    };
 
     let input = AgentRunIn {
         model: effective_model,
@@ -1364,7 +1410,7 @@ async fn resolve_bound(
         config.prompt_version = Some(version);
         config.prompt_sha256 = Some(sha256);
     }
-    Ok(config)
+    Ok((config, context_call_id))
 }
 
 /// The step input is malformed for the field it names.
@@ -1713,6 +1759,12 @@ pub(crate) async fn drive(
     let prompt_ref = agent.prompt_ref().map(str::to_owned);
     let prompt_version = agent.prompt_version().map(str::to_owned);
     let prompt_sha256 = agent.prompt_sha256().map(str::to_owned);
+    // The recorded context-call row names the compiled prompt this step ran; when a manifest was
+    // written it is the correlation id every invocation of this step carries.
+    let correlation_id = Some(match run.context_call_id {
+        Some(id) => format!("run:{}:context_call:{}", run.run_id, id),
+        None => format!("run:{}", run.run_id),
+    });
     // The steering turns `runs.nudge` accepted while this run was live. A nudge is executor
     // input, not a delivered conversation (D78 §4), so it is kept beside the loop and appended
     // to every model call after it lands — it never enters the loop's canonical history.
@@ -1832,7 +1884,8 @@ pub(crate) async fn drive(
                                     .map(|(_, version)| version.to_owned())
                             }),
                             prompt_sha256: prompt_sha256.clone(),
-                            correlation_id: Some(format!("run:{}", run.run_id)),
+                            call_role: Some("subject".to_owned()),
+                            correlation_id: correlation_id.clone(),
                             benchmark_case_id,
                         }),
                     },
@@ -1907,7 +1960,8 @@ pub(crate) async fn drive(
                                 prompt_ref: None,
                                 prompt_version: None,
                                 prompt_sha256: None,
-                                correlation_id: Some(format!("run:{}", run.run_id)),
+                                call_role: None,
+                                correlation_id: correlation_id.clone(),
                                 benchmark_case_id,
                             }),
                         },
@@ -2003,7 +2057,7 @@ pub async fn run_step(
     depth: u32,
     input: &Value,
 ) -> Result<AgentRunOut, ActionError> {
-    let config = resolve(
+    let (config, context_call_id) = resolve(
         pool,
         tenant,
         run_id,
@@ -2019,6 +2073,7 @@ pub async fn run_step(
         depth,
         idempotency_prefix,
         app_key,
+        context_call_id,
     };
     drive(pool, tenant, &trace, config).await
 }
@@ -2041,7 +2096,7 @@ pub async fn run_release_step(
     release: &ReleaseAnatomy,
     input: &Value,
 ) -> Result<AgentRunOut, ActionError> {
-    let config = resolve(
+    let (config, context_call_id) = resolve(
         pool,
         tenant,
         run_id,
@@ -2057,6 +2112,7 @@ pub async fn run_release_step(
         depth,
         idempotency_prefix,
         app_key,
+        context_call_id,
     };
     drive(pool, tenant, &trace, config).await
 }

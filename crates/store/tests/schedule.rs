@@ -237,6 +237,15 @@ async fn two_concurrent_materialisers_create_exactly_one_job() {
     let tenant = tenants(&db).await[0];
     let pool = &db.runtime;
     schedule::seed_defaults(pool).await.expect("seed");
+    // Park every other seeded schedule in the future: `seed_defaults` stamps each row at its
+    // next cron boundary from its own clock, so a run crossing a minute boundary otherwise
+    // materialises those rows too and the assertion counts them (the straddle flake the sibling
+    // test above documents).
+    sqlx::query("UPDATE schedule SET next_run_at = now() + interval '1 hour' WHERE tenant_id = $1")
+        .bind(tenant.as_uuid())
+        .execute(&db.super_pool)
+        .await
+        .expect("park the seeded schedules in the future");
     make_due(&db, tenant, "event.prune").await;
 
     let now = Utc::now();

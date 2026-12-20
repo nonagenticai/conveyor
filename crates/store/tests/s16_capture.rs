@@ -22,7 +22,11 @@ async fn tenant(db: &support::TestDb, slug: &str) -> TenantId {
     TenantId::from_uuid(id).expect("non-nil")
 }
 
-fn call<'a>(prompt_ref: Option<&'a str>, usage: Option<Usage>) -> NewInferenceCall<'a> {
+fn call_with_role<'a>(
+    prompt_ref: Option<&'a str>,
+    call_role: Option<&'a str>,
+    usage: Option<Usage>,
+) -> NewInferenceCall<'a> {
     NewInferenceCall {
         action_invocation_id: None,
         trace_id: None,
@@ -35,6 +39,7 @@ fn call<'a>(prompt_ref: Option<&'a str>, usage: Option<Usage>) -> NewInferenceCa
         prompt_ref,
         prompt_version: None,
         prompt_sha256: None,
+        call_role,
         model: "alias",
         served_model: Some("served"),
         usage,
@@ -44,6 +49,10 @@ fn call<'a>(prompt_ref: Option<&'a str>, usage: Option<Usage>) -> NewInferenceCa
         latency_ms: 7,
         outcome: "ok",
     }
+}
+
+fn call<'a>(prompt_ref: Option<&'a str>, usage: Option<Usage>) -> NewInferenceCall<'a> {
+    call_with_role(prompt_ref, None, usage)
 }
 
 async fn set_cadence(db: &support::TestDb, tenant: TenantId, after: u32) {
@@ -158,25 +167,51 @@ async fn the_audits_own_call_does_not_re_trigger_the_cadence() {
     let tenant = tenant(&db, "s16-capture-self").await;
     set_cadence(&db, tenant, 1).await;
 
+    // The audit's own call carries the compiled `prompt_audit@1` identity and `call_role='audit'`
+    // (the shape `prompt_audit_run.rs` writes). It is excluded by its role.
     let own = {
+        let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+        let outcome = capture_and_maybe_audit_tx(
+            &mut tx,
+            tenant,
+            &call_with_role(Some("prompt_audit@1"), Some("audit"), None),
+        )
+        .await;
+        tx.commit().await.expect("commit");
+        outcome
+    };
+    assert!(own.recorded);
+    assert_eq!(
+        own.audit_started, None,
+        "the audit's own call is excluded by call_role='audit'"
+    );
+
+    // Any audit-role call is excluded, whatever ref it names.
+    let another_audit = {
+        let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+        let outcome =
+            capture_and_maybe_audit_tx(&mut tx, tenant, &call_with_role(None, Some("audit"), None))
+                .await;
+        tx.commit().await.expect("commit");
+        outcome
+    };
+    assert_eq!(
+        another_audit.audit_started, None,
+        "an audit-role call never counts toward the cadence"
+    );
+
+    // Exclusion is by `call_role`, not by the prompt ref string: an ordinary call that merely
+    // carries the audit's compiled ref with no role counts and triggers.
+    let ordinary = {
         let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
         let outcome =
             capture_and_maybe_audit_tx(&mut tx, tenant, &call(Some("prompt_audit@1"), None)).await;
         tx.commit().await.expect("commit");
         outcome
     };
-    assert!(own.recorded);
-    assert_eq!(own.audit_started, None, "the audit's own call is excluded");
-
-    let ordinary = {
-        let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
-        let outcome = capture_and_maybe_audit_tx(&mut tx, tenant, &call(None, None)).await;
-        tx.commit().await.expect("commit");
-        outcome
-    };
     assert!(
         ordinary.audit_started.is_some(),
-        "the next ordinary call triggers"
+        "the next ordinary call triggers: the ref string alone is not the exclusion"
     );
 }
 

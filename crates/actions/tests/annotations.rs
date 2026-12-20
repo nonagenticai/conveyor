@@ -343,6 +343,107 @@ async fn timecode_validation() {
     assert_eq!(error.errors[0].code, "requires_video_stage", "{error:?}");
 }
 
+/// MEM-2 — an annotation detached by `run.prune` still decodes through the action surface and
+/// serialises both run links as `null`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn detached_annotation_decodes_through_the_action() {
+    let f = fixture().await;
+    let created = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.create",
+        json!({"run_step_id": f.video_step, "body": "survives the run"}),
+    )
+    .await;
+    let id = created["id"].as_str().expect("an id").to_owned();
+    let annotation = Uuid::parse_str(&id).expect("uuid");
+    sqlx::query("UPDATE run_annotation SET run_id = NULL, run_step_id = NULL WHERE id = $1")
+        .bind(annotation)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("detach the annotation as run.prune does");
+    let updated = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.update",
+        json!({"id": id, "body": "still editable when detached"}),
+    )
+    .await;
+    assert_eq!(updated["body"], "still editable when detached");
+    assert!(updated["run_id"].is_null(), "detached run_id is null");
+    assert!(
+        updated["run_step_id"].is_null(),
+        "detached run_step_id is null"
+    );
+}
+
+/// MEM-2 follow-up: a detached annotation (both run links NULL after `run.prune`) still applies
+/// and dismisses through the action surface, returning terminal state with null links.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn detached_annotations_apply_and_dismiss() {
+    let f = fixture().await;
+    let applied = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.create",
+        json!({"run_step_id": f.video_step, "body": "survives prune and applies"}),
+    )
+    .await;
+    let applied_id = applied["id"].as_str().expect("an id").to_owned();
+    let applied_uuid = Uuid::parse_str(&applied_id).expect("uuid");
+    sqlx::query("UPDATE run_annotation SET run_id = NULL, run_step_id = NULL WHERE id = $1")
+        .bind(applied_uuid)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("detach the annotation as run.prune does");
+    let done = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.apply",
+        json!({"id": applied_id, "resolution_ref": "edit/99"}),
+    )
+    .await;
+    assert_eq!(done["state"], "applied");
+    assert_eq!(done["resolution_ref"], "edit/99");
+    assert!(done["run_id"].is_null(), "detached run_id is null: {done}");
+    assert!(
+        done["run_step_id"].is_null(),
+        "detached run_step_id is null: {done}"
+    );
+
+    let dismissed = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.create",
+        json!({"run_step_id": f.video_step, "body": "survives prune and dismisses"}),
+    )
+    .await;
+    let dismissed_id = dismissed["id"].as_str().expect("an id").to_owned();
+    let dismissed_uuid = Uuid::parse_str(&dismissed_id).expect("uuid");
+    sqlx::query("UPDATE run_annotation SET run_id = NULL, run_step_id = NULL WHERE id = $1")
+        .bind(dismissed_uuid)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("detach the annotation as run.prune does");
+    let closed = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.dismiss",
+        json!({"id": dismissed_id, "reason": "out of scope after prune"}),
+    )
+    .await;
+    assert_eq!(closed["state"], "dismissed");
+    assert_eq!(closed["dismiss_reason"], "out of scope after prune");
+    assert!(
+        closed["run_id"].is_null(),
+        "detached run_id is null: {closed}"
+    );
+    assert!(
+        closed["run_step_id"].is_null(),
+        "detached run_step_id is null: {closed}"
+    );
+}
+
 // @verify=M5A-ST-3.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn lifecycle_transitions() {

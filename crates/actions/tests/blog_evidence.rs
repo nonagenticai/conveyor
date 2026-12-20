@@ -162,10 +162,67 @@ async fn collected_evidence_merges_once() {
     assert_eq!(questions, 1, "the open-question row is written");
 }
 
-/// The research surface lists the eight actions; the executor predicate test below is the gate proof — an action outside the researcher's surface is refused `action-not-found`, and the
-/// refusing gate is pinned.
+/// `@verify=BRO.7` — `blog.dossier_merge` refuses a research loop item id as a source id with
+/// `source_id_invalid` and writes no dossier document.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dossier_merge_refuses_research_item_id_as_source_id() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-bro-source-id", "alice", "Alice").await;
+    let capture = document(
+        &pg,
+        &seeded,
+        "captured source",
+        "text/plain",
+        &b64(b"Chapter 4. A bounded queue sets the pace of the whole line.\n"),
+    )
+    .await;
+    let input = json!({
+        "documents": [],
+        "research": [{
+            "source_id": "research-1",
+            "kind": "secondary",
+            "capture": {"document_id": capture},
+            "claims": [{
+                "text": "A bounded queue sets the pace of the whole system.",
+                "locator": "ch. 4, pp. 61-74",
+            }],
+        }],
+        "title": "BRO source id refusal",
+    });
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.dossier_merge", seeded.user_id, input),
+    )
+    .await
+    .expect_err("a loop item id as source_id is refused");
+    assert_eq!(
+        refused.code, "source_id_invalid",
+        "the refusal is typed: {} — {}",
+        refused.code, refused.detail
+    );
+    assert!(
+        refused.detail.contains("research-1") && refused.detail.contains("loop item id"),
+        "the refusal names the loop item id: {}",
+        refused.detail
+    );
+    let documents: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document \
+          WHERE tenant_id = $1 AND kind = 'export' AND meta->>'format' = 'blog-dossier'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the dossier documents");
+    assert_eq!(documents, 0, "a refused merge writes no dossier document");
+}
+
+/// The research surface lists the seven active actions (the retired `research.book_query` is
+/// deliberately absent); the executor predicate test below is the gate proof — an action outside
+/// the researcher's surface is refused `action-not-found`, and the refusing gate is pinned.
 ///
-/// The researcher's surface is the eight `tools` on its agent node. The first refusing gate is the
+/// The researcher's surface is the seven `tools` on its agent node. The first refusing gate is the
 /// workflow agent executor's allowed-set check (`crates/actions/src/workflow/agent.rs`,
 /// `Plan::CallTool`): a name absent from that array is answered with
 /// `/problems/action-not-found` before any dispatch. The second gate is the registry, which has no
@@ -175,8 +232,16 @@ async fn collected_evidence_merges_once() {
 fn researcher_tool_gate_refuses() {
     assert_eq!(
         RESEARCH_TOOLS.len(),
-        8,
-        "the surface is the eight B03 research actions"
+        7,
+        "the surface is the seven active B03 research actions"
+    );
+    assert!(
+        !RESEARCH_TOOLS.contains(&"research.book_query"),
+        "the retired book query is absent from the researcher surface"
+    );
+    assert!(
+        !research_tool_permitted("research.book_query"),
+        "a model naming the retired tool is refused before dispatch"
     );
     for name in RESEARCH_TOOLS {
         assert!(name.starts_with("research."), "{name} is a research action");
@@ -464,7 +529,7 @@ fn executor_refuses_a_tool_outside_the_research_surface() {
         .collect();
     assert_eq!(
         allowed, expected,
-        "the node's surface is the eight B03 actions"
+        "the node's surface is the seven active B03 actions"
     );
 
     assert!(

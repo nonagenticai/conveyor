@@ -174,3 +174,16 @@ test("permission-absent.8 a granted read with zero rows still reads empty", asyn
   await row.getByRole("button", { name: "Open" }).click();
   await expect(page.getByText("This project has no WBS yet.")).toBeVisible();
 });
+
+test("permission-absent.9 /knowledge/sources without authoring.assets names the catalogue gate", async ({
+  page,
+}) => {
+  await hideActions(page, ["authoring.assets"]);
+  await page.goto("/knowledge/sources");
+  await expect(page.getByTestId("sources-catalogue")).toBeVisible();
+  await expect(page.getByTestId("sources-catalogue-gate")).toBeVisible();
+  await expect(page.getByTestId("sources-catalogue-gate")).toContainText(
+    "authoring.assets is not in this role's manifest",
+  );
+  await expect(page.getByText(/No authored asset yet/)).toHaveCount(0);
+});

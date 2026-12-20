@@ -17,8 +17,12 @@ fn claim(text: &str, locator: &str) -> Value {
     json!({"text": text, "locator": locator})
 }
 
-fn capture_url() -> Value {
-    json!({"url": "https://example.org/captured/line.pdf"})
+const CAPTURE_URL: &str = "https://example.org/captured/line.pdf";
+
+/// A capture naming a stored capture document and its matching URL.
+async fn capture_with_url(pg: &support::Pg, seeded: &support::Seeded) -> Value {
+    let document_id = capture_document_with_external_ref(pg, seeded, CAPTURE_URL).await;
+    json!({"document_id": document_id, "url": CAPTURE_URL})
 }
 
 fn reference(source_id: &str, kind: &str, capture: Value, claims: Vec<Value>) -> Value {
@@ -91,10 +95,11 @@ async fn complete_reference_accepted() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
+    let capture = capture_with_url(&pg, &seeded).await;
     let reference_input = input(vec![reference(
         "msp-5",
         "secondary",
-        capture_url(),
+        capture,
         vec![claim(
             "A bounded queue sets the pace of the whole line.",
             "ch. 3, pp. 41–50",
@@ -128,9 +133,10 @@ async fn complete_reference_accepted() {
         conveyor_blog::model::Dossier::parse_toml(toml).expect("the merged dossier parses");
     let source = dossier.source.first().expect("the merged source");
     assert_eq!(source.kind.as_deref(), Some("secondary"));
-    assert_eq!(
-        source.url.as_deref(),
-        Some("https://example.org/captured/line.pdf")
+    assert_eq!(source.url.as_deref(), Some(CAPTURE_URL));
+    assert!(
+        source.document_id.is_some(),
+        "the source keeps the stored capture document id: {toml}"
     );
     let claim = source.claim.first().expect("the merged claim");
     assert_eq!(claim.kind.as_deref(), Some("secondary"));
@@ -166,7 +172,7 @@ async fn missing_capture_refused() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
-    // A reference with neither a captured document nor a url.
+    // A reference with no capture at all.
     assert_eq!(
         refused(
             &pg,
@@ -179,6 +185,22 @@ async fn missing_capture_refused() {
         )
         .await,
         "source_uncaptured"
+    );
+
+    // A capture naming only a url has no stored capture document to publish.
+    assert_eq!(
+        refused(
+            &pg,
+            &seeded,
+            input(vec![reference(
+                "msp-5",
+                "secondary",
+                json!({"url": CAPTURE_URL}),
+                vec![claim("A claim about the queue.", "ch. 1")],
+            )])
+        )
+        .await,
+        "action-invalid-input"
     );
 
     // A capture naming a document that does not exist in the tenant.
@@ -204,6 +226,7 @@ async fn missing_capture_refused() {
 async fn missing_locator_refused() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let capture = capture_with_url(&pg, &seeded).await;
 
     assert_eq!(
         refused(
@@ -212,7 +235,7 @@ async fn missing_locator_refused() {
             input(vec![reference(
                 "msp-5",
                 "secondary",
-                capture_url(),
+                capture,
                 vec![claim("A claim with no locator.", "   ")],
             )])
         )
@@ -227,6 +250,7 @@ async fn missing_locator_refused() {
 async fn section_only_locator_accepted_with_url() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let capture = capture_with_url(&pg, &seeded).await;
 
     let body = merged(
         &pg,
@@ -234,7 +258,7 @@ async fn section_only_locator_accepted_with_url() {
         input(vec![reference(
             "msp-5",
             "secondary",
-            capture_url(),
+            capture,
             vec![claim(
                 "The doctrine of local efficiencies hides the constraint.",
                 "§ Local efficiencies",
@@ -264,6 +288,7 @@ async fn section_only_locator_accepted_with_url() {
 async fn book_claim_requires_secondary() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let capture = capture_with_url(&pg, &seeded).await;
 
     // A book named directly (`kind = "book"`) is not a captured secondary: refused.
     assert_eq!(
@@ -273,7 +298,7 @@ async fn book_claim_requires_secondary() {
             input(vec![reference(
                 "goldratt",
                 "book",
-                capture_url(),
+                capture.clone(),
                 vec![claim("A claim drawn from a book.", "ch. 8, pp. 128–131")],
             )])
         )
@@ -288,7 +313,7 @@ async fn book_claim_requires_secondary() {
         input(vec![reference(
             "goldratt-secondary",
             "secondary",
-            capture_url(),
+            capture,
             vec![claim("A claim drawn from a book.", "ch. 8, pp. 128–131")],
         )]),
     )
@@ -311,6 +336,7 @@ async fn book_claim_requires_secondary() {
 async fn primary_kind_is_refused() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let capture = capture_with_url(&pg, &seeded).await;
 
     assert_eq!(
         refused(
@@ -319,7 +345,7 @@ async fn primary_kind_is_refused() {
             input(vec![reference(
                 "primary-report",
                 "primary",
-                capture_url(),
+                capture,
                 vec![claim("A claim drawn from a primary source.", "p. 4")],
             )])
         )

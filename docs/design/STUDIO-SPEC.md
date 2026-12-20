@@ -100,14 +100,14 @@ screen reads real rows, as its rule requires.
    a procedure now pins the knowledge pack its steps read, and organisational memory adds reviewed lessons.
 9. **Knowledge and memory workbench.** Knowledge design: switch to Effective configuration, resolve
    a `department_conflict` at the job layer, compare Current/Draft and inspect the dependent jobs.
-   Sources & retrieval: inspect the original beside an extracted passage, see the seven distinct
+   Sources & retrieval: inspect the source's origin/provenance metadata beside each extracted passage, see the seven distinct
    states and quality signals, run a retrieval test with expected evidence and save a missed case
    for review. Memory: inspect a claim, open Current/History/Derivation, correct by adding a
-   successor, exclude from recall and rebuild the digest from a dry-run diff. Procedures: open a procedure
+   successor, exclude from recall and rebuild the digest from a dry-run preview. Procedures: open a procedure
    draft, follow its source and steps, and refuse an invalid conversion. Execution: open Explain
    context and see what was selected, excluded or truncated, with the reason and hash — never the
-   compiled prompt text. Evals: compare memory disabled/current/candidate and replay with a time
-   cutoff. Review & release: the queue shows the reviewer, evidence and gate; nothing publishes
+   compiled prompt text. Evals: replay with a time cutoff (memory policy compare — disabled / current /
+   candidate — is a documented non-goal). Review & release: the queue shows the reviewer, evidence and gate; nothing publishes
    itself.
 
 ## Operating model — the organisation spine
@@ -571,8 +571,8 @@ The designer keeps its capability → process → agent → resolved-call view a
 
 ### Sources and retrieval — the transformation into usable evidence
 
-A source record connects the whole chain **original → extracted content → passages/entities →
-reviewed knowledge → published pack → consuming jobs**, and keeps seven achievements distinct:
+A source record connects the whole chain **source record → extracted content → passages →
+reviewed knowledge → published pack → consuming context manifests**, and keeps seven achievements distinct:
 
 1. imported (the source job succeeded);
 2. extracted (parsing preserved the content);
@@ -583,12 +583,14 @@ reviewed knowledge → published pack → consuming jobs**, and keeps seven achi
 7. included in this call (the context manifest).
 
 An imported source is not necessarily extracted correctly; a published source is not necessarily
-eligible for this job. The inspector shows the original beside the extracted passage and its locator
-(page/section), enables or disables a passage, and records its review state. Corrections are proposed
-as **versioned drafts**, never in-place edits. Quality signals are explicit: parsing errors, missing
-tables, duplicates, conflicting statements, freshness, provenance/licence and the jobs that consume
-the source. Each source also shows a named verifier, the next review date and the approval
-requirement.
+eligible for this job. The inspector is read-only: it shows the source's origin/provenance metadata
+beside the extracted passages and their locator (page/section), and shows each passage's review
+state; `source` has no original-content column and `SourceOut` exposes no approval-requirement
+field. Enabling or disabling a passage, and recording its review state, have no action yet (see
+Honest status). Corrections are proposed as **versioned drafts**, never in-place edits. Quality
+signals are explicit: parsing errors, missing tables, duplicates, conflicting statements, freshness,
+provenance/licence and the jobs that consume the source. Each source also shows its named verifier
+and next review date when assigned/scheduled; no approval requirement is exposed.
 
 **Test retrieval sits beside the content.** The tenant supplies a question and the evidence it
 expects, then inspects the returned passages with locator, score and layer. When the expected
@@ -605,23 +607,32 @@ summary, lesson candidate** — and six questions:
 | Question | Required information |
 |---|---|
 | What is this? | type and status (claim ≠ verified conclusion) |
-| Where did it originate? | card, run, step, actor and supporting evidence |
+| Where did it originate? | kind, card, project, run, capability and source (source is a kind — agent, human, system, retro, propose or execution — not an actor id; no step field). A lesson's supporting evidence refs are recorded in `lesson.evidence` and returned by `memory.record_get` as `evidence`, though the Current view does not display them |
 | When was it applicable? | recorded time, validity period and supersession |
 | Who can use it? | **human inspection authority and agent recall eligibility, separately** |
 | What changed? | corrections, superseding records and derived summaries |
-| Did it help? | recall usage, evaluation evidence and linked findings |
+| Did it help? | recorded time and source (recall usage and evaluation evidence are proposed) |
 
-**Current / History / Derivation** are distinct views. The cold digest opens beside its supporting hot
-records, with omitted and conflicting material visible; "Rebuild digest" is a dry-run diff and an
-explicit confirmation. The actions are correct by adding a successor (the original is retained),
-exclude from recall (a reason is required and history is kept), rebuild digest, propose lesson and
-compare memory policy. Actions that change a release, exclusion or promotion show their reviewer
-role and approval requirement in the review queue; each record shows its recall usage and
-evaluation evidence.
+**Current / History / Derivation** are distinct views. Cold hits from the derived digest are listed
+as a raw list in the Recall panel's "Cold hits (the derived digest)" section; the Derivation view
+notes that included and omitted hot rows and conflicts belong beside the record and offers the
+rebuild (a dry-run preview of counts, truncation and content hash, then explicit confirmation). The
+actions are remember (write a hot row), correct by adding a successor (the original is retained),
+exclude from recall (a reason is required and history is kept), set the validity window
+(`memory.record_expire`, work-package memory records only; a derived digest cannot be expired or
+superseded), rebuild digest and propose lesson (memory policy compare is a documented non-goal — no
+table or action; the design-pack preview's "Compare memory policy" control and three-arm table are
+a static mock preview only, as noted under the check-workbench coverage below). Lessons are
+reviewed and promoted on the memory screen through `lessons.review`
+and `lessons.promote`; the Current view's "Did it help?" row shows the record's recorded time and
+source.
 
-The **scope selector** groups the levels by **organisation, work, execution and lifecycle**. One record
-can appear in several authorised views without creating several memory stores; a tenant
-administrator's ability to inspect records is separate from an agent's permission to recall them.
+The **scope selector** that groups the levels by **organisation, work, execution and lifecycle** is
+**proposed — not built**: the current memory screen filters records by card id only, and the
+lifecycle reads and curation actions are governed by `capabilities:read`/`capabilities:write`
+rather than split inspection and recall authorities. In the proposed design one record can appear
+in several authorised views without creating several memory stores; a tenant administrator's
+ability to inspect records is separate from an agent's permission to recall them.
 
 ### Procedural knowledge — the procedure and its pack
 
@@ -639,7 +650,16 @@ From a run or call, the run inspector explains the context that was compiled:
 
 - eligible source and memory versions, with their pins;
 - what was retrieved, selected, excluded or truncated, **with the reason** for each and its budget
-  impact;
+  impact: `kind: "memory"` entries are `included/selected`, `included/digest` (with `truncated` and
+  `metadata`), `truncated/memory_limit`, or `excluded` with code `excluded_from_recall`,
+  `superseded`, `expired`, `not_yet_valid`, `kind_filter`, `digest_disabled` or `digest_stale`;
+  the store's pre-cap overflow entry is `kind: "memory"`, `decision: "truncated"`,
+  `code: "history_cap"`, which `cap_manifest_history` replaces/merges with any further overflow
+  into one `kind: "history_cap"`, `source: "memory"`, `decision: "omitted"`, `code: "history_cap"`
+  entry (with `cap`, `kept`, `omitted`); step entries are `kind: "step"` `included/selected` or
+  `truncated/step_limit`; budget accounting names `prompt_budget_chars`, `sections`,
+  `memory_limit`, `memory_step_limit`, `memory_steps_selected`, `knowledge_top_k` and
+  `rendered_chars`;
 - the inheritance rules and overrides that applied;
 - a missing required item and the refusal code it produced;
 - the budget consumed and the governing policy, refinement and laya-config versions.
@@ -659,11 +679,17 @@ memory records, policies and jobs. The subject table makes the measured thing ex
 | Knowledge extraction | missing content, incorrect extraction and evidence fidelity |
 | Retrieval | expected-evidence recall, relevance and citation coverage |
 | Procedural knowledge | missing action text, invalid PDDL literals, contradictory effects and scenario coverage |
-| Memory | recall usefulness, stale/conflicting facts, unsupported synthesis and digest omissions |
+| Memory | **proposed — not wired**: recall usefulness, stale/conflicting facts, unsupported synthesis and digest omissions |
 | Scope policies | cross-card/project/tenant exclusion and authorised recall |
 | Job outcomes | acceptance, failures, latency, context size and cost |
+| Prompt recipe | instruction adherence, cost, cache-hit ratio and per-section budget calibration |
 
-A memory change can compare **memory disabled / current policy / candidate policy**. Replay tests
+Memory evaluation is proposed and not built: the `eval.subject_kind` CHECK allows only
+`completions`, `copilot`, `process`, `external` and `agent_run`
+(`migrations/0035_process_tree.sql`), so there is no memory eval subject yet.
+Comparing **memory disabled / current policy / candidate policy** is a documented non-goal (no table
+or action); the design-pack preview's "Compare memory policy" control and three-arm table are a
+static design-preview fixture only (see the check-workbench note below). Replay tests
 have a defined time cutoff and isolated memory state so later information cannot leak into earlier
 cases. Results show per-case improvements and regressions with sample size, uncertainty and cost;
 human review status, model assessment and measured outcome stay visibly separate.
@@ -720,11 +746,12 @@ only daily checks derived from real answers.
 | Workbench surface | Status |
 |---|---|
 | Capability → procedure → step, pack pins, retrieval, hot/cold work-package memory, lessons, evals, benchmarks, hillclimb, prompt audit | **V1 · implemented** (S15–S21) |
-| Effective job-release configuration over industry/department/job, `department_conflict`, job-layer resolution, dependents | **V2 · proposed** (T0/T3); no V2 code |
-| Seven-state source transformation, passage inspector, correction drafts, per-object evaluation and candidate cases | **V2 · proposed design extension**; no committed table or action |
-| Memory taxonomy, Current/History/Derivation, successor/exclude/digest-rebuild/policy-compare actions | **V1 hot rows and consolidation + proposed curation views** |
+| Effective job-release configuration over industry/department/job, `department_conflict`, job-layer resolution, dependents | **Implemented subset** — organisation/release layers (`migrations/0074_organisation_layers.sql`, `0109_release_layers.sql`), `crates/store/src/organisation.rs` (`DepartmentConflict`), `organisation_layers.*` / `job_releases.*` actions and `apps/web/src/screens/jobs.rs`; remaining dependents gaps are proposed |
+| Seven-state source transformation and passage view (read-only inspection) | **V1 · implemented (read-only)** — `source`, `source_passage`, `source_pack`, `source_pack_member` (migration 0205), `sources.list` / `sources.get` and the sources screen (`apps/web/src/screens/sources.rs`); enabling/disabling a passage or recording its review state has no action yet |
+| Correction drafts, per-object evaluation and candidate cases | **V2 · proposed design extension** — no correction-draft table or action, no source/memory eval subject kind, and no dedicated candidate-case model (a miss is saved through `eval_cases.create` with tags/meta) |
+| Memory taxonomy, Current/History/Derivation, successor/exclude/expire/digest-rebuild actions | **V1 hot rows and consolidation + curation actions implemented; memory policy compare stays a documented non-goal (no table/action; the design-pack preview's "Compare memory policy" control is a static mock preview only)** |
 | Procedure workspace, source review, PDDL steps, knowledge-pack pairing and publication gates | **V2 · implemented** (T16, #448) |
-| Explain-context manifest | V1 records `prompt_sha256`; the detailed manifest is proposed under SPEC_V2 §7.7 |
+| Explain-context manifest | **V1 · implemented** — `runs.context_get` serves the recorded per-call manifest (prompt identity and `prompt_sha256`, eligible sources/memory, per-entry decisions with reasons and budgets, reconstructability and missing inputs) under SPEC_V2 §7.7; the compiled prompt text is never stored |
 | Review queue and change-set lifecycle | **proposed**; the existing approval rows are the seed |
 
 **Instruments carried from V1 (S17–S21):**
@@ -939,7 +966,7 @@ ops, so those are floors, not live figures. The eval screen already exposes case
 sign-offs/climb and marks authoring, audit and interop as planned; the benchmark screen permits
 gold/empty controls and refuses unavailable subject arms.
 
-**Proposed in V2 (T0–T17, no V2 code written):** the organisation spine (`industry`, `department`,
+**V2 tables and actions in the Rust app:** the organisation spine (`industry`, `department`,
 `job_catalogue`, `job_release`, `job_binding`); the plan spine (`wbs_node`, `project_baseline`,
 `project_register_item`, `project_dependency`, programme shared config and cadence); the MSP
 programme layer (`programme_tranche`, `benefit_profile`, `benefit_link`, `benefit_transition`,
@@ -947,19 +974,32 @@ programme layer (`programme_tranche`, `benefit_profile`, `benefit_link`, `benefi
 (`architecture_artifact`, `architecture_artifact_entry`, `architecture_artifact_link`,
 `artifact_type`, `adm_profile`, `architecture_contract`, `architecture_compliance_review`,
 `architecture_waiver`, `governance_body`, `architecture_maturity`,
-`architecture_skill_assessment`); the decision
-tables and laya client; PM/coach/kata/development/operations jobs; lessons; SOP/RDF/BPMN
-ingestion; tenant asset authoring; the tool estate (`tool`, `toolkit`, `tool_binding`, `tool_call`,
-the broker, BYO and authoring); metering roll-ups; the MinIO storage adapter; and the knowledge and
-memory workbench (effective job-release configuration, the seven-state source transformation,
-memory record lifecycle and derivation views, the review/release queue, the explain-context
-manifest and per-object evaluation). The studio renders these as labelled previews.
+`architecture_skill_assessment`); the decision tables and laya client; PM/coach/kata/development/
+operations jobs; lessons; SOP/RDF/BPMN ingestion; tenant asset authoring; the tool estate (`tool`,
+`toolkit`, `tool_binding`, `tool_call`, the broker, BYO and authoring); metering roll-ups; the
+MinIO storage adapter; and the knowledge and memory workbench (the implemented subset of
+effective job-release configuration, the seven-state source transformation, memory record
+lifecycle and derivation views, the explain-context manifest) are implemented in the Rust app
+(migrations 0040–0055 and later; the actions in the served spec). The change-set review/release
+queue (distinct from the implemented `review.inbox` queue over `review_item`, and the four-class
+cross-project `review.artifacts` union over `document`, `delivery-manifest`, `review_item`/`run`
+and `run_annotation`) and per-object evaluation remain proposed (Honest status above). The design
+pack renders these surfaces as labelled previews; the Rust app implements the live destinations
+that have a route and a screen.
 
 The V1 retention is concrete: capability packs, `strata_ingest`/`strata_rag` retrieval, hot
 work-package rows and cold digests, lesson promotion, the compiled-prompt pipeline and the S17–S21
-instruments exist in the Rust app. The workbench's organisation inheritance, source/passage
-inspector, record taxonomy and actions, procedure workspace, explain-context manifest and object
-evaluation are design previews; no table or action was added by this pack.
+instruments exist in the Rust app. The design pack itself is a static preview and adds no table or
+action of its own. The Rust app independently implements the source model and seven-state
+inspection (`source*` tables in migration 0205; `sources.list` / `sources.get`), the memory-record
+read model, taxonomy, Current/History/Derivation views and lifecycle actions
+(`memory.records_list`, `memory.record_get`, `memory.record_supersede`, `memory.record_exclude`,
+`memory.record_expire`, `memory.digest_rebuild`), memory exclusions
+(`memory_record_exclusion`), the run-context manifest (`run_context_manifest`,
+`run_context_call`; `runs.context_get`), the procedure workspace (T16) and the knowledge, sources
+and memory screens (`apps/web/src/screens/`). Organisation inheritance (`department_conflict`
+resolution) is implemented in `crates/store/src/organisation.rs` and the
+`organisation_layers.*` / `job_releases.*` actions; per-object evaluation remains a design preview.
 
 ## Files and boundaries
 
@@ -1087,7 +1127,9 @@ mode and exits 0.
   six questions, Current/History/Derivation, successor/exclude/digest actions and one-reference
   lesson refusal; the procedure workspace, usage and validation refusal; the explain-context
   manifest with reasons, budget, hash and reconstruction status; and the object-evaluation subjects
-  and memory three-arm comparison — at 1440/1024/390.
+  and memory three-arm comparison (a static design-preview fixture only; comparing memory disabled
+  / current policy / candidate policy remains a documented non-goal — no table or action) — at
+  1440/1024/390.
 - `check-architecture.cjs` covers the System architecture destination: title/breadcrumb/sidebar and
   deep link, the five tabs, the three ArchiMate views and their legend, all thirteen embedded Mermaid
   sources (asserted byte-equal to their `.mmd` files), the five runtime, five data/knowledge and two

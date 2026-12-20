@@ -1,0 +1,274 @@
+//! The synchronous Laya gate: deterministic holdout, per-class guards, breaker fallback and the
+//! pure `decide_gate` call, all driven by the cached policy table.
+
+use std::time::Duration;
+
+use uuid::Uuid;
+
+use crate::contract::schemas::ChatCompletionRequest;
+use crate::laya::{self, TrafficClass};
+use crate::laya_policy::{
+    GateDecision, GateInput, LayaPolicy, PolicyMode, decide_gate, guard_abstain_reason,
+};
+use crate::quality::{QualityArm, holdout_selected};
+use crate::state::AppState;
+
+/// The outcome of one gate evaluation. `arm` tells the request path whether the response belongs
+/// to the candidate or control quality arm; `None` means the request is not sampled (pinned or
+/// already policy-routed).
+#[derive(Clone, Debug, PartialEq)]
+pub struct GateEvaluation {
+    pub decision: GateDecision,
+    pub arm: Option<QualityArm>,
+    pub traffic_class: TrafficClass,
+    pub request_sha256: String,
+    pub truncated: bool,
+    pub policy_version: Option<i64>,
+}
+
+/// The deterministic quality-sample bucket (`0..100`): hex characters 12..16 of the request
+/// fingerprint, disjoint from shadow sampling (0..4), saturation (4..8) and holdout (8..12).
+pub fn quality_selected(request_sha256: &str, percent: u8) -> bool {
+    if percent == 0 {
+        return false;
+    }
+    if percent >= 100 {
+        return true;
+    }
+    let slice = request_sha256.get(12..16).unwrap_or("0");
+    let bucket = u16::from_str_radix(slice, 16).unwrap_or(0) % 100;
+    bucket < u16::from(percent)
+}
+
+/// The projected provider-time saving used by the pure gate's positive-net-benefit check.
+///
+/// Policy evidence may carry a measured `expected_saving_ms`; until the first measured wave
+/// supplies one, the fallback is `max(1000 ms, min_net_saving_ms + laya_latency_ms + 1 ms)` so a
+/// policy that clears every answer/threshold guard can route and the net check still prices the
+/// measured Laya latency. This is a first-wave projection, not a measured saving.
+fn projected_saving_ms(policy: &LayaPolicy, laya_latency_ms: f64) -> f64 {
+    policy
+        .evidence
+        .get("expected_saving_ms")
+        .and_then(serde_json::Value::as_f64)
+        .filter(|value| value.is_finite())
+        .unwrap_or_else(|| (1000.0_f64).max(policy.min_net_saving_ms + laya_latency_ms + 1.0))
+}
+
+fn stay_decision(policy_version: i64, reason: &'static str) -> GateDecision {
+    GateDecision {
+        route_small: false,
+        reason,
+        policy_version,
+    }
+}
+
+fn emit_gate_decision(decision: &GateDecision, traffic_class: TrafficClass, label: &str) {
+    crate::metrics::record_laya_gate_decision(label, decision.reason, traffic_class.as_str());
+    tracing::info!(
+        policy_version = decision.policy_version,
+        decision = decision.reason,
+        route_small = decision.route_small,
+        traffic_class = traffic_class.as_str(),
+        "laya gate"
+    );
+}
+
+fn emit_state_truncated(traffic_class: TrafficClass, truncated: bool) {
+    crate::metrics::record_laya_state_truncated(traffic_class.as_str(), truncated);
+}
+
+fn evaluation(
+    decision: GateDecision,
+    arm: Option<QualityArm>,
+    traffic_class: TrafficClass,
+    request_sha256: String,
+    truncated: bool,
+    policy_version: Option<i64>,
+) -> GateEvaluation {
+    GateEvaluation {
+        decision,
+        arm,
+        traffic_class,
+        request_sha256,
+        truncated,
+        policy_version,
+    }
+}
+
+/// Evaluate the synchronous Laya gate for one request.
+///
+/// Returns `None` whenever routing must stay exactly as the pre-gate router: Laya mode is not
+/// `enforce`, the tenant is not a valid UUID, no policy is cached for the tenant×class, or the
+/// cached policy is not an enabled `enforce` row. A holdout request becomes the control arm
+/// without calling Laya; pinned/policy-routed requests and every guard, breaker or call failure
+/// stay on the normal route with a bounded reason. The only `route_small: true` outcome is the
+/// pure [`decide_gate`] verdict on a successful synchronous Laya answer.
+pub async fn evaluate_gate(
+    state: &AppState,
+    tenant_id: Option<&str>,
+    request: &ChatCompletionRequest,
+    x_provider: Option<&str>,
+    policy_routed: bool,
+) -> Option<GateEvaluation> {
+    let config = state.config();
+    if !config.laya_mode.enforcing() {
+        return None;
+    }
+    let tenant = tenant_id.and_then(|raw| Uuid::parse_str(raw.trim()).ok())?;
+    let traffic_class = laya::traffic_class(request, config.route_hint_small_max_tokens);
+    let request_sha256 = laya::request_sha(request);
+    let policy = state.deps().laya_policy.get(tenant, traffic_class)?;
+    if policy.mode != PolicyMode::Enforce || !policy.enabled {
+        return None;
+    }
+
+    // Holdout first: the control arm never calls Laya.
+    if holdout_selected(&request_sha256, policy.holdout_percent) {
+        crate::metrics::record_laya_holdout(traffic_class.as_str());
+        let decision = stay_decision(policy.version, "holdout");
+        emit_gate_decision(&decision, traffic_class, "stay_normal");
+        return Some(evaluation(
+            decision,
+            Some(QualityArm::Control),
+            traffic_class,
+            request_sha256,
+            false,
+            Some(policy.version),
+        ));
+    }
+
+    let pinned = x_provider
+        .map(str::trim)
+        .is_some_and(|provider| !provider.is_empty());
+    if pinned || policy_routed {
+        let reason = if pinned { "pinned" } else { "policy_refused" };
+        let decision = stay_decision(policy.version, reason);
+        emit_gate_decision(&decision, traffic_class, "stay_normal");
+        return Some(evaluation(
+            decision,
+            None,
+            traffic_class,
+            request_sha256,
+            false,
+            Some(policy.version),
+        ));
+    }
+
+    let client = state.deps().laya.as_ref();
+    let Some(built) =
+        laya::build_state(request, client.max_state_chars(), client.max_state_tokens())
+    else {
+        let decision = stay_decision(policy.version, "no_text");
+        emit_gate_decision(&decision, traffic_class, "stay_normal");
+        return Some(evaluation(
+            decision,
+            Some(QualityArm::Candidate),
+            traffic_class,
+            request_sha256,
+            false,
+            Some(policy.version),
+        ));
+    };
+
+    let prompt_tokens_estimate = laya::estimate_prompt_tokens(request);
+    let request_max_tokens = request.max_tokens.map(i64::from);
+    // Prompt/completion guards are deterministic and evaluated before any Laya call.
+    if let Some(reason) =
+        guard_abstain_reason(&policy, prompt_tokens_estimate, request_max_tokens, None)
+    {
+        let decision = stay_decision(policy.version, reason);
+        emit_gate_decision(&decision, traffic_class, "stay_normal");
+        emit_state_truncated(traffic_class, built.truncated);
+        return Some(evaluation(
+            decision,
+            Some(QualityArm::Candidate),
+            traffic_class,
+            request_sha256,
+            built.truncated,
+            Some(policy.version),
+        ));
+    }
+
+    if client.breaker_open() {
+        let decision = stay_decision(policy.version, "breaker_open");
+        emit_gate_decision(&decision, traffic_class, "stay_normal");
+        emit_state_truncated(traffic_class, built.truncated);
+        return Some(evaluation(
+            decision,
+            Some(QualityArm::Candidate),
+            traffic_class,
+            request_sha256,
+            built.truncated,
+            Some(policy.version),
+        ));
+    }
+
+    let wait = Duration::from_millis(config.laya_timeout_ms);
+    let (answer, elapsed) = match client.classify_permit(&built.text, wait).await {
+        Ok(result) => result,
+        Err(error) => {
+            let decision = stay_decision(policy.version, error.coverage_class());
+            emit_gate_decision(&decision, traffic_class, "fallback");
+            emit_state_truncated(traffic_class, built.truncated);
+            return Some(evaluation(
+                decision,
+                Some(QualityArm::Candidate),
+                traffic_class,
+                request_sha256,
+                built.truncated,
+                Some(policy.version),
+            ));
+        }
+    };
+    let laya_latency_ms = elapsed.as_secs_f64() * 1000.0;
+    let truncated = built.truncated || answer.truncated;
+
+    // The synchronous Laya latency guard runs on the measured call, after the response returns.
+    if let Some(reason) = guard_abstain_reason(
+        &policy,
+        prompt_tokens_estimate,
+        request_max_tokens,
+        Some(laya_latency_ms),
+    ) {
+        let decision = stay_decision(policy.version, reason);
+        emit_gate_decision(&decision, traffic_class, "stay_normal");
+        emit_state_truncated(traffic_class, truncated);
+        return Some(evaluation(
+            decision,
+            Some(QualityArm::Candidate),
+            traffic_class,
+            request_sha256,
+            truncated,
+            Some(policy.version),
+        ));
+    }
+
+    let expected_saving_ms = projected_saving_ms(&policy, laya_latency_ms);
+    let decision = decide_gate(&GateInput {
+        policy: &policy,
+        answer: Some(&answer),
+        truncated,
+        expected_saving_ms,
+        laya_latency_ms,
+        breaker_open: false,
+        holdout: false,
+        pinned: false,
+        policy_refused: false,
+    });
+    let label = if decision.route_small {
+        "route_small"
+    } else {
+        "stay_normal"
+    };
+    emit_gate_decision(&decision, traffic_class, label);
+    emit_state_truncated(traffic_class, truncated);
+    Some(evaluation(
+        decision,
+        Some(QualityArm::Candidate),
+        traffic_class,
+        request_sha256,
+        truncated,
+        Some(policy.version),
+    ))
+}

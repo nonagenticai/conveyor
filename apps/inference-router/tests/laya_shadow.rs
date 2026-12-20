@@ -26,26 +26,29 @@ use conveyor_inference_router::catalog::Catalog;
 use conveyor_inference_router::config::Config;
 use conveyor_inference_router::contract::schemas::ChatCompletionRequest;
 use conveyor_inference_router::laya::{
-    LayaClient, LayaError, SATURATION_WAIT_PERCENT, parse_answer, request_body, request_sha,
-    sampling_bucket, saturation_bucket, state_text,
+    LayaClient, LayaError, PROMPT_VERSION, RUBRIC_VERSION, SATURATION_WAIT_PERCENT, parse_answer,
+    request_body, request_sha, sampling_bucket, saturation_bucket, state_text,
 };
 use conveyor_inference_router::ledger::{self, ShadowRow};
 use conveyor_inference_router::metrics;
+use conveyor_inference_router::quality::{self, QualityArm, QualitySample};
 use conveyor_inference_router::routing::RouterService;
 use conveyor_inference_router::state::{AppDeps, AppState};
 use serde_json::{Value, json};
 use tower::ServiceExt;
+use uuid::Uuid;
 
 const CALLER_TENANT: &str = "7d9c2b6e-0f3a-4a57-9c1e-2b6a1f0e4d55";
 
 // ── stubs ─────────────────────────────────────────────────────────────────────────────────────
 
-/// What the Laya stub does with a classify call.
+/// What the Laya stub does with a classify call. `level == 0` answers small-safe; every other
+/// value answers not-small, so the legacy tests still select one of two shapes with one integer.
 #[derive(Clone, Copy)]
 enum LayaKind {
-    /// Answer `score` (0-based) after a short, realistic delay.
+    /// Answer the binary rubric after a short, realistic delay.
     Answer(i64),
-    /// Answer `score` (0-based) after holding the request for 400 ms (for a saturated pool).
+    /// Answer the binary rubric after holding the request for 400 ms (for a saturated pool).
     SlowAnswer(i64),
     /// Answer every call with a 500.
     Down,
@@ -60,6 +63,7 @@ struct LayaHandle {
     kind: LayaKind,
     hits: Arc<AtomicUsize>,
     auth: Arc<Mutex<Vec<String>>>,
+    states: Arc<Mutex<Vec<String>>>,
 }
 
 impl LayaHandle {
@@ -69,6 +73,10 @@ impl LayaHandle {
 
     fn authorizations(&self) -> Vec<String> {
         self.auth.lock().expect("stub auth").clone()
+    }
+
+    fn states(&self) -> Vec<String> {
+        self.states.lock().expect("stub states").clone()
     }
 }
 
@@ -90,10 +98,15 @@ async fn laya_stub(kind: LayaKind) -> (std::net::SocketAddr, LayaHandle) {
                 .expect("stub auth")
                 .push(value.to_owned());
         }
-        assert!(
-            body.get("state").and_then(Value::as_str).is_some(),
-            "the shadow must send a state: {body}"
-        );
+        let state = body
+            .get("state")
+            .and_then(Value::as_str)
+            .expect("the shadow must send a state");
+        handle
+            .states
+            .lock()
+            .expect("stub states")
+            .push(state.to_owned());
         match handle.kind {
             LayaKind::Answer(level) | LayaKind::SlowAnswer(level) => {
                 let delay = if matches!(handle.kind, LayaKind::SlowAnswer(_)) {
@@ -102,25 +115,34 @@ async fn laya_stub(kind: LayaKind) -> (std::net::SocketAddr, LayaHandle) {
                     10
                 };
                 tokio::time::sleep(Duration::from_millis(delay)).await;
-                // The LIVE shape: a float expected-level `score` plus the level distribution
-                // (the parser takes the argmax; the fake must put it on `level`).
-                let (score, probabilities) = match level {
-                    0 => (0.1, json!({"0": 0.8, "1": 0.1, "2": 0.1})),
-                    1 => (0.9, json!({"0": 0.1, "1": 0.8, "2": 0.1})),
-                    _ => (1.9, json!({"0": 0.1, "1": 0.1, "2": 0.8})),
+                let (small_choice, small_probs, corr_choice, corr_probs) = if level == 0 {
+                    (
+                        "small",
+                        json!({"small": 0.9, "not_small": 0.1}),
+                        "no_external_or_tools",
+                        json!({"no_external_or_tools": 0.9, "needs_external_or_tools": 0.1}),
+                    )
+                } else {
+                    (
+                        "not_small",
+                        json!({"small": 0.1, "not_small": 0.9}),
+                        "needs_external_or_tools",
+                        json!({"no_external_or_tools": 0.1, "needs_external_or_tools": 0.9}),
+                    )
                 };
                 Json(json!({
                     "model": "laya-english-0.4.2",
                     "answers": {
-                        "complexity": {
-                            "type": "score",
-                            "score": score,
-                            "legend": {
-                                "0": "a short, simple answer from general knowledge",
-                                "1": "careful multi-step reasoning, with no external data",
-                                "2": "external lookup, current facts, or tool use"
-                            },
-                            "probabilities": probabilities,
+                        "small_safe": {
+                            "type": "choice",
+                            "choice": small_choice,
+                            "probabilities": small_probs,
+                            "confidence": 0.8
+                        },
+                        "task_fit": {
+                            "type": "choice",
+                            "choice": corr_choice,
+                            "probabilities": corr_probs,
                             "confidence": 0.8
                         }
                     },
@@ -154,6 +176,7 @@ async fn laya_stub(kind: LayaKind) -> (std::net::SocketAddr, LayaHandle) {
         kind,
         hits: Arc::new(AtomicUsize::new(0)),
         auth: Arc::new(Mutex::new(Vec::new())),
+        states: Arc::new(Mutex::new(Vec::new())),
     };
     let app = Router::new()
         .route("/v1/systemone", post(handler))
@@ -265,8 +288,16 @@ fn tool_bearing_request() -> axum::body::Body {
             "messages": [{"role": "user", "content": "look it up"}],
             "max_tokens": 8,
             "tools": [
-                {"type": "function", "function": {"name": "lookup", "parameters": {}}},
-                {"type": "function", "function": {"name": "fetch", "parameters": {}}}
+                {"type": "function", "function": {
+                    "name": "lookup",
+                    "description": "Look up one stored record",
+                    "parameters": {"type": "object", "properties": {"id": {"type": "string"}}}
+                }},
+                {"type": "function", "function": {
+                    "name": "fetch",
+                    "description": "Fetch a URL",
+                    "parameters": {"type": "object", "properties": {"url": {"type": "string"}}}
+                }}
             ]
         })
         .to_string(),
@@ -374,6 +405,22 @@ async fn migrated() -> common::TestDb {
     db
 }
 
+fn shadow_row(tenant: &str, sha: &str, rubric_version: &str) -> ShadowRow {
+    ShadowRow {
+        request_sha256: sha.to_owned(),
+        tenant_id: Uuid::parse_str(tenant).expect("tenant uuid"),
+        traffic_class: "tool_free_short".to_owned(),
+        rubric_version: rubric_version.to_owned(),
+        prompt_version: PROMPT_VERSION.to_owned(),
+        laya_model: "jev-latest".to_owned(),
+        laya_answer: Some(json!({})),
+        called_laya: true,
+        laya_latency_ms: 12,
+        tool_count: 0,
+        ..ShadowRow::default()
+    }
+}
+
 // ── LS-1 / LS-2: the observation and its population ─────────────────────────────────────────
 
 #[tokio::test]
@@ -387,7 +434,7 @@ async fn a_tool_free_shadow_row_records_the_laya_answer_and_keeps_the_choice() {
     assert_eq!(off_response.status(), axum::http::StatusCode::OK);
     let off_row = one_ledger_row(&off_db.pool).await;
 
-    // Shadow: the same request, a Laya that answers level 2, the same provider.
+    // Shadow: the same request, a Laya that answers not-small, the same provider.
     let (laya, handle) = laya_stub(LayaKind::Answer(1)).await;
     let shadow_db = migrated().await;
     let shadow_state = shadow_state(
@@ -413,16 +460,18 @@ async fn a_tool_free_shadow_row_records_the_laya_answer_and_keeps_the_choice() {
 
     let shadow = wait_for_shadow_rows(&shadow_db.pool, 1).await;
     let shadow = &shadow[0];
-    assert_eq!(shadow["laya_level"], 2);
+    assert_eq!(shadow["small_safe_choice"], "not_small");
+    assert_eq!(shadow["corroborating_choice"], "needs_external_or_tools");
     assert_eq!(shadow["laya_error"], Value::Null);
-    assert_eq!(shadow["laya_confidence"], 0.8);
-    assert_eq!(shadow["laya_probabilities"]["1"], 0.8);
+    assert!((shadow["laya_confidence"].as_f64().unwrap() - 0.8).abs() < 1e-9);
     assert_eq!(shadow["laya_model"], "laya-english-0.4.2");
     assert_eq!(shadow["route_hint"], "tier-small");
     assert_eq!(shadow["route_hint_reason"], "short_prompt");
     assert_eq!(shadow["tenant_id"], CALLER_TENANT);
     // The join key: the shadow row's fingerprint is the ledger row's own.
     assert_eq!(shadow["request_sha256"], row["request_sha256"]);
+    assert_eq!(shadow["called_laya"], Value::Bool(true));
+    assert_eq!(shadow["traffic_class"], "tool_free_short");
 
     assert_eq!(handle.hits(), 1);
     assert_eq!(
@@ -431,11 +480,48 @@ async fn a_tool_free_shadow_row_records_the_laya_answer_and_keeps_the_choice() {
     );
 }
 
-/// @verify=LSR-3.1
+/// @verify=LAYAF-2.1
 #[tokio::test]
-async fn a_tool_bearing_request_records_a_tool_abstain_row_without_a_laya_call() {
+async fn the_binary_rubric_answers_and_probabilities_are_persisted() {
     let provider = stub_provider().await;
-    let (laya, handle) = laya_stub(LayaKind::Answer(1)).await;
+    let (laya, _handle) = laya_stub(LayaKind::Answer(0)).await;
+    let db = migrated().await;
+    let state = shadow_state(
+        db.pool.clone(),
+        provider,
+        &[
+            ("INFERENCE_ROUTER_LAYA_MODE", "shadow"),
+            ("INFERENCE_ROUTER_LAYA_URL", &format!("http://{laya}")),
+            ("INFERENCE_ROUTER_LAYA_LICENCE_TOKEN", "test-licence-token"),
+        ],
+    )
+    .await;
+    let response = send_request(state, tool_free_request()).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let rows = wait_for_shadow_rows(&db.pool, 1).await;
+    let shadow = &rows[0];
+    assert_eq!(shadow["small_safe_choice"], "small");
+    assert_eq!(shadow["corroborating_choice"], "no_external_or_tools");
+    assert_eq!(shadow["small_safe_probability"], 0.9);
+    assert!((shadow["small_safe_margin"].as_f64().unwrap() - 0.8).abs() < 1e-9);
+    assert_eq!(shadow["corroborating_probability"], 0.9);
+    assert!((shadow["corroborating_margin"].as_f64().unwrap() - 0.8).abs() < 1e-9);
+    assert!((shadow["laya_confidence"].as_f64().unwrap() - 0.8).abs() < 1e-9);
+    assert_eq!(shadow["rubric_version"], RUBRIC_VERSION);
+    assert_eq!(shadow["prompt_version"], PROMPT_VERSION);
+    assert_eq!(shadow["laya_probabilities"]["small_safe"]["small"], 0.9);
+    assert_eq!(
+        shadow["laya_probabilities"]["corroborating"]["no_external_or_tools"],
+        0.9
+    );
+    assert_eq!(shadow["laya_answer"]["small_safe"]["choice"], "small");
+}
+
+/// @verify=LAYAF-2.2
+#[tokio::test]
+async fn a_tool_bearing_request_sends_tool_context_and_records_truncation() {
+    let provider = stub_provider().await;
+    let (laya, handle) = laya_stub(LayaKind::Answer(0)).await;
     let db = migrated().await;
     let state = shadow_state(
         db.pool.clone(),
@@ -451,21 +537,23 @@ async fn a_tool_bearing_request_records_a_tool_abstain_row_without_a_laya_call()
     let response = send_request(state, tool_bearing_request()).await;
     assert_eq!(response.status(), axum::http::StatusCode::OK);
 
-    // The structured abstain row replaces the old no-row path; Laya is never dialled.
     let rows = wait_for_shadow_rows(&db.pool, 1).await;
     assert_eq!(rows.len(), 1);
     let shadow = &rows[0];
-    assert_eq!(shadow["laya_error"], "abstain_tools");
-    assert_eq!(shadow["laya_level"], Value::Null);
-    assert_eq!(shadow["laya_probabilities"], Value::Null);
-    assert_eq!(shadow["laya_confidence"], Value::Null);
-    assert_eq!(shadow["laya_latency_ms"], 0);
+    assert_eq!(shadow["laya_error"], Value::Null);
+    assert_eq!(shadow["called_laya"], Value::Bool(true));
+    assert_eq!(shadow["traffic_class"], "tool_bearing");
     assert_eq!(shadow["tool_count"], 2);
     assert_eq!(shadow["tool_names"], json!(["lookup", "fetch"]));
+    assert_eq!(shadow["truncated"], Value::Bool(false));
+    let state_text = shadow["state_text"].as_str().expect("state stored");
+    assert!(state_text.contains("tool lookup"));
+    assert!(state_text.contains("Look up one stored record"));
+    assert!(state_text.contains("parameters="));
     assert_eq!(shadow["route_hint"], "tier-medium");
     assert_eq!(shadow["route_hint_reason"], "tools");
     assert_eq!(shadow["tenant_id"], CALLER_TENANT);
-    assert_eq!(handle.hits(), 0, "a tool-bearing request was classified");
+    assert_eq!(handle.hits(), 1, "tool-bearing traffic must be classified");
 
     let row = one_ledger_row(&db.pool).await;
     assert_eq!(row["route_hint"], "tier-medium");
@@ -473,57 +561,91 @@ async fn a_tool_bearing_request_records_a_tool_abstain_row_without_a_laya_call()
     assert_eq!(shadow["request_sha256"], row["request_sha256"]);
 }
 
-/// @verify=LSR-1.1
+/// @verify=LAYAF-2.3
 #[tokio::test]
-async fn the_same_request_updates_one_shadow_row_to_the_latest_answer() {
+async fn an_oversized_state_records_truncation_and_the_exact_state() {
+    let provider = stub_provider().await;
+    let (laya, handle) = laya_stub(LayaKind::Answer(0)).await;
+    let db = migrated().await;
+    let state = shadow_state(
+        db.pool.clone(),
+        provider,
+        &[
+            ("INFERENCE_ROUTER_LAYA_MODE", "shadow"),
+            ("INFERENCE_ROUTER_LAYA_URL", &format!("http://{laya}")),
+            ("INFERENCE_ROUTER_LAYA_LICENCE_TOKEN", "test-licence-token"),
+            ("INFERENCE_ROUTER_LAYA_MAX_STATE_TOKENS", "16"),
+        ],
+    )
+    .await;
+    let long_text = format!("{}TAIL_QUESTION", "x".repeat(600));
+    let response = send_request(state, tool_free_request_with_text(&long_text)).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+
+    let rows = wait_for_shadow_rows(&db.pool, 1).await;
+    let shadow = &rows[0];
+    assert_eq!(shadow["truncated"], Value::Bool(true));
+    assert!(
+        shadow["state_tokens_dropped"].as_i64().unwrap_or(0) > 0,
+        "dropped tokens must be recorded: {shadow}"
+    );
+    let stored = shadow["state_text"].as_str().expect("state stored");
+    assert!(stored.chars().count() <= 64);
+    assert!(
+        stored.contains("TAIL_QUESTION"),
+        "the current message keeps its tail: {stored}"
+    );
+    assert_eq!(
+        handle.states(),
+        vec![stored.to_owned()],
+        "the stored state is exactly what Laya received"
+    );
+    assert_eq!(shadow["state_chars"], stored.chars().count() as i64);
+}
+
+/// @verify=LAYAF-1.1
+#[tokio::test]
+async fn two_tenants_with_the_same_request_keep_separate_shadow_rows_and_versions_append() {
     let db = migrated().await;
     let sha = "ab".repeat(32);
-    let first = ShadowRow {
-        request_sha256: sha.clone(),
-        tenant_id: None,
-        route_hint: Some("tier-small".to_owned()),
-        route_hint_reason: Some("short_prompt".to_owned()),
-        laya_level: Some(1),
-        laya_probabilities: Some(json!({"0": 0.9, "1": 0.1, "2": 0.0})),
-        laya_confidence: Some(0.9),
-        laya_latency_ms: 12,
-        laya_error: None,
-        laya_model: "laya-english-0.4.1".to_owned(),
-        tool_count: None,
-        tool_names: None,
-    };
+    let tenant_a = "018f3d5e-0000-7000-8000-000000000001";
+    let tenant_b = "018f3d5e-0000-7000-8000-000000000002";
+    let first = shadow_row(tenant_a, &sha, "small_safe_corroborated_v1");
     ledger::insert_shadow(&db.pool, &first)
         .await
-        .expect("first insert");
-    let second = ShadowRow {
-        request_sha256: sha.clone(),
-        tenant_id: None,
-        route_hint: Some("tier-small".to_owned()),
-        route_hint_reason: Some("short_prompt".to_owned()),
-        laya_level: Some(3),
-        laya_probabilities: Some(json!({"0": 0.05, "1": 0.05, "2": 0.9})),
-        laya_confidence: Some(0.85),
-        laya_latency_ms: 40,
-        laya_error: None,
-        laya_model: "laya-english-0.4.2".to_owned(),
-        tool_count: None,
-        tool_names: None,
-    };
+        .expect("tenant A insert");
+    let second = shadow_row(tenant_b, &sha, "small_safe_corroborated_v1");
     ledger::insert_shadow(&db.pool, &second)
         .await
-        .expect("second insert");
+        .expect("tenant B insert with the same fingerprint");
+    assert_eq!(shadow_count(&db.pool).await, 2, "tenants do not collide");
 
+    let mut updated = shadow_row(tenant_a, &sha, "small_safe_corroborated_v1");
+    updated.laya_latency_ms = 99;
+    ledger::insert_shadow(&db.pool, &updated)
+        .await
+        .expect("same-version update");
     assert_eq!(
         shadow_count(&db.pool).await,
-        1,
-        "one row per request_sha256"
+        2,
+        "same tenant + version updates in place"
     );
-    let rows = wait_for_shadow_rows(&db.pool, 1).await;
-    assert_eq!(rows[0]["laya_level"], 3, "latest answer wins");
-    assert_eq!(rows[0]["laya_latency_ms"], 40);
-    assert_eq!(rows[0]["laya_model"], "laya-english-0.4.2");
-    assert_eq!(rows[0]["laya_probabilities"]["2"], 0.9);
-    assert_eq!(rows[0]["laya_error"], Value::Null);
+    let rows = wait_for_shadow_rows(&db.pool, 2).await;
+    let tenant_a_row = rows
+        .iter()
+        .find(|row| row["tenant_id"] == tenant_a)
+        .expect("tenant A row");
+    assert_eq!(tenant_a_row["laya_latency_ms"], 99);
+
+    let next_version = shadow_row(tenant_a, &sha, "small_safe_corroborated_v2");
+    ledger::insert_shadow(&db.pool, &next_version)
+        .await
+        .expect("new rubric version");
+    assert_eq!(
+        shadow_count(&db.pool).await,
+        3,
+        "a new rubric version appends history instead of overwriting"
+    );
 }
 
 #[tokio::test]
@@ -550,7 +672,8 @@ async fn a_streamed_request_writes_one_shadow_row() {
 
     let rows = wait_for_shadow_rows(&db.pool, 1).await;
     assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0]["laya_level"], 1);
+    assert_eq!(rows[0]["small_safe_choice"], "small");
+    assert_eq!(rows[0]["corroborating_choice"], "no_external_or_tools");
 }
 
 // ── LS-3 / LS-4: fail-open ──────────────────────────────────────────────────────────────────
@@ -584,7 +707,8 @@ async fn a_hanging_laya_does_not_delay_the_completion() {
 
     let rows = wait_for_shadow_rows(&db.pool, 1).await;
     assert_eq!(rows[0]["laya_error"], "timeout");
-    assert_eq!(rows[0]["laya_level"], Value::Null);
+    assert_eq!(rows[0]["laya_answer"], Value::Null);
+    assert_eq!(rows[0]["small_safe_choice"], Value::Null);
 }
 
 #[tokio::test]
@@ -755,8 +879,10 @@ async fn a_full_permit_pool_admits_only_the_deterministic_subset() {
         !shas.contains(&skipped_sha),
         "the skipped request wrote a row"
     );
-    // SlowAnswer(1) is the probabilities argmax on key "1", which is Laya level 2.
-    assert!(rows.iter().all(|row| row["laya_level"] == 2));
+    assert!(
+        rows.iter()
+            .all(|row| row["small_safe_choice"] == "not_small")
+    );
 }
 
 // ── observability: pod/version/model labels and the body-timeout error class ─────────────────
@@ -802,7 +928,7 @@ async fn laya_metrics_carry_pod_version_model_and_error_labels() {
     let response = send_request(ok_state, tool_free_request()).await;
     assert_eq!(response.status(), axum::http::StatusCode::OK);
     let rows = wait_for_shadow_rows(&ok_db.pool, 1).await;
-    assert_eq!(rows[0]["laya_level"], 2);
+    assert_eq!(rows[0]["small_safe_choice"], "not_small");
 
     let exposition = metrics_text().await;
     let ok_line = exposition
@@ -982,40 +1108,226 @@ fn no_user_text_is_no_observation() {
 #[test]
 fn criteria_are_actionable_route_bands() {
     let body = request_body("jev-latest", "hello");
-    let criteria = body["questions"]["complexity"]["criteria"]
-        .as_array()
-        .expect("criteria");
-    let text = criteria
-        .iter()
-        .filter_map(Value::as_str)
-        .collect::<Vec<_>>()
-        .join(" | ");
-    assert!(text.contains("small model"));
+    let criteria = body["questions"]["small_safe"]["criteria"]
+        .as_object()
+        .expect("small_safe criteria");
+    let text = serde_json::to_string(criteria).expect("criteria text");
+    assert!(text.contains("small local model"));
     assert!(text.contains("primary reasoning model"));
     assert!(text.contains("external data"));
     assert!(text.contains("code"));
-    assert!(text.contains("e.g."));
+    let corroborating = body["questions"]["task_fit"]["criteria"]
+        .as_object()
+        .expect("task_fit criteria");
+    let corr_text = serde_json::to_string(corroborating).expect("corroborating text");
+    assert!(corr_text.contains("current facts"));
+    assert!(corr_text.contains("tool"));
+    assert!(corr_text.contains("multi-step reasoning"));
 }
 
 /// @verify=LAYA-CTX-2.2
 #[test]
-fn a_live_float_score_uses_the_probability_argmax_for_the_level() {
+fn the_binary_rubric_parses_probabilities_and_rejects_unknown_choices() {
     let answer = parse_answer(&json!({
         "model": "laya-english-0.4.2",
         "answers": {
-            "complexity": {
-                "type": "score",
-                "score": 0.5987,
-                "probabilities": {"0": 0.5959, "1": 0.2094, "2": 0.1946},
-                "confidence": 0.102
+            "small_safe": {
+                "type": "choice",
+                "choice": "small",
+                "probabilities": {"small": 0.9, "not_small": 0.1},
+                "confidence": 0.8
+            },
+            "task_fit": {
+                "type": "choice",
+                "choice": "no_external_or_tools",
+                "probabilities": {"no_external_or_tools": 0.8, "needs_external_or_tools": 0.2},
+                "confidence": 0.6
             }
         }
     }))
     .expect("parses");
-    assert_eq!(answer.level, 1);
-    assert_eq!(answer.confidence, 0.102);
+    assert_eq!(answer.small_safe.choice, "small");
+    assert!((answer.small_safe.margin - 0.8).abs() < 1e-9);
+    assert!((answer.small_safe.confidence - 0.8).abs() < 1e-9);
+    assert_eq!(answer.corroborating.choice, "no_external_or_tools");
     let invalid = parse_answer(&json!({
-        "answers": {"complexity": {"type": "score", "score": 3, "confidence": 0.5}}
+        "answers": {
+            "small_safe": {
+                "type": "choice",
+                "probabilities": {"bogus": 0.9, "not_small": 0.1}
+            },
+            "task_fit": {
+                "type": "choice",
+                "probabilities": {"no_external_or_tools": 0.9, "needs_external_or_tools": 0.1}
+            }
+        }
     }));
-    assert_eq!(invalid, Err(LayaError::InvalidLevel));
+    assert_eq!(invalid, Err(LayaError::InvalidChoice));
+}
+
+// ── LAYAF-1.3 calibration report ─────────────────────────────────────────────────────────────
+
+/// @verify=LAYAF-1.3
+#[tokio::test]
+async fn the_calibration_report_counts_outcomes_and_sweeps_thresholds() {
+    let db = migrated().await;
+    let tenant = "018f3d5e-0000-7000-8000-000000000001";
+    let mut answered = shadow_row(tenant, &"1".repeat(64), RUBRIC_VERSION);
+    answered.small_safe_choice = Some("small".to_owned());
+    answered.small_safe_probability = Some(0.9);
+    answered.small_safe_margin = Some(0.8);
+    answered.corroborating_choice = Some("no_external_or_tools".to_owned());
+    answered.corroborating_probability = Some(0.8);
+    answered.corroborating_margin = Some(0.6);
+    ledger::insert_shadow(&db.pool, &answered)
+        .await
+        .expect("answered row");
+
+    let mut abstain = shadow_row(tenant, &"2".repeat(64), RUBRIC_VERSION);
+    abstain.laya_error = Some("abstain_top_probability".to_owned());
+    ledger::insert_shadow(&db.pool, &abstain)
+        .await
+        .expect("abstain row");
+
+    let mut error = shadow_row(tenant, &"3".repeat(64), RUBRIC_VERSION);
+    error.laya_answer = None;
+    error.laya_error = Some("timeout".to_owned());
+    ledger::insert_shadow(&db.pool, &error)
+        .await
+        .expect("error row");
+
+    let mut skip = shadow_row(tenant, &"4".repeat(64), RUBRIC_VERSION);
+    skip.laya_answer = None;
+    skip.laya_error = None;
+    skip.called_laya = false;
+    skip.skip_reason = Some("sampled_out".to_owned());
+    ledger::insert_shadow(&db.pool, &skip)
+        .await
+        .expect("skip row");
+
+    let script = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("scripts/laya-calibration-report.sql"),
+    )
+    .expect("read calibration script");
+    sqlx::raw_sql(sqlx::AssertSqlSafe(script.as_str()))
+        .execute(&db.pool)
+        .await
+        .expect("the calibration report runs");
+
+    let (answered_count, abstain_count, error_count, skip_count): (i64, i64, i64, i64) =
+        sqlx::query_as(
+            "SELECT count(*) FILTER (WHERE laya_error IS NULL AND skip_reason IS NULL),
+                    count(*) FILTER (WHERE laya_error LIKE 'abstain_%'),
+                    count(*) FILTER (WHERE laya_error IS NOT NULL AND laya_error NOT LIKE 'abstain_%'),
+                    count(*) FILTER (WHERE skip_reason IS NOT NULL)
+               FROM inference_laya_shadow",
+        )
+        .fetch_one(&db.pool)
+        .await
+        .expect("outcome counts");
+    assert_eq!(
+        (answered_count, abstain_count, error_count, skip_count),
+        (1, 1, 1, 1)
+    );
+
+    let sweep: Vec<(i64, i64)> = sqlx::query_as(
+        "SELECT threshold::text::float8::int8,
+                count(*) FILTER (WHERE agree AND probability >= threshold)
+           FROM (SELECT 0.8::float8 AS threshold,
+                        (small_safe_choice = 'small'
+                         AND corroborating_choice = 'no_external_or_tools') AS agree,
+                        least(small_safe_probability, corroborating_probability) AS probability
+                   FROM inference_laya_shadow
+                  WHERE laya_answer IS NOT NULL) s
+          GROUP BY threshold",
+    )
+    .fetch_all(&db.pool)
+    .await
+    .expect("threshold sweep");
+    assert_eq!(sweep.len(), 1);
+    assert_eq!(sweep[0].1, 1, "the answered row clears the 0.8 sweep");
+}
+
+// ── LAYAF-4.1 retention ──────────────────────────────────────────────────────────────────────
+
+/// @verify=LAYAF-4.1
+#[tokio::test]
+async fn retention_purges_expired_shadow_and_quality_rows_and_keeps_policy_history() {
+    let db = migrated().await;
+    let tenant = "018f3d5e-0000-7000-8000-000000000001";
+    let old = shadow_row(tenant, &"a".repeat(64), RUBRIC_VERSION);
+    ledger::insert_shadow(&db.pool, &old)
+        .await
+        .expect("old shadow row");
+    let new = shadow_row(tenant, &"b".repeat(64), RUBRIC_VERSION);
+    ledger::insert_shadow(&db.pool, &new)
+        .await
+        .expect("new shadow row");
+    sqlx::query(
+        "UPDATE inference_laya_shadow SET created_at = now() - interval '100 days'
+          WHERE request_sha256 = $1",
+    )
+    .bind("a".repeat(64))
+    .execute(&db.pool)
+    .await
+    .expect("age the old shadow row");
+
+    let mut old_sample = QualitySample::new(
+        Uuid::parse_str(tenant).expect("tenant"),
+        conveyor_inference_router::laya::TrafficClass::ToolFreeShort,
+        "c".repeat(64),
+        QualityArm::Control,
+    );
+    old_sample.response_text = Some("old".to_owned());
+    let _ = quality::insert_quality_sample(&db.pool, &old_sample)
+        .await
+        .expect("old quality row");
+    let mut new_sample = QualitySample::new(
+        Uuid::parse_str(tenant).expect("tenant"),
+        conveyor_inference_router::laya::TrafficClass::ToolFreeShort,
+        "d".repeat(64),
+        QualityArm::Control,
+    );
+    new_sample.response_text = Some("new".to_owned());
+    let _ = quality::insert_quality_sample(&db.pool, &new_sample)
+        .await
+        .expect("new quality row");
+    sqlx::query(
+        "UPDATE inference_quality_sample SET created_at = now() - interval '100 days'
+          WHERE request_sha256 = $1",
+    )
+    .bind("c".repeat(64))
+    .execute(&db.pool)
+    .await
+    .expect("age the old quality row");
+
+    let policy = conveyor_inference_router::laya_policy::LayaPolicy::shadow_default(
+        Uuid::parse_str(tenant).expect("tenant"),
+        conveyor_inference_router::laya::TrafficClass::ToolFreeShort,
+    );
+    conveyor_inference_router::laya_policy::store_policy(&db.pool, &policy)
+        .await
+        .expect("policy and history");
+
+    let (shadow_deleted, quality_deleted) = ledger::purge_laya_retention(&db.pool, 90)
+        .await
+        .expect("retention");
+    assert_eq!(shadow_deleted, 1);
+    assert_eq!(quality_deleted, 1);
+    assert_eq!(
+        shadow_count(&db.pool).await,
+        1,
+        "the newer shadow row stays"
+    );
+    let samples: i64 = sqlx::query_scalar("SELECT count(*) FROM inference_quality_sample")
+        .fetch_one(&db.pool)
+        .await
+        .expect("count quality rows");
+    assert_eq!(samples, 1, "the newer quality row stays");
+    let history: i64 = sqlx::query_scalar("SELECT count(*) FROM inference_laya_policy_history")
+        .fetch_one(&db.pool)
+        .await
+        .expect("count policy history");
+    assert_eq!(history, 1, "policy history is never purged");
 }

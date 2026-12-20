@@ -65,6 +65,14 @@ Each slot holds one `agent.run` for one `blog-argument-writer` and writes one
 `classical` (2), `evidence` (5), `action` (7), the questions block, or front matter. Five cores
 are not five drafts; they are the contested middle of one article.
 
+The writer, judge and synthesiser prompts (`crates/workflow/src/blog.rs, WRITER_SYSTEM,
+JUDGE_SYSTEM, SYNTHESISER_SYSTEM` and the seeded `blog.divergent_authoring` nodes) require one
+JSON-only object with no prose or code fences: the writer returns `ArgumentCore` (`slot`, `framing`,
+`sections`, `boundary`, `falsifier`); the judge returns `Judgement` (`ranking`, `scores`,
+`disqualifications`, `merge_plan` with all seven beats, `reconciliation_notes`); the synthesiser
+returns `ArticleDraft` (`sections` in beat order and `questions`). The drift test keeps the seeded
+prompts equal to the Rust builders.
+
 ### Node chain
 
 All nodes are procedure nodes around a single `agent.run` or a single deterministic tool, matching

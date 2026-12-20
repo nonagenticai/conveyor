@@ -50,7 +50,14 @@ const GATES: [(&str, &str); 4] = [
 
 // The closed vocabularies the actions validate. The screen offers exactly these; the server's
 // `422` is still the authority and is shown verbatim when it disagrees.
-const SUBJECT_KINDS: [&str; 5] = ["completions", "copilot", "process", "external", "agent_run"];
+const SUBJECT_KINDS: [&str; 6] = [
+    "completions",
+    "copilot",
+    "process",
+    "external",
+    "agent_run",
+    "prompt",
+];
 const TRACE_SOURCES: [&str; 3] = ["synthesized", "conversation_turn", "run_step"];
 const CASE_SOURCES: [&str; 4] = ["production", "ticket", "handwritten", "synthesized"];
 const GOLD_PROVENANCES: [&str; 3] = ["human_written", "human_verified", "model"];
@@ -322,7 +329,7 @@ pub fn Evals() -> impl IntoView {
                     return view! {
                         <Planned
                             title="Evals are planned".to_owned()
-                            detail="evals.list is not in this role's manifest. The screen appears when the action lands, not before.".to_owned()
+                            detail="evals.list is not in this role's manifest; the evals view is unavailable for this role.".to_owned()
                         />
                     }.into_any();
                 }

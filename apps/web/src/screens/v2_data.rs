@@ -43,3 +43,44 @@ pub async fn read_rows(client: &Client, name: &str, input: Value) -> Result<Vec<
     let invocation = client.invoke(name, input, InvokeOptions::default()).await?;
     Ok(rows(&invocation.output))
 }
+
+/// The most pages one screen follows before it stops; a full page is 200 rows.
+const READ_ALL_MAX_PAGES: usize = 50;
+
+/// Every page of one list action, following `next_cursor` so a screen never silently truncates
+/// at the 200-row page ceiling (SPEC_V2 §10.5.5). A caller that wants a single page uses
+/// [`read_rows`]. The cursor travels as the flattened `cursor` input field (`PageIn`).
+pub async fn read_all_rows(
+    client: &Client,
+    name: &str,
+    input: Value,
+) -> Result<Vec<Value>, ApiError> {
+    let mut all = Vec::new();
+    let mut cursor: Option<String> = None;
+    let mut body = input;
+    for _ in 0..READ_ALL_MAX_PAGES {
+        match cursor.as_deref() {
+            Some(cursor) if !cursor.is_empty() => {
+                body["cursor"] = Value::String(cursor.to_owned());
+            }
+            _ => {
+                if let Some(object) = body.as_object_mut() {
+                    object.remove("cursor");
+                }
+            }
+        }
+        let invocation = client
+            .invoke(name, body.clone(), InvokeOptions::default())
+            .await?;
+        all.extend(rows(&invocation.output));
+        cursor = invocation
+            .output
+            .get("next_cursor")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        if cursor.as_deref().is_none_or(str::is_empty) {
+            break;
+        }
+    }
+    Ok(all)
+}

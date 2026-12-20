@@ -122,12 +122,12 @@ pub async fn execute_step(
         .await
         .map_err(|error| StepFailure::retryable(format!("database: {error}")))?
     else {
-        return abandon(
+        return Box::pin(abandon(
             tx,
             StepFailure::permanent(format!(
                 "run {run_id} does not exist in this tenant; the step job names nothing"
             )),
-        )
+        ))
         .await;
     };
     if context.status != RunStatus::Running {
@@ -139,36 +139,36 @@ pub async fn execute_step(
         return Ok(());
     }
     let Some(process_id) = context.process_id else {
-        return abandon(
+        return Box::pin(abandon(
             tx,
             StepFailure::permanent(format!(
                 "run {run_id} is not process-driven; a process.step job cannot advance it"
             )),
-        )
+        ))
         .await;
     };
     let Some(process) = store::process::get_process_tx(&mut tx, tenant, process_id)
         .await
         .map_err(|error| StepFailure::retryable(format!("database: {error}")))?
     else {
-        return abandon(
+        return Box::pin(abandon(
             tx,
             StepFailure::permanent(format!(
                 "the process version {process_id} of run {run_id} no longer exists"
             )),
-        )
+        ))
         .await;
     };
     let steps = store::process::list_steps_tx(&mut tx, tenant, process_id)
         .await
         .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
     let Some(step) = steps.iter().find(|step| step.position == position).cloned() else {
-        return abandon(
+        return Box::pin(abandon(
             tx,
             StepFailure::permanent(format!(
                 "the frozen process has no step at position {position}"
             )),
-        )
+        ))
         .await;
     };
     let next_position = steps
@@ -191,7 +191,7 @@ pub async fn execute_step(
                 tx.commit()
                     .await
                     .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
-                return invoke_and_record(
+                return Box::pin(invoke_and_record(
                     pool,
                     tenant,
                     app_key,
@@ -200,7 +200,7 @@ pub async fn execute_step(
                     &step,
                     &row,
                     next_position,
-                )
+                ))
                 .await;
             }
             "succeeded" | "failed" | "skipped" => {
@@ -227,10 +227,10 @@ pub async fn execute_step(
         ) {
             Ok(list) => list,
             Err(error) => {
-                return abandon(
+                return Box::pin(abandon(
                     tx,
                     StepFailure::permanent(format!("pddl.invalid: {}", error.detail)),
-                )
+                ))
                 .await;
             }
         };
@@ -241,23 +241,26 @@ pub async fn execute_step(
                 {
                     Ok(state) => state,
                     Err(error) => {
-                        return abandon(tx, StepFailure::retryable(format!("database: {error}")))
-                            .await;
+                        return Box::pin(abandon(
+                            tx,
+                            StepFailure::retryable(format!("database: {error}")),
+                        ))
+                        .await;
                     }
                 };
             let atoms = match conveyor_domain::pddl::parse_state("pddl_state", &state) {
                 Ok(atoms) => atoms,
                 Err(error) => {
-                    return abandon(
+                    return Box::pin(abandon(
                         tx,
                         StepFailure::permanent(format!("pddl.invalid: {}", error.detail)),
-                    )
+                    ))
                     .await;
                 }
             };
             if let Err(detail) = conveyor_domain::pddl::check_preconditions(&atoms, &preconditions)
             {
-                let next = claim_then(
+                let next = Box::pin(claim_then(
                     &mut tx,
                     tenant,
                     &context,
@@ -268,12 +271,12 @@ pub async fn execute_step(
                         message: format!("pddl_precondition_false: step {position}: {detail}"),
                     }),
                     next_position,
-                )
+                ))
                 .await?;
                 tx.commit()
                     .await
                     .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
-                return continue_after(
+                return Box::pin(continue_after(
                     pool,
                     tenant,
                     app_key,
@@ -282,7 +285,7 @@ pub async fn execute_step(
                     &step,
                     next,
                     next_position,
-                )
+                ))
                 .await;
             }
         }
@@ -321,7 +324,7 @@ pub async fn execute_step(
             // record the decision as its output, and chain — no judge, because the human decision
             // is the inspection.
             Ok(false) => {
-                let next = claim_then(
+                let next = Box::pin(claim_then(
                     &mut tx,
                     tenant,
                     &context,
@@ -330,10 +333,10 @@ pub async fn execute_step(
                     None,
                     None,
                     next_position,
-                )
+                ))
                 .await?;
                 if let Next::Invoke(claimed) = next {
-                    record_and_chain(
+                    Box::pin(record_and_chain(
                         &mut tx,
                         tenant,
                         &context,
@@ -344,7 +347,7 @@ pub async fn execute_step(
                             "decision": "approved",
                         })),
                         next_position,
-                    )
+                    ))
                     .await?;
                 }
                 tx.commit()
@@ -352,11 +355,11 @@ pub async fn execute_step(
                     .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
                 return Ok(());
             }
-            Err(failure) if failure.retryable => return abandon(tx, failure).await,
+            Err(failure) if failure.retryable => return Box::pin(abandon(tx, failure)).await,
             Err(failure) => {
                 // The catalogue no longer defines the gate this step was published with. Fail
                 // closed — claim, record the refusal, never invoke — rather than run ungated.
-                let next = claim_then(
+                let next = Box::pin(claim_then(
                     &mut tx,
                     tenant,
                     &context,
@@ -367,12 +370,12 @@ pub async fn execute_step(
                         message: failure.message,
                     }),
                     next_position,
-                )
+                ))
                 .await?;
                 tx.commit()
                     .await
                     .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
-                return continue_after(
+                return Box::pin(continue_after(
                     pool,
                     tenant,
                     app_key,
@@ -381,7 +384,7 @@ pub async fn execute_step(
                     &step,
                     next,
                     next_position,
-                )
+                ))
                 .await;
             }
         }
@@ -396,7 +399,7 @@ pub async fn execute_step(
     let input = match resolution {
         Ok(input) => input,
         Err(message) => {
-            let next = claim_then(
+            let next = Box::pin(claim_then(
                 &mut tx,
                 tenant,
                 &context,
@@ -407,12 +410,12 @@ pub async fn execute_step(
                     message: format!("process.template_unresolved: {message}"),
                 }),
                 next_position,
-            )
+            ))
             .await?;
             tx.commit()
                 .await
                 .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
-            return continue_after(
+            return Box::pin(continue_after(
                 pool,
                 tenant,
                 app_key,
@@ -421,7 +424,7 @@ pub async fn execute_step(
                 &step,
                 next,
                 next_position,
-            )
+            ))
             .await;
         }
     };
@@ -431,10 +434,10 @@ pub async fn execute_step(
     let carried = carry_judge_reason(&mut tx, tenant, &context, position, attempt, input).await;
     let input = match carried {
         Ok(input) => input,
-        Err(failure) => return abandon(tx, failure).await,
+        Err(failure) => return Box::pin(abandon(tx, failure)).await,
     };
 
-    let next = claim_then(
+    let next = Box::pin(claim_then(
         &mut tx,
         tenant,
         &context,
@@ -443,12 +446,12 @@ pub async fn execute_step(
         Some(&input),
         None,
         next_position,
-    )
+    ))
     .await?;
     tx.commit()
         .await
         .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
-    continue_after(
+    Box::pin(continue_after(
         pool,
         tenant,
         app_key,
@@ -457,7 +460,7 @@ pub async fn execute_step(
         &step,
         next,
         next_position,
-    )
+    ))
     .await
 }
 
@@ -494,7 +497,7 @@ async fn continue_after(
 ) -> Result<(), StepFailure> {
     match next {
         Next::Invoke(row) => {
-            invoke_and_record(
+            Box::pin(invoke_and_record(
                 pool,
                 tenant,
                 app_key,
@@ -503,7 +506,7 @@ async fn continue_after(
                 step,
                 &row,
                 next_position,
-            )
+            ))
             .await
         }
         Next::Done => Ok(()),
@@ -543,7 +546,7 @@ async fn claim_then(
             emit_step_changed(tx, tenant, context, row.position, row.attempt, "running").await?;
             match prepared {
                 Some(failure) => {
-                    record_and_chain(
+                    Box::pin(record_and_chain(
                         tx,
                         tenant,
                         context,
@@ -551,7 +554,7 @@ async fn claim_then(
                         &row,
                         Outcome::failed(failure.message),
                         next_position,
-                    )
+                    ))
                     .await?;
                     Ok(Next::Done)
                 }
@@ -689,7 +692,7 @@ async fn invoke_and_record(
     // a job to come back to it. Re-entry must read that output: calling the action again would be
     // a second effect for a value we already own.
     if let Some(output) = awaiting_judge(row) {
-        return judge_and_record(
+        return Box::pin(judge_and_record(
             pool,
             tenant,
             app_key,
@@ -699,7 +702,7 @@ async fn invoke_and_record(
             row,
             output,
             next_position,
-        )
+        ))
         .await;
     }
 
@@ -786,7 +789,7 @@ async fn invoke_and_record(
             Err(error) => Outcome::failed(format!("{}: {}", error.code, error.detail)),
         };
         if outcome.status == "succeeded" {
-            return judge_and_record(
+            return Box::pin(judge_and_record(
                 pool,
                 tenant,
                 app_key,
@@ -796,13 +799,22 @@ async fn invoke_and_record(
                 row,
                 outcome.output,
                 next_position,
-            )
+            ))
             .await;
         }
         let mut tx = store::begin_scoped(pool, tenant)
             .await
             .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
-        record_and_chain(&mut tx, tenant, context, step, row, outcome, next_position).await?;
+        Box::pin(record_and_chain(
+            &mut tx,
+            tenant,
+            context,
+            step,
+            row,
+            outcome,
+            next_position,
+        ))
+        .await?;
         tx.commit()
             .await
             .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
@@ -851,9 +863,12 @@ async fn invoke_and_record(
             run_step_id: Some(row.id),
             conversation_turn_id: None,
             eval_run_id: None,
-            prompt_ref: Some(format!("process:{}", process.key)),
-            prompt_version: Some(format!("{}:{}", process.version, step.position)),
+            // The pre-dispatch step compiles no recipe: the synthetic process label is not a
+            // prompt pin, so the identity stays empty and the role names the attempt.
+            prompt_ref: None,
+            prompt_version: None,
             prompt_sha256: None,
+            call_role: Some("attempt".to_owned()),
             correlation_id: Some(format!(
                 "run:{}:{}:{}",
                 row.run_id, row.position, row.attempt
@@ -862,7 +877,7 @@ async fn invoke_and_record(
         }),
     };
 
-    let outcome = match invoke(pool, registry(), tenant, request).await {
+    let outcome = match Box::pin(invoke(pool, registry(), tenant, request)).await {
         Ok(outcome) => {
             Outcome::succeeded(outcome.body.get("output").cloned().unwrap_or(Value::Null))
         }
@@ -878,7 +893,7 @@ async fn invoke_and_record(
     };
 
     if outcome.status == "succeeded" {
-        return judge_and_record(
+        return Box::pin(judge_and_record(
             pool,
             tenant,
             app_key,
@@ -888,14 +903,23 @@ async fn invoke_and_record(
             row,
             outcome.output,
             next_position,
-        )
+        ))
         .await;
     }
 
     let mut tx = store::begin_scoped(pool, tenant)
         .await
         .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
-    record_and_chain(&mut tx, tenant, context, step, row, outcome, next_position).await?;
+    Box::pin(record_and_chain(
+        &mut tx,
+        tenant,
+        context,
+        step,
+        row,
+        outcome,
+        next_position,
+    ))
+    .await?;
     tx.commit()
         .await
         .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
@@ -1066,7 +1090,7 @@ pub(crate) async fn judge_and_record(
             .and_then(Value::as_str)
             .unwrap_or("the judge kept answering without a verdict");
         let mut tx = store::begin_scoped(pool, tenant).await.map_err(database)?;
-        record_and_chain(
+        Box::pin(record_and_chain(
             &mut tx,
             tenant,
             context,
@@ -1076,7 +1100,7 @@ pub(crate) async fn judge_and_record(
                 "judge_unavailable: no verdict after {JUDGE_MAX_PARKS} parks ({detail})"
             )),
             next_position,
-        )
+        ))
         .await?;
         tx.commit().await.map_err(database)?;
         return Ok(());
@@ -1997,7 +2021,7 @@ async fn record_success(
         .await
         .map_err(database)?;
     }
-    record_and_chain(
+    Box::pin(record_and_chain(
         &mut tx,
         tenant,
         context,
@@ -2005,7 +2029,7 @@ async fn record_success(
         row,
         Outcome::succeeded(output),
         next_position,
-    )
+    ))
     .await?;
     tx.commit().await.map_err(database)?;
     Ok(())

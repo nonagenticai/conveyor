@@ -673,6 +673,7 @@ async fn invoke_call(
             prompt_sha256: None,
             correlation_id: None,
             benchmark_case_id: None,
+            call_role: None,
         });
         target_usage.run_id = Some(run.run_id);
         target_usage.run_step_id = run.run_step_id;

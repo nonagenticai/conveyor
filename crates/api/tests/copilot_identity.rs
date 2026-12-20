@@ -31,12 +31,13 @@ async fn the_copilot_records_the_compiled_recipe_identity() {
             .await
             .expect("the seeded copilot recipe compiles");
 
-    let (prompt_ref, prompt_version, prompt_sha256): (
+    let (prompt_ref, prompt_version, prompt_sha256, call_role): (
+        Option<String>,
         Option<String>,
         Option<String>,
         Option<String>,
     ) = sqlx::query_as(
-        "SELECT prompt_ref, prompt_version, prompt_sha256
+        "SELECT prompt_ref, prompt_version, prompt_sha256, call_role
            FROM inference_call
           WHERE tenant_id = $1 AND caller_kind = 'copilot'
           ORDER BY created_at DESC
@@ -47,12 +48,21 @@ async fn the_copilot_records_the_compiled_recipe_identity() {
     .await
     .expect("the copilot's ledger row");
 
-    assert_eq!(prompt_ref.as_deref(), Some("copilot_system"));
+    assert_eq!(
+        prompt_ref.as_deref(),
+        Some("copilot_system@1"),
+        "the ledger names the compiled recipe pin, not a bare key"
+    );
     assert_eq!(prompt_version.as_deref(), Some("1"));
     assert_eq!(
         prompt_sha256.as_deref(),
         Some(compiled.sha256.as_str()),
         "the ledger carries the compiled text's hash; the audit compiles the same identity"
+    );
+    assert_eq!(
+        call_role.as_deref(),
+        Some("subject"),
+        "the copilot's compiled model call is the subject call"
     );
 }
 
