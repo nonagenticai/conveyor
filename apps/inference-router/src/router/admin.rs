@@ -13,8 +13,10 @@ use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
+use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sqlx::Row;
 use uuid::Uuid;
 
 use crate::admin_auth::AdminPrincipal;
@@ -808,6 +810,513 @@ pub async fn activate_inference_policy(
             "version_not_found",
         )
         .into_response(),
+        Err(error) => internal(error),
+    }
+}
+
+// ── Laya policy administration and shadow/quality summaries ──────────────────────────────────
+
+fn laya_pool(state: &AppState) -> Result<&sqlx::PgPool, Refusal> {
+    state.deps().ledger.as_ref().ok_or_else(store_disabled)
+}
+
+fn forbidden_admin() -> Refusal {
+    Refusal::detail(StatusCode::FORBIDDEN, "forbidden", "admin_forbidden")
+}
+
+fn laya_class(raw: &str) -> Result<crate::laya::TrafficClass, Refusal> {
+    crate::laya::TrafficClass::parse(raw.trim()).ok_or_else(|| {
+        Refusal::detail(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "traffic_class must be tool_free_short, tool_free_long or tool_bearing",
+            "traffic_class_invalid",
+        )
+    })
+}
+
+/// The Laya policy write body: every routing field explicit, unknown fields refused.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LayaPolicyBody {
+    pub expected_version: i64,
+    pub mode: String,
+    pub enabled: bool,
+    pub small_safe_min_probability: f64,
+    pub corroborating_min_probability: f64,
+    pub min_margin: f64,
+    pub holdout_percent: f64,
+    pub quality_floor: f64,
+    pub max_routed_share_percent: f64,
+    pub min_net_saving_ms: f64,
+    pub allow_truncated: bool,
+    #[serde(default)]
+    pub max_prompt_tokens: Option<i64>,
+    #[serde(default)]
+    pub max_completion_tokens: Option<i64>,
+    #[serde(default)]
+    pub max_laya_latency_ms: Option<i64>,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+fn validate_laya_policy_body(
+    body: LayaPolicyBody,
+) -> Result<crate::laya_policy::PolicyUpdate, Refusal> {
+    let mode = crate::laya_policy::PolicyMode::parse(body.mode.trim()).ok_or_else(|| {
+        body_error(
+            "mode",
+            "literal_error",
+            "Input should be 'off', 'shadow' or 'enforce'",
+            json!({"expected": ["off", "shadow", "enforce"]}),
+        )
+    })?;
+    if body.expected_version < 0 {
+        return Err(body_error(
+            "expected_version",
+            "greater_than_equal",
+            "Input should be greater than or equal to 0",
+            json!({"ge": 0}),
+        ));
+    }
+    let probabilities = [
+        (
+            "small_safe_min_probability",
+            body.small_safe_min_probability,
+        ),
+        (
+            "corroborating_min_probability",
+            body.corroborating_min_probability,
+        ),
+        ("min_margin", body.min_margin),
+        ("quality_floor", body.quality_floor),
+    ];
+    for (field, value) in probabilities {
+        if !value.is_finite() || !(0.0..=1.0).contains(&value) {
+            return Err(body_error(
+                field,
+                "greater_than_equal",
+                "Input should be a finite probability between 0 and 1",
+                json!({"ge": 0.0, "le": 1.0}),
+            ));
+        }
+    }
+    for (field, value) in [
+        ("holdout_percent", body.holdout_percent),
+        ("max_routed_share_percent", body.max_routed_share_percent),
+    ] {
+        if !value.is_finite() || !(0.0..=100.0).contains(&value) {
+            return Err(body_error(
+                field,
+                "greater_than_equal",
+                "Input should be a finite percentage between 0 and 100",
+                json!({"ge": 0.0, "le": 100.0}),
+            ));
+        }
+    }
+    if !body.min_net_saving_ms.is_finite() || body.min_net_saving_ms < 0.0 {
+        return Err(body_error(
+            "min_net_saving_ms",
+            "greater_than_equal",
+            "Input should be greater than or equal to 0",
+            json!({"ge": 0}),
+        ));
+    }
+    for (field, value) in [
+        ("max_prompt_tokens", body.max_prompt_tokens),
+        ("max_completion_tokens", body.max_completion_tokens),
+        ("max_laya_latency_ms", body.max_laya_latency_ms),
+    ] {
+        if value.is_some_and(|guard| guard < 1) {
+            return Err(body_error(
+                field,
+                "greater_than_equal",
+                "Input should be greater than or equal to 1",
+                json!({"ge": 1}),
+            ));
+        }
+    }
+    let note = body
+        .note
+        .map(|raw| raw.trim().to_owned())
+        .filter(|note| !note.is_empty());
+    if note.as_ref().is_some_and(|note| note.chars().count() > 500) {
+        return Err(body_error(
+            "note",
+            "string_too_long",
+            "String should have at most 500 characters",
+            json!({"max_length": 500}),
+        ));
+    }
+    Ok(crate::laya_policy::PolicyUpdate {
+        mode,
+        enabled: body.enabled,
+        small_safe_min_probability: body.small_safe_min_probability,
+        corroborating_min_probability: body.corroborating_min_probability,
+        min_margin: body.min_margin,
+        holdout_percent: body.holdout_percent,
+        quality_floor: body.quality_floor,
+        max_routed_share_percent: body.max_routed_share_percent,
+        min_net_saving_ms: body.min_net_saving_ms,
+        allow_truncated: body.allow_truncated,
+        max_prompt_tokens: body.max_prompt_tokens,
+        max_completion_tokens: body.max_completion_tokens,
+        max_laya_latency_ms: body.max_laya_latency_ms,
+        expected_version: body.expected_version,
+        note,
+    })
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/laya-policies",
+    tag = "admin-tenants",
+    summary = "List every tenant's Laya policies",
+    responses((status = 200, body = inline(AnyObject)))
+)]
+pub async fn list_laya_policies(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let principal = match require_admin(&state, &headers).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal.into_response(),
+    };
+    if principal.kind != crate::admin_auth::AdminKind::SuperAdmin {
+        return forbidden_admin().into_response();
+    }
+    let pool = match laya_pool(&state) {
+        Ok(pool) => pool,
+        Err(refusal) => return refusal.into_response(),
+    };
+    match crate::laya_policy::list_policy_rows(pool, None).await {
+        Ok(policies) => Json(json!({"policies": policies})).into_response(),
+        Err(error) => internal(error),
+    }
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/tenants/{tenant_id}/laya-policies",
+    tag = "admin-tenants",
+    summary = "List a tenant's Laya policies",
+    params(("tenant_id" = String, Path)),
+    responses(
+        (status = 200, body = inline(AnyObject)),
+        (status = 422, body = HTTPValidationError)
+    )
+)]
+pub async fn list_tenant_laya_policies(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(tenant_id): Path<String>,
+) -> Response {
+    let principal = match require_admin(&state, &headers).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let tenant = match tenant(&state, &principal, &tenant_id, false) {
+        Ok(tenant) => tenant,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let pool = match laya_pool(&state) {
+        Ok(pool) => pool,
+        Err(refusal) => return refusal.into_response(),
+    };
+    match crate::laya_policy::list_policy_rows(pool, Some(tenant)).await {
+        Ok(policies) => Json(json!({"tenant_id": tenant, "policies": policies})).into_response(),
+        Err(error) => internal(error),
+    }
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/admin/tenants/{tenant_id}/laya-policies/{traffic_class}",
+    tag = "admin-tenants",
+    summary = "Write a tenant's Laya policy for one traffic class",
+    params(
+        ("tenant_id" = String, Path),
+        ("traffic_class" = String, Path)
+    ),
+    request_body = serde_json::Value,
+    responses(
+        (status = 200, body = serde_json::Value),
+        (status = 422, body = HTTPValidationError)
+    )
+)]
+pub async fn put_tenant_laya_policy(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((tenant_id, traffic_class)): Path<(String, String)>,
+    body: Bytes,
+) -> Response {
+    let principal = match require_admin(&state, &headers).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let tenant = match tenant(&state, &principal, &tenant_id, true) {
+        Ok(tenant) => tenant,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let class = match laya_class(&traffic_class) {
+        Ok(class) => class,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let pool = match laya_pool(&state) {
+        Ok(pool) => pool,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let parsed: LayaPolicyBody = match axum::Json::<LayaPolicyBody>::from_bytes(&body) {
+        Ok(axum::Json(parsed)) => parsed,
+        Err(_) => return invalid_json().into_response(),
+    };
+    let update = match validate_laya_policy_body(parsed) {
+        Ok(update) => update,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let actor =
+        crate::laya_policy::PolicyActor::admin(principal.kind.as_str(), &principal.ref_hash);
+    match crate::laya_policy::admin_put_policy(pool, tenant, class, &update, &actor).await {
+        Ok(policy) => {
+            // Refresh this replica's cache immediately; peers follow on the epoch poll.
+            if let Ok(policies) = crate::laya_policy::load_all_policies(pool).await {
+                state.deps().laya_policy.replace_all(policies);
+            }
+            let updated_at: Option<DateTime<Utc>> = sqlx::query_scalar(
+                "SELECT updated_at
+                   FROM inference_laya_policy
+                  WHERE tenant_id = $1 AND traffic_class = $2",
+            )
+            .bind(tenant)
+            .bind(class.as_str())
+            .fetch_optional(pool)
+            .await
+            .unwrap_or(None);
+            Json(crate::laya_policy::policy_json(&policy, updated_at)).into_response()
+        }
+        Err(crate::laya_policy::PolicyWriteError::Conflict { current }) => Refusal {
+            status: StatusCode::CONFLICT,
+            body: json!({"detail": "policy_version_conflict", "current_version": current}),
+            headers: Vec::new(),
+        }
+        .into_response(),
+        Err(crate::laya_policy::PolicyWriteError::Database(error)) => internal(error),
+    }
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/tenants/{tenant_id}/laya-policies/{traffic_class}/history",
+    tag = "admin-tenants",
+    summary = "List a tenant's Laya policy history for one traffic class",
+    params(
+        ("tenant_id" = String, Path),
+        ("traffic_class" = String, Path)
+    ),
+    responses(
+        (status = 200, body = inline(AnyObject)),
+        (status = 422, body = HTTPValidationError)
+    )
+)]
+pub async fn get_tenant_laya_policy_history(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((tenant_id, traffic_class)): Path<(String, String)>,
+) -> Response {
+    let principal = match require_admin(&state, &headers).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let tenant = match tenant(&state, &principal, &tenant_id, false) {
+        Ok(tenant) => tenant,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let class = match laya_class(&traffic_class) {
+        Ok(class) => class,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let pool = match laya_pool(&state) {
+        Ok(pool) => pool,
+        Err(refusal) => return refusal.into_response(),
+    };
+    match crate::laya_policy::load_policy_history(pool, tenant, class).await {
+        Ok(history) => {
+            Json(json!({"tenant_id": tenant, "traffic_class": class.as_str(), "history": history}))
+                .into_response()
+        }
+        Err(error) => internal(error),
+    }
+}
+
+/// The fixed summary window: the last 24 hours.
+const LAYA_SUMMARY_HOURS: i64 = 24;
+
+fn summary_scope(principal: &AdminPrincipal) -> Result<Option<Uuid>, Refusal> {
+    match principal.kind {
+        crate::admin_auth::AdminKind::SuperAdmin => Ok(None),
+        crate::admin_auth::AdminKind::TenantAdmin => {
+            let tenant = principal
+                .tenant_id
+                .as_deref()
+                .and_then(|raw| Uuid::parse_str(raw.trim()).ok())
+                .ok_or_else(forbidden_admin)?;
+            Ok(Some(tenant))
+        }
+    }
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/laya/calibration",
+    tag = "admin-tenants",
+    summary = "Laya shadow calibration aggregates over a bounded window",
+    responses(
+        (status = 200, body = inline(AnyObject)),
+        (status = 422, body = HTTPValidationError)
+    )
+)]
+pub async fn get_laya_calibration_summary(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    let principal = match require_admin(&state, &headers).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let hours = LAYA_SUMMARY_HOURS;
+    let scope = match summary_scope(&principal) {
+        Ok(scope) => scope,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let pool = match laya_pool(&state) {
+        Ok(pool) => pool,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let rows = sqlx::query(
+        "SELECT traffic_class, rubric_version,
+                count(*)::bigint AS observations,
+                count(*) FILTER (WHERE called_laya)::bigint AS called,
+                count(*) FILTER (WHERE laya_error IS NOT NULL
+                                   AND laya_error NOT LIKE 'abstain_%')::bigint AS errors,
+                count(*) FILTER (WHERE laya_error LIKE 'abstain_%')::bigint AS abstains,
+                count(*) FILTER (WHERE truncated)::bigint AS truncated,
+                count(*) FILTER (WHERE small_safe_choice = 'small')::bigint AS small_safe,
+                count(*) FILTER (WHERE corroborating_choice = 'no_external_or_tools')::bigint AS corroborating_safe,
+                COALESCE(avg(laya_latency_ms)::double precision, 0::double precision) AS avg_latency_ms,
+                COALESCE(percentile_cont(0.95) WITHIN GROUP (ORDER BY laya_latency_ms::double precision), 0::double precision) AS p95_latency_ms,
+                COALESCE(avg(state_tokens)::double precision, 0::double precision) AS avg_state_tokens
+           FROM inference_laya_shadow
+          WHERE created_at >= now() - ($1::int * interval '1 hour')
+            AND ($2::uuid IS NULL OR tenant_id = $2)
+          GROUP BY traffic_class, rubric_version
+          ORDER BY traffic_class, rubric_version",
+    )
+    .bind(hours as i32)
+    .bind(scope)
+    .fetch_all(pool)
+    .await;
+    match rows {
+        Ok(rows) => {
+            let mut groups = Vec::with_capacity(rows.len());
+            for row in &rows {
+                let mapped = (|| -> Result<Value, sqlx::Error> {
+                    Ok(json!({
+                        "traffic_class": row.try_get::<String, _>("traffic_class")?,
+                        "rubric_version": row.try_get::<String, _>("rubric_version")?,
+                        "observations": row.try_get::<i64, _>("observations")?,
+                        "called": row.try_get::<i64, _>("called")?,
+                        "errors": row.try_get::<i64, _>("errors")?,
+                        "abstains": row.try_get::<i64, _>("abstains")?,
+                        "truncated": row.try_get::<i64, _>("truncated")?,
+                        "small_safe": row.try_get::<i64, _>("small_safe")?,
+                        "corroborating_safe": row.try_get::<i64, _>("corroborating_safe")?,
+                        "avg_latency_ms": row.try_get::<f64, _>("avg_latency_ms")?,
+                        "p95_latency_ms": row.try_get::<f64, _>("p95_latency_ms")?,
+                        "avg_state_tokens": row.try_get::<f64, _>("avg_state_tokens")?,
+                    }))
+                })();
+                match mapped {
+                    Ok(group) => groups.push(group),
+                    Err(error) => return internal(error),
+                }
+            }
+            Json(json!({"hours": hours, "tenant_id": scope, "groups": groups})).into_response()
+        }
+        Err(error) => internal(error),
+    }
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/laya/quality",
+    tag = "admin-tenants",
+    summary = "Laya quality-sample and judge aggregates over a bounded window",
+    responses(
+        (status = 200, body = inline(AnyObject)),
+        (status = 422, body = HTTPValidationError)
+    )
+)]
+pub async fn get_laya_quality_summary(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    let principal = match require_admin(&state, &headers).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let hours = LAYA_SUMMARY_HOURS;
+    let scope = match summary_scope(&principal) {
+        Ok(scope) => scope,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let pool = match laya_pool(&state) {
+        Ok(pool) => pool,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let rows = sqlx::query(
+        "SELECT traffic_class, arm,
+                count(*)::bigint AS samples,
+                count(*) FILTER (WHERE judge_score IS NOT NULL)::bigint AS judged,
+                count(*) FILTER (WHERE judge_error IS NOT NULL)::bigint AS judge_errors,
+                COALESCE(avg(judge_score)::double precision, 0::double precision) AS avg_judge_score,
+                count(*) FILTER (WHERE COALESCE(outcome_flags->>'unopened', 'false') = 'true'
+                                   OR COALESCE(outcome_flags->>'truncated', 'false') = 'true'
+                                   OR (outcome_flags->>'status' IS NOT NULL
+                                       AND outcome_flags->>'status' NOT IN ('200', 'completed')))::bigint AS flagged,
+                COALESCE(avg(latency_ms)::double precision, 0::double precision) AS avg_latency_ms,
+                COALESCE(avg(completion_tokens)::double precision, 0::double precision) AS avg_completion_tokens,
+                COALESCE(avg(ttft_ms)::double precision, 0::double precision) AS avg_ttft_ms
+           FROM inference_quality_sample
+          WHERE created_at >= now() - ($1::int * interval '1 hour')
+            AND ($2::uuid IS NULL OR tenant_id = $2)
+          GROUP BY traffic_class, arm
+          ORDER BY traffic_class, arm",
+    )
+    .bind(hours as i32)
+    .bind(scope)
+    .fetch_all(pool)
+    .await;
+    match rows {
+        Ok(rows) => {
+            let mut groups = Vec::with_capacity(rows.len());
+            for row in &rows {
+                let mapped = (|| -> Result<Value, sqlx::Error> {
+                    Ok(json!({
+                        "traffic_class": row.try_get::<String, _>("traffic_class")?,
+                        "arm": row.try_get::<String, _>("arm")?,
+                        "samples": row.try_get::<i64, _>("samples")?,
+                        "judged": row.try_get::<i64, _>("judged")?,
+                        "judge_errors": row.try_get::<i64, _>("judge_errors")?,
+                        "avg_judge_score": row.try_get::<f64, _>("avg_judge_score")?,
+                        "flagged": row.try_get::<i64, _>("flagged")?,
+                        "avg_latency_ms": row.try_get::<f64, _>("avg_latency_ms")?,
+                        "avg_completion_tokens": row.try_get::<f64, _>("avg_completion_tokens")?,
+                        "avg_ttft_ms": row.try_get::<f64, _>("avg_ttft_ms")?,
+                    }))
+                })();
+                match mapped {
+                    Ok(group) => groups.push(group),
+                    Err(error) => return internal(error),
+                }
+            }
+            Json(json!({"hours": hours, "tenant_id": scope, "groups": groups})).into_response()
+        }
         Err(error) => internal(error),
     }
 }

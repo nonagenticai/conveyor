@@ -40,6 +40,10 @@ const ALGORITHM: Algorithm = Algorithm::RS256;
 const LEEWAY_SECONDS: u64 = 30;
 
 const SUPER_ADMIN: &str = "super_admin";
+/// The portal realm's cross-tenant admin role. The portal admin console (portal-bff) forwards a
+/// human portal JWT carrying `platform-admin`; it is the portal realm's equivalent of
+/// `super_admin` for this API.
+const PLATFORM_ADMIN: &str = "platform-admin";
 const TENANT_ADMIN: &str = "tenant_admin";
 
 /// Which role the forwarded human holds.
@@ -159,7 +163,7 @@ impl AdminVerifier {
         let user_token = bearer(headers.get(USER_HEADER).and_then(|v| v.to_str().ok()))
             .ok_or_else(unauthorized)?;
         let user = self.decode(user_token, &self.user, &self.user_url).await?;
-        let kind = if has_role(&user, SUPER_ADMIN) {
+        let kind = if has_role(&user, SUPER_ADMIN) || has_role(&user, PLATFORM_ADMIN) {
             AdminKind::SuperAdmin
         } else if has_role(&user, TENANT_ADMIN) {
             AdminKind::TenantAdmin
@@ -324,6 +328,8 @@ mod tests {
         let top = serde_json::json!({"roles": ["tenant_admin"]});
         assert!(has_role(&top, TENANT_ADMIN));
         assert!(!has_role(&serde_json::json!({}), SUPER_ADMIN));
+        let portal = serde_json::json!({"realm_access": {"roles": ["platform-admin"]}});
+        assert!(has_role(&portal, PLATFORM_ADMIN));
     }
 
     #[test]
