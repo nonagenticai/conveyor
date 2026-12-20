@@ -34,8 +34,8 @@ from an older baseline.
 | Standards artefacts | **2,694**: 2,234 evidenced · 230 partial · 230 absent (standard version 7, scope through tranche 8, 65 findings) | generated standards record |
 | Benefits | **13 registered benefit profiles** — `B1`, `B2`, `B3`, `B4`, `B5`, `B6`, `B7`, `B8`, `B9`, `B10`, `B11`, `B12`, `B-LOOP` (4 active · 6 draft · 3 realized) · **31 measurements** (19 baseline · 3 interim · 9 post) · **13 transitions** · **13 realisation rows** (5 baselined · 4 realised · 4 transitioned) | `msp.json`, `programme_health` |
 | Typed dependencies | **203** project dependency rows · **175 typed dependencies** (`needs` edges) · **28** untyped edges · 0 cycles | `msp.json` |
-| Closure debt | **133 closure reviews / 155 open items** (149 carried by issue, 6 historical, 0 by decision) | `docs/evidence/closure-open-items.json` |
-| Claims ledger | **3,565 rows**: 3,078 PROVEN · 469 UNPROVEN · 17 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
+| Closure debt | **133 closure reviews / 155 open items** (150 carried by issue, 5 historical, 0 by decision) | `docs/evidence/closure-open-items.json` |
+| Claims ledger | **3,571 rows**: 3,081 PROVEN · 472 UNPROVEN · 17 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
 | Project status (snapshot) | active 60 · closed 11 · paused 2 · draft 2 · archived 1 | `programme.json` |
 | Work record | 441 runs · 1,133 approvals · 1,018 approval decisions · 577 cards · 720 comments | `work.json` |
 | Governed assets | 310 (118 ADR-kind rows) | `artefacts.json` |
@@ -43,7 +43,7 @@ from an older baseline.
 
 The seed `seed/programme.json` carries 75 project rows; the 2026-12-18 live snapshot publishes all 75 shared rows plus 1 snapshot-only row(s) (76 rows in all), and the live work record records 713 register items, 141 project baselines, 138 WBS nodes, 60 cadences and 35 lessons.
 
-**In short:** 76 live snapshot projects (75 seed rows plus 1 snapshot-only), 17 tranches, 2,203 published outputs, 2,694 standards artefacts (2,234 evidenced / 230 partial / 230 absent), 13 benefit profiles with 31 measurements and 13 transitions, 203 dependency rows (175 typed `needs` edges), 133 closure reviews / 155 open items, and a 3,565-row claims ledger.
+**In short:** 76 live snapshot projects (75 seed rows plus 1 snapshot-only), 17 tranches, 2,203 published outputs, 2,694 standards artefacts (2,234 evidenced / 230 partial / 230 absent), 13 benefit profiles with 31 measurements and 13 transitions, 203 dependency rows (175 typed `needs` edges), 133 closure reviews / 155 open items, and a 3,571-row claims ledger.
 
 ## 2. Definition set map (P0)
 
@@ -376,33 +376,33 @@ All **76 live snapshot projects** from `programme.json`, with status, phase/tran
 
 **ADR register: 118 governed-asset rows of kind `adr`** in `docs/design/data/artefacts.json`; statuses: 106 approved, 7 archived, 4 draft, 1 superseded.
 
-**Architecture record (`docs/design/data/architecture.json`).** 935 artefacts (430 catalog, 380 diagram, 118 matrix, 7 principles_catalog); 766 links (416 derivation, 170 realization, 150 dependency, 30 reuse); 319 contracts (168 delivery_contract, 105 statement_of_architecture_work, 41 statement_of_intent, 5 request_for_architecture); 173 compliance reviews; 72 phase-progress rows; 18 maturity rows; 42 skills rows; 38 standard rows; 2 board entries; 1 profile(s). The action census (`docs/design/data/actions.json`) holds **1182 actions across 204 families**; the largest families are architecture 44, blog 38, github 37, compliance 29, media 28, projects 24, storyboards 24, studio 24, benefits 22, produce 22, book 21, ops 21.
+**Architecture record (`docs/design/data/architecture.json`).** 935 artefacts (430 catalog, 380 diagram, 118 matrix, 7 principles_catalog); 766 links (416 derivation, 170 realization, 150 dependency, 30 reuse); 319 contracts (168 delivery_contract, 105 statement_of_architecture_work, 41 statement_of_intent, 5 request_for_architecture); 173 compliance reviews; 72 phase-progress rows; 18 maturity rows; 42 skills rows; 38 standard rows; 2 board entries; 1 profile(s). The action census (`docs/design/data/actions.json`) holds **1188 actions across 205 families**; the largest families are architecture 44, blog 38, github 37, compliance 29, media 28, projects 24, storyboards 24, studio 24, benefits 22, produce 22, book 21, ops 21.
 
 Architecture and plateau documents: [`current-state.md`](architecture/current-state.md) (as-is), [`future-state.md`](architecture/future-state.md) (target and gap closure), [`capability-model.md`](architecture/capability-model.md), [`plateau-plan.md`](architecture/plateau-plan.md), [`service-catalogue.md`](architecture/service-catalogue.md), [`resource-gap-analysis.md`](architecture/resource-gap-analysis.md), [`programme-architecture.md`](architecture/programme-architecture.md) and [`state-by-tranche.md`](architecture/state-by-tranche.md).
 
 ## 7. Evidence, claims and provenance
 
-**Claims verdict table (`docs/evidence/claims.json`, 3,565 rows).**
+**Claims verdict table (`docs/evidence/claims.json`, 3,571 rows).**
 
 | Verdict | Rows | Share |
 |---|---|---|
-| PROVEN | 3,078 | 86.34% |
-| UNPROVEN | 469 | 13.16% |
+| PROVEN | 3,081 | 86.28% |
+| UNPROVEN | 472 | 13.22% |
 | HONEST-EMPTY | 17 | 0.48% |
 | MISSING | 1 | 0.03% |
 | FALSE | 0 | 0.00% |
-| **Total** | **3,565** | 100.00% |
+| **Total** | **3,571** | 100.00% |
 
 | Kind | Rows | PROVEN | UNPROVEN | HONEST-EMPTY | MISSING | FALSE |
 |---|---|---|---|---|---|---|
-| action | 1,178 | 794 | 381 | 2 | 1 | 0 |
+| action | 1,184 | 793 | 388 | 2 | 1 | 0 |
 | instrument | 3 | 3 | 0 | 0 | 0 | 0 |
-| output | 2,203 | 2,164 | 39 | 0 | 0 | 0 |
-| output-category | 72 | 71 | 1 | 0 | 0 | 0 |
+| output | 2,203 | 2,167 | 36 | 0 | 0 | 0 |
+| output-category | 72 | 72 | 0 | 0 | 0 | 0 |
 | project | 75 | 12 | 48 | 15 | 0 | 0 |
 | screen | 34 | 34 | 0 | 0 | 0 | 0 |
 
-**Closure debt.** `docs/evidence/closure-open-items.json` (generated from the published closure-review outputs, 2026-12-18) carries **133 closure reviews and 155 open items**: 149 carried by a GitHub issue, 6 marked historical and 0 by decision. 79 reviews record no open item (explicit None./no-open-items sections are kept with an empty item list).
+**Closure debt.** `docs/evidence/closure-open-items.json` (generated from the published closure-review outputs, 2026-12-18) carries **133 closure reviews and 155 open items**: 150 carried by a GitHub issue, 5 marked historical and 0 by decision. 79 reviews record no open item (explicit None./no-open-items sections are kept with an empty item list).
 
 **Provenance.** 2,203 of 2,203 outputs carry `provenance.commit` in `outputs.js`; the snapshot's `programme_health.provenance` reads documents 2,203, unrecorded 2,203, with_source_commit 0.
 

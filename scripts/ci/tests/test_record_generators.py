@@ -91,7 +91,14 @@ def scenario_rec1() -> None:
                 f"Closure Review — Newer {index:02d}",
                 "<p>None.</p><p>No open items are recorded against this closure.</p>",
             )
-        seed, uncarried = module.build_seed(str(outputs), None, None)
+        # #3042: a cited `issue:#N` carrier must be OPEN in the issue list; the fixture cites
+        # #1, so supply it as OPEN. No committed ledger is supplied (None).
+        issues_path = Path(tmp) / "issues.json"
+        issues_path.write_text(
+            json.dumps([{"number": 1, "state": "OPEN", "body": ""}]),
+            encoding="utf-8",
+        )
+        seed, uncarried = module.build_seed(str(outputs), str(issues_path), None)
         check(not uncarried, f"the fixture build left items uncarried: {uncarried!r}")
         by_review = {row["review"]: row for row in seed["reviews"]}
         check(
