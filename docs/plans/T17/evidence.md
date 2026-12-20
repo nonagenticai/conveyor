@@ -30,7 +30,7 @@ publish itself and none can widen a tool grant.
 - `crates/actions/tests/asset_review.rs::the_authoring_job_cannot_publish_its_own_asset`,
   `::a_non_human_decision_cannot_complete_an_asset_gate`,
   `::an_asset_never_widens_a_tool_grant`
-- T16/T17 P2–P3 (#3138, `migrations/0232_authoring_materialisation.sql`):
+- T16/T17 P2–P3 (#3138, `migrations/0234_authoring_materialisation.sql`):
   `crates/actions/tests/authoring.rs::a_reviewed_organisation_asset_publishes_its_owning_row`,
   `::job_procedure_and_policy_publish_through_their_owning_actions`,
   `::every_asset_kind_is_mapped_or_refused_and_no_publish_widens_authority`,

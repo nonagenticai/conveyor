@@ -50,14 +50,14 @@ class ZeroMeasuredProject(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
 
     # @verify=PRJ.P4.2
-    # @verify=PRJ.P4.2
     def test_proven_projects_equal_the_green_receipts(self) -> None:
         # #3130 introduced claim truth: a green in-window receipt is NECESSARY but not sufficient
         # for PROVEN, because open acceptance or an open/unpublished closure review withholds it.
-        # This test holds the receipt half: every PROVEN project carries a green receipt, no
-        # project is PROVEN on a red/absent/expired receipt, and PROVEN never exceeds the green
-        # receipt count. Where the design-pack snapshot is materialised it also re-runs the full
-        # claim-truth rule over every PROVEN project.
+        # The receipt half stays strict — every PROVEN project carries a green receipt, no
+        # project is PROVEN on a red/absent/expired receipt, and every green receipt that is NOT
+        # PROVEN carries its recorded withholding reason. Where the design-pack snapshot is
+        # materialised, each green receipt is checked against the full claim-truth rule: a
+        # PROVEN row must have no problem and a withheld row must have one.
         ledger = json.loads((ROOT / "docs" / "evidence" / "claims.json").read_text(encoding="utf-8"))
         rows = {row["subject"]: row for row in ledger["rows"] if row.get("kind") == "project"}
         spec = importlib.util.spec_from_file_location("verify_claims", ROOT / "scripts" / "verify-claims.py")
@@ -65,7 +65,8 @@ class ZeroMeasuredProject(unittest.TestCase):
         spec.loader.exec_module(verify_claims)
         now = dt.datetime.now(dt.timezone.utc)
         window = int(ledger.get("evidence_window_days", 30))
-        green = 0
+        green: list[str] = []
+        withheld: list[str] = []
         for key, row in rows.items():
             path = ROOT / "docs" / "evidence" / "rework" / f"{key}.json"
             if not path.is_file():
@@ -74,26 +75,41 @@ class ZeroMeasuredProject(unittest.TestCase):
             receipt = json.loads(path.read_text(encoding="utf-8"))
             problem = verify_claims.project_receipt_problem(receipt, key, now, window)
             if problem is None:
-                green += 1
+                green.append(key)
                 if row["verdict"] == "PROVEN":
                     self.assertIsNone(
                         row.get("remediation_issue"),
                         f"{key} is PROVEN with a remediation owner",
+                    )
+                else:
+                    withheld.append(key)
+                    self.assertTrue(
+                        str(row.get("reason") or "").strip(),
+                        f"{key} has a green receipt but is {row['verdict']!r} with no reason",
                     )
             else:
                 self.assertNotEqual(
                     row["verdict"], "PROVEN", f"{key} is PROVEN on a non-green receipt: {problem}"
                 )
         proven = sum(1 for row in rows.values() if row["verdict"] == "PROVEN")
-        self.assertLessEqual(proven, green, "PROVEN count exceeds the green in-window receipts")
+        self.assertLessEqual(proven, len(green), "PROVEN count exceeds the green in-window receipts")
+        self.assertEqual(
+            len(withheld),
+            len(green) - proven,
+            "a green receipt is neither PROVEN nor a withheld UNPROVEN row",
+        )
         snapshot = ROOT / "docs" / "design" / "data" / "programme.json"
         if snapshot.is_file():
             claim_truth = verify_claims.load_claim_truth()
             approvals, decisions = claim_truth.load_work_records(ROOT)
-            for key, row in rows.items():
-                if row["verdict"] != "PROVEN":
-                    continue
+            for key in green:
+                row = rows[key]
                 manifest_path = ROOT / "acceptance" / "programme" / f"{key}.toml"
+                if not manifest_path.is_file():
+                    self.assertNotEqual(
+                        row["verdict"], "PROVEN", f"{key} is PROVEN with no acceptance manifest"
+                    )
+                    continue
                 manifest = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
                 receipt_path = ROOT / "docs" / "evidence" / "rework" / f"{key}.json"
                 receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
@@ -116,7 +132,12 @@ class ZeroMeasuredProject(unittest.TestCase):
                     project_row=project_row,
                     seed_row=seed_row,
                 )
-                self.assertEqual(problems, [], f"{key} is PROVEN against claim truth: {problems}")
+                if row["verdict"] == "PROVEN":
+                    self.assertEqual(problems, [], f"{key} is PROVEN against claim truth: {problems}")
+                else:
+                    self.assertNotEqual(
+                        problems, [], f"{key} is withheld without a claim-truth problem"
+                    )
         # A green CI conclusion with no receipt does not earn `built`: the covered status is
         # downgraded unless the claim row is PROVEN and inside the window.
         builder_spec = importlib.util.spec_from_file_location("build_coverage", BUILDER)

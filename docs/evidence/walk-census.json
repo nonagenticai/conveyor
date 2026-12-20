@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-20",
-    "git_sha": "fdc67ee4766672eab7b1447e9c6681e6fb139a5d",
+    "git_sha": "840579c5556990f2d0f236703ba60a3d1560d47d",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 79,
-    "actions": 1190,
-    "attrs": 1075,
+    "actions": 1191,
+    "attrs": 1076,
     "manual": 115
   },
   "provenance": {
     "app_sha256": "e7cd927ff4fb67e6a280beedccafddc6e001ed7c95ac6dbac0f596573ccb6b19",
-    "actions_sha256": "18f1278ca9310e32132021998465364bd7c08316b772ae3fb07606d396079d4a",
-    "actions_json_sha256": "a510c4aaf803bc68d75c360443ba5dbe83babb024c6623764d754242cff7b81c",
+    "actions_sha256": "999474c96c73b37fb86cbf5c7c29eb3f61c74dfd1b9bf5cacc9309a7bc977104",
+    "actions_json_sha256": "8ac14e098f571b7fa996bc72d11ef98a446567240a4fabcca467ad863e0ce347",
     "scope_map_entries": 84
   },
   "routes": [
@@ -2091,6 +2091,21 @@
       "tenancy": "tenant",
       "idempotent": false,
       "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authoring.draft_catalogue",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
       "scopes": [
         "organisation:write"
       ],
