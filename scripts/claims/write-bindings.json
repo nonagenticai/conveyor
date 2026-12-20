@@ -2228,6 +2228,10 @@
     "documents.store_artifact": {
       "class": "write",
       "target": "crates/actions/tests/code_duplication_evidence.rs::mismatched_artifact_bytes_are_refused"
+    },
+    "media.jeveration_text_to_image": {
+      "class": "spend",
+      "target": "crates/actions/tests/jeveration_text_to_image.rs::a_tenant_endpoint_and_token_produce_one_stored_document"
     }
   },
   "residuals": {

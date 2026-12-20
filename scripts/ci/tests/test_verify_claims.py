@@ -1220,8 +1220,12 @@ class WriteProofs(unittest.TestCase):
             # (project_requests.clarify|definition_start|definition_synthesize):
             # plus prompt_findings.apply and prompt_recipes.discard: 618 writes, 45 destructive,
             # 28 spend, one send.
+            # Re-measured 2026-12-20: media.jeveration_text_to_image (spend, #3200) adds one
+            # spend action bound to crates/actions/tests/jeveration_text_to_image.rs::
+            # a_tenant_endpoint_and_token_produce_one_stored_document:
+            # 618 writes, 45 destructive, 29 spend, one send.
 
-            {"write": 618, "destructive": 45, "spend": 28, "send": 1},
+            {"write": 618, "destructive": 45, "spend": 29, "send": 1},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1334,13 +1338,14 @@ class WriteProofs(unittest.TestCase):
         # bindings, and the memory-defects lane binds memory.digest_rebuild and
         # memory.record_expire to their knowledge_read_models tests:
         # plus prompt_findings.apply/prompt_recipes.discard and memory.digest_rebuild/
-        # memory.record_expire: 557 bindings and 130 residuals reproduce.
+        # memory.record_expire: 557 bindings and 130 residuals reproduce; 2026-12-20 adds
+        # media.jeveration_text_to_image (spend, #3200): 558 bindings and 130 residuals.
 
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("557 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("558 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
