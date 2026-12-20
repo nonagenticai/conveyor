@@ -60,8 +60,7 @@ pub fn stub_base() -> &'static str {
                 axum::serve(listener, app).await.expect("serve the stub");
             });
         });
-        let base = addr.recv().expect("the stub's address");
-        base
+        addr.recv().expect("the stub's address")
     })
 }
 
