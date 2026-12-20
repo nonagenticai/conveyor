@@ -431,6 +431,24 @@ async fn a_selector_is_validated_for_its_source_and_unknown_members_are_refused(
         .invoke("prompt_recipes.create", TOKEN, body, None, None, None)
         .await;
     assert_eq!(status, 422, "{response}");
+
+    let mut body = recipe("agent_selector", "Selector");
+    body["sections"][0]["selector"] = json!("not an object");
+    let (status, response) = running
+        .invoke("prompt_recipes.create", TOKEN, body, None, None, None)
+        .await;
+    assert_eq!(status, 422, "{response}");
+    assert!(
+        response["errors"]
+            .as_array()
+            .is_some_and(|rows| rows.iter().any(|row| {
+                row["field"] == "sections[0].selector"
+                    && row["detail"]
+                        .as_str()
+                        .is_some_and(|detail| detail.contains("must be an object"))
+            })),
+        "{response}"
+    );
 }
 
 // ── S21 step 11 (issue #697): the recipe's character ceiling is authored, not raw SQL ──────

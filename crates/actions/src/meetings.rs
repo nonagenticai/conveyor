@@ -1011,9 +1011,9 @@ pub struct ListIn {
 }
 
 /// Encode a `meetings.list` keyset cursor with the shared time cursor, matching the store's
-/// `(COALESCE(opens_at, created_at), id)` order.
+/// immutable `(created_at, id)` order.
 fn meetings_cursor_of(record: &MeetingRecord) -> String {
-    store::actions::encode_time_cursor(record.opens_at.unwrap_or(record.created_at), record.id)
+    store::actions::encode_time_cursor(record.created_at, record.id)
 }
 
 /// Decode a `meetings.list` cursor.

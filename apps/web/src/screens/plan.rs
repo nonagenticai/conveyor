@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int};
-use crate::screens::v2_data::{int, read_all_rows, rows, text};
+use crate::screens::v2_data::{get_all_pages, int, read_all_rows, text};
 use crate::screens::work_package::WorkPackagePanel;
 use crate::state::AppCtx;
 
@@ -70,10 +70,8 @@ struct PlanData {
 
 async fn load(ctx: AppCtx) -> Result<PlanData, ApiError> {
     let client = ctx.client();
-    let value = client.get("/api/projects?limit=200").await?;
-    Ok(PlanData {
-        projects: rows(&value),
-    })
+    let projects = get_all_pages(&client, "/api/projects?limit=200").await?;
+    Ok(PlanData { projects })
 }
 
 #[derive(Clone, Debug, Default)]
@@ -676,10 +674,9 @@ fn PlanBoardsTab(project_id: String) -> impl IntoView {
                 return Ok(None);
             };
             let board = client.get(&format!("/api/boards/{board_id}")).await?;
-            let cards_value = client
-                .get(&format!("/api/boards/{board_id}/cards?limit=200"))
-                .await?;
-            Ok::<Option<(Value, Vec<Value>)>, ApiError>(Some((board, rows(&cards_value))))
+            let cards =
+                get_all_pages(&client, &format!("/api/boards/{board_id}/cards?limit=200")).await?;
+            Ok::<Option<(Value, Vec<Value>)>, ApiError>(Some((board, cards)))
         }
     });
     let retry = Callback::new(move |_| board.refetch());

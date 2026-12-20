@@ -13,6 +13,7 @@ use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, age, fmt_int, short_id};
 use crate::models::{RunGet, RunOut, ToolCallOut};
 use crate::screens::v2_data::read_all_items;
+use crate::screens::walk_reads::WalkReads;
 use crate::state::AppCtx;
 
 async fn load(ctx: AppCtx) -> Result<Vec<RunOut>, ApiError> {
@@ -251,6 +252,7 @@ pub fn ExecutionScreen() -> impl IntoView {
                     }.into_any()
                 }
             }}
+            <WalkReads title="Execution room".to_owned() actions=vec!["presence.list"]/>
         </section>
     }
 }

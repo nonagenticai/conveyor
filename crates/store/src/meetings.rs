@@ -1538,11 +1538,13 @@ pub async fn get_meeting_tx(
         .map_err(MeetingStoreError::from)
 }
 
-/// One page of meetings, newest `(COALESCE(opens_at, created_at), id)` first.
+/// One page of meetings, newest `(created_at, id)` first.
 ///
-/// The cursor is the `(sort timestamp, id)` pair the last page returned; `id` is the stable
-/// tiebreaker. `limit` is passed through unclamped: the action clamps the page size and asks
-/// for one extra row (`limit + 1`) to decide whether a next page exists.
+/// The cursor is the `(sort timestamp, id)` pair the last page returned; `created_at` is
+/// immutable (unlike `opens_at`, which `meetings.open` sets), so opening a meeting during a walk
+/// cannot move it across the cursor and skip it. `id` is the stable tiebreaker. `limit` is passed
+/// through unclamped: the action clamps the page size and asks for one extra row (`limit + 1`) to
+/// decide whether a next page exists.
 pub async fn list_meetings_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1557,8 +1559,8 @@ pub async fn list_meetings_tx(
            JOIN card c ON c.id = m.card_id AND c.tenant_id = m.tenant_id
           WHERE m.tenant_id = $1 AND ($2::text IS NULL OR m.status = $2)
             AND ($3::timestamptz IS NULL
-                 OR (COALESCE(m.opens_at, m.created_at), m.id) < ($3::timestamptz, $4::uuid))
-          ORDER BY COALESCE(m.opens_at, m.created_at) DESC, m.id DESC
+                 OR (m.created_at, m.id) < ($3::timestamptz, $4::uuid))
+          ORDER BY m.created_at DESC, m.id DESC
           LIMIT $5"
     );
     sqlx::query_as::<_, MeetingRecord>(AssertSqlSafe(sql))

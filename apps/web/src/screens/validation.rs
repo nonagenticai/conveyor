@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, Client};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int};
-use crate::screens::v2_data::{read_all_rows, rows, text};
+use crate::screens::v2_data::{get_all_pages, read_all_rows, text};
 use crate::state::AppCtx;
 
 const COVERAGE_PATH: &str = "/design/data/coverage.json";
@@ -57,7 +57,7 @@ async fn load_coverage(client: &Client) -> Option<Value> {
 
 async fn load(ctx: AppCtx) -> Result<ValidationData, ApiError> {
     let client = ctx.client();
-    let value = client.get("/api/projects?limit=200").await?;
+    let projects = get_all_pages(&client, "/api/projects?limit=200").await?;
     let programmes = if ctx.has_action("programmes.list") {
         read_all_rows(&client, "programmes.list", json!({ "limit": 50 })).await?
     } else {
@@ -65,7 +65,7 @@ async fn load(ctx: AppCtx) -> Result<ValidationData, ApiError> {
     };
     let coverage = load_coverage(&client).await;
     Ok(ValidationData {
-        projects: rows(&value),
+        projects,
         programmes,
         coverage,
     })

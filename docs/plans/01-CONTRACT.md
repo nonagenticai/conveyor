@@ -562,7 +562,7 @@ so a second emission would double-count.
   finding. `apply` rewrites or removes the recorded `System` section (`rewrite`/`remove`) or appends a new
   `System` section (`add`), and creates the recipe's next **draft** version through the catalogue, never
   activating it — activation still runs the high-confidence gate. It refuses a finding that is not accepted (`409 prompt_finding.already_decided`), a
-  non-recipe finding or a non-mechanical action (`409 prompt_finding.not_applicable`), a section that moved or
+  non-recipe finding, a non-mechanical action or removal of the recipe's last section (`409 prompt_finding.not_applicable`), a section that moved or
   changed since the audit (`409 prompt_finding.stale`, unless `allow_stale` is true and the section still exists),
   and an existing draft (`409 prompt.draft_exists`). A process finding's rewrite remains an ordinary
   `processes.update` on the draft. The `prompt_audits.*` actions and `prompt_findings.list`/`.decide` hold

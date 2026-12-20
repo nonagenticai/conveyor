@@ -94,6 +94,37 @@ pub async fn read_all_rows(
     Ok(all)
 }
 
+/// Every page of a non-action GET list route whose envelope is `{items, next_cursor}` and
+/// whose cursor query parameter is `cursor` (`/api/projects?limit=200`,
+/// `/api/boards/{id}/cards?limit=200`). Same page bound and repeated-cursor guard as
+/// [`read_all_rows`]; the path must already carry its query string.
+pub async fn get_all_pages(client: &Client, path: &str) -> Result<Vec<Value>, ApiError> {
+    let mut all = Vec::new();
+    let mut cursor: Option<String> = None;
+    let mut seen = HashSet::new();
+    for _ in 0..READ_ALL_MAX_PAGES {
+        let url = match cursor.as_deref() {
+            Some(next) if !next.is_empty() => {
+                if !seen.insert(next.to_owned()) {
+                    break;
+                }
+                format!("{path}&cursor={next}")
+            }
+            _ => path.to_owned(),
+        };
+        let value = client.get(&url).await?;
+        all.extend(rows(&value));
+        cursor = value
+            .get("next_cursor")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        if cursor.as_deref().is_none_or(str::is_empty) {
+            break;
+        }
+    }
+    Ok(all)
+}
+
 /// Every page of one list action, parsed into `T` row by row. Same bounded cursor walk and
 /// repeated-cursor guard as [`read_all_rows`]; for screens whose typed row deserializer already
 /// exists. Envelopes that do not carry `items` (or a bare array) are not handled — use

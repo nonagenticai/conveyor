@@ -224,13 +224,25 @@ pub fn Usage() -> impl IntoView {
     // Invalidates an in-flight "Load more" when page one is re-read: the cursor it continued is gone.
     let generation = RwSignal::new(0u64);
     Effect::new(move |_| {
-        if let Some(Ok(payload)) = data.get() {
-            more.set(Vec::new());
-            cursor.set(payload.next_cursor);
-            seen.set(HashSet::new());
-            load_error.set(None);
-            loading.set(false);
-            generation.update(|value| *value += 1);
+        match data.get() {
+            Some(Ok(payload)) => {
+                more.set(Vec::new());
+                cursor.set(payload.next_cursor);
+                seen.set(HashSet::new());
+                load_error.set(None);
+                loading.set(false);
+                generation.update(|value| *value += 1);
+            }
+            Some(Err(_)) => {
+                // A failed page-one refetch still invalidates any in-flight Load more.
+                more.set(Vec::new());
+                cursor.set(None);
+                seen.set(HashSet::new());
+                load_error.set(None);
+                loading.set(false);
+                generation.update(|value| *value += 1);
+            }
+            None => {}
         }
     });
 

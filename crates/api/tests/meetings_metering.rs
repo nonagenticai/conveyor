@@ -119,7 +119,7 @@ async fn meetings_list_pages_with_a_keyset_cursor() {
     let second = meetings::id_of(&meetings::schedule(&f, "board", None, None).await);
     let third = meetings::id_of(&meetings::schedule(&f, "board", None, None).await);
 
-    // Pin the store's sort key: scheduled meetings have no opens_at, so created_at orders them.
+    // Pin the store's immutable sort key: created_at orders the page, even after opens_at moves.
     for (id, created_at) in [
         (&first, "2026-01-01T00:00:00Z"),
         (&second, "2026-01-02T00:00:00Z"),
@@ -153,6 +153,18 @@ async fn meetings_list_pages_with_a_keyset_cursor() {
         .as_str()
         .expect("a partial page returns a cursor")
         .to_owned();
+
+    // Opening a scheduled meeting sets `opens_at = now()`. That mutable timestamp is display
+    // only: it must not move the row across the keyset cursor and skip it on the next page.
+    sqlx::query(
+        "UPDATE meeting SET opens_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(first.parse::<Uuid>().expect("meeting uuid"))
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("open the next page's meeting between pages");
 
     let page2 = meetings::ok(
         &f.running,

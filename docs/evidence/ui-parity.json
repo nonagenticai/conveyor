@@ -1,14 +1,13 @@
 {
   "counts": {
-    "absent": 1,
-    "live": 43,
-    "pack-only": 1,
-    "partial": 4
+    "exempt": 2,
+    "live": 44,
+    "pack-only": 1
   },
   "rows": [
     {
       "evidence": [
-        "apps/web/src/status.rs:648"
+        "apps/web/src/status.rs:647"
       ],
       "id": "andon-cord",
       "note": "",
@@ -19,7 +18,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/status.rs:59"
+        "apps/web/src/status.rs:58"
       ],
       "id": "building-directory",
       "note": "",
@@ -41,7 +40,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/status.rs:318"
+        "apps/web/src/status.rs:317"
       ],
       "id": "queues",
       "note": "",
@@ -49,17 +48,6 @@
       "section": "game-feature",
       "title": "Approval and meeting queues in the shell",
       "verdict": "live"
-    },
-    {
-      "evidence": [
-        "apps/web/src/app.rs (no route)"
-      ],
-      "id": "scope",
-      "note": "no console route for the mock page (planned on /scope)",
-      "owner": 2672,
-      "section": "studio-page",
-      "title": "Capability scope",
-      "verdict": "absent"
     },
     {
       "evidence": [
@@ -178,9 +166,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/execution.rs:75",
+        "apps/web/src/screens/execution.rs:76",
         "apps/web/e2e/execution.spec.ts",
-        "3 action literal(s) in apps/web/src/screens/execution.rs"
+        "4 action literal(s) in apps/web/src/screens/execution.rs"
       ],
       "id": "execution",
       "note": "",
@@ -438,6 +426,19 @@
     },
     {
       "evidence": [
+        "apps/web/src/screens/v2.rs:1827",
+        "apps/web/e2e/acceptance.spec.ts",
+        "40 action literal(s) in apps/web/src/screens/v2.rs"
+      ],
+      "id": "scope",
+      "note": "",
+      "owner": null,
+      "section": "studio-page",
+      "title": "Capability scope",
+      "verdict": "live"
+    },
+    {
+      "evidence": [
         "apps/web/src/screens/documents.rs:98",
         "apps/web/e2e/documents.spec.ts",
         "14 action literal(s) in apps/web/src/screens/documents.rs"
@@ -494,35 +495,11 @@
         "crates/walk-game/data/screens.json"
       ],
       "id": "/evals/improvement",
-      "note": "walk reads not named by the console screen: coach.list, lessons.list",
-      "owner": 2673,
+      "note": "walk reads exempt with reason: coach.list: the console's /improve screen renders coach.list; /evals/improvement is the benchmark hillclimb screen; lessons.list: the console's /improve screen renders lessons.list; /evals/improvement is the benchmark hillclimb screen",
+      "owner": null,
       "section": "walk-read",
       "title": "Improve",
-      "verdict": "partial"
-    },
-    {
-      "evidence": [
-        "apps/web/src/screens/execution.rs (ExecutionScreen)",
-        "crates/walk-game/data/screens.json"
-      ],
-      "id": "/execution",
-      "note": "walk reads not named by the console screen: presence.list",
-      "owner": 2673,
-      "section": "walk-read",
-      "title": "Execution room",
-      "verdict": "partial"
-    },
-    {
-      "evidence": [
-        "apps/web/src/screens/knowledge.rs (KnowledgeScreen)",
-        "crates/walk-game/data/screens.json"
-      ],
-      "id": "/knowledge/sources",
-      "note": "walk reads not named by the console screen: authoring.assets",
-      "owner": 2673,
-      "section": "walk-read",
-      "title": "Sources & retrieval",
-      "verdict": "partial"
+      "verdict": "exempt"
     },
     {
       "evidence": [
@@ -530,11 +507,11 @@
         "crates/walk-game/data/screens.json"
       ],
       "id": "/settings/inference",
-      "note": "walk reads not named by the console screen: approval_policies.list",
-      "owner": 2673,
+      "note": "walk reads exempt with reason: approval_policies.list: /settings/inference redirects to /settings/services; approval_policies.list is read on /organisation and /approvals",
+      "owner": null,
       "section": "walk-read",
       "title": "Settings",
-      "verdict": "partial"
+      "verdict": "exempt"
     },
     {
       "evidence": [
@@ -550,7 +527,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/evals.rs:314",
+        "apps/web/src/screens/evals.rs:316",
         "apps/web/e2e/eval-report.spec.ts"
       ],
       "id": "evaluation",

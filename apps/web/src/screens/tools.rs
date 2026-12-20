@@ -63,6 +63,9 @@ async fn read_all_nested_rows(
     mut input: Value,
 ) -> Result<Vec<Value>, ApiError> {
     const MAX_PAGES: usize = 50;
+    if !input.get("page").is_some_and(Value::is_object) {
+        input["page"] = json!({});
+    }
     let mut all = Vec::new();
     let mut cursor: Option<String> = None;
     let mut seen = std::collections::HashSet::new();

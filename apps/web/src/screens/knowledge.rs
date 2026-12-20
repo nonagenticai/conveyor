@@ -1061,7 +1061,8 @@ fn ExplainContextTab() -> impl IntoView {
                 "Every run records the executor, binding pin, release hash and prompt hash it
                 compiled. Open a run's Context panel to see what was recorded; the retrieved and
                 excluded entries are read through runs.context_get and named as a gate only when
-                that action is absent from the role's manifest."
+                that action is absent from the role's manifest. The table is the newest 25 runs;
+                the Runs screen carries the full history."
             </p>
             {move || if !ctx.has_action("runs.list") {
                 view! {

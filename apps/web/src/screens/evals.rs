@@ -927,7 +927,12 @@ fn EvalHeader(
     let edit_name = RwSignal::new(eval.name.clone());
     let edit_purpose = RwSignal::new(eval.purpose.clone());
     let edit_model_ref = RwSignal::new(eval.model_ref.clone().unwrap_or_default());
-    let loaded_prompt_ref = eval.prompt_ref.clone().unwrap_or_default();
+    let loaded_prompt_ref = eval
+        .prompt_ref
+        .clone()
+        .unwrap_or_default()
+        .trim()
+        .to_owned();
     let prompt_subject = eval.subject_kind == "prompt";
     let edit_prompt_ref = RwSignal::new(loaded_prompt_ref.clone());
     let edit_schema = RwSignal::new(

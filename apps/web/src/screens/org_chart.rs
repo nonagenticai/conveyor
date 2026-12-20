@@ -20,7 +20,7 @@ use wasm_bindgen::JsCast;
 use crate::api::{ApiError, Client, InvokeOptions};
 use crate::components::{Empty, ErrorPanel};
 use crate::screens::v2::NotYetLive;
-use crate::screens::v2_data::{read_all_rows, rows, text};
+use crate::screens::v2_data::{get_all_pages, read_all_rows, text};
 use crate::state::AppCtx;
 
 // ── shared helpers ───────────────────────────────────────────────────────────────────────
@@ -79,8 +79,8 @@ async fn load_scopes(ctx: AppCtx) -> Result<ScopeOptions, ApiError> {
     } else {
         Vec::new()
     };
-    let (projects, projects_error) = match client.get("/api/projects?limit=200").await {
-        Ok(value) => (rows(&value), None),
+    let (projects, projects_error) = match get_all_pages(&client, "/api/projects?limit=200").await {
+        Ok(projects) => (projects, None),
         Err(error) => (Vec::new(), Some(error.to_string())),
     };
     Ok(ScopeOptions {

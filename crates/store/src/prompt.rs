@@ -1123,17 +1123,21 @@ fn validate_new_prompt(prompt: &NewPrompt) -> Result<(), PromptStoreError> {
                     });
                 }
             }
-            _ if !section
-                .selector
-                .as_object()
-                .is_some_and(|object| object.is_empty()) =>
-            {
-                return Err(PromptStoreError::Selector(SelectorError {
-                    message: "only knowledge and memory sections have a selector".to_owned(),
-                    section_index: Some(index),
-                }));
+            _ => {
+                let selector = &section.selector;
+                if !selector.is_object() {
+                    return Err(PromptStoreError::Selector(SelectorError {
+                        message: "the selector must be an object".to_owned(),
+                        section_index: Some(index),
+                    }));
+                }
+                if !selector.as_object().is_some_and(|object| object.is_empty()) {
+                    return Err(PromptStoreError::Selector(SelectorError {
+                        message: "only knowledge and memory sections have a selector".to_owned(),
+                        section_index: Some(index),
+                    }));
+                }
             }
-            _ => {}
         }
     }
     Ok(())

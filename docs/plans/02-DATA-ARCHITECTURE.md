@@ -1365,9 +1365,10 @@ no source is a readiness refusal, not an empty section. The built-in recipes are
 rewritten by a seed).
 
 **Recipe lifecycle (0062, ADR 0009; lineage 0220).** A version is immutable per
-`(tenant, key, version)`, and every recipe carries at least one section: `create`, `apply` and
-`activate` refuse an empty recipe (`NoSections`, never activated), and the seed refuses a
-built-in with no sections. A tenant creates a `draft`, activates it, or retires a version.
+`(tenant, key, version)`, and every recipe carries at least one section: `create` and
+`activate` refuse an empty recipe (`NoSections`, never activated), `apply` refuses removal of the
+recipe's last section (`409 prompt_finding.not_applicable`), and the seed refuses a built-in with
+no sections. A tenant creates a `draft`, activates it, or retires a version.
 Activation retires the key's previous active row in the same transaction and records that row's
 lineage — `superseded_by` points at the newly active version's id and `deprecation_note`
 carries the activator's trimmed note (blank is absent) — while re-activating a retired version
