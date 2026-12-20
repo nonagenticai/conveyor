@@ -17,7 +17,7 @@
 //! unchanged, the migration adds the nullable column with default `'{}'`, and no
 //! `architecture_artifact_entry` end exists.
 
-mod support;
+use crate::support;
 
 use conveyor_actions::{ActionError, Precondition};
 use conveyor_auth::Role;

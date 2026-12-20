@@ -876,6 +876,8 @@ mod tool_v1_migration;
 mod toolkit_catalogue;
 #[path = "toolkit_publish_live.rs"]
 mod toolkit_publish_live;
+#[path = "trace_link_ends.rs"]
+mod trace_link_ends;
 #[path = "tranche_retire.rs"]
 mod tranche_retire;
 #[path = "tranche_review_docs.rs"]
