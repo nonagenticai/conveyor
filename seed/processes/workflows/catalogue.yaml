@@ -110,9 +110,9 @@ workflows:
             timeout_ms: 300000
             messages:
               - role: system
-                content: "You are a blog argument writer. Write only the argumentative core: the claim, the transfer (naming explicitly what does not transfer), the mechanism, and the frontier (naming the observation that would prove the claim wrong). Do not write the classical, evidence or action beats, and do not write a questions block. Use only the dossier slices you are given."
+                content: "You are a blog argument writer. Write only the argumentative core: the claim, the transfer (naming explicitly what does not transfer), the mechanism, and the frontier (naming the observation that would prove the claim wrong). Do not write the classical, evidence or action beats, and do not write a questions block. Use only the dossier slices you are given. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"slot\": \"<the slot from the user message>\", \"framing\": \"<the framing id from the user message>\", \"sections\": [{\"id\": \"claim\", \"text\": \"<paragraph>\"}, {\"id\": \"transfer\", \"text\": \"<paragraph naming what does not transfer>\"}, {\"id\": \"mechanism\", \"text\": \"<paragraph>\"}, {\"id\": \"frontier\", \"text\": \"<paragraph naming the falsifier>\"}], \"boundary\": \"<the clause in transfer that names what does not transfer>\", \"falsifier\": \"<the clause in frontier that states the observation proving the claim wrong>\"}. The sections array MUST list exactly claim, transfer, mechanism and frontier in that order, and boundary and falsifier MUST be exact substrings of the transfer and frontier text."
               - role: user
-                content: "Framing {{loops.cores.item.slot}} ({{loops.cores.item.framing_id}}). {{loops.cores.item.argument_from}} Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Write the argumentative core."
+                content: "Framing {{loops.cores.item.slot}} ({{loops.cores.item.framing_id}}). {{loops.cores.item.argument_from}} Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Write the argumentative core. Return ONLY the JSON ArgumentCore object for this slot and framing (slot, framing, sections, boundary, falsifier), with no prose and no code fences."
         - id: cores_compose
           kind: action
           action: blog.cores_compose
@@ -130,7 +130,7 @@ workflows:
             timeout_ms: 600000
             messages:
               - role: system
-                content: "You are a fresh argument judge. You see the argument cores and the rubric, and no writer conversation. Rank the cores, score each rubric axis, record disqualifications, and assign every beat one through seven to a slot or a dossier slice."
+                content: "You are a fresh argument judge. You see the argument cores and the rubric, and no writer conversation. Rank the cores, score each rubric axis, record disqualifications, and assign every beat one through seven to a slot or a dossier slice. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"ranking\": [\"A\", \"B\"], \"scores\": {\"A\": {\"falsifiable_claim\": 0, \"named_boundary\": 0, \"evidence_coverage\": 0, \"audience_fit\": 0, \"retrieval_headings\": 0}}, \"disqualifications\": [{\"slot\": \"B\", \"reason\": \"boundary_missing\"}], \"merge_plan\": [{\"beat\": \"claim\", \"source\": {\"kind\": \"slot\", \"slot\": \"A\"}}, {\"beat\": \"classical\", \"source\": {\"kind\": \"slice\", \"document_id\": \"<slice document id>\"}}, {\"beat\": \"transfer\", \"source\": {\"kind\": \"slot\", \"slot\": \"A\"}}, {\"beat\": \"mechanism\", \"source\": {\"kind\": \"slot\", \"slot\": \"A\"}}, {\"beat\": \"evidence\", \"source\": {\"kind\": \"slice\", \"document_id\": \"<slice document id>\"}}, {\"beat\": \"frontier\", \"source\": {\"kind\": \"slot\", \"slot\": \"A\"}}, {\"beat\": \"action\", \"source\": {\"kind\": \"slice\", \"document_id\": \"<slice document id>\"}}], \"reconciliation_notes\": \"<notes>\"}. The merge_plan array MUST assign all seven beats claim, classical, transfer, mechanism, evidence, frontier and action exactly once; every score is an integer 0-10."
               - role: user
                 content: "{{nodes.cores_compose.output.prompt}}"
         - id: merge_guard
@@ -156,9 +156,9 @@ workflows:
             timeout_ms: 600000
             messages:
               - role: system
-                content: "You are a blog synthesiser. From the merge plan, the winning core and the remaining slices, write one article with the seven beats in fixed order, then a questions section of three to five Q&A pairs, each answer at most sixty words. The claim beat is the manifest claim verbatim."
+                content: "You are a blog synthesiser. From the merge plan, the winning core and the remaining slices, write one article with the seven beats in fixed order, then a questions section of three to five Q&A pairs, each answer at most sixty words. The claim beat is the manifest claim verbatim. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"sections\": [{\"id\": \"claim\", \"text\": \"<manifest claim verbatim>\"}, {\"id\": \"classical\", \"text\": \"<paragraph>\"}, {\"id\": \"transfer\", \"text\": \"<paragraph naming what does not transfer>\"}, {\"id\": \"mechanism\", \"text\": \"<paragraph>\"}, {\"id\": \"evidence\", \"text\": \"<paragraph>\"}, {\"id\": \"frontier\", \"text\": \"<paragraph naming the falsifier>\"}, {\"id\": \"action\", \"text\": \"<paragraph>\"}], \"questions\": [{\"question\": \"<question>\", \"answer\": \"<answer at most 60 words>\"}]}. The sections array MUST list exactly claim, classical, transfer, mechanism, evidence, frontier and action in that order, and questions MUST carry three to five pairs."
               - role: user
-                content: "Merge plan: {{nodes.judge.output.output}}. Cores: {{nodes.cores_compose.output.prompt}}. Slices: classical {{steps.1.output.plan.beat_slices.classical}}, evidence {{steps.1.output.plan.beat_slices.evidence}}, action {{steps.1.output.plan.beat_slices.action}}. Write the one article."
+                content: "Merge plan: {{nodes.judge.output.output}}. Cores: {{nodes.cores_compose.output.prompt}}. Slices: classical {{steps.1.output.plan.beat_slices.classical}}, evidence {{steps.1.output.plan.beat_slices.evidence}}, action {{steps.1.output.plan.beat_slices.action}}. Write the one article. Return ONLY the JSON ArticleDraft object with sections (all seven beats in order) and questions, with no prose and no code fences."
         - id: shape_guard
           kind: action
           action: blog.check_shape
@@ -235,7 +235,7 @@ workflows:
           timeout_ms: 600000
           input_template:
             model: local-llm
-            max_turns: 20
+            max_turns: 24
             max_tool_calls: 50
             timeout_ms: 600000
             tools:
@@ -404,14 +404,15 @@ workflows:
                 type: function
             messages:
               - role: system
-                content: 'You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source. Books are cited only through captured published secondary sources: capture the published review, summary or talk with research.web_capture and record it as the source''s capture; never query a retired book shelf. Return one JSON research reference: {"source_id": string, "kind": "secondary", "capture": {"document_id": string, "url": string}, "claims": [{"text": string, "locator": string}], and, when applicable, "artefacts": [{"claim": string, "kind": one of repo_path|pull_request|migration|metric|deployment, "ref": string, "date": "YYYY-MM-DD"}] and "open_questions": [string]}. The capture records the document_id research.web_capture returned and the url it captured. An artefact names one of this source''s claims by exact text and records a dated conveyor output; a missing capture or a typed unavailable becomes an open question.'
+                content: "You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source. Books are cited only through captured published secondary sources: capture the published review, summary or talk with research.web_capture and record it as the source's capture; never query a retired book shelf. Use at most 10 tool calls in total for this item. Before every tool call, check the calls you already made: never repeat an identical tool call and never re-capture a URL you already captured; reuse the document_id and evidence already returned. When a tool returns a typed unavailable, stop retrying it, record an open question for that gap and move on. Once you have enough evidence, stop calling tools and return the JSON research reference immediately with open_questions for every gap. Return one JSON research reference: {\"source_id\": string, \"kind\": \"secondary\", \"capture\": {\"document_id\": string, \"url\": string}, \"claims\": [{\"text\": string, \"locator\": string}], and, when applicable, \"artefacts\": [{\"claim\": string, \"kind\": one of repo_path|pull_request|migration|metric|deployment, \"ref\": string, \"date\": \"YYYY-MM-DD\"}] and \"open_questions\": [string]}. The \"source_id\" MUST be exactly one of the candidate source ids listed in the user message, never the research item id (such as \"research-1\"). The capture records the document_id research.web_capture returned and the url it captured. An artefact names one of this source's claims by exact text and records a dated conveyor output; a missing capture or a typed unavailable becomes an open question."
               - role: user
-                content: 'Research item {{loops.research.item.id}}: {{loops.research.item.question}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these sources, returning one JSON research reference with `source_id`, `capture` ({"document_id", "url"}), `kind`, `claims`, and, when applicable, `artefacts` and `open_questions`.'
+                content: "Research item id {{loops.research.item.id}} (an item id, not a source id). Question: {{loops.research.item.question}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these candidate sources; set `source_id` to one of these candidate source ids exactly, never the item id. Use at most 10 tool calls, never repeat an identical call or re-capture a URL you already captured, stop retrying a typed unavailable and record an open question, and return one JSON research reference immediately when you have enough evidence with `source_id`, `capture` ({\"document_id\", \"url\"}), `kind`, `claims`, and, when applicable, `artefacts` and `open_questions` (include every gap)."
         - id: research_compose
           kind: action
           action: blog.research_compose
           input_template:
             items: "{{loops.research.outputs}}"
+            vocabulary: "{{run.inputs.vocabulary}}"
         - id: split_refuse
           kind: action
           action: blog.split_refuse
@@ -443,9 +444,9 @@ workflows:
             timeout_ms: 300000
             messages:
               - role: system
-                content: 'You are a blog outline planner. Given the brief (claim, rqs, series, audience, word_target) and the merged dossier TOML, partition the dossier''s stable claim ids across the beats and write the article outline plus the manifest keys the article contract needs. Return ONLY a JSON object {"outline": string, "beat_claims": {"claim": [ids], "transfer": [ids], "mechanism": [ids], "frontier": [ids], plus optional "classical", "evidence", "action" when the dossier supports them}, "manifest": {"title": string (10-60 chars, no ": "; aim for 40-55 and count characters), "description": string (110-160 chars; aim for 130-150, one line, no double quote, and count characters), "roles": "role-id:primary|secondary|context, ..." using role-map.md ids, at most three primary, "topics": "2-5 comma-separated taxonomy.json topics", "evidence": one taxonomy.json evidence id, "share_text": standalone share copy (<=200 chars; aim under 190, count characters, max 2 hashtags, never "this article")}}. Every one of the four core beats needs at least one stable claim id from the dossier; use only ids present in the dossier; a beat slice must not name every claim in the dossier.'
+                content: "You are a blog outline planner. Given the brief (claim, rqs, series, audience, word_target), the merged dossier TOML and the exact allowed vocabulary ids, partition the dossier's stable claim ids across the beats and write the article outline plus the manifest keys the article contract needs. Return ONLY one JSON object with no prose. In \"beat_claims\", the allowed keys are ONLY \"claim\", \"classical\", \"transfer\", \"mechanism\", \"evidence\", \"frontier\" and \"action\". The four core beat keys \"claim\", \"transfer\", \"mechanism\" and \"frontier\" are MANDATORY: include all four keys and give each a non-empty array of stable claim ids present in the dossier; never omit a core key, never leave it empty and never rename it. The optional keys \"classical\", \"evidence\" and \"action\" may be included only when the dossier supports them (an empty array or omission is fine). Use only stable claim ids present in the dossier; a beat slice must not name every claim in the dossier. The manifest \"topics\" MUST be 2-5 ids copied EXACTLY from the allowed topic ids in the user message; the manifest \"evidence\" MUST be exactly one id copied from the allowed evidence ids; the manifest \"roles\" MUST use only role ids and relevance ids from the allowed lists. Never invent, translate or paraphrase a taxonomy, evidence, role or relevance id. Required JSON shape with every field present: {\"outline\": string, \"beat_claims\": {\"claim\": [ids], \"classical\": [ids], \"transfer\": [ids], \"mechanism\": [ids], \"evidence\": [ids], \"frontier\": [ids], \"action\": [ids]}, \"manifest\": {\"title\": string (10-60 chars, no \": \"; aim for 40-55 and count characters), \"description\": string (110-160 chars; aim for 130-150, one line, no double quote, and count characters), \"roles\": \"role-id:primary|secondary|context, ...\" using only allowed role ids, at most three primary, \"topics\": \"2-5 comma-separated ids from the allowed topic ids only\", \"evidence\": exactly one id from the allowed evidence ids, \"share_text\": standalone share copy (<=200 chars; aim under 190, count characters, max 2 hashtags, never \"this article\")}}. Example JSON (replace each id with a dossier stable claim id): {\"outline\": \"1. Claim: a bounded queue sets the pace. 2. Classical: the named account. 3. Transfer: what does not transfer. 4. Mechanism: the queue bound in code. 5. Evidence: the dated measurement. 6. Frontier: the falsifier. 7. Action: measure the queue.\", \"beat_claims\": {\"claim\": [\"c0123456789ab\"], \"classical\": [\"c0123456789ac\"], \"transfer\": [\"c0123456789ad\"], \"mechanism\": [\"c0123456789ae\"], \"evidence\": [\"c0123456789af\"], \"frontier\": [\"c0123456789b0\"], \"action\": [\"c0123456789ab\"]}, \"manifest\": {\"title\": \"How a bounded queue sets the pace of the whole line\", \"description\": \"A measured development note on how a bounded queue sets the pace of the whole line and which local efficiencies do not transfer to it.\", \"roles\": \"principal-admin:primary\", \"topics\": \"throughput, determinism\", \"evidence\": \"measured\", \"share_text\": \"A bounded queue sets the pace of the whole line. #throughput\"}}."
               - role: user
-                content: "Brief claim: {{run.inputs.claim}}. Brief rqs: {{run.inputs.rqs_text}}. Series: {{run.inputs.series}}. Audience: {{run.inputs.audience}}. Word target: {{run.inputs.word_target}}. Merged dossier TOML:\n{{nodes.merge.output.dossier.toml}}\nWrite the article outline and manifest keys as the JSON object {\"outline\": string, \"beat_claims\": {\"claim\": [ids], \"transfer\": [ids], \"mechanism\": [ids], \"frontier\": [ids], optional \"classical\", \"evidence\", \"action\"}, \"manifest\": {\"title\": string, \"description\": string, \"roles\": string, \"topics\": string, \"evidence\": string, \"share_text\": string}}. Respect every character budget and count characters."
+                content: "Brief claim: {{run.inputs.claim}}. Brief rqs: {{run.inputs.rqs_text}}. Series: {{run.inputs.series}}. Audience: {{run.inputs.audience}}. Word target: {{run.inputs.word_target}}. Merged dossier TOML:\n{{nodes.merge.output.dossier.toml}}\nWrite the article outline and manifest keys as the JSON object {\"outline\": string, \"beat_claims\": {\"claim\": [ids], \"transfer\": [ids], \"mechanism\": [ids], \"frontier\": [ids], optional \"classical\", \"evidence\", \"action\"}, \"manifest\": {\"title\": string, \"description\": string, \"roles\": string, \"topics\": string, \"evidence\": string, \"share_text\": string}}. The beat_claims object MUST include the four core keys claim, transfer, mechanism and frontier with at least one dossier stable claim id each; the only allowed optional keys are classical, evidence and action. Respect every character budget and count characters. Exact allowed vocabulary: {{nodes.research_compose.output.outline_vocabulary}}. Copy topics, evidence, role ids and relevance ids EXACTLY from that allowed list; never invent an id."
         - id: slices
           kind: action
           action: blog.beat_slices
@@ -453,6 +454,7 @@ workflows:
             dossier:
               toml: "{{nodes.merge.output.dossier.toml}}"
             outline_result: "{{nodes.outline.output.output}}"
+            vocabulary: "{{run.inputs.vocabulary}}"
       edges:
         - {from: research_plan, to: research.ok}
         - {from: research.ok, to: research, when: "true"}
@@ -520,7 +522,7 @@ workflows:
             max_tool_calls: 50
             timeout_ms: 600000
             messages:
-              - {role: "system", content: "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence whose only candidate is an open question is a failed assertion, not a pass. Quote the sentence and the artefact you relied on. Never edit the article."}
+              - {role: "system", content: "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence whose only candidate is an open question is a failed assertion, not a pass. Quote the sentence and the artefact you relied on. Never edit the article. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}."}
               - {role: "user", content: "Unresolved sentence: {{loops.sentences.item.text}}. Candidate rows: {{loops.sentences.item.candidates_text}}. Decide whether a dated artefact supports the sentence; a sentence whose only candidate is an open question is a failed assertion. Return exactly one JSON object with no prose and no markdown: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<pass | fail | unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. The verdict enum is exactly pass, fail or unverifiable; no other value is accepted."}
         - id: converge
           kind: action
@@ -550,8 +552,8 @@ workflows:
             max_tool_calls: 50
             timeout_ms: 600000
             messages:
-              - {role: "system", content: "You are a fresh blog editor. Judge only rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows) and 12 (the first 40 words answer the title). Return PASS, FAIL or UNVERIFIABLE, and quote the exact sentence you judged. A verdict without a quotation is refused. Never edit the article and never move run state."}
-              - {role: "user", content: "Article: {{run.inputs.body}}. First 40 words: {{steps.1.output.evidence.first_40_words}}. Apply rows 3, 6 and 12; quote the sentence you judged."}
+              - {role: "system", content: "You are a fresh blog editor. Judge rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows) and 12 (the first 40 words answer the title). Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"row\": \"<one of transfer, evidence, first_forty_words>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"quote\": \"<the exact sentence you judged>\", \"reason\": \"<why>\"}. A verdict without a quotation is refused. Never edit the article and never move run state."}
+              - {role: "user", content: "Article: {{run.inputs.body}}. First 40 words: {{steps.1.output.evidence.first_40_words}}. Apply rows 3, 6 and 12; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences."}
         - id: certify
           kind: action
           action: blog.review_certify
@@ -623,8 +625,8 @@ workflows:
             max_tool_calls: 20
             timeout_ms: 300000
             messages:
-              - {role: "system", content: "You are a blog fixer. You receive one failing beat, the editor's quoted verdict and the minimal dossier slice for the claims that beat depends on. Change only that beat. Do not touch any other beat, and do not clear the verdict yourself."}
-              - {role: "user", content: "Attempt 1/3. Failing beat: {{nodes.target1.output.beat}}. Verdict: {{nodes.editor.output.output}}. Dossier slice: {{nodes.target1.output.dossier_slice}}. Change only the failing beat."}
+              - {role: "system", content: "You are a blog fixer. You receive one failing beat, the editor's quoted verdict and the minimal dossier slice for the claims that beat depends on. Change only that beat. Do not touch any other beat, and do not clear the verdict yourself. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"failing_beat\": \"<the failing beat id>\", \"replacement\": \"<the replacement text for exactly that beat>\", \"slice_claim_ids\": [\"<claim ids from the given slice>\"]}."}
+              - {role: "user", content: "Attempt 1/3. Failing beat: {{nodes.target1.output.beat}}. Verdict: {{nodes.editor.output.output}}. Dossier slice: {{nodes.target1.output.dossier_slice}}. Change only the failing beat. Return ONLY the JSON FixerRequest object (failing_beat, replacement, slice_claim_ids), with no prose and no code fences."}
         - id: apply1
           kind: action
           action: blog.review_fix
@@ -667,8 +669,8 @@ workflows:
             max_tool_calls: 50
             timeout_ms: 600000
             messages:
-              - {role: "system", content: "You are a fresh blog editor. Judge only rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows) and 12 (the first 40 words answer the title). Return PASS, FAIL or UNVERIFIABLE, and quote the exact sentence you judged. A verdict without a quotation is refused. Never edit the article and never move run state."}
-              - {role: "user", content: "Article: {{nodes.render1.output.body}}. First 40 words: {{nodes.check1.output.evidence.first_40_words}}. Apply rows 3, 6 and 12; quote the sentence you judged."}
+              - {role: "system", content: "You are a fresh blog editor. Judge rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows) and 12 (the first 40 words answer the title). Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"row\": \"<one of transfer, evidence, first_forty_words>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"quote\": \"<the exact sentence you judged>\", \"reason\": \"<why>\"}. A verdict without a quotation is refused. Never edit the article and never move run state."}
+              - {role: "user", content: "Article: {{nodes.render1.output.body}}. First 40 words: {{nodes.check1.output.evidence.first_40_words}}. Apply rows 3, 6 and 12; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences."}
         - id: recheck1
           kind: action
           action: blog.review_recheck
@@ -708,8 +710,8 @@ workflows:
             max_tool_calls: 20
             timeout_ms: 300000
             messages:
-              - {role: "system", content: "You are a blog fixer. You receive one failing beat, the editor's quoted verdict and the minimal dossier slice for the claims that beat depends on. Change only that beat. Do not touch any other beat, and do not clear the verdict yourself."}
-              - {role: "user", content: "Attempt 2/3. Failing beat: {{nodes.target2.output.beat}}. Verdict: {{nodes.editor1.output.output}}. Dossier slice: {{nodes.target2.output.dossier_slice}}. Change only the failing beat."}
+              - {role: "system", content: "You are a blog fixer. You receive one failing beat, the editor's quoted verdict and the minimal dossier slice for the claims that beat depends on. Change only that beat. Do not touch any other beat, and do not clear the verdict yourself. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"failing_beat\": \"<the failing beat id>\", \"replacement\": \"<the replacement text for exactly that beat>\", \"slice_claim_ids\": [\"<claim ids from the given slice>\"]}."}
+              - {role: "user", content: "Attempt 2/3. Failing beat: {{nodes.target2.output.beat}}. Verdict: {{nodes.editor1.output.output}}. Dossier slice: {{nodes.target2.output.dossier_slice}}. Change only the failing beat. Return ONLY the JSON FixerRequest object (failing_beat, replacement, slice_claim_ids), with no prose and no code fences."}
         - id: apply2
           kind: action
           action: blog.review_fix
@@ -752,8 +754,8 @@ workflows:
             max_tool_calls: 50
             timeout_ms: 600000
             messages:
-              - {role: "system", content: "You are a fresh blog editor. Judge only rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows) and 12 (the first 40 words answer the title). Return PASS, FAIL or UNVERIFIABLE, and quote the exact sentence you judged. A verdict without a quotation is refused. Never edit the article and never move run state."}
-              - {role: "user", content: "Article: {{nodes.render2.output.body}}. First 40 words: {{nodes.check2.output.evidence.first_40_words}}. Apply rows 3, 6 and 12; quote the sentence you judged."}
+              - {role: "system", content: "You are a fresh blog editor. Judge rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows) and 12 (the first 40 words answer the title). Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"row\": \"<one of transfer, evidence, first_forty_words>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"quote\": \"<the exact sentence you judged>\", \"reason\": \"<why>\"}. A verdict without a quotation is refused. Never edit the article and never move run state."}
+              - {role: "user", content: "Article: {{nodes.render2.output.body}}. First 40 words: {{nodes.check2.output.evidence.first_40_words}}. Apply rows 3, 6 and 12; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences."}
         - id: recheck2
           kind: action
           action: blog.review_recheck
@@ -793,8 +795,8 @@ workflows:
             max_tool_calls: 20
             timeout_ms: 300000
             messages:
-              - {role: "system", content: "You are a blog fixer. You receive one failing beat, the editor's quoted verdict and the minimal dossier slice for the claims that beat depends on. Change only that beat. Do not touch any other beat, and do not clear the verdict yourself."}
-              - {role: "user", content: "Attempt 3/3. Failing beat: {{nodes.target3.output.beat}}. Verdict: {{nodes.editor2.output.output}}. Dossier slice: {{nodes.target3.output.dossier_slice}}. Change only the failing beat."}
+              - {role: "system", content: "You are a blog fixer. You receive one failing beat, the editor's quoted verdict and the minimal dossier slice for the claims that beat depends on. Change only that beat. Do not touch any other beat, and do not clear the verdict yourself. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"failing_beat\": \"<the failing beat id>\", \"replacement\": \"<the replacement text for exactly that beat>\", \"slice_claim_ids\": [\"<claim ids from the given slice>\"]}."}
+              - {role: "user", content: "Attempt 3/3. Failing beat: {{nodes.target3.output.beat}}. Verdict: {{nodes.editor2.output.output}}. Dossier slice: {{nodes.target3.output.dossier_slice}}. Change only the failing beat. Return ONLY the JSON FixerRequest object (failing_beat, replacement, slice_claim_ids), with no prose and no code fences."}
         - id: apply3
           kind: action
           action: blog.review_fix
@@ -837,8 +839,8 @@ workflows:
             max_tool_calls: 50
             timeout_ms: 600000
             messages:
-              - {role: "system", content: "You are a fresh blog editor. Judge only rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows) and 12 (the first 40 words answer the title). Return PASS, FAIL or UNVERIFIABLE, and quote the exact sentence you judged. A verdict without a quotation is refused. Never edit the article and never move run state."}
-              - {role: "user", content: "Article: {{nodes.render3.output.body}}. First 40 words: {{nodes.check3.output.evidence.first_40_words}}. Apply rows 3, 6 and 12; quote the sentence you judged."}
+              - {role: "system", content: "You are a fresh blog editor. Judge rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows) and 12 (the first 40 words answer the title). Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {\"row\": \"<one of transfer, evidence, first_forty_words>\", \"verdict\": \"<one of pass, fail, unverifiable>\", \"quote\": \"<the exact sentence you judged>\", \"reason\": \"<why>\"}. A verdict without a quotation is refused. Never edit the article and never move run state."}
+              - {role: "user", content: "Article: {{nodes.render3.output.body}}. First 40 words: {{nodes.check3.output.evidence.first_40_words}}. Apply rows 3, 6 and 12; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences."}
         - id: recheck3
           kind: action
           action: blog.review_recheck

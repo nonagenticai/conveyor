@@ -69,7 +69,11 @@ authority and any disagreement is a checker defect, not a spec defect. It emits 
 **L2 — judgement, fresh `blog-editor` run.** Rows 3, 6 and 12 are judged by an editor agent that
 was not the writer's run. Each verdict is one of `PASS | FAIL | UNVERIFIABLE` and must carry the
 quoted evidence it judged (the transfer sentence, the evidence-bearing sentence, the first 40
-words). A verdict without a quote is refused.
+words). A verdict without a quote is refused. The editor, verifier and fixer prompts
+(`crates/workflow/src/blog_review.rs, EDITOR_SYSTEM, VERIFIER_SYSTEM, FIXER_SYSTEM` and the seeded
+`blog.review` nodes) require one JSON-only object with no prose or code fences: `EditorVerdict`
+(`row`, `verdict`, `quote`, `reason`), the verifier verdict (`sentence`, `verdict`, `reason`,
+`artefact`) and `FixerRequest` (`failing_beat`, `replacement`, `slice_claim_ids`).
 
 **Row 5 — join, then verify.** `blog.claim_map` splits the body into sentences, classifies the
 conveyor assertions, and joins each to dossier claims and their artefacts. A resolved sentence
