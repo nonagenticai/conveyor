@@ -494,9 +494,53 @@ pub async fn run_retention_once(
     result
 }
 
-/// Spawn the three periodic Laya background loops. Each ticks immediately, then sleeps its
-/// configured interval; each worker has its own holder id and logs errors without exiting.
+/// Reload `cache` whenever `policy_epoch` differs from the last epoch this poller applied
+/// successfully. The first poll always reloads (so a write between the boot preload and the
+/// first tick is not lost), and a failed reload leaves the epoch unrecorded so the next tick
+/// retries instead of dropping the change. Admin writes and updater versions both bump the
+/// epoch, so an arm or rollback reaches every replica within this interval.
+pub fn spawn_laya_policy_epoch_poller(pool: PgPool, cache: Arc<LayaPolicyCache>, every: Duration) {
+    tokio::spawn(async move {
+        let mut last: Option<i64> = None;
+        loop {
+            tokio::time::sleep(every).await;
+            match sqlx::query_scalar::<_, i64>("SELECT epoch FROM policy_epoch WHERE id = 1")
+                .fetch_one(&pool)
+                .await
+            {
+                Ok(epoch) => {
+                    if last != Some(epoch) {
+                        match load_all_policies(&pool).await {
+                            Ok(policies) => {
+                                cache.replace_all(policies);
+                                if last.is_some() {
+                                    tracing::info!(
+                                        epoch,
+                                        "laya policy epoch moved; cache refreshed"
+                                    );
+                                }
+                                last = Some(epoch);
+                            }
+                            Err(error) => {
+                                // Keep `last` unchanged so the next tick retries this epoch.
+                                tracing::warn!(%error, "laya policy cache refresh failed");
+                            }
+                        }
+                    }
+                }
+                Err(error) => tracing::warn!(%error, "laya policy epoch poll failed"),
+            }
+        }
+    });
+}
+
+/// Spawn the three periodic Laya background loops plus the policy epoch poller. Each ticks
+/// immediately, then sleeps its configured interval; each worker has its own holder id and logs
+/// errors without exiting.
 pub fn spawn_laya_workers(pool: PgPool, cache: Arc<LayaPolicyCache>, config: Config) {
+    let poll_every = Duration::from_secs_f64(config.policy_epoch_poll_seconds.max(0.1));
+    spawn_laya_policy_epoch_poller(pool.clone(), Arc::clone(&cache), poll_every);
+
     let updater_pool = pool.clone();
     let updater_cache = Arc::clone(&cache);
     let updater_config = config.clone();

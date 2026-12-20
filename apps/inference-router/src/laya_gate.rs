@@ -207,7 +207,11 @@ pub async fn evaluate_gate(
     }
 
     let (answer, elapsed) = match client
-        .classify_within(&built.text, Duration::from_millis(config.laya_timeout_ms))
+        .classify_within_for(
+            traffic_class,
+            &built.text,
+            Duration::from_millis(config.laya_timeout_ms),
+        )
         .await
     {
         Ok(result) => result,
