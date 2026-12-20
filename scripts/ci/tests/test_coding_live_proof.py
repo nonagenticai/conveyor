@@ -273,32 +273,45 @@ class DuplicationProofAssertionTests(unittest.TestCase):
             PROOF.assert_discovery(not_budget, expect_complete=False, require_budget=True)
 
     def test_provenance_accepts_sha_or_client_head_and_refuses_a_branch(self) -> None:
-        def job(resolved, source):
+        def job(resolved, commit_provenance, kind="git"):
             return {
                 "result": {
+                    "source": {"kind": kind, "files": 0},
                     "provenance": {
                         "resolved_commit": resolved,
-                        "commit_provenance": source,
+                        "commit_provenance": commit_provenance,
                         "engines": [
                             {
                                 "family": "duplication",
                                 "contract": "coding.duplication/6",
                             }
                         ],
-                    }
+                    },
                 }
             }
 
         sha = "0123456789abcdef0123456789abcdef01234567"
         self.assertEqual(PROOF.assert_provenance(job(sha, "job_result"))["resolved_commit"], sha)
         self.assertEqual(
-            PROOF.assert_provenance(job(None, "client_head"))["commit_provenance"],
+            PROOF.assert_provenance(job(None, "client_head", "upload"))["commit_provenance"],
             "client_head",
         )
+        inline = job(None, None, "inline")
+        self.assertIsNone(PROOF.assert_provenance(inline)["resolved_commit"])
+        workspace = job(None, None, "workspace")
+        self.assertIsNone(PROOF.assert_provenance(workspace)["commit_provenance"])
         with self.assertRaisesRegex(RuntimeError, "40-hex"):
             PROOF.assert_provenance(job("release/not-a-sha", "job_result"))
-        with self.assertRaisesRegex(RuntimeError, "client_head"):
+        with self.assertRaisesRegex(RuntimeError, "resolved_commit"):
             PROOF.assert_provenance(job(None, "job_result"))
+        with self.assertRaisesRegex(RuntimeError, "job_result"):
+            PROOF.assert_provenance(job(sha, "client_head"))
+        with self.assertRaisesRegex(RuntimeError, "client_head"):
+            PROOF.assert_provenance(job(None, None, "upload"))
+        with self.assertRaisesRegex(RuntimeError, "invented"):
+            PROOF.assert_provenance(job(sha, "job_result", "inline"))
+        with self.assertRaisesRegex(RuntimeError, "not None"):
+            PROOF.assert_provenance(job(None, "client_head", "inline"))
 
     def test_store_payload_and_result_fields_are_aligned(self) -> None:
         payload = PROOF.duplication_store_payload(
