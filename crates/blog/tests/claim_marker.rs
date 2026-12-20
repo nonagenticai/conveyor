@@ -116,9 +116,9 @@ fn claim_map_resolves_valid_claim_marker() {
 /// not sentence boundaries; the live B-023 claim map must not produce `queued, run.` fragments.
 #[test]
 fn sentence_split_keeps_dotted_identifiers_whole() {
-    let body = "In Conveyor, the presence stream publishes tenant-wide events on every run transition (run.queued, run.started, run.finished, run.cancelled) so that clients receive real-time visual updates without polling {{claim:c111111111111}}. The open question about whether SPEC_V2.md §4.7 computed queues content reveals a relationship between visual management and feedback speed remains unresolved. The source page at www.lean.org describes a threshold of 0.5 seconds. A claim is one sentence.";
+    let body = "In Conveyor, the presence stream publishes tenant-wide events on every run transition (run.queued, run.started, run.finished, run.cancelled) so that clients receive real-time visual updates without polling {{claim:c111111111111}}. The open question about whether SPEC_V2.md §4.7 computed queues content reveals a relationship between visual management and feedback speed remains unresolved. The source page at www.lean.org describes a threshold of 0.5 seconds. A claim is one sentence. The board is visible.{{cite:imai-gemba-kaizen, ch. 2}} No. the next sentence starts here.";
     let map = map(body);
-    assert_eq!(map.sentences.len(), 4, "{:?}", map.sentences);
+    assert_eq!(map.sentences.len(), 7, "{:?}", map.sentences);
     assert!(
         map.sentences[0]
             .text
@@ -149,6 +149,19 @@ fn sentence_split_keeps_dotted_identifiers_whole() {
         "the URL and decimal stay whole: {:?}",
         map.sentences[2].text
     );
+    assert!(
+        map.sentences[4]
+            .text
+            .contains("The board is visible.{{cite:imai-gemba-kaizen, ch. 2}}"),
+        "a marker immediately after a period stays attached to the sentence: {:?}",
+        map.sentences[4].text
+    );
+    assert_eq!(
+        map.sentences[5].text, "No.",
+        "an abbreviation-like word ending a sentence still splits: {:?}",
+        map.sentences[5].text
+    );
+    assert_eq!(map.sentences[6].text, "the next sentence starts here.");
     for fragment in ["queued,", "started,", "finished,", "md §", "7 computed"] {
         assert!(
             !map.sentences

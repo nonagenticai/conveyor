@@ -476,28 +476,18 @@ fn is_abbreviation_before_period(chars: &[char], index: usize) -> bool {
         .iter()
         .collect::<String>()
         .to_ascii_lowercase();
-    if !matches!(
-        token.as_str(),
-        "e.g."
-            | "i.e."
-            | "ch."
-            | "pp."
-            | "p."
-            | "vs."
-            | "mr."
-            | "mrs."
-            | "ms."
-            | "dr."
-            | "st."
-            | "fig."
-            | "no."
-    ) {
-        return false;
-    }
-    chars[index + 1..]
+    let Some(next) = chars[index + 1..]
         .iter()
         .find(|character| !character.is_whitespace())
-        .is_some_and(|character| character.is_ascii_digit() || character.is_lowercase())
+    else {
+        return false;
+    };
+    match token.as_str() {
+        "e.g." | "i.e." | "vs." => next.is_lowercase(),
+        "ch." | "pp." | "p." | "fig." | "no." => next.is_ascii_digit(),
+        "mr." | "mrs." | "ms." | "dr." | "st." => next.is_uppercase(),
+        _ => false,
+    }
 }
 
 /// Split visible body text into sentences on `.`/`!`/`?` boundaries, keeping any closed `{{…}}`
@@ -523,7 +513,13 @@ fn split_sentences(body: &str) -> Vec<String> {
         }
         let character = chars[index];
         current.push(character);
-        if matches!(character, '.' | '!' | '?') && is_sentence_boundary(&chars, index) {
+        let marker_follows = matches!(character, '.' | '!' | '?')
+            && chars.get(index + 1) == Some(&'{')
+            && chars.get(index + 2) == Some(&'{')
+            && chars.get(index + 3) == Some(&'c');
+        if matches!(character, '.' | '!' | '?')
+            && (marker_follows || is_sentence_boundary(&chars, index))
+        {
             // Attach a following closed marker (and the whitespace before it) to this sentence so
             // the marker stays with the sentence it annotates instead of opening the next one.
             let mut end = index + 1;

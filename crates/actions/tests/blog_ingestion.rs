@@ -206,6 +206,86 @@ async fn dossier_merge_requires_repo_path_claim_artefact() {
         "a refused merge stores no dossier document"
     );
 
+    // A root-level repository path (SPEC_V2.md §4.7) and an owner/repo-prefixed locator are
+    // repository paths too; a DOI-shaped external locator is not.
+    let root_text = "The computed queues section remains unread.";
+    let root_reference = input(vec![reference(
+        "msp-5",
+        "secondary",
+        capture.clone(),
+        vec![claim(root_text, "SPEC_V2.md §4.7")],
+    )]);
+    assert_eq!(
+        refused(&pg, &seeded, root_reference).await,
+        "artefact_missing",
+        "a root-level repo path claim refuses without an artefact"
+    );
+    let prefixed_reference = input(vec![reference(
+        "msp-5",
+        "secondary",
+        capture.clone(),
+        vec![claim(
+            root_text,
+            "nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence",
+        )],
+    )]);
+    assert_eq!(
+        refused(&pg, &seeded, prefixed_reference).await,
+        "artefact_missing",
+        "an owner/repo-prefixed repo path claim refuses without an artefact"
+    );
+    let mut wrong_artefact = reference(
+        "msp-5",
+        "secondary",
+        capture.clone(),
+        vec![claim(text, locator)],
+    );
+    wrong_artefact["artefacts"] = json!([{
+        "claim": text,
+        "kind": "metric",
+        "ref": "unrelated-metric",
+        "date": "2026-12-02",
+    }]);
+    assert_eq!(
+        refused(&pg, &seeded, input(vec![wrong_artefact])).await,
+        "artefact_missing",
+        "an artefact with the wrong kind/ref does not cover a repo-path claim"
+    );
+
+    // An external-source locator (§ heading) needs no conveyor artefact and still merges.
+    let external = reference(
+        "msp-5",
+        "secondary",
+        capture.clone(),
+        vec![claim(
+            "Visual management is a lean term defined by the Lean Enterprise Institute.",
+            "§ Visual management",
+        )],
+    );
+    let external_body = merged(&pg, &seeded, input(vec![external])).await;
+    let external_dossier = conveyor_blog::model::Dossier::parse_toml(dossier_toml(&external_body))
+        .expect("the external dossier parses");
+    assert!(
+        external_dossier.artefact.is_empty(),
+        "an external-source claim needs no conveyor artefact"
+    );
+    let doi = reference(
+        "msp-5",
+        "secondary",
+        capture.clone(),
+        vec![claim(
+            "A published study reports the effect.",
+            "doi:10.1145/3290605.3300233",
+        )],
+    );
+    let doi_body = merged(&pg, &seeded, input(vec![doi])).await;
+    let doi_dossier =
+        conveyor_blog::model::Dossier::parse_toml(dossier_toml(&doi_body)).expect("doi dossier");
+    assert!(
+        doi_dossier.artefact.is_empty(),
+        "a DOI locator is an external citation, not a repo path"
+    );
+
     let mut with_artefact = reference("msp-5", "secondary", capture, vec![claim(text, locator)]);
     with_artefact["artefacts"] = json!([{
         "claim": text,
@@ -226,6 +306,10 @@ async fn dossier_merge_requires_repo_path_claim_artefact() {
         dossier.artefact[0].kind.as_deref(),
         Some("repo_path"),
         "the artefact keeps its repo_path kind"
+    );
+    assert_eq!(
+        dossier.artefact[0].reference, "docs/design/GEMBA-WALK-PRESENCE.md",
+        "the artefact carries the repository path ref"
     );
 }
 
