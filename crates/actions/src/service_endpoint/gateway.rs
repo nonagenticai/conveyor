@@ -18,6 +18,28 @@ use crate::invoke::ActionError;
 use crate::service_endpoint::service::{self, FormatDefinition};
 use crate::spec::FieldError;
 
+/// Join a provider base URL with a format path without repeating a version/API prefix the
+/// tenant already included (`https://provider/v1` + `/v1/chat/completions` -> one `/v1`).
+pub fn join_endpoint(base: &str, path: &str) -> String {
+    let base = base.trim_end_matches('/');
+    let normalized = if path.starts_with('/') {
+        path.to_owned()
+    } else {
+        format!("/{path}")
+    };
+    let first = normalized
+        .trim_start_matches('/')
+        .split('/')
+        .next()
+        .unwrap_or("");
+    if !first.is_empty() && base.ends_with(&format!("/{first}")) {
+        let prefix = format!("/{first}");
+        format!("{base}{}", normalized.strip_prefix(&prefix).unwrap_or(""))
+    } else {
+        format!("{base}{normalized}")
+    }
+}
+
 /// How the provider expects its credential.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AuthHeader {

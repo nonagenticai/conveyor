@@ -24,7 +24,7 @@ use sqlx::PgConnection;
 
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::service_endpoint::destination::{self, Host, Refusal};
-use crate::service_endpoint::gateway::{AuthHeader, GatewayError, PreparedRequest};
+use crate::service_endpoint::gateway::{AuthHeader, GatewayError, PreparedRequest, join_endpoint};
 use crate::service_endpoint::registry;
 #[cfg(test)]
 use crate::service_endpoint::service as service_catalogue;
@@ -332,7 +332,7 @@ async fn test_endpoint(
 
     let format_name = format.as_deref().unwrap_or_default();
     let path = found.probe_path(format_name);
-    let probe_url = format!("{}{}", destination_url.trim_end_matches('/'), path);
+    let probe_url = join_endpoint(&destination_url, path);
     let auth = AuthHeader::for_format(format_name);
     let mut request = client.get(&probe_url);
     if let Some(token) = token.as_deref() {
@@ -419,7 +419,7 @@ pub(crate) async fn execute_prepared(
             }
             ClientError::Unreachable(detail) => GatewayError::Transport(detail),
         })?;
-    let joined = format!("{}{}", base_url.trim_end_matches('/'), prepared.path);
+    let joined = join_endpoint(base_url, &prepared.path);
     let url = reqwest::Url::parse(&joined).map_err(|_| {
         GatewayError::Destination(format!("the destination URL {joined:?} is not absolute"))
     })?;
@@ -488,6 +488,22 @@ mod tests {
             assert_eq!(out.state, state);
             assert_eq!(out.service, "llm_small");
         }
+    }
+
+    #[test]
+    fn endpoint_join_does_not_repeat_the_version_prefix() {
+        assert_eq!(
+            join_endpoint("https://provider.example/v1", "/v1/chat/completions"),
+            "https://provider.example/v1/chat/completions"
+        );
+        assert_eq!(
+            join_endpoint("https://provider.example", "/v1/chat/completions"),
+            "https://provider.example/v1/chat/completions"
+        );
+        assert_eq!(
+            join_endpoint("https://host/api/", "/api/chat/completions"),
+            "https://host/api/chat/completions"
+        );
     }
 
     #[test]
