@@ -1156,6 +1156,87 @@
         ]
       }
     },
+    "/api/admin/laya-policies": {
+      "get": {
+        "operationId": "list_laya_policies",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List every tenant's Laya policies",
+        "tags": [
+          "admin-tenants"
+        ]
+      }
+    },
+    "/api/admin/laya/calibration": {
+      "get": {
+        "operationId": "get_laya_calibration_summary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Laya shadow calibration aggregates over a bounded window",
+        "tags": [
+          "admin-tenants"
+        ]
+      }
+    },
+    "/api/admin/laya/quality": {
+      "get": {
+        "operationId": "get_laya_quality_summary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Laya quality-sample and judge aggregates over a bounded window",
+        "tags": [
+          "admin-tenants"
+        ]
+      }
+    },
     "/api/admin/tenants/{tenant_id}/calls": {
       "get": {
         "operationId": "list_tenant_calls",
@@ -1334,6 +1415,147 @@
           }
         },
         "summary": "Activate a policy version",
+        "tags": [
+          "admin-tenants"
+        ]
+      }
+    },
+    "/api/admin/tenants/{tenant_id}/laya-policies": {
+      "get": {
+        "operationId": "list_tenant_laya_policies",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List a tenant's Laya policies",
+        "tags": [
+          "admin-tenants"
+        ]
+      }
+    },
+    "/api/admin/tenants/{tenant_id}/laya-policies/{traffic_class}": {
+      "put": {
+        "operationId": "put_tenant_laya_policy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "traffic_class",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Write a tenant's Laya policy for one traffic class",
+        "tags": [
+          "admin-tenants"
+        ]
+      }
+    },
+    "/api/admin/tenants/{tenant_id}/laya-policies/{traffic_class}/history": {
+      "get": {
+        "operationId": "get_tenant_laya_policy_history",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "traffic_class",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List a tenant's Laya policy history for one traffic class",
         "tags": [
           "admin-tenants"
         ]
