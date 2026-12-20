@@ -258,16 +258,7 @@ fn terminal_success(resolved_commit: Value, commit_provenance: &str) -> Value {
                         "delivery": complete_delivery(),
                         "clusters": 2,
                         "clusters_retained": 2,
-                        "complete": true,
                         "truncated": false,
-                        "duplicated_lines": 12,
-                        "removable_lines": 6,
-                        "ratio_bp": 1200,
-                        "exact_normalized_duplicated_lines": 8,
-                        "exact_normalized_ratio_bp": 800,
-                        "by_kind_detail": [
-                            {"kind": "exact", "granularity": "symbol", "role": "production", "clusters": 1, "locations": 2, "files": 2, "duplicated_lines": 8, "removable_lines": 4, "ratio_bp": 800}
-                        ],
                         "truncation_reasons": [],
                         "truncation_details": [],
                         "by_kind": [

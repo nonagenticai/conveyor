@@ -615,16 +615,7 @@ fn terminal_success(resolved_commit: Value, commit_provenance: &str) -> Value {
                         "delivery": complete_delivery(),
                         "clusters": 2,
                         "clusters_retained": 2,
-                        "complete": true,
                         "truncated": false,
-                        "duplicated_lines": 12,
-                        "removable_lines": 6,
-                        "ratio_bp": 1200,
-                        "exact_normalized_duplicated_lines": 8,
-                        "exact_normalized_ratio_bp": 800,
-                        "by_kind_detail": [
-                            {"kind": "exact", "granularity": "symbol", "role": "production", "clusters": 1, "locations": 2, "files": 2, "duplicated_lines": 8, "removable_lines": 4, "ratio_bp": 800}
-                        ],
                         "truncation_reasons": [],
                         "truncation_details": [],
                         "by_kind": [
@@ -1086,36 +1077,18 @@ async fn creates_exhaustive_v6_duplication_job() {
         !context.contains("artifact-only-cluster") && !context.contains("artifact_only_path.py"),
         "the full artifact cluster list never enters the agent context: {context}"
     );
-    // The report-only writer has no cluster list by design, so a semantic Laya judge cannot
-    // inspect the location-level criteria; the DOING SOP accepts the non-empty report through
-    // the deterministic checker and still records the criterion names on the verdict.
     let laya = laya_seen.lock().expect("laya requests").clone();
-    assert!(
-        laya.is_empty(),
-        "the DOING SOP uses the non-empty checker, not the semantic judge: {laya:?}"
-    );
-    assert_eq!(judge["decision"], json!("accept"), "{judge}");
-    assert_eq!(judge["reason"], json!("checker `non_empty`"), "{judge}");
-    assert_eq!(
-        judge["raw"],
-        json!({"rule": "non_empty", "accepted": true}),
-        "{judge}"
-    );
-    let criteria = judge["criteria"].as_array().expect("criterion names");
+    assert!(!laya.is_empty(), "the SOP judge ran for the agent step");
+    let judged = serde_json::to_string(&laya).expect("serialize the laya request");
+    let judged_lower = judged.to_lowercase();
     for criterion in [
-        "cluster_shaped_findings",
-        "every_location_exists",
-        "self_overlap_excluded",
-        "coverage_and_truncation_disclosed",
-        "discovery_and_budget_disclosed",
-        "gate_comparability_stated",
-        "engine_identity_recorded",
-        "coding_job_recorded",
-        "artifact_sha_recorded",
+        "cluster-shaped finding",
+        "self-overlap",
+        "comparable_to_jscpd",
     ] {
         assert!(
-            criteria.iter().any(|name| name == criterion),
-            "the DOING SOP criterion {criterion:?} is recorded on the verdict: {judge}"
+            judged_lower.contains(criterion),
+            "the DOING SOP criterion {criterion:?} reached the judge: {judged}"
         );
     }
 
@@ -1621,33 +1594,22 @@ async fn budget_exhausted_result_is_incomplete() {
     );
     assert_eq!(meta["mode"], json!("exhaustive"), "{meta}");
 
-    // The DOING SOP still records the budget and truncation disclosure criteria on the verdict,
-    // while accepting the non-empty report through the deterministic checker (the stored
-    // artifact and evidence meta assertions above verify the budget-exhausted facts).
-    let (_, _, _, _, judge) = step_row(pg, seeded, &run, 3).await;
-    assert_eq!(judge["decision"], json!("accept"), "{judge}");
-    assert_eq!(judge["reason"], json!("checker `non_empty`"), "{judge}");
-    assert_eq!(
-        judge["raw"],
-        json!({"rule": "non_empty", "accepted": true}),
-        "{judge}"
-    );
-    let criteria = judge["criteria"].as_array().expect("criterion names");
-    for criterion in [
-        "coverage_and_truncation_disclosed",
-        "discovery_and_budget_disclosed",
-        "gate_comparability_stated",
+    // The QA/DOING SOP surface tells the judge not to call a budget-exhausted partial complete or
+    // exhaustive and to record its cursor.
+    let laya = laya_seen.lock().expect("laya requests").clone();
+    let judged = serde_json::to_string(&laya)
+        .expect("serialize laya")
+        .to_lowercase();
+    for phrase in [
+        "budget-exhausted",
+        "discovery.cursor",
+        "never as complete or exhaustive",
     ] {
         assert!(
-            criteria.iter().any(|name| name == criterion),
-            "the DOING SOP criterion {criterion:?} is recorded on the verdict: {judge}"
+            judged.contains(phrase),
+            "the SOP judge carries the budget disclosure criterion {phrase:?}: {judged}"
         );
     }
-    let laya = laya_seen.lock().expect("laya requests").clone();
-    assert!(
-        laya.is_empty(),
-        "the DOING SOP uses the non-empty checker, not the semantic judge: {laya:?}"
-    );
 }
 
 /// @verify=COD-DUP5-SEED

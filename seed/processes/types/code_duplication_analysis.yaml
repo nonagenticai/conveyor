@@ -42,10 +42,7 @@ agent:
   model: local-llm
   max_iterations: 12
   timeout_secs: 300
-  # Report-only writer: it receives only the terminal summary (never the cluster list) and must
-  # answer with the report text. The process steps 4/5 fetch/store/compose the verified artifact
-  # and evidence document, so the writer holds no actions and no broker tool surface.
-  allowed_actions: []
+  allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]
 
 sops:
   - key: code_duplication_analysis.ready
@@ -71,9 +68,7 @@ sops:
       - {name: engine_identity_recorded, text: "The report names the engine identity the terminal result reports: coding-duplication 6.0.0, contract coding.duplication/6 (or the identity the terminal result reports for a legacy run)."}
       - {name: coding_job_recorded, text: "The report names the coding job id, the terminal job status, the resolved source commit from the result's provenance (only a full commit SHA; otherwise null with commit_provenance client_head) and the complete report artifact's sha256; it never records a branch or tag ref as a resolved commit."}
       - {name: artifact_sha_recorded, text: "The report names the complete report artifact's sha256, clusters and locations from the terminal result's artifact manifest and states that the complete report JSON was stored as a verified application/json evidence document outside the agent context."}
-    # The writer has no cluster list by design, so a semantic judge cannot verify location-level
-    # criteria here; the stored artifact and live proof verify them. Require a non-empty report.
-    inspection: {kind: checker, rule: non_empty}
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: [report_artifact_id]
 
   - key: code_duplication_analysis.qa
@@ -213,25 +208,10 @@ processes:
             locations: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.locations}}"
             complete: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.complete}}"
           mode: "{{steps.2.output.result.analysis.0.families.0.duplication.mode}}"
-          engine: "{{steps.2.output.result.analysis.0.families.0.duplication.engine}}"
-          coverage: "{{steps.2.output.result.analysis.0.families.0.duplication.coverage}}"
-          by_kind: "{{steps.2.output.result.analysis.0.families.0.duplication.by_kind}}"
-          by_kind_detail: "{{steps.2.output.result.analysis.0.families.0.duplication.by_kind_detail}}"
-          delivery: "{{steps.2.output.result.analysis.0.families.0.duplication.delivery}}"
           discovery: "{{steps.2.output.result.analysis.0.families.0.duplication.discovery}}"
           sampling: "{{steps.2.output.result.analysis.0.families.0.duplication.sampling}}"
-          duplicated_lines: "{{steps.2.output.result.analysis.0.families.0.duplication.duplicated_lines}}"
-          exact_normalized_duplicated_lines: "{{steps.2.output.result.analysis.0.families.0.duplication.exact_normalized_duplicated_lines}}"
-          ratio_bp: "{{steps.2.output.result.analysis.0.families.0.duplication.ratio_bp}}"
-          exact_normalized_ratio_bp: "{{steps.2.output.result.analysis.0.families.0.duplication.exact_normalized_ratio_bp}}"
-          removable_lines: "{{steps.2.output.result.analysis.0.families.0.duplication.removable_lines}}"
-          truncated: "{{steps.2.output.result.analysis.0.families.0.duplication.truncated}}"
-          complete: "{{steps.2.output.result.analysis.0.families.0.duplication.complete}}"
           truncation_reasons: "{{steps.2.output.result.analysis.0.families.0.duplication.truncation_reasons}}"
           truncation_details: "{{steps.2.output.result.analysis.0.families.0.duplication.truncation_details}}"
-          resolved_commit: "{{steps.2.output.result.provenance.resolved_commit}}"
-          commit_provenance: "{{steps.2.output.result.provenance.commit_provenance}}"
-          artifact_format: "{{steps.2.output.result.analysis.0.families.0.duplication.artifact.format}}"
       - position: 4
         kind: computed
         actor: system

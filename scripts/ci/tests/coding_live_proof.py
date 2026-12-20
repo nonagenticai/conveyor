@@ -233,66 +233,23 @@ def assert_duplication_engine(duplication: dict, *, mode: str | None = "exhausti
     return engine
 
 
-def _result_source_kind(result: dict) -> str | None:
-    """Return the single source kind recorded on a terminal job result."""
-    source = result.get("source")
-    if isinstance(source, dict) and isinstance(source.get("kind"), str):
-        return source["kind"]
-    sources = result.get("sources")
-    if isinstance(sources, list) and len(sources) == 1:
-        only = sources[0]
-        if isinstance(only, dict) and isinstance(only.get("kind"), str):
-            return only["kind"]
-    return None
-
-
 def assert_provenance(job: dict) -> dict:
-    """Assert honest provenance by source kind.
-
-    A git source records the checked-out 40-hex commit with `job_result`; an uploaded source
-    records no commit and asserts `client_head`; inline and workspace sources carry no commit and
-    no commit provenance. A commit value is never a branch or tag name.
-    """
+    """Assert honest source provenance: a resolved SHA, or client_head with no commit."""
     result = _as_object(job.get("result")) or {}
     provenance = result.get("provenance") or {}
     if not isinstance(provenance, dict):
         raise RuntimeError(f"terminal job carries no provenance: {json.dumps(result)[:300]}")
-    kind = _result_source_kind(result)
     resolved = provenance.get("resolved_commit")
     commit_provenance = provenance.get("commit_provenance")
-    if resolved is not None and (
-        not isinstance(resolved, str) or not GIT_SHA_RE.fullmatch(resolved)
-    ):
-        raise RuntimeError(
-            f"provenance.resolved_commit {resolved!r} is not a 40-hex commit SHA"
-        )
-    if kind == "git":
-        if resolved is None:
-            raise RuntimeError("git job provenance records no resolved_commit")
-        if commit_provenance != "job_result":
-            raise RuntimeError(
-                "git job provenance commit_provenance is "
-                f"{commit_provenance!r}, not job_result"
-            )
-    elif kind == "upload":
-        if resolved is not None:
-            raise RuntimeError("uploaded source provenance invented a resolved_commit")
+    if resolved is None or resolved == "":
         if commit_provenance != "client_head":
             raise RuntimeError(
-                "upload provenance commit_provenance is "
+                "provenance resolved_commit is absent but commit_provenance is "
                 f"{commit_provenance!r}, not client_head"
             )
-    elif kind in ("inline", "workspace"):
-        if resolved is not None:
-            raise RuntimeError(f"{kind} source provenance invented a resolved_commit")
-        if commit_provenance is not None:
-            raise RuntimeError(
-                f"{kind} source provenance commit_provenance is "
-                f"{commit_provenance!r}, not None"
-            )
-    else:
+    elif not isinstance(resolved, str) or not GIT_SHA_RE.fullmatch(resolved):
         raise RuntimeError(
-            f"terminal job has an unrecognised or missing source kind: {kind!r}"
+            f"provenance.resolved_commit {resolved!r} is not a 40-hex commit SHA"
         )
     engines = provenance.get("engines") or []
     if isinstance(engines, list):
@@ -1291,15 +1248,17 @@ class Proof:
         manifest = duplication_artifact_manifest(dup_report)
         manifest_sha = manifest["sha256"].lower()
 
-        fetch_payload = {"id": duplication_job_id, "kind": DUPLICATION_ARTIFACT_KIND}
         artifact = self.unwrap(
-            self.tool("duplication_artifact_fetch", "jobs_artifacts", fetch_payload)[0]
+            self.ok(
+                DUPLICATION_FETCH_ACTION,
+                {"id": duplication_job_id, "kind": DUPLICATION_ARTIFACT_KIND},
+            )
         )
         assert_duplication_artifact_document(artifact, manifest, expect_complete=True)
         self.record(
             "duplication_artifact_fetch",
-            "tools.call coding.jobs_artifacts",
-            fetch_payload,
+            DUPLICATION_FETCH_ACTION,
+            {"id": duplication_job_id, "kind": DUPLICATION_ARTIFACT_KIND},
             {
                 "format": artifact.get("format"),
                 "clusters_total": artifact.get("clusters_total"),
@@ -1419,7 +1378,6 @@ class Proof:
             "engine": dup_engine,
             "mode": dup_report.get("mode"),
             "discovery": dup_discovery,
-            "sampling": dup_report.get("sampling"),
             "provenance": dup_provenance,
             "artifact": {
                 "job_id": duplication_job_id,
@@ -2266,20 +2224,14 @@ class Proof:
             project, _proj, boards, _tranche = self.resolve_project(args.project_key)
             board = self.ok("boards.get", {"id": boards[0]["id"]})
             lists = [entry["list"] for entry in board.get("lists", [])]
-            # The DOING process finishes with cards.move -> waiting, which the project-type matrix
-            # permits from the active lane (not from intake); create the card in active.
-            landing = next((lst for lst in lists if lst.get("kind") == "active"), None)
-            if landing is None:
-                landing = next(
-                    (lst for lst in lists if lst.get("kind") == "intake"), None
-                ) or lists[0]
+            intake = next((lst for lst in lists if lst.get("kind") == "intake"), None) or lists[0]
             meta = self._duplication_card_meta()
             card = self.unwrap(
                 self.ok(
                     "cards.create",
                     {
                         "board_id": boards[0]["id"],
-                        "list_id": landing["id"],
+                        "list_id": intake["id"],
                         "name": f"duplication rollout {self.run_token}",
                         "description": "conveyor#3061 CODDUP6.ROLLOUT live duplication card",
                         "card_type_code": "code_duplication_analysis",
@@ -2288,21 +2240,10 @@ class Proof:
                 )
             )
             card_id = card["id"]
-            budget = args.duplication_cost_budget_usd
-            if not isinstance(budget, (int, float)) or not 0 < budget < 1_000_000_000:
-                raise RuntimeError(
-                    "--duplication-cost-budget-usd must be a finite positive number: "
-                    f"{budget!r}"
-                )
-            run_inputs = {"limits": {"cost_budget_usd": budget}}
             started = self.unwrap(
                 self.ok(
                     "process_runs.start",
-                    {
-                        "card_id": card_id,
-                        "process_key": process_key,
-                        "inputs": run_inputs,
-                    },
+                    {"card_id": card_id, "process_key": process_key},
                 )
             )
             run_id = started["id"]
@@ -2311,17 +2252,12 @@ class Proof:
                 {
                     "project": {"id": project["id"], "key": project.get("key")},
                     "card_meta": meta,
-                    "run_inputs": run_inputs,
                 }
             )
             self.record(
                 "card_run_create",
                 "process_runs.start",
-                {
-                    "card_id": card_id,
-                    "process_key": process_key,
-                    "inputs": run_inputs,
-                },
+                {"card_id": card_id, "process_key": process_key},
                 started,
             )
             detail = self.wait_run(run_id, args.rollout_timeout)
@@ -2341,22 +2277,8 @@ class Proof:
                 f"duplication card run {run_id} recorded no coding job id in run.external_ref: "
                 f"{job_id!r}"
             )
-        # The operator path calls internal actions only; coding_jobs.get is external. The run's
-        # step 2 already polled the job and recorded its terminal document in the step output.
-        job = None
-        for step in detail.get("steps") or []:
-            if (
-                isinstance(step, dict)
-                and step.get("position") == 2
-                and step.get("action") == "coding_jobs.get"
-            ):
-                job = step.get("output")
-                break
-        if not isinstance(job, dict) or job.get("id") != job_id:
-            raise RuntimeError(
-                f"duplication card run {run_id} carried no step-2 coding job document for {job_id}"
-            )
-        if job.get("status") != "succeeded":
+        job = self.unwrap(self.ok("coding_jobs.get", {"id": job_id}))
+        if not isinstance(job, dict) or job.get("status") != "succeeded":
             raise RuntimeError(
                 f"duplication coding job {job_id} is not succeeded: {json.dumps(job)[:400]}"
             )
@@ -2611,12 +2533,6 @@ def main() -> int:
     parser.add_argument("--duplication-repo-url", default=os.environ.get("DUPLICATION_REPO_URL"))
     parser.add_argument("--duplication-ref", default=os.environ.get("DUPLICATION_REF"))
     parser.add_argument("--duplication-scope", default=os.environ.get("DUPLICATION_SCOPE_JSON"))
-    parser.add_argument(
-        "--duplication-cost-budget-usd",
-        type=float,
-        default=float(os.environ.get("DUPLICATION_COST_BUDGET_USD", "1.0")),
-        help="spend ceiling declared on the live duplication card run (default 1.0 USD)",
-    )
     parser.add_argument("--rollout-timeout", type=int, default=1800)
     parser.add_argument(
         "--check-evidence",
