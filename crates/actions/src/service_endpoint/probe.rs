@@ -26,6 +26,8 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::service_endpoint::destination::{self, Host, Refusal};
 use crate::service_endpoint::gateway::{AuthHeader, GatewayError, PreparedRequest};
 use crate::service_endpoint::registry;
+#[cfg(test)]
+use crate::service_endpoint::service as service_catalogue;
 use crate::service_endpoint::service::Service;
 use crate::service_endpoint::{
     ServiceTestIn, credential_name, registrable, validate_api_format, validate_provider,

@@ -731,9 +731,8 @@ mod tests {
             format_definition("systemone_jev").and_then(|format| format.default_model),
             Some("jev-latest")
         );
-        assert_eq!(
-            format_definition("unlimited_svg"),
-            None,
+        assert!(
+            format_definition("unlimited_svg").is_none(),
             "native path formats are not named format definitions"
         );
     }

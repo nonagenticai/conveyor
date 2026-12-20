@@ -19,10 +19,12 @@ static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 const RAG_URL_ENV: &str = "CONVEYOR_EXTERNAL_STRATA_RAG_URL";
 const LICENCES_ENV: &str = "LICENCES_BASE_URL";
 
+type CapturedRequest = (String, HashMap<String, String>, Value);
+
 #[derive(Clone, Default)]
 struct Capture {
     hits: Arc<AtomicUsize>,
-    requests: Arc<Mutex<Vec<(String, HashMap<String, String>, Value)>>>,
+    requests: Arc<Mutex<Vec<CapturedRequest>>>,
 }
 
 fn header_map(headers: &HeaderMap) -> HashMap<String, String> {
