@@ -2,10 +2,10 @@
   "service": "inference-router",
   "captured_at": "2026-11-13T10:20:46Z",
   "image_digest": "sha256:723671a96af98111f16430ef4934370900962c04b1b6793f178d7a65ff70c58f",
-  "lock_sha256": "95262cecf6bb7d60e062ef1b8063ef04deb8fd494c8d28cb675a92da25862c1f",
+  "lock_sha256": "8d4ce525932fbc9cb1798303017b592aac65afd895bd861bbbc6d3690d578354",
   "openapi": "3.1.0",
-  "paths": 29,
+  "paths": 35,
   "schemas": 36,
-  "updated": "2026-12-17",
-  "update_reason": "BYO provider admin routes and DB-driven catalog"
+  "updated": "2026-12-20",
+  "update_reason": "Laya policy admin routes and aggregate summaries"
 }
