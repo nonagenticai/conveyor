@@ -8,11 +8,12 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use conveyor_domain::template::{StepOutcome, TemplateCtx};
+use conveyor_domain::template::{StepOutcome, TemplateCtx, resolve};
 use conveyor_workflow::blog_research::{
-    RESEARCH_ITEM_CAP, RESEARCH_TOOLS, RESEARCHER_MAX_TOOL_CALLS, RESEARCHER_MAX_TURNS,
-    RESEARCHER_TIMEOUT_MS, ResearchPlanIn, ResearchPlanResult, WORKFLOW_KEY, compose_research,
-    definition, research_plan, research_tool_permitted,
+    OUTLINE_SYSTEM, OUTLINE_USER, RESEARCH_ITEM_CAP, RESEARCH_TOOLS, RESEARCHER_MAX_TOOL_CALLS,
+    RESEARCHER_MAX_TURNS, RESEARCHER_TIMEOUT_MS, ResearchPlanIn, ResearchPlanResult, WORKFLOW_KEY,
+    compose_research, definition, is_research_item_id, outline_vocabulary_guidance,
+    research_item_id, research_plan, research_tool_permitted,
 };
 use conveyor_workflow::definition::MAX_TIMEOUT_MS;
 use conveyor_workflow::scheduler::{HostResult, Plan, Positions};
@@ -37,6 +38,7 @@ fn brief_inputs(plan_in: &ResearchPlanIn) -> Value {
         "series": "origins",
         "audience": "engineering leaders",
         "word_target": 1800,
+        "vocabulary": null,
     })
 }
 
@@ -217,7 +219,10 @@ fn each_item_binds_its_researcher() {
                             .expect("the loop outputs resolve into items")
                             .clone();
                         let research = compose_research(&items).expect("the outputs compose");
-                        json!({"research": research})
+                        json!({
+                            "research": research,
+                            "outline_vocabulary": conveyor_workflow::blog_research::outline_vocabulary_guidance(None)
+                        })
                     }
                     "merge" => json!({
                         "dossier": {
@@ -316,7 +321,7 @@ fn each_item_binds_its_researcher() {
                 );
             }
         }
-        // The tool surface is exactly the eight research actions.
+        // The tool surface is exactly the seven active research actions.
         let tools = input["tools"].as_array().expect("the tools array");
         let names: Vec<&str> = tools
             .iter()
@@ -325,6 +330,98 @@ fn each_item_binds_its_researcher() {
         for name in RESEARCH_TOOLS {
             assert!(names.contains(&name), "the researcher sees {name}");
             assert!(research_tool_permitted(name));
+        }
+    }
+}
+
+/// @verify=BLR.6 — the researcher's surface exposes the seven active research tools, never the
+/// retired `research.book_query`, and the prompt directs book claims to captured secondary
+/// sources through `research.web_capture`.
+#[test]
+fn researcher_surface_excludes_retired_book_query() {
+    assert_eq!(RESEARCH_TOOLS.len(), 7);
+    assert!(
+        !RESEARCH_TOOLS.contains(&"research.book_query"),
+        "the retired book query must not be injected: {RESEARCH_TOOLS:?}"
+    );
+    assert!(RESEARCH_TOOLS.contains(&"research.web_capture"));
+    assert!(!research_tool_permitted("research.book_query"));
+
+    let tools = conveyor_workflow::blog_research::researcher_tools();
+    let names: Vec<&str> = tools
+        .iter()
+        .filter_map(|tool| tool["function"]["name"].as_str())
+        .collect();
+    assert_eq!(names, RESEARCH_TOOLS.to_vec());
+    assert!(
+        !names.contains(&"research.book_query"),
+        "the serialized tool array excludes the retired tool: {names:?}"
+    );
+
+    let definition = definition();
+    let researcher = definition.node("researcher").expect("the researcher node");
+    let input = researcher
+        .input_template
+        .as_ref()
+        .expect("researcher input");
+    let exposed: Vec<&str> = input["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .filter_map(|tool| tool["function"]["name"].as_str())
+        .collect();
+    assert_eq!(exposed, RESEARCH_TOOLS.to_vec());
+    assert!(!exposed.contains(&"research.book_query"));
+
+    let prompt = input["messages"][0]["content"]
+        .as_str()
+        .expect("the researcher system prompt");
+    assert!(
+        prompt.contains("secondary") && prompt.contains("research.web_capture"),
+        "the prompt directs book claims to captured secondary sources: {prompt}"
+    );
+    assert!(
+        !prompt.contains("research.book_query"),
+        "the prompt must not expose the retired tool: {prompt}"
+    );
+}
+
+/// @verify=BLR.5 — `compose_research` uses the shared strict extractor: fenced, prose-wrapped and
+/// citation-adjacent JSON composes in iteration order, while malformed and non-object items
+/// refuse `invalid_research_item` naming the index.
+#[test]
+fn compose_reuses_the_shared_extractor() {
+    let items = vec![
+        json!({"output": "```json\n{\"source_id\":\"src-01\",\"kind\":\"secondary\"}\n```"}),
+        json!({"output": "As shown in [1], the reference is {\"source_id\":\"src-02\",\"kind\":\"secondary\"}."}),
+        json!({"output": "```\n[{\"source_id\":\"src-03\"},{\"source_id\":\"src-04\"}]\n```"}),
+    ];
+    let research = compose_research(&items).expect("wrapped research composes");
+    let ids: Vec<&str> = research
+        .iter()
+        .filter_map(|entry| entry["source_id"].as_str())
+        .collect();
+    assert_eq!(ids, ["src-01", "src-02", "src-03", "src-04"]);
+
+    for (label, output) in [
+        ("malformed", "```json\n{\"source_id\": }\n```"),
+        ("non-object", "```json\n[\"just a string\", 42]\n```"),
+        ("scalar", "42"),
+        ("prose", "I could not find any usable evidence."),
+    ] {
+        let items = vec![
+            json!({"output": "{\"source_id\":\"ok\"}"}),
+            json!({"output": output}),
+        ];
+        let refusal = compose_research(&items).expect_err("invalid research text must refuse");
+        assert_eq!(refusal.code, "invalid_research_item", "{label}");
+        assert_eq!(refusal.index, 1, "{label}: {}", refusal.detail);
+        if label == "non-object" {
+            assert!(
+                refusal.detail.contains("not a JSON object"),
+                "{label}: {}",
+                refusal.detail
+            );
         }
     }
 }
@@ -501,7 +598,10 @@ fn merge_receives_composed_research() {
                             .expect("the loop outputs resolve into items")
                             .clone();
                         let research = compose_research(&items).expect("the outputs compose");
-                        json!({"research": research})
+                        json!({
+                            "research": research,
+                            "outline_vocabulary": conveyor_workflow::blog_research::outline_vocabulary_guidance(None)
+                        })
                     }
                     "merge" => {
                         merge_input = Some(request.input.clone());
@@ -618,6 +718,67 @@ fn researcher_prompt_emits_capture() {
     let research = compose_research(&items).expect("the research output composes");
     assert_eq!(research[0]["capture"]["document_id"], "d1");
     assert_eq!(research[0]["capture"]["url"], "https://example.test/a");
+}
+
+/// `@verify=BMD.4` — the outline planner prompt states the counted manifest character budgets in
+/// both the Rust builder and its seeded workflow copy.
+#[test]
+fn outline_prompt_states_manifest_character_budgets() {
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    let seeded = envelope
+        .workflows
+        .iter()
+        .find(|spec| spec.key == WORKFLOW_KEY)
+        .expect("blog.research is seeded")
+        .definition
+        .clone();
+    let rust = definition();
+
+    assert!(
+        OUTLINE_SYSTEM.contains("110-160 chars")
+            && OUTLINE_SYSTEM.contains("count characters")
+            && OUTLINE_SYSTEM.contains("aim for 130-150"),
+        "the Rust outline prompt states the counted manifest budgets: {OUTLINE_SYSTEM}"
+    );
+    for (label, workflow) in [("seed", &seeded), ("builder", &rust)] {
+        let input = workflow
+            .node("outline")
+            .unwrap_or_else(|| panic!("{label} declares the outline node"))
+            .input_template
+            .as_ref()
+            .unwrap_or_else(|| panic!("{label} outline input template"));
+        let system = input["messages"][0]["content"]
+            .as_str()
+            .expect("outline system prompt");
+        let user = input["messages"][1]["content"]
+            .as_str()
+            .expect("outline user prompt");
+        assert!(
+            system.contains("110-160 chars") && system.contains("count characters"),
+            "{label} outline system prompt states counted description budget: {system}"
+        );
+        assert!(
+            system.contains("aim for 130-150"),
+            "{label} outline system prompt states the description aim: {system}"
+        );
+        assert!(
+            user.contains("count characters"),
+            "{label} outline user prompt repeats the character-count instruction: {user}"
+        );
+    }
 }
 
 /// The seeded YAML is the real published workflow; this keeps it in step with the Rust builder.
@@ -737,7 +898,7 @@ fn seeded_workflow_timeouts_stay_within_the_cap() {
 }
 
 /// `@verify=B023.7` — the seeded `blog.research` researcher and the Rust builder use the live
-/// working profile: 20 turns, 50 tool calls and 600000 ms.
+/// working profile: 24 turns, 50 tool calls and 600000 ms.
 #[test]
 fn researcher_seed_and_builder_use_the_live_working_profile() {
     #[derive(serde::Deserialize)]
@@ -776,11 +937,319 @@ fn researcher_seed_and_builder_use_the_live_working_profile() {
             .input_template
             .as_ref()
             .unwrap_or_else(|| panic!("{label} researcher input template"));
-        assert_eq!(input["max_turns"], json!(20), "{label} max_turns");
+        assert_eq!(input["max_turns"], json!(24), "{label} max_turns");
         assert_eq!(input["max_tool_calls"], json!(50), "{label} max_tool_calls");
         assert_eq!(input["timeout_ms"], json!(600_000), "{label} timeout_ms");
     }
-    assert_eq!(RESEARCHER_MAX_TURNS, 20);
+    assert_eq!(RESEARCHER_MAX_TURNS, 24);
     assert_eq!(RESEARCHER_MAX_TOOL_CALLS, 50);
     assert_eq!(RESEARCHER_TIMEOUT_MS, 600_000);
+}
+
+/// `@verify=BRO.4` — the outline prompt in the Rust builder and the seeded workflow states the
+/// allowed beat keys, requires the four core keys as non-empty arrays, includes the complete JSON
+/// example and keeps the counted manifest budgets.
+#[test]
+fn outline_prompt_requires_core_beats_with_example() {
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    let seeded = envelope
+        .workflows
+        .iter()
+        .find(|spec| spec.key == WORKFLOW_KEY)
+        .expect("blog.research is seeded")
+        .definition
+        .clone();
+    let rust = definition();
+
+    for marker in [
+        "allowed keys are ONLY \"claim\", \"classical\", \"transfer\", \"mechanism\", \"evidence\", \"frontier\" and \"action\"",
+        "four core beat keys \"claim\", \"transfer\", \"mechanism\" and \"frontier\" are MANDATORY",
+        "Example JSON",
+        "\"beat_claims\": {\"claim\": [\"c0123456789ab\"]",
+        "110-160 chars",
+        "aim for 130-150",
+        "count characters",
+    ] {
+        assert!(
+            OUTLINE_SYSTEM.contains(marker),
+            "the Rust outline prompt is missing {marker:?}: {OUTLINE_SYSTEM}"
+        );
+    }
+    for (label, workflow) in [("seed", &seeded), ("builder", &rust)] {
+        let input = workflow
+            .node("outline")
+            .unwrap_or_else(|| panic!("{label} declares the outline node"))
+            .input_template
+            .as_ref()
+            .unwrap_or_else(|| panic!("{label} outline input template"));
+        let system = input["messages"][0]["content"]
+            .as_str()
+            .expect("outline system prompt");
+        let user = input["messages"][1]["content"]
+            .as_str()
+            .expect("outline user prompt");
+        for marker in [
+            "four core beat keys \"claim\", \"transfer\", \"mechanism\" and \"frontier\" are MANDATORY",
+            "Example JSON",
+            "\"claim\": [\"c0123456789ab\"]",
+            "count characters",
+        ] {
+            assert!(
+                system.contains(marker),
+                "{label} outline system prompt is missing {marker:?}: {system}"
+            );
+        }
+        assert!(
+            user.contains(
+                "beat_claims object MUST include the four core keys claim, transfer, mechanism and frontier"
+            ) && user.contains("the only allowed optional keys are classical, evidence and action"),
+            "{label} outline user prompt states the core-key requirement: {user}"
+        );
+    }
+}
+
+/// `@verify=BRO.5` — the researcher system/user prompts and live profile in the Rust builder and
+/// the seeded workflow carry the v6 constraints and `max_turns` 24.
+#[test]
+fn researcher_prompt_carries_v6_constraints_and_profile() {
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    let seeded = envelope
+        .workflows
+        .iter()
+        .find(|spec| spec.key == WORKFLOW_KEY)
+        .expect("blog.research is seeded")
+        .definition
+        .clone();
+    let rust = definition();
+
+    for (label, workflow) in [("seed", &seeded), ("builder", &rust)] {
+        let node = workflow
+            .node("researcher")
+            .unwrap_or_else(|| panic!("{label} declares the researcher node"));
+        assert_eq!(
+            node.timeout_ms,
+            Some(600_000),
+            "{label} researcher node timeout"
+        );
+        let input = node
+            .input_template
+            .as_ref()
+            .unwrap_or_else(|| panic!("{label} researcher input template"));
+        assert_eq!(input["max_turns"], json!(24), "{label} max_turns");
+        assert_eq!(input["max_tool_calls"], json!(50), "{label} max_tool_calls");
+        assert_eq!(input["timeout_ms"], json!(600_000), "{label} timeout_ms");
+        let system = input["messages"][0]["content"]
+            .as_str()
+            .expect("researcher system prompt");
+        let user = input["messages"][1]["content"]
+            .as_str()
+            .expect("researcher user prompt");
+        for marker in [
+            "Use at most 10 tool calls",
+            "never repeat an identical tool call",
+            "never re-capture a URL",
+            "typed unavailable, stop retrying it",
+            "return the JSON research reference immediately",
+            "open_questions",
+            "never the research item id",
+            "candidate source ids",
+        ] {
+            assert!(
+                system.contains(marker),
+                "{label} researcher system prompt is missing {marker:?}: {system}"
+            );
+        }
+        for marker in [
+            "at most 10 tool calls",
+            "never repeat an identical call",
+            "re-capture a URL",
+            "stop retrying a typed unavailable",
+            "immediately",
+            "candidate source ids",
+            "never the item id",
+        ] {
+            assert!(
+                user.contains(marker),
+                "{label} researcher user prompt is missing {marker:?}: {user}"
+            );
+        }
+    }
+    assert_eq!(RESEARCHER_MAX_TURNS, 24);
+    assert_eq!(RESEARCHER_MAX_TOOL_CALLS, 50);
+    assert_eq!(RESEARCHER_TIMEOUT_MS, 600_000);
+}
+
+/// `@verify=BRO.8` — the outline prompt receives the exact allowed taxonomy, evidence, role,
+/// relevance and audience ids from the pinned vocabulary (never invented ids such as
+/// `ai-orchestration`), in the Rust prompt and the rendered user message.
+#[test]
+fn outline_prompt_carries_exact_vocabulary() {
+    let vocabulary = conveyor_blog::load_vocabulary(&conveyor_blog::VocabularyInput {
+        content_ref: "fixture".to_owned(),
+        taxonomy_json: include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../docs/blog/fixtures/homepage/taxonomy-pinned.json"
+        ))
+        .to_owned(),
+        role_map_md: include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../docs/blog/fixtures/homepage/role-map.md"
+        ))
+        .to_owned(),
+        research_questions_md: include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../docs/blog/fixtures/homepage/research-questions.md"
+        ))
+        .to_owned(),
+        sources_toml: include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../docs/blog/fixtures/homepage/sources.toml"
+        ))
+        .to_owned(),
+        build_py: include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../docs/blog/fixtures/homepage/build.py"
+        ))
+        .to_owned(),
+    })
+    .expect("the pinned vocabulary loads");
+    let guidance = outline_vocabulary_guidance(Some(&vocabulary));
+    for expected in [
+        "Allowed taxonomy topics (choose 2-5 exact ids):",
+        "throughput",
+        "visual-management",
+        "ai-inference",
+        "platform",
+        "Allowed evidence ids (choose exactly one):",
+        "hypothesis",
+        "measured",
+        "Allowed role ids from role-map.md:",
+        "principal-admin",
+        "job-product-owner",
+        "Allowed role relevance ids:",
+        "primary",
+        "Allowed audience ids:",
+        "leader",
+    ] {
+        assert!(
+            guidance.contains(expected),
+            "guidance misses {expected:?}: {guidance}"
+        );
+    }
+    assert!(
+        !guidance.contains("ai-orchestration"),
+        "an invented live topic is not an allowed id: {guidance}"
+    );
+    assert!(
+        outline_vocabulary_guidance(None).contains("never invent a taxonomy id"),
+        "the no-vocabulary fallback forbids invention"
+    );
+    for marker in [
+        "exact allowed vocabulary ids",
+        "allowed topic ids in the user message",
+        "Never invent, translate or paraphrase",
+    ] {
+        assert!(
+            OUTLINE_SYSTEM.contains(marker),
+            "OUTLINE_SYSTEM misses {marker:?}: {OUTLINE_SYSTEM}"
+        );
+    }
+    assert!(
+        OUTLINE_USER.contains("{{nodes.research_compose.output.outline_vocabulary}}"),
+        "OUTLINE_USER embeds the composed vocabulary guidance: {OUTLINE_USER}"
+    );
+
+    let plan_in = plan_in(&["RQ-1:supports"], 1, 0);
+    let ctx = TemplateCtx {
+        run: json!({"id": "run-1", "inputs": brief_inputs(&plan_in)}),
+        steps: Vec::new(),
+        card: json!({}),
+        board: json!({}),
+        process: json!({"key": WORKFLOW_KEY, "version": 1}),
+        loops: json!({}),
+        nodes: json!({
+            "merge": {"output": {"dossier": {"toml": DOSSIER_TOML}}},
+            "research_compose": {"output": {"outline_vocabulary": guidance}}
+        }),
+        position: 1,
+    };
+    let rendered = resolve(&json!(OUTLINE_USER), &ctx)
+        .expect("the outline user prompt renders with the composed vocabulary")
+        .as_str()
+        .expect("the outline user prompt is a string")
+        .to_owned();
+    assert!(
+        rendered.contains("Allowed taxonomy topics (choose 2-5 exact ids):")
+            && rendered.contains("visual-management")
+            && rendered.contains("job-product-owner")
+            && rendered.contains("Allowed audience ids:"),
+        "the rendered outline prompt carries the exact allowed ids: {rendered}"
+    );
+    assert!(
+        rendered.contains("never invent an id"),
+        "the rendered outline prompt forbids invented ids: {rendered}"
+    );
+}
+
+/// `@verify=BRO.6` — `compose_research` refuses a research loop item id (`research-N`) as a
+/// `source_id` in an object or array reference, while a real candidate source id composes.
+#[test]
+fn research_item_id_is_not_a_source_id() {
+    assert_eq!(research_item_id(0), "research-1");
+    assert_eq!(research_item_id(7), "research-8");
+    assert!(is_research_item_id("research-1"));
+    assert!(is_research_item_id("research-8"));
+    assert!(!is_research_item_id("src-01"));
+    assert!(!is_research_item_id("research-"));
+    assert!(!is_research_item_id("research-x"));
+
+    let valid = vec![json!({
+        "output": "{\"source_id\":\"src-01\",\"kind\":\"secondary\"}"
+    })];
+    let research = compose_research(&valid).expect("a candidate source id composes");
+    assert_eq!(research[0]["source_id"], "src-01");
+
+    for bad in [
+        vec![json!({
+            "output": "{\"source_id\":\"research-1\",\"kind\":\"secondary\"}"
+        })],
+        vec![json!({
+            "output": "[{\"source_id\":\"research-2\"}]"
+        })],
+    ] {
+        let refusal = compose_research(&bad).expect_err("a loop item id as source_id refuses");
+        assert_eq!(refusal.code, "invalid_research_item");
+        assert_eq!(refusal.index, 0, "the refusal names the iteration index");
+        assert!(
+            refusal.detail.contains("loop item id") && refusal.detail.contains("candidate source"),
+            "the refusal names the rule: {}",
+            refusal.detail
+        );
+    }
 }

@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-18",
-    "git_sha": "3dbbec8548b65df927412aded0f1b0e12d041dba",
+    "date": "2026-12-19",
+    "git_sha": "1b246d93291535c65da7fbc0e95cc8e6c0c640ab",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 79,
-    "actions": 1182,
-    "attrs": 1067,
+    "actions": 1188,
+    "attrs": 1073,
     "manual": 115
   },
   "provenance": {
-    "app_sha256": "4af41ecb5f0bbbd3d5a53f0f7a406c61bea06b1335f4c9be8c44fdbaed2978de",
-    "actions_sha256": "deb6569d5a4b58224d0fba134cd74ebdcb3b5454f0d6a62f5f1428d014df5632",
-    "actions_json_sha256": "d770ee11112fa461f292e866e524afa1887cf45a5f46bdd3caa3baeb9310130a",
+    "app_sha256": "e7cd927ff4fb67e6a280beedccafddc6e001ed7c95ac6dbac0f596573ccb6b19",
+    "actions_sha256": "55e697494d34c10534011dcba33bbdf1084f027423269bbcc9903656fa2a4d67",
+    "actions_json_sha256": "bbfdac9d51350c9232613b98cb8632753f338c46f6c258a4601f141bf8622d3f",
     "scope_map_entries": 84
   },
   "routes": [
@@ -10441,6 +10441,21 @@
       "status": "absent"
     },
     {
+      "name": "memory.digest_rebuild",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "memory.recall",
       "source": "attr",
       "kind": "internal",
@@ -10457,6 +10472,21 @@
     },
     {
       "name": "memory.record_exclude",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 15000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "memory.record_expire",
       "source": "attr",
       "kind": "internal",
       "effect": "write",
@@ -13997,6 +14027,36 @@
       "status": "absent"
     },
     {
+      "name": "prompt_budgets.report",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "prompts:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "prompt_findings.apply",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "prompts:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "prompt_findings.decide",
       "source": "attr",
       "kind": "internal",
@@ -14043,6 +14103,36 @@
     },
     {
       "name": "prompt_recipes.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "prompts:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "prompt_recipes.diff",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "prompts:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "prompt_recipes.discard",
       "source": "attr",
       "kind": "internal",
       "effect": "write",

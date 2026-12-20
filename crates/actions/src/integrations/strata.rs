@@ -54,7 +54,8 @@ pub enum StrataError {
     #[error("the strata object does not exist")]
     NotFound,
     /// A 409/422: a pinned pack version is gone, the store is in another embedding model, or a
-    /// request field was refused. Not transient.
+    /// request field was refused. Retryable by the caller's policy (the consolidation job
+    /// retries it).
     #[error("the strata service refused the request: {status} {body}")]
     Refused {
         /// The upstream status.

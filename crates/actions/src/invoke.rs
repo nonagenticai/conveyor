@@ -238,6 +238,8 @@ pub struct UsageContext {
     /// has a different identity, and the two must never share a column. A caller with no compiled
     /// prompt (a process template, an eval rubric) leaves this `None`.
     pub prompt_sha256: Option<String>,
+    /// The role the call played (`subject | judge | audit | attempt`), when one applies.
+    pub call_role: Option<String>,
     /// The value sent as `X-Correlation-Id`.
     pub correlation_id: Option<String>,
     /// The trusted benchmark case this invocation works inside (#1735 P3), when the caller is the
@@ -256,6 +258,7 @@ struct CaptureRow {
     prompt_ref: Option<String>,
     prompt_version: Option<String>,
     prompt_sha256: Option<String>,
+    call_role: Option<String>,
     correlation_id: Option<String>,
     model: String,
     served_model: Option<String>,
@@ -285,6 +288,7 @@ struct FailureRefusal<'a> {
     prompt_ref: Option<&'a str>,
     prompt_version: Option<&'a str>,
     prompt_sha256: Option<&'a str>,
+    call_role: Option<&'a str>,
     /// Owned: the success path moves the local `correlation` into its own row, and the failure
     /// arm must not keep that switch alive as a borrow.
     correlation_id: Option<String>,
@@ -3525,6 +3529,41 @@ fn external_body(call: &ExternalCall<'_>, input: &Value) -> Option<Value> {
     }
 }
 
+/// Load the stored document an external analysis action translates into its provider request.
+///
+/// The bytes are read under the caller's tenant through the same hash-verified `fetch_bytes` a
+/// document download uses; neither the document id nor a store credential reaches the provider.
+async fn external_document(
+    pool: &PgPool,
+    ctx: &CallContext,
+    input: &Value,
+    action: &str,
+) -> Result<crate::documents::actions::LoadedDocument, ActionError> {
+    let raw = input
+        .get("document_id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| {
+            ActionError::invalid_input(vec![FieldError {
+                field: "document_id".to_owned(),
+                code: "required".to_owned(),
+                detail: "the document to send is required".to_owned(),
+            }])
+        })?;
+    let id: Uuid = raw.parse().map_err(|_| {
+        ActionError::invalid_input(vec![FieldError {
+            field: "document_id".to_owned(),
+            code: "invalid_value".to_owned(),
+            detail: "the document to send must be a document id".to_owned(),
+        }])
+    })?;
+    let mut tx = store::begin_scoped(pool, ctx.tenant)
+        .await
+        .map_err(|_| ActionError::internal())?;
+    let loaded = crate::documents::actions::fetch_bytes(&mut tx, ctx.tenant, id, action).await?;
+    let _ = tx.rollback().await;
+    Ok(loaded)
+}
+
 /// A path/query member's text: strings verbatim, scalars as their JSON text.
 fn scalar_text(value: &Value) -> String {
     match value {
@@ -3875,6 +3914,30 @@ async fn invoke_external(
                     }
                     Err(_) => external_body(call, &input),
                 }
+            } else if call.name == "analyse.vision" || call.name == "analyse.ocr" {
+                let loaded = external_document(pool, ctx, &input, call.name).await?;
+                let settings = tenant_service_settings(pool, ctx.tenant, service).await;
+                Some(if call.name == "analyse.vision" {
+                    let prompt = input.get("prompt").and_then(Value::as_str).ok_or_else(|| {
+                        ActionError::invalid_input(vec![FieldError {
+                            field: "prompt".to_owned(),
+                            code: "required".to_owned(),
+                            detail: "the prompt is required".to_owned(),
+                        }])
+                    })?;
+                    crate::analysis::vision::request_body(
+                        prompt,
+                        &loaded.content_type,
+                        &loaded.bytes,
+                        settings.as_ref(),
+                    )?
+                } else {
+                    crate::analysis::ocr::request_body(
+                        &loaded.content_type,
+                        &loaded.bytes,
+                        settings.as_ref(),
+                    )?
+                })
             } else {
                 external_body(call, &input)
             };
@@ -3987,6 +4050,7 @@ async fn invoke_external(
             prompt_ref: usage.prompt_ref.as_deref(),
             prompt_version: usage.prompt_version.as_deref(),
             prompt_sha256: usage.prompt_sha256.as_deref(),
+            call_role: usage.call_role.as_deref(),
             correlation_id: correlation.clone(),
             model: request
                 .input
@@ -4261,6 +4325,7 @@ async fn invoke_external(
                 // The compiler's own hash, carried intact. The messages array is the full
                 // request, not the prompt; its identity stays on the invocation's input hash.
                 prompt_sha256: usage.prompt_sha256.clone(),
+                call_role: usage.call_role.clone(),
                 correlation_id: correlation,
                 model: captured.model,
                 served_model: captured.served_model,
@@ -4522,6 +4587,7 @@ async fn record_bookkeeping(
             prompt_ref: capture.prompt_ref.as_deref(),
             prompt_version: capture.prompt_version.as_deref(),
             prompt_sha256: capture.prompt_sha256.as_deref(),
+            call_role: capture.call_role.as_deref(),
             model: &capture.model,
             served_model: capture.served_model.as_deref(),
             usage: capture.usage,
@@ -4785,6 +4851,7 @@ async fn record_failure(
                 prompt_ref: refusal.prompt_ref,
                 prompt_version: refusal.prompt_version,
                 prompt_sha256: refusal.prompt_sha256,
+                call_role: refusal.call_role,
                 model: refusal.model,
                 latency_ms: refusal.latency_ms,
                 outcome: refusal.outcome,

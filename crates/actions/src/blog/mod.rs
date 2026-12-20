@@ -19,7 +19,7 @@
 //! and prove the merged page retrievable by a second run pinned to the merge SHA. The publish run
 //! ends at the PR; verification is a separate run.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use base64::Engine as _;
 use chrono::NaiveDate;
@@ -437,16 +437,26 @@ fn bad(code: &'static str, message: String) -> ActionError {
 /// A production authoring or review definition passes `{{nodes.<agent>.output.output}}`, which is
 /// `AgentRunOut.output` — the model's final text, i.e. a JSON **string**, not the object it decodes
 /// to. A hand-fed caller (the B05/B06 tests, or an earlier action's object output) passes the
-/// object directly. Both are accepted: a string is parsed with `serde_json::from_str`, anything else
-/// with `serde_json::from_value`. A value that is neither is a typed `invalid_input` naming `field`,
-/// so the typed check is enforced in the handler rather than relaxed.
+/// object directly. Both are accepted: model text goes through the shared strict extractor
+/// (`conveyor_blog::model_output::extract_json_object`: pure JSON, fenced `json`/unlabelled blocks,
+/// or prose around one object with incidental citations ignored), anything else with
+/// `serde_json::from_value`. A typed unit variant such as `Attempt::Passed` serialises as a JSON
+/// scalar (`"Passed"`), so pure JSON that deserialises to `T` stays accepted; prose never does. A
+/// value that fits neither is a typed `invalid_input` naming `field`, so the typed check is
+/// enforced in the handler rather than relaxed.
 pub(crate) fn parse_object_or_text<T>(value: &Value, field: &str) -> Result<T, ActionError>
 where
     T: serde::de::DeserializeOwned,
 {
-    let parsed: Result<T, serde_json::Error> = match value {
-        Value::String(text) => serde_json::from_str(text),
-        other => serde_json::from_value(other.clone()),
+    let parsed: Result<T, String> = match value {
+        Value::String(text) => match conveyor_blog::model_output::extract_json_object(text) {
+            Ok(value) => serde_json::from_value(value).map_err(|error| error.to_string()),
+            Err(extract_error) => match conveyor_blog::model_output::parse_pure_json::<T>(text) {
+                Some(typed) => Ok(typed),
+                None => Err(extract_error.to_string()),
+            },
+        },
+        other => serde_json::from_value(other.clone()).map_err(|error| error.to_string()),
     };
     parsed.map_err(|error| {
         ActionError::invalid_input(vec![FieldError {
@@ -740,10 +750,9 @@ async fn store_slice(
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Capture {
-    /// A captured evidence document, read through the documents store.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub document_id: Option<Uuid>,
-    /// The captured page, when the capture is a URL rather than a stored document.
+    /// The stored captured evidence document, read through the documents store.
+    pub document_id: Uuid,
+    /// The captured page URL, when known; when the document records a URL it must match this one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
 }
@@ -924,12 +933,22 @@ async fn blog_dossier_merge(
     // refused here rather than silently dropped by the merge's dedupe.
     let mut seen_questions: Vec<String> = Vec::new();
     for reference in &input.research {
+        if conveyor_workflow::blog_research::is_research_item_id(&reference.source_id) {
+            return Err(bad(
+                "source_id_invalid",
+                format!(
+                    "research source '{}' is a research loop item id, not a source id from the source registry; return one of the candidate source ids",
+                    reference.source_id
+                ),
+            ));
+        }
         let (url, document_id) = match reference.capture.as_ref() {
             None => {
                 return Err(bad(
                     "source_uncaptured",
                     format!(
-                        "research source '{}' carries no capture; name a captured document or url",
+                        "research source '{}' carries no capture; name a captured document \
+                         (capture.document_id)",
                         reference.source_id
                     ),
                 ));
@@ -941,56 +960,42 @@ async fn blog_dossier_merge(
                     .map(str::trim)
                     .filter(|url| !url.is_empty())
                     .map(str::to_owned);
-                if capture.document_id.is_none() && url.is_none() {
+                let document_id = capture.document_id;
+                let captured = get_document_tx(&mut *tx, ctx.tenant, document_id)
+                    .await
+                    .map_err(|error| {
+                        tracing::error!(%error, "read the research capture document");
+                        ActionError::internal()
+                    })?;
+                let Some(captured) = captured else {
                     return Err(bad(
                         "source_uncaptured",
                         format!(
-                            "research source '{}' carries no captured document and no url",
+                            "research source '{}' names document {document_id}, which does not \
+                             exist in the tenant",
+                            reference.source_id
+                        ),
+                    ));
+                };
+                let document_url = capture_document_url(&captured);
+                if let (Some(supplied), Some(stored)) = (url.as_deref(), document_url.as_deref())
+                    && supplied != stored
+                {
+                    return Err(bad(
+                        "capture_url_mismatch",
+                        format!(
+                            "research source '{}' names url {supplied:?}, but capture document {document_id} records {stored:?}",
                             reference.source_id
                         ),
                     ));
                 }
-                let document_id = if let Some(document_id) = capture.document_id {
-                    let captured = get_document_tx(&mut *tx, ctx.tenant, document_id)
-                        .await
-                        .map_err(|error| {
-                            tracing::error!(%error, "read the research capture document");
-                            ActionError::internal()
-                        })?;
-                    let Some(captured) = captured else {
-                        return Err(bad(
-                            "source_uncaptured",
-                            format!(
-                                "research source '{}' names document {document_id}, which does not \
-                                 exist in the tenant",
-                                reference.source_id
-                            ),
-                        ));
-                    };
-                    let document_url = capture_document_url(&captured);
-                    if let (Some(supplied), Some(stored)) =
-                        (url.as_deref(), document_url.as_deref())
-                        && supplied != stored
-                    {
-                        return Err(bad(
-                            "capture_url_mismatch",
-                            format!(
-                                "research source '{}' names url {supplied:?}, but capture document {document_id} records {stored:?}",
-                                reference.source_id
-                            ),
-                        ));
-                    }
-                    // A document-only capture stores its URL on the fetched document
-                    // (`external_ref` / `meta.url`); derive it so the merged secondary claim
-                    // carries the captured url the ledger requires.
-                    if url.is_none() {
-                        url = document_url;
-                    }
-                    Some(document_id.to_string())
-                } else {
-                    None
-                };
-                (url, document_id)
+                // A document-only capture stores its URL on the fetched document
+                // (`external_ref` / `meta.url`); derive it so the merged secondary claim
+                // carries the captured url the ledger requires.
+                if url.is_none() {
+                    url = document_url;
+                }
+                (url, Some(document_id.to_string()))
             }
         };
 
@@ -1452,6 +1457,10 @@ pub struct BeatSlicesIn {
     /// The outline agent's return: the object `{outline, beat_claims}` or the model's JSON text
     /// for it. [`parse_object_or_text`] accepts both.
     pub outline_result: Value,
+    /// The pinned vocabulary fetched before the research child; when present, model-produced
+    /// manifest topics, evidence and roles are normalized against it before hand-off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vocabulary: Option<conveyor_blog::Vocabulary>,
 }
 
 /// The manifest keys the outline planner proposes alongside the outline.
@@ -1462,9 +1471,9 @@ pub struct BeatSlicesIn {
 #[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ManifestSeed {
-    /// `title:` — 10–60 chars, no colon suffix.
+    /// `title:` — 10–60 chars after model-prose normalization, no colon suffix.
     pub title: String,
-    /// `desc:` — the article description, 110–160 chars.
+    /// `desc:` — the article description, normalized from model prose to 110–160 characters.
     pub description: String,
     /// `roles:` — comma-separated `role-id:relevance` pairs.
     pub roles: String,
@@ -1472,8 +1481,284 @@ pub struct ManifestSeed {
     pub topics: String,
     /// `evidence:` — one taxonomy evidence id.
     pub evidence: String,
-    /// `share-text:` — the standalone social copy.
+    /// `share-text:` — the standalone social copy, at most 200 chars after model-prose
+    /// normalization.
     pub share_text: String,
+}
+
+/// The contract's model-prose character budgets, mirrored from `conveyor_blog::render`.
+const TITLE_MIN_CHARS: usize = 10;
+const TITLE_MAX_CHARS: usize = 60;
+const DESCRIPTION_MIN_CHARS: usize = 110;
+const DESCRIPTION_MAX_CHARS: usize = 160;
+const SHARE_TEXT_MAX_CHARS: usize = 200;
+
+/// Collapse model prose to one line and deterministically cut it to the contract's length cap.
+///
+/// The outline planner is a local model that does not count characters reliably, and these
+/// manifest fields are model output, not user-authored brief text. Whitespace runs (including
+/// newlines) become single spaces; a value above `max_chars` is trimmed at the last word boundary
+/// that leaves at least `min_chars`, falling back to a hard cut at `max_chars` when no boundary
+/// qualifies. A value already inside the cap is returned unchanged after whitespace collapse, so
+/// boundary lengths stay byte-identical.
+fn normalize_model_prose(raw: &str, min_chars: usize, max_chars: usize) -> String {
+    let collapsed = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+    let chars: Vec<char> = collapsed.chars().collect();
+    if chars.len() <= max_chars {
+        return collapsed;
+    }
+    let cut = chars[..max_chars]
+        .iter()
+        .rposition(|ch| ch.is_whitespace())
+        .filter(|&index| index >= min_chars)
+        .unwrap_or(max_chars);
+    let candidate: String = chars[..cut].iter().collect();
+    let trimmed = candidate.trim_end();
+    if trimmed.chars().count() >= min_chars {
+        trimmed.to_owned()
+    } else {
+        chars[..max_chars]
+            .iter()
+            .collect::<String>()
+            .trim_end()
+            .to_owned()
+    }
+}
+
+/// Words that would leave an over-cap description cut dangling; dropped while the floor holds.
+const DANGLING_DESCRIPTION_WORDS: [&str; 18] = [
+    "a", "an", "and", "are", "as", "at", "but", "by", "for", "from", "in", "is", "of", "on", "or",
+    "that", "the", "to",
+];
+
+/// Trailing separators left by a word-boundary cut; stripped only while the floor holds.
+fn strip_trailing_separators(text: &str) -> &str {
+    text.trim_end_matches(|ch: char| {
+        ch.is_whitespace() || matches!(ch, ',' | ';' | ':' | '-' | '—' | '–')
+    })
+}
+
+/// Clean a cut description prefix without crossing the 110-character floor or leaving a
+/// trailing separator; `None` means the cut landed on a separator at the floor and the caller
+/// must recut at the 160-character hard cap.
+fn clean_description_prefix(base: &str) -> Option<String> {
+    let mut trimmed = base.to_owned();
+    loop {
+        let without_separators = strip_trailing_separators(&trimmed);
+        if without_separators.chars().count() < DESCRIPTION_MIN_CHARS {
+            return None;
+        }
+        trimmed = without_separators.to_owned();
+        let Some((prefix, last_word)) = trimmed.rsplit_once(' ') else {
+            return Some(trimmed);
+        };
+        let word = last_word
+            .trim_matches(|ch: char| !ch.is_alphanumeric())
+            .to_ascii_lowercase();
+        if !DANGLING_DESCRIPTION_WORDS.contains(&word.as_str()) {
+            return Some(trimmed);
+        }
+        let candidate = prefix.trim_end();
+        if candidate.chars().count() < DESCRIPTION_MIN_CHARS {
+            return Some(trimmed);
+        }
+        trimmed = candidate.to_owned();
+    }
+}
+
+/// Finish a clean description candidate with a sentence period when it fits inside the cap.
+fn finish_description(mut trimmed: String) -> String {
+    if !trimmed.ends_with(['.', '!', '?']) && trimmed.chars().count() < DESCRIPTION_MAX_CHARS {
+        trimmed.push('.');
+    }
+    trimmed
+}
+
+/// Normalize a model-produced description to one line and the 110–160-character contract range.
+fn normalize_description(raw: &str) -> String {
+    let collapsed = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+    if collapsed.chars().count() <= DESCRIPTION_MAX_CHARS {
+        return collapsed;
+    }
+    let base = normalize_model_prose(&collapsed, DESCRIPTION_MIN_CHARS, DESCRIPTION_MAX_CHARS);
+    if let Some(cleaned) = clean_description_prefix(&base) {
+        return finish_description(cleaned);
+    }
+    // The word-boundary cut left a separator at the floor; the hard cap at 160 gives a clean
+    // prefix whenever the collapsed text carries non-separator content at the floor.
+    let chars: Vec<char> = collapsed.chars().collect();
+    let hard: String = chars[..DESCRIPTION_MAX_CHARS].iter().collect();
+    let hard_clean = strip_trailing_separators(&hard);
+    if hard_clean.chars().count() >= DESCRIPTION_MIN_CHARS {
+        return finish_description(hard_clean.to_owned());
+    }
+    base
+}
+
+/// Split a model-supplied id into lowercase alphanumeric tokens, for deterministic alias matching
+/// against the pinned taxonomy ids.
+fn split_model_tokens(text: &str) -> Vec<&str> {
+    text.split(|ch: char| !ch.is_ascii_alphanumeric())
+        .filter(|token| !token.is_empty())
+        .collect()
+}
+
+/// Normalize model-produced topics against the pinned taxonomy: keep exact allowed ids, map an
+/// invented id to a deterministic token-overlap allowed topic when one shares a word, fill to the
+/// two-topic floor from the sorted allowed set, and cap at five. Never emits an id outside
+/// `allowed` when the taxonomy has at least two ids.
+fn normalize_model_topics(raw: &str, allowed: &BTreeSet<String>) -> String {
+    let mut kept: Vec<String> = Vec::new();
+    for term in raw
+        .split(',')
+        .map(|term| term.trim().to_ascii_lowercase())
+        .filter(|term| !term.is_empty())
+    {
+        if allowed.contains(&term) {
+            if !kept.iter().any(|id| id == &term) {
+                kept.push(term);
+            }
+            continue;
+        }
+        let tokens = split_model_tokens(&term);
+        if let Some(matched) = allowed.iter().find(|candidate| {
+            let candidate_tokens = split_model_tokens(candidate.as_str());
+            tokens.iter().any(|token| candidate_tokens.contains(token))
+        }) && !kept.iter().any(|id| id == matched)
+        {
+            kept.push(matched.clone());
+        }
+    }
+    for candidate in allowed {
+        if kept.len() >= 2 {
+            break;
+        }
+        if !kept.iter().any(|id| id == candidate) {
+            kept.push(candidate.clone());
+        }
+    }
+    kept.truncate(5);
+    kept.join(", ")
+}
+
+/// Normalize a model-produced evidence id against the pinned taxonomy: keep/repair with a
+/// token-overlap allowed id, falling back to the conservative `hypothesis` id when the guess does
+/// not resolve to any allowed evidence level.
+fn normalize_model_evidence(raw: &str, allowed: &BTreeSet<String>) -> String {
+    let term = raw.trim().to_ascii_lowercase();
+    if allowed.contains(&term) {
+        return term;
+    }
+    let tokens = split_model_tokens(&term);
+    if let Some(matched) = allowed.iter().find(|candidate| {
+        let candidate_tokens = split_model_tokens(candidate.as_str());
+        tokens.iter().any(|token| candidate_tokens.contains(token))
+    }) {
+        return matched.clone();
+    }
+    if allowed.contains("hypothesis") {
+        return "hypothesis".to_owned();
+    }
+    allowed.iter().next().cloned().unwrap_or(term)
+}
+
+/// Normalize model-produced `role-id:relevance` pairs against the pinned role map and taxonomy:
+/// keep valid role ids (deduplicating), repair an unknown relevance to `context` when allowed,
+/// fall back to one `principal-member:context` pair when no pair survives, and downgrade primary
+/// rows past the three-primary cap to `secondary` when that relevance is allowed.
+fn normalize_model_roles(
+    raw: &str,
+    roles: &BTreeSet<String>,
+    relevance: &BTreeSet<String>,
+) -> String {
+    let mut pairs: Vec<(String, String)> = Vec::new();
+    for entry in raw.split(',') {
+        let Some((id, rel)) = entry.split_once(':') else {
+            continue;
+        };
+        let id = id.trim().to_ascii_lowercase();
+        let rel = rel.trim().to_ascii_lowercase();
+        if !roles.contains(&id) || pairs.iter().any(|(seen, _)| seen == &id) {
+            continue;
+        }
+        let rel = if relevance.contains(&rel) {
+            rel
+        } else if relevance.contains("context") {
+            "context".to_owned()
+        } else if let Some(first) = relevance.iter().next() {
+            first.clone()
+        } else {
+            continue;
+        };
+        pairs.push((id, rel));
+    }
+    if pairs.is_empty() {
+        let fallback_role = if roles.contains("principal-member") {
+            Some("principal-member".to_owned())
+        } else {
+            roles.iter().next().cloned()
+        };
+        let fallback_relevance = if relevance.contains("context") {
+            Some("context".to_owned())
+        } else {
+            relevance.iter().next().cloned()
+        };
+        if let (Some(id), Some(rel)) = (fallback_role, fallback_relevance) {
+            pairs.push((id, rel));
+        }
+    }
+    let mut primaries = 0usize;
+    for (_, rel) in &mut pairs {
+        if rel != "primary" {
+            continue;
+        }
+        if primaries < 3 {
+            primaries += 1;
+            continue;
+        }
+        if relevance.contains("secondary") {
+            *rel = "secondary".to_owned();
+        } else if relevance.contains("context") {
+            *rel = "context".to_owned();
+        }
+    }
+    pairs
+        .into_iter()
+        .map(|(id, rel)| format!("{id}:{rel}"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+impl ManifestSeed {
+    /// Normalize the model-produced prose fields to their contract character budgets.
+    fn normalized(&self) -> Self {
+        Self {
+            title: normalize_model_prose(&self.title, TITLE_MIN_CHARS, TITLE_MAX_CHARS),
+            description: normalize_description(&self.description),
+            roles: self.roles.clone(),
+            topics: self.topics.clone(),
+            evidence: self.evidence.clone(),
+            share_text: normalize_model_prose(&self.share_text, 0, SHARE_TEXT_MAX_CHARS),
+        }
+    }
+
+    /// Normalize model-produced vocabulary fields (`topics`, `evidence`, `roles`) against the
+    /// pinned vocabulary. The brief's `audience` is caller input, not model output; it is validated
+    /// against the same taxonomy at `blog.start` and `blog.contract_build`.
+    fn normalized_to_vocabulary(&self, vocabulary: &conveyor_blog::Vocabulary) -> Self {
+        Self {
+            title: self.title.clone(),
+            description: self.description.clone(),
+            roles: normalize_model_roles(
+                &self.roles,
+                &vocabulary.roles,
+                &vocabulary.taxonomy.relevance,
+            ),
+            topics: normalize_model_topics(&self.topics, &vocabulary.taxonomy.topics),
+            evidence: normalize_model_evidence(&self.evidence, &vocabulary.taxonomy.evidence),
+            share_text: self.share_text.clone(),
+        }
+    }
 }
 
 /// The outline agent's return, decoded: the approved outline, the beat→claim-id map and,
@@ -1526,11 +1811,82 @@ pub struct BeatSlicesOut {
     pub manifest: Option<ManifestSeed>,
 }
 
+/// Normalize model-produced `beat_claims` to the four mandatory core beats.
+///
+/// The outline planner is a local model: it may omit a mandatory core key or leave it empty even
+/// though its outline prose and the dossier's stable claim ids are usable. Unknown beat keys and
+/// unknown claim ids are refused before this repair. For each missing core beat (absent or empty),
+/// allocate the first dossier claim id not already used by any beat, falling back to the first
+/// dossier claim id when every id is already used, in [`conveyor_workflow::blog::CORE_BEATS`]
+/// order. A missing core beat with blank outline prose, or a dossier with no claims, refuses
+/// `missing_core_beat` because there is no usable outline or evidence to derive from.
+fn normalize_beat_claims(
+    outline: &mut OutlineResult,
+    dossier_claim_ids: &[String],
+) -> Result<(), ActionError> {
+    if let Some(unknown) = outline
+        .beat_claims
+        .values()
+        .flat_map(|ids| ids.iter())
+        .find(|id| !dossier_claim_ids.contains(*id))
+    {
+        return Err(bad("slice_unknown_claim", unknown.clone()));
+    }
+    let missing: Vec<&str> = conveyor_workflow::blog::CORE_BEATS
+        .iter()
+        .copied()
+        .filter(|beat| outline.beat_claims.get(*beat).is_none_or(Vec::is_empty))
+        .collect();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    if outline.outline.trim().is_empty() {
+        return Err(bad(
+            "missing_core_beat",
+            format!("core beats {missing:?} need at least one claim id and the outline is empty"),
+        ));
+    }
+    if dossier_claim_ids.is_empty() {
+        return Err(bad(
+            "missing_core_beat",
+            format!(
+                "core beats {missing:?} need at least one claim id but the dossier carries none"
+            ),
+        ));
+    }
+    let mut used: Vec<String> = outline
+        .beat_claims
+        .values()
+        .flat_map(|ids| ids.iter().cloned())
+        .collect();
+    for beat in conveyor_workflow::blog::CORE_BEATS {
+        let needs = outline.beat_claims.get(beat).is_none_or(Vec::is_empty);
+        if !needs {
+            continue;
+        }
+        let chosen = dossier_claim_ids
+            .iter()
+            .find(|id| !used.contains(id))
+            .or_else(|| dossier_claim_ids.first())
+            .cloned()
+            .expect("the dossier claim list is non-empty");
+        outline
+            .beat_claims
+            .insert(beat.to_owned(), vec![chosen.clone()]);
+        used.push(chosen);
+    }
+    Ok(())
+}
+
 /// Slice a merged dossier once per beat from an explicit beat→claim-id map.
 ///
 /// The core beats (`claim`, `transfer`, `mechanism`, `frontier`) are mandatory and must each name
 /// at least one claim id; an optional beat present with ids is sliced, and an optional beat with an
 /// empty list is skipped. Every beat must be one of [`conveyor_workflow::blog::DRAFT_BEATS`].
+/// Because the outline planner is a model, a usable outline whose `beat_claims` omits or empties a
+/// core beat is repaired deterministically from unused dossier claim ids before slicing, and when
+/// the pinned vocabulary is supplied the model-produced manifest topics/evidence/roles are
+/// normalized against it; an unusable outline is refused `missing_core_beat`.
 ///
 /// A beat slice is a strict subset of the dossier: [`conveyor_blog::slice::slice`] refuses a
 /// selection that covers every claim, so no writer is ever handed the whole dossier as its beat.
@@ -1554,8 +1910,19 @@ async fn blog_beat_slices(
     input: BeatSlicesIn,
 ) -> Result<HandlerOutput<BeatSlicesOut>, ActionError> {
     // A post-agent action: the outline agent returns JSON text, a hand-fed caller an object.
-    let outline = parse_object_or_text::<OutlineResult>(&input.outline_result, "outline_result")
-        .map_err(|error| bad("outline_unreadable", error.detail))?;
+    let mut outline =
+        parse_object_or_text::<OutlineResult>(&input.outline_result, "outline_result")
+            .map_err(|error| bad("outline_unreadable", error.detail))?;
+    // The outline planner is a model: normalize its prose manifest lengths and, when the pinned
+    // vocabulary is supplied, its vocabulary fields before handing the manifest to the parent
+    // process and `blog.contract_build`.
+    if let Some(manifest) = outline.manifest.take() {
+        let normalized = manifest.normalized();
+        outline.manifest = Some(match input.vocabulary.as_ref() {
+            Some(vocabulary) => normalized.normalized_to_vocabulary(vocabulary),
+            None => normalized,
+        });
+    }
     for beat in outline.beat_claims.keys() {
         if !conveyor_workflow::blog::DRAFT_BEATS.contains(&beat.as_str()) {
             return Err(bad(
@@ -1567,30 +1934,21 @@ async fn blog_beat_slices(
             ));
         }
     }
-    for beat in conveyor_workflow::blog::CORE_BEATS {
-        match outline.beat_claims.get(beat) {
-            Some(ids) if !ids.is_empty() => {}
-            _ => {
-                return Err(bad(
-                    "missing_core_beat",
-                    format!("core beat {beat:?} needs at least one claim id"),
-                ));
-            }
-        }
-    }
 
     // The bytes identify the merged dossier; the same content-addressed id and hash are echoed in
     // the hand-off so the parent can carry the dossier the slices were drawn from.
     let merged_toml = read_dossier_text(&mut *tx, &ctx, &input.dossier).await?;
     let (dossier_id, dossier_sha256) = dossier_identity(ctx.tenant, &merged_toml);
     let dossier = read_merged_dossier(&mut *tx, &ctx, &input.dossier).await?;
+    let dossier_claim_ids = conveyor_blog::slice::claim_ids(&dossier);
+    normalize_beat_claims(&mut outline, &dossier_claim_ids)?;
     let captures = capture_summaries(&mut *tx, &ctx, &dossier).await?;
 
     let mut beat_slices = BTreeMap::new();
     let mut claim_ids = BTreeMap::new();
     for (beat, ids) in &outline.beat_claims {
         if ids.is_empty() {
-            // An optional beat with no claim ids is skipped; a core beat was refused above.
+            // An optional beat with no claim ids is skipped; a core beat was repaired or refused.
             continue;
         }
         let sliced = slice(&dossier, ids, Some(beat)).map_err(|error| match error {
@@ -2048,12 +2406,19 @@ async fn blog_framings_plan(
     ctx: HandlerCtx,
     input: conveyor_workflow::blog::FramingsPlanIn,
 ) -> Result<conveyor_workflow::blog::FramingsPlanResult, ActionError> {
-    let result = conveyor_workflow::blog::framings_plan(&input);
+    let mut result = conveyor_workflow::blog::framings_plan(&input);
     // B05's presence check is key-only. R04 resolves every beat slice id through the documents
     // store before the plan is returned, so an id naming no stored document blocks the run here
     // instead of reaching writer A as an empty prompt. The `framings.ok` condition gates every
-    // writer on the `plan` kind, so a refusal returns no plan and no writer starts.
-    if let conveyor_workflow::blog::FramingsPlanResult::Plan { plan } = &result {
+    // writer on the `plan` kind, so a refusal returns no plan and no writer starts. The stored
+    // slice body is carried per beat as `slice_texts` so the writer and synthesiser prompts render
+    // the evidence the model must cite, not only opaque document ids.
+    if let conveyor_workflow::blog::FramingsPlanResult::Plan { plan } = &mut result {
+        let mut slice_texts: std::collections::BTreeMap<String, String> =
+            conveyor_workflow::blog::DRAFT_BEATS
+                .iter()
+                .map(|beat| ((*beat).to_owned(), String::new()))
+                .collect();
         for (beat, slice_id) in &plan.beat_slices {
             let Ok(document_id) = Uuid::parse_str(slice_id.trim()) else {
                 return Err(unresolved_slice(beat, slice_id));
@@ -2064,12 +2429,54 @@ async fn blog_framings_plan(
                     tracing::error!(%error, "blog.framings_plan: resolve a beat slice");
                     ActionError::internal()
                 })?;
-            if stored.is_none() {
+            let Some(stored) = stored else {
                 return Err(unresolved_slice(beat, slice_id));
-            }
+            };
+            // An uploaded document (`documents.create`) keeps its bytes in the object store
+            // with `body` NULL, while a composed document has an inline body. Resolve the text
+            // from whichever storage shape the slice was stored in.
+            let text = match stored.body {
+                Some(text) => text,
+                None => {
+                    let loaded = crate::documents::actions::fetch_bytes(
+                        &mut *tx,
+                        ctx.tenant,
+                        document_id,
+                        "blog.framings_plan",
+                    )
+                    .await
+                    .map_err(|error| {
+                        if error.status == 404 {
+                            slice_without_text(beat, slice_id)
+                        } else {
+                            tracing::error!(
+                                beat,
+                                code = error.code,
+                                detail = error.detail,
+                                "blog.framings_plan: read a beat slice body"
+                            );
+                            error
+                        }
+                    })?;
+                    String::from_utf8(loaded.bytes)
+                        .map_err(|_| slice_without_text(beat, slice_id))?
+                }
+            };
+            slice_texts.insert(beat.clone(), text);
         }
+        plan.slice_texts = slice_texts;
     }
     Ok(result)
+}
+
+/// A beat slice stored without readable UTF-8 text. The field is the beat, so the refusal says
+/// which beat failed as well as which id.
+fn slice_without_text(beat: &str, slice_id: &str) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: beat.to_owned(),
+        code: "slice_unresolved".to_owned(),
+        detail: format!("beat '{beat}' slice '{slice_id}' is stored without a readable text body"),
+    }])
 }
 
 /// A beat slice id that names no document stored in the tenant. The field is the beat, so the
@@ -2125,16 +2532,19 @@ async fn blog_check_merge_plan(
 }
 
 /// One loop iteration's terminal output is `{"output": "<model text>"}`, where the model text is
-/// JSON. Accept that wrapper (parsing the text with `from_str`) or a bare argument core / object
-/// (`from_value`), so the merge guard and the composer see the cores whether or not a caller
-/// pre-unwrapped them. A deserialization failure is `invalid_core`.
+/// JSON, possibly fenced or surrounded by prose. Accept that wrapper (extracting the object with
+/// the shared strict extractor) or a bare argument core / object (`from_value`), so the merge
+/// guard and the composer see the cores whether or not a caller pre-unwrapped them. A
+/// deserialization failure is `invalid_core`.
 fn unwrap_core(
     value: &serde_json::Value,
 ) -> Result<conveyor_workflow::blog::ArgumentCore, ActionError> {
     let inner = value.get("output").unwrap_or(value);
-    let parsed = match inner {
-        serde_json::Value::String(text) => serde_json::from_str(text),
-        other => serde_json::from_value(other.clone()),
+    let parsed: Result<conveyor_workflow::blog::ArgumentCore, String> = match inner {
+        serde_json::Value::String(text) => conveyor_blog::model_output::extract_json_object(text)
+            .map_err(|error| error.to_string())
+            .and_then(|value| serde_json::from_value(value).map_err(|error| error.to_string())),
+        other => serde_json::from_value(other.clone()).map_err(|error| error.to_string()),
     };
     parsed.map_err(|error| {
         ActionError::invalid_input(vec![FieldError {
@@ -3855,6 +4265,18 @@ async fn blog_research_plan(
 pub struct ComposeResearchIn {
     /// The collected loop outputs, in iteration order.
     pub items: Vec<serde_json::Value>,
+    /// The research plan's ordered items (`steps.1.output.items`), used to map a loop item id
+    /// returned as `source_id` back to the item's real brief source id.
+    #[serde(default)]
+    pub plan: Vec<conveyor_workflow::blog_research::ResearchItem>,
+    /// The brief's source ids (`run.inputs.sources`), the only ids a mapped dossier source may
+    /// take.
+    #[serde(default)]
+    pub sources: Vec<String>,
+    /// The pinned vocabulary fetched before the research child, when supplied; rendered into the
+    /// exact allowed-id guidance the outline planner prompt carries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vocabulary: Option<conveyor_blog::Vocabulary>,
 }
 
 /// `blog.research_compose` output: the flattened typed research references.
@@ -3862,11 +4284,15 @@ pub struct ComposeResearchIn {
 pub struct ComposeResearchOut {
     /// The research references, flattened in iteration order.
     pub research: Vec<serde_json::Value>,
+    /// The exact allowed manifest vocabulary ids rendered as scalar text for the outline prompt.
+    pub outline_vocabulary: String,
 }
 
 /// `blog.research_compose`: flatten the loop's collected outputs into the research references
-/// `blog.dossier_merge` reads. A malformed item is refused `invalid_research_item` naming the
-/// iteration index, so the `merge` node never starts on untyped research.
+/// `blog.dossier_merge` reads, and render the fetched vocabulary into the exact allowed-id
+/// guidance the outline planner prompt carries. A malformed item or a loop item id used as a
+/// `source_id` is refused `invalid_research_item` naming the iteration index, so the `merge` node
+/// never starts on untyped research.
 #[crate::action(
     name = "blog.research_compose",
     version = 1,
@@ -3883,15 +4309,24 @@ async fn blog_research_compose(
     _ctx: HandlerCtx,
     input: ComposeResearchIn,
 ) -> Result<ComposeResearchOut, ActionError> {
-    let research =
-        conveyor_workflow::blog_research::compose_research(&input.items).map_err(|refusal| {
-            ActionError::invalid_input(vec![FieldError {
-                field: "items".to_owned(),
-                code: refusal.code,
-                detail: refusal.detail,
-            }])
-        })?;
-    Ok(ComposeResearchOut { research })
+    let research = conveyor_workflow::blog_research::compose_research_with_plan(
+        &input.items,
+        &input.plan,
+        &input.sources,
+    )
+    .map_err(|refusal| {
+        ActionError::invalid_input(vec![FieldError {
+            field: "items".to_owned(),
+            code: refusal.code,
+            detail: refusal.detail,
+        }])
+    })?;
+    Ok(ComposeResearchOut {
+        research,
+        outline_vocabulary: conveyor_workflow::blog_research::outline_vocabulary_guidance(
+            input.vocabulary.as_ref(),
+        ),
+    })
 }
 
 // ── Phase 4 (#2574): the vocabulary fetch and render-contract builder ───────────────────────
@@ -4126,13 +4561,18 @@ async fn blog_contract_build(
     _ctx: HandlerCtx,
     input: ContractBuildIn,
 ) -> Result<conveyor_blog::render::RenderContract, ActionError> {
-    let manifest = input.manifest.as_ref().ok_or_else(|| {
-        contract_error(
-            "manifest",
-            "manifest_missing",
-            "the outline planner returned no manifest keys",
-        )
-    })?;
+    let manifest = input
+        .manifest
+        .as_ref()
+        .ok_or_else(|| {
+            contract_error(
+                "manifest",
+                "manifest_missing",
+                "the outline planner returned no manifest keys",
+            )
+        })?
+        .normalized();
+    let manifest = &manifest;
     let vocabulary = &input.vocabulary;
 
     let claim = input.claim.clone();
@@ -4447,8 +4887,113 @@ async fn blog_contract_build(
 
 #[cfg(test)]
 mod tests {
-    use super::unwrap_core;
+    use super::{parse_object_or_text, unwrap_core};
+    use serde::Deserialize;
     use serde_json::json;
+
+    #[derive(Debug, Deserialize, PartialEq)]
+    struct Probe {
+        verdict: String,
+    }
+
+    #[derive(Debug, Deserialize, PartialEq)]
+    enum LegacyUnit {
+        Passed,
+    }
+
+    /// @verify=BLR.3 — blog model-output parsers use the shared strict extractor: pure JSON,
+    /// fenced `json`/unlabelled blocks and prose-wrapped objects with citations parse; malformed,
+    /// non-object and scalar text still refuse as typed action errors.
+    #[test]
+    fn model_output_parser_accepts_fenced_and_prose_json() {
+        assert_eq!(
+            parse_object_or_text::<Probe>(&json!("{\"verdict\":\"pass\"}"), "verdict")
+                .expect("pure JSON parses"),
+            Probe {
+                verdict: "pass".to_owned()
+            }
+        );
+        assert_eq!(
+            parse_object_or_text::<Probe>(
+                &json!("```json\n{\"verdict\":\"pass\"}\n```"),
+                "verdict"
+            )
+            .expect("fenced json parses"),
+            Probe {
+                verdict: "pass".to_owned()
+            }
+        );
+        assert_eq!(
+            parse_object_or_text::<Probe>(
+                &json!("Result:\n```\n{\"verdict\":\"fail\"}\n```\nDone"),
+                "verdict"
+            )
+            .expect("prose plus unlabelled fence parses"),
+            Probe {
+                verdict: "fail".to_owned()
+            }
+        );
+        assert_eq!(
+            parse_object_or_text::<Probe>(
+                &json!("As shown in [1], the verdict is {\"verdict\":\"pass\"}."),
+                "verdict"
+            )
+            .expect("prose around an object with a citation parses"),
+            Probe {
+                verdict: "pass".to_owned()
+            }
+        );
+
+        for bad in [
+            json!("the verdict agent returned prose"),
+            json!("```json\n{\"verdict\": }\n```"),
+            json!("[\"not\", \"an\", \"object\"]"),
+            json!("42"),
+            json!("[{\"verdict\":\"pass\"}]"),
+        ] {
+            let refusal = parse_object_or_text::<Probe>(&bad, "verdict")
+                .expect_err("invalid or non-object text refuses");
+            assert_eq!(refusal.errors[0].code, "invalid_input", "{bad}");
+            assert_eq!(refusal.errors[0].field, "verdict");
+        }
+
+        // A typed unit variant serialises as a JSON scalar (the legacy Attempt::Passed shape).
+        assert_eq!(
+            parse_object_or_text::<LegacyUnit>(&json!("\"Passed\""), "attempt")
+                .expect("pure JSON scalar deserialising to T stays accepted"),
+            LegacyUnit::Passed
+        );
+        let prose_scalar = parse_object_or_text::<LegacyUnit>(&json!("is \"Passed\""), "attempt")
+            .expect_err("prose around a scalar stays refused");
+        assert_eq!(prose_scalar.errors[0].code, "invalid_input");
+
+        let core = json!({
+            "slot": "A",
+            "framing": "constraint-first",
+            "sections": [
+                {"id": "claim", "text": "The goal is throughput."},
+                {"id": "transfer", "text": "The queue bound does not transfer."},
+                {"id": "mechanism", "text": "A bounded queue sets the pace."},
+                {"id": "frontier", "text": "Disproved if queue time stops tracking."}
+            ]
+        });
+        let core_text = serde_json::to_string(&core).expect("core serialises");
+        let wrapped = json!({"output": format!("Here is the core:\n```json\n{core_text}\n```")});
+        assert_eq!(
+            unwrap_core(&wrapped)
+                .expect("fenced core output parses")
+                .slot,
+            "A"
+        );
+        let prose = json!({"output": format!("See [1]: {core_text}")});
+        assert_eq!(
+            unwrap_core(&prose).expect("prose-wrapped core parses").slot,
+            "A"
+        );
+        let refusal =
+            unwrap_core(&json!({"output": "[\"not a core\"]"})).expect_err("non-object refuses");
+        assert_eq!(refusal.errors[0].code, "invalid_core");
+    }
 
     /// @verify=R07.8 — the real collected core is `{"output": "<JSON text>"}`, not `{"output": <object>}`.
     #[test]

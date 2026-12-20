@@ -10,11 +10,14 @@
 //! - `prompt_audit.run` (the worker arm) makes ONE bounded `completions.create` with the versioned
 //!   built-in prompt [`PROMPT_AUDIT_V1`] and persists its findings under an audit row.
 //!
-//! **Findings are inert without a person:** `open → accepted | rejected` is the whole decision
-//! surface here; `accepted → applied` belongs to an ordinary `processes.update`. The audit never
-//! holds `processes:write` over the surface it audits (CONTRACT §18).
+//! **Findings are inert without a person:** `open → accepted | rejected` is the decision surface
+//! here; `accepted → applied` is an ordinary `processes.update` for process findings, or the
+//! explicit `prompt_findings.apply` action (`prompts:write`) for recipe findings, which creates a
+//! draft version through the catalogue and never activates it. The audit itself never writes the
+//! surface it audits (CONTRACT §18).
 
 pub mod audits;
+mod budgets;
 pub mod findings;
 pub mod scan;
 mod views;
@@ -22,11 +25,12 @@ mod views;
 pub use views::{
     AuditScopeIn, CheckFindingView, FindingView, PromptAuditCheckIn, PromptAuditCheckOut,
     PromptAuditGetIn, PromptAuditGetOut, PromptAuditListIn, PromptAuditStartIn, PromptAuditView,
-    PromptFindingDecideIn, PromptFindingListIn,
+    PromptFindingApplyIn, PromptFindingDecideIn, PromptFindingListIn,
 };
 
 use chrono::{DateTime, Utc};
 use conveyor_store as store;
+use conveyor_store::prompt::PromptStoreError;
 use conveyor_store::prompt_audit::{FindingRow, PromptAuditRow, PromptAuditStoreError};
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -63,10 +67,49 @@ pub(crate) fn store_error(error: PromptAuditStoreError, action: &str) -> ActionE
         PromptAuditStoreError::AlreadyDecided(status) => ActionError::new(
             409,
             "prompt_finding.already_decided",
-            format!("the finding is already {status}"),
+            format!(
+                "the finding is in status {status}: only an open finding can be decided \
+                 and only an accepted finding can be applied"
+            ),
         ),
         PromptAuditStoreError::Invalid(inner) => {
             ActionError::new(422, "prompt_finding.invalid", inner.to_string())
+        }
+        PromptAuditStoreError::NotApplicable(detail) => {
+            ActionError::new(409, "prompt_finding.not_applicable", detail)
+        }
+        PromptAuditStoreError::Stale(detail) => {
+            ActionError::new(409, "prompt_finding.stale", detail)
+        }
+        PromptAuditStoreError::Prompt(PromptStoreError::DraftExists { key, version }) => {
+            ActionError::new(
+                409,
+                "prompt.draft_exists",
+                format!(
+                    "{key} already has a draft at version {version}; activate or discard it before applying a finding"
+                ),
+            )
+        }
+        PromptAuditStoreError::Prompt(PromptStoreError::NotFound) => {
+            ActionError::new(404, "prompt.not_found", "no prompt version in this tenant")
+        }
+        PromptAuditStoreError::Prompt(PromptStoreError::Conflict) => ActionError::new(
+            409,
+            "prompt.conflict",
+            "a concurrent prompt write won the race; read the catalogue and retry",
+        ),
+        PromptAuditStoreError::Prompt(PromptStoreError::Selector(inner)) => {
+            invalid("selector", "invalid_value", inner.to_string())
+        }
+        PromptAuditStoreError::Prompt(inner @ PromptStoreError::BudgetOutOfRange { .. }) => {
+            ActionError::new(422, "prompt_finding.invalid", inner.to_string())
+        }
+        PromptAuditStoreError::Prompt(inner @ PromptStoreError::DuplicateSection { .. }) => {
+            ActionError::new(422, "prompt_finding.invalid", inner.to_string())
+        }
+        PromptAuditStoreError::Prompt(inner) => {
+            tracing::error!(%inner, action, "prompt catalogue store");
+            ActionError::internal()
         }
         PromptAuditStoreError::Database(inner) => {
             tracing::error!(%inner, action, "prompt audit store");
@@ -103,9 +146,16 @@ pub(crate) fn finding_view(row: FindingRow) -> FindingView {
         confidence: row.confidence,
         action: row.action,
         replacement: row.replacement,
+        prompt_key: row.prompt_key,
+        prompt_version: row.prompt_version,
+        section_position: row.section_position,
+        section_sha256: row.section_sha256,
         status: row.status,
         decided_by: row.decided_by,
         decided_at: row.decided_at,
+        applied_by: row.applied_by,
+        applied_at: row.applied_at,
+        applied_prompt_id: row.applied_prompt_id,
         created_at: row.created_at,
     }
 }

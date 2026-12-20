@@ -111,6 +111,12 @@ ALLOW: dict[str, str] = {
     # and the tenant provider validation store's URL parse; the router is the declared egress
     # for model traffic.
     "apps/inference-router/src/provider/anthropic.rs": "declared transport: BYO Anthropic Messages provider adapter",
+    # conveyor#3089: the shared guarded HTTP client for BYO providers — no redirects, ambient
+    # proxies ignored, public-only connect-time DNS resolver, and literal/private/link-local/
+    # metadata targets refused before construction.
+    "apps/inference-router/src/provider/mod.rs": (
+        "declared transport: guarded BYO provider HTTP client (public-only DNS, no redirects)"
+    ),
     "apps/inference-router/src/tenant_provider.rs": "declared transport: BYO provider registration and URL validation",
     # Not the executor: a bounded, cached, fixed-repo read (10 s timeout, quota-capped sweep).
     "crates/api/src/issues.rs": "declared transport: API GitHub read cache (issue registry and queue)",
@@ -135,7 +141,9 @@ ALLOW: dict[str, str] = {
     # The shadow classifier's one outbound call (a detached, timeout-bounded, fail-open
     # observation of the tool-free population; conveyor#1534).
     "apps/inference-router/src/laya.rs": "service client: inference-router shadow classifier",
+    "apps/inference-router/src/laya_worker.rs": "declared transport: async Laya quality judge client to pgx vLLM",
     "apps/inference-router/src/provider/openai.rs": "service client: inference-router",
+    "apps/inference-router/src/provider/mod.rs": "service client: inference-router BYO provider HTTP client",
     "apps/licenses/src/billing/metering.rs": "service client: licenses",
     "apps/media/src/common/runner.rs": "service client: media",
     # conveyor#2711 U7/F7: the media browser's HTTP-poll step (`poll_http`) is the media

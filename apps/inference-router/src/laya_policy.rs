@@ -1,0 +1,748 @@
+//! The Laya routing policy: auditable per-tenant/class thresholds, the pure gate decision and the
+//! circuit breaker that protects the synchronous path.
+//!
+//! Thresholds are derived from shadow observations and judged quality samples by the router-side
+//! updater; they are stored in `inference_laya_policy` with a history row for every version. The
+//! request path never writes a policy — it reads the cached latest policy and records the decision
+//! and its bounded reason.
+
+use std::collections::HashMap;
+use std::sync::{Mutex, RwLock};
+use std::time::{Duration, Instant};
+
+use serde_json::{Value, json};
+use sqlx::{PgPool, Row};
+use uuid::Uuid;
+
+use crate::laya::{LayaAnswer, TrafficClass};
+
+/// The mode stored on a policy row. `shadow` observes only, `enforce` permits synchronous gating,
+/// `off` is the per-class kill switch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PolicyMode {
+    Off,
+    Shadow,
+    Enforce,
+}
+
+impl PolicyMode {
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "off" => Some(Self::Off),
+            "shadow" => Some(Self::Shadow),
+            "enforce" => Some(Self::Enforce),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Shadow => "shadow",
+            Self::Enforce => "enforce",
+        }
+    }
+}
+
+/// One versioned per-tenant/per-class policy.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LayaPolicy {
+    pub tenant_id: Uuid,
+    pub traffic_class: TrafficClass,
+    pub mode: PolicyMode,
+    pub enabled: bool,
+    pub small_safe_min_probability: f64,
+    pub corroborating_min_probability: f64,
+    pub min_margin: f64,
+    pub holdout_percent: f64,
+    pub quality_floor: f64,
+    pub max_routed_share_percent: f64,
+    pub min_net_saving_ms: f64,
+    pub allow_truncated: bool,
+    /// Deterministic per-class guards (`None` = guard off).
+    pub max_prompt_tokens: Option<i64>,
+    pub max_completion_tokens: Option<i64>,
+    pub max_laya_latency_ms: Option<i64>,
+    pub version: i64,
+    pub evidence: Value,
+}
+
+impl LayaPolicy {
+    /// The conservative starting row: shadow only, nothing routed, 2% holdout.
+    pub fn shadow_default(tenant_id: Uuid, traffic_class: TrafficClass) -> Self {
+        Self {
+            tenant_id,
+            traffic_class,
+            mode: PolicyMode::Shadow,
+            enabled: false,
+            small_safe_min_probability: 0.5,
+            corroborating_min_probability: 0.5,
+            min_margin: 0.0,
+            holdout_percent: 2.0,
+            quality_floor: 0.8,
+            max_routed_share_percent: 100.0,
+            min_net_saving_ms: 0.0,
+            allow_truncated: false,
+            max_prompt_tokens: None,
+            max_completion_tokens: None,
+            max_laya_latency_ms: None,
+            version: 1,
+            evidence: json!({}),
+        }
+    }
+
+    /// Whether two policies route identically: every field except `version` and `evidence`.
+    /// The policy updater stores a new version only when this is false (hysteresis).
+    pub fn same_routing_as(&self, other: &Self) -> bool {
+        self.tenant_id == other.tenant_id
+            && self.traffic_class == other.traffic_class
+            && self.mode == other.mode
+            && self.enabled == other.enabled
+            && self.small_safe_min_probability == other.small_safe_min_probability
+            && self.corroborating_min_probability == other.corroborating_min_probability
+            && self.min_margin == other.min_margin
+            && self.holdout_percent == other.holdout_percent
+            && self.quality_floor == other.quality_floor
+            && self.max_routed_share_percent == other.max_routed_share_percent
+            && self.min_net_saving_ms == other.min_net_saving_ms
+            && self.allow_truncated == other.allow_truncated
+            && self.max_prompt_tokens == other.max_prompt_tokens
+            && self.max_completion_tokens == other.max_completion_tokens
+            && self.max_laya_latency_ms == other.max_laya_latency_ms
+    }
+}
+
+/// The bounded guard reason when a request exceeds a per-class guard, or `None` when it stays
+/// inside all configured guards. Order: prompt, completion, observed Laya latency.
+pub fn guard_abstain_reason(
+    policy: &LayaPolicy,
+    prompt_tokens_estimate: i64,
+    request_max_tokens: Option<i64>,
+    observed_laya_latency_ms: Option<f64>,
+) -> Option<&'static str> {
+    if let Some(max) = policy.max_prompt_tokens
+        && prompt_tokens_estimate > max
+    {
+        return Some("prompt_too_large");
+    }
+    if let Some(max) = policy.max_completion_tokens {
+        match request_max_tokens {
+            None => return Some("max_tokens_missing"),
+            Some(limit) if limit > max => return Some("max_tokens_too_large"),
+            Some(_) => {}
+        }
+    }
+    if let (Some(max), Some(observed)) = (policy.max_laya_latency_ms, observed_laya_latency_ms)
+        && observed > max as f64
+    {
+        return Some("laya_latency_outlier");
+    }
+    None
+}
+
+/// Thread-safe cache of the latest policy per tenant and traffic class, read by the request path.
+#[derive(Default)]
+pub struct LayaPolicyCache {
+    inner: RwLock<HashMap<(Uuid, String), LayaPolicy>>,
+}
+
+impl LayaPolicyCache {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn get(&self, tenant: Uuid, class: TrafficClass) -> Option<LayaPolicy> {
+        let guard = self
+            .inner
+            .read()
+            .unwrap_or_else(|poison| poison.into_inner());
+        guard.get(&(tenant, class.as_str().to_owned())).cloned()
+    }
+
+    pub fn replace_all(&self, policies: Vec<LayaPolicy>) {
+        let mut next = HashMap::with_capacity(policies.len());
+        for policy in policies {
+            next.insert(
+                (policy.tenant_id, policy.traffic_class.as_str().to_owned()),
+                policy,
+            );
+        }
+        let mut guard = self
+            .inner
+            .write()
+            .unwrap_or_else(|poison| poison.into_inner());
+        *guard = next;
+    }
+
+    pub fn len(&self) -> usize {
+        self.inner
+            .read()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.inner
+            .read()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .is_empty()
+    }
+
+    /// Load every policy row and publish its metrics (the same load the updater refreshes from).
+    pub async fn refresh(pool: &PgPool) -> Result<Vec<LayaPolicy>, sqlx::Error> {
+        load_all_policies(pool).await
+    }
+}
+
+/// The pure input to one routing decision.
+#[derive(Clone, Copy)]
+pub struct GateInput<'a> {
+    pub policy: &'a LayaPolicy,
+    pub answer: Option<&'a LayaAnswer>,
+    pub truncated: bool,
+    /// Projected provider-time saving if the small route serves instead of the normal route.
+    pub expected_saving_ms: f64,
+    /// The measured/estimated synchronous Laya call cost.
+    pub laya_latency_ms: f64,
+    pub breaker_open: bool,
+    pub holdout: bool,
+    pub pinned: bool,
+    pub policy_refused: bool,
+}
+
+/// The bounded decision and its reason. Reasons are a closed vocabulary suitable for metric labels.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GateDecision {
+    pub route_small: bool,
+    pub reason: &'static str,
+    pub policy_version: i64,
+}
+
+impl GateDecision {
+    fn stay(policy_version: i64, reason: &'static str) -> Self {
+        Self {
+            route_small: false,
+            reason,
+            policy_version,
+        }
+    }
+
+    fn route(policy_version: i64) -> Self {
+        Self {
+            route_small: true,
+            reason: "both_agree_above_threshold",
+            policy_version,
+        }
+    }
+}
+
+/// Decide whether one request may use the small route on Laya's binary signal. Pure and side-effect
+/// free so the decision is identical on the request path and in tests.
+pub fn decide_gate(input: &GateInput<'_>) -> GateDecision {
+    let version = input.policy.version;
+    if input.policy.mode != PolicyMode::Enforce || !input.policy.enabled {
+        return GateDecision::stay(version, "mode_not_enforce");
+    }
+    if input.pinned {
+        return GateDecision::stay(version, "pinned");
+    }
+    if input.policy_refused {
+        return GateDecision::stay(version, "policy_refused");
+    }
+    if input.breaker_open {
+        return GateDecision::stay(version, "breaker_open");
+    }
+    if input.holdout {
+        return GateDecision::stay(version, "holdout");
+    }
+    let Some(answer) = input.answer else {
+        return GateDecision::stay(version, "no_answer");
+    };
+    if answer.small_safe.choice != "small" {
+        return GateDecision::stay(version, "small_safe_not_small");
+    }
+    if answer.corroborating.choice != "no_external_or_tools" {
+        return GateDecision::stay(version, "corroborating_not_safe");
+    }
+    if answer.small_safe.probability < input.policy.small_safe_min_probability {
+        return GateDecision::stay(version, "small_safe_below_threshold");
+    }
+    if answer.corroborating.probability < input.policy.corroborating_min_probability {
+        return GateDecision::stay(version, "corroborating_below_threshold");
+    }
+    if answer.small_safe.margin < input.policy.min_margin
+        || answer.corroborating.margin < input.policy.min_margin
+    {
+        return GateDecision::stay(version, "margin_below_threshold");
+    }
+    if input.truncated && !input.policy.allow_truncated {
+        return GateDecision::stay(version, "truncated_not_allowed");
+    }
+    let net_saving_ms = input.expected_saving_ms - input.laya_latency_ms;
+    if !net_saving_ms.is_finite() || net_saving_ms < input.policy.min_net_saving_ms {
+        return GateDecision::stay(version, "negative_net_benefit");
+    }
+    GateDecision::route(version)
+}
+
+/// One observation in the evidence passed to the policy updater.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EvidenceSample {
+    pub small_safe_probability: f64,
+    pub corroborating_probability: f64,
+    pub margin: f64,
+    pub agrees: bool,
+    pub truncated: bool,
+    pub expected_saving_ms: f64,
+    pub laya_latency_ms: f64,
+    pub quality_score: Option<f64>,
+}
+
+/// The evidence set for one tenant/class. `previous` is the currently live policy, when present.
+#[derive(Clone, Debug)]
+pub struct PolicyEvidence {
+    pub samples: Vec<EvidenceSample>,
+    pub previous: Option<LayaPolicy>,
+    pub holdout_percent: f64,
+    pub quality_floor: f64,
+    pub max_routed_share_percent: f64,
+    pub min_net_saving_ms: f64,
+}
+
+/// Derive the next policy version from evidence. Savings-first: choose thresholds that maximise
+/// total projected net saving among the samples that clear the quality floor. When the live
+/// policy's routed quality is below the floor, back off (disable the class) and record why.
+pub fn derive_policy(
+    tenant_id: Uuid,
+    traffic_class: TrafficClass,
+    evidence: &PolicyEvidence,
+) -> LayaPolicy {
+    let base = evidence
+        .previous
+        .clone()
+        .unwrap_or_else(|| LayaPolicy::shadow_default(tenant_id, traffic_class));
+    let version = base.version.saturating_add(1);
+    let min_floor = evidence.quality_floor.clamp(0.0, 1.0);
+
+    if let Some(previous) = evidence.previous.as_ref().filter(|p| {
+        p.mode == PolicyMode::Enforce
+            && p.enabled
+            && p.tenant_id == tenant_id
+            && p.traffic_class == traffic_class
+    }) {
+        let mut judged = Vec::new();
+        for sample in &evidence.samples {
+            let net = sample.expected_saving_ms - sample.laya_latency_ms;
+            if sample.agrees
+                && sample.small_safe_probability >= previous.small_safe_min_probability
+                && sample.corroborating_probability >= previous.corroborating_min_probability
+                && sample.margin >= previous.min_margin
+                && (!sample.truncated || previous.allow_truncated)
+                && net >= previous.min_net_saving_ms
+                && let Some(score) = sample.quality_score
+            {
+                judged.push(score);
+            }
+        }
+        if !judged.is_empty() {
+            let avg = judged.iter().sum::<f64>() / judged.len() as f64;
+            if avg < min_floor {
+                let mut backed_off = base.clone();
+                backed_off.mode = PolicyMode::Off;
+                backed_off.enabled = false;
+                backed_off.version = version;
+                backed_off.evidence = json!({
+                    "backoff": true,
+                    "reason": "quality_floor_breach",
+                    "judged_samples": judged.len(),
+                    "avg_quality": avg,
+                    "quality_floor": min_floor,
+                });
+                return backed_off;
+            }
+        }
+    }
+
+    // Candidate grids come from the observed probabilities, so the sweep is data-driven rather
+    // than a fixed env threshold. Both binary questions must independently clear their grid value.
+    let mut small_grid: Vec<f64> = evidence
+        .samples
+        .iter()
+        .map(|sample| sample.small_safe_probability)
+        .collect();
+    let mut corr_grid: Vec<f64> = evidence
+        .samples
+        .iter()
+        .map(|sample| sample.corroborating_probability)
+        .collect();
+    for grid in [&mut small_grid, &mut corr_grid] {
+        grid.push(0.0);
+        grid.push(0.5);
+        grid.push(0.75);
+        grid.push(0.9);
+        grid.push(1.0);
+        grid.retain(|value| value.is_finite());
+        grid.sort_by(f64::total_cmp);
+        grid.dedup_by(|a, b| (*a - *b).abs() < 1e-9);
+    }
+    let margins = [0.0_f64, 0.1, 0.2];
+    let mut best: Option<(f64, LayaPolicy, f64, usize)> = None;
+
+    for &small_min in &small_grid {
+        for &corr_min in &corr_grid {
+            for &min_margin in &margins {
+                for &allow_truncated in &[false, true] {
+                    let mut judged = Vec::new();
+                    let mut saving = 0.0;
+                    for sample in &evidence.samples {
+                        let net = sample.expected_saving_ms - sample.laya_latency_ms;
+                        if !sample.agrees
+                            || sample.small_safe_probability < small_min
+                            || sample.corroborating_probability < corr_min
+                            || sample.margin < min_margin
+                            || (sample.truncated && !allow_truncated)
+                            || net < evidence.min_net_saving_ms
+                        {
+                            continue;
+                        }
+                        if let Some(score) = sample.quality_score {
+                            judged.push(score);
+                            saving += net.max(0.0);
+                        }
+                    }
+                    if judged.is_empty() {
+                        continue;
+                    }
+                    let avg = judged.iter().sum::<f64>() / judged.len() as f64;
+                    if avg < min_floor {
+                        continue;
+                    }
+                    let candidate = LayaPolicy {
+                        tenant_id,
+                        traffic_class,
+                        mode: base.mode,
+                        enabled: base.enabled,
+                        small_safe_min_probability: small_min,
+                        corroborating_min_probability: corr_min,
+                        min_margin,
+                        holdout_percent: evidence.holdout_percent.clamp(0.0, 100.0),
+                        quality_floor: min_floor,
+                        max_routed_share_percent: evidence
+                            .max_routed_share_percent
+                            .clamp(0.0, 100.0),
+                        min_net_saving_ms: evidence.min_net_saving_ms.max(0.0),
+                        allow_truncated,
+                        max_prompt_tokens: base.max_prompt_tokens,
+                        max_completion_tokens: base.max_completion_tokens,
+                        max_laya_latency_ms: base.max_laya_latency_ms,
+                        version,
+                        evidence: json!({
+                            "backoff": false,
+                            "judged_samples": judged.len(),
+                            "avg_quality": avg,
+                            "estimated_saving_ms": saving,
+                        }),
+                    };
+                    let replace = match &best {
+                        None => true,
+                        Some((best_saving, best_policy, best_quality, best_judged)) => {
+                            saving > *best_saving
+                                || ((saving - *best_saving).abs() < 1e-9
+                                    && (avg, judged.len(), small_min + corr_min + min_margin)
+                                        > (
+                                            *best_quality,
+                                            *best_judged,
+                                            best_policy.small_safe_min_probability
+                                                + best_policy.corroborating_min_probability
+                                                + best_policy.min_margin,
+                                        ))
+                        }
+                    };
+                    if replace {
+                        best = Some((saving, candidate, avg, judged.len()));
+                    }
+                }
+            }
+        }
+    }
+
+    if let Some((saving, mut chosen, avg, judged_count)) = best {
+        chosen.version = version;
+        chosen.evidence = json!({
+            "backoff": false,
+            "judged_samples": judged_count,
+            "avg_quality": avg,
+            "estimated_saving_ms": saving,
+        });
+        return chosen;
+    }
+
+    let mut unchanged = base;
+    unchanged.mode = PolicyMode::Off;
+    unchanged.enabled = false;
+    unchanged.version = version;
+    unchanged.evidence = json!({
+        "backoff": true,
+        "reason": "no_candidate_clears_quality_floor",
+    });
+    unchanged
+}
+
+fn policy_from_row(row: &sqlx::postgres::PgRow) -> Result<LayaPolicy, sqlx::Error> {
+    let mode_raw: String = row.try_get("mode")?;
+    let class_raw: String = row.try_get("traffic_class")?;
+    let mode = PolicyMode::parse(&mode_raw).unwrap_or(PolicyMode::Off);
+    let traffic_class = TrafficClass::parse(&class_raw).unwrap_or(TrafficClass::ToolFreeLong);
+    Ok(LayaPolicy {
+        tenant_id: row.try_get("tenant_id")?,
+        traffic_class,
+        mode,
+        enabled: row.try_get("enabled")?,
+        small_safe_min_probability: row.try_get("small_safe_min_probability")?,
+        corroborating_min_probability: row.try_get("corroborating_min_probability")?,
+        min_margin: row.try_get("min_margin")?,
+        holdout_percent: row.try_get("holdout_percent")?,
+        quality_floor: row.try_get("quality_floor")?,
+        max_routed_share_percent: row.try_get("max_routed_share_percent")?,
+        min_net_saving_ms: row.try_get("min_net_saving_ms")?,
+        allow_truncated: row.try_get("allow_truncated")?,
+        max_prompt_tokens: row.try_get("max_prompt_tokens")?,
+        max_completion_tokens: row.try_get("max_completion_tokens")?,
+        max_laya_latency_ms: row.try_get("max_laya_latency_ms")?,
+        version: row.try_get("version")?,
+        evidence: row.try_get("evidence")?,
+    })
+}
+
+/// Load the latest policy for one tenant/class.
+pub async fn load_policy(
+    pool: &PgPool,
+    tenant_id: Uuid,
+    traffic_class: TrafficClass,
+) -> Result<Option<LayaPolicy>, sqlx::Error> {
+    let row = sqlx::query(
+        "SELECT tenant_id, traffic_class, mode, enabled,
+                small_safe_min_probability, corroborating_min_probability, min_margin,
+                holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
+                allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+                version, evidence
+           FROM inference_laya_policy
+          WHERE tenant_id = $1 AND traffic_class = $2",
+    )
+    .bind(tenant_id)
+    .bind(traffic_class.as_str())
+    .fetch_optional(pool)
+    .await?;
+    row.as_ref().map(policy_from_row).transpose()
+}
+
+/// Load every policy row and publish its version/threshold metrics.
+pub async fn load_all_policies(pool: &PgPool) -> Result<Vec<LayaPolicy>, sqlx::Error> {
+    let rows = sqlx::query(
+        "SELECT tenant_id, traffic_class, mode, enabled,
+                small_safe_min_probability, corroborating_min_probability, min_margin,
+                holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
+                allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+                version, evidence
+           FROM inference_laya_policy
+          ORDER BY tenant_id, traffic_class",
+    )
+    .fetch_all(pool)
+    .await?;
+    let mut policies = Vec::with_capacity(rows.len());
+    for row in &rows {
+        policies.push(policy_from_row(row)?);
+    }
+    for policy in &policies {
+        crate::metrics::set_laya_policy(
+            policy.traffic_class.as_str(),
+            policy.version,
+            policy.small_safe_min_probability,
+            policy.corroborating_min_probability,
+        );
+    }
+    Ok(policies)
+}
+
+/// Store a new policy version and its history row in one transaction.
+pub async fn store_policy(pool: &PgPool, policy: &LayaPolicy) -> Result<(), sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    sqlx::query(
+        "INSERT INTO inference_laya_policy (
+            tenant_id, traffic_class, mode, enabled,
+            small_safe_min_probability, corroborating_min_probability, min_margin,
+            holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
+            allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+            version, evidence, updated_at
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,now())
+         ON CONFLICT (tenant_id, traffic_class) DO UPDATE SET
+            mode = EXCLUDED.mode,
+            enabled = EXCLUDED.enabled,
+            small_safe_min_probability = EXCLUDED.small_safe_min_probability,
+            corroborating_min_probability = EXCLUDED.corroborating_min_probability,
+            min_margin = EXCLUDED.min_margin,
+            holdout_percent = EXCLUDED.holdout_percent,
+            quality_floor = EXCLUDED.quality_floor,
+            max_routed_share_percent = EXCLUDED.max_routed_share_percent,
+            min_net_saving_ms = EXCLUDED.min_net_saving_ms,
+            allow_truncated = EXCLUDED.allow_truncated,
+            max_prompt_tokens = EXCLUDED.max_prompt_tokens,
+            max_completion_tokens = EXCLUDED.max_completion_tokens,
+            max_laya_latency_ms = EXCLUDED.max_laya_latency_ms,
+            version = EXCLUDED.version,
+            evidence = EXCLUDED.evidence,
+            updated_at = now()",
+    )
+    .bind(policy.tenant_id)
+    .bind(policy.traffic_class.as_str())
+    .bind(policy.mode.as_str())
+    .bind(policy.enabled)
+    .bind(policy.small_safe_min_probability)
+    .bind(policy.corroborating_min_probability)
+    .bind(policy.min_margin)
+    .bind(policy.holdout_percent)
+    .bind(policy.quality_floor)
+    .bind(policy.max_routed_share_percent)
+    .bind(policy.min_net_saving_ms)
+    .bind(policy.allow_truncated)
+    .bind(policy.max_prompt_tokens)
+    .bind(policy.max_completion_tokens)
+    .bind(policy.max_laya_latency_ms)
+    .bind(policy.version)
+    .bind(&policy.evidence)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(
+        "INSERT INTO inference_laya_policy_history (
+            tenant_id, traffic_class, version, mode, enabled,
+            small_safe_min_probability, corroborating_min_probability, min_margin,
+            holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
+            allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+            evidence
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+         ON CONFLICT (tenant_id, traffic_class, version) DO NOTHING",
+    )
+    .bind(policy.tenant_id)
+    .bind(policy.traffic_class.as_str())
+    .bind(policy.version)
+    .bind(policy.mode.as_str())
+    .bind(policy.enabled)
+    .bind(policy.small_safe_min_probability)
+    .bind(policy.corroborating_min_probability)
+    .bind(policy.min_margin)
+    .bind(policy.holdout_percent)
+    .bind(policy.quality_floor)
+    .bind(policy.max_routed_share_percent)
+    .bind(policy.min_net_saving_ms)
+    .bind(policy.allow_truncated)
+    .bind(policy.max_prompt_tokens)
+    .bind(policy.max_completion_tokens)
+    .bind(policy.max_laya_latency_ms)
+    .bind(&policy.evidence)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    crate::metrics::set_laya_policy(
+        policy.traffic_class.as_str(),
+        policy.version,
+        policy.small_safe_min_probability,
+        policy.corroborating_min_probability,
+    );
+    Ok(())
+}
+
+/// The Laya circuit breaker: closed until consecutive failures cross the threshold, then open for
+/// the cooldown, then half-open for one probe. Any error on the synchronous path falls back to the
+/// normal provider; the breaker only avoids dialling a known-bad Laya on every request.
+#[derive(Debug)]
+pub struct CircuitBreaker {
+    failure_threshold: u32,
+    cooldown: Duration,
+    state: Mutex<BreakerState>,
+}
+
+#[derive(Debug)]
+enum BreakerState {
+    Closed { failures: u32 },
+    Open { until: Instant },
+    HalfOpen,
+}
+
+impl CircuitBreaker {
+    pub fn new(failure_threshold: u32, cooldown: Duration) -> Self {
+        Self {
+            failure_threshold: failure_threshold.max(1),
+            cooldown,
+            state: Mutex::new(BreakerState::Closed { failures: 0 }),
+        }
+    }
+
+    /// Whether a call may be attempted now. An expired open breaker permits one half-open probe.
+    pub fn allow(&self) -> bool {
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let probe = match &*state {
+            BreakerState::Closed { .. } => return true,
+            BreakerState::Open { until } => Instant::now() >= *until,
+            BreakerState::HalfOpen => return false,
+        };
+        if probe {
+            *state = BreakerState::HalfOpen;
+            crate::metrics::record_laya_breaker("half_open");
+            crate::metrics::set_laya_breaker_open(false);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Whether the breaker is currently blocking calls. A half-open probe is allowed, so it is not
+    /// reported as open for gate decisions.
+    pub fn is_open(&self) -> bool {
+        let state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        match &*state {
+            BreakerState::Closed { .. } | BreakerState::HalfOpen => false,
+            BreakerState::Open { until } => Instant::now() < *until,
+        }
+    }
+
+    pub fn record_success(&self) {
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let was_open = !matches!(*state, BreakerState::Closed { .. });
+        *state = BreakerState::Closed { failures: 0 };
+        if was_open {
+            crate::metrics::record_laya_breaker("closed");
+            crate::metrics::set_laya_breaker_open(false);
+        }
+    }
+
+    pub fn record_failure(&self) {
+        let now = Instant::now();
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let should_open = match &mut *state {
+            BreakerState::Closed { failures } => {
+                *failures = failures.saturating_add(1);
+                *failures >= self.failure_threshold
+            }
+            BreakerState::Open { .. } | BreakerState::HalfOpen => true,
+        };
+        if should_open {
+            *state = BreakerState::Open {
+                until: now + self.cooldown,
+            };
+            crate::metrics::record_laya_breaker("open");
+            crate::metrics::set_laya_breaker_open(true);
+        }
+    }
+}

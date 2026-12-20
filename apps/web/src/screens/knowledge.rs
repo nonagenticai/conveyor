@@ -7,7 +7,8 @@
 //! `departments.list`) and compares the anatomy of every other position in the same department;
 //! a differing `model_ref`, `knowledge`, `memory`, `executor_kind` or `prompt_recipe` is a real
 //! divergence in the tenant's rows, shown with both values. Nothing is invented: a position with
-//! no release says "draft", and a department with no other position says "no comparison".
+//! no release says "draft", and a position whose departments have no other position says "no
+//! comparison".
 //!
 //! conveyor#2736: the effective configuration keeps Current release, Draft and Compare as
 //! distinct views over the real release snapshot and the position's draft definition; the
@@ -399,7 +400,7 @@ fn KnowledgeDesignBody() -> impl IntoView {
                     view! {
                         <Planned
                             title="Knowledge design".to_owned()
-                            detail="job_catalogue.list is not in this role's manifest. The design view appears when the action lands, not before.".to_owned()
+                            detail="job_catalogue.list is not in this role's manifest; the design view is unavailable for this role.".to_owned()
                         />
                     }.into_any()
                 } else {
@@ -596,6 +597,7 @@ fn KnowledgeDesignBody() -> impl IntoView {
                                             .unwrap_or_default();
                                         let definition = job.get("definition").cloned().unwrap_or(Value::Null);
                                         let mut conflicts: Vec<(String, String, String, String)> = Vec::new();
+                                        let mut any_peer = false;
                                         for (department_id, department_name) in &placements {
                                             for other in &rows {
                                                 if text(other, "id") == selected {
@@ -608,6 +610,7 @@ fn KnowledgeDesignBody() -> impl IntoView {
                                                 if !shares {
                                                     continue;
                                                 }
+                                                any_peer = true;
                                                 let other_definition = other.get("definition").cloned().unwrap_or(Value::Null);
                                                 for key in COMPARED_KEYS {
                                                     let mine = definition.get(key).cloned().unwrap_or(Value::Null);
@@ -628,7 +631,11 @@ fn KnowledgeDesignBody() -> impl IntoView {
                                                 {placements.into_iter().map(|(_, name)| view! { <li><StatusPill status="placed".to_owned()/> " " {name}</li> }).collect_view()}
                                             </ul>
                                             {if conflicts.is_empty() {
-                                                view! { <p class="muted">"No department conflict: every other position in these departments declares the same compared anatomy."</p> }.into_any()
+                                                if any_peer {
+                                                    view! { <p class="muted">"No department conflict: every other position in these departments declares the same compared anatomy."</p> }.into_any()
+                                                } else {
+                                                    view! { <p class="muted">"No comparison: no other position shares these departments."</p> }.into_any()
+                                                }
                                             } else {
                                                 view! {
                                                     <h3>"Conflicts"</h3>
@@ -664,7 +671,7 @@ fn KnowledgeDesignBody() -> impl IntoView {
                                 {move || {
                                     if !ctx.has_action("capabilities.list") {
                                         return view! {
-                                            <Planned title="Knowledge contract".to_owned() detail="capabilities.list is not in this role's manifest; the contract editor appears when the action lands.".to_owned()/>
+                                            <Planned title="Knowledge contract".to_owned() detail="capabilities.list is not in this role's manifest; the contract view is unavailable for this role.".to_owned()/>
                                         }.into_any();
                                     }
                                     view! {
@@ -755,7 +762,7 @@ fn KnowledgeDesignBody() -> impl IntoView {
                                             if !ctx.has_action("capabilities.bind_knowledge") {
                                                 return view! {
                                                     <p class="muted" data-testid="knowledge-contract-gate">
-                                                        "capabilities.bind_knowledge is not in this role's manifest; the contract editor is read-only until it lands."
+                                                        "capabilities.bind_knowledge is not in this role's manifest; the contract editor is unavailable for this role."
                                                     </p>
                                                 }.into_any();
                                             }
@@ -890,7 +897,7 @@ fn KnowledgeDesignBody() -> impl IntoView {
                                             }>
                                                 <label class="field">
                                                     <span>"Draft memory policy"</span>
-                                                    <input type="text" placeholder="same-card hot rows + cold digest"
+                                                    <input type="text" placeholder="recall scope, hot/cold and write rules (JSON)"
                                                         prop:value=move || memory_draft.get()
                                                         on:input=move |event| memory_draft.set(event_target_value(&event))/>
                                                 </label>
@@ -900,7 +907,7 @@ fn KnowledgeDesignBody() -> impl IntoView {
                                     } else {
                                         view! {
                                             <p class="muted" data-testid="knowledge-memory-policy-gate">
-                                                "job_catalogue.update is not in this role's manifest; the memory policy editor is read-only until it lands."
+                                                "job_catalogue.update is not in this role's manifest; the memory policy editor is unavailable for this role."
                                             </p>
                                         }.into_any()
                                     };
@@ -1052,7 +1059,8 @@ fn ExplainContextTab() -> impl IntoView {
             <p class="muted">
                 "Every run records the executor, binding pin, release hash and prompt hash it
                 compiled. Open a run's Context panel to see what was recorded; the retrieved and
-                excluded entries are named as a gate wherever no read provides them."
+                excluded entries are read through runs.context_get and named as a gate only when
+                that action is absent from the role's manifest."
             </p>
             {move || if !ctx.has_action("runs.list") {
                 view! {
@@ -1115,7 +1123,14 @@ fn EvaluationTab() -> impl IntoView {
     let navigate = use_navigate();
     let kind = RwSignal::new("process".to_owned());
     let id = RwSignal::new(String::new());
-    let kinds = ["completions", "copilot", "process", "external", "agent_run"];
+    let kinds = [
+        "completions",
+        "copilot",
+        "process",
+        "external",
+        "agent_run",
+        "prompt",
+    ];
     let open = move |_| {
         let target = format!(
             "/evals?subject={}&id={}",
@@ -1147,7 +1162,7 @@ fn EvaluationTab() -> impl IntoView {
                     <span>"Object id"</span>
                     <input
                         type="text"
-                        placeholder="the source, procedure, job or memory id"
+                        placeholder="the object id for the chosen subject kind"
                         prop:value=move || id.get()
                         on:input=move |event| id.set(event_target_value(&event))
                     />

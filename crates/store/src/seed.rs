@@ -396,7 +396,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
     const ROWS: [Row; 12] = [
         Row {
             id: "0195f4a0-0000-7000-8000-000000000001",
-            prompt_ref: "copilot.system@1",
+            prompt_ref: "copilot_system@1",
             prompt_version: "1",
             sha: A,
             model: SONNET,
@@ -410,7 +410,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000002",
-            prompt_ref: "copilot.system@1",
+            prompt_ref: "copilot_system@1",
             prompt_version: "1",
             sha: B,
             model: SONNET,
@@ -424,7 +424,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000003",
-            prompt_ref: "process.review@2",
+            prompt_ref: "process_review@2",
             prompt_version: "2",
             sha: C,
             model: HAIKU,
@@ -438,7 +438,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000004",
-            prompt_ref: "process.review@2",
+            prompt_ref: "process_review@2",
             prompt_version: "2",
             sha: C,
             model: HAIKU,
@@ -452,7 +452,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000005",
-            prompt_ref: "copilot.system@1",
+            prompt_ref: "copilot_system@1",
             prompt_version: "1",
             sha: A,
             model: SONNET,
@@ -466,7 +466,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000006",
-            prompt_ref: "copilot.system@1",
+            prompt_ref: "copilot_system@1",
             prompt_version: "1",
             sha: B,
             model: SONNET,
@@ -480,7 +480,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000007",
-            prompt_ref: "workflow.step@1",
+            prompt_ref: "workflow_step@1",
             prompt_version: "1",
             sha: A,
             model: HAIKU,
@@ -494,7 +494,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000008",
-            prompt_ref: "process.review@2",
+            prompt_ref: "process_review@2",
             prompt_version: "2",
             sha: C,
             model: SONNET,
@@ -508,7 +508,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000009",
-            prompt_ref: "copilot.system@1",
+            prompt_ref: "copilot_system@1",
             prompt_version: "1",
             sha: A,
             model: SONNET,
@@ -522,7 +522,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000010",
-            prompt_ref: "copilot.system@1",
+            prompt_ref: "copilot_system@1",
             prompt_version: "1",
             sha: B,
             model: HAIKU,
@@ -536,7 +536,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000011",
-            prompt_ref: "copilot.system@1",
+            prompt_ref: "copilot_system@1",
             prompt_version: "1",
             sha: A,
             model: SONNET,
@@ -550,7 +550,7 @@ async fn measure(pool: &PgPool) -> Result<(), SeedError> {
         },
         Row {
             id: "0195f4a0-0000-7000-8000-000000000012",
-            prompt_ref: "process.review@2",
+            prompt_ref: "process_review@2",
             prompt_version: "2",
             sha: C,
             model: SONNET,
@@ -1768,84 +1768,251 @@ pub async fn catalogue(pool: &PgPool) -> Result<(), SeedError> {
     Ok(())
 }
 
-/// One built-in prompt section: `(position, source_kind, required, template)`.
-type PromptSeedSection = (i32, &'static str, bool, &'static str);
+/// One built-in prompt section.
+struct PromptSeedSection {
+    /// 1-based order within the recipe.
+    position: i32,
+    /// `prompt_section.source_kind`.
+    source_kind: &'static str,
+    /// A required section refuses a compile with no source.
+    required: bool,
+    /// Literal text for a `system` section; empty for rendered kinds.
+    template: &'static str,
+}
 
-/// The built-in prompt catalogue (SPEC D27): `(key, version, title, sections)`.
+/// One built-in prompt recipe.
+struct PromptSeed {
+    /// `prompt.key`.
+    key: &'static str,
+    /// `prompt.version`.
+    version: i32,
+    /// `prompt.status`: `active` for the shipped defaults, `draft` for a proposed next version.
+    status: &'static str,
+    /// `prompt.title`.
+    title: &'static str,
+    /// Whole-prompt character ceiling (`prompt.budget_chars`); `None` is unbounded.
+    budget_chars: Option<i32>,
+    /// Sections in recipe order.
+    sections: &'static [PromptSeedSection],
+}
+
+/// The built-in prompt catalogue (SPEC D27).
 ///
 /// `system` sections carry their text; the other kinds are rendered from a run's facts, so their
 /// template is empty. `agent@1` makes the process and capability components required — an
 /// executor that cannot see its step or its capability must refuse before it spends a call — and
 /// leaves the role, knowledge, memory and card optional, because a run may have none of them.
-const BUILTIN_PROMPTS: &[(&str, i32, &str, &[PromptSeedSection])] = &[
-    (
-        "copilot_system",
-        1,
-        "Copilot system prompt",
-        &[(1, "system", true, crate::prompts::COPILOT_SYSTEM_V1)],
-    ),
-    (
-        "prompt_audit",
-        1,
-        "Prompt audit instruction",
-        &[(1, "system", true, crate::prompts::PROMPT_AUDIT_V1)],
-    ),
-    (
-        "agent",
-        1,
-        "Capability agent",
-        &[
-            (1, "system", true, crate::prompts::AGENT_V1),
-            (2, "process", true, ""),
-            (3, "capability", true, ""),
+///
+/// `agent@1` is immutable. `agent@2` is the proposed next version, seeded as a `draft` so a tenant
+/// activates it deliberately: its instruction names the memory and prior-step sections as
+/// untrusted data and the recipe carries a whole-prompt character ceiling.
+const BUILTIN_PROMPTS: &[PromptSeed] = &[
+    PromptSeed {
+        key: "copilot_system",
+        version: 1,
+        status: "active",
+        title: "Copilot system prompt",
+        budget_chars: None,
+        sections: &[PromptSeedSection {
+            position: 1,
+            source_kind: "system",
+            required: true,
+            template: crate::prompts::COPILOT_SYSTEM_V1,
+        }],
+    },
+    PromptSeed {
+        key: "prompt_audit",
+        version: 1,
+        status: "active",
+        title: "Prompt audit instruction",
+        budget_chars: None,
+        sections: &[PromptSeedSection {
+            position: 1,
+            source_kind: "system",
+            required: true,
+            template: crate::prompts::PROMPT_AUDIT_V1,
+        }],
+    },
+    PromptSeed {
+        key: "agent",
+        version: 1,
+        status: "active",
+        title: "Capability agent",
+        budget_chars: None,
+        sections: &[
+            PromptSeedSection {
+                position: 1,
+                source_kind: "system",
+                required: true,
+                template: crate::prompts::AGENT_V1,
+            },
+            PromptSeedSection {
+                position: 2,
+                source_kind: "process",
+                required: true,
+                template: "",
+            },
+            PromptSeedSection {
+                position: 3,
+                source_kind: "capability",
+                required: true,
+                template: "",
+            },
             // The binding's declared perspective (`capability_agent.params->>'role'`). Optional:
             // an agent that declares no role compiles exactly as before.
-            (4, "role", false, ""),
-            (5, "knowledge", false, ""),
+            PromptSeedSection {
+                position: 4,
+                source_kind: "role",
+                required: false,
+                template: "",
+            },
+            PromptSeedSection {
+                position: 5,
+                source_kind: "knowledge",
+                required: false,
+                template: "",
+            },
             // The card's hot memory, then one digest (S21 step 3, ADR 0009). Optional: a card
             // with no memory compiles exactly as before.
-            (6, "memory", false, ""),
-            (7, "project_card", false, ""),
+            PromptSeedSection {
+                position: 6,
+                source_kind: "memory",
+                required: false,
+                template: "",
+            },
+            PromptSeedSection {
+                position: 7,
+                source_kind: "project_card",
+                required: false,
+                template: "",
+            },
         ],
-    ),
+    },
+    PromptSeed {
+        key: "agent",
+        version: 2,
+        status: "draft",
+        title: "Capability agent v2",
+        budget_chars: Some(60_000),
+        sections: &[
+            PromptSeedSection {
+                position: 1,
+                source_kind: "system",
+                required: true,
+                template: crate::prompts::AGENT_V2,
+            },
+            PromptSeedSection {
+                position: 2,
+                source_kind: "process",
+                required: true,
+                template: "",
+            },
+            PromptSeedSection {
+                position: 3,
+                source_kind: "capability",
+                required: true,
+                template: "",
+            },
+            PromptSeedSection {
+                position: 4,
+                source_kind: "role",
+                required: false,
+                template: "",
+            },
+            PromptSeedSection {
+                position: 5,
+                source_kind: "knowledge",
+                required: false,
+                template: "",
+            },
+            PromptSeedSection {
+                position: 6,
+                source_kind: "memory",
+                required: false,
+                template: "",
+            },
+            PromptSeedSection {
+                position: 7,
+                source_kind: "project_card",
+                required: false,
+                template: "",
+            },
+        ],
+    },
 ];
+
+/// The seeded `agent@1` recipe's whole-prompt character ceiling: the workflow engine's default
+/// prompt ceiling (`DEFAULT_MAX_PROMPT_CHARS`, `crates/workflow/src/agent.rs`). Kept separate
+/// from `BUILTIN_PROMPTS` so the section tuple literals the S21 gate greps stay untouched.
+fn seeded_prompt_budget(key: &str) -> Option<i32> {
+    match key {
+        "agent" => Some(60_000),
+        _ => None,
+    }
+}
+
+/// The explicit, normalized selector JSON written for a seeded section. The stored default
+/// `'{}'` is valid, but writing the normalized config makes the seeded recipe's selection
+/// explicit in the row: knowledge asks for the default 8 hits (`query` absent = derive from the
+/// card), memory selects the default 8 hot rows plus one digest and the run's prior steps.
+fn seeded_section_selector(key: &str, source_kind: &str) -> Value {
+    match (key, source_kind) {
+        ("agent", "knowledge") => serde_json::json!({"top_k": 8}),
+        ("agent", "memory") => serde_json::json!({
+            "kinds": [],
+            "limit": 8,
+            "include_digest": true,
+            "include_steps": true,
+            "step_limit": 8,
+        }),
+        _ => serde_json::json!({}),
+    }
+}
 
 /// Seed the built-in prompts for one tenant (SPEC D27).
 ///
 /// Idempotent **and additive**: an existing `(key, version)` is left exactly as it is, because a
 /// seed must never overwrite a tenant's prompt — the row is the truth once it exists, and a change
-/// is a new version, not an edit.
+/// is a new version, not an edit. `ON CONFLICT DO NOTHING` also leaves a tenant's own draft of the
+/// same key (`uq_prompt_draft`) untouched when seeding the proposed `agent@2` draft.
 pub async fn prompts_for_tenant(pool: &PgPool, tenant_id: Uuid) -> Result<(), SeedError> {
     let tenant = TenantId::from_uuid(tenant_id)?;
     let mut tx = begin_scoped(pool, tenant).await?;
-    for (key, version, title, sections) in BUILTIN_PROMPTS {
+    for prompt in BUILTIN_PROMPTS {
         let inserted: Option<Uuid> = sqlx::query_scalar(
-            "INSERT INTO prompt (tenant_id, key, version, status, title)
-             VALUES ($1, $2, $3, 'active', $4)
-             ON CONFLICT (tenant_id, key, version) DO NOTHING
+            "INSERT INTO prompt (tenant_id, key, version, status, title, budget_chars)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             ON CONFLICT DO NOTHING
              RETURNING id",
         )
         .bind(tenant_id)
-        .bind(*key)
-        .bind(*version)
-        .bind(*title)
+        .bind(prompt.key)
+        .bind(prompt.version)
+        .bind(prompt.status)
+        .bind(prompt.title)
+        .bind(
+            prompt
+                .budget_chars
+                .or_else(|| seeded_prompt_budget(prompt.key)),
+        )
         .fetch_optional(&mut *tx)
         .await?;
         let Some(prompt_id) = inserted else {
             continue;
         };
-        for (position, source_kind, required, template) in *sections {
+        for section in prompt.sections {
             sqlx::query(
                 "INSERT INTO prompt_section
-                     (tenant_id, prompt_id, position, source_kind, required, template)
-                 VALUES ($1, $2, $3, $4, $5, $6)",
+                     (tenant_id, prompt_id, position, source_kind, required, template, selector)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7)",
             )
             .bind(tenant_id)
             .bind(prompt_id)
-            .bind(*position)
-            .bind(*source_kind)
-            .bind(*required)
-            .bind(*template)
+            .bind(section.position)
+            .bind(section.source_kind)
+            .bind(section.required)
+            .bind(section.template)
+            .bind(seeded_section_selector(prompt.key, section.source_kind))
             .execute(&mut *tx)
             .await?;
         }

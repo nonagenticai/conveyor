@@ -6,6 +6,7 @@
 //! not a re-serialization.
 
 use std::future::Future;
+use std::net::{IpAddr, SocketAddr};
 use std::pin::Pin;
 use std::time::Duration;
 
@@ -15,6 +16,156 @@ use crate::contract::schemas::{ChatCompletionRequest, ChatCompletionResponse};
 
 pub mod anthropic;
 pub mod openai;
+
+type DnsError = Box<dyn std::error::Error + Send + Sync>;
+
+/// Whether an address is loopback, private, link-local, metadata, multicast or otherwise not a
+/// public internet destination. Shared by BYO save-time URL validation and connect-time DNS.
+pub(crate) fn is_blocked_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => {
+            let octets = v4.octets();
+            v4.is_loopback()
+                || v4.is_private()
+                || v4.is_link_local()
+                || v4.is_unspecified()
+                || v4.is_multicast()
+                || v4.is_broadcast()
+                || octets[0] == 0
+                || octets[0] >= 224
+                || (octets[0] == 100 && (64..=127).contains(&octets[1]))
+        }
+        IpAddr::V6(v6) => {
+            if v6.is_loopback()
+                || v6.is_unspecified()
+                || v6.is_multicast()
+                || (v6.segments()[0] & 0xfe00) == 0xfc00
+                || (v6.segments()[0] & 0xffc0) == 0xfe80
+            {
+                return true;
+            }
+            if let Some(v4) = v6.to_ipv4_mapped() {
+                return is_blocked_ip(IpAddr::V4(v4));
+            }
+            if let Some(v4) = v6.to_ipv4() {
+                return is_blocked_ip(IpAddr::V4(v4));
+            }
+            false
+        }
+    }
+}
+
+/// Whether the address is a literal loopback address (IPv4, IPv6 or IPv4-mapped IPv6).
+fn is_loopback_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => v4.is_loopback(),
+        IpAddr::V6(v6) => {
+            v6.is_loopback() || v6.to_ipv4_mapped().is_some_and(|v4| v4.is_loopback())
+        }
+    }
+}
+
+#[cfg(any(test, debug_assertions))]
+static ALLOW_LOOPBACK_FOR_TESTS: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// Explicit test-only hatch: allow a literal loopback BYO target in this test process so
+/// integration tests can reach 127.0.0.1 stubs. It is compiled only in test/debug builds, is not
+/// driven by any environment variable or configuration, and never relaxes private/link-local/
+/// metadata (or hostname) blocks.
+#[cfg(any(test, debug_assertions))]
+#[doc(hidden)]
+pub fn allow_loopback_targets_for_tests() {
+    ALLOW_LOOPBACK_FOR_TESTS.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+fn loopback_targets_allowed_for_tests() -> bool {
+    #[cfg(any(test, debug_assertions))]
+    {
+        ALLOW_LOOPBACK_FOR_TESTS.load(std::sync::atomic::Ordering::SeqCst)
+    }
+    #[cfg(not(any(test, debug_assertions)))]
+    {
+        false
+    }
+}
+
+/// Reject a literal private/loopback/link-local/metadata host before constructing a BYO HTTP
+/// client. Hyper's connector parses literal IPs directly and skips the DNS resolver, so the
+/// connect-time resolver alone cannot cover a pre-existing or direct-DB row with a literal host.
+fn reject_blocked_literal_target(
+    identity: &str,
+    base_url: &str,
+    allow_loopback: bool,
+) -> Result<(), BuildError> {
+    let Some(host) = reqwest::Url::parse(base_url.trim())
+        .ok()
+        .and_then(|url| url.host_str().map(str::to_owned))
+    else {
+        return Ok(());
+    };
+    let host = host
+        .trim_matches(['[', ']'])
+        .trim_end_matches('.')
+        .to_ascii_lowercase();
+    let Ok(ip) = host.parse::<IpAddr>() else {
+        return Ok(());
+    };
+    if !is_blocked_ip(ip) || (allow_loopback && is_loopback_ip(ip)) {
+        return Ok(());
+    }
+    Err(BuildError::BlockedTarget {
+        name: identity.to_owned(),
+        host,
+    })
+}
+
+/// A connect-time DNS resolver for BYO providers. A hostname is resolved through the system
+/// resolver and refused if ANY address is loopback/private/link-local/metadata, so a public name
+/// cannot land on an internal target (including after a DNS change). Literal IP hosts are checked
+/// before client construction by `reject_blocked_literal_target`; if this resolver is ever asked
+/// for one, the same guard applies.
+struct PublicOnlyResolver;
+
+impl reqwest::dns::Resolve for PublicOnlyResolver {
+    fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        let host = name.as_str().to_owned();
+        Box::pin(async move {
+            let resolved = tokio::net::lookup_host((host.as_str(), 0)).await;
+            let addrs: Vec<SocketAddr> = match resolved {
+                Ok(addrs) => addrs.collect(),
+                Err(error) => return Err(Box::new(error) as DnsError),
+            };
+            if addrs.is_empty() {
+                return Err(Box::new(std::io::Error::new(
+                    std::io::ErrorKind::NotFound,
+                    format!("BYO host {host} resolved to no addresses"),
+                )) as DnsError);
+            }
+            if let Some(blocked) = addrs.iter().find(|addr| is_blocked_ip(addr.ip())) {
+                return Err(Box::new(std::io::Error::new(
+                    std::io::ErrorKind::PermissionDenied,
+                    format!(
+                        "BYO host {host} resolves to a blocked address ({})",
+                        blocked.ip()
+                    ),
+                )) as DnsError);
+            }
+            Ok(Box::new(addrs.into_iter()) as reqwest::dns::Addrs)
+        })
+    }
+}
+
+/// Build the guarded HTTP client shared by BYO providers (no redirects, public DNS only).
+/// Ambient proxy settings are ignored so a proxy cannot bypass the connect-time DNS guard.
+pub(crate) fn byo_http_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .dns_resolver(PublicOnlyResolver)
+        .build()
+        .expect("the BYO HTTP client configuration is valid")
+}
 
 /// Per-attempt dispatch options. Defaulted to the provider's own timeout and slot wait so
 /// existing test fakes and the pinned path need no change.
@@ -182,6 +333,10 @@ pub enum BuildError {
     UnsupportedByoProtocol { name: String, protocol: String },
     #[error("provider '{name}' has invalid BYO params: {message}")]
     InvalidParams { name: String, message: String },
+    #[error(
+        "provider '{name}' base_url host '{host}' is a loopback, private, link-local or metadata address"
+    )]
+    BlockedTarget { name: String, host: String },
 }
 
 pub trait Provider: Send + Sync {
@@ -314,6 +469,7 @@ pub fn build_byo(
     params: &serde_json::Value,
     slot_wait: Duration,
 ) -> Result<Box<dyn Provider>, BuildError> {
+    reject_blocked_literal_target(identity, base_url, loopback_targets_allowed_for_tests())?;
     let some_key = api_key
         .filter(|key| !key.trim().is_empty())
         .ok_or_else(|| BuildError::MissingCredential {
@@ -355,7 +511,7 @@ pub fn build_byo(
             timeout,
             max_concurrent,
             slot_wait,
-        ))),
+        )?)),
         "anthropic" => Ok(Box::new(anthropic::AnthropicProvider::new(
             identity.to_owned(),
             base_url.to_owned(),

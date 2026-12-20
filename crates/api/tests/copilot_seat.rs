@@ -441,7 +441,7 @@ async fn a_seat_turn_compiles_from_the_seat_release_and_records_the_identity() {
     let calls = inference_calls(&fx).await;
     assert_eq!(calls.len(), 1, "one model round: {calls:?}");
     let (prompt_ref, prompt_version, prompt_sha256, model_name) = &calls[0];
-    assert_eq!(prompt_ref.as_deref(), Some("agent"));
+    assert_eq!(prompt_ref.as_deref(), Some("agent@1"));
     assert_eq!(prompt_version.as_deref(), Some("1"));
     assert_eq!(
         prompt_sha256.as_deref(),
@@ -947,7 +947,7 @@ async fn a_seat_less_conversation_keeps_the_generic_copilot_compile() {
     let calls = inference_calls(&fx).await;
     assert_eq!(calls.len(), 1, "{calls:?}");
     let (prompt_ref, prompt_version, prompt_sha256, _) = &calls[0];
-    assert_eq!(prompt_ref.as_deref(), Some("copilot_system"));
+    assert_eq!(prompt_ref.as_deref(), Some("copilot_system@1"));
     assert_eq!(prompt_version.as_deref(), Some("1"));
     assert_eq!(prompt_sha256.as_deref(), Some(compiled.sha256.as_str()));
 }
@@ -993,7 +993,7 @@ async fn a_queued_seat_turn_resolves_its_seat_on_drain() {
     );
     let calls = inference_calls(&fx).await;
     assert_eq!(calls.len(), 1, "{calls:?}");
-    assert_eq!(calls[0].0.as_deref(), Some("agent"));
+    assert_eq!(calls[0].0.as_deref(), Some("agent@1"));
     assert_eq!(calls[0].1.as_deref(), Some("1"));
     assert_eq!(calls[0].3, "release-model");
 }

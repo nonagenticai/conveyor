@@ -707,9 +707,10 @@ async fn judge_controls(
                     run_step_id: None,
                     conversation_turn_id: None,
                     eval_run_id,
-                    prompt_ref: Some(format!("eval_audit:{}", metric.key)),
+                    prompt_ref: None,
                     prompt_version: None,
                     prompt_sha256: None,
+                    call_role: Some("judge".to_owned()),
                     correlation_id: Some(format!("eval.audit:judge:{:?}", metric.key)),
                     benchmark_case_id: None,
                 }),
@@ -772,7 +773,7 @@ async fn tier3_review(
 
     let mut drafts = Vec::new();
     for (index, case) in cases.iter().take(TIER3_MAX_CASES).enumerate() {
-        let prompt_ref = format!("eval_audit:tier3:{}", case.id);
+        let review_ref = format!("eval_audit:tier3:{}", case.id);
         let stored = result_for(results, case.id);
         let request = json!({
             "model": auditor,
@@ -805,7 +806,7 @@ async fn tier3_review(
                 role: Role::KataExecutor,
                 policy: Default::default(),
                 authority: Authority::Internal,
-                request_id: Some(prompt_ref.clone()),
+                request_id: Some(review_ref.clone()),
                 trace_id: None,
                 depth: 1,
                 app_key: app_key.to_owned(),
@@ -816,10 +817,11 @@ async fn tier3_review(
                     run_step_id: None,
                     conversation_turn_id: None,
                     eval_run_id,
-                    prompt_ref: Some(prompt_ref.clone()),
+                    prompt_ref: None,
                     prompt_version: None,
                     prompt_sha256: None,
-                    correlation_id: Some(prompt_ref),
+                    call_role: Some("audit".to_owned()),
+                    correlation_id: Some(review_ref),
                     benchmark_case_id: None,
                 }),
             },

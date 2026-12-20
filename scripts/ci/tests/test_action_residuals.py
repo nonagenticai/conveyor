@@ -256,9 +256,16 @@ class ResidualSet(unittest.TestCase):
         for row in actions:
             if row["verdict"] in ("UNPROVEN", "MISSING"):
                 self.assertEqual(row["remediation_issue"], "#2997", row["id"])
+            elif row["verdict"] == "HONEST-EMPTY":
+                # #3043: an honestly-empty row is not a residual target, but every non-PROVEN row
+                # names an open owning unit; the remediation link carries that owner.
+                self.assertTrue(
+                    str(row.get("remediation_issue") or "").startswith("#"),
+                    row["id"],
+                )
             else:
-                # A proven or honestly-empty row is not a residual target; the stamp never names
-                # this unit on it (a historical remediation for an old FALSE is left untouched).
+                # A proven row is not a residual target; the stamp never names this unit on it
+                # (a historical remediation for an old FALSE is left untouched).
                 self.assertNotEqual(row["remediation_issue"], "#2997", row["id"])
 
 

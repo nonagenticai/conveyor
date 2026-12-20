@@ -384,3 +384,65 @@ test("@verify=P17.4.3 applying an annotation then deciding it again is refused a
     "the annotation is applied; only an open annotation can be dismissed",
   );
 });
+
+// P17.4.4 — a detached annotation (its run was pruned, so `run_id` and `run_step_id` are null)
+// still appears in the queue and renders from the queue row's own body/author fields, so it can
+// be applied. No action creates a detached annotation; the suite's psql seam inserts the row.
+test("a detached annotation is listed, shown from its queue row, and applied", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const fixture = await createBoardCard(request, `Review detached ${tag}`);
+  const annotationBody = `detached-annotation-${tag}`;
+  const annotationId = execFileSync(
+    "psql",
+    [
+      PG_URL,
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-tAc",
+      // A data-modifying CTE under a final SELECT: psql prints only the SELECT's row, never
+      // the `INSERT 0 1` command tag. The detached row has no run or step to point at.
+      `WITH inserted AS (
+         INSERT INTO run_annotation (tenant_id, run_id, run_step_id, author_id, body, state)
+         SELECT tenant_id, NULL, NULL, '00000000-0000-4000-8000-000000000001'::uuid,
+                '${annotationBody}', 'open'
+           FROM card WHERE id = '${fixture.card.id}'
+         RETURNING id
+       )
+       SELECT id FROM inserted;`,
+    ],
+    { encoding: "utf8" },
+  ).trim();
+  expect(annotationId).toMatch(/^[0-9a-f-]{36}$/);
+
+  await page.goto("/review");
+  const queue = page.getByTestId("review-queue");
+  await expect(queue).toBeVisible();
+  // The row carries the fallback title; the detail pane renders the annotation itself.
+  await queueRow(page, "Detached annotation").last().click();
+  const row = page.getByTestId("review-detail").getByTestId("review-annotation");
+  await expect(row).toBeVisible();
+  await expect(row).toContainText(annotationBody);
+  await expect(row).toContainText("open");
+
+  await row.getByTestId("review-annotation-apply-ref").fill(`edit-${tag}`);
+  await row.getByTestId("review-annotation-apply").click();
+  await expect(row).toContainText("applied");
+  await expect(row).toContainText("terminal annotation never changes again");
+
+  // The server recorded the transition on the detached row itself.
+  const stored = execFileSync(
+    "psql",
+    [
+      PG_URL,
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-tAc",
+      `SELECT state, resolution_ref FROM run_annotation WHERE id = '${annotationId}';`,
+    ],
+    { encoding: "utf8" },
+  ).trim();
+  expect(stored).toContain(`applied|edit-${tag}`);
+});

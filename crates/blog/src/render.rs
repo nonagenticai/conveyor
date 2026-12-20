@@ -5,10 +5,11 @@
 //! call `render_markdown`. It is pure: no I/O, no clock, no network, no unordered iteration, so
 //! identical input produces identical bytes.
 //!
-//! Prose handling is deliberately narrow: escape `&`, `<`, `>` first, split on blank lines into
-//! paragraphs, then substitute `{{cite:<text>}}` markers in the escaped text with the known-safe
-//! `<span class="cite">(<text>)</span>`. Raw HTML in prose is refused before escaping, so the
-//! substitution is the only HTML the renderer ever injects from authored text.
+//! Prose handling is deliberately narrow: strip internal `{{claim:<stable-id>}}` markers, escape
+//! `&`, `<`, `>` first, split on blank lines into paragraphs, then substitute `{{cite:<text>}}`
+//! markers in the escaped text with the known-safe `<span class="cite">(<text>)</span>`. Raw HTML
+//! in prose is refused before escaping, so the substitution is the only HTML the renderer ever
+//! injects from authored text.
 //!
 //! Figures are spliced by [`render_with_figures`]: a `{{figure:<id>}}` marker in a beat's prose is
 //! replaced by that beat's committed `<figure>` element, whose `markup` is trusted and inserted
@@ -635,6 +636,24 @@ fn validate_prose(contract: &RenderContract, draft: &Draft) -> Result<(), Render
     }
 
     for (label, text) in &texts {
+        match scan_claim_markers(text) {
+            Some(ClaimMarkerError::Unclosed(marker)) => {
+                return Err(RenderError::new(
+                    "claim_marker_unclosed",
+                    format!("{label} carries an unclosed claim marker: {marker}"),
+                ));
+            }
+            Some(ClaimMarkerError::Invalid(marker)) => {
+                return Err(RenderError::new(
+                    "claim_marker_invalid",
+                    format!("{label} carries an invalid claim marker: {marker}"),
+                ));
+            }
+            None => {}
+        }
+    }
+
+    for (label, text) in &texts {
         if text.contains('<') || text.contains('>') {
             return Err(RenderError::new(
                 "raw_html_in_prose",
@@ -801,10 +820,10 @@ fn manifest_fields(contract: &RenderContract) -> Vec<(&'static str, String)> {
     ]
 }
 
-/// Escape, then substitute citation markers — in that order, so a marker is never escaped and
-/// the injected span is never escaped again.
+/// Strip internal claim markers, escape, then substitute citation markers — in that order, so a
+/// marker is never escaped and the injected span is never escaped again.
 fn render_prose(text: &str) -> String {
-    substitute_cites(&escape_html(text))
+    substitute_cites(&escape_html(&strip_claim_markers(text)))
 }
 
 /// Escape the three characters that can open markup. Quotes are left alone; the renderer never
@@ -981,4 +1000,80 @@ fn citation_ids(text: &str) -> Vec<&str> {
         rest = &after[end + 2..];
     }
     ids
+}
+
+/// A malformed internal `{{claim:<stable-id>}}` marker.
+enum ClaimMarkerError<'a> {
+    /// The marker has no closing `}}` before the next `{{` or end of text.
+    Unclosed(&'a str),
+    /// The marker body is empty or not a stable id.
+    Invalid(&'a str),
+}
+
+/// Whether a claim marker body is a stable claim id (letters, digits, `_`, `-`, `.`, `:`).
+fn claim_marker_id_valid(id: &str) -> bool {
+    !id.is_empty()
+        && id.chars().all(|character| {
+            character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.' | ':')
+        })
+}
+
+/// Scan every `{{claim:` marker, refusing an unclosed marker before another `{{` or an invalid
+/// body instead of letting it swallow a following citation/figure marker.
+fn scan_claim_markers(text: &str) -> Option<ClaimMarkerError<'_>> {
+    const OPEN: &str = "{{claim:";
+
+    let mut rest = text;
+    while let Some(start) = rest.find(OPEN) {
+        let after = &rest[start + OPEN.len()..];
+        let close = after.find("}}");
+        let nested = after.find("{{");
+        let closed_before_nested = match (close, nested) {
+            (Some(_), None) => true,
+            (Some(end), Some(open)) => end < open,
+            _ => false,
+        };
+        match close {
+            Some(end) if closed_before_nested => {
+                let id = after[..end].trim();
+                if !claim_marker_id_valid(id) {
+                    return Some(ClaimMarkerError::Invalid(
+                        &rest[start..start + OPEN.len() + end + 2],
+                    ));
+                }
+                rest = &after[end + 2..];
+            }
+            _ => return Some(ClaimMarkerError::Unclosed(&rest[start..])),
+        }
+    }
+    None
+}
+
+/// Remove every closed `{{claim:<stable-id>}}` internal marker from raw prose. Claim markers are
+/// authoring metadata read by `blog.claim_map`; they never render into the published article.
+fn strip_claim_markers(text: &str) -> String {
+    const OPEN: &str = "{{claim:";
+
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find(OPEN) {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + OPEN.len()..];
+        let close = after.find("}}");
+        let nested = after.find("{{");
+        let closed_before_nested = match (close, nested) {
+            (Some(_), None) => true,
+            (Some(end), Some(open)) => end < open,
+            _ => false,
+        };
+        match close {
+            Some(end) if closed_before_nested => rest = &after[end + 2..],
+            _ => {
+                out.push_str(&rest[start..]);
+                return out;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }

@@ -102,7 +102,11 @@ pub const WORKFLOW_KEY: &str = "blog.review";
 pub const MAX_ATTEMPTS: i32 = 3;
 /// The sentence ceiling: at most this many unresolved sentences are verified in one review run
 /// (also the loop's `max_iterations`). Above it the plan refuses; it never truncates.
-pub const SENTENCE_CAP: u32 = 12;
+///
+/// The value fits the longest series word band (origins: 2200 words, ~23 words per sentence ≈ 96
+/// sentences), so a legitimate 1800-word article plans in one bounded run instead of returning
+/// `needs_split`; the live B-023 draft had 55 sentence fragments before marker-aware splitting.
+pub const SENTENCE_CAP: u32 = 96;
 
 /// The `BLOG-SPEC` §13 checklist version a certification records: the B06 amendment date (the
 /// `RESEARCH_SINCE` boundary). `blog.review_certify` defaults to it; a caller may name a later
@@ -110,11 +114,11 @@ pub const SENTENCE_CAP: u32 = 12;
 pub const CHECKLIST_VERSION: &str = "2026-12-07";
 
 /// The editor's system instruction (a fresh run; it sees only the article and the row rubric).
-pub const EDITOR_SYSTEM: &str = "You are a fresh blog editor. Judge only rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows) and 12 (the first 40 words answer the title). Return PASS, FAIL or UNVERIFIABLE, and quote the exact sentence you judged. A verdict without a quotation is refused. Never edit the article and never move run state.";
+pub const EDITOR_SYSTEM: &str = r#"You are a fresh blog editor. Judge rows 3 (the transfer section names what does not transfer), 6 (the evidence level matches what the piece shows) and 12 (the first 40 words answer the title). Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {"row": "<one of transfer, evidence, first_forty_words>", "verdict": "<one of pass, fail, unverifiable>", "quote": "<the exact sentence you judged>", "reason": "<why>"}. A verdict without a quotation is refused. Never edit the article and never move run state."#;
 /// The fact-verifier's system instruction.
-pub const VERIFIER_SYSTEM: &str = "You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. A sentence whose only candidate is an open question is a failed assertion, not a pass. Quote the sentence and the artefact you relied on. Never edit the article.";
+pub const VERIFIER_SYSTEM: &str = r#"You are a fresh fact verifier. For each unresolved sentence you are given, with its exact text and its candidate dossier rows, decide whether a dated artefact supports it. If the sentence makes no factual claim about conveyor (a definition, a transition, an argument or a recommendation), answer pass with reason not_a_claim. A sentence whose only candidate is an open question is a failed assertion, not a pass. If the sentence does make a factual claim about conveyor and no candidate dated artefact supports it, answer fail or unverifiable. Quote the sentence and the artefact you relied on. Never edit the article. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {"sentence": "<the exact sentence you judged>", "verdict": "<one of pass, fail, unverifiable>", "reason": "<why you decided>", "artefact": "<the dated artefact you relied on, or null>"}."#;
 /// The fixer's system instruction.
-pub const FIXER_SYSTEM: &str = "You are a blog fixer. You receive one failing beat, the editor's quoted verdict and the minimal dossier slice for the claims that beat depends on. Change only that beat. Do not touch any other beat, and do not clear the verdict yourself.";
+pub const FIXER_SYSTEM: &str = r#"You are a blog fixer. You receive one failing beat, the editor's quoted verdict and the minimal dossier slice for the claims that beat depends on. Change only that beat. Do not touch any other beat, and do not clear the verdict yourself. Return ONLY one JSON object with no prose, no markdown and no code fences, with this exact shape: {"failing_beat": "<the failing beat id>", "replacement": "<the replacement text for exactly that beat>", "slice_claim_ids": ["<claim ids from the given slice>"]}."#;
 /// The fact-verifier's user prompt: exactly one sentence and its own candidate rows, and exactly
 /// one JSON verdict object with the fields [`VerifierVerdict`] deserialises.
 pub const VERIFIER_USER: &str = "Unresolved sentence: {{loops.sentences.item.text}}. Candidate rows: {{loops.sentences.item.candidates_text}}. Decide whether a dated artefact supports the sentence; a sentence whose only candidate is an open question is a failed assertion. Return exactly one JSON object with no prose and no markdown: {\"sentence\": \"<the exact sentence you judged>\", \"verdict\": \"<pass | fail | unverifiable>\", \"reason\": \"<why you decided>\", \"artefact\": \"<the dated artefact you relied on, or null>\"}. The verdict enum is exactly pass, fail or unverifiable; no other value is accepted.";
@@ -284,12 +288,19 @@ fn verdict_passes(verdict: &str) -> bool {
     )
 }
 
-/// Parse one collected verdict: `{"output": "<JSON text>"}` or a bare verdict object.
+/// Parse one collected verdict: `{"output": "<model text>"}` or a bare verdict object.
+///
+/// Model text goes through the shared strict extractor (`conveyor_blog::model_output`), so a
+/// fenced `json`/unlabelled block or a verdict object wrapped in prose (with citations ignored)
+/// parses; malformed, ambiguous and non-object output still fail the sentence.
 fn parse_verifier_verdict(value: &Value) -> Result<VerifierVerdict, String> {
     let inner = value.get("output").unwrap_or(value);
-    let parsed = match inner {
-        Value::String(text) => serde_json::from_str::<VerifierVerdict>(text),
-        other => serde_json::from_value::<VerifierVerdict>(other.clone()),
+    let parsed: Result<VerifierVerdict, String> = match inner {
+        Value::String(text) => conveyor_blog::model_output::extract_json_object(text)
+            .map_err(|error| error.to_string())
+            .and_then(|value| serde_json::from_value(value).map_err(|error| error.to_string())),
+        other => serde_json::from_value::<VerifierVerdict>(other.clone())
+            .map_err(|error| error.to_string()),
     };
     parsed.map_err(|error| format!("the verifier verdict did not parse: {error}"))
 }
@@ -397,7 +408,7 @@ pub fn review_definition() -> Definition {
                 WIDE,
                 EDITOR_SYSTEM,
                 &format!(
-                    "Article: {body_ref}. First 40 words: {first40_ref}. Apply rows 3, 6 and 12; quote the sentence you judged."
+                    "Article: {body_ref}. First 40 words: {first40_ref}. Apply rows 3, 6 and 12; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences."
                 ),
             ),
             WIDE,
@@ -424,7 +435,7 @@ pub fn review_definition() -> Definition {
                 NARROW,
                 FIXER_SYSTEM,
                 &format!(
-                    "Attempt {attempt}/3. Failing beat: {{{{nodes.{target}.output.beat}}}}. Verdict: {verdict}. Dossier slice: {{{{nodes.{target}.output.dossier_slice}}}}. Change only the failing beat."
+                    "Attempt {attempt}/3. Failing beat: {{{{nodes.{target}.output.beat}}}}. Verdict: {verdict}. Dossier slice: {{{{nodes.{target}.output.dossier_slice}}}}. Change only the failing beat. Return ONLY the JSON FixerRequest object (failing_beat, replacement, slice_claim_ids), with no prose and no code fences."
                 ),
             ),
             NARROW,

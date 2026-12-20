@@ -460,6 +460,7 @@ pub async fn execute(
                 prompt_sha256: None,
                 correlation_id: proposal_turn_id.map(|turn| format!("turn:{turn}")),
                 benchmark_case_id: None,
+                call_role: None,
             }),
         },
     )

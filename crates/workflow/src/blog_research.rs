@@ -18,9 +18,12 @@
 //! the one `blog.dossier_merge` runs once, after the loop, so a later stage has a single dossier
 //! reference. The engine is serial: this is context isolation, not parallel research.
 
+use std::collections::BTreeSet;
+
+use conveyor_blog::model_output::{ModelJsonError, extract_json};
 use conveyor_domain::research_evidence::{
-    ArtifactLookupIn, BookQueryIn, MediaSearchIn, MediaTranscriptIn, PapersSearchIn, RepoReadIn,
-    RepoSnapshotIn, WebCaptureIn,
+    ArtifactLookupIn, MediaSearchIn, MediaTranscriptIn, PapersSearchIn, RepoReadIn, RepoSnapshotIn,
+    WebCaptureIn,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -34,13 +37,33 @@ use crate::definition::{
 pub const WORKFLOW_KEY: &str = "blog.research";
 /// The most items one plan may carry (also the loop's `max_iterations`).
 pub const RESEARCH_ITEM_CAP: u32 = 8;
+/// The prefix of a deterministic research loop item id (`research-1` … `research-8`).
+pub const RESEARCH_ITEM_ID_PREFIX: &str = "research-";
 
-/// The eight B03 actions that are the researcher's whole tool surface. R07 binds them; it does not
-/// implement them (`crates/actions/src/integrations/research_evidence.rs`).
-pub const RESEARCH_TOOLS: [&str; 8] = [
+/// The deterministic loop item id for a zero-based item index.
+pub fn research_item_id(index: usize) -> String {
+    format!("{RESEARCH_ITEM_ID_PREFIX}{}", index + 1)
+}
+
+/// Whether `id` is a research loop item id rather than a source id from the source registry.
+///
+/// The plan's item ids are `research-<n>`; the researcher prompt asks for a candidate source id,
+/// never an item id, and the compose/merge boundary refuses an item id so it cannot become a
+/// `[[source]].id` in a dossier.
+pub fn is_research_item_id(id: &str) -> bool {
+    id.strip_prefix(RESEARCH_ITEM_ID_PREFIX)
+        .is_some_and(|suffix| {
+            !suffix.is_empty() && suffix.bytes().all(|byte| byte.is_ascii_digit())
+        })
+}
+
+/// The seven active B03 actions that are the researcher's whole tool surface. The retired
+/// `research.book_query` action is deliberately absent: owner ruling 2026-12-07 retires the book
+/// shelf route and every book claim cites a captured published secondary source. R07 binds these
+/// actions; it does not implement them (`crates/actions/src/integrations/research_evidence.rs`).
+pub const RESEARCH_TOOLS: [&str; 7] = [
     "research.repo_snapshot",
     "research.repo_read",
-    "research.book_query",
     "research.media_search",
     "research.media_transcript",
     "research.papers_search",
@@ -49,13 +72,13 @@ pub const RESEARCH_TOOLS: [&str; 8] = [
 ];
 
 /// The researcher's system instruction.
-pub const RESEARCHER_SYSTEM: &str = "You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source. Return one JSON research reference: {\"source_id\": string, \"kind\": \"secondary\", \"capture\": {\"document_id\": string, \"url\": string}, \"claims\": [{\"text\": string, \"locator\": string}], and, when applicable, \"artefacts\": [{\"claim\": string, \"kind\": one of repo_path|pull_request|migration|metric|deployment, \"ref\": string, \"date\": \"YYYY-MM-DD\"}] and \"open_questions\": [string]}. The capture records the document_id research.web_capture returned and the url it captured. An artefact names one of this source's claims by exact text and records a dated conveyor output; a missing capture or a typed unavailable becomes an open question.";
+pub const RESEARCHER_SYSTEM: &str = r#"You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source. Books are cited only through captured published secondary sources: capture the published review, summary or talk with research.web_capture and record it as the source's capture; never query a retired book shelf. Use at most 10 tool calls in total for this item. Before every tool call, check the calls you already made: never repeat an identical tool call and never re-capture a URL you already captured; reuse the document_id and evidence already returned. When a tool returns a typed unavailable, stop retrying it, record an open question for that gap and move on. Once you have enough evidence, stop calling tools and return the JSON research reference immediately with open_questions for every gap. Return one JSON research reference: {"source_id": string, "kind": "secondary", "capture": {"document_id": string, "url": string}, "claims": [{"text": string, "locator": string}], and, when applicable, "artefacts": [{"claim": string, "kind": one of repo_path|pull_request|migration|metric|deployment, "ref": string, "date": "YYYY-MM-DD"}] and "open_questions": [string]}. The "source_id" MUST be exactly one of the candidate source ids listed in the user message, never the research item id (such as "research-1"). The capture records the document_id research.web_capture returned and the url it captured. An artefact names one of this source's claims by exact text and records a dated conveyor output; a missing capture or a typed unavailable becomes an open question."#;
 /// The researcher's user prompt: it binds exactly this iteration's item.
-pub const RESEARCHER_USER: &str = "Research item {{loops.research.item.id}}: {{loops.research.item.question}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these sources, returning one JSON research reference with `source_id`, `capture` ({\"document_id\", \"url\"}), `kind`, `claims`, and, when applicable, `artefacts` and `open_questions`.";
+pub const RESEARCHER_USER: &str = r#"Research item id {{loops.research.item.id}} (an item id, not a source id). Question: {{loops.research.item.question}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these candidate sources; set `source_id` to one of these candidate source ids exactly, never the item id. Use at most 10 tool calls, never repeat an identical call or re-capture a URL you already captured, stop retrying a typed unavailable and record an open question, and return one JSON research reference immediately when you have enough evidence with `source_id`, `capture` ({"document_id", "url"}), `kind`, `claims`, and, when applicable, `artefacts` and `open_questions` (include every gap)."#;
 
-/// The researcher's cap profile: 20 turns, 50 tool calls, 600 s (the live working configuration
-/// after an 8-turn limit stopped the B-023 pilot).
-pub const RESEARCHER_MAX_TURNS: u8 = 20;
+/// The researcher's cap profile: 24 turns, 50 tool calls, 600 s (the live v6 working profile after
+/// the prompt stopped local-llm repetition loops at 5 turns / 7 calls).
+pub const RESEARCHER_MAX_TURNS: u8 = 24;
 /// The researcher's tool-call cap.
 pub const RESEARCHER_MAX_TOOL_CALLS: u8 = 50;
 /// The researcher's wall clock.
@@ -70,14 +93,35 @@ pub const OUTLINE_TIMEOUT_MS: i64 = 300_000;
 
 /// The outline planner's system instruction: partition the merged dossier's stable claim ids across
 /// the beats and return one JSON object carrying the outline and the beat→claim-id map.
-pub const OUTLINE_SYSTEM: &str = r#"You are a blog outline planner. Given the brief (claim, rqs, series, audience, word_target) and the merged dossier TOML, partition the dossier's stable claim ids across the beats and write the article outline plus the manifest keys the article contract needs. Return ONLY a JSON object {"outline": string, "beat_claims": {"claim": [ids], "transfer": [ids], "mechanism": [ids], "frontier": [ids], plus optional "classical", "evidence", "action" when the dossier supports them}, "manifest": {"title": string (10-60 chars, no ": "), "description": string (110-160 chars), "roles": "role-id:primary|secondary|context, ..." using role-map.md ids, at most three primary, "topics": "2-5 comma-separated taxonomy.json topics", "evidence": one taxonomy.json evidence id, "share_text": standalone share copy (<=200 chars, max 2 hashtags, never "this article")}}. Every one of the four core beats needs at least one stable claim id from the dossier; use only ids present in the dossier; a beat slice must not name every claim in the dossier."#;
+pub const OUTLINE_SYSTEM: &str = r#"You are a blog outline planner. Given the brief (claim, rqs, series, audience, word_target), the merged dossier TOML and the exact allowed vocabulary ids, partition the dossier's stable claim ids across the beats and write the article outline plus the manifest keys the article contract needs. Return ONLY one JSON object with no prose. In "beat_claims", the allowed keys are ONLY "claim", "classical", "transfer", "mechanism", "evidence", "frontier" and "action". The four core beat keys "claim", "transfer", "mechanism" and "frontier" are MANDATORY: include all four keys and give each a non-empty array of stable claim ids present in the dossier; never omit a core key, never leave it empty and never rename it. The optional keys "classical", "evidence" and "action" may be included only when the dossier supports them (an empty array or omission is fine). Use only stable claim ids present in the dossier; a beat slice must not name every claim in the dossier. The manifest "topics" MUST be 2-5 ids copied EXACTLY from the allowed topic ids in the user message; the manifest "evidence" MUST be exactly one id copied from the allowed evidence ids; the manifest "roles" MUST use only role ids and relevance ids from the allowed lists. Never invent, translate or paraphrase a taxonomy, evidence, role or relevance id. Required JSON shape with every field present: {"outline": string, "beat_claims": {"claim": [ids], "classical": [ids], "transfer": [ids], "mechanism": [ids], "evidence": [ids], "frontier": [ids], "action": [ids]}, "manifest": {"title": string (10-60 chars, no ": "; aim for 40-55 and count characters), "description": string (110-160 chars; aim for 130-150, one line, no double quote, and count characters), "roles": "role-id:primary|secondary|context, ..." using only allowed role ids, at most three primary, "topics": "2-5 comma-separated ids from the allowed topic ids only", "evidence": exactly one id from the allowed evidence ids, "share_text": standalone share copy (<=200 chars; aim under 190, count characters, max 2 hashtags, never "this article")}}. Example JSON (replace each id with a dossier stable claim id): {"outline": "1. Claim: a bounded queue sets the pace. 2. Classical: the named account. 3. Transfer: what does not transfer. 4. Mechanism: the queue bound in code. 5. Evidence: the dated measurement. 6. Frontier: the falsifier. 7. Action: measure the queue.", "beat_claims": {"claim": ["c0123456789ab"], "classical": ["c0123456789ac"], "transfer": ["c0123456789ad"], "mechanism": ["c0123456789ae"], "evidence": ["c0123456789af"], "frontier": ["c0123456789b0"], "action": ["c0123456789ab"]}, "manifest": {"title": "How a bounded queue sets the pace of the whole line", "description": "A measured development note on how a bounded queue sets the pace of the whole line and which local efficiencies do not transfer to it.", "roles": "principal-admin:primary", "topics": "throughput, determinism", "evidence": "measured", "share_text": "A bounded queue sets the pace of the whole line. #throughput"}}."#;
 
 /// The outline planner's user prompt: the brief fields and the merged dossier TOML. The template
 /// engine refuses an embedded array, so `rqs_text` carries the brief's research questions as the
 /// scalar rendering of the brief's `rqs` array.
 pub const OUTLINE_USER: &str = r#"Brief claim: {{run.inputs.claim}}. Brief rqs: {{run.inputs.rqs_text}}. Series: {{run.inputs.series}}. Audience: {{run.inputs.audience}}. Word target: {{run.inputs.word_target}}. Merged dossier TOML:
 {{nodes.merge.output.dossier.toml}}
-Write the article outline and manifest keys as the JSON object {"outline": string, "beat_claims": {"claim": [ids], "transfer": [ids], "mechanism": [ids], "frontier": [ids], optional "classical", "evidence", "action"}, "manifest": {"title": string, "description": string, "roles": string, "topics": string, "evidence": string, "share_text": string}}."#;
+Write the article outline and manifest keys as the JSON object {"outline": string, "beat_claims": {"claim": [ids], "transfer": [ids], "mechanism": [ids], "frontier": [ids], optional "classical", "evidence", "action"}, "manifest": {"title": string, "description": string, "roles": string, "topics": string, "evidence": string, "share_text": string}}. The beat_claims object MUST include the four core keys claim, transfer, mechanism and frontier with at least one dossier stable claim id each; the only allowed optional keys are classical, evidence and action. Respect every character budget and count characters. Exact allowed vocabulary: {{nodes.research_compose.output.outline_vocabulary}}. Copy topics, evidence, role ids and relevance ids EXACTLY from that allowed list; never invent an id."#;
+
+/// Render the exact allowed manifest vocabulary as scalar prompt text for the outline planner.
+///
+/// The outline planner never receives the vocabulary files themselves; the parent process fetches
+/// the pinned vocabulary and passes it through the research child. The guidance names every allowed
+/// topic, evidence, role, relevance and audience id so the model never guesses an invented id (the
+/// live B-023 `vocab_unknown_topic` failure).
+pub fn outline_vocabulary_guidance(vocabulary: Option<&conveyor_blog::Vocabulary>) -> String {
+    let Some(vocabulary) = vocabulary else {
+        return "Vocabulary ids were not supplied; use only ids named in the brief and never invent a taxonomy id.".to_owned();
+    };
+    let join = |values: &BTreeSet<String>| values.iter().cloned().collect::<Vec<_>>().join(", ");
+    format!(
+        "Allowed taxonomy topics (choose 2-5 exact ids): {}. Allowed evidence ids (choose exactly one): {}. Allowed role ids from role-map.md: {}. Allowed role relevance ids: {}. Allowed audience ids: {}.",
+        join(&vocabulary.taxonomy.topics),
+        join(&vocabulary.taxonomy.evidence),
+        join(&vocabulary.roles),
+        join(&vocabulary.taxonomy.relevance),
+        join(&vocabulary.taxonomy.audience),
+    )
+}
 
 // ── the deterministic plan (`blog.research_plan`) ─────────────────────────────────────────────
 
@@ -153,7 +197,7 @@ impl ResearchPlanResult {
     }
 }
 
-/// Whether `name` is one of the eight research tools (the researcher's whole surface).
+/// Whether `name` is one of the seven active research tools (the researcher's whole surface).
 pub fn research_tool_permitted(name: &str) -> bool {
     RESEARCH_TOOLS.contains(&name)
 }
@@ -234,7 +278,7 @@ pub fn research_plan(input: &ResearchPlanIn) -> ResearchPlanResult {
                 .map(|(_, id)| id.clone())
                 .collect();
             ResearchItem {
-                id: format!("research-{}", index + 1),
+                id: research_item_id(index),
                 question: question.clone(),
                 sources: source_ids.join(", "),
                 source_ids,
@@ -271,159 +315,35 @@ fn refuse(index: usize, detail: String) -> Refusal {
     }
 }
 
-/// The bodies of fenced markdown code blocks tagged `json` or with no language.
-fn fenced_json_blocks(text: &str) -> Vec<String> {
-    let mut blocks = Vec::new();
-    let mut rest = text;
-    while let Some(start) = rest.find("```") {
-        let after = &rest[start + 3..];
-        let Some(end) = after.find("```") else {
-            break;
-        };
-        let inner = &after[..end];
-        let (language, body) = match inner.split_once('\n') {
-            Some((first, body)) => (first.trim(), body),
-            None => ("", inner.trim()),
-        };
-        if language.is_empty() || language.eq_ignore_ascii_case("json") {
-            blocks.push(body.trim().to_owned());
-        }
-        rest = &after[end + 3..];
-    }
-    blocks
-}
-
-/// The index of the closing brace/bracket for a JSON value starting at `start`.
-fn json_value_end(bytes: &[u8], start: usize) -> Option<usize> {
-    let mut closers: Vec<u8> = Vec::new();
-    let mut in_string = false;
-    let mut escaped = false;
-    for (offset, &byte) in bytes[start..].iter().enumerate() {
-        if in_string {
-            if escaped {
-                escaped = false;
-            } else if byte == b'\\' {
-                escaped = true;
-            } else if byte == b'"' {
-                in_string = false;
-            }
-            continue;
-        }
-        match byte {
-            b'"' => in_string = true,
-            b'{' => closers.push(b'}'),
-            b'[' => closers.push(b']'),
-            b'}' | b']' => {
-                if closers.pop() != Some(byte) {
-                    return None;
-                }
-                if closers.is_empty() {
-                    return Some(start + offset);
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
-/// Every balanced `{...}`/`[...]` candidate in the text, including those surrounded by prose.
-fn json_slices(text: &str) -> Vec<&str> {
-    let bytes = text.as_bytes();
-    let mut slices = Vec::new();
-    let mut index = 0;
-    while index < bytes.len() {
-        if matches!(bytes[index], b'{' | b'[') {
-            // An opener with no matching closer is malformed outer JSON; do not descend inside it
-            // to recover a nested fragment as if it were the whole answer.
-            let Some(end) = json_value_end(bytes, index) else {
-                break;
-            };
-            slices.push(&text[index..=end]);
-            index = end + 1;
-        } else {
-            index += 1;
-        }
-    }
-    slices
-}
-
-/// A JSON value the composer can accept as a research item: an object or an array of objects.
-fn is_research_shape(value: &Value) -> bool {
-    match value {
-        Value::Object(_) => true,
-        Value::Array(entries) => !entries.is_empty() && entries.iter().all(Value::is_object),
-        _ => false,
-    }
-}
-
-/// One unambiguous candidate from a list: a research-shaped value wins over incidental JSON such
-/// as a prose citation `[1]`; otherwise one value is accepted so the caller can issue its typed
-/// non-object refusal, and more than one is an ambiguity error.
-fn choose_candidate(mut candidates: Vec<Value>) -> Result<Option<Value>, String> {
-    let shaped = candidates
-        .iter()
-        .filter(|value| is_research_shape(value))
-        .count();
-    if shaped == 1 {
-        return Ok(candidates.into_iter().find(is_research_shape));
-    }
-    if shaped > 1 {
-        return Err("found more than one JSON value".to_owned());
-    }
-    match candidates.len() {
-        0 => Ok(None),
-        1 => Ok(candidates.pop()),
-        _ => Err("found more than one JSON value".to_owned()),
-    }
-}
-
-/// Parse a research value from model text: pure JSON, JSON inside a fenced `json`/unlabelled
-/// block, or one JSON object/array surrounded by prose. Ambiguous or absent JSON is an error.
-fn parse_research_text(text: &str) -> Result<Value, String> {
-    let trimmed = text.trim();
-    if let Ok(value) = serde_json::from_str::<Value>(trimmed) {
-        return Ok(value);
-    }
-    let fenced: Vec<Value> = fenced_json_blocks(trimmed)
-        .into_iter()
-        .filter_map(|block| serde_json::from_str::<Value>(&block).ok())
-        .filter(|value| value.is_object() || value.is_array())
-        .collect();
-    if let Some(value) = choose_candidate(fenced)? {
-        return Ok(value);
-    }
-    let surrounding: Vec<Value> = json_slices(trimmed)
-        .into_iter()
-        .filter_map(|slice| serde_json::from_str::<Value>(slice).ok())
-        .filter(|value| value.is_object() || value.is_array())
-        .collect();
-    choose_candidate(surrounding)?.ok_or_else(|| "no JSON object or array found".to_owned())
-}
-
 /// Flatten the loop's collected outputs into one ordered list of research references.
 ///
-/// A real loop output is `{"output": "<model text>"}`, where the model text is JSON — possibly
-/// wrapped in prose or a fenced `json` block. For each item, take `item["output"]` (or the item
-/// itself when there is no wrapper), parse the text with [`parse_research_text`], and accept an
-/// object or an array of objects, flattening in iteration order. Anything else is [`Refusal`]
-/// `invalid_research_item` naming the iteration index — never a silent drop and never a
-/// non-object passed downstream.
+/// A real loop output is `{"output": "<model text>"}`, where the model text may be pure JSON, a
+/// fenced `json`/unlabelled block, or prose around one object or array of objects (incidental
+/// citations ignored). For each item, take `item["output"]` (or the item itself when there is no
+/// wrapper), extract the JSON value with the shared strict extractor
+/// (`conveyor_blog::model_output::extract_json`), and accept an object or an array of objects,
+/// flattening in iteration order. Anything else is [`Refusal`] `invalid_research_item` naming the
+/// iteration index — never a silent drop and never a non-object passed downstream.
 pub fn compose_research(items: &[Value]) -> Result<Vec<Value>, Refusal> {
     let mut research = Vec::new();
     for (index, item) in items.iter().enumerate() {
         let inner = item.get("output").unwrap_or(item);
         let parsed = match inner {
-            Value::String(text) => parse_research_text(text).map_err(|error| {
-                refuse(
-                    index,
-                    format!("research item {index} is not valid JSON: {error}"),
-                )
+            Value::String(text) => extract_json(text).map_err(|error| {
+                let detail = match error {
+                    ModelJsonError::NotStructured | ModelJsonError::NotObject => {
+                        format!("research item {index} is not a JSON object or an array of objects")
+                    }
+                    other => format!("research item {index} is not valid JSON: {other}"),
+                };
+                refuse(index, detail)
             })?,
             other => other.clone(),
         };
         match parsed {
-            Value::Object(_) => research.push(parsed),
+            Value::Object(_) => {
+                research.push(checked_research_source(index, None, parsed)?);
+            }
             Value::Array(entries) => {
                 for (offset, entry) in entries.into_iter().enumerate() {
                     if !entry.is_object() {
@@ -432,7 +352,7 @@ pub fn compose_research(items: &[Value]) -> Result<Vec<Value>, Refusal> {
                             format!("research item {index} entry {offset} is not a JSON object"),
                         ));
                     }
-                    research.push(entry);
+                    research.push(checked_research_source(index, Some(offset), entry)?);
                 }
             }
             _ => {
@@ -448,6 +368,30 @@ pub fn compose_research(items: &[Value]) -> Result<Vec<Value>, Refusal> {
     Ok(research)
 }
 
+/// Refuse a research loop item id (`research-N`) in `source_id`: §4 requires a candidate source
+/// id that resolves in the source registry, never the plan's loop item id.
+fn checked_research_source(
+    index: usize,
+    offset: Option<usize>,
+    entry: Value,
+) -> Result<Value, Refusal> {
+    if let Some(source_id) = entry.get("source_id").and_then(Value::as_str)
+        && is_research_item_id(source_id)
+    {
+        let location = match offset {
+            Some(offset) => format!("research item {index} entry {offset}"),
+            None => format!("research item {index}"),
+        };
+        return Err(refuse(
+            index,
+            format!(
+                "{location} names loop item id {source_id:?} as source_id; use one of the candidate source ids"
+            ),
+        ));
+    }
+    Ok(entry)
+}
+
 // ── the workflow document ──────────────────────────────────────────────────────────────────
 
 /// The closed input schema a research tool name binds: the registered action's
@@ -460,20 +404,19 @@ fn tool_parameters(name: &str) -> Value {
     let schema = match name {
         "research.repo_snapshot" => schemars::schema_for!(RepoSnapshotIn),
         "research.repo_read" => schemars::schema_for!(RepoReadIn),
-        "research.book_query" => schemars::schema_for!(BookQueryIn),
         "research.media_search" => schemars::schema_for!(MediaSearchIn),
         "research.media_transcript" => schemars::schema_for!(MediaTranscriptIn),
         "research.papers_search" => schemars::schema_for!(PapersSearchIn),
         "research.web_capture" => schemars::schema_for!(WebCaptureIn),
         "research.artifact_lookup" => schemars::schema_for!(ArtifactLookupIn),
-        other => unreachable!("{other:?} is not one of the eight research tools"),
+        other => unreachable!("{other:?} is not one of the seven active research tools"),
     };
     serde_json::to_value(schema).expect("a JSON schema serialises")
 }
 
 /// One function-tool schema entry, as the model API expects it. The closed parameters are B03's,
-/// projected from the shared domain types; this binds the eight names as the surface (R07.4 pins
-/// the refusing gate).
+/// projected from the shared domain types; this binds the seven active names as the surface
+/// (R07.4 pins the refusing gate).
 fn tool_entry(name: &str) -> Value {
     json!({
         "type": "function",
@@ -484,7 +427,7 @@ fn tool_entry(name: &str) -> Value {
     })
 }
 
-/// The researcher's `tools` array: exactly the eight [`RESEARCH_TOOLS`] function schemas.
+/// The researcher's `tools` array: exactly the seven active [`RESEARCH_TOOLS`] function schemas.
 pub fn researcher_tools() -> Vec<Value> {
     RESEARCH_TOOLS.iter().map(|name| tool_entry(name)).collect()
 }
@@ -549,7 +492,12 @@ pub fn definition() -> Definition {
         action_node(
             "research_compose",
             "blog.research_compose",
-            json!({"items": "{{loops.research.outputs}}"}),
+            json!({
+                "items": "{{loops.research.outputs}}",
+                "plan": "{{steps.1.output.items}}",
+                "sources": "{{run.inputs.sources}}",
+                "vocabulary": "{{run.inputs.vocabulary}}"
+            }),
         ),
         // A refused plan (`needs_split` / `missing_slice`) must reach a terminal typed refusal;
         // without the false edge the condition cannot be published and a split would leave every
@@ -581,7 +529,8 @@ pub fn definition() -> Definition {
             "blog.beat_slices",
             json!({
                 "dossier": {"toml": "{{nodes.merge.output.dossier.toml}}"},
-                "outline_result": "{{nodes.outline.output.output}}"
+                "outline_result": "{{nodes.outline.output.output}}",
+                "vocabulary": "{{run.inputs.vocabulary}}"
             }),
         ),
     ];
@@ -684,5 +633,138 @@ fn branch(from: &str, to: &str, when: EdgeWhen) -> Edge {
         from: from.to_owned(),
         to: to.to_owned(),
         when: Some(when),
+    }
+}
+
+// ── mapping loop item ids back to brief source ids ───────────────────────────────────────────
+
+/// Flatten the loop's collected outputs, first mapping a loop item id (or a non-source candidate
+/// such as a capture URL or repo path) returned as `source_id` to the brief source id that is a
+/// candidate for that item.
+///
+/// The researcher prompt forbids the loop item id, but a local model still echoes it (the live
+/// B-023 run returned `source_id: "research-1"` while the item's candidate list carried
+/// `imai-gemba-kaizen`). `plan` is the research plan's ordered item list and `sources` are the
+/// brief's source ids; the mapping is deterministic (first candidate in plan order that is a brief
+/// source). A valid brief source id passes through unchanged, and an unmappable loop item id
+/// refuses `invalid_research_item` naming the iteration rather than guessing across items.
+pub fn compose_research_with_plan(
+    items: &[Value],
+    plan: &[ResearchItem],
+    sources: &[String],
+) -> Result<Vec<Value>, Refusal> {
+    if plan.is_empty() {
+        return compose_research(items);
+    }
+    let brief: BTreeSet<&str> = sources
+        .iter()
+        .map(String::as_str)
+        .map(str::trim)
+        .filter(|source| !source.is_empty())
+        .collect();
+    let mut mapped_items = Vec::with_capacity(items.len());
+    for (index, item) in items.iter().enumerate() {
+        let inner = item.get("output").unwrap_or(item);
+        let parsed = match inner {
+            Value::String(text) => match extract_json(text) {
+                Ok(parsed) => parsed,
+                Err(_) => {
+                    // Leave malformed text for compose_research's own typed refusal.
+                    mapped_items.push(item.clone());
+                    continue;
+                }
+            },
+            other => other.clone(),
+        };
+        let mapped = map_research_source_ids(parsed, index, plan, &brief)?;
+        match item.get("output") {
+            Some(Value::String(_)) => {
+                let mut next = item.clone();
+                next["output"] =
+                    Value::String(serde_json::to_string(&mapped).expect("a JSON value serialises"));
+                mapped_items.push(next);
+            }
+            Some(_) => {
+                let mut next = item.clone();
+                next["output"] = mapped;
+                mapped_items.push(next);
+            }
+            None => mapped_items.push(mapped),
+        }
+    }
+    compose_research(&mapped_items)
+}
+
+fn map_research_source_ids(
+    value: Value,
+    index: usize,
+    plan: &[ResearchItem],
+    brief: &BTreeSet<&str>,
+) -> Result<Value, Refusal> {
+    match value {
+        Value::Object(mut object) => {
+            let Some(source_id) = object
+                .get("source_id")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+            else {
+                return Ok(Value::Object(object));
+            };
+            let plan_item = plan
+                .iter()
+                .find(|item| item.id == source_id)
+                .or_else(|| plan.get(index));
+            let Some(plan_item) = plan_item else {
+                return Ok(Value::Object(object));
+            };
+            let is_loop_id = plan.iter().any(|item| item.id == source_id);
+            let is_candidate = plan_item
+                .source_ids
+                .iter()
+                .any(|candidate| candidate == &source_id);
+            if brief.contains(source_id.as_str()) {
+                return Ok(Value::Object(object));
+            }
+            if !is_loop_id && !is_candidate {
+                return Err(refuse(
+                    index,
+                    format!(
+                        "research item {index} names source id {source_id:?}, which is not one of the candidate source ids for this item"
+                    ),
+                ));
+            }
+            let brief_candidates: Vec<&String> = plan_item
+                .source_ids
+                .iter()
+                .filter(|candidate| brief.contains(candidate.as_str()))
+                .collect();
+            match brief_candidates.as_slice() {
+                [only] => {
+                    object.insert("source_id".to_owned(), Value::String((*only).clone()));
+                    Ok(Value::Object(object))
+                }
+                [] => Err(refuse(
+                    index,
+                    format!(
+                        "research item {index} names source id {source_id:?}, which is not a brief source id in sources.toml and this item has no brief source id candidate"
+                    ),
+                )),
+                _ => Err(refuse(
+                    index,
+                    format!(
+                        "research item {index} names source id {source_id:?}, which cannot be mapped deterministically because this item has {} brief source id candidates",
+                        brief_candidates.len()
+                    ),
+                )),
+            }
+        }
+        Value::Array(entries) => {
+            let mut out = Vec::with_capacity(entries.len());
+            for entry in entries {
+                out.push(map_research_source_ids(entry, index, plan, brief)?);
+            }
+            Ok(Value::Array(out))
+        }
+        other => Ok(other),
     }
 }

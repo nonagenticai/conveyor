@@ -255,7 +255,7 @@ Email and Teams fan-out are **not** in the in-scope list — they stay only if t
 
 ### 5.9 Deployment
 
-New namespace `conveyor`, DB + user `conveyor`, PgBouncer pool entry, ImagePolicy, ingress `conveyor.nonagentic.ai`, and the gitops `rust-service.yml` CI archetype. The repo starts from `template-rust-service` via `scripts/new-rust-target.sh` (owner `nonagenticai` → archetype CI). Local: `docker compose` with `postgres:18` + pgvector and the binary in dev-auth mode — the proof environment, not a second deployment target.
+New namespace `conveyor`, DB + user `conveyor`, PgBouncer pool entry, ImagePolicy, ingress `conveyor.nonagentic.ai`, and the gitops `rust-service.yml` CI archetype. The repo starts from `template-rust-service` via `scripts/new-rust-target.sh` (owner `nonagenticai` → archetype CI). Local: `docker compose` with `pgvector/pgvector:0.8.7-pg19` (Postgres 19 + pgvector) and the binary in dev-auth mode — the proof environment, not a second deployment target.
 
 ## 6. Unified domain model
 

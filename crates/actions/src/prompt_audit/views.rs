@@ -12,11 +12,15 @@ use crate::views::PageIn;
 /// `prompt_audits.start`'s scope.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct AuditScopeIn {
-    /// `processes | actions | copilot`; at least one.
+    /// `processes | actions | copilot | recipe`; at least one.
     pub surfaces: Vec<String>,
     /// Restrict the process surface to these versions; empty means every version.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub process_ids: Vec<Uuid>,
+    /// Restrict the recipe surface to these exact versions (`<key>@<version>`); empty means
+    /// each key's active version plus its latest draft.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prompt_refs: Vec<String>,
 }
 
 /// `prompt_audits.start` input.
@@ -133,12 +137,30 @@ pub struct FindingView {
     pub action: String,
     /// The proposed replacement.
     pub replacement: Option<String>,
+    /// The recipe key, for a `recipe:` finding.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt_key: Option<String>,
+    /// The recipe version, for a `recipe:` finding.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt_version: Option<i32>,
+    /// The section position, for a `recipe:` finding.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub section_position: Option<i32>,
+    /// SHA-256 of the section template, for a `recipe:` finding.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub section_sha256: Option<String>,
     /// `open | accepted | rejected | applied`.
     pub status: String,
     /// The person who decided.
     pub decided_by: Option<Uuid>,
     /// When they decided.
     pub decided_at: Option<DateTime<Utc>>,
+    /// The person who applied the finding to its recipe.
+    pub applied_by: Option<Uuid>,
+    /// When it was applied.
+    pub applied_at: Option<DateTime<Utc>>,
+    /// The draft prompt version the application created.
+    pub applied_prompt_id: Option<Uuid>,
     /// Creation time.
     pub created_at: DateTime<Utc>,
 }
@@ -167,4 +189,15 @@ pub struct PromptFindingDecideIn {
     pub finding_id: Uuid,
     /// `accept | reject`.
     pub decision: String,
+}
+
+/// `prompt_findings.apply` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PromptFindingApplyIn {
+    /// The accepted recipe finding to apply.
+    pub finding_id: Uuid,
+    /// Apply to the section at the recorded position even when its text changed since the audit,
+    /// as long as the section still exists at that position.
+    #[serde(default)]
+    pub allow_stale: bool,
 }

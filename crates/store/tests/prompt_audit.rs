@@ -189,7 +189,11 @@ async fn the_cadence_counts_the_ledger_and_excludes_the_audit_itself() {
         .expect("age the audit");
 
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
-    for prompt_ref in [None, Some("copilot"), Some(PROMPT_REF_V1)] {
+    for (prompt_ref, call_role) in [
+        (None, None),
+        (Some("copilot"), None),
+        (Some(PROMPT_REF_V1), Some("audit")),
+    ] {
         insert_call_tx(
             &mut tx,
             tenant,
@@ -205,6 +209,7 @@ async fn the_cadence_counts_the_ledger_and_excludes_the_audit_itself() {
                 prompt_ref,
                 prompt_version: None,
                 prompt_sha256: None,
+                call_role,
                 model: "m",
                 served_model: None,
                 usage: None,
