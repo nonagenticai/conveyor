@@ -9,7 +9,7 @@
 
 #![allow(dead_code)]
 
-pub use crate::support;
+pub(crate) use crate::support;
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicUsize, Ordering};

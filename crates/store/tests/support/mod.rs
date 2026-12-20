@@ -12,7 +12,7 @@
 
 #![allow(dead_code)]
 
-pub use crate::common::*;
+pub(crate) use crate::common::*;
 
 use sqlx::PgPool;
 use uuid::Uuid;
