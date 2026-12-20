@@ -449,9 +449,27 @@ mod tests {
 
     #[test]
     fn a_trailing_newline_does_not_emit_a_phantom_empty_line() {
-        assert!(diff_lines("a\n", "a").is_empty());
-        assert!(diff_lines("a\nb\n", "a\nb").is_empty());
-        assert!(diff_lines("a", "a\n").is_empty());
+        // The line list drops the terminating newline, so a trailing newline adds no empty
+        // line; the unchanged lines remain in the LCS diff.
+        for (left, right, expected) in [
+            ("a\n", "a", vec!["a"]),
+            ("a", "a\n", vec!["a"]),
+            ("a\nb\n", "a\nb", vec!["a", "b"]),
+        ] {
+            let lines = diff_lines(left, right);
+            assert!(
+                lines.iter().all(|line| line.op == "unchanged"),
+                "{left:?} vs {right:?}: {lines:?}"
+            );
+            assert_eq!(
+                lines
+                    .iter()
+                    .map(|line| line.text.as_str())
+                    .collect::<Vec<_>>(),
+                expected,
+                "{left:?} vs {right:?}"
+            );
+        }
         assert!(diff_lines("", "").is_empty());
         assert_eq!(
             diff_lines("a\nb\n", "a\nc\n")
@@ -474,7 +492,11 @@ mod tests {
             "the carriage return is preserved, so CRLF vs LF is a changed line"
         );
         assert!(!diff_lines("a\r\nb\r\n", "a\nb\n").is_empty());
-        assert!(diff_lines("a\n", "a").is_empty());
+        assert!(
+            diff_lines("a\n", "a")
+                .iter()
+                .all(|line| line.op == "unchanged")
+        );
         assert!(lines_of("").is_empty());
     }
 }
