@@ -921,6 +921,109 @@ impl Loader<'_> {
                     .await?;
                 Ok(row.map(|row| LineageNode::row("tool", "tool", row.get("id"))))
             }
+            "model_element" => {
+                let row = sqlx::query(
+                    "SELECT id, name FROM model_element WHERE tenant_id = $1 AND id = $2",
+                )
+                .bind(self.tenant)
+                .bind(id)
+                .fetch_optional(&mut *self.conn)
+                .await?;
+                Ok(row.map(|row| {
+                    let mut node =
+                        LineageNode::row("model_element", "model_element", row.get("id"));
+                    node.label = Some(row.get::<String, _>("name"));
+                    node
+                }))
+            }
+            "benefit_profile" => {
+                let row = sqlx::query(
+                    "SELECT id, reference FROM benefit_profile WHERE tenant_id = $1 AND id = $2",
+                )
+                .bind(self.tenant)
+                .bind(id)
+                .fetch_optional(&mut *self.conn)
+                .await?;
+                Ok(row.map(|row| {
+                    let mut node =
+                        LineageNode::row("benefit_profile", "benefit_profile", row.get("id"));
+                    node.label = Some(row.get::<String, _>("reference"));
+                    node
+                }))
+            }
+            "programme" => {
+                let row =
+                    sqlx::query("SELECT id, name FROM programme WHERE tenant_id = $1 AND id = $2")
+                        .bind(self.tenant)
+                        .bind(id)
+                        .fetch_optional(&mut *self.conn)
+                        .await?;
+                Ok(row.map(|row| {
+                    let mut node = LineageNode::row("programme", "programme", row.get("id"));
+                    node.label = Some(row.get::<String, _>("name"));
+                    node
+                }))
+            }
+            "value_stream" => {
+                let row = sqlx::query(
+                    "SELECT id, name FROM value_stream WHERE tenant_id = $1 AND id = $2",
+                )
+                .bind(self.tenant)
+                .bind(id)
+                .fetch_optional(&mut *self.conn)
+                .await?;
+                Ok(row.map(|row| {
+                    let mut node = LineageNode::row("value_stream", "value_stream", row.get("id"));
+                    node.label = Some(row.get::<String, _>("name"));
+                    node
+                }))
+            }
+            "nonfunctional_requirement" => {
+                let row = sqlx::query(
+                    "SELECT id, name FROM nonfunctional_requirement
+                      WHERE tenant_id = $1 AND id = $2",
+                )
+                .bind(self.tenant)
+                .bind(id)
+                .fetch_optional(&mut *self.conn)
+                .await?;
+                Ok(row.map(|row| {
+                    let mut node = LineageNode::row(
+                        "nonfunctional_requirement",
+                        "nonfunctional_requirement",
+                        row.get("id"),
+                    );
+                    node.label = Some(row.get::<String, _>("name"));
+                    node
+                }))
+            }
+            "strategy_set" => {
+                let row = sqlx::query(
+                    "SELECT id, title FROM strategy_set WHERE tenant_id = $1 AND id = $2",
+                )
+                .bind(self.tenant)
+                .bind(id)
+                .fetch_optional(&mut *self.conn)
+                .await?;
+                Ok(row.map(|row| {
+                    let mut node = LineageNode::row("strategy_set", "strategy_set", row.get("id"));
+                    node.label = Some(row.get::<String, _>("title"));
+                    node
+                }))
+            }
+            "campaign" => {
+                let row =
+                    sqlx::query("SELECT id, name FROM campaign WHERE tenant_id = $1 AND id = $2")
+                        .bind(self.tenant)
+                        .bind(id)
+                        .fetch_optional(&mut *self.conn)
+                        .await?;
+                Ok(row.map(|row| {
+                    let mut node = LineageNode::row("campaign", "campaign", row.get("id"));
+                    node.label = Some(row.get::<String, _>("name"));
+                    node
+                }))
+            }
             _ => Ok(None),
         }
     }
@@ -941,6 +1044,14 @@ impl Loader<'_> {
             "step" => "run_step",
             "artefact" => "runner_artefact",
             "evidence" => "tool_call",
+            "model_element" => "model_element",
+            "benefit_profile" => "benefit_profile",
+            "programme" => "programme",
+            "capability" => "capability",
+            "value_stream" => "value_stream",
+            "nonfunctional_requirement" => "nonfunctional_requirement",
+            "strategy_set" => "strategy_set",
+            "campaign" => "campaign",
             _ => return Ok(None),
         };
         self.resolve_node(kind, id).await
@@ -961,6 +1072,14 @@ impl Loader<'_> {
             "governed_asset" => "governed_asset",
             "feature" => "feature",
             "architecture_artifact" => "architecture_artifact",
+            "model_element" => "model_element",
+            "benefit_profile" => "benefit_profile",
+            "programme" => "programme",
+            "capability" => "capability",
+            "value_stream" => "value_stream",
+            "nonfunctional_requirement" => "nonfunctional_requirement",
+            "strategy_set" => "strategy_set",
+            "campaign" => "campaign",
             _ => return Ok((Vec::new(), Vec::new(), Vec::new())),
         };
         let Ok(node_id) = Uuid::parse_str(&node.id) else {

@@ -941,6 +941,10 @@ mod tests {
                 (229, "memory provenance".to_owned()),
                 (230, "lesson integrity".to_owned()),
                 (231, "read model indexes".to_owned()),
+                // C-U2 (R-17, owner decision 2026-12-20): the optional trace_link.meta JSONB
+                // citation metadata column, added with the eight new trace end types
+                // (0233_trace_link_meta.sql).
+                (233, "trace link meta".to_owned()),
                 // T17 (#3138): publish materialisation provenance, `asset_template`, `tool_request`
                 // (renumbered to 0234 over the #3147 0232 and #3148 0233 wave-1 migrations).
                 (234, "authoring materialisation".to_owned()),

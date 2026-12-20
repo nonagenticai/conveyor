@@ -64216,6 +64216,18 @@
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
           "retention_class": "permanent"
+        },
+        {
+          "name": "meta",
+          "type": "jsonb",
+          "nullable": true,
+          "default": "'{}'::jsonb",
+          "constraints": [],
+          "definition": "Optional citation metadata JSON object attached to the Trace link edge; '{}' when none.",
+          "glossary_term": "meta",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
         }
       ]
     },

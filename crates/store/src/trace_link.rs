@@ -36,8 +36,11 @@ use uuid::Uuid;
 /// is the typed artefact it builds (#1595 P9). `run`, `step`, `artefact` and `evidence`
 /// continue that chain past the card (SPEC_V2 §4.5): a `run` is the card's execution, a `step`
 /// is one `run_step`, an `artefact` is one `runner_artefact` row, and `evidence` is one
-/// governed `tool_call` ledger row. A new end type is a code change here, never an input.
-pub const END_TYPES: [&str; 10] = [
+/// governed `tool_call` ledger row. `model_element` is a published model element and the
+/// operational ends (`benefit_profile`, `programme`, `capability`, `value_stream`,
+/// `nonfunctional_requirement`, `strategy_set`, `campaign`) are the rows it governs (C-U2).
+/// A new end type is a code change here, never an input.
+pub const END_TYPES: [&str; 18] = [
     "governed_asset",
     "card",
     "project",
@@ -48,6 +51,14 @@ pub const END_TYPES: [&str; 10] = [
     "step",
     "artefact",
     "evidence",
+    "model_element",
+    "benefit_profile",
+    "programme",
+    "capability",
+    "value_stream",
+    "nonfunctional_requirement",
+    "strategy_set",
+    "campaign",
 ];
 
 /// The five edge kinds `trace_link_kind_check` admits (0002_domain.sql).
@@ -66,6 +77,8 @@ pub struct NewTraceLink {
     pub to_id: Uuid,
     /// One of [`LINK_KINDS`]; `traces` by default.
     pub kind: String,
+    /// Optional citation metadata; `{}` when absent (R-17).
+    pub meta: serde_json::Value,
 }
 
 impl NewTraceLink {
@@ -82,7 +95,14 @@ impl NewTraceLink {
             to_type: to_type.into(),
             to_id,
             kind: "traces".to_owned(),
+            meta: serde_json::Value::Object(serde_json::Map::new()),
         }
+    }
+
+    /// Attach the citation metadata object this edge carries (R-17).
+    pub fn with_meta(mut self, meta: serde_json::Value) -> Self {
+        self.meta = meta;
+        self
     }
 }
 
@@ -101,6 +121,8 @@ pub struct TraceLinkRecord {
     pub to_id: Uuid,
     /// The edge's meaning.
     pub kind: String,
+    /// The edge's citation metadata; `{}` when none (R-17).
+    pub meta: serde_json::Value,
     /// When the edge was written; `trace_link` is an immutable fact, so there is no
     /// `updated_at`.
     pub created_at: DateTime<Utc>,
@@ -131,7 +153,9 @@ pub enum TraceLinkStoreError {
     /// An end type outside [`END_TYPES`].
     #[error(
         "unknown trace end type {0:?}: expected one of governed_asset, card, project, document, \
-         feature, architecture_artifact, run, step, artefact, evidence"
+         feature, architecture_artifact, run, step, artefact, evidence, model_element, \
+         benefit_profile, programme, capability, value_stream, nonfunctional_requirement, \
+         strategy_set, campaign"
     )]
     UnknownType(String),
     /// An edge kind outside [`LINK_KINDS`].
@@ -177,6 +201,14 @@ fn end_table(end_type: &str) -> Option<&'static str> {
         "step" => Some("run_step"),
         "artefact" => Some("runner_artefact"),
         "evidence" => Some("tool_call"),
+        "model_element" => Some("model_element"),
+        "benefit_profile" => Some("benefit_profile"),
+        "programme" => Some("programme"),
+        "capability" => Some("capability"),
+        "value_stream" => Some("value_stream"),
+        "nonfunctional_requirement" => Some("nonfunctional_requirement"),
+        "strategy_set" => Some("strategy_set"),
+        "campaign" => Some("campaign"),
         _ => None,
     }
 }
@@ -208,7 +240,8 @@ fn is_unique_violation(error: &sqlx::Error) -> bool {
     matches!(error, sqlx::Error::Database(db) if db.code().as_deref() == Some("23505"))
 }
 
-const COLUMNS: &str = "id, from_type, from_id, to_type, to_id, kind, created_at";
+const COLUMNS: &str = "id, from_type, from_id, to_type, to_id, kind, \
+     COALESCE(meta, '{}'::jsonb) AS meta, created_at";
 
 /// Insert a trace edge inside the caller's scoped transaction.
 ///
@@ -226,8 +259,8 @@ pub async fn insert_trace_link_tx(
         return Err(TraceLinkStoreError::UnknownKind(input.kind.clone()));
     }
     let sql = format!(
-        "INSERT INTO trace_link (tenant_id, from_type, from_id, to_type, to_id, kind)
-         VALUES ($1, $2, $3, $4, $5, $6)
+        "INSERT INTO trace_link (tenant_id, from_type, from_id, to_type, to_id, kind, meta)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING {COLUMNS}"
     );
     let row: TraceLinkRecord = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -237,6 +270,7 @@ pub async fn insert_trace_link_tx(
         .bind(&input.to_type)
         .bind(input.to_id)
         .bind(&input.kind)
+        .bind(&input.meta)
         .fetch_one(&mut *conn)
         .await
         .map_err(|error| {
@@ -270,8 +304,8 @@ pub async fn insert_trace_link_if_absent_tx(
         return Err(TraceLinkStoreError::UnknownKind(input.kind.clone()));
     }
     let sql = format!(
-        "INSERT INTO trace_link (tenant_id, from_type, from_id, to_type, to_id, kind)
-         VALUES ($1, $2, $3, $4, $5, $6)
+        "INSERT INTO trace_link (tenant_id, from_type, from_id, to_type, to_id, kind, meta)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
          ON CONFLICT ON CONSTRAINT trace_link_tenant_edge_key DO NOTHING
          RETURNING {COLUMNS}"
     );
@@ -282,6 +316,7 @@ pub async fn insert_trace_link_if_absent_tx(
         .bind(&input.to_type)
         .bind(input.to_id)
         .bind(&input.kind)
+        .bind(&input.meta)
         .fetch_optional(&mut *conn)
         .await?;
     Ok(row)
@@ -827,7 +862,8 @@ pub async fn view_trace_tx(
     let artefact_ids: Vec<Uuid> = artefacts.iter().map(|artefact| artefact.id).collect();
     let evidence_ids: Vec<Uuid> = evidence.iter().map(|row| row.id).collect();
     let mut edges: Vec<TraceLinkRecord> = sqlx::query_as(
-        "SELECT id, from_type, from_id, to_type, to_id, kind, created_at
+        "SELECT id, from_type, from_id, to_type, to_id, kind, \
+                COALESCE(meta, '{}'::jsonb) AS meta, created_at
            FROM trace_link
           WHERE tenant_id = $1
             AND (
@@ -872,4 +908,40 @@ pub async fn view_trace_tx(
         edges,
         truncated,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{END_TYPES, end_table};
+
+    #[test]
+    fn end_types_and_end_table_admit_the_eighteen_ends() {
+        assert_eq!(
+            END_TYPES.len(),
+            18,
+            "END_TYPES holds 18 ends: {END_TYPES:?}"
+        );
+        for end in END_TYPES {
+            assert!(
+                end_table(end).is_some(),
+                "every END_TYPES entry resolves to a table: {end}"
+            );
+        }
+        let expected = [
+            ("model_element", "model_element"),
+            ("benefit_profile", "benefit_profile"),
+            ("programme", "programme"),
+            ("capability", "capability"),
+            ("value_stream", "value_stream"),
+            ("nonfunctional_requirement", "nonfunctional_requirement"),
+            ("strategy_set", "strategy_set"),
+            ("campaign", "campaign"),
+        ];
+        for (end, table) in expected {
+            assert!(END_TYPES.contains(&end), "{end} is admitted");
+            assert_eq!(end_table(end), Some(table), "{end} resolves to {table}");
+        }
+        assert_eq!(end_table("architecture_artifact_entry"), None);
+        assert_eq!(end_table("service"), None);
+    }
 }
