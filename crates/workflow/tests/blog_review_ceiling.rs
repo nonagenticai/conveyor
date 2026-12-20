@@ -6,7 +6,8 @@ use std::path::PathBuf;
 
 use conveyor_blog::{ClaimState, SentenceMapping};
 use conveyor_workflow::blog_review::{
-    ReviewPlanIn, ReviewPlanResult, SENTENCE_CAP, VERIFIER_SYSTEM, review_definition, review_plan,
+    ReviewPlanIn, ReviewPlanResult, SENTENCE_CAP, VERIFIER_SYSTEM, VERIFIER_USER,
+    review_definition, review_plan,
 };
 use conveyor_workflow::definition::Definition;
 
@@ -95,6 +96,91 @@ fn review_plan_refuses_above_ceiling_and_seed_matches() {
         .node("sentences")
         .expect("the review builder declares the sentences loop");
     assert_eq!(rust_loop.max_iterations, Some(SENTENCE_CAP));
+}
+
+/// `@verify=B023R.2` — the verifier prompt (Rust builder and seeded workflow) explicitly
+/// classifies the live B-023 non-claim families as pass/not_a_claim and keeps unsupported
+/// conveyor claims failing.
+#[test]
+fn verifier_prompt_classifies_non_claims_clearly() {
+    let markers = [
+        "definition or paraphrase attributed to a cited external source",
+        "manufacturing, gemba, kaizen, a physical board or the lean literature",
+        "general principle, argument, synthesis, transition, conclusion or recommendation",
+        "hypothesis or falsifier statement",
+        "discussion of an open question",
+        "not yet measured, unproven or unevidenced",
+        "no candidate dated artefact supports it",
+        "fail or unverifiable",
+    ];
+    for marker in markers {
+        assert!(
+            VERIFIER_SYSTEM.contains(marker),
+            "the Rust verifier system prompt is missing {marker:?}: {VERIFIER_SYSTEM}"
+        );
+    }
+    for marker in [
+        "definition attributed to an external source",
+        "manufacturing/gemba/lean",
+        "argument, synthesis, transition, recommendation, hypothesis, falsifier, open-question discussion",
+        "statement that something is not yet measured",
+    ] {
+        assert!(
+            VERIFIER_USER.contains(marker),
+            "the Rust verifier user prompt is missing {marker:?}: {VERIFIER_USER}"
+        );
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    let seeded = envelope
+        .workflows
+        .iter()
+        .find(|spec| spec.key == "blog.review")
+        .expect("blog.review is seeded")
+        .definition
+        .clone();
+    let verify = seeded
+        .node("verify")
+        .expect("the seeded review declares verify");
+    let messages = &verify
+        .input_template
+        .as_ref()
+        .expect("verify input template")["messages"];
+    let system = messages[0]["content"]
+        .as_str()
+        .expect("verify system content");
+    let user = messages[1]["content"]
+        .as_str()
+        .expect("verify user content");
+    for marker in markers {
+        assert!(
+            system.contains(marker),
+            "the seeded verifier system is missing {marker:?}: {system}"
+        );
+    }
+    for marker in [
+        "definition attributed to an external source",
+        "manufacturing/gemba/lean",
+        "argument, synthesis, transition, recommendation, hypothesis, falsifier, open-question discussion",
+        "statement that something is not yet measured",
+    ] {
+        assert!(
+            user.contains(marker),
+            "the seeded verifier user is missing {marker:?}: {user}"
+        );
+    }
 }
 
 /// `@verify=BR.10`

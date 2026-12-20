@@ -895,6 +895,72 @@ fn capture_document_url(captured: &DocumentRecord) -> Option<String> {
         })
 }
 
+/// The file extensions a conveyor repository path locator can carry. A locator token whose
+/// extension is outside this set (a decimal `4.7`, a `ch.` abbreviation, a DOI) is not treated as
+/// a repository path.
+const REPO_PATH_EXTENSIONS: [&str; 25] = [
+    "md", "markdown", "rs", "toml", "yaml", "yml", "json", "ts", "tsx", "js", "jsx", "py", "sql",
+    "sh", "html", "htm", "css", "bpmn", "mmd", "csv", "txt", "png", "svg", "lock", "pdf",
+];
+
+/// Whether a research claim's locator names a conveyor repository path (rather than a book
+/// chapter/page locator or a captured external URL), returning the path without any line or
+/// anchor suffix. It accepts a `docs/design/GEMBA-WALK-PRESENCE.md §1 Presence` locator, a
+/// root-level `SPEC_V2.md §4.7`, a backticked path and an `owner/repo docs/...` prefix, while
+/// refusing URLs and DOI-shaped locators.
+fn repo_path_locator(locator: &str) -> Option<String> {
+    for raw in locator.split_whitespace() {
+        let token = raw.trim_matches(|character| {
+            matches!(
+                character,
+                '`' | '"' | '\'' | '(' | ')' | '[' | ']' | '{' | '}' | ',' | ';' | '.'
+            )
+        });
+        if token.is_empty() {
+            continue;
+        }
+        let lower = token.to_ascii_lowercase();
+        if lower.starts_with("http://")
+            || lower.starts_with("https://")
+            || lower.starts_with("www.")
+            || lower.starts_with("doi:")
+            || lower.starts_with("10.")
+        {
+            continue;
+        }
+        let path = token
+            .split(['#', ':'])
+            .next()
+            .unwrap_or(token)
+            .trim_end_matches('.');
+        let Some((stem, extension)) = path.rsplit_once('.') else {
+            // An `owner/repo` source prefix (`nonagenticai/conveyor`) has no extension; keep
+            // looking for the following path token.
+            continue;
+        };
+        let extension = extension.to_ascii_lowercase();
+        if stem.is_empty() || !REPO_PATH_EXTENSIONS.contains(&extension.as_str()) {
+            continue;
+        }
+        return Some(path.to_string());
+    }
+    None
+}
+
+/// Whether an artefact's ref names the repository path (`path`, optionally pinned at a commit
+/// with `@<sha>`), never an unrelated reference.
+fn artefact_refs_repo_path(reference: &str, path: &str) -> bool {
+    let reference = reference
+        .trim()
+        .trim_matches(|character| matches!(character, '`' | '"' | '\''));
+    reference == path
+        || reference.strip_prefix(path).is_some_and(|rest| {
+            rest.starts_with('@')
+                || rest.starts_with('#')
+                || rest.chars().next().is_some_and(char::is_whitespace)
+        })
+}
+
 /// Merge evidence documents into one canonical dossier and store it.
 #[crate::action(
     name = "blog.dossier_merge",
@@ -1062,6 +1128,33 @@ async fn blog_dossier_merge(
             document_id,
             claim: claims,
         });
+
+        // §5: every conveyor claim — one located in a repository path — must carry its dated
+        // artefact in the same research reference. A missing artefact is refused here, before any
+        // stable id is assigned or document written, so the review fact gate can never receive a
+        // conveyor claim the dossier has no evidence for.
+        for claim in &reference.claims {
+            let Some(path) = repo_path_locator(&claim.locator) else {
+                continue;
+            };
+            let wanted = conveyor_blog::normalize(&claim.text);
+            let covered = reference.artefacts.iter().any(|artefact| {
+                artefact.kind == "repo_path"
+                    && conveyor_blog::normalize(&artefact.claim) == wanted
+                    && artefact_refs_repo_path(&artefact.reference, &path)
+            });
+            if !covered {
+                return Err(bad(
+                    "artefact_missing",
+                    format!(
+                        "research source '{}' has a claim located in repo path '{path}' with no \
+                         matching repo_path artefact; §5 requires a dated artefact naming the \
+                         claim (kind repo_path, ref '{path}', date YYYY-MM-DD)",
+                        reference.source_id
+                    ),
+                ));
+            }
+        }
 
         // B04 (§5): an artefact names one of this source's own claims by exact text, carries a kind
         // from the closed set, a non-empty ref and an ISO date. Refusing in the typed path names the
