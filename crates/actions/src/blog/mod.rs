@@ -19,7 +19,7 @@
 //! and prove the merged page retrievable by a second run pinned to the merge SHA. The publish run
 //! ends at the PR; verification is a separate run.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use base64::Engine as _;
 use chrono::NaiveDate;
@@ -933,6 +933,15 @@ async fn blog_dossier_merge(
     // refused here rather than silently dropped by the merge's dedupe.
     let mut seen_questions: Vec<String> = Vec::new();
     for reference in &input.research {
+        if conveyor_workflow::blog_research::is_research_item_id(&reference.source_id) {
+            return Err(bad(
+                "source_id_invalid",
+                format!(
+                    "research source '{}' is a research loop item id, not a source id from the source registry; return one of the candidate source ids",
+                    reference.source_id
+                ),
+            ));
+        }
         let (url, document_id) = match reference.capture.as_ref() {
             None => {
                 return Err(bad(
@@ -1448,6 +1457,10 @@ pub struct BeatSlicesIn {
     /// The outline agent's return: the object `{outline, beat_claims}` or the model's JSON text
     /// for it. [`parse_object_or_text`] accepts both.
     pub outline_result: Value,
+    /// The pinned vocabulary fetched before the research child; when present, model-produced
+    /// manifest topics, evidence and roles are normalized against it before hand-off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vocabulary: Option<conveyor_blog::Vocabulary>,
 }
 
 /// The manifest keys the outline planner proposes alongside the outline.
@@ -1582,6 +1595,140 @@ fn normalize_description(raw: &str) -> String {
     base
 }
 
+/// Split a model-supplied id into lowercase alphanumeric tokens, for deterministic alias matching
+/// against the pinned taxonomy ids.
+fn split_model_tokens(text: &str) -> Vec<&str> {
+    text.split(|ch: char| !ch.is_ascii_alphanumeric())
+        .filter(|token| !token.is_empty())
+        .collect()
+}
+
+/// Normalize model-produced topics against the pinned taxonomy: keep exact allowed ids, map an
+/// invented id to a deterministic token-overlap allowed topic when one shares a word, fill to the
+/// two-topic floor from the sorted allowed set, and cap at five. Never emits an id outside
+/// `allowed` when the taxonomy has at least two ids.
+fn normalize_model_topics(raw: &str, allowed: &BTreeSet<String>) -> String {
+    let mut kept: Vec<String> = Vec::new();
+    for term in raw
+        .split(',')
+        .map(|term| term.trim().to_ascii_lowercase())
+        .filter(|term| !term.is_empty())
+    {
+        if allowed.contains(&term) {
+            if !kept.iter().any(|id| id == &term) {
+                kept.push(term);
+            }
+            continue;
+        }
+        let tokens = split_model_tokens(&term);
+        if let Some(matched) = allowed.iter().find(|candidate| {
+            let candidate_tokens = split_model_tokens(candidate.as_str());
+            tokens.iter().any(|token| candidate_tokens.contains(token))
+        }) && !kept.iter().any(|id| id == matched)
+        {
+            kept.push(matched.clone());
+        }
+    }
+    for candidate in allowed {
+        if kept.len() >= 2 {
+            break;
+        }
+        if !kept.iter().any(|id| id == candidate) {
+            kept.push(candidate.clone());
+        }
+    }
+    kept.truncate(5);
+    kept.join(", ")
+}
+
+/// Normalize a model-produced evidence id against the pinned taxonomy: keep/repair with a
+/// token-overlap allowed id, falling back to the conservative `hypothesis` id when the guess does
+/// not resolve to any allowed evidence level.
+fn normalize_model_evidence(raw: &str, allowed: &BTreeSet<String>) -> String {
+    let term = raw.trim().to_ascii_lowercase();
+    if allowed.contains(&term) {
+        return term;
+    }
+    let tokens = split_model_tokens(&term);
+    if let Some(matched) = allowed.iter().find(|candidate| {
+        let candidate_tokens = split_model_tokens(candidate.as_str());
+        tokens.iter().any(|token| candidate_tokens.contains(token))
+    }) {
+        return matched.clone();
+    }
+    if allowed.contains("hypothesis") {
+        return "hypothesis".to_owned();
+    }
+    allowed.iter().next().cloned().unwrap_or(term)
+}
+
+/// Normalize model-produced `role-id:relevance` pairs against the pinned role map and taxonomy:
+/// keep valid role ids (deduplicating), repair an unknown relevance to `context` when allowed,
+/// fall back to one `principal-member:context` pair when no pair survives, and downgrade primary
+/// rows past the three-primary cap to `secondary` when that relevance is allowed.
+fn normalize_model_roles(
+    raw: &str,
+    roles: &BTreeSet<String>,
+    relevance: &BTreeSet<String>,
+) -> String {
+    let mut pairs: Vec<(String, String)> = Vec::new();
+    for entry in raw.split(',') {
+        let Some((id, rel)) = entry.split_once(':') else {
+            continue;
+        };
+        let id = id.trim().to_ascii_lowercase();
+        let rel = rel.trim().to_ascii_lowercase();
+        if !roles.contains(&id) || pairs.iter().any(|(seen, _)| seen == &id) {
+            continue;
+        }
+        let rel = if relevance.contains(&rel) {
+            rel
+        } else if relevance.contains("context") {
+            "context".to_owned()
+        } else if let Some(first) = relevance.iter().next() {
+            first.clone()
+        } else {
+            continue;
+        };
+        pairs.push((id, rel));
+    }
+    if pairs.is_empty() {
+        let fallback_role = if roles.contains("principal-member") {
+            Some("principal-member".to_owned())
+        } else {
+            roles.iter().next().cloned()
+        };
+        let fallback_relevance = if relevance.contains("context") {
+            Some("context".to_owned())
+        } else {
+            relevance.iter().next().cloned()
+        };
+        if let (Some(id), Some(rel)) = (fallback_role, fallback_relevance) {
+            pairs.push((id, rel));
+        }
+    }
+    let mut primaries = 0usize;
+    for (_, rel) in &mut pairs {
+        if rel != "primary" {
+            continue;
+        }
+        if primaries < 3 {
+            primaries += 1;
+            continue;
+        }
+        if relevance.contains("secondary") {
+            *rel = "secondary".to_owned();
+        } else if relevance.contains("context") {
+            *rel = "context".to_owned();
+        }
+    }
+    pairs
+        .into_iter()
+        .map(|(id, rel)| format!("{id}:{rel}"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 impl ManifestSeed {
     /// Normalize the model-produced prose fields to their contract character budgets.
     fn normalized(&self) -> Self {
@@ -1592,6 +1739,24 @@ impl ManifestSeed {
             topics: self.topics.clone(),
             evidence: self.evidence.clone(),
             share_text: normalize_model_prose(&self.share_text, 0, SHARE_TEXT_MAX_CHARS),
+        }
+    }
+
+    /// Normalize model-produced vocabulary fields (`topics`, `evidence`, `roles`) against the
+    /// pinned vocabulary. The brief's `audience` is caller input, not model output; it is validated
+    /// against the same taxonomy at `blog.start` and `blog.contract_build`.
+    fn normalized_to_vocabulary(&self, vocabulary: &conveyor_blog::Vocabulary) -> Self {
+        Self {
+            title: self.title.clone(),
+            description: self.description.clone(),
+            roles: normalize_model_roles(
+                &self.roles,
+                &vocabulary.roles,
+                &vocabulary.taxonomy.relevance,
+            ),
+            topics: normalize_model_topics(&self.topics, &vocabulary.taxonomy.topics),
+            evidence: normalize_model_evidence(&self.evidence, &vocabulary.taxonomy.evidence),
+            share_text: self.share_text.clone(),
         }
     }
 }
@@ -1646,11 +1811,82 @@ pub struct BeatSlicesOut {
     pub manifest: Option<ManifestSeed>,
 }
 
+/// Normalize model-produced `beat_claims` to the four mandatory core beats.
+///
+/// The outline planner is a local model: it may omit a mandatory core key or leave it empty even
+/// though its outline prose and the dossier's stable claim ids are usable. Unknown beat keys and
+/// unknown claim ids are refused before this repair. For each missing core beat (absent or empty),
+/// allocate the first dossier claim id not already used by any beat, falling back to the first
+/// dossier claim id when every id is already used, in [`conveyor_workflow::blog::CORE_BEATS`]
+/// order. A missing core beat with blank outline prose, or a dossier with no claims, refuses
+/// `missing_core_beat` because there is no usable outline or evidence to derive from.
+fn normalize_beat_claims(
+    outline: &mut OutlineResult,
+    dossier_claim_ids: &[String],
+) -> Result<(), ActionError> {
+    if let Some(unknown) = outline
+        .beat_claims
+        .values()
+        .flat_map(|ids| ids.iter())
+        .find(|id| !dossier_claim_ids.contains(*id))
+    {
+        return Err(bad("slice_unknown_claim", unknown.clone()));
+    }
+    let missing: Vec<&str> = conveyor_workflow::blog::CORE_BEATS
+        .iter()
+        .copied()
+        .filter(|beat| outline.beat_claims.get(*beat).is_none_or(Vec::is_empty))
+        .collect();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    if outline.outline.trim().is_empty() {
+        return Err(bad(
+            "missing_core_beat",
+            format!("core beats {missing:?} need at least one claim id and the outline is empty"),
+        ));
+    }
+    if dossier_claim_ids.is_empty() {
+        return Err(bad(
+            "missing_core_beat",
+            format!(
+                "core beats {missing:?} need at least one claim id but the dossier carries none"
+            ),
+        ));
+    }
+    let mut used: Vec<String> = outline
+        .beat_claims
+        .values()
+        .flat_map(|ids| ids.iter().cloned())
+        .collect();
+    for beat in conveyor_workflow::blog::CORE_BEATS {
+        let needs = outline.beat_claims.get(beat).is_none_or(Vec::is_empty);
+        if !needs {
+            continue;
+        }
+        let chosen = dossier_claim_ids
+            .iter()
+            .find(|id| !used.contains(id))
+            .or_else(|| dossier_claim_ids.first())
+            .cloned()
+            .expect("the dossier claim list is non-empty");
+        outline
+            .beat_claims
+            .insert(beat.to_owned(), vec![chosen.clone()]);
+        used.push(chosen);
+    }
+    Ok(())
+}
+
 /// Slice a merged dossier once per beat from an explicit beat→claim-id map.
 ///
 /// The core beats (`claim`, `transfer`, `mechanism`, `frontier`) are mandatory and must each name
 /// at least one claim id; an optional beat present with ids is sliced, and an optional beat with an
 /// empty list is skipped. Every beat must be one of [`conveyor_workflow::blog::DRAFT_BEATS`].
+/// Because the outline planner is a model, a usable outline whose `beat_claims` omits or empties a
+/// core beat is repaired deterministically from unused dossier claim ids before slicing, and when
+/// the pinned vocabulary is supplied the model-produced manifest topics/evidence/roles are
+/// normalized against it; an unusable outline is refused `missing_core_beat`.
 ///
 /// A beat slice is a strict subset of the dossier: [`conveyor_blog::slice::slice`] refuses a
 /// selection that covers every claim, so no writer is ever handed the whole dossier as its beat.
@@ -1677,10 +1913,15 @@ async fn blog_beat_slices(
     let mut outline =
         parse_object_or_text::<OutlineResult>(&input.outline_result, "outline_result")
             .map_err(|error| bad("outline_unreadable", error.detail))?;
-    // The outline planner is a model: normalize its prose manifest lengths before handing the
-    // manifest to the parent process and `blog.contract_build`.
+    // The outline planner is a model: normalize its prose manifest lengths and, when the pinned
+    // vocabulary is supplied, its vocabulary fields before handing the manifest to the parent
+    // process and `blog.contract_build`.
     if let Some(manifest) = outline.manifest.take() {
-        outline.manifest = Some(manifest.normalized());
+        let normalized = manifest.normalized();
+        outline.manifest = Some(match input.vocabulary.as_ref() {
+            Some(vocabulary) => normalized.normalized_to_vocabulary(vocabulary),
+            None => normalized,
+        });
     }
     for beat in outline.beat_claims.keys() {
         if !conveyor_workflow::blog::DRAFT_BEATS.contains(&beat.as_str()) {
@@ -1693,30 +1934,21 @@ async fn blog_beat_slices(
             ));
         }
     }
-    for beat in conveyor_workflow::blog::CORE_BEATS {
-        match outline.beat_claims.get(beat) {
-            Some(ids) if !ids.is_empty() => {}
-            _ => {
-                return Err(bad(
-                    "missing_core_beat",
-                    format!("core beat {beat:?} needs at least one claim id"),
-                ));
-            }
-        }
-    }
 
     // The bytes identify the merged dossier; the same content-addressed id and hash are echoed in
     // the hand-off so the parent can carry the dossier the slices were drawn from.
     let merged_toml = read_dossier_text(&mut *tx, &ctx, &input.dossier).await?;
     let (dossier_id, dossier_sha256) = dossier_identity(ctx.tenant, &merged_toml);
     let dossier = read_merged_dossier(&mut *tx, &ctx, &input.dossier).await?;
+    let dossier_claim_ids = conveyor_blog::slice::claim_ids(&dossier);
+    normalize_beat_claims(&mut outline, &dossier_claim_ids)?;
     let captures = capture_summaries(&mut *tx, &ctx, &dossier).await?;
 
     let mut beat_slices = BTreeMap::new();
     let mut claim_ids = BTreeMap::new();
     for (beat, ids) in &outline.beat_claims {
         if ids.is_empty() {
-            // An optional beat with no claim ids is skipped; a core beat was refused above.
+            // An optional beat with no claim ids is skipped; a core beat was repaired or refused.
             continue;
         }
         let sliced = slice(&dossier, ids, Some(beat)).map_err(|error| match error {
@@ -2200,20 +2432,51 @@ async fn blog_framings_plan(
             let Some(stored) = stored else {
                 return Err(unresolved_slice(beat, slice_id));
             };
-            let Some(text) = stored.body else {
-                return Err(ActionError::invalid_input(vec![FieldError {
-                    field: beat.clone(),
-                    code: "slice_unresolved".to_owned(),
-                    detail: format!(
-                        "beat '{beat}' slice '{slice_id}' is stored without a text body"
-                    ),
-                }]));
+            // An uploaded document (`documents.create`) keeps its bytes in the object store
+            // with `body` NULL, while a composed document has an inline body. Resolve the text
+            // from whichever storage shape the slice was stored in.
+            let text = match stored.body {
+                Some(text) => text,
+                None => {
+                    let loaded = crate::documents::actions::fetch_bytes(
+                        &mut *tx,
+                        ctx.tenant,
+                        document_id,
+                        "blog.framings_plan",
+                    )
+                    .await
+                    .map_err(|error| {
+                        if error.status == 404 {
+                            slice_without_text(beat, slice_id)
+                        } else {
+                            tracing::error!(
+                                beat,
+                                code = error.code,
+                                detail = error.detail,
+                                "blog.framings_plan: read a beat slice body"
+                            );
+                            error
+                        }
+                    })?;
+                    String::from_utf8(loaded.bytes)
+                        .map_err(|_| slice_without_text(beat, slice_id))?
+                }
             };
             slice_texts.insert(beat.clone(), text);
         }
         plan.slice_texts = slice_texts;
     }
     Ok(result)
+}
+
+/// A beat slice stored without readable UTF-8 text. The field is the beat, so the refusal says
+/// which beat failed as well as which id.
+fn slice_without_text(beat: &str, slice_id: &str) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: beat.to_owned(),
+        code: "slice_unresolved".to_owned(),
+        detail: format!("beat '{beat}' slice '{slice_id}' is stored without a readable text body"),
+    }])
 }
 
 /// A beat slice id that names no document stored in the tenant. The field is the beat, so the
@@ -4010,6 +4273,10 @@ pub struct ComposeResearchIn {
     /// take.
     #[serde(default)]
     pub sources: Vec<String>,
+    /// The pinned vocabulary fetched before the research child, when supplied; rendered into the
+    /// exact allowed-id guidance the outline planner prompt carries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vocabulary: Option<conveyor_blog::Vocabulary>,
 }
 
 /// `blog.research_compose` output: the flattened typed research references.
@@ -4017,11 +4284,15 @@ pub struct ComposeResearchIn {
 pub struct ComposeResearchOut {
     /// The research references, flattened in iteration order.
     pub research: Vec<serde_json::Value>,
+    /// The exact allowed manifest vocabulary ids rendered as scalar text for the outline prompt.
+    pub outline_vocabulary: String,
 }
 
 /// `blog.research_compose`: flatten the loop's collected outputs into the research references
-/// `blog.dossier_merge` reads. A malformed item is refused `invalid_research_item` naming the
-/// iteration index, so the `merge` node never starts on untyped research.
+/// `blog.dossier_merge` reads, and render the fetched vocabulary into the exact allowed-id
+/// guidance the outline planner prompt carries. A malformed item or a loop item id used as a
+/// `source_id` is refused `invalid_research_item` naming the iteration index, so the `merge` node
+/// never starts on untyped research.
 #[crate::action(
     name = "blog.research_compose",
     version = 1,
@@ -4050,7 +4321,12 @@ async fn blog_research_compose(
             detail: refusal.detail,
         }])
     })?;
-    Ok(ComposeResearchOut { research })
+    Ok(ComposeResearchOut {
+        research,
+        outline_vocabulary: conveyor_workflow::blog_research::outline_vocabulary_guidance(
+            input.vocabulary.as_ref(),
+        ),
+    })
 }
 
 // ── Phase 4 (#2574): the vocabulary fetch and render-contract builder ───────────────────────

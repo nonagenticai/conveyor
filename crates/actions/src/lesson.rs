@@ -7,12 +7,16 @@
 //! - `lessons.propose` — a proposal names its evidence refs; every ref is **resolved** to a live
 //!   card or run in this tenant, and the independent count is the number of distinct resolved
 //!   objects. Fewer than two is `422 lesson_evidence_insufficient` and nothing is stored. The
-//!   statement's hash identifies the proposal, so an identical re-proposal finds its row.
+//!   statement's hash identifies the proposal, so an identical re-proposal finds its row. A
+//!   rejected row reopens only with a new independent ref (a rejected execution lesson also
+//!   becomes a `propose` proposal); a human proposal adopts a zero-ref execution proposal with
+//!   the same statement; an excluded lesson cannot be re-proposed.
 //! - `lessons.review` — a person holding `lessons:review` approves or rejects. Approval promotes
 //!   in the same act: the lesson becomes `promoted` and a `governed_asset(kind =
 //!   'lesson_source', status = 'draft')` source draft exists. Rejection is durable.
-//! - `lessons.promote` — the explicit promotion of a reviewed lesson, and an idempotent read of
-//!   an already-promoted one. Always a person's act; a job's executor cannot reach it.
+//! - `lessons.promote` — the explicit promotion of a reviewed lesson, and an idempotent call on
+//!   an already-promoted one (whose missing or stale source projection has its source row and
+//!   passage re-projected). Always a person's act; a job's executor cannot reach it.
 //!
 //! Nothing here publishes a pack, writes a `capability_knowledge` pin, stores an embedding or
 //! records an `inference_call`: the conveyor hosts neither a model nor retrieval (§7.6, last
@@ -21,8 +25,8 @@
 use chrono::{DateTime, Utc};
 use conveyor_store as store;
 use conveyor_store::lesson::{
-    EvidenceRef, LessonRow, LessonStoreError, NewLesson, independent_anchors, independent_count,
-    resolve_evidence_tx,
+    EvidenceRef, LessonRow, LessonStoreError, NewLesson, ResolvedEvidence, independent_anchors,
+    independent_count, resolve_evidence_tx,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -212,6 +216,40 @@ fn lesson_error(error: LessonStoreError, action: &str) -> ActionError {
             "lesson_exists",
             format!("{action}: lesson {id} already holds this statement in state {state}"),
         ),
+        LessonStoreError::FindingKeyTaken {
+            cadence_id,
+            finding_key,
+        } => ActionError::new(
+            409,
+            "conflict",
+            match cadence_id {
+                Some(cadence_id) => format!(
+                    "{action}: the cadence {cadence_id} already has a lesson for finding key \
+                     {finding_key:?}"
+                ),
+                None => format!(
+                    "{action}: a lesson already holds finding key {finding_key:?} in this cadence"
+                ),
+            },
+        ),
+        LessonStoreError::Excluded(id) => ActionError::new(
+            409,
+            "lesson_excluded",
+            format!(
+                "{action}: lesson {id} is excluded from recall and cannot be reviewed, promoted \
+                 or re-proposed"
+            ),
+        ),
+        LessonStoreError::RunNotFailed { id, status } => ActionError::new(
+            409,
+            "lesson_run_not_failed",
+            format!("{action}: run {id} is {status}, not failed"),
+        ),
+        LessonStoreError::RunNotRoot(id) => ActionError::new(
+            409,
+            "lesson_run_not_root",
+            format!("{action}: run {id} is a child run; execution lessons record root runs"),
+        ),
         LessonStoreError::RejectedWithoutNewEvidence(id) => ActionError::new(
             409,
             "lesson_rejected",
@@ -251,7 +289,7 @@ fn lesson_error(error: LessonStoreError, action: &str) -> ActionError {
 /// The statement hash that identifies a re-proposal. Only the statement is hashed: new evidence
 /// must find the rejected row it belongs to, not create a second one.
 fn statement_fingerprint(statement: &str) -> String {
-    crate::spec::sha256_hex(format!("lesson:v1\0{}", statement.trim()).as_bytes())
+    store::lesson::statement_fingerprint(statement)
 }
 
 fn meta_object(meta: Option<Value>) -> Value {
@@ -259,6 +297,23 @@ fn meta_object(meta: Option<Value>) -> Value {
         Some(value) if value.is_object() => value,
         _ => json!({}),
     }
+}
+
+/// Merge a rejected lesson's stored evidence refs with a re-proposal's newly resolved refs,
+/// deduped by independent anchor, and return the merged array with its independent count.
+fn merge_reopen_evidence(existing: &LessonRow, resolved: &[ResolvedEvidence]) -> (Value, i32) {
+    let mut known = independent_anchors(&existing.evidence);
+    let mut merged: Vec<Value> = existing.evidence.as_array().cloned().unwrap_or_default();
+    for reference in resolved {
+        if known.contains(&reference.anchor) {
+            continue;
+        }
+        known.push(reference.anchor.clone());
+        merged.push(json!({"kind": reference.kind, "id": reference.id}));
+    }
+    let merged = Value::Array(merged);
+    let count = independent_count(&merged);
+    (merged, count)
 }
 
 /// Propose a lesson with its independent evidence references.
@@ -303,6 +358,27 @@ async fn lessons_propose(
         ));
     }
 
+    let fingerprint = statement_fingerprint(statement);
+    let meta = meta_object(input.meta);
+    let finding_key = input.finding_key.as_deref().unwrap_or("").trim().to_owned();
+
+    // The same statement is one lesson row across every source. An excluded row refuses the
+    // re-proposal before evidence resolution, adopt, reopen or insert can change it.
+    let existing =
+        store::lesson::find_any_by_fingerprint_tx(&mut *tx, ctx.tenant, &fingerprint, statement)
+            .await
+            .map_err(|error| lesson_error(error, "lessons.propose"))?;
+    if let Some(existing) = &existing
+        && store::lesson::is_excluded_tx(&mut *tx, ctx.tenant, existing.id)
+            .await
+            .map_err(|error| lesson_error(error, "lessons.propose"))?
+    {
+        return Err(lesson_error(
+            LessonStoreError::Excluded(existing.id),
+            "lessons.propose",
+        ));
+    }
+
     let refs: Vec<EvidenceRef> = input
         .evidence
         .iter()
@@ -322,14 +398,10 @@ async fn lessons_propose(
         ));
     }
 
-    let fingerprint = statement_fingerprint(statement);
-    let meta = meta_object(input.meta);
-    let finding_key = input.finding_key.as_deref().unwrap_or("").trim().to_owned();
-
     // A rejected proposal is durable. The same statement reopens it only when the caller brings
     // an independent reference the rejected row did not already hold.
     if let Some(existing) =
-        store::lesson::find_by_fingerprint_tx(&mut *tx, ctx.tenant, &fingerprint)
+        store::lesson::find_by_fingerprint_tx(&mut *tx, ctx.tenant, &fingerprint, statement)
             .await
             .map_err(|error| lesson_error(error, "lessons.propose"))?
     {
@@ -342,15 +414,7 @@ async fn lessons_propose(
                 "lessons.propose",
             ));
         }
-        let known = independent_anchors(&existing.evidence);
-        let mut merged: Vec<Value> = existing.evidence.as_array().cloned().unwrap_or_default();
-        for reference in &resolved {
-            if !known.contains(&reference.anchor) {
-                merged.push(json!({"kind": reference.kind, "id": reference.id}));
-            }
-        }
-        let merged = Value::Array(merged);
-        let reopened_count = independent_count(&merged);
+        let (merged, reopened_count) = merge_reopen_evidence(&existing, &resolved);
         if reopened_count < 2 {
             return Err(lesson_error(
                 LessonStoreError::EvidenceInsufficient(reopened_count),
@@ -369,6 +433,54 @@ async fn lessons_propose(
         .await
         .map_err(|error| lesson_error(error, "lessons.propose"))?;
         return Ok(HandlerOutput::ok(view(row)));
+    }
+
+    // An execution lesson for the same statement starts with zero refs (the failed run is
+    // provenance, not evidence). A human proposal adopts that row: it attaches the independent
+    // evidence and becomes reviewable/promotable. A rejected execution lesson is reopened the
+    // same way a rejected proposal is (the store flips its source to `propose`). Any other
+    // duplicate falls through to the insert path, whose unique-index conflict yields
+    // `409 lesson_exists`.
+    if let Some(existing) = existing
+        && existing.source == "execution"
+    {
+        match existing.state.as_str() {
+            "proposed" if existing.independent_count == 0 => {
+                let row = store::lesson::adopt_execution_lesson_tx(
+                    &mut *tx,
+                    ctx.tenant,
+                    existing.id,
+                    &resolved,
+                    Some((ctx.actor_id, ctx.actor_kind.clone())),
+                    meta,
+                )
+                .await
+                .map_err(|error| lesson_error(error, "lessons.propose"))?;
+                return Ok(HandlerOutput::ok(view(row)));
+            }
+            "rejected" => {
+                let (merged, reopened_count) = merge_reopen_evidence(&existing, &resolved);
+                if reopened_count < 2 {
+                    return Err(lesson_error(
+                        LessonStoreError::EvidenceInsufficient(reopened_count),
+                        "lessons.propose",
+                    ));
+                }
+                let row = store::lesson::reopen_rejected_tx(
+                    &mut *tx,
+                    ctx.tenant,
+                    existing.id,
+                    merged,
+                    reopened_count,
+                    Some((ctx.actor_id, ctx.actor_kind.clone())),
+                    meta,
+                )
+                .await
+                .map_err(|error| lesson_error(error, "lessons.propose"))?;
+                return Ok(HandlerOutput::ok(view(row)));
+            }
+            _ => {}
+        }
     }
 
     let row = store::lesson::insert_tx(
@@ -435,6 +547,15 @@ async fn lessons_review(
     let lesson = store::lesson::get_tx(&mut *tx, ctx.tenant, input.lesson_id)
         .await
         .map_err(|error| lesson_error(error, "lessons.review"))?;
+    if store::lesson::is_excluded_tx(&mut *tx, ctx.tenant, lesson.id)
+        .await
+        .map_err(|error| lesson_error(error, "lessons.review"))?
+    {
+        return Err(lesson_error(
+            LessonStoreError::Excluded(lesson.id),
+            "lessons.review",
+        ));
+    }
     if lesson.proposer_id == Some(ctx.actor_id) {
         return Err(ActionError::new(
             409,
@@ -469,7 +590,11 @@ async fn lessons_review(
     Ok(HandlerOutput::ok(view(promoted)))
 }
 
-/// Promote a reviewed lesson to a source draft. Idempotent on an already-promoted lesson.
+/// Promote a reviewed lesson to a source draft.
+///
+/// Idempotent: an already-promoted lesson is returned without touching the lesson row, but if
+/// its source projection is missing or stale, the `source` row and its ordinal-0 reviewed
+/// passage are re-projected from the lesson's statement.
 #[crate::action(
     name = "lessons.promote",
     version = 1,
@@ -499,6 +624,15 @@ async fn lessons_promote(
     let lesson = store::lesson::get_tx(&mut *tx, ctx.tenant, input.lesson_id)
         .await
         .map_err(|error| lesson_error(error, "lessons.promote"))?;
+    if store::lesson::is_excluded_tx(&mut *tx, ctx.tenant, lesson.id)
+        .await
+        .map_err(|error| lesson_error(error, "lessons.promote"))?
+    {
+        return Err(lesson_error(
+            LessonStoreError::Excluded(lesson.id),
+            "lessons.promote",
+        ));
+    }
     if lesson.state != "reviewed" && lesson.state != "promoted" {
         return Err(ActionError::new(
             409,
@@ -601,5 +735,14 @@ async fn lessons_get(
     let row = store::lesson::get_tx(&mut *tx, ctx.tenant, input.lesson_id)
         .await
         .map_err(|error| lesson_error(error, "lessons.get"))?;
+    if store::lesson::is_excluded_tx(&mut *tx, ctx.tenant, row.id)
+        .await
+        .map_err(|error| lesson_error(error, "lessons.get"))?
+    {
+        return Err(lesson_error(
+            LessonStoreError::NotFound(row.id),
+            "lessons.get",
+        ));
+    }
     Ok(HandlerOutput::ok(view(row)))
 }

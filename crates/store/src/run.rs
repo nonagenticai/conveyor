@@ -878,7 +878,7 @@ pub async fn transition_run_tx(
         .map(Run::try_from)
         .transpose()?
         .ok_or(RunStoreError::NotFound)?;
-    record_run_memory(conn, tenant, &run, is_root).await?;
+    Box::pin(record_run_memory(conn, tenant, &run, is_root)).await?;
     Ok(run)
 }
 
@@ -888,11 +888,13 @@ pub async fn transition_run_tx(
 /// One `attempt`/`system` hot row per terminal **root** run of a card, written through
 /// `store::memory::insert_memory_tx` in the caller's transaction: the row and the terminal status
 /// commit together or not at all. A child run shares its parent's card and is part of the parent's
-/// attempt (writing one row per child would crowd the card's hot rows); a card-less run has no
-/// work package. The consolidation job is still one per card: the dedupe key is deliberately the
-/// card, not `(card, run)` — two runs that finish together collapse into one consolidation, which
-/// reads every un-consolidated row anyway. The job is idempotent, so a replay after a crash writes
-/// no second document.
+/// attempt (writing one row per child would crowd the card's hot rows), so it writes no row and
+/// enqueues no consolidation; a card-less run has no work package and likewise writes no memory
+/// row and enqueues no consolidation. A failed root run (card-less included) also records its
+/// proposed execution lesson in the same transaction, before the card guard.
+/// For a root run the consolidation job is keyed by the card and the triggering run
+/// (`memory.consolidate:{card_id}:{run_id}`) with the consolidation identity in its payload, so
+/// a new trigger arriving mid-flight is not swallowed and a retry reuses the same source_run.
 async fn record_run_memory(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -902,19 +904,51 @@ async fn record_run_memory(
     if !run.status.is_terminal() {
         return Ok(());
     }
+    if is_root && run.status == RunStatus::Failed {
+        crate::lesson::record_execution_tx(
+            conn,
+            tenant,
+            crate::lesson::NewExecutionLesson {
+                run_id: run.id,
+                card_id: run.card_id,
+                programme_id: None,
+                statement: String::new(),
+                recorded_by: None,
+                proposer_kind: Some("service".to_owned()),
+                meta: serde_json::json!({
+                    "trigger": "failed_run",
+                    "run_id": run.id,
+                    "status": run.status.as_str(),
+                    "error_class": run.error_class,
+                }),
+            },
+        )
+        .await
+        .map_err(|error| match error {
+            crate::lesson::LessonStoreError::Database(error) => RunStoreError::Database(error),
+            other => RunStoreError::Database(sqlx::Error::Protocol(other.to_string())),
+        })?;
+    }
     let Some(card_id) = run.card_id else {
         // A project-scoped run has no work package.
         return Ok(());
     };
     if is_root {
         let body = run_memory_body(run);
+        let capability_id: Option<Uuid> =
+            sqlx::query_scalar("SELECT capability_id FROM run WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(run.id)
+                .fetch_optional(&mut *conn)
+                .await?
+                .flatten();
         crate::memory::insert_memory_tx(
             conn,
             tenant,
             &crate::memory::NewMemory {
                 card_id,
                 run_id: Some(run.id),
-                capability_id: None,
+                capability_id,
                 kind: conveyor_domain::memory::MemoryKind::Attempt,
                 source: conveyor_domain::memory::MemorySource::System,
                 body: &body,
@@ -925,20 +959,17 @@ async fn record_run_memory(
                     "status": run.status.as_str(),
                     "error_class": run.error_class,
                 }),
+                client_key: None,
             },
         )
         .await?;
+        // This block runs for a root run only: a child run shares its parent's card and is
+        // part of the parent's attempt, so it writes no memory row and enqueues no
+        // consolidation job of its own (CONTRACT §24).
+        let _ =
+            crate::memory::enqueue_consolidation_tx(conn, tenant, card_id, run.id, Some(run.id))
+                .await?;
     }
-    crate::jobs::enqueue_tx(
-        conn,
-        tenant,
-        "memory.consolidate",
-        &format!("memory.consolidate:{card_id}"),
-        serde_json::json!({"card_id": card_id, "run_id": run.id}),
-        None,
-        1,
-    )
-    .await?;
     Ok(())
 }
 
@@ -947,8 +978,9 @@ async fn record_run_memory(
 ///
 /// Both reapers (`run.reap` and the process `process.step` sweep) fail runs with one bulk
 /// statement. The row and its card's consolidation job still belong to the same transaction, so
-/// they read the row back here and reuse the one writer. A run that vanished, is not terminal or
-/// is card-less writes nothing, exactly as the transition helpers behave.
+/// they read the row back here and reuse the one writer. A run that vanished or is not terminal
+/// writes nothing; a failed card-less root run still records its execution lesson but writes no
+/// memory row and enqueues no consolidation job, exactly as the transition helpers behave.
 pub(crate) async fn record_run_memory_for_id_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -965,7 +997,7 @@ pub(crate) async fn record_run_memory_for_id_tx(
     };
     let is_root = row.parent_run_id.is_none();
     let run: Run = row.try_into()?;
-    record_run_memory(conn, tenant, &run, is_root).await
+    Box::pin(record_run_memory(conn, tenant, &run, is_root)).await
 }
 
 /// The one-line body of a run's attempt row: what the next run on the card needs to know.
@@ -1043,7 +1075,7 @@ pub async fn fail_run_tx(
         // for, and the root's own queued steps would read as "still to do" forever.
         crate::process::skip_queued_run_steps_tx(conn, tenant, run.id).await?;
         cancel_descendants_tx(conn, tenant, run.id).await?;
-        record_run_memory(conn, tenant, run, is_root).await?;
+        Box::pin(record_run_memory(conn, tenant, run, is_root)).await?;
     }
     Ok(run)
 }
@@ -2470,7 +2502,7 @@ pub async fn cancel_run_tx(
     // terminal path goes through `transition_run_tx`/`fail_run_tx`, which write the row; this
     // function writes its own status, so it owes the same row in the same transaction.
     if let Some(run) = &cancelled {
-        record_run_memory(conn, tenant, run, is_root).await?;
+        Box::pin(record_run_memory(conn, tenant, run, is_root)).await?;
     }
     // The run tree is one unit of work: an expired gate (or any caller of this store function)
     // must not leave a live child holding `uq_run_child_live` on a cancelled parent.
