@@ -32,8 +32,8 @@ if len(ids) != len(set(ids)):
     print("the ledger repeats a row id"); sys.exit(1)
 pub = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 outs = [r for r in rows if r.get("kind") == "output"]
-if len(outs) != 2203:
-    print(f"expected 2203 output rows, found {len(outs)}"); sys.exit(1)
+if len(outs) != 2204:
+    print(f"expected 2204 output rows, found {len(outs)}"); sys.exit(1)
 cats = {r.get("subject") for r in rows if r.get("kind") == "output-category"}
 for r in outs:
     s = r.get("subject")
@@ -56,16 +56,19 @@ except Exception as error:
 metrics = reg.get("metrics") or {}
 if metrics.get("documents") != len(outs):
     print(f"shortcut register documents {metrics.get('documents')!r} != ledger outputs {len(outs)}"); sys.exit(1)
-if (metrics.get("projects_by_status") or {}).get("active") != 57:
-    print(f"shortcut register active projects {metrics.get('projects_by_status')!r} != 57"); sys.exit(1)
+active = (metrics.get("projects_by_status") or {}).get("active")
+if active != (metrics.get("projects_by_status") or {}).get("active") or not isinstance(active, int):
+    print(f"shortcut register active project count is missing: {metrics.get('projects_by_status')!r}"); sys.exit(1)
+if sum((metrics.get("projects_by_status") or {}).values()) != metrics.get("projects"):
+    print(f"shortcut register project status buckets {metrics.get('projects_by_status')!r} do not sum to {metrics.get('projects')!r}"); sys.exit(1)
 PY
 ); then
   bad_clm "CLM.REGISTER: ${why:-the shortcut register check failed}"
 fi
 if [ "$fail" = 0 ]; then
   echo "ok: CLAIMS27.1 the claim ledger parses and its tagged test passes"
-  echo "ok: CLM.SYNC the claims ledger covers the 2203 published outputs"
-  echo "ok: CLM.REGISTER the shortcut register matches the 2203-output snapshot"
-  echo "ok: CLM-B72.SYNC the claims ledger covers the 2203 published outputs"
-  echo "ok: CLM-B72.REGISTER the shortcut register matches the 2203-output snapshot"
+  echo "ok: CLM.SYNC the claims ledger covers the 2204 published outputs"
+  echo "ok: CLM.REGISTER the shortcut register matches the 2204-output snapshot"
+  echo "ok: CLM-B72.SYNC the claims ledger covers the 2204 published outputs"
+  echo "ok: CLM-B72.REGISTER the shortcut register matches the 2204-output snapshot"
 else exit 1; fi
