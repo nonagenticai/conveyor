@@ -1495,6 +1495,22 @@
       "review": "output-01a27afb-84c4-77fc-9275-0aa1c9a08d4b",
       "title": "Closure Review — S15 Capability, knowledge and memory",
       "items": []
+    },
+    {
+      "review": "output-01a2936f-6c0c-75c1-938f-500d92eed3ac",
+      "title": "Closure review — T12 One organisation loop (acceptance decision, 2026-12-20)",
+      "items": [
+        {
+          "text": "The rollback exercise receipt does not record the command run and the production rollback exercise through the deployment repository and GitOps remains GATED — carried by #3136.",
+          "carrier": "issue:3136",
+          "evidence": "the item text cites issue #3136"
+        },
+        {
+          "text": "The T12 benefit clause: the B-LOOP baseline is withdrawn (post 34.51 h against the 15 h target, benefit row draft) and the T12/BCM owners' acceptance verdict on the live benefit delta is not recorded — carried by #3134.",
+          "carrier": "issue:3134",
+          "evidence": "the item text cites issue #3134"
+        }
+      ]
     }
   ]
 }
