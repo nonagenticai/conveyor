@@ -24,6 +24,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+import os
 
 ROOT = Path(__file__).resolve().parents[3]
 S14_ID = "01a1d039-0d2f-75f2-a1fb-aa95893aa206"
@@ -234,38 +235,34 @@ class DeclaredGateTests(unittest.TestCase):
             finally:
                 module.MANIFEST = original_manifest
 
-        # --check validates the fresh-evidence receipt records this check passing.
+        # --check validates a content-bound receipt against the snapshot being verified.
         original_evidence = module.EVIDENCE
+        previous_snapshot = os.environ.get("VERIFY_SNAPSHOT")
         with tempfile.TemporaryDirectory() as tmp:
             evidence_path = Path(tmp) / "S14.json"
             module.EVIDENCE = evidence_path
             try:
-                evidence_path.write_text(
-                    json.dumps(
-                        {
-                            "checks": [
-                                {"id": "S14-cutover-gate", "result": "pass"}
-                            ]
-                        }
-                    ),
-                    encoding="utf-8",
+                good = module.gate_evidence.stage_receipt_fixture(
+                    module.ROOT,
+                    vars(module),
+                    {"checks": [{"id": "S14-cutover-gate", "result": "pass"}]},
+                    tmp,
+                    snapshot_sha="f" * 40,
                 )
+                evidence_path.write_text(json.dumps(good), encoding="utf-8")
                 with contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(module.check(), 0)
-                evidence_path.write_text(
-                    json.dumps(
-                        {
-                            "checks": [
-                                {"id": "S14-cutover-gate", "result": "fail"}
-                            ]
-                        }
-                    ),
-                    encoding="utf-8",
-                )
+                bad = copy.deepcopy(good)
+                bad["checks"][0]["result"] = "fail"
+                evidence_path.write_text(json.dumps(bad), encoding="utf-8")
                 with contextlib.redirect_stderr(io.StringIO()):
                     self.assertNotEqual(module.check(), 0)
             finally:
                 module.EVIDENCE = original_evidence
+                if previous_snapshot is None:
+                    os.environ.pop("VERIFY_SNAPSHOT", None)
+                else:
+                    os.environ["VERIFY_SNAPSHOT"] = previous_snapshot
 
         # The committed fresh-evidence receipt shows the capability check passed.
         self.assertTrue(RECEIPT.is_file(), "the refreshed S14 receipt is missing")

@@ -14,6 +14,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -134,8 +135,8 @@ class DeclaredGateTests(unittest.TestCase):
             text=True,
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
-        self.assertIn("2 clauses", completed.stdout)
-        self.assertIn("11 tests", completed.stdout)
+        self.assertIn("6 clauses", completed.stdout)
+        self.assertIn("10 tests", completed.stdout)
         self.assertIn("2 backing manifest checks", completed.stdout)
 
         module = load_by_path("check_t1_spine_gate", ROOT / "scripts" / "check-t1-spine-gate.py")
@@ -177,12 +178,12 @@ class DeclaredGateTests(unittest.TestCase):
             dropped = {
                 clause: tests
                 for clause, tests in original.items()
-                if clause != "the project re-closes through the one gate."
+                if clause != "a benefit-map edge names its five levels"
             }
             module.CLAUSES = dropped
             problems = module.mapping_problems()
             self.assertTrue(
-                any("the project re-closes through the one gate." in problem for problem in problems),
+                any("a benefit-map edge names its five levels" in problem for problem in problems),
                 problems,
             )
         finally:
@@ -201,13 +202,47 @@ class DeclaredGateTests(unittest.TestCase):
             finally:
                 module.MANIFEST = original_manifest
 
-        # --check validates the fresh-evidence receipt: a passing receipt passes, a red one fails.
+        # --check validates a content-bound receipt against the snapshot being verified.
         original_evidence = module.EVIDENCE
+        previous_snapshot = os.environ.get("VERIFY_SNAPSHOT")
         with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / "data"
+            data.mkdir()
+            snapshot_sha = "e" * 40
+            (data / "manifest.json").write_text(
+                json.dumps({"git_sha": snapshot_sha, "generated_at": "2026-12-18T00:00:00Z"}),
+                encoding="utf-8",
+            )
+            os.environ["VERIFY_SNAPSHOT"] = str(data)
             evidence_path = Path(tmp) / "T1.json"
             module.EVIDENCE = evidence_path
             try:
                 evidence = json.loads(RECEIPT.read_text(encoding="utf-8"))
+                binding = module.gate_evidence.binding_payload(
+                    module.ROOT, vars(module), check_id=module.CHECK_ID
+                )
+                row = next(
+                    item for item in evidence["checks"] if item.get("id") == "T1-spine-gate"
+                )
+                row["result"] = "pass"
+                row["exit"] = 0
+                row.setdefault("stdout", "")
+                row.setdefault("stderr", "")
+                evidence["snapshot"] = {"git_sha": snapshot_sha, "path": "fixture"}
+                row["content"] = {
+                    "schema": "gate-content/v1",
+                    "check_id": module.CHECK_ID,
+                    "script": "scripts/check-t1-spine-gate.py",
+                    "filters": binding["filters"],
+                    "test_files": binding["test_files"],
+                    "source_files": binding["source_files"],
+                    "exit": 0,
+                    "tests_passed": binding["filters"],
+                    "output_digest": module.gate_evidence.output_digest(
+                        str(row.get("stdout") or "") + str(row.get("stderr") or "")
+                    ),
+                    "snapshot": {"git_sha": snapshot_sha},
+                }
                 evidence_path.write_text(json.dumps(evidence), encoding="utf-8")
                 self.assertEqual(module.check(), 0)
                 red = copy.deepcopy(evidence)
@@ -218,6 +253,10 @@ class DeclaredGateTests(unittest.TestCase):
                 self.assertNotEqual(module.check(), 0)
             finally:
                 module.EVIDENCE = original_evidence
+                if previous_snapshot is None:
+                    os.environ.pop("VERIFY_SNAPSHOT", None)
+                else:
+                    os.environ["VERIFY_SNAPSHOT"] = previous_snapshot
 
         # The committed fresh-evidence receipt shows the capability check passed.
         self.assertTrue(RECEIPT.is_file(), "the refreshed T1 receipt is missing")

@@ -104,6 +104,33 @@ fn outline_result(beat_claims: &BTreeMap<String, Vec<String>>) -> Value {
     json!({ "outline": OUTLINE, "beat_claims": beat_claims })
 }
 
+/// Invoke `blog.beat_slices` with the pinned vocabulary supplied to the outline boundary.
+async fn beat_slices_with_vocabulary(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    dossier: &str,
+    outline_result: Value,
+    vocabulary: Value,
+) -> Result<Value, ActionError> {
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.beat_slices",
+            seeded.user_id,
+            json!({
+                "dossier": { "document_id": dossier },
+                "outline_result": outline_result,
+                "vocabulary": vocabulary,
+            }),
+        ),
+    )
+    .await?;
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    Ok(outcome.body)
+}
+
 /// Read a stored slice document's body and parse it back into a dossier.
 async fn stored_slice(pg: &support::Pg, tenant: Uuid, id: &str) -> Dossier {
     let uuid = Uuid::parse_str(id).unwrap_or_else(|error| panic!("stored id {id:?}: {error}"));
@@ -395,7 +422,8 @@ async fn beat_slices_refuses_an_unreadable_outline() {
 }
 
 /// `@verify=P4.2` — a core beat that is absent, or present with no claim ids, is refused
-/// `missing_core_beat` and no slice is written.
+/// `missing_core_beat` and no slice is written when the outline prose is blank (nothing usable
+/// to derive from).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn beat_slices_refuses_a_missing_core_beat() {
     let pg = support::Pg::fresh().await;
@@ -405,9 +433,10 @@ async fn beat_slices_refuses_a_missing_core_beat() {
 
     let mut absent = partition(&merged.claim_ids);
     absent.remove("frontier");
-    let refused = beat_slices(&pg, &seeded, &merged.document_id, outline_result(&absent))
+    let blank_absent = json!({ "outline": "  ", "beat_claims": absent });
+    let refused = beat_slices(&pg, &seeded, &merged.document_id, blank_absent)
         .await
-        .expect_err("an absent core beat is refused");
+        .expect_err("an absent core beat with a blank outline is refused");
     assert_eq!(
         refused.code, "missing_core_beat",
         "the refusal is typed: {} — {}",
@@ -421,9 +450,10 @@ async fn beat_slices_refuses_a_missing_core_beat() {
 
     let mut empty = partition(&merged.claim_ids);
     empty.insert("mechanism".to_owned(), Vec::new());
-    let refused = beat_slices(&pg, &seeded, &merged.document_id, outline_result(&empty))
+    let blank_empty = json!({ "outline": "", "beat_claims": empty });
+    let refused = beat_slices(&pg, &seeded, &merged.document_id, blank_empty)
         .await
-        .expect_err("an empty core beat is refused");
+        .expect_err("an empty core beat with a blank outline is refused");
     assert_eq!(
         refused.code, "missing_core_beat",
         "the refusal is typed: {} — {}",
@@ -433,6 +463,240 @@ async fn beat_slices_refuses_a_missing_core_beat() {
         dossier_documents(&pg, seeded.tenant_id).await,
         before,
         "an empty core beat writes no slice document"
+    );
+}
+
+/// `@verify=BRO.1` — a complete model beat map slices unchanged: no core beat is invented or
+/// altered when the four core beats already carry claim ids.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn beat_slices_preserves_complete_beat_map() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-bro-complete", "alice", "Alice").await;
+    let merged = merge(&pg, &seeded, DOSSIER).await;
+    let beat_claims = partition(&merged.claim_ids);
+
+    let outcome = beat_slices(
+        &pg,
+        &seeded,
+        &merged.document_id,
+        outline_result(&beat_claims),
+    )
+    .await
+    .expect("a complete beat map slices");
+    let carried = outcome["output"]["claim_ids"]
+        .as_object()
+        .expect("the hand-off carries claim ids");
+    let carried: BTreeMap<String, Vec<String>> = carried
+        .iter()
+        .map(|(beat, ids)| {
+            (
+                beat.clone(),
+                serde_json::from_value(ids.clone()).expect("claim id list"),
+            )
+        })
+        .collect();
+    assert_eq!(
+        carried, beat_claims,
+        "the complete beat map is preserved with no invented core entries"
+    );
+}
+
+/// `@verify=BRO.2` — the live failure shape (beat_claims only classical, mechanism and frontier)
+/// derives `claim` and `transfer` from unused dossier claim ids and stores every core slice.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn beat_slices_derives_missing_core_beats() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-bro-derive", "alice", "Alice").await;
+    let merged = merge(&pg, &seeded, DOSSIER).await;
+    let ids = &merged.claim_ids;
+    assert_eq!(ids.len(), 5, "the fixture carries five claims");
+
+    let mut beat_claims = BTreeMap::new();
+    beat_claims.insert("classical".to_owned(), vec![ids[1].clone()]);
+    beat_claims.insert("mechanism".to_owned(), vec![ids[3].clone()]);
+    beat_claims.insert("frontier".to_owned(), vec![ids[4].clone()]);
+    let outcome = beat_slices(
+        &pg,
+        &seeded,
+        &merged.document_id,
+        outline_result(&beat_claims),
+    )
+    .await
+    .expect("a usable outline with missing core beats is repaired");
+    let slices = outcome["output"]["beat_slices"]
+        .as_object()
+        .expect("the output carries beat slices");
+    for beat in conveyor_workflow::blog::CORE_BEATS {
+        assert!(
+            slices.contains_key(beat),
+            "the derived core beat {beat} has a stored slice"
+        );
+    }
+    let carried = outcome["output"]["claim_ids"]
+        .as_object()
+        .expect("the output carries claim ids");
+    assert_eq!(
+        carried["claim"],
+        json!([ids[0].clone()]),
+        "claim derives the first unused dossier claim id"
+    );
+    assert_eq!(
+        carried["transfer"],
+        json!([ids[2].clone()]),
+        "transfer derives the next unused dossier claim id"
+    );
+    assert_eq!(
+        carried["classical"],
+        json!([ids[1].clone()]),
+        "the model's classical beat is preserved"
+    );
+    assert_eq!(
+        carried["mechanism"],
+        json!([ids[3].clone()]),
+        "the model's mechanism beat is preserved"
+    );
+    assert_eq!(
+        carried["frontier"],
+        json!([ids[4].clone()]),
+        "the model's frontier beat is preserved"
+    );
+}
+
+/// `@verify=BRO.3` — a genuinely unusable outline (blank prose with missing/empty core beats)
+/// still refuses `missing_core_beat` and writes no slice document.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn beat_slices_refuses_unusable_outline() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-bro-unusable", "alice", "Alice").await;
+    let merged = merge(&pg, &seeded, DOSSIER).await;
+    let before = dossier_documents(&pg, seeded.tenant_id).await;
+
+    let first_claim = merged.claim_ids[0].clone();
+    for bad in [
+        json!({ "outline": "   ", "beat_claims": { "classical": [first_claim.clone()] } }),
+        json!({ "outline": "", "beat_claims": {} }),
+    ] {
+        let refused = beat_slices(&pg, &seeded, &merged.document_id, bad.clone())
+            .await
+            .expect_err("an unusable outline is refused");
+        assert_eq!(
+            refused.code, "missing_core_beat",
+            "bad outline {bad}: {} — {}",
+            refused.code, refused.detail
+        );
+    }
+    assert_eq!(
+        dossier_documents(&pg, seeded.tenant_id).await,
+        before,
+        "a refused unusable outline writes no slice document"
+    );
+}
+
+/// `@verify=BRO.9` — `blog.beat_slices` normalizes the live model manifest ids against the
+/// pinned vocabulary (`visual-management, ai-orchestration, lean-principles` -> allowed topics,
+/// invalid evidence -> `hypothesis`, invalid roles dropped/relevances repaired), the compose
+/// action renders the exact allowed-id guidance, and `blog.contract_build` accepts the normalized
+/// manifest.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn beat_slices_normalizes_model_manifest_to_vocabulary() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("dev-bro-vocab").await;
+    let vocabulary = contract_vocabulary(&fixture).await;
+    let merged = merge(&fixture.pg, &fixture.seeded, DOSSIER).await;
+    let beat_claims = partition(&merged.claim_ids);
+    let mut result = outline_result(&beat_claims);
+    result["manifest"] = json!({
+        "title": "A bounded queue sets the pace",
+        "description": LIVE_NORMALIZED_DESCRIPTION,
+        "roles": "invented-role:primary, principal-admin:primary, principal-member:unknown",
+        "topics": "visual-management, ai-orchestration, lean-principles",
+        "evidence": "strong",
+        "share_text": "A bounded queue sets the pace of the whole line and bounds the work in flight. #throughput"
+    });
+    let outcome = beat_slices_with_vocabulary(
+        &fixture.pg,
+        &fixture.seeded,
+        &merged.document_id,
+        result,
+        vocabulary.clone(),
+    )
+    .await
+    .expect("the model manifest is normalized against the vocabulary");
+    let manifest = outcome["output"]["manifest"].clone();
+    assert_eq!(
+        manifest["topics"],
+        json!("visual-management, ai-inference"),
+        "the live invented topics are mapped/filled to allowed ids: {manifest}"
+    );
+    assert_eq!(
+        manifest["evidence"],
+        json!("hypothesis"),
+        "an unresolvable evidence guess falls back conservatively: {manifest}"
+    );
+    assert_eq!(
+        manifest["roles"],
+        json!("principal-admin:primary, principal-member:context"),
+        "invalid roles are dropped and an unknown relevance is repaired to context: {manifest}"
+    );
+
+    let composed = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.research_compose",
+            fixture.seeded.user_id,
+            json!({"items": [], "vocabulary": vocabulary.clone()}),
+        ),
+    )
+    .await
+    .expect("compose renders the outline vocabulary guidance");
+    assert_eq!(composed.status, 200, "{}", composed.body);
+    let guidance = composed.body["output"]["outline_vocabulary"]
+        .as_str()
+        .expect("compose returns scalar guidance");
+    assert!(
+        guidance.contains("Allowed taxonomy topics (choose 2-5 exact ids):")
+            && guidance.contains("throughput")
+            && guidance.contains("principal-admin")
+            && guidance.contains("Allowed audience ids:"),
+        "compose renders the exact allowed ids: {guidance}"
+    );
+
+    let build_input = json!({
+        "vocabulary": vocabulary,
+        "manifest": manifest,
+        "slug": "bounded-queue",
+        "claim": PIPELINE_CLAIM,
+        "series": "research",
+        "audience": "leader",
+        "rqs": ["RQ-1:supports"],
+        "sources": ["goldratt-goal"],
+        "published": PIPELINE_PUBLISHED,
+        "updated": PIPELINE_PUBLISHED,
+    });
+    let built = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request("blog.contract_build", fixture.seeded.user_id, build_input),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "the normalized manifest must build a contract: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(built.status, 200, "{}", built.body);
+    assert_eq!(
+        built.body["output"]["topics"],
+        json!("visual-management, ai-inference")
+    );
+    assert_eq!(built.body["output"]["evidence"], json!("hypothesis"));
+    assert_eq!(
+        built.body["output"]["roles"],
+        json!("principal-admin:primary, principal-member:context")
     );
 }
 
@@ -2623,7 +2887,16 @@ async fn brief_feeds_the_research_child() {
     .await;
 
     execute_process_step(&fixture.pg, &fixture.seeded, run, 1).await;
-    let (status, _input, output, error) = step_row(&fixture.pg, &fixture.seeded, run, 1).await;
+    let (status, _input, vocabulary, error) = step_row(&fixture.pg, &fixture.seeded, run, 1).await;
+    assert_eq!(status, "succeeded", "vocabulary fetch: {error:?}");
+    assert!(
+        vocabulary["taxonomy"]["topics"]
+            .as_array()
+            .is_some_and(|topics| topics.contains(&json!("throughput"))),
+        "step 1 fetches the pinned taxonomy before research: {vocabulary}"
+    );
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 2).await;
+    let (status, _input, output, error) = step_row(&fixture.pg, &fixture.seeded, run, 2).await;
     assert_eq!(status, "running", "{error:?}");
     let child_id = output["child_run_id"]
         .as_str()
@@ -2635,6 +2908,10 @@ async fn brief_feeds_the_research_child() {
     let (kid, key, inputs, _status) = &kids[0];
     assert_eq!(kid.to_string(), child_id);
     assert_eq!(key.as_deref(), Some("blog.research"));
+    assert_eq!(
+        inputs["vocabulary"], vocabulary,
+        "the research child receives the fetched vocabulary: {inputs}"
+    );
     assert_eq!(inputs["claim"], json!(PIPELINE_CLAIM), "{inputs}");
     assert_eq!(
         inputs["rqs"],
@@ -2682,8 +2959,11 @@ async fn research_produces_one_slice_per_beat() {
     )
     .await;
 
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 1).await;
+    let (status, _input, _vocabulary, error) = step_row(&fixture.pg, &fixture.seeded, run, 1).await;
+    assert_eq!(status, "succeeded", "vocabulary fetch: {error:?}");
     let (status, error, Some(research), child_status) =
-        drive_call_step(&fixture.pg, &fixture.seeded, run, 1).await
+        drive_call_step(&fixture.pg, &fixture.seeded, run, 2).await
     else {
         panic!("the research call step did not start a child");
     };
@@ -2747,11 +3027,8 @@ async fn research_produces_one_slice_per_beat() {
         mapped_beats.len(),
         "one stored slice per mapped beat: {slice_ids:?}"
     );
-    // Step 2 fetches the vocabulary, step 3 builds the validated contract, step 4 starts the
+    // Step 1 fetched the vocabulary, step 3 builds the validated contract, step 4 starts the
     // authoring child with the research slices.
-    execute_process_step(&fixture.pg, &fixture.seeded, run, 2).await;
-    let (status, _input, _out, error) = step_row(&fixture.pg, &fixture.seeded, run, 2).await;
-    assert_eq!(status, "succeeded", "vocabulary fetch: {error:?}");
     execute_process_step(&fixture.pg, &fixture.seeded, run, 3).await;
     let (status, _input, contract, error) = step_row(&fixture.pg, &fixture.seeded, run, 3).await;
     assert_eq!(status, "succeeded", "contract build: {error:?}");
@@ -2806,8 +3083,11 @@ async fn refused_stage_stops_the_chain() {
     )
     .await;
 
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 1).await;
+    let (status, _input, _vocabulary, error) = step_row(&fixture.pg, &fixture.seeded, run, 1).await;
+    assert_eq!(status, "succeeded", "vocabulary fetch: {error:?}");
     let (status, error, Some(research), child_status) =
-        drive_call_step(&fixture.pg, &fixture.seeded, run, 1).await
+        drive_call_step(&fixture.pg, &fixture.seeded, run, 2).await
     else {
         panic!("the research call step did not start a child");
     };
@@ -2840,9 +3120,9 @@ async fn refused_stage_stops_the_chain() {
     let kids = children(&fixture.pg, &fixture.seeded, run).await;
     assert_eq!(kids.len(), 1, "only the research child started: {kids:?}");
     assert_eq!(kids[0].1.as_deref(), Some("blog.research"));
-    // No later process step executed.
+    // No later process step executed (step 1 was the vocabulary fetch; research is step 2).
     let later: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM run_step WHERE tenant_id = $1 AND run_id = $2 AND position > 1
+        "SELECT count(*) FROM run_step WHERE tenant_id = $1 AND run_id = $2 AND position > 2
           AND status = 'succeeded'",
     )
     .bind(fixture.seeded.tenant_id)
@@ -2872,8 +3152,11 @@ async fn review_sees_the_authored_draft() {
     )
     .await;
 
+    execute_process_step(&fixture.pg, &fixture.seeded, run, 1).await;
+    let (status, _input, vocabulary, error) = step_row(&fixture.pg, &fixture.seeded, run, 1).await;
+    assert_eq!(status, "succeeded", "vocabulary fetch: {error:?}");
     let (status, error, Some(research), child_status) =
-        drive_call_step(&fixture.pg, &fixture.seeded, run, 1).await
+        drive_call_step(&fixture.pg, &fixture.seeded, run, 2).await
     else {
         panic!("research child did not start");
     };
@@ -2885,9 +3168,6 @@ async fn review_sees_the_authored_draft() {
         .expect("the research hand-off dossier TOML")
         .to_owned();
 
-    execute_process_step(&fixture.pg, &fixture.seeded, run, 2).await;
-    let (status, _input, vocabulary, error) = step_row(&fixture.pg, &fixture.seeded, run, 2).await;
-    assert_eq!(status, "succeeded", "vocabulary fetch: {error:?}");
     execute_process_step(&fixture.pg, &fixture.seeded, run, 3).await;
     let (status, _input, contract, error) = step_row(&fixture.pg, &fixture.seeded, run, 3).await;
     assert_eq!(status, "succeeded", "contract build: {error:?}");

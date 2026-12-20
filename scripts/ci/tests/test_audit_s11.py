@@ -23,6 +23,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+import os
 
 ROOT = Path(__file__).resolve().parents[3]
 S11_ID = "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4"
@@ -210,9 +211,33 @@ class DeclaredGateTests(unittest.TestCase):
             finally:
                 module.MANIFEST = original_manifest
 
-        # --check validates the committed fresh receipt: it records the check as pass.
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(module.check(), 0)
+        # --check validates a content-bound receipt against the snapshot being verified.
+        _had_evidence = hasattr(module, "EVIDENCE")
+        original_evidence = getattr(module, "EVIDENCE", None)
+        previous_snapshot = os.environ.get("VERIFY_SNAPSHOT")
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence_path = Path(tmp) / "S11-procedure-gate.json"
+            module.EVIDENCE = evidence_path
+            try:
+                good = module.gate_evidence.stage_receipt_fixture(
+                    module.ROOT,
+                    vars(module),
+                    json.loads(RECEIPT.read_text(encoding="utf-8")),
+                    tmp,
+                    snapshot_sha="f" * 40,
+                )
+                evidence_path.write_text(json.dumps(good), encoding="utf-8")
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(module.check(), 0)
+            finally:
+                if _had_evidence:
+                    module.EVIDENCE = original_evidence
+                elif hasattr(module, "EVIDENCE"):
+                    delattr(module, "EVIDENCE")
+                if previous_snapshot is None:
+                    os.environ.pop("VERIFY_SNAPSHOT", None)
+                else:
+                    os.environ["VERIFY_SNAPSHOT"] = previous_snapshot
         self.assertTrue(RECEIPT.is_file(), "the refreshed S11 receipt is missing")
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}

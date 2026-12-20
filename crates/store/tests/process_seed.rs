@@ -1157,7 +1157,7 @@ fn blog_article_review_and_contract_check_thread_the_dossier() {
             .find(|step| step.position == position)
             .unwrap_or_else(|| panic!("blog_article.article has a step {position}"))
     };
-    let dossier_ref = serde_json::json!("{{steps.1.output.child_output.dossier.toml}}");
+    let dossier_ref = serde_json::json!("{{steps.2.output.child_output.dossier.toml}}");
 
     let review_article = &step(5).input_template["article"];
     assert_eq!(
@@ -1182,6 +1182,52 @@ fn blog_article_review_and_contract_check_thread_the_dossier() {
         contract_article["dossier_present"],
         serde_json::json!(true),
         "the contract_check article says the dossier exists"
+    );
+}
+
+/// `@verify=BRO.10` — the shipped `blog_article.article` process fetches the pinned vocabulary
+/// before research and passes it into the `blog.research` child so the outline planner receives
+/// exact allowed taxonomy/evidence/role ids.
+#[test]
+fn blog_article_process_fetches_vocabulary_before_research() {
+    let catalogue = process_seed::catalogue().expect("the embedded catalogue validates");
+    let named = catalogue.named.as_ref().expect("named.yaml is embedded");
+    let process = named
+        .processes
+        .iter()
+        .find(|process| process.key == "blog_article.article")
+        .expect("blog_article.article is embedded");
+    let step = |position: i32| {
+        process
+            .steps
+            .iter()
+            .find(|step| step.position == position)
+            .unwrap_or_else(|| panic!("blog_article.article has a step {position}"))
+    };
+    assert_eq!(
+        step(1).action.as_str(),
+        "blog.vocabulary_fetch",
+        "step 1 fetches the pinned vocabulary before research"
+    );
+    assert_eq!(
+        step(2).child_process_key.as_deref(),
+        Some("blog.research"),
+        "step 2 starts the research child"
+    );
+    assert_eq!(
+        step(2).input_template["vocabulary"],
+        serde_json::json!("{{steps.1.output}}"),
+        "the research child receives the fetched vocabulary"
+    );
+    assert_eq!(
+        step(3).input_template["vocabulary"],
+        serde_json::json!("{{steps.1.output}}"),
+        "contract build reuses the same fetched vocabulary"
+    );
+    assert_eq!(
+        step(3).input_template["manifest"],
+        serde_json::json!("{{steps.2.output.child_output.manifest}}"),
+        "contract build reads the research child's manifest"
     );
 }
 

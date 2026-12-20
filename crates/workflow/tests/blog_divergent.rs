@@ -12,9 +12,10 @@ use conveyor_domain::template::{StepOutcome, TemplateCtx};
 use conveyor_workflow::blog::{
     ArgumentCore, ArticleDraft, AxisScores, BeatAssignment, BeatSource, CORE_BEATS, CoreSection,
     DRAFT_BEATS, DraftSection, FRAMING_CAP, FRAMINGS, FramingsPlanIn, FramingsPlanResult,
-    Judgement, MAX_ANSWER_WORDS, MergeVerdict, PROMPT_OVER_BUDGET, QaPair, RUBRIC_AXES,
-    WORKFLOW_KEY, WriterSlice, check_merge_plan, check_shape, divergent_authoring_definition,
-    framings_plan, render_judge_prompt, render_writer_prompt,
+    JUDGE_SYSTEM, Judgement, MAX_ANSWER_WORDS, MergeVerdict, PROMPT_OVER_BUDGET, QaPair,
+    RUBRIC_AXES, SYNTHESISER_SYSTEM, WORKFLOW_KEY, WRITER_SYSTEM, WRITER_USER, WriterSlice,
+    check_merge_plan, check_shape, divergent_authoring_definition, framings_plan,
+    render_judge_prompt, render_writer_prompt,
 };
 use conveyor_workflow::engine::{NodeOutcome, RecordedStatus, RecordedStep};
 use conveyor_workflow::scheduler::{Plan, Positions};
@@ -543,6 +544,61 @@ fn writer_slice_context_and_budget_refusal() {
     let refusal = render_writer_prompt(outline, &slices, 10).expect_err("over budget");
     assert_eq!(refusal.code, PROMPT_OVER_BUDGET);
     assert!(refusal.measured > refusal.limit);
+}
+
+/// @verify=BRO.11
+#[test]
+fn authoring_prompts_require_json_contracts() {
+    for prompt in [WRITER_SYSTEM, JUDGE_SYSTEM, SYNTHESISER_SYSTEM] {
+        assert!(prompt.contains("Return ONLY one JSON object"), "{prompt}");
+        assert!(prompt.contains("no prose"), "{prompt}");
+        assert!(prompt.contains("no code fences"), "{prompt}");
+    }
+    for key in [
+        "\"slot\"",
+        "\"framing\"",
+        "\"sections\"",
+        "\"boundary\"",
+        "\"falsifier\"",
+    ] {
+        assert!(WRITER_SYSTEM.contains(key), "writer shape names {key}");
+    }
+    for key in [
+        "\"ranking\"",
+        "\"scores\"",
+        "\"disqualifications\"",
+        "\"merge_plan\"",
+        "\"reconciliation_notes\"",
+    ] {
+        assert!(JUDGE_SYSTEM.contains(key), "judge shape names {key}");
+    }
+    for beat in DRAFT_BEATS {
+        assert!(JUDGE_SYSTEM.contains(beat), "judge shape names beat {beat}");
+        assert!(
+            SYNTHESISER_SYSTEM.contains(beat),
+            "synthesiser shape names beat {beat}"
+        );
+    }
+    for key in ["\"sections\"", "\"questions\""] {
+        assert!(SYNTHESISER_SYSTEM.contains(key), "synth shape names {key}");
+    }
+    assert!(WRITER_USER.contains("JSON ArgumentCore"));
+    assert!(WRITER_USER.contains("no code fences"));
+    let definition = divergent_authoring_definition();
+    let synthesiser = definition
+        .nodes
+        .iter()
+        .find(|node| node.id == "synthesise")
+        .expect("synthesiser node");
+    let template = synthesiser
+        .input_template
+        .as_ref()
+        .expect("synthesise input template");
+    let user = template["messages"][1]["content"]
+        .as_str()
+        .expect("synthesiser user content");
+    assert!(user.contains("JSON ArticleDraft"), "{user}");
+    assert!(user.contains("no code fences"), "{user}");
 }
 
 /// The seeded YAML is the real published workflow; this keeps it in step with the Rust builder.

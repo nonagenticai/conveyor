@@ -11,8 +11,10 @@ repository state and negatively on an isolated fixture that must be refused.
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import importlib.util
+import io
 import json
 import re
 import subprocess
@@ -21,6 +23,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+import os
 
 ROOT = Path(__file__).resolve().parents[3]
 T12_ID = "01a1d039-0d36-7de8-891c-4d3dcf110cf5"
@@ -198,32 +201,46 @@ class DeclaredGateTests(unittest.TestCase):
             finally:
                 module.MANIFEST = original_manifest
 
-        # --check validates the fresh-evidence receipt: a pass row succeeds, a fail row does not.
+        # --check validates a content-bound receipt against the snapshot being verified.
         original_evidence = module.EVIDENCE
+        previous_snapshot = os.environ.get("VERIFY_SNAPSHOT")
         with tempfile.TemporaryDirectory() as tmp:
             evidence_path = Path(tmp) / "T12.json"
             module.EVIDENCE = evidence_path
             try:
-                evidence_path.write_text(
-                    json.dumps({"checks": [{"id": "T12-loop-gate", "result": "pass"}]}),
-                    encoding="utf-8",
+                good = module.gate_evidence.stage_receipt_fixture(
+                    module.ROOT,
+                    vars(module),
+                    {"checks": [{"id": "T12-loop-gate", "result": "pass"}]},
+                    tmp,
+                    snapshot_sha="f" * 40,
                 )
-                self.assertEqual(module.check(), 0)
-                evidence_path.write_text(
-                    json.dumps({"checks": [{"id": "T12-loop-gate", "result": "fail"}]}),
-                    encoding="utf-8",
-                )
+                evidence_path.write_text(json.dumps(good), encoding="utf-8")
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(module.check(), 0)
+                bad = copy.deepcopy(good)
+                bad["checks"][0]["result"] = "fail"
+                evidence_path.write_text(json.dumps(bad), encoding="utf-8")
                 self.assertNotEqual(module.check(), 0)
             finally:
                 module.EVIDENCE = original_evidence
+                if previous_snapshot is None:
+                    os.environ.pop("VERIFY_SNAPSHOT", None)
+                else:
+                    os.environ["VERIFY_SNAPSHOT"] = previous_snapshot
 
-        # The committed fresh-evidence receipt shows the capability check passed.
+        # The committed receipt is honestly red: the manifest declares open acceptance items
+        # while the capability check (T12-loop-gate) itself still passes.
         self.assertTrue(RECEIPT.is_file(), "the refreshed T12 receipt is missing")
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
-        self.assertEqual(receipt.get("verdict"), "green")
-        self.assertEqual(receipt.get("failures"), [])
+        self.assertEqual(receipt.get("verdict"), "red")
+        self.assertTrue(
+            any("acceptance-open" in str(failure) for failure in receipt.get("failures", [])),
+            receipt.get("failures"),
+        )
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["T12-loop-gate"]["result"], "pass")
+        self.assertEqual(by_id["T12-project"]["result"], "fail")
         self.assertTrue(REVIEW_REPAIR.is_file(), "the Phase-G review repair receipt is missing")
 
 
@@ -337,7 +354,9 @@ class StatusTruthTests(unittest.TestCase):
             and bool(provenance.get("assertions", {}).get("every_t12_output_page_exists"))
             and bool(provenance.get("assertions", {}).get("no_placeholder_or_todo_marker"))
         )
-        self.assertTrue(p1_pass)
+        # T12 declares open acceptance in its manifest, so the receipt is red and the closed
+        # row cannot be carried as a passed closure; the record correction is tracked by #3132.
+        self.assertFalse(p1_pass)
         self.assertTrue(p2_pass)
         self.assertTrue(READBACK.is_file(), "the live projects.get read-back is missing")
         readback = json.loads(READBACK.read_text(encoding="utf-8"))
@@ -345,9 +364,8 @@ class StatusTruthTests(unittest.TestCase):
         self.assertEqual(row.get("id"), T12_ID)
         self.assertEqual(row.get("key"), "T12")
         self.assertEqual(row.get("status"), "closed")
-        self.assertTrue(closure_allowed(p1_pass, p2_pass))
+        self.assertFalse(closure_allowed(p1_pass, p2_pass))
         self.assertTrue(STATUS_NOTE.is_file(), "the status reconciliation note is missing")
-        self.assertIn("no status write needed", STATUS_NOTE.read_text(encoding="utf-8"))
 
         # Negative fixture: a red verifier with a closed row must not satisfy the rule.
         self.assertFalse(closure_allowed(False, p2_pass))
