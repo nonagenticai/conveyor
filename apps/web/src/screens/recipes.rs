@@ -208,6 +208,21 @@ fn option_count(value: Option<i64>) -> String {
         .unwrap_or_else(|| "—".to_owned())
 }
 
+/// The retired row's lineage: why it was retired and which row replaced it, when recorded.
+fn lineage_text(deprecation_note: Option<&str>, superseded_by: Option<&str>) -> String {
+    let mut parts = Vec::new();
+    if let Some(note) = deprecation_note
+        .map(str::trim)
+        .filter(|note| !note.is_empty())
+    {
+        parts.push(format!("Deprecation note: {note}"));
+    }
+    if let Some(successor) = superseded_by.filter(|value| !value.is_empty()) {
+        parts.push(format!("Superseded by {successor}"));
+    }
+    parts.join(" · ")
+}
+
 #[derive(Clone, Debug)]
 struct RecipeData {
     rows: Vec<PromptRecipeSummary>,
@@ -381,6 +396,11 @@ fn RecipeBody(
                                     {rows.iter().map(|row| {
                                         let key = row.key.clone();
                                         let version = row.version;
+                                        let title = row.title.clone();
+                                        let lineage = lineage_text(
+                                            row.deprecation_note.as_deref(),
+                                            row.superseded_by.as_deref(),
+                                        );
                                         let pick = (key.clone(), version);
                                         let is_shown = shown == Some(pick.clone());
                                         view! {
@@ -391,7 +411,12 @@ fn RecipeBody(
                                             >
                                                 <td class="mono">{key.clone()}</td>
                                                 <td class="n">{version}</td>
-                                                <td>{row.title.clone()}</td>
+                                                <td>
+                                                    {title}
+                                                    {(!lineage.is_empty()).then(move || view! {
+                                                        <span class="muted" style="display:block;font-size:10.5px">{lineage}</span>
+                                                    })}
+                                                </td>
                                                 <td><StatusPill status=row.status.clone()/></td>
                                                 <td>{age(row.updated_at)}</td>
                                             </tr>
@@ -427,25 +452,10 @@ fn RecipeDetail(
     let can_retire = status != "retired";
     let can_discard = status == "draft";
     let has_budget_report = ctx.has_action("prompt_budgets.report");
-    let lineage = {
-        let mut parts = Vec::new();
-        if let Some(note) = detail
-            .deprecation_note
-            .as_deref()
-            .map(str::trim)
-            .filter(|note| !note.is_empty())
-        {
-            parts.push(format!("Deprecation note: {note}"));
-        }
-        if let Some(successor) = detail
-            .superseded_by
-            .as_deref()
-            .filter(|value| !value.is_empty())
-        {
-            parts.push(format!("Superseded by {successor}"));
-        }
-        parts.join(" · ")
-    };
+    let lineage = lineage_text(
+        detail.deprecation_note.as_deref(),
+        detail.superseded_by.as_deref(),
+    );
     let activate_key = key.clone();
     let retire_key = key.clone();
     let discard_key = key.clone();
@@ -458,19 +468,22 @@ fn RecipeDetail(
     let compare_version = RwSignal::new(String::new());
     let diff = RwSignal::new(Option::<Result<PromptDiffView, ApiError>>::None);
     let comparing = RwSignal::new(false);
+    let deprecation_note = RwSignal::new(String::new());
 
     let activate = move |_| {
         let ctx = ctx;
         let key = activate_key.clone();
         let refresh = refresh;
         let notice = notice;
+        let deprecation_note = deprecation_note;
+        let note = deprecation_note.get_untracked().trim().to_owned();
         leptos::task::spawn_local(async move {
+            let mut input = json!({"key": key.clone(), "version": version});
+            if !note.is_empty() {
+                input["deprecation_note"] = json!(note.clone());
+            }
             match ctx
-                .invoke(
-                    "prompt_recipes.activate",
-                    json!({"key": key.clone(), "version": version}),
-                    InvokeOptions::default(),
-                )
+                .invoke("prompt_recipes.activate", input, InvokeOptions::default())
                 .await
             {
                 Ok(_) => {
@@ -500,16 +513,16 @@ fn RecipeDetail(
                         notice.set(Some(format!("Activation refused: {message}")));
                         return;
                     }
+                    let mut input = json!({
+                        "key": key,
+                        "version": version,
+                        "acknowledge_findings": true,
+                    });
+                    if !note.is_empty() {
+                        input["deprecation_note"] = json!(note);
+                    }
                     match ctx
-                        .invoke(
-                            "prompt_recipes.activate",
-                            json!({
-                                "key": key,
-                                "version": version,
-                                "acknowledge_findings": true,
-                            }),
-                            InvokeOptions::default(),
-                        )
+                        .invoke("prompt_recipes.activate", input, InvokeOptions::default())
                         .await
                     {
                         Ok(_) => {
@@ -640,6 +653,13 @@ fn RecipeDetail(
                         </button>
                     })}
                     {can_activate.then(|| view! {
+                        <input
+                            type="text"
+                            aria-label="Deprecation note"
+                            placeholder="Why this replaces the active version (optional)"
+                            prop:value=move || deprecation_note.get()
+                            on:input=move |event| deprecation_note.set(event_target_value(&event))
+                        />
                         <button class="btn small pri" on:click=activate>"Activate"</button>
                     })}
                     {can_retire.then(|| view! {

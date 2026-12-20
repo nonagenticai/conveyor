@@ -960,6 +960,8 @@ pub struct BindingRow {
     pub meta: Value,
     /// The If-Match version.
     pub version: i64,
+    /// Creation time (the keyset cursor's first component).
+    pub created_at: chrono::DateTime<chrono::Utc>,
 }
 
 /// A binding to insert. Exactly one of `job_binding_id`/`run_id`/`capability_agent_id` is set; the
@@ -1028,7 +1030,8 @@ pub async fn binding_by_id(
     let row = sqlx::query_as(
         "SELECT b.id, b.job_binding_id, b.run_id, b.capability_agent_id, b.toolkit_id,
                 k.key AS toolkit_key, k.toolkit_version, b.effect_ceiling,
-                b.credential_alias, b.rate_limit_per_min, b.enabled, b.meta, b.version
+                b.credential_alias, b.rate_limit_per_min, b.enabled, b.meta, b.version,
+                b.created_at
            FROM tool_binding b
            JOIN toolkit k ON k.id = b.toolkit_id AND k.tenant_id = b.tenant_id
           WHERE b.tenant_id = $1 AND b.id = $2",
@@ -1040,9 +1043,11 @@ pub async fn binding_by_id(
     Ok(row)
 }
 
-/// Every grant in one tenant, newest first. The filters are exact ids; `enabled` narrows to live
-/// or disabled grants. The row carries the `meta` a probe writes, so a reader can tell a
-/// hand-retired grant from one a failed probe disabled.
+/// One keyset page of grants in one tenant, newest first. The filters are exact ids; `enabled`
+/// narrows to live or disabled grants. The row carries the `meta` a probe writes, so a reader can
+/// tell a hand-retired grant from one a failed probe disabled. `cursor` is the `(created_at, id)`
+/// of the last row of the previous page.
+#[allow(clippy::too_many_arguments)]
 pub async fn bindings_list(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1050,12 +1055,18 @@ pub async fn bindings_list(
     run_id: Option<Uuid>,
     capability_agent_id: Option<Uuid>,
     enabled: Option<bool>,
+    cursor: Option<(chrono::DateTime<chrono::Utc>, Uuid)>,
     limit: i64,
 ) -> Result<Vec<BindingRow>, ToolStoreError> {
+    let (at, id) = match cursor {
+        Some((at, id)) => (Some(at), Some(id)),
+        None => (None, None),
+    };
     let rows = sqlx::query_as(
         "SELECT b.id, b.job_binding_id, b.run_id, b.capability_agent_id, b.toolkit_id,
                 k.key AS toolkit_key, k.toolkit_version, b.effect_ceiling,
-                b.credential_alias, b.rate_limit_per_min, b.enabled, b.meta, b.version
+                b.credential_alias, b.rate_limit_per_min, b.enabled, b.meta, b.version,
+                b.created_at
            FROM tool_binding b
            JOIN toolkit k ON k.id = b.toolkit_id AND k.tenant_id = b.tenant_id
           WHERE b.tenant_id = $1
@@ -1063,14 +1074,17 @@ pub async fn bindings_list(
             AND ($3::uuid IS NULL OR b.run_id = $3)
             AND ($4::uuid IS NULL OR b.capability_agent_id = $4)
             AND ($5::bool IS NULL OR b.enabled = $5)
+            AND ($6::timestamptz IS NULL OR (b.created_at, b.id) < ($6::timestamptz, $7::uuid))
           ORDER BY b.created_at DESC, b.id DESC
-          LIMIT $6",
+          LIMIT $8",
     )
     .bind(tenant.as_uuid())
     .bind(job_binding_id)
     .bind(run_id)
     .bind(capability_agent_id)
     .bind(enabled)
+    .bind(at)
+    .bind(id)
     .bind(limit)
     .fetch_all(conn)
     .await?;

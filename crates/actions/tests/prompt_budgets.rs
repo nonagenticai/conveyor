@@ -318,9 +318,9 @@ async fn retried_manifest_calls_do_not_multiply_step_turn_or_token_metrics() {
 }
 
 /// Failed and refused inference rows share `(run_id, run_step_id, prompt_sha256)` with the
-/// successful call but carry zero tokens; they must not be joined as the first turn or counted
-/// as turns. Without the `outcome = 'ok'` filter `first_turn_prompt_tokens` became 0,
-/// `cache_ratio` NULL and `turn_count` included the failures.
+/// successful call, and an errored call may still carry billed usage; they must not be joined as
+/// the first turn or counted as turns. Without the `outcome = 'ok'` filter the token-bearing
+/// error row would be joined as the first turn and counted in `turn_count`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn failed_and_refused_inference_calls_do_not_corrupt_budget_metrics() {
     let (pg, seeded, running) = fixture().await;
@@ -383,19 +383,23 @@ async fn failed_and_refused_inference_calls_do_not_corrupt_budget_metrics() {
     .await
     .expect("manifest call");
     // A refused call and an errored call precede the two successful turns of the same step.
-    // Both carry zero usage and share the prompt identity.
-    for (outcome, minutes_ago) in [("refused", 3_i32), ("error", 2_i32)] {
+    // Both share the prompt identity; the errored call carries billed prompt tokens and must
+    // still stay out of the report's successful-turn metrics.
+    for (outcome, prompt_tokens, minutes_ago) in
+        [("error", 777_i32, 4_i32), ("refused", 0_i32, 3_i32)]
+    {
         sqlx::query(
             "INSERT INTO inference_call
                  (tenant_id, caller_kind, run_id, run_step_id, prompt_ref, prompt_version,
                   prompt_sha256, call_role, model, prompt_tokens, completion_tokens,
                   total_tokens, cache_read_input_tokens, outcome, created_at)
-             VALUES ($1, 'agent_run', $2, NULL, 'failed@1', '1', $3, 'subject', 'm', 0, 0,
-                     0, 0, $4, now() - ($5::int * interval '1 minute'))",
+             VALUES ($1, 'agent_run', $2, NULL, 'failed@1', '1', $3, 'subject', 'm', $4, 0,
+                     $4, 0, $5, now() - ($6::int * interval '1 minute'))",
         )
         .bind(seeded.tenant.as_uuid())
         .bind(run_id)
         .bind(&sha)
+        .bind(prompt_tokens)
         .bind(outcome)
         .bind(minutes_ago)
         .execute(&mut *tx)
@@ -440,7 +444,11 @@ async fn failed_and_refused_inference_calls_do_not_corrupt_budget_metrics() {
     assert_eq!(row["calls"], 1, "{row}");
     assert_eq!(
         row["first_turn_prompt_tokens"], 100,
-        "only the first successful call is joined: {row}"
+        "only the first successful call is joined; the token-bearing error row is excluded: {row}"
+    );
+    assert_ne!(
+        row["first_turn_prompt_tokens"], 777,
+        "the errored call's billed prompt tokens are not reported: {row}"
     );
     assert_eq!(
         row["turn_count"], 2,

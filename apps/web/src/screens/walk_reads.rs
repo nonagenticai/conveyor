@@ -8,7 +8,7 @@ use leptos::prelude::*;
 use serde_json::{Value, json};
 
 use crate::api::ApiError;
-use crate::screens::v2_data::read_all_rows;
+use crate::screens::v2_data::read_rows;
 use crate::state::AppCtx;
 
 /// One supplementary read. `title` names the route's walk screen; `actions` are the served read
@@ -26,7 +26,7 @@ pub fn WalkReads(title: String, actions: Vec<&'static str>) -> impl IntoView {
                 if !ctx.has_action(action) {
                     continue;
                 }
-                let result = read_all_rows(&client, action, json!({})).await;
+                let result = read_rows(&client, action, json!({})).await;
                 out.push((action.to_owned(), result));
             }
             out

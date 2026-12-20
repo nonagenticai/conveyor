@@ -993,6 +993,57 @@ async fn a_prompt_climb_round_refuses_a_non_active_target_before_a_run_exists() 
     );
 }
 
+/// A `prompt_climb` target that resolves to a `draft` recipe version is refused exactly like a
+/// `retired` one: `prompt_not_active` before any run row exists.
+#[tokio::test]
+async fn a_prompt_climb_round_refuses_a_draft_target_before_a_run_exists() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let (eval_id, version_id) = ready_instrument(&running, 20).await;
+    bind_prompt_subject(&pg, seeded.tenant, &eval_id).await;
+    let climb_id = start_prompt_cost_climb(&running, &eval_id).await;
+    approve_plan(&running, &eval_id).await;
+    seed_baseline(&pg, seeded.tenant, &eval_id, &version_id).await;
+
+    // The target pin exists in the tenant's catalogue but is a draft, not active.
+    sqlx::query(
+        "UPDATE prompt SET status = 'draft'
+          WHERE tenant_id = $1 AND key = 'copilot_system' AND version = 1",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("move the target recipe to draft");
+
+    let (status, body) = prompt_cost_round(&running, &climb_id, Some("copilot_system@1")).await;
+    assert_eq!(status, 422, "{body}");
+    let errors = body["errors"].as_array().expect("field errors");
+    assert!(
+        errors
+            .iter()
+            .any(|error| error["field"] == "target" && error["code"] == "prompt_not_active"),
+        "the refusal names `target` with prompt_not_active: {body}"
+    );
+    assert!(
+        body.to_string().contains("copilot_system@1") && body.to_string().contains("draft"),
+        "the refusal names the pin and its status: {body}"
+    );
+
+    let eval_uuid = Uuid::parse_str(&eval_id).expect("eval uuid");
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
+    let runs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM eval_run WHERE tenant_id = $1 AND eval_id = $2 AND round > 0",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(eval_uuid)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count round runs");
+    tx.commit().await.expect("commit");
+    assert_eq!(runs, 0, "a draft prompt_climb target creates no run row");
+}
+
 /// A `prompt_climb` round on a non-`prompt` eval is refused: the runner compiles
 /// `environment.prompt` only for a `prompt` subject, so the bound recipe would be silently
 /// ignored and the round would measure nothing it claims to measure.

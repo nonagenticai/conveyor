@@ -14,6 +14,8 @@
 //! `evals:approve`; a refusal is shown as the server's message and leaves the tiles empty,
 //! never zeroed.
 
+use std::collections::HashSet;
+
 use leptos::prelude::*;
 use leptos_router::components::A;
 use leptos_router::hooks::{use_params_map, use_query_map};
@@ -711,6 +713,7 @@ where
                 Some(id) => {
                     let mut items = Vec::new();
                     let mut cursor: Option<String> = None;
+                    let mut seen = HashSet::new();
                     for _ in 0..CASE_MAX_PAGES {
                         let mut input = json!({"version_id": id, "limit": CASE_PAGE});
                         if let Some(next) = &cursor {
@@ -724,9 +727,17 @@ where
                             "eval cases",
                         )?;
                         items.extend(page.items);
-                        cursor = page.next_cursor;
+                        cursor = page.next_cursor.filter(|next| !next.is_empty());
                         if cursor.is_none() {
                             break;
+                        }
+                        if cursor.as_ref().is_some_and(|next| seen.contains(next)) {
+                            // A repeated cursor stops the walk, but the outstanding cursor
+                            // still says more rows may exist: never report a complete list.
+                            break;
+                        }
+                        if let Some(next) = &cursor {
+                            seen.insert(next.clone());
                         }
                     }
                     (items, cursor.is_some())
@@ -796,7 +807,10 @@ where
                         Ok(invocation) => {
                             let page: Page<ResultRowOut> =
                                 parse(invocation.output, "eval results")?;
-                            (page.items, page.next_cursor)
+                            (
+                                page.items,
+                                page.next_cursor.filter(|cursor| !cursor.is_empty()),
+                            )
                         }
                         // A held-out split is a refusal the tab shows verbatim; it is not an
                         // empty result set and must not be rendered as one.
@@ -2158,6 +2172,8 @@ fn RunsTab(
     let open_run = RwSignal::new(Option::<String>::None);
     let open_rows = RwSignal::new(Option::<Result<Vec<ResultRowOut>, ApiError>>::None);
     let open_cursor = RwSignal::new(Option::<String>::None);
+    // Cursors already followed; a repeated cursor stops the walk instead of looping.
+    let open_seen = RwSignal::new(HashSet::<String>::new());
     let loading = RwSignal::new(false);
     // Invalidates an in-flight results read when the panel closes or another run opens.
     let generation = RwSignal::new(0u64);
@@ -2169,6 +2185,7 @@ fn RunsTab(
         generation.update(|value| *value += 1);
         let started_at = generation.get_untracked();
         open_cursor.set(None);
+        open_seen.set(HashSet::new());
         loading.set(true);
         leptos::task::spawn_local(async move {
             let outcome = ctx
@@ -2185,7 +2202,7 @@ fn RunsTab(
                 Ok(invocation) => {
                     match parse::<Page<ResultRowOut>>(invocation.output, "eval results") {
                         Ok(page) => {
-                            open_cursor.set(page.next_cursor);
+                            open_cursor.set(page.next_cursor.filter(|cursor| !cursor.is_empty()));
                             open_rows.set(Some(Ok(page.items)));
                         }
                         Err(error) => open_rows.set(Some(Err(error))),
@@ -2206,9 +2223,18 @@ fn RunsTab(
         if loading.get_untracked() {
             return;
         }
-        let Some(after) = open_cursor.get_untracked() else {
+        let Some(after) = open_cursor
+            .get_untracked()
+            .filter(|cursor| !cursor.is_empty())
+        else {
+            open_cursor.set(None);
             return;
         };
+        if open_seen.with_untracked(|set| set.contains(&after)) {
+            open_cursor.set(None);
+            return;
+        }
+        let followed = after.clone();
         let started_at = generation.get_untracked();
         loading.set(true);
         leptos::task::spawn_local(async move {
@@ -2226,7 +2252,16 @@ fn RunsTab(
                 Ok(invocation) => {
                     match parse::<Page<ResultRowOut>>(invocation.output, "eval results") {
                         Ok(page) => {
-                            open_cursor.set(page.next_cursor);
+                            // Record the followed cursor only after the page parsed, so a
+                            // failed request can be retried instead of ending the walk.
+                            open_seen.update(|set| {
+                                set.insert(followed);
+                            });
+                            let next = page
+                                .next_cursor
+                                .filter(|next| !next.is_empty())
+                                .filter(|next| !open_seen.with_untracked(|set| set.contains(next)));
+                            open_cursor.set(next);
                             open_rows.update(|state| {
                                 if let Some(Ok(rows)) = state {
                                     rows.extend(page.items);
@@ -2446,6 +2481,7 @@ fn RunsTab(
                                 open_run.set(None);
                                 open_rows.set(None);
                                 open_cursor.set(None);
+                                open_seen.set(HashSet::new());
                                 loading.set(false);
                             }>"Close"</button>
                         </div>
@@ -2564,6 +2600,8 @@ fn ReportTab(
     let transcript = RwSignal::new(Option::<Result<EvalResultDetail, ApiError>>::None);
     let more = RwSignal::new(Vec::<ResultRowOut>::new());
     let cursor = RwSignal::new(data.results_cursor.clone());
+    // Cursors already followed; a repeated cursor stops the walk instead of looping.
+    let seen = RwSignal::new(HashSet::<String>::new());
     let loading = RwSignal::new(false);
     // Invalidates an in-flight results page when the report's run or split changes.
     let generation = RwSignal::new(0u64);
@@ -2589,9 +2627,15 @@ fn ReportTab(
             if loading.get_untracked() {
                 return;
             }
-            let Some(after) = cursor.get_untracked() else {
+            let Some(after) = cursor.get_untracked().filter(|cursor| !cursor.is_empty()) else {
+                cursor.set(None);
                 return;
             };
+            if seen.with_untracked(|set| set.contains(&after)) {
+                cursor.set(None);
+                return;
+            }
+            let followed = after.clone();
             let started_at = generation.get_untracked();
             loading.set(true);
             let run_id = run_id.clone();
@@ -2615,8 +2659,17 @@ fn ReportTab(
                     Ok(invocation) => {
                         match parse::<Page<ResultRowOut>>(invocation.output, "eval results") {
                             Ok(page) => {
+                                // Record the followed cursor only after the page parsed, so a
+                                // failed request can be retried instead of ending the walk.
+                                seen.update(|set| {
+                                    set.insert(followed);
+                                });
+                                let next = page
+                                    .next_cursor
+                                    .filter(|next| !next.is_empty())
+                                    .filter(|next| !seen.with_untracked(|set| set.contains(next)));
                                 more.update(|rows| rows.extend(page.items));
-                                cursor.set(page.next_cursor);
+                                cursor.set(next);
                             }
                             Err(error) => notice.set(Some(error.to_string())),
                         }
@@ -2926,7 +2979,7 @@ fn ReportTab(
                                         {can_page.then(|| view! {
                                             <button
                                                 class="btn small"
-                                                disabled=move || loading.get()
+                                                disabled=move || loading.get() || cursor.get().is_none()
                                                 on:click=load_more.clone()
                                             >"Load more"</button>
                                         })}

@@ -1048,6 +1048,10 @@ pub struct PromptSummary {
     pub created_at: DateTime<Utc>,
     /// When it last changed.
     pub updated_at: DateTime<Utc>,
+    /// The row id of the version that replaced this retired row, when a successor superseded it.
+    pub superseded_by: Option<Uuid>,
+    /// Why this version was retired, recorded when a successor superseded it.
+    pub deprecation_note: Option<String>,
 }
 
 /// True when the database refused a duplicate (the version or the active slot).
@@ -1257,6 +1261,8 @@ struct PromptSummaryRow {
     status: String,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
+    superseded_by: Option<Uuid>,
+    deprecation_note: Option<String>,
 }
 
 /// One page of catalogue rows, newest version first within a key.
@@ -1272,7 +1278,7 @@ pub async fn list_prompts_tx(
     limit: i64,
 ) -> Result<Vec<PromptSummary>, PromptStoreError> {
     let rows: Vec<PromptSummaryRow> = sqlx::query_as(
-        "SELECT key, version, title, status, created_at, updated_at
+        "SELECT key, version, title, status, created_at, updated_at, superseded_by, deprecation_note
            FROM prompt
           WHERE tenant_id = $1
             AND ($2::text IS NULL OR key = $2)
@@ -1298,6 +1304,8 @@ pub async fn list_prompts_tx(
             status: row.status,
             created_at: row.created_at,
             updated_at: row.updated_at,
+            superseded_by: row.superseded_by,
+            deprecation_note: row.deprecation_note,
         })
         .collect())
 }
@@ -1309,7 +1317,9 @@ pub async fn list_prompts_tx(
 /// leave the key with two active rows. The retired prior active row records the target's id as
 /// `superseded_by` and `deprecation_note` (trimmed; blank is treated as absent). Activating a
 /// previously retired target clears its own `superseded_by` and `deprecation_note` so stale
-/// lineage does not survive re-activation.
+/// lineage does not survive re-activation. A target with zero sections is refused with
+/// `NoSections` before any status change — the non-empty-sections invariant holds beyond
+/// `create`, after the missing-row and status refusals keep precedence.
 pub async fn activate_prompt_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1341,6 +1351,22 @@ pub async fn activate_prompt_tx(
         "active" => return Err(PromptStoreError::AlreadyActive),
         "draft" | "retired" => {}
         _ => return Err(PromptStoreError::Conflict),
+    }
+    // A recipe must keep at least one section through its whole life: `create` enforces it, and
+    // activation refuses a row whose sections were never written or were deleted, before any
+    // status update. The read is tenant-scoped like the target lookup.
+    let has_sections: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM prompt_section
+              WHERE tenant_id = $1 AND prompt_id = $2
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(target_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if !has_sections {
+        return Err(PromptStoreError::NoSections);
     }
     sqlx::query(
         "UPDATE prompt

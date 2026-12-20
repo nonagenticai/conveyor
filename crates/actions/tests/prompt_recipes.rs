@@ -1312,6 +1312,69 @@ async fn list_pages_by_keyset_and_returns_a_cursor_only_when_more_rows_exist() {
             .any(|row| row["field"] == "cursor" && row["code"] == "invalid_cursor")),
         "{body}"
     );
+
+    // Activating the newer version retires v1 with lineage and a deprecation note; the catalogue
+    // summaries in `prompt_recipes.list` expose both fields, not only `prompt_recipes.get`.
+    let v2_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM prompt
+          WHERE tenant_id = $1 AND key = 'list_alpha' AND version = 2",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("list_alpha v2 id");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({
+                "key": "list_alpha",
+                "version": 2,
+                "deprecation_note": "  replaced by the v2 layout  "
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.list",
+            TOKEN,
+            json!({"key": "list_alpha"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let listed = output(&body);
+    let items = listed["items"].as_array().expect("items");
+    assert_eq!(items.len(), 2, "{listed}");
+    let active = &items[0];
+    assert_eq!(active["version"], json!(2), "{active}");
+    assert_eq!(text(active, "status"), "active");
+    assert!(
+        active.get("superseded_by").is_none(),
+        "the active summary carries no successor: {active}"
+    );
+    assert!(
+        active.get("deprecation_note").is_none(),
+        "the active summary carries no note: {active}"
+    );
+    let retired = &items[1];
+    assert_eq!(retired["version"], json!(1), "{retired}");
+    assert_eq!(text(retired, "status"), "retired");
+    assert_eq!(
+        retired["superseded_by"],
+        json!(v2_id.to_string()),
+        "the retired summary names its successor: {retired}"
+    );
+    assert_eq!(
+        retired["deprecation_note"], "replaced by the v2 layout",
+        "the retired summary carries the trimmed deprecation note: {retired}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

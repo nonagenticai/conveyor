@@ -1976,10 +1976,10 @@ class ReadProof(unittest.TestCase):
             )
             self.assertEqual(missing, "")
             self.assertEqual(
-                value, {"key": "agent", "from_version": 3, "to_version": 3}
+                value, {"key": "agent", "from_version": 3, "to_version": 2}
             )
-            # The key comes from the catalogue, and the keyed page yields the version used for
-            # both sides of the diff (same-version diff is accepted by the handler).
+            # The key comes from the catalogue; the keyed page yields two distinct versions for
+            # the diff's sides (the list is newest first), so the probe compares real versions.
             self.assertEqual(
                 requests,
                 [

@@ -59,6 +59,25 @@ async fn the_builtin_catalogue_is_idempotent_and_a_pin_is_exact() {
         "copilot_system@1, prompt_audit@1, agent@1 and the agent@2 draft"
     );
 
+    // Every seeded built-in recipe carries at least one section: the seed never writes an empty
+    // recipe, which activation would refuse.
+    let sectionless: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM prompt p
+          WHERE p.tenant_id = $1
+            AND NOT EXISTS (
+                SELECT 1 FROM prompt_section s
+                 WHERE s.tenant_id = p.tenant_id AND s.prompt_id = p.id
+            )",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count sectionless built-ins");
+    assert_eq!(
+        sectionless, 0,
+        "every seeded built-in prompt carries at least one section"
+    );
+
     let mut tx = begin_scoped(&db.super_pool, tenant(&seeded))
         .await
         .expect("scope");
@@ -2469,6 +2488,44 @@ async fn a_recipe_with_no_sections_is_refused_typed_at_create() {
     .await
     .expect("count refused rows");
     assert_eq!(rows, 0, "a refused empty recipe writes no prompt row");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_draft_with_no_sections_cannot_be_activated() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-activate-no-sections").await;
+    let tenant = tenant(&seeded);
+
+    // A draft row written around `create` (which refuses an empty recipe) with zero sections: the
+    // non-empty-sections invariant must still hold at activation.
+    let prompt_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO prompt (tenant_id, key, version, status, title)
+         VALUES ($1, 'empty_draft', 1, 'draft', 'Empty draft') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert a draft with zero sections");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused = activate_prompt_tx(&mut tx, tenant, "empty_draft", 1, None).await;
+    assert!(
+        matches!(refused, Err(PromptStoreError::NoSections)),
+        "a draft with zero sections is refused typed at activation: {refused:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    let status: String =
+        sqlx::query_scalar("SELECT status FROM prompt WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant)
+            .bind(prompt_id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read draft status");
+    assert_eq!(
+        status, "draft",
+        "a refused activation leaves the row a draft, with no status update"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

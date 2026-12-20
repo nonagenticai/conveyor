@@ -1318,15 +1318,22 @@ CREATE TABLE prompt (
     status      text NOT NULL DEFAULT 'active' CHECK (status IN ('draft','active','retired')),
     title       text NOT NULL,
     budget_chars int CHECK (budget_chars > 0),          -- 0031
+    superseded_by    uuid,                              -- 0220
+    deprecation_note text,                              -- 0220
     created_at  timestamptz NOT NULL DEFAULT now(),
     updated_at  timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT prompt_key_not_blank   CHECK (btrim(key) <> ''),
     CONSTRAINT prompt_title_not_blank CHECK (btrim(title) <> ''),
-    CONSTRAINT prompt_tenant_key_version_key UNIQUE (tenant_id, key, version)
+    CONSTRAINT prompt_tenant_key_version_key UNIQUE (tenant_id, key, version),
+    CONSTRAINT prompt_superseded_by_fk
+        FOREIGN KEY (superseded_by) REFERENCES prompt (id) ON DELETE SET NULL,
+    CONSTRAINT prompt_superseded_by_not_self
+        CHECK (superseded_by IS NULL OR superseded_by <> id)
 );
 -- At most one active and one draft version per key; retired rows stay addressable by exact pin.
 CREATE UNIQUE INDEX uq_prompt_active ON prompt (tenant_id, key) WHERE status = 'active';
 CREATE UNIQUE INDEX uq_prompt_draft  ON prompt (tenant_id, key) WHERE status = 'draft';   -- 0062
+CREATE INDEX prompt_tenant_key_version_idx ON prompt (tenant_id, key, version DESC);      -- 0220
 
 CREATE TABLE prompt_section (
     id          uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -1357,9 +1364,16 @@ no source is a readiness refusal, not an empty section. The built-in recipes are
 `agent@2` is seeded as `draft` with `budget_chars = 60000` (an existing `(key, version)` is never
 rewritten by a seed).
 
-**Recipe lifecycle (0062, ADR 0009).** A version is immutable per `(tenant, key, version)`. A tenant
-creates a `draft`, activates it (the previous active becomes `retired` in the same transaction), or
-retires a version. Exact pins stay readable; a new run resolves only an `active` row. Activation runs the
+**Recipe lifecycle (0062, ADR 0009; lineage 0220).** A version is immutable per
+`(tenant, key, version)`, and every recipe carries at least one section: `create`, `apply` and
+`activate` refuse an empty recipe (`NoSections`, never activated), and the seed refuses a
+built-in with no sections. A tenant creates a `draft`, activates it, or retires a version.
+Activation retires the key's previous active row in the same transaction and records that row's
+lineage — `superseded_by` points at the newly active version's id and `deprecation_note`
+carries the activator's trimmed note (blank is absent) — while re-activating a retired version
+clears its own `superseded_by` and `deprecation_note`; a standalone `retire` sets neither.
+`PromptOut` and `prompt_recipes.list` summaries expose both lineage fields. Exact pins stay
+readable; a new run resolves only an `active` row. Activation runs the
 deterministic prompt-audit scan over the target version: a `high`-confidence finding refuses with
 `422 prompt_audit_findings` unless the activator sends `acknowledge_findings: true`, with the override recorded on
 the activation's `audit_event` (`prompt_recipes.activate`). An accepted recipe finding is applied into the next

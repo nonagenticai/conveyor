@@ -48,7 +48,7 @@ use crate::control::{etag_of, invalid, parent_error, require_precondition_with, 
 use crate::invoke::{ActionError, GateUnavailable, HandlerCtx};
 use crate::process::judge::{LAYA_DEFAULT_TIMEOUT_MS, LAYA_HARD_TIMEOUT_MS};
 use crate::spec::{FieldError, HandlerOutput};
-use crate::views::Page;
+use crate::views::{Page, PageIn};
 
 pub(crate) mod laya;
 
@@ -2276,9 +2276,12 @@ pub struct DecisionListIn {
     pub project_id: Option<Uuid>,
     /// Only this card's decisions.
     pub card_id: Option<Uuid>,
+    /// The shared pagination envelope: keyset pages of decisions newest first.
+    #[serde(flatten)]
+    pub page: PageIn,
 }
 
-/// List decisions, newest first.
+/// List decisions, newest first, one keyset page at a time.
 #[crate::action(
     name = "ladder.list",
     version = 1,
@@ -2295,19 +2298,39 @@ async fn ladder_list(
     ctx: HandlerCtx,
     input: DecisionListIn,
 ) -> Result<Page<DecisionOut>, ActionError> {
-    let records = store::ladder::list_decisions_tx(
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = match input.page.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued",
+            )
+        })?),
+    };
+    let mut records = store::ladder::list_decisions_tx(
         &mut *tx,
         ctx.tenant,
         input.kind.as_deref(),
         input.project_id,
         input.card_id,
-        100,
+        cursor,
+        limit + 1,
     )
     .await
     .map_err(|error| ladder_error(error, ctx.action))?;
+    let next_cursor = if records.len() as i64 > limit {
+        records.pop();
+        records
+            .last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
     Ok(Page {
         items: records.iter().map(decision_out).collect(),
-        next_cursor: None,
+        next_cursor,
     })
 }
 

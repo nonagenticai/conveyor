@@ -203,6 +203,154 @@ test("the measured budget panel renders compiled rows and miscalibrated sections
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
+test("activating a draft sends a trimmed deprecation note on both the attempt and its retry", async ({
+  page,
+}) => {
+  const key = "draft_recipe";
+  const listOutput = {
+    items: [{ key, version: 1, title: "Draft recipe", status: "draft" }],
+    next_cursor: null,
+  };
+  const detailOutput = {
+    key,
+    version: 1,
+    status: "draft",
+    title: "Draft recipe",
+    sections: [{ position: 1, source_kind: "system", required: true, template: "Answer briefly." }],
+  };
+  await page.route("**/api/actions/prompt_recipes.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: listOutput }),
+    }),
+  );
+  await page.route("**/api/actions/prompt_recipes.get/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: detailOutput }),
+    }),
+  );
+  await page.route("**/api/actions/prompt_budgets.report/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { rows: [] } }),
+    }),
+  );
+  const activateBodies: unknown[] = [];
+  await page.route("**/api/actions/prompt_recipes.activate/invocations", async (route) => {
+    const body = route.request().postDataJSON() as { input?: Record<string, unknown> };
+    activateBodies.push(body);
+    if (body.input?.acknowledge_findings !== true) {
+      await route.fulfill({
+        status: 422,
+        contentType: "application/problem+json",
+        body: JSON.stringify({
+          type: "prompt_audit_findings",
+          title: "Unprocessable Entity",
+          status: 422,
+          detail:
+            "the recipe has high-confidence prompt-audit findings at section 1; fix them, or activate with acknowledge_findings=true",
+          errors: [
+            {
+              field: "sections[1].template",
+              code: "pattern_obsolete",
+              detail: "Think step by step.",
+            },
+          ],
+        }),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { ...detailOutput, status: "active" } }),
+    });
+  });
+
+  await page.goto("/recipes");
+  await expect(page.getByRole("heading", { name: "Prompt recipes" })).toBeVisible();
+  await page.getByLabel("Deprecation note").fill("  Replaces v1 with a shorter template.  ");
+  page.once("dialog", (dialog) => {
+    void dialog.accept();
+  });
+  await page.getByRole("button", { name: "Activate" }).click();
+
+  await expect.poll(() => activateBodies.length).toBe(2);
+  expect(activateBodies).toEqual([
+    { input: { key, version: 1, deprecation_note: "Replaces v1 with a shorter template." } },
+    {
+      input: {
+        key,
+        version: 1,
+        acknowledge_findings: true,
+        deprecation_note: "Replaces v1 with a shorter template.",
+      },
+    },
+  ]);
+  await expect(page.getByText("v1 activated (findings acknowledged).")).toBeVisible();
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("activating a draft with a blank deprecation note omits the field", async ({ page }) => {
+  const key = "draft_recipe";
+  const listOutput = {
+    items: [{ key, version: 1, title: "Draft recipe", status: "draft" }],
+    next_cursor: null,
+  };
+  const detailOutput = {
+    key,
+    version: 1,
+    status: "draft",
+    title: "Draft recipe",
+    sections: [{ position: 1, source_kind: "system", required: true, template: "Answer briefly." }],
+    budget_chars: 5000,
+  };
+  await page.route("**/api/actions/prompt_recipes.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: listOutput }),
+    }),
+  );
+  await page.route("**/api/actions/prompt_recipes.get/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: detailOutput }),
+    }),
+  );
+  await page.route("**/api/actions/prompt_budgets.report/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { rows: [] } }),
+    }),
+  );
+  const activateBodies: unknown[] = [];
+  await page.route("**/api/actions/prompt_recipes.activate/invocations", async (route) => {
+    activateBodies.push(route.request().postDataJSON());
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { ...detailOutput, status: "active" } }),
+    });
+  });
+
+  await page.goto("/recipes");
+  await expect(page.getByRole("heading", { name: "Prompt recipes" })).toBeVisible();
+  await page.getByLabel("Deprecation note").fill("   ");
+  await page.getByRole("button", { name: "Activate" }).click();
+
+  await expect.poll(() => activateBodies.length).toBe(1);
+  expect(activateBodies).toEqual([{ input: { key, version: 1 } }]);
+  await expect(page.getByText("v1 activated.")).toBeVisible();
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
 test("the measured budget panel says when no compiled call exists", async ({ page }) => {
   const listOutput = {
     items: [{ key: "budget_recipe", version: 1, title: "Budget recipe", status: "active" }],

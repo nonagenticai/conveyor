@@ -1010,11 +1010,10 @@ pub struct ListIn {
     pub page: PageIn,
 }
 
-/// Encode a `meetings.list` keyset cursor: `[sort_at, id]`, matching the store's
+/// Encode a `meetings.list` keyset cursor with the shared time cursor, matching the store's
 /// `(COALESCE(opens_at, created_at), id)` order.
 fn meetings_cursor_of(record: &MeetingRecord) -> String {
-    serde_json::to_string(&(record.opens_at.unwrap_or(record.created_at), record.id))
-        .unwrap_or_else(|_| String::from("[]"))
+    store::actions::encode_time_cursor(record.opens_at.unwrap_or(record.created_at), record.id)
 }
 
 /// Decode a `meetings.list` cursor.
@@ -1024,13 +1023,13 @@ fn decode_meetings_cursor(
     let Some(raw) = cursor else {
         return Ok(None);
     };
-    serde_json::from_str::<(DateTime<Utc>, Uuid)>(raw)
+    store::actions::decode_time_cursor(raw)
         .map(Some)
-        .map_err(|_| {
+        .ok_or_else(|| {
             invalid(
                 "cursor",
                 "invalid_cursor",
-                "a meetings cursor is the [timestamp, id] pair the last page returned",
+                "a meetings cursor is the opaque cursor the last page returned",
             )
         })
 }

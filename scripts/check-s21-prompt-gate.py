@@ -202,24 +202,201 @@ def defined_tests(source: str) -> set[str]:
     return set(re.findall(r"(?m)^\s*(?:async\s+)?fn\s+(\w+)\s*\(", source))
 
 
-def declares_required_process_section(text: str) -> bool:
-    """The recipe declares position 2 as the required `process` section.
+def brace_block(text: str, open_index: int) -> str | None:
+    """The inside of the `{ ... }` block starting at `open_index`, skipping strings and comments."""
+    depth = 0
+    i = open_index
+    in_string = False
+    in_line_comment = False
+    while i < len(text):
+        char = text[i]
+        if in_line_comment:
+            if char == "\n":
+                in_line_comment = False
+        elif in_string:
+            if char == "\\":
+                i += 1
+            elif char == '"':
+                in_string = False
+        elif char == "/" and i + 1 < len(text) and text[i + 1] == "/":
+            in_line_comment = True
+            i += 1
+        elif char == '"':
+            in_string = True
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return text[open_index + 1 : i]
+        i += 1
+    return None
 
-    Accepts both representations the seed has carried: the legacy tuple literal
-    `(2, "process", true, "")` and the current `PromptSeedSection { ... }` struct literal.
+
+def sanitize_rust(text: str) -> tuple[str, str]:
+    """Two same-length views of Rust source: comments blanked, and literals blanked too.
+
+    The first keeps string literals (so field values like `"agent"` remain) with every `//` and
+    nested `/* */` comment replaced by spaces (newlines kept). The second additionally blanks the
+    interior of string, raw-string and byte-string literals, so a keyword inside a literal cannot
+    be mistaken for code. Both keep every character offset aligned with `text`.
     """
-    if re.search(r'\(2,\s*"process",\s*true,\s*""\)', text):
-        return True
-    for match in re.finditer(r"PromptSeedSection\s*\{(.*?)\}", text, re.S):
-        fields = match.group(1)
-        if (
-            re.search(r"\bposition:\s*2\b", fields)
-            and re.search(r'\bsource_kind:\s*"process"', fields)
-            and re.search(r"\brequired:\s*true\b", fields)
-            and re.search(r'\btemplate:\s*""', fields)
+    clean = list(text)
+    masked = list(text)
+    length = len(text)
+    i = 0
+    while i < length:
+        char = text[i]
+        if char == "/" and i + 1 < length and text[i + 1] == "/":
+            while i < length and text[i] != "\n":
+                clean[i] = " "
+                masked[i] = " "
+                i += 1
+        elif char == "/" and i + 1 < length and text[i + 1] == "*":
+            depth = 1
+            clean[i] = masked[i] = " "
+            clean[i + 1] = masked[i + 1] = " "
+            i += 2
+            while i < length and depth > 0:
+                if text[i] == "/" and i + 1 < length and text[i + 1] == "*":
+                    depth += 1
+                    clean[i] = masked[i] = " "
+                    clean[i + 1] = masked[i + 1] = " "
+                    i += 2
+                elif text[i] == "*" and i + 1 < length and text[i + 1] == "/":
+                    depth -= 1
+                    clean[i] = masked[i] = " "
+                    clean[i + 1] = masked[i + 1] = " "
+                    i += 2
+                else:
+                    if text[i] != "\n":
+                        clean[i] = masked[i] = " "
+                    i += 1
+        elif char == '"':
+            i += 1
+            while i < length:
+                if text[i] == "\\":
+                    masked[i] = " "
+                    if i + 1 < length and text[i + 1] != "\n":
+                        masked[i + 1] = " "
+                    i += 2
+                    continue
+                if text[i] == '"':
+                    i += 1
+                    break
+                if text[i] != "\n":
+                    masked[i] = " "
+                i += 1
+        elif char in ("r", "b"):
+            raw = re.match(r'(?:br|r)(#*)"', text[i:])
+            boundary = i == 0 or not (text[i - 1].isalnum() or text[i - 1] == "_")
+            if char == "r" and i > 0 and text[i - 1] == "b":
+                boundary = i == 1 or not (text[i - 2].isalnum() or text[i - 2] == "_")
+            if raw is not None and boundary:
+                close = '"' + raw.group(1)
+                j = i + len(raw.group(0))
+                end = text.find(close, j)
+                if end == -1:
+                    end = length
+                for k in range(j, end):
+                    if text[k] != "\n":
+                        masked[k] = " "
+                i = min(end + len(close), length)
+            else:
+                i += 1
+        else:
+            i += 1
+    return "".join(clean), "".join(masked)
+
+
+def prompt_seed_blocks(text: str) -> list[tuple[str, str]]:
+    """Every code `PromptSeed { ... }` entry as (clean fields, literal-masked fields)."""
+    clean, masked = sanitize_rust(text)
+    blocks: list[tuple[str, str]] = []
+    for match in re.finditer(r"\bPromptSeed\s*\{", masked):
+        block = brace_block(clean, match.end() - 1)
+        if block is not None:
+            blocks.append((block, sanitize_rust(block)[1]))
+    return blocks
+
+
+def declares_required_process_section(text: str) -> bool:
+    """The seeded `agent@1` recipe declares position 2 as the required `process` section.
+
+    Scoped to the code `key: "agent", version: 1` entry so a later version cannot mask a
+    regression in it, and comments/string literals are ignored. Accepts both representations the
+    seed has carried: the legacy tuple literal `(2, "process", true, "")` and the current
+    `PromptSeedSection { ... }` struct literal.
+    """
+    for block, masked_block in prompt_seed_blocks(text):
+        prefix = block.split("sections", 1)[0]
+        masked_prefix = masked_block.split("sections", 1)[0]
+        if not (
+            re.search(r"\bkey\s*:", masked_prefix)
+            and re.search(r"\bversion\s*:", masked_prefix)
+            and re.search(r'\bkey:\s*"agent"', prefix)
+            and re.search(r"\bversion:\s*1\b", prefix)
         ):
-            return True
+            continue
+        for match in re.finditer(r'\(2,\s*"process",\s*true,\s*""\)', block):
+            if re.match(r"\(\s*2\s*,", masked_block[match.start() :]):
+                return True
+        for match in re.finditer(r"\bPromptSeedSection\s*\{", masked_block):
+            fields = brace_block(block, match.end() - 1)
+            if fields is None:
+                continue
+            if (
+                re.search(r"\bposition:\s*2\b", fields)
+                and re.search(r'\bsource_kind:\s*"process"', fields)
+                and re.search(r"\brequired:\s*true\b", fields)
+                and re.search(r'\btemplate:\s*""', fields)
+            ):
+                return True
     return False
+
+
+def seed_matcher_problems() -> list[str]:
+    """The seed matcher binds `agent@1` specifically: a regression there cannot hide behind v2."""
+    problems: list[str] = []
+    section = (
+        'PromptSeedSection { position: 2, source_kind: "process", required: true, '
+        'template: "" }'
+    )
+    base = (
+        "const BUILTIN_PROMPTS: &[PromptSeed] = &[\n"
+        '    PromptSeed { key: "agent", version: 1, status: "active", title: "a", '
+        f"sections: &[{section}] }},\n"
+        '    PromptSeed { key: "agent", version: 2, status: "draft", title: "b", '
+        f"sections: &[{section}] }},\n"
+        "];\n"
+    )
+    if not declares_required_process_section(base):
+        problems.append("the seed matcher refuses a well-formed agent@1 process section")
+    regressed = base.replace("required: true", "required: false", 1)
+    if regressed == base or declares_required_process_section(regressed):
+        problems.append("the seed matcher accepts agent@1 without its required process section")
+    only_v2 = (
+        "const BUILTIN_PROMPTS: &[PromptSeed] = &[\n"
+        '    PromptSeed { key: "agent", version: 2, status: "draft", title: "b", '
+        f"sections: &[{section}] }},\n"
+        "];\n"
+    )
+    if declares_required_process_section(only_v2):
+        problems.append("the seed matcher accepts agent@2 as the agent@1 declaration")
+    line_commented = "\n".join(f"// {line}" for line in base.splitlines())
+    if declares_required_process_section(line_commented):
+        problems.append("the seed matcher accepts a commented-out agent@1 seed")
+    block_commented = f"/*\n{base}\n*/"
+    if declares_required_process_section(block_commented):
+        problems.append("the seed matcher accepts a block-commented agent@1 seed")
+    inside_string = (
+        'const NOTE: &str = "PromptSeed { key: \\"agent\\", version: 1, '
+        'status: \\"active\\", title: \\"a\\", sections: &[PromptSeedSection { '
+        'position: 2, source_kind: \\"process\\", required: true, template: \\"\\" }] }";\n'
+    )
+    if declares_required_process_section(inside_string):
+        problems.append("the seed matcher accepts PromptSeed inside a string literal")
+    return problems
 
 
 def source_requires_process_problems() -> list[str]:
@@ -318,6 +495,7 @@ def mapping_problems() -> list[str]:
             if name not in sources[path]:
                 problems.append(f"{name} is not defined in {path}")
     problems.extend(source_requires_process_problems())
+    problems.extend(seed_matcher_problems())
     problems.extend(tenant_card_problems())
     problems.extend(audit_identity_problems())
     return problems

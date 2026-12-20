@@ -7,6 +7,8 @@
 //! The panel is honest about absence: without the actions in the manifest it says so, and a
 //! tenant with no calls gets an empty state, never a drawn chart. The UI invents no fixture.
 
+use std::collections::HashSet;
+
 use chrono::{DateTime, Duration, Utc};
 use leptos::prelude::*;
 use serde_json::{Value, json};
@@ -197,7 +199,7 @@ fn load(
             prompts,
             projects,
             calls: page.items,
-            next_cursor: page.next_cursor,
+            next_cursor: page.next_cursor.filter(|cursor| !cursor.is_empty()),
         })
     })
 }
@@ -215,6 +217,8 @@ pub fn Usage() -> impl IntoView {
     // invalidates the pages appended after it, because the cursor they continued from is gone.
     let more = RwSignal::new(Vec::<InferenceCall>::new());
     let cursor = RwSignal::new(None::<String>);
+    // Cursors already followed; a repeated cursor stops the walk instead of looping.
+    let seen = RwSignal::new(HashSet::<String>::new());
     let load_error = RwSignal::new(None::<String>);
     let loading = RwSignal::new(false);
     // Invalidates an in-flight "Load more" when page one is re-read: the cursor it continued is gone.
@@ -223,6 +227,7 @@ pub fn Usage() -> impl IntoView {
         if let Some(Ok(payload)) = data.get() {
             more.set(Vec::new());
             cursor.set(payload.next_cursor);
+            seen.set(HashSet::new());
             load_error.set(None);
             loading.set(false);
             generation.update(|value| *value += 1);
@@ -298,6 +303,7 @@ pub fn Usage() -> impl IntoView {
                                 cache=cache
                                 more=more
                                 cursor=cursor
+                                seen=seen
                                 loading=loading
                                 load_error=load_error
                                 generation=generation
@@ -320,6 +326,7 @@ fn UsageBody(
     cache: RwSignal<String>,
     more: RwSignal<Vec<InferenceCall>>,
     cursor: RwSignal<Option<String>>,
+    seen: RwSignal<HashSet<String>>,
     loading: RwSignal<bool>,
     load_error: RwSignal<Option<String>>,
     generation: RwSignal<u64>,
@@ -410,9 +417,15 @@ fn UsageBody(
         if loading.get_untracked() {
             return;
         }
-        let Some(after) = cursor.get_untracked() else {
+        let Some(after) = cursor.get_untracked().filter(|cursor| !cursor.is_empty()) else {
+            cursor.set(None);
             return;
         };
+        if seen.with_untracked(|set| set.contains(&after)) {
+            cursor.set(None);
+            return;
+        }
+        let followed = after.clone();
         let started_at = generation.get_untracked();
         loading.set(true);
         load_error.set(None);
@@ -449,8 +462,17 @@ fn UsageBody(
             }
             match outcome {
                 Ok(page) => {
+                    // Record the followed cursor only after the page succeeded, so a failed
+                    // request can be retried instead of ending the walk.
+                    seen.update(|set| {
+                        set.insert(followed);
+                    });
+                    let next = page
+                        .next_cursor
+                        .filter(|next| !next.is_empty())
+                        .filter(|next| !seen.with_untracked(|set| set.contains(next)));
                     more.update(|rows| rows.extend(page.items));
-                    cursor.set(page.next_cursor);
+                    cursor.set(next);
                 }
                 Err(message) => load_error.set(Some(message)),
             }

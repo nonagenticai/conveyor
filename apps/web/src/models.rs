@@ -882,6 +882,12 @@ pub struct PromptRecipeSummary {
     pub created_at: Option<DateTime<Utc>>,
     #[serde(default)]
     pub updated_at: Option<DateTime<Utc>>,
+    /// The row id of the version that replaced this retired row, when a successor superseded it.
+    #[serde(default)]
+    pub superseded_by: Option<String>,
+    /// Why this version was retired, recorded when a successor superseded it.
+    #[serde(default)]
+    pub deprecation_note: Option<String>,
 }
 
 /// One section of a recipe version.

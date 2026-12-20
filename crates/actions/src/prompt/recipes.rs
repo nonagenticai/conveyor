@@ -186,6 +186,12 @@ pub struct PromptSummaryOut {
     pub created_at: DateTime<Utc>,
     /// When it last changed.
     pub updated_at: DateTime<Utc>,
+    /// The row id of the version that replaced this retired row, when a successor superseded it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub superseded_by: Option<Uuid>,
+    /// Why this version was retired, recorded when a successor superseded it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deprecation_note: Option<String>,
 }
 
 /// Create the next version of a key as a draft.
@@ -347,6 +353,8 @@ async fn prompt_recipes_list(
                 status: row.status,
                 created_at: row.created_at,
                 updated_at: row.updated_at,
+                superseded_by: row.superseded_by,
+                deprecation_note: row.deprecation_note,
             })
             .collect(),
         next_cursor,

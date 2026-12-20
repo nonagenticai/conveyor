@@ -862,6 +862,21 @@ second laya client; a second prompt compiler; UI; PDDL storage; a job-driven eva
 audit clears `v1-p77-1`, `v1-p77-2` and `v1-w1a-2`; the receipts are
 `docs/evidence/S21-EXECUTION.md` and `docs/evidence/T0-RELEASE-LAYERS.md`.
 
+## 24. Residuals (2026-12-20)
+
+**Deliberately deferred:**
+
+- **Manifest coverage beyond `agent.run`** — the run-context manifest is recorded for the
+  `agent.run` path; non-`agent.run` prompt compiles (copilot turns, the prompt audit, the eval
+  prompt subject) compile through the same renderer without writing a `run_context_manifest` row.
+- **Non-action GET lists** — cursor pagination covers action list surfaces (including
+  `meetings.list`, `ladder.list`, `tool_bindings.list`, `prompt_recipes.list`). A few screens
+  read non-action `GET` endpoints with a single page (`plan.rs`, `validation.rs`, `org_chart.rs`,
+  `chat.rs`); they are not action invocations and keep their existing limits.
+- **Prompt reads awaiting a live probe** — `prompt_recipes.discard` is write-class and bound to
+  CI write-run evidence; `prompt_budgets.report`, `prompt_recipes.diff` and the 404-fixture
+  `prompt_recipes.get` remain `UNPROVEN` in the claims ledger until the live probe sweep runs.
+
 ## Gate
 
 The S21 slice verdict — step 11 closes the level (P1 an accepted draft is applied, P2 no model call

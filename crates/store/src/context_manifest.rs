@@ -239,8 +239,9 @@ pub struct PromptBudgetReportRow {
 /// successful calls. A retried step records two manifest calls for one `(run_id, run_step_id,
 /// prompt_sha256)`; the step metrics are joined once per distinct call so they are never
 /// multiplied, while `calls` still counts every manifest call row and `budget` is the latest
-/// manifest budget for the identity. Audit calls (`call_role = 'audit'`) and failed/refused calls
-/// (`outcome <> 'ok'`, which carry zero tokens and share the prompt identity) are excluded.
+/// manifest budget for the identity. Audit calls (`call_role = 'audit'`) and non-ok calls
+/// (`outcome <> 'ok'`) are excluded: the report measures successful turns only, while failed
+/// spend is handled separately by the cost model.
 pub async fn budget_report_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

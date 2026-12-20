@@ -156,6 +156,9 @@ pub fn PromptAuditScreen() -> impl IntoView {
     let selected = RwSignal::new(Option::<String>::None);
     let data = load(ctx, selected);
     let retry = Callback::new(move |_| data.refetch());
+    // The notice lives above the resource: a mutation sets it and then refetches, and a refetch
+    // rebuilds the body, so a notice owned by the body would vanish before the operator reads it.
+    let notice = RwSignal::new(Option::<String>::None);
 
     view! {
         <section class="screen measure">
@@ -179,13 +182,16 @@ pub fn PromptAuditScreen() -> impl IntoView {
                             <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
                         </div>
                     </header>
+                    {move || notice.get().map(|message| view! {
+                        <div class="callout warn" role="status"><p>{message}</p></div>
+                    })}
                     {move || match data.get() {
                         None => view! { <p class="muted">"Reading the audits…"</p> }.into_any(),
                         Some(Err(error)) => view! {
                             <ErrorPanel error=error on_retry=retry/>
                         }.into_any(),
                         Some(Ok(body)) => view! {
-                            <AuditBody data=body selected=selected refresh=retry/>
+                            <AuditBody data=body selected=selected refresh=retry notice=notice/>
                         }.into_any(),
                     }}
                 }
@@ -230,9 +236,9 @@ fn AuditBody(
     data: AuditData,
     selected: RwSignal<Option<String>>,
     refresh: Callback<()>,
+    notice: RwSignal<Option<String>>,
 ) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
-    let notice = RwSignal::new(Option::<String>::None);
     let run_open = RwSignal::new(false);
     let can_apply = ctx.has_action("prompt_findings.apply");
 
@@ -264,9 +270,6 @@ fn AuditBody(
     let check_processes = processes.clone();
 
     view! {
-        {move || notice.get().map(|message| view! {
-            <div class="callout warn" role="status"><p>{message}</p></div>
-        })}
         <div class="split">
             <div>
                 {if findings.is_empty() {

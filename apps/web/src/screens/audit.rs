@@ -8,7 +8,7 @@
 //! row. A cost the row does not carry is shown as `—`, never invented; the tenant's ledger spend
 //! is the Spend screen's `billing.rollup` figure.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use chrono::{DateTime, Utc};
 use leptos::prelude::*;
@@ -345,6 +345,8 @@ pub fn AuditScreen() -> impl IntoView {
     // because the cursor they continued from is gone.
     let more = RwSignal::new(Vec::<AuditRow>::new());
     let cursor = RwSignal::new(None::<String>);
+    // Cursors already followed; a repeated cursor stops the walk instead of looping.
+    let seen = RwSignal::new(HashSet::<String>::new());
     let load_error = RwSignal::new(None::<String>);
     let loading = RwSignal::new(false);
     // Invalidates an in-flight "Load more" when page one is re-read.
@@ -353,6 +355,7 @@ pub fn AuditScreen() -> impl IntoView {
         if let Some(Ok(payload)) = data.get() {
             more.set(Vec::new());
             cursor.set(payload.next_cursor.clone());
+            seen.set(HashSet::new());
             load_error.set(None);
             loading.set(false);
             generation.update(|value| *value += 1);
@@ -378,6 +381,7 @@ pub fn AuditScreen() -> impl IntoView {
                         data=data
                         more=more
                         cursor=cursor
+                        seen=seen
                         loading=loading
                         load_error=load_error
                         generation=generation
@@ -393,6 +397,7 @@ fn AuditBody(
     data: AuditData,
     more: RwSignal<Vec<AuditRow>>,
     cursor: RwSignal<Option<String>>,
+    seen: RwSignal<HashSet<String>>,
     loading: RwSignal<bool>,
     load_error: RwSignal<Option<String>>,
     generation: RwSignal<u64>,
@@ -416,9 +421,15 @@ fn AuditBody(
         if loading.get_untracked() {
             return;
         }
-        let Some(after) = cursor.get_untracked() else {
+        let Some(after) = cursor.get_untracked().filter(|cursor| !cursor.is_empty()) else {
+            cursor.set(None);
             return;
         };
+        if seen.with_untracked(|set| set.contains(&after)) {
+            cursor.set(None);
+            return;
+        }
+        let followed = after.clone();
         let started_at = generation.get_untracked();
         loading.set(true);
         load_error.set(None);
@@ -435,12 +446,18 @@ fn AuditBody(
                 .await
             {
                 Ok(invocation) => {
+                    // Record the followed cursor only after the page succeeded, so a failed
+                    // request can be retried with the same cursor instead of ending the walk.
+                    seen.update(|set| {
+                        set.insert(followed);
+                    });
                     let next = invocation
                         .output
                         .get("next_cursor")
                         .and_then(Value::as_str)
                         .filter(|cursor| !cursor.is_empty())
-                        .map(str::to_owned);
+                        .map(str::to_owned)
+                        .filter(|next| !seen.with_untracked(|set| set.contains(next)));
                     let (mapped, _) = map_rows(
                         ctx,
                         rows(&invocation.output),

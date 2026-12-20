@@ -186,9 +186,76 @@ async fn meetings_list_pages_with_a_keyset_cursor() {
     .await;
     assert_eq!(status, 422, "{refused}");
     assert!(
-        refused["errors"]
-            .as_array()
-            .is_some_and(|rows| rows.iter().any(|row| row["code"] == "invalid_cursor")),
+        refused["errors"].as_array().is_some_and(|rows| rows
+            .iter()
+            .any(|row| row["field"] == "cursor" && row["code"] == "invalid_cursor")),
         "a malformed cursor names the field: {refused}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn meetings_list_breaks_same_timestamp_ties_by_descending_id_across_pages() {
+    let f = meetings::fixture().await;
+    let first =
+        meetings::id_of(&meetings::schedule(&f, "board", Some(meetings::policy()), None).await);
+    let second = meetings::id_of(&meetings::schedule(&f, "board", None, None).await);
+    let third = meetings::id_of(&meetings::schedule(&f, "board", None, None).await);
+    let expected = [first.as_str(), second.as_str(), third.as_str()];
+
+    // One pinned instant for all three rows: only the `id DESC` tiebreaker orders them.
+    let ids: Vec<Uuid> = expected
+        .iter()
+        .map(|id| id.parse().expect("meeting uuid"))
+        .collect();
+    sqlx::query(
+        "UPDATE meeting SET created_at = $2::timestamptz
+          WHERE tenant_id = $1 AND id = ANY($3::uuid[])",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind("2026-02-01T12:00:00Z")
+    .bind(&ids)
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("pin one shared sort key");
+
+    let mut seen: Vec<String> = Vec::new();
+    let mut cursor: Option<String> = None;
+    loop {
+        let mut input = json!({"limit": 1});
+        if let Some(raw) = &cursor {
+            input["cursor"] = json!(raw);
+        }
+        let page = meetings::ok(&f.running, "meetings.list", input, None).await;
+        let items = page["items"].as_array().expect("page items");
+        assert_eq!(items.len(), 1, "one row per page: {page}");
+        seen.push(items[0]["id"].as_str().expect("meeting id").to_owned());
+        match page["next_cursor"].as_str() {
+            Some(next) => cursor = Some(next.to_owned()),
+            None => break,
+        }
+        assert!(
+            seen.len() <= expected.len(),
+            "the cursor repeated a page instead of advancing: {seen:?}"
+        );
+    }
+
+    assert_eq!(
+        seen.len(),
+        expected.len(),
+        "every meeting is listed exactly once across the pages: {seen:?}"
+    );
+    for id in expected {
+        assert_eq!(
+            seen.iter().filter(|listed| *listed == id).count(),
+            1,
+            "meeting {id} appears exactly once: {seen:?}"
+        );
+    }
+    let listed: Vec<Uuid> = seen.iter().map(|id| id.parse().expect("uuid")).collect();
+    let mut descending = listed.clone();
+    descending.sort_unstable_by(|a, b| b.cmp(a));
+    assert_eq!(
+        listed, descending,
+        "equal timestamps order by id DESC: {seen:?}"
     );
 }

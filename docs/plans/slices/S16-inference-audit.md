@@ -92,7 +92,7 @@ configuration table or action for the cadence: the policy rides `tenant.settings
 | `…/claude-api/shared/prompt-caching.md` | §Silent invalidators, §Automatic vs explicit breakpoints | the invalidation signals Group 4 measures | the API-level advice; this slice calls the router, not a provider |
 | `inference-router/src/models/schemas.py` | the `Usage` model (its two `cache_*_input_tokens` fields) and `ChatCompletionResponse.usage` | the exact field names | any assumption of a response cache — there is none |
 | `crates/actions/src/invoke.rs` | `invoke_external`, `record_bookkeeping` | the transaction shape the capture joins | its breaker/idempotency logic, unchanged |
-| `crates/actions/src/spec.rs` | `ActionSpec`, `AGENT_TOOLS`, `Scope` | the declaration pattern | — |
+| `crates/actions/src/spec.rs` | `ActionSpec`, `Scope` (and the MCP default list in `crates/actions/src/channel/mod.rs`, then named `AGENT_TOOLS`) | the declaration pattern | — |
 | `crates/api/src/copilot/turns.rs` | `SYSTEM_PROMPT` (`:51`) | the text as an audit surface | the turn runner |
 
 ## 5. Deliverables
@@ -101,8 +101,8 @@ configuration table or action for the cadence: the policy rides `tenant.settings
 `02-DATA-ARCHITECTURE §2.17`. Modules: `crates/domain/src/{inference,prompt_audit}.rs`,
 `crates/store/src/{inference,prompt_audit}.rs`, `crates/actions/src/inference/{calls,usage}.rs`,
 `crates/actions/src/prompt_audit/{audits,findings,scan}.rs`, `crates/actions/src/prompts/prompt_audit_v1.md`
-(`include_str!`, the built-in `prompt_audit@1`). Plus `crates/actions/src/spec.rs` (`captures_usage` field, two new
-scopes — **`inference:read` and `inference:write`**, `Scope::ALL` 52 → 54 — and six `AGENT_TOOLS` entries — all but `prompt_findings.decide`, a human's, and `prompt_audits.check`, publish's),
+(`include_str!`, the built-in `prompt_audit@1`). Plus `crates/actions/src/spec.rs` (`captures_usage` field and two new
+scopes — **`inference:read` and `inference:write`**; the slice added `Scope::ALL` 52 → 54, since grown by later slices to the current assertion of 84 — and `crates/actions/src/channel/mod.rs`'s `MCP_DEFAULT_ACTIONS`, whose four prompt entries are `prompt_audits.get`, `prompt_audits.list`, `prompt_audits.start` and `prompt_findings.list`; the human `prompt_findings.decide`, the recipe-apply `prompt_findings.apply` and the publish-time `prompt_audits.check` stay out of the default),
 `crates/actions-derive/src/lib.rs` (the attribute + scope table),
 `crates/actions/src/invoke.rs` (the capture), `apps/server/src/worker.rs` (the `prompt_audit.run` arm).
 
@@ -134,7 +134,7 @@ capture time (owner 2026-11-09, answering §10 Q2), so the audit is started by t
 5. `invoke.rs`: parse `usage` from a successful response and write the row in `record_bookkeeping`'s transaction,
    sending `X-Correlation-Id`. `rbuild -- test -p conveyor-actions inference_capture`.
 6. `inference_calls.list` + `inference_usage.report` over `store::inference`. `rbuild -- test -p conveyor-actions inference`.
-7. Scopes + `AGENT_TOOLS` (six: the read/start actions, not `prompt_findings.decide` and not `prompt_audits.check`) + the count assertion + `served-spec.lock.json`. `--print-openapi --write-lock`.
+7. Scopes + `MCP_DEFAULT_ACTIONS` (four prompt entries: `prompt_audits.get|list|start` and `prompt_findings.list`; not the human `prompt_findings.decide`, not the recipe-apply `prompt_findings.apply` and not publish-time `prompt_audits.check`) + the count assertion + `served-spec.lock.json`. `--print-openapi --write-lock`.
 8. `prompt_audit` tables' store + the state machine in `domain::prompt_audit`. `rbuild -- test -p conveyor-store prompt_audit`.
 9. `scan.rs`: inventory (process title/description and step templates, the declared `actions` surface,
    `copilot_system@1` compiled text, and every catalogue recipe's literal `System` sections) + the group
@@ -287,7 +287,7 @@ rehearsal (`CONVEYOR_EXTERNAL_INFERENCE_URL`) is still pending (§12) and is NOT
 | # | question | answer (owner, 2026-11-09) |
 |---|---|---|
 | 1 | Is `served_model` ever different from `model` for our provider set? | **Store both, report on `served_model`, fall back to `model`.** |
-| 2 | Is the *after N executions* check a periodic sweep or an event on the Nth call? | **An event on the Nth call.** The counter is still the ledger (rows since the last audit, excluding `prompt_audit@1`), so there is no separate counter to drift; `prompt_audit.sweep` is not built. |
+| 2 | Is the *after N executions* check a periodic sweep or an event on the Nth call? | **An event on the Nth call.** The counter is still the ledger (rows since the last audit, excluding audit-role calls — `call_role = 'audit'`, migration `0219`; originally `prompt_ref = 'prompt_audit@1'`), so there is no separate counter to drift; `prompt_audit.sweep` is not built. |
 | 3 | Does a `high`-confidence finding from `prompt_audits.check` block publishing of a *first* draft, or only of a version that replaces a published one? | **Both.** A first publish is exactly where a dated prompt enters the system. |
 
 ## 11. Build amendments (CCRs, 2026-11-09)
@@ -331,3 +331,11 @@ from S17's eight actions landing mid-run (count assertions + its parity samples)
 **Pending, deliberately:** the live-router capture rehearsal (needs `CONVEYOR_EXTERNAL_INFERENCE_URL`
 and a real `completions.create`; a fixture cannot prove the live seam) and the two prune schedule
 rows (`store/src/schedule.rs` was S17's).
+
+**Deferred contract migration (2026-12-20):** `inference_call.prompt_ref` has no DB-level
+pin-shape CHECK (`<key>@<version>`). Every current writer records a pinned ref and `call_role`
+names the role (migration `0219`), but an old unpinned row is still schema-valid; a CHECK (and any
+backfill of historical rows) is a separate expand/contract migration, deliberately not folded
+into the prompt-management work. The claims ledger still lists the prompt read probes that have
+not run against a live tenant (`prompt_budgets.report`, `prompt_recipes.diff`, the 404-only
+`prompt_recipes.get` fixture); their verdicts stay `UNPROVEN` until the live probe sweep runs.

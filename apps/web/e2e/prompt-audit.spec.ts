@@ -189,5 +189,10 @@ test("Apply on an accepted recipe finding retries a stale conflict after confirm
   const appliedCard = page.locator(".finding").first();
   await expect(appliedCard.locator(".pill", { hasText: "applied" })).toBeVisible();
   await expect(appliedCard.getByText(`draft ${appliedPromptId}`)).toBeVisible();
+  // The success notice is owned above the resource, so it survives the refetch the apply
+  // triggered.
+  await expect(page.locator(".callout[role='status']")).toContainText(
+    `finding applied to draft ${appliedPromptId}.`,
+  );
   await expect(page.locator(".problem")).toHaveCount(0);
 });

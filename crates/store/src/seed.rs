@@ -97,6 +97,9 @@ pub enum SeedError {
     Id(#[from] IdError),
     #[error("the seed did not find its own {0} row for {1:?}")]
     Missing(&'static str, &'static str),
+    /// A built-in prompt seed declares no sections; every recipe must carry at least one.
+    #[error("built-in prompt {0}@{1} has no sections")]
+    EmptyPrompt(&'static str, i32),
     /// A row the seed just inserted did not resolve in its tenant scope.
     #[error(transparent)]
     Parent(#[from] ParentError),
@@ -1972,6 +1975,9 @@ fn seeded_section_selector(key: &str, source_kind: &str) -> Value {
 
 /// Seed the built-in prompts for one tenant (SPEC D27).
 ///
+/// Every built-in seed must carry at least one section: an empty seed is refused with
+/// [`SeedError::EmptyPrompt`] before its `prompt` row is written.
+///
 /// Idempotent **and additive**: an existing `(key, version)` is left exactly as it is, because a
 /// seed must never overwrite a tenant's prompt — the row is the truth once it exists, and a change
 /// is a new version, not an edit. `ON CONFLICT DO NOTHING` also leaves a tenant's own draft of the
@@ -1980,6 +1986,9 @@ pub async fn prompts_for_tenant(pool: &PgPool, tenant_id: Uuid) -> Result<(), Se
     let tenant = TenantId::from_uuid(tenant_id)?;
     let mut tx = begin_scoped(pool, tenant).await?;
     for prompt in BUILTIN_PROMPTS {
+        if prompt.sections.is_empty() {
+            return Err(SeedError::EmptyPrompt(prompt.key, prompt.version));
+        }
         let inserted: Option<Uuid> = sqlx::query_scalar(
             "INSERT INTO prompt (tenant_id, key, version, status, title, budget_chars)
              VALUES ($1, $2, $3, $4, $5, $6)

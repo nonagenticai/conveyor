@@ -2108,3 +2108,90 @@ async fn an_unknown_on_accept_value_is_refused() {
         .await;
     assert_eq!(status, 201, "a declared value is accepted: {body}");
 }
+
+/// `ladder.list` pages by keyset across every decision, never repeats or skips a row, omits
+/// `next_cursor` on the last page, and refuses a malformed cursor with `422 invalid_cursor`.
+#[tokio::test(flavor = "multi_thread")]
+async fn ladder_list_pages_by_keyset_and_refuses_a_bad_cursor() {
+    let (_pg, running, _seeded) = fixture().await;
+    create_policy(&running, KIND, Some(GATE), 0.8, "closed", "block").await;
+
+    let mut created = Vec::new();
+    for index in 0..5 {
+        let (status, body) = running
+            .invoke(
+                "ladder.record",
+                "dev:alice",
+                json!({
+                    "rung": "rule",
+                    "kind": KIND,
+                    "gate": GATE,
+                    "answer": format!("pass-{index}"),
+                    "outcome": "accepted",
+                    "confidence": 1.0,
+                    "latency_ms": 0
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{body}");
+        created.push(id_of(output(&body), "id"));
+    }
+
+    let mut seen = Vec::new();
+    let mut cursor: Option<String> = None;
+    let mut pages = 0;
+    loop {
+        let input = match &cursor {
+            Some(cursor) => json!({"kind": KIND, "limit": 2, "cursor": cursor}),
+            None => json!({"kind": KIND, "limit": 2}),
+        };
+        let (status, body) = running
+            .invoke("ladder.list", "dev:alice", input, None, None, None)
+            .await;
+        assert_eq!(status, 200, "{body}");
+        let page = output(&body);
+        let items = page["items"].as_array().expect("items");
+        assert!(items.len() <= 2, "page size is respected: {page}");
+        seen.extend(items.iter().map(|row| id_of(row, "id")));
+        pages += 1;
+        cursor = page
+            .get("next_cursor")
+            .and_then(Value::as_str)
+            .filter(|cursor| !cursor.is_empty())
+            .map(str::to_owned);
+        if cursor.is_none() {
+            break;
+        }
+        assert!(pages < 10, "the cursor never repeats: {body}");
+    }
+    assert_eq!(pages, 3, "five rows at two per page is three pages");
+    assert_eq!(seen.len(), 5, "no row repeats across pages: {seen:?}");
+    let mut unique = seen.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(unique.len(), 5, "no row repeats across pages: {seen:?}");
+    let mut expected = created.clone();
+    expected.sort();
+    assert_eq!(unique, expected, "every decision appears exactly once");
+
+    let (status, body) = running
+        .invoke(
+            "ladder.list",
+            "dev:alice",
+            json!({"cursor": "not-a-cursor"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        body["errors"].as_array().is_some_and(|rows| rows
+            .iter()
+            .any(|row| row["field"] == "cursor" && row["code"] == "invalid_cursor")),
+        "a malformed cursor names the field: {body}"
+    );
+}

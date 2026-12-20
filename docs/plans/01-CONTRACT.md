@@ -109,8 +109,10 @@ renderer is useless if only a crate that may not exist yet can call it. `render`
 - Errors: RFC 9457 `application/problem+json` with `type` (stable slug), `title`, `status`, `detail`,
   `instance`, `request_id`, and `errors[]` for validation. No ad-hoc error envelopes.
 - `X-Request-Id` is accepted or minted, echoed on every response, and recorded in `audit_event`.
-- Pagination: opaque cursor (`?cursor=&limit=`), default 50, max 200. Cursors are base64 of
-  `(sort_key, id)` and must never be documented as stable.
+- Pagination: opaque cursor (`?cursor=&limit=`), default 50, max 200. The encoding is private to
+  each action (base64 of `(sort_key, id)`, or — as `prompt_audits.list`/`prompt_findings.list`
+  do with `(created_at, uuid)` and `prompt_recipes.list` with `(key, version)` — a JSON tuple)
+  and must never be documented as stable.
 - POST accepts `Idempotency-Key`, scoped `(tenant_id, action_or_route, key)`, 24 h TTL; replay returns the
   original status and body.
 - Health: `/health`, `/health/live`, `/health/ready`. `/health/ready` checks Postgres, the
@@ -1023,7 +1025,17 @@ still recorded as `digest_stale`.
 at most 64 non-included history entries, and replaces/merges the store's pre-cap
 `kind: "memory"`, `decision: "truncated"`, `code: "history_cap"` entry and any overflow into one
 `kind: "history_cap"`, `source: "memory"`, `decision: "omitted"`, `code: "history_cap"` entry
-(with `cap`, `kept`, `omitted`). Budget accounting carries `prompt_budget_chars`,
+(with `cap`, `kept`, `omitted`). **Reconstructability is about selected content, not policy
+filters.** Policy exclusions (`kind_filter`, `digest_disabled`, `superseded`, `expired`,
+`not_yet_valid`, `excluded_from_recall`, `digest_stale`) stay in `entries` as explanations for
+rows the policy never selected, and do not set `reconstructable: false` or enter `missing`. Only
+an eligible selection truncated after selection — memory dropped by the selector `limit`
+(`memory_truncated:<id>`), prior steps dropped by `step_limit` (`prior_steps_step_limit`), or
+knowledge truncation (`knowledge_query_truncated`, `knowledge_hits_truncated`,
+`retrieved_source_content:<id>`) — is `missing` and makes the manifest non-reconstructable. The
+manifest history cap (`cap_manifest_history`) collapses only non-included history entries into a
+`history_cap` entry; it does not by itself add to `missing` or set `reconstructable: false`.
+Budget accounting carries `prompt_budget_chars`,
 `sections`, `memory_limit`, `memory_step_limit`, `memory_steps_selected`, `knowledge_top_k` and
 `rendered_chars`. The prompt snapshot is one MVCC statement that loads the card's full active
 non-digest row set (the content hash covers every active non-digest row) plus the newest leaf

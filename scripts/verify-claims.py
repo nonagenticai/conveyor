@@ -2133,20 +2133,24 @@ RESOLVE = {    ("architecture.artifacts_get", "id"): ("architecture.artifacts_li
     ("project_requests.get", "id"): ("project_requests.list", {}, "id"),
     ("prompt_audits.get", "id"): ("prompt_audits.list", {}, "id"),
     # prompt_recipes.get with no version reads the key's active version, so its key comes from an
-    # active list row; prompt_recipes.diff compares two existing versions of one key, so both
-    # versions come from that key's own list page (newest version first, and any status is
-    # readable). Both fields use the same discovered version, which the handler accepts.
+    # active list row; prompt_recipes.diff compares two existing versions of one key, so its sides
+    # come from the key's own list page (newest version first, any status readable): the first and
+    # second rows, so the probe compares two distinct versions.
     ("prompt_recipes.get", "key"): ("prompt_recipes.list", {"status": "active"}, "key"),
     ("prompt_recipes.diff", "key"): ("prompt_recipes.list", {}, "key"),
     ("prompt_recipes.diff", "from_version"): (
         "prompt_recipes.list",
         {"key": "$key"},
         "version",
+        "items",
+        0,
     ),
     ("prompt_recipes.diff", "to_version"): (
         "prompt_recipes.list",
         {"key": "$key"},
         "version",
+        "items",
+        1,
     ),
     ("repositories.get", "id"): ("repositories.list", {}, "id"),
     ("requirements.compare", "id"): ("requirements.list", {}, "id"),
@@ -2557,8 +2561,10 @@ def make_resolver(token: str, base: str, tenant: str | None):
         discovery, template, item_field, *rest = entry
         # An optional fourth element names where the discovery's rows sit when the output is not
         # a bare array and not the default `items` page: an array key (`bindings`, `boards`) or a
-        # dotted path (`data.rows`). A bare array still wins over the key.
+        # dotted path (`data.rows`). A bare array still wins over the key. An optional fifth
+        # element picks the row (0-based, default 0) so two fields can discover distinct siblings.
         envelope = rest[0] if rest else "items"
+        row_index = int(rest[1]) if len(rest) > 1 else 0
         body: dict = {}
         for key, value in template.items():
             if isinstance(value, str) and value.startswith("$"):
@@ -2581,12 +2587,14 @@ def make_resolver(token: str, base: str, tenant: str | None):
             items = discovery_rows(output, envelope)
         else:
             items = output
-        if not isinstance(items, list) or not items:
-            return None, f"input fixture absent ({field}): {discovery} returned no rows"
-        first = items[0]
-        if not isinstance(first, dict) or first.get(item_field) in (None, ""):
-            return None, f"input fixture absent ({field}): no {item_field} on {discovery}'s first row"
-        return first[item_field], ""
+        if not isinstance(items, list) or len(items) <= row_index:
+            return None, f"input fixture absent ({field}): {discovery} returned no row {row_index}"
+        row = items[row_index]
+        if not isinstance(row, dict) or row.get(item_field) in (None, ""):
+            return None, (
+                f"input fixture absent ({field}): no {item_field} on {discovery}'s row {row_index}"
+            )
+        return row[item_field], ""
 
     return resolve
 
