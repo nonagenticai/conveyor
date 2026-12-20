@@ -26,7 +26,7 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::service_endpoint::destination::{self, Host, Refusal};
 use crate::service_endpoint::gateway::{AuthHeader, GatewayError, PreparedRequest};
 use crate::service_endpoint::registry;
-use crate::service_endpoint::service::{self as service_catalogue, Service};
+use crate::service_endpoint::service::Service;
 use crate::service_endpoint::{
     ServiceTestIn, credential_name, registrable, validate_api_format, validate_provider,
     validate_settings,
@@ -365,7 +365,7 @@ async fn test_endpoint(
             };
             Ok(ServiceProbeOut {
                 service: found.key.to_owned(),
-                source,
+                source: source.to_owned(),
                 destination_url: Some(destination_url),
                 state: state.to_owned(),
                 http_status: Some(code),
@@ -385,7 +385,7 @@ async fn test_endpoint(
                 };
             Ok(ServiceProbeOut {
                 service: found.key.to_owned(),
-                source,
+                source: source.to_owned(),
                 destination_url: Some(destination_url),
                 state: state.to_owned(),
                 http_status: None,
