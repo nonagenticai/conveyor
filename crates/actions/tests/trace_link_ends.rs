@@ -140,7 +140,7 @@ async fn published_model(
 
 /// One card row (with its project, board, list and card type) in the seeded tenant.
 async fn seed_card(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
-    let suffix = Uuid::now_v7().simple();
+    let suffix = Uuid::now_v7().simple().to_string();
     let project: Uuid = sqlx::query_scalar(
         "INSERT INTO project (tenant_id, key, name)
          VALUES ($1, $2, 'Trace ends project') RETURNING id",
@@ -202,7 +202,7 @@ struct OperationalEnds {
 }
 
 async fn seed_operational_ends(pg: &support::Pg, seeded: &support::Seeded) -> OperationalEnds {
-    let suffix = Uuid::now_v7().simple();
+    let suffix = Uuid::now_v7().simple().to_string();
     let programme: Uuid = sqlx::query_scalar(
         "INSERT INTO programme (tenant_id, name, owner_user_id)
          VALUES ($1, $2, $3) RETURNING id",
@@ -686,7 +686,7 @@ async fn capability_strategy_set_and_campaign_trace_to_model_elements() {
 async fn existing_governed_asset_trace_links_are_unchanged() {
     let (pg, seeded) = fixture().await;
     let card = seed_card(&pg, &seeded).await;
-    let suffix = Uuid::now_v7().simple();
+    let suffix = Uuid::now_v7().simple().to_string();
     let asset: Uuid = sqlx::query_scalar(
         "INSERT INTO governed_asset (tenant_id, kind, key, title)
          VALUES ($1, 'requirement', $2, 'Existing requirement') RETURNING id",
@@ -746,7 +746,7 @@ async fn trace_link_meta_round_trips_through_create_and_list() {
 
     let (pg, seeded) = fixture().await;
     let card = seed_card(&pg, &seeded).await;
-    let suffix = Uuid::now_v7().simple();
+    let suffix = Uuid::now_v7().simple().to_string();
     let asset: Uuid = sqlx::query_scalar(
         "INSERT INTO governed_asset (tenant_id, kind, key, title)
          VALUES ($1, 'requirement', $2, 'Meta requirement') RETURNING id",
