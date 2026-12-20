@@ -686,7 +686,7 @@ async fn a_malformed_diagram_is_refused_and_the_converted_draft_stays_gated() {
                 "source": {
                     "kind": "drawio",
                     "filename": "broken.drawio",
-                    "text": "<mxfile><diagram",
+                    "text": "<mxfile><diagram></mxfile>",
                 },
             }),
             None,
@@ -840,7 +840,7 @@ async fn a_malformed_diagram_is_refused_and_the_converted_draft_stays_gated() {
 
     // A process derived from a converted source is likewise unpublishable and unbindable until
     // its source is reviewed and a human approves processes.publish.
-    let second = running
+    let (status, body) = running
         .invoke(
             "procedures.ingest_process",
             TOKEN,
@@ -855,8 +855,8 @@ async fn a_malformed_diagram_is_refused_and_the_converted_draft_stays_gated() {
             None,
         )
         .await;
-    assert_eq!(second.0, 201, "{}", second.1);
-    let derived_source_id = field(&second.1, "source_asset_id").to_owned();
+    assert_eq!(status, 201, "{body}");
+    let derived_source_id = field(&body, "source_asset_id").to_owned();
     let sop = support::publish_sop(&running, "t16-p1-3-sop").await;
     let (status, created) = running
         .invoke(
