@@ -749,6 +749,14 @@ def build_seed(
                         f"unusable: {problem}"
                     )
                     continue
+                if carrier.startswith("issue:"):
+                    number = int(carrier.split(":", 1)[1])
+                    if not issue_is_open(state_of(number)):
+                        uncarried.append(
+                            f"UNCARRIED {review_id} :: {text} :: selected carrier issue "
+                            f"#{number} is not OPEN (state {state_of(number)!r})"
+                        )
+                        continue
                 evidence = (
                     f"the committed ledger row for {review_id} carries this item; "
                     f"carrier reused ({source_evidence})"
