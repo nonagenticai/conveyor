@@ -24,6 +24,7 @@
 | Profile expansion: the profile stays **30 element kinds / 11 relationship kinds**, permissive (no 30×11×30 matrix). `constraint` is a `requirement` tagged `meta.type='constraint'`; each stage `ST-xx` is a `value_stream` element with `meta.key='st-xx'` (there is no `stage` kind, no `restricts` kind); `outcome` stays Motivation | `03 §3.1`, `02 §3d`, `04 §6` |
 | No new service or product runtime (AP-20); no full ArchiMate 3.2 certification or full TOGAF conformance claim — the claim is profile-scoped legality | `01 §2a`, `§6`; `04 §5` |
 | Deferred: `C-11` Sales is DEFERRED and **not seeded active** until M3 opens (catalogue defines 22; active seed is 21; `c-11` element absent) | `02 §3`, `§3d`, `§7` O-11; `03 §3.1` |
+| TOGAF standard's own evolution (The Open Group Architecture Forum, how TOGAF's own artefacts change) — conveyor implements the ADM, Architecture Board and governance for the enterprise's own architecture records; the framework's governance does not transfer and is deliberately out of scope. Expected scope, not a gap: "If you expect TOGAF's governance — that the framework controls how its own artefacts evolve — you will find the ADM structure in conveyor, but no mechanism for the standard's own evolution. The artefacts are there; the framework's governance is missing." | owner direction 2026-12-20 |
 
 ## 2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)
 

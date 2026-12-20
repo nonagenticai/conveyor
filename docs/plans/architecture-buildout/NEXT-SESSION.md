@@ -8,6 +8,18 @@ long-lived shared local worktree. The remaining buildout is done locally on a sh
 the path is the **preliminary follow-ups (#3152–#3157)** before the **C-U9 / C-U4 model chain**. The TOGAF
 architecture capability is the most important part of the conveyor, followed by MSP and SAFe.
 
+## Scope boundary — the standard's own evolution
+
+conveyor implements the ADM, Architecture Board and governance for the enterprise's own
+architecture records; it deliberately does not govern the TOGAF standard's own evolution (The Open
+Group Architecture Forum, how TOGAF's own artefacts change). That absence is expected scope, not a
+gap: the artefacts are there; the framework's governance is missing. Do not open a unit or issue
+for the standard's own evolution.
+
+> "If you expect TOGAF's governance — that the framework controls how its own artefacts evolve —
+> you will find the ADM structure in conveyor, but no mechanism for the standard's own evolution.
+> The artefacts are there; the framework's governance is missing."
+
 ## Lane
 
 | Field | Value |

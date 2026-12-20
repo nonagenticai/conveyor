@@ -5,6 +5,8 @@
 **How to read.** Source shorthand: `01` = `00-decisions/01-principles-authoritative.md`, `02` = `00-decisions/02-capability-catalogue-decision.md`, `03` = `00-decisions/03-data-architecture-evolution.md`, `04`/`05`/`06` = audit and final reviews, `prior` = `01-prior/02-strategy-motivation-analysis.md` (§3 inventory, §4 chains, §5 gaps), `report-plan` = `01-prior/01-strategy-motivation-report-plan.md`.
 **Verified vs claimed.** "Verified" below means **stated with a section citation in a decision or review doc in this package** (line citations in those docs are pinned to `origin/main` `719bff5352` / `d1e3b86951` and are to be refreshed at pickup, NT-1). "Claimed" means stated only in a prior analysis, or labelled `CLAIMED`/`PROPOSED`/`NEW` in the docs; status labels in the source tables are quoted as printed. **No database or repository was re-queried for this file.** Where a family is incomplete or disconnected, an explicit **GAP** row says so; no missing edge was filled by guesswork.
 
+**Scope boundary (expected, not a GAP).** The matrices trace conveyor's ADM and governance for the enterprise's own architecture records; they do not trace the TOGAF standard's own evolution (The Open Group Architecture Forum, how TOGAF's own artefacts change). The artefacts are there; the framework's governance is missing.
+
 ## (a) AP-01…AP-20 ↔ capability citations (`02 §3b`)
 
 Inverted from the capability trace table in `02 §3b` (AP column). `02 §3b` cites 17 of 20 AP IDs; **`AP-05`, `AP-07`, `AP-12` are uncited** (also noted at `06 §4`; non-blocking). AP names are in `01 §2a`; no phantom AP IDs exist (`06 §4`).

@@ -22,6 +22,11 @@ family is added; every object below names the existing row, action or receipt it
 
 ## 1. Architecture Board charter
 
+**Scope boundary — the TOGAF standard's own evolution.** The Board and this governance baseline
+govern the enterprise's own architecture records; they do not govern the TOGAF standard's own
+evolution (The Open Group Architecture Forum, how TOGAF's own artefacts change). That absence is
+expected scope, not a gap — the artefacts are there; the framework's governance is missing.
+
 The Board is recorded as a live `governance_body(kind='architecture_board')` row: key
 `conveyor-architecture-board`, id `01a1f2c0-b22a-7e27-a6cc-1a8e48db327e`, status `active`,
 version 2 (`docs/evidence/audit-2904/t4-board-decide.out`; schema

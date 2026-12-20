@@ -70,6 +70,17 @@ rendering catalogues/matrices as live models; full TOGAF conformance; a portfoli
 T1 plan rows and T3 PM job (consumed, never rebuilt); the T10 tranche reviews and benefits
 realization (they consume the architecture artefacts, not the reverse).
 
+**Expected boundary — the TOGAF standard's own evolution.** conveyor implements the ADM, the
+Architecture Board and governance for the enterprise's own architecture records; it deliberately
+does not govern the TOGAF standard's own evolution (The Open Group Architecture Forum, how TOGAF's
+own artefacts change). That absence is expected scope, not a gap — the artefacts are there; the
+framework's governance is missing. No unit, issue or acceptance criterion tracks the standard's
+evolution.
+
+> "If you expect TOGAF's governance — that the framework controls how its own artefacts evolve —
+> you will find the ADM structure in conveyor, but no mechanism for the standard's own evolution.
+> The artefacts are there; the framework's governance is missing."
+
 **UI surface declared for the console**: the **Architecture** destination with four tabs —
 Capability (Preliminary), ADM phases, Artefact repository, Board & compliance — plus the artefact
 inspector (metadata, entries, links, document) and the phase-advance refusal.

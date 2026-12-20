@@ -60,11 +60,11 @@ This package is the decision pack for conveyor's ArchiMate 3.2 Motivation + Stra
 <!-- BEGIN GENERATED MANIFEST -->
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `ARCHITECTURE-VISION.md` | 42623 | `6d8585ba49d130af…` |
+| `ARCHITECTURE-VISION.md` | 43237 | `c02748999755ffab…` |
 | `BUSINESS-ARCHITECTURE.md` | 84813 | `73e6b9ae8f447889…` |
 | `DECISION-REGISTER.md` | 21733 | `4c5197c1ebd70f84…` |
-| `UNITS.md` | 12218 | `e743e1a43997b73a…` |
-| `TRACEABILITY.md` | 26758 | `f2a7c3b6b97491d5…` |
+| `UNITS.md` | 12546 | `3edc7f1ec5f6bdf5…` |
+| `TRACEABILITY.md` | 27085 | `976c39f5af61ba30…` |
 | `GLOSSARY.md` | 33360 | `bd6c03a7b8d7bbb8…` |
 | `CHANGELOG.md` | 11318 | `57af036a7b2c3309…` |
 | `00-decisions/01-principles-authoritative.md` | 51532 | `59bfbf2379f06a82…` |

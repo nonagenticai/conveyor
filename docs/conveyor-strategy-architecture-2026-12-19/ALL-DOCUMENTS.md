@@ -33,6 +33,7 @@ Concatenation in reading order of the markdown documents in this package. `INDEX
 | Profile expansion: the profile stays **30 element kinds / 11 relationship kinds**, permissive (no 30×11×30 matrix). `constraint` is a `requirement` tagged `meta.type='constraint'`; each stage `ST-xx` is a `value_stream` element with `meta.key='st-xx'` (there is no `stage` kind, no `restricts` kind); `outcome` stays Motivation | `03 §3.1`, `02 §3d`, `04 §6` |
 | No new service or product runtime (AP-20); no full ArchiMate 3.2 certification or full TOGAF conformance claim — the claim is profile-scoped legality | `01 §2a`, `§6`; `04 §5` |
 | Deferred: `C-11` Sales is DEFERRED and **not seeded active** until M3 opens (catalogue defines 22; active seed is 21; `c-11` element absent) | `02 §3`, `§3d`, `§7` O-11; `03 §3.1` |
+| TOGAF standard's own evolution (The Open Group Architecture Forum, how TOGAF's own artefacts change) — conveyor implements the ADM, Architecture Board and governance for the enterprise's own architecture records; the framework's governance does not transfer and is deliberately out of scope. Expected scope, not a gap: "If you expect TOGAF's governance — that the framework controls how its own artefacts evolve — you will find the ADM structure in conveyor, but no mechanism for the standard's own evolution. The artefacts are there; the framework's governance is missing." | owner direction 2026-12-20 |
 
 ## 2. Stakeholders and concerns `[S]` (inventory `01-prior/02 §3.1`; concern mapping `[N]`)
 
@@ -1203,6 +1204,8 @@ Recorded from the owner's decision interview on 2026-12-19. Authority: the Archi
 
 **How to read.** A skeleton in `00-decisions` is a **unit proposal, not an issue body** (`06 §2`): every story must carry the literal `so that`, Gherkin `@verify` scenarios with routed `Verify:`, INVEST evidence and a per-`@verify` DoD row before `python3 scripts/ci/board.py --contract-body <body>` / `--dor` passes (`06 §2`, `§3`). `CU#` is a prior-report alias with a **different** meaning from `C-U#` (not identity); the "Absorbs / aliases" column is the crosswalk.
 
+**Scope boundary (expected, not a gap).** The 14 units build conveyor's ADM and governance for the enterprise's own architecture records; they do not govern the TOGAF standard's own evolution (The Open Group Architecture Forum, how TOGAF's own artefacts change). The artefacts are there; the framework's governance is missing.
+
 ## 1. The 14 canonical units
 
 | Unit | Scope (one line) | Absorbs / aliases (prior CU#, DU1–6, merged units) | Depends on | Wave | Migration | Source § | Remaining contract gaps (`06 §2` codes where known) |
@@ -1258,6 +1261,8 @@ Recorded from the owner's decision interview on 2026-12-19. Authority: the Archi
 
 **How to read.** Source shorthand: `01` = `00-decisions/01-principles-authoritative.md`, `02` = `00-decisions/02-capability-catalogue-decision.md`, `03` = `00-decisions/03-data-architecture-evolution.md`, `04`/`05`/`06` = audit and final reviews, `prior` = `01-prior/02-strategy-motivation-analysis.md` (§3 inventory, §4 chains, §5 gaps), `report-plan` = `01-prior/01-strategy-motivation-report-plan.md`.
 **Verified vs claimed.** "Verified" below means **stated with a section citation in a decision or review doc in this package** (line citations in those docs are pinned to `origin/main` `719bff5352` / `d1e3b86951` and are to be refreshed at pickup, NT-1). "Claimed" means stated only in a prior analysis, or labelled `CLAIMED`/`PROPOSED`/`NEW` in the docs; status labels in the source tables are quoted as printed. **No database or repository was re-queried for this file.** Where a family is incomplete or disconnected, an explicit **GAP** row says so; no missing edge was filled by guesswork.
+
+**Scope boundary (expected, not a GAP).** The matrices trace conveyor's ADM and governance for the enterprise's own architecture records; they do not trace the TOGAF standard's own evolution (The Open Group Architecture Forum, how TOGAF's own artefacts change). The artefacts are there; the framework's governance is missing.
 
 ## (a) AP-01…AP-20 ↔ capability citations (`02 §3b`)
 
