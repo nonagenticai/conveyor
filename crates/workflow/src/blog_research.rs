@@ -654,23 +654,38 @@ fn map_research_source_ids(
                 .source_ids
                 .iter()
                 .any(|candidate| candidate == &source_id);
-            if !is_loop_id && (brief.contains(source_id.as_str()) || !is_candidate) {
+            if brief.contains(source_id.as_str()) {
                 return Ok(Value::Object(object));
             }
-            let resolved = plan_item
+            if !is_loop_id && !is_candidate {
+                return Err(refuse(
+                    index,
+                    format!(
+                        "research item {index} names source id {source_id:?}, which is not one of the candidate source ids for this item"
+                    ),
+                ));
+            }
+            let brief_candidates: Vec<&String> = plan_item
                 .source_ids
                 .iter()
-                .find(|candidate| brief.contains(candidate.as_str()))
-                .cloned();
-            match resolved {
-                Some(real) => {
-                    object.insert("source_id".to_owned(), Value::String(real));
+                .filter(|candidate| brief.contains(candidate.as_str()))
+                .collect();
+            match brief_candidates.as_slice() {
+                [only] => {
+                    object.insert("source_id".to_owned(), Value::String((*only).clone()));
                     Ok(Value::Object(object))
                 }
-                None => Err(refuse(
+                [] => Err(refuse(
                     index,
                     format!(
                         "research item {index} names source id {source_id:?}, which is not a brief source id in sources.toml and this item has no brief source id candidate"
+                    ),
+                )),
+                _ => Err(refuse(
+                    index,
+                    format!(
+                        "research item {index} names source id {source_id:?}, which cannot be mapped deterministically because this item has {} brief source id candidates",
+                        brief_candidates.len()
                     ),
                 )),
             }

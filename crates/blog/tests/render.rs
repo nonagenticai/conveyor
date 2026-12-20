@@ -274,6 +274,27 @@ fn unclosed_claim_marker_is_refused() {
 }
 
 #[test]
+fn unclosed_claim_marker_before_another_marker_is_refused() {
+    let mut draft = draft();
+    draft.beats[1].prose =
+        "It carries {{claim:c111111111111 and then {{cite:msp-5, ch. 4}}.".to_string();
+    assert_eq!(
+        code(render(&contract(), &draft).unwrap_err()),
+        "claim_marker_unclosed"
+    );
+}
+
+#[test]
+fn invalid_claim_marker_placeholder_is_refused() {
+    let mut draft = draft();
+    draft.beats[1].prose = "It carries {{claim:<stable-id>}} here.".to_string();
+    assert_eq!(
+        code(render(&contract(), &draft).unwrap_err()),
+        "claim_marker_invalid"
+    );
+}
+
+#[test]
 fn unclosed_citation_is_refused() {
     let mut draft = draft();
     draft.beats[1].prose = "It cites {{cite:msp-5, ch. 4 and never closes the marker.".to_string();

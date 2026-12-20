@@ -111,3 +111,18 @@ fn claim_map_resolves_valid_claim_marker() {
     );
     assert!(no_artefact.claim_id.is_none());
 }
+
+#[test]
+fn unclosed_marker_does_not_swallow_following_sentences() {
+    let body = "Every conveyor metric figure is a read-time aggregate. {{claim:c111111111111 unclosed. The river runs past the old mill every spring.";
+    let map = map(body);
+    assert_eq!(map.sentences.len(), 3, "{:?}", map.sentences);
+    assert_eq!(map.sentences[0].state, ClaimState::Resolved);
+    assert!(
+        map.sentences[2]
+            .text
+            .contains("The river runs past the old mill"),
+        "the sentence after the unclosed marker still splits: {:?}",
+        map.sentences
+    );
+}

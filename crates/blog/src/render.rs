@@ -636,8 +636,25 @@ fn validate_prose(contract: &RenderContract, draft: &Draft) -> Result<(), Render
     }
 
     for (label, text) in &texts {
-        let visible = strip_claim_markers(text);
-        if visible.contains('<') || visible.contains('>') {
+        match scan_claim_markers(text) {
+            Some(ClaimMarkerError::Unclosed(marker)) => {
+                return Err(RenderError::new(
+                    "claim_marker_unclosed",
+                    format!("{label} carries an unclosed claim marker: {marker}"),
+                ));
+            }
+            Some(ClaimMarkerError::Invalid(marker)) => {
+                return Err(RenderError::new(
+                    "claim_marker_invalid",
+                    format!("{label} carries an invalid claim marker: {marker}"),
+                ));
+            }
+            None => {}
+        }
+    }
+
+    for (label, text) in &texts {
+        if text.contains('<') || text.contains('>') {
             return Err(RenderError::new(
                 "raw_html_in_prose",
                 format!(
@@ -664,15 +681,6 @@ fn validate_prose(contract: &RenderContract, draft: &Draft) -> Result<(), Render
             return Err(RenderError::new(
                 "citation_unclosed",
                 format!("{label} carries an unclosed citation marker: {marker}"),
-            ));
-        }
-    }
-
-    for (label, text) in &texts {
-        if let Some(marker) = unclosed_claim_marker(text) {
-            return Err(RenderError::new(
-                "claim_marker_unclosed",
-                format!("{label} carries an unclosed claim marker: {marker}"),
             ));
         }
     }
@@ -994,16 +1002,48 @@ fn citation_ids(text: &str) -> Vec<&str> {
     ids
 }
 
-/// The author's unclosed `{{claim:` marker, if the text carries one.
-fn unclosed_claim_marker(text: &str) -> Option<&str> {
+/// A malformed internal `{{claim:<stable-id>}}` marker.
+enum ClaimMarkerError<'a> {
+    /// The marker has no closing `}}` before the next `{{` or end of text.
+    Unclosed(&'a str),
+    /// The marker body is empty or not a stable id.
+    Invalid(&'a str),
+}
+
+/// Whether a claim marker body is a stable claim id (letters, digits, `_`, `-`, `.`, `:`).
+fn claim_marker_id_valid(id: &str) -> bool {
+    !id.is_empty()
+        && id.chars().all(|character| {
+            character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.' | ':')
+        })
+}
+
+/// Scan every `{{claim:` marker, refusing an unclosed marker before another `{{` or an invalid
+/// body instead of letting it swallow a following citation/figure marker.
+fn scan_claim_markers(text: &str) -> Option<ClaimMarkerError<'_>> {
     const OPEN: &str = "{{claim:";
 
     let mut rest = text;
     while let Some(start) = rest.find(OPEN) {
         let after = &rest[start + OPEN.len()..];
-        match after.find("}}") {
-            Some(end) => rest = &after[end + 2..],
-            None => return Some(&rest[start..]),
+        let close = after.find("}}");
+        let nested = after.find("{{");
+        let closed_before_nested = match (close, nested) {
+            (Some(_), None) => true,
+            (Some(end), Some(open)) => end < open,
+            _ => false,
+        };
+        match close {
+            Some(end) if closed_before_nested => {
+                let id = after[..end].trim();
+                if !claim_marker_id_valid(id) {
+                    return Some(ClaimMarkerError::Invalid(
+                        &rest[start..start + OPEN.len() + end + 2],
+                    ));
+                }
+                rest = &after[end + 2..];
+            }
+            _ => return Some(ClaimMarkerError::Unclosed(&rest[start..])),
         }
     }
     None
@@ -1019,11 +1059,20 @@ fn strip_claim_markers(text: &str) -> String {
     while let Some(start) = rest.find(OPEN) {
         out.push_str(&rest[..start]);
         let after = &rest[start + OPEN.len()..];
-        let Some(end) = after.find("}}") else {
-            out.push_str(&rest[start..]);
-            return out;
+        let close = after.find("}}");
+        let nested = after.find("{{");
+        let closed_before_nested = match (close, nested) {
+            (Some(_), None) => true,
+            (Some(end), Some(open)) => end < open,
+            _ => false,
         };
-        rest = &after[end + 2..];
+        match close {
+            Some(end) if closed_before_nested => rest = &after[end + 2..],
+            _ => {
+                out.push_str(&rest[start..]);
+                return out;
+            }
+        }
     }
     out.push_str(rest);
     out

@@ -1,13 +1,15 @@
 //! `@verify=BR.7` — the authoring prompts render the per-beat slice evidence and carry the
 //! secondary-source citation and `{{claim:<stable-id>}}` marker contracts in both the Rust
-//! builder and the seeded catalogue.
+//! builder and the seeded catalogue, and the templates resolve to literal markers and slice text.
 
 use std::path::PathBuf;
 
+use conveyor_domain::template::{StepOutcome, TemplateCtx, resolve};
 use conveyor_workflow::blog::{
     SYNTHESISER_SYSTEM, WRITER_SYSTEM, WRITER_USER, divergent_authoring_definition,
 };
 use conveyor_workflow::definition::Definition;
+use serde_json::json;
 
 fn assert_contract(text: &str, label: &str) {
     for marker in [
@@ -24,6 +26,128 @@ fn assert_contract(text: &str, label: &str) {
     }
 }
 
+fn template_ctx() -> TemplateCtx {
+    TemplateCtx {
+        run: json!({
+            "inputs": {
+                "commission": {
+                    "series": "origins",
+                    "audience": "engineering leaders",
+                    "word_target": 1800,
+                    "requested_framings": 3
+                },
+                "outline": "An approved outline.",
+                "beat_slices": {
+                    "claim": "slice-claim",
+                    "classical": "slice-classical",
+                    "transfer": "slice-transfer",
+                    "mechanism": "slice-mechanism",
+                    "evidence": "slice-evidence",
+                    "frontier": "slice-frontier",
+                    "action": "slice-action"
+                },
+                "claim": "A falsifiable claim.",
+                "contract": {}
+            }
+        }),
+        steps: vec![StepOutcome {
+            output: json!({
+                "kind": "plan",
+                "plan": {
+                        "seeds": [{
+                            "slot": "A",
+                            "framing_id": "constraint-first",
+                            "argument_from": "Argue from the constraint."
+                        }],
+                        "divergence_slots": 1,
+                        "beat_slices": {
+                            "claim": "slice-claim",
+                            "classical": "slice-classical",
+                            "transfer": "slice-transfer",
+                            "mechanism": "slice-mechanism",
+                            "evidence": "slice-evidence",
+                            "frontier": "slice-frontier",
+                            "action": "slice-action"
+                        },
+                        "slice_texts": {
+                            "claim": "CLAIM_SLICE_TEXT",
+                            "classical": "CLASSICAL_SLICE_TEXT",
+                            "transfer": "TRANSFER_SLICE_TEXT",
+                            "mechanism": "MECHANISM_SLICE_TEXT",
+                            "evidence": "EVIDENCE_SLICE_TEXT",
+                            "frontier": "FRONTIER_SLICE_TEXT",
+                            "action": "ACTION_SLICE_TEXT"
+                        }
+                    }
+            }),
+        }],
+        card: json!({}),
+        board: json!({}),
+        process: json!({"key": "blog.divergent_authoring", "version": 1}),
+        loops: json!({
+            "cores": {
+                "item": {
+                    "slot": "A",
+                    "framing_id": "constraint-first",
+                    "argument_from": "Argue from the constraint."
+                }
+            }
+        }),
+        nodes: json!({
+            "judge": {"output": {"output": "JUDGE_JSON"}},
+            "cores_compose": {"output": {"prompt": "CORES_PROMPT"}}
+        }),
+        position: 2,
+    }
+}
+
+fn resolved_messages(
+    definition: &Definition,
+    node_id: &str,
+    ctx: &TemplateCtx,
+) -> (String, String) {
+    let node = definition
+        .node(node_id)
+        .unwrap_or_else(|| panic!("node {node_id}"));
+    let template = node.input_template.as_ref().expect("input template");
+    let resolved = resolve(template, ctx).expect("the authoring template resolves");
+    (
+        resolved["messages"][0]["content"]
+            .as_str()
+            .expect("system content")
+            .to_owned(),
+        resolved["messages"][1]["content"]
+            .as_str()
+            .expect("user content")
+            .to_owned(),
+    )
+}
+
+fn assert_resolved_contract(definition: &Definition, label: &str) {
+    let ctx = template_ctx();
+    let (core_system, core_user) = resolved_messages(definition, "core", &ctx);
+    assert_contract(&core_system, &format!("{label} resolved core system"));
+    assert!(
+        !core_system.contains("\\{{claim:"),
+        "{label} core system keeps the template escape: {core_system}"
+    );
+    assert!(
+        core_user.contains("CLAIM_SLICE_TEXT") && core_user.contains("FRONTIER_SLICE_TEXT"),
+        "{label} core user renders the slice text: {core_user}"
+    );
+    let (synth_system, synth_user) = resolved_messages(definition, "synthesise", &ctx);
+    assert_contract(
+        &synth_system,
+        &format!("{label} resolved synthesiser system"),
+    );
+    assert!(
+        synth_user.contains("CLASSICAL_SLICE_TEXT")
+            && synth_user.contains("EVIDENCE_SLICE_TEXT")
+            && synth_user.contains("ACTION_SLICE_TEXT"),
+        "{label} synthesiser user renders the slice text: {synth_user}"
+    );
+}
+
 /// `@verify=BR.7`
 #[test]
 fn authoring_prompts_carry_slice_text_and_citation_contract() {
@@ -36,34 +160,7 @@ fn authoring_prompts_carry_slice_text_and_citation_contract() {
     );
 
     let definition = divergent_authoring_definition();
-    let core = definition
-        .node("core")
-        .and_then(|node| node.input_template.as_ref())
-        .expect("core input template");
-    let core_user = core["messages"][1]["content"]
-        .as_str()
-        .expect("core user prompt");
-    assert!(
-        core_user.contains("{{steps.1.output.plan.slice_texts.claim}}"),
-        "the builder writer renders the claim slice: {core_user}"
-    );
-    let synthesise = definition
-        .node("synthesise")
-        .and_then(|node| node.input_template.as_ref())
-        .expect("synthesise input template");
-    let synth_user = synthesise["messages"][1]["content"]
-        .as_str()
-        .expect("synthesise user prompt");
-    assert!(
-        synth_user.contains("{{steps.1.output.plan.slice_texts.classical}}"),
-        "the builder synthesiser renders the classical slice: {synth_user}"
-    );
-    assert_contract(
-        synthesise["messages"][0]["content"]
-            .as_str()
-            .expect("synthesise system"),
-        "builder synthesiser system",
-    );
+    assert_resolved_contract(&definition, "builder");
 
     #[derive(serde::Deserialize)]
     struct Envelope {
@@ -85,27 +182,5 @@ fn authoring_prompts_carry_slice_text_and_citation_contract() {
         .expect("blog.divergent_authoring is seeded")
         .definition
         .clone();
-    for (id, marker) in [
-        ("core", "{{steps.1.output.plan.slice_texts.claim}}"),
-        (
-            "synthesise",
-            "{{steps.1.output.plan.slice_texts.classical}}",
-        ),
-    ] {
-        let node = seeded
-            .node(id)
-            .unwrap_or_else(|| panic!("seeded node {id}"));
-        let template = node.input_template.as_ref().expect("input template");
-        let system = template["messages"][0]["content"]
-            .as_str()
-            .expect("system content");
-        let user = template["messages"][1]["content"]
-            .as_str()
-            .expect("user content");
-        assert_contract(system, &format!("seeded {id} system"));
-        assert!(
-            user.contains(marker),
-            "seeded {id} user prompt renders the slice text: {user}"
-        );
-    }
+    assert_resolved_contract(&seeded, "seed");
 }

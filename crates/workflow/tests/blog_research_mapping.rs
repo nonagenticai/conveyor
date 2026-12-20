@@ -111,4 +111,39 @@ fn compose_keeps_real_source_id_and_refuses_unmappable() {
         "the refusal names the offending source id: {}",
         refused.detail
     );
+
+    // Two brief source candidates cannot be mapped deterministically.
+    let ambiguous_plan = vec![ResearchItem {
+        id: "research-1".to_owned(),
+        question: "RQ-8:supports".to_owned(),
+        source_ids: vec!["imai-gemba-kaizen".to_owned(), "goldratt-goal".to_owned()],
+        sources: "imai-gemba-kaizen, goldratt-goal".to_owned(),
+    }];
+    let ambiguous = compose_research_with_plan(
+        &loop_item,
+        &ambiguous_plan,
+        &["imai-gemba-kaizen".to_owned(), "goldratt-goal".to_owned()],
+    )
+    .expect_err("an ambiguous item refuses");
+    assert_eq!(ambiguous.code, "invalid_research_item");
+    assert!(
+        ambiguous.detail.contains("deterministically"),
+        "{}",
+        ambiguous.detail
+    );
+
+    // An invented non-candidate source id refuses too.
+    let invented = vec![json!({"output": json!({
+        "source_id": "not-a-candidate",
+        "kind": "secondary",
+        "claims": [{"text": "A claim.", "locator": "§ 1"}]
+    }).to_string()})];
+    let refused_invented = compose_research_with_plan(&invented, &plan, &sources)
+        .expect_err("an invented source id refuses");
+    assert_eq!(refused_invented.code, "invalid_research_item");
+    assert!(
+        refused_invented.detail.contains("not-a-candidate"),
+        "{}",
+        refused_invented.detail
+    );
 }
