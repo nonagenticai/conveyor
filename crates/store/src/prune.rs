@@ -50,7 +50,7 @@ pub const ACTION_INVOCATION_RETENTION_DAYS: i64 = 30;
 /// `run` retention after a terminal status (data-architecture §6).
 ///
 /// A run is kept 180 days — long enough to explain a decision — and its `run_step` rows go with
-/// it: S11 declares `run_step.run_id ON DELETE CASCADE`, so this prune carries them for free.
+/// it: `0218` makes `run_step.run_id ON DELETE CASCADE`, so this prune carries them for free.
 pub const RUN_RETENTION_DAYS: i64 = 180;
 
 /// `delivery` retention after a terminal state (data-architecture §6).
@@ -331,9 +331,31 @@ pub async fn action_invocation_prune(
 ///   status = 'pending'`, and `0012` made `approval.run_id` nullable. Deleting the run would
 ///   detach a pending gate to NULL, where NULLs are distinct and the index stops protecting the
 ///   key. A run with an unanswered gate is therefore skipped, not pruned — and it stays visible.
+/// - **no live descendant.** `uq_run_live` is unique on `(tenant_id, card_id) WHERE
+///   parent_run_id IS NULL AND status IN ('queued', 'running', 'waiting_approval')`. Detaching a
+///   surviving live child (explicitly or through `run_parent_fk ON DELETE SET NULL`) would turn
+///   it into a second live root on the card and abort the prune transaction. A run whose
+///   subtree contains any live run is therefore skipped too; terminal children are detached as
+///   before. The candidate query locks roots with `FOR UPDATE SKIP LOCKED` and the same
+///   eligibility (terminal, old, no pending gate, no live descendant) is re-checked inside the
+///   transaction before any detach/delete, closing the race window.
 ///
 /// Approvals themselves are never pruned (data-arch §6): the pruned run detaches, the human's
-/// decision and its reason survive.
+/// decision and its reason survive. The same rule holds for the other evidence a run names:
+/// before deleting, a surviving child's link is cleared only when it names the pruned run (its
+/// `parent_run_id`, or a `workflow_step_id` that is one of the pruned run's `run_step` rows);
+/// a link to a surviving run is preserved. `run_parent_step_check` requires a child to name
+/// exactly one step kind, so a workflow child whose only step link is being cleared has its
+/// `parent_run_id` cleared too — the constraint, not the prune, forces that detach.
+/// Surviving evidence — `work_package_memory.run_id`, `decision.run_id`/`run_step_id`,
+/// `run_annotation.run_id`/`run_step_id` and `coach_interruption.failed_run_id` — is set to
+/// NULL rather than deleting the evidence. Open `review_item` rows naming a pruned run are
+/// dismissed in the same transaction (actor `run.prune`, reason `pruned`): the table has no FK
+/// on `run_id`, the queue read `review.list_artifacts` INNER JOINs the run, and leaving the row
+/// open would make it vanish from the queue while still appearing in `review.list_open` and the
+/// reminder pass. The
+/// run's own `run_step` rows cascade (`0218`). The return value stays the number of deleted
+/// runs; per-table counts are logged.
 pub async fn run_prune(
     pool: &PgPool,
     tenant: TenantId,
@@ -342,36 +364,307 @@ pub async fn run_prune(
 ) -> Result<u64, sqlx::Error> {
     let batch = batch.max(1);
     let mut total = 0u64;
+    let mut stepped = 0u64;
+    let mut detached_children = 0u64;
+    let mut detached_memory = 0u64;
+    let mut detached_decisions = 0u64;
+    let mut detached_annotations = 0u64;
+    let mut detached_interruptions = 0u64;
+    let mut dismissed_review_items = 0u64;
+    let mut empty_rechecks = 0u32;
+
     loop {
         let mut tx = begin_scoped(pool, tenant).await?;
-        let deleted = sqlx::query(
-            "DELETE FROM run
-              WHERE id IN (
-                    SELECT r.id FROM run r
-                     WHERE r.tenant_id = $1
-                       AND r.status IN ('succeeded', 'failed', 'cancelled')
-                       AND r.finished_at < now() - make_interval(days => $2)
-                       AND NOT EXISTS (
-                             SELECT 1 FROM approval a
-                              WHERE a.tenant_id = r.tenant_id
-                                AND a.run_id = r.id
-                                AND a.status = 'pending')
-                     ORDER BY r.finished_at, r.id
-                     LIMIT $3)
-             RETURNING id",
+        // `UNION` (not `UNION ALL`) dedupes `(root_id, node_id)` pairs, so a corrupt
+        // `parent_run_id` cycle terminates instead of recursing forever.
+        let rows: Vec<(uuid::Uuid,)> = sqlx::query_as(
+            "WITH RECURSIVE run_tree AS (
+                 SELECT r.id AS root_id, r.id AS node_id
+                   FROM run r
+                  WHERE r.tenant_id = $1
+                    AND r.status IN ('succeeded', 'failed', 'cancelled')
+                    AND r.finished_at < now() - make_interval(days => $2)
+                    AND NOT EXISTS (
+                          SELECT 1 FROM approval a
+                           WHERE a.tenant_id = r.tenant_id
+                             AND a.run_id = r.id
+                             AND a.status = 'pending')
+                 UNION
+                 SELECT t.root_id, child.id
+                   FROM run_tree t
+                   JOIN run child
+                     ON child.tenant_id = $1
+                    AND child.parent_run_id = t.node_id
+             )
+             SELECT r.id FROM run r
+              WHERE r.tenant_id = $1
+                AND r.id IN (SELECT root_id FROM run_tree)
+                AND NOT EXISTS (
+                      SELECT 1
+                        FROM run_tree t
+                        JOIN run d ON d.tenant_id = $1 AND d.id = t.node_id
+                       WHERE t.root_id = r.id
+                         AND d.status IN ('queued', 'running', 'waiting_approval'))
+              ORDER BY r.finished_at, r.id
+              LIMIT $3
+              FOR UPDATE OF r SKIP LOCKED",
         )
         .bind(tenant.as_uuid())
         .bind(days as i32)
         .bind(batch)
         .fetch_all(&mut *tx)
+        .await?;
+        let selected = rows.len() as i64;
+        if rows.is_empty() {
+            tx.commit().await?;
+            break;
+        }
+        let candidates: Vec<uuid::Uuid> = rows.into_iter().map(|(id,)| id).collect();
+        // Re-check inside the transaction, after the rows are locked, that each candidate is
+        // still eligible (a descendant could have become live and a pending gate could have been
+        // added between the candidate SELECT and now). Only re-verified ids are detached/deleted.
+        let rechecked: Vec<(uuid::Uuid,)> = sqlx::query_as(
+            "WITH RECURSIVE run_tree AS (
+                 SELECT r.id AS root_id, r.id AS node_id
+                   FROM run r
+                  WHERE r.tenant_id = $1
+                    AND r.id = ANY($2)
+                    AND r.status IN ('succeeded', 'failed', 'cancelled')
+                    AND r.finished_at < now() - make_interval(days => $3)
+                    AND NOT EXISTS (
+                          SELECT 1 FROM approval a
+                           WHERE a.tenant_id = r.tenant_id
+                             AND a.run_id = r.id
+                             AND a.status = 'pending')
+                 UNION
+                 SELECT t.root_id, child.id
+                   FROM run_tree t
+                   JOIN run child
+                     ON child.tenant_id = $1
+                    AND child.parent_run_id = t.node_id
+             )
+             SELECT r.id FROM run r
+              WHERE r.tenant_id = $1
+                AND r.id IN (SELECT root_id FROM run_tree)
+                AND NOT EXISTS (
+                      SELECT 1
+                        FROM run_tree t
+                        JOIN run d ON d.tenant_id = $1 AND d.id = t.node_id
+                       WHERE t.root_id = r.id
+                         AND d.status IN ('queued', 'running', 'waiting_approval'))
+              ORDER BY r.finished_at, r.id
+              FOR UPDATE OF r",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&candidates)
+        .bind(days as i32)
+        .fetch_all(&mut *tx)
+        .await?;
+        let ids: Vec<uuid::Uuid> = rechecked.into_iter().map(|(id,)| id).collect();
+        if ids.is_empty() {
+            tx.commit().await?;
+            // A full candidate batch whose every row failed the in-transaction re-check is a
+            // race (a descendant became live or a gate was added after the candidate read).
+            // Retry so later eligible runs are still reached instead of stopping at this batch,
+            // but stop after repeated zero-progress re-checks so the loop cannot spin.
+            if selected < batch {
+                break;
+            }
+            empty_rechecks += 1;
+            if empty_rechecks >= 2 {
+                break;
+            }
+            continue;
+        }
+        empty_rechecks = 0;
+
+        // Surviving child runs are detached from what is being pruned, and only from that:
+        // `parent_run_id` is cleared when it names a pruned run, and `workflow_step_id` when
+        // it names a `run_step` of a pruned run. A live link survives the prune.
+        // `run_parent_step_check` requires a child to name exactly one step kind, so a
+        // workflow child that has no process step and whose workflow step is being pruned
+        // must lose its parent link as well; otherwise the update would violate the check.
+        detached_children += sqlx::query(
+            "UPDATE run r
+                SET parent_run_id = CASE
+                        WHEN r.parent_run_id = ANY($2) THEN NULL
+                        WHEN r.workflow_step_id IS NOT NULL
+                             AND r.step_id IS NULL
+                             AND EXISTS (
+                                   SELECT 1 FROM run_step s
+                                    WHERE s.tenant_id = $1
+                                      AND s.id = r.workflow_step_id
+                                      AND s.run_id = ANY($2)) THEN NULL
+                        ELSE r.parent_run_id
+                    END,
+                    workflow_step_id = CASE
+                        WHEN r.workflow_step_id IS NOT NULL
+                             AND EXISTS (
+                                   SELECT 1 FROM run_step s
+                                    WHERE s.tenant_id = $1
+                                      AND s.id = r.workflow_step_id
+                                      AND s.run_id = ANY($2)) THEN NULL
+                        ELSE r.workflow_step_id
+                    END
+              WHERE r.tenant_id = $1
+                AND r.id <> ALL($2)
+                AND (r.parent_run_id = ANY($2)
+                     OR (r.workflow_step_id IS NOT NULL
+                         AND EXISTS (
+                               SELECT 1 FROM run_step s
+                                WHERE s.tenant_id = $1
+                                  AND s.id = r.workflow_step_id
+                                  AND s.run_id = ANY($2))))",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+
+        // Surviving evidence is detached, never deleted.
+        detached_memory += sqlx::query(
+            "UPDATE work_package_memory
+                SET run_id = NULL
+              WHERE tenant_id = $1
+                AND run_id = ANY($2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+
+        detached_decisions += sqlx::query(
+            "UPDATE decision
+                SET run_id = NULL
+              WHERE tenant_id = $1
+                AND run_id = ANY($2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+        detached_decisions += sqlx::query(
+            "UPDATE decision d
+                SET run_step_id = NULL
+               FROM run_step s
+              WHERE d.tenant_id = $1
+                AND s.tenant_id = $1
+                AND d.run_step_id = s.id
+                AND s.run_id = ANY($2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+
+        detached_annotations += sqlx::query(
+            "UPDATE run_annotation a
+                SET run_id = CASE
+                        WHEN a.run_id = ANY($2) THEN NULL
+                        ELSE a.run_id
+                    END,
+                    run_step_id = CASE
+                        WHEN EXISTS (
+                            SELECT 1 FROM run_step s
+                             WHERE s.tenant_id = $1
+                               AND s.id = a.run_step_id
+                               AND s.run_id = ANY($2)) THEN NULL
+                        ELSE a.run_step_id
+                    END
+              WHERE a.tenant_id = $1
+                AND (a.run_id = ANY($2)
+                     OR EXISTS (
+                           SELECT 1 FROM run_step s
+                            WHERE s.tenant_id = $1
+                              AND s.id = a.run_step_id
+                              AND s.run_id = ANY($2)))",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+
+        detached_interruptions += sqlx::query(
+            "UPDATE coach_interruption
+                SET failed_run_id = NULL
+              WHERE tenant_id = $1
+                AND failed_run_id = ANY($2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+
+        // Open review items on a pruned run are dismissed, not detached: `review_item.run_id` has
+        // no FK and no NULL state, and `review.list_artifacts` INNER JOINs `run`. An untouched
+        // open row would disappear from the queue while `review.list_open` and the reminder pass
+        // still returned it. `review_item_dismiss` requires actor, reason and instant together.
+        dismissed_review_items += sqlx::query(
+            "UPDATE review_item
+                SET state = 'dismissed',
+                    dismiss_reason = 'pruned',
+                    dismissed_by = 'run.prune',
+                    dismissed_at = now(),
+                    updated_at = now()
+              WHERE tenant_id = $1
+                AND run_id = ANY($2)
+                AND state = 'open'",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+
+        // Count the cascaded run_step rows for the report; the delete itself removes them.
+        let steps: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM run_step WHERE tenant_id = $1 AND run_id = ANY($2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .fetch_one(&mut *tx)
+        .await?;
+        stepped += steps as u64;
+
+        let deleted = sqlx::query(
+            "DELETE FROM run
+              WHERE tenant_id = $1
+                AND id = ANY($2)
+             RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .fetch_all(&mut *tx)
         .await?
         .len() as u64;
         tx.commit().await?;
         total += deleted;
-        if deleted < batch as u64 {
-            return Ok(total);
+        // Iterate while the candidate SELECT filled the batch; a re-check may legitimately drop
+        // some candidates (race), so `deleted` is not the right loop condition.
+        if selected < batch {
+            break;
         }
     }
+
+    tracing::info!(
+        tenant = %tenant,
+        deleted = total,
+        run_steps = stepped,
+        child_runs_detached = detached_children,
+        work_package_memory_detached = detached_memory,
+        decisions_detached = detached_decisions,
+        run_annotations_detached = detached_annotations,
+        coach_interruptions_detached = detached_interruptions,
+        review_items_dismissed = dismissed_review_items,
+        "run.prune"
+    );
+    Ok(total)
 }
 
 /// Delete this tenant's deliveries that reached a terminal state more than `days` ago.

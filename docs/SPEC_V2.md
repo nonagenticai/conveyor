@@ -1030,8 +1030,9 @@ The future the owner asked for: a job family that acts on **kubernetes or git is
    The receiving job's queue is its board/list; the PM's plan is the WBS.
 3. **A question is an approval** (V1 D18/D19). If a job needs a human decision, it opens an `approval`; if it needs a
    decision from another job, it opens a card assigned to that job, optionally with a gate.
-4. **Memory is written at handoff.** The sender records what the receiver must know (`memory.remember`), so a job does
-   not depend on a conversation transcript that may be compacted.
+4. **Memory is written at handoff.** The handoff writes a hot memory row for what the receiver must know through
+   `remember_tx` (the same writer `memory.remember` uses; `cards.assign` calls it directly in the handoff's transaction),
+   so a job does not depend on a conversation transcript that may be compacted.
 5. **Every card has one live run** (`uq_run_live`); retries create attempts on the same run where the state machine
    permits, otherwise a new run with the previous as a link.
 6. **Escalation is bounded and computed**: an escalation resolves to the lowest ancestor in the position's chain of
@@ -1530,6 +1531,18 @@ naming the pin and section, **before** a model call. An identical recipe + facts
 `internal_agent` step the four sources of §4.5 — knowledge, episodic memory, the PDDL request and the curated tool
 list — are compiled into the same envelope; there is no other prompt compiler in the system.
 
+A recipe may carry a whole-prompt character ceiling (`prompt.budget_chars`); when it is set, a compile over the ceiling refuses
+`PromptOverBudget` with the measured size and never truncates (the action surface answers `409 capability_not_ready`
+with code `prompt_over_budget`), and no model call is made. The seeded catalogue ships `agent@1` active with no
+whole-prompt ceiling and `agent@2` as `status: draft` with a 60,000-character ceiling whose instruction names the
+memory and prior-step sections as untrusted data; a tenant activates `agent@2` deliberately. The recorded manifest
+carries the per-entry vocabulary (`included`/`selected`, `included`/`digest`, `excluded` with `excluded_from_recall`,
+`superseded`, `expired`, `not_yet_valid`, `kind_filter`, `digest_disabled` or `digest_stale`, and `truncated` with
+`memory_limit` or `step_limit`; the store emits a pre-cap `kind: "memory"`, `decision: "truncated"`,
+`code: "history_cap"` entry for omitted history rows, which `cap_manifest_history` replaces/merges with any further
+overflow into one `kind: "history_cap"`, `decision: "omitted"`, `code: "history_cap"` entry) and budget keys
+including `memory_steps_selected`, `memory_limit`, `memory_step_limit`, `prompt_budget_chars` and `rendered_chars`.
+
 ---
 
 ## 8. Executable rigour — TOGAF, SAFe, PMP, MSP
@@ -2022,7 +2035,7 @@ binding_id IS NULL`.
 | production | `produce.brief`, `produce.script`, `produce.asset`, `produce.speech`, `produce.render`, `produce.still`, `produce.deck`, `produce.qc`, `produce.publish_youtube` |
 | studio | `studio.project_create`, `studio.project_get`, `studio.timeline_create`, `studio.timeline_get` (W1) and the family the M5V design declares (§5.2 of `docs/plans/merqi/M5V/video-editor-design.md`): `studio.timeline_apply`, `studio.timeline_revert`, `studio.timeline_revisions`, `studio.timeline_restore`, `studio.media_import`, `studio.media_list`, `studio.media_generate`, `studio.preview_render`, `studio.render_start`, `studio.render_status`, `studio.render_finalize`, `studio.caption_transcribe`, `studio.caption_update`, `studio.propose`, `studio.proposal_decide`, `studio.presence_report`, `studio.presence_list`, and the three per-clip operations (`studio.clip_regenerate`, `studio.clip_renarrate`, `studio.clip_voiceover`, #2418) |
 | tools | `tools.list\|get\|probe\|call\|publish\|retire`, `toolkits.import_openapi\|publish\|list`, `tool_bindings.create\|update\|retire`, `tool_calls.list`, `tool_authoring.draft\|validate\|test\|review` (§11.8) |
-| memory | `lessons.propose\|review\|promote` |
+| memory | `memory.remember\|recall\|records_list\|record_get\|record_supersede\|record_exclude\|record_expire\|digest_rebuild`, `lessons.propose\|review\|promote\|list\|get` |
 | metrics | `metrics.flow`, `metrics.job`, `metrics.usage`, `metrics.programme`, `metrics.maturity`, `metrics.reconcile`, `metrics.threshold_get`, `metrics.threshold_update` (the metering levels, the billing reconciliation and the C0–C5 threshold configuration, D50/D52) |
 
 Every action is an `ActionSpec` (V1 §5.5): one declaration → HTTP + MCP + OpenAPI + generated client.
@@ -2753,7 +2766,7 @@ decision forum.
 | **D82** | **Product applications and the web-presence boundary** | merqi.nl, raisemytickets.com, the w2v estate and future tenant applications are **product applications** whose marketing, sales and website content the conveyor authors and publishes. Website scaffolding and hosting are a **separate shared harness** that the conveyor does not own; the web-presence project (W1) is the boundary. This amends M5C's "never deploys" to "does not own the harness; it publishes content into it" (owner, 2026-12-13) |
 | **D83** | **Three interaction surfaces** | The only user surfaces are the **Leptos web UI** (`apps/web`), the **Bevy Gemba Walk** (`apps/walk`) and **MCP** (`/mcp`). Every other client, including a conversation product, is a consumer of one of them; no fourth surface is added without a decision (owner, 2026-12-13) |
 | **D84** | **Content scope stands at D7** | The multimedia scope is text/documents, stills, audio and website content; **video and render production stay deferred**. "All multimedia content necessary" is read as D7's set for the pull-based marketing and sales work; a video capability needs a new owner decision (owner, 2026-12-13) |
-| **D85** | **Configuration is an evaluation subject** | Roles, jobs, processes and procedures join prompts, runs, retrieval and memory as **eval subjects**: a configuration change is measured with a frozen instrument, a held-out case and a noise band before adoption (AP-04), and the eval subject table in the knowledge workbench is extended by one row per subject family (owner, 2026-12-13) |
+| **D85** | **Configuration is an evaluation subject** | Roles, jobs, processes and procedures join prompts, runs and retrieval as **eval subjects** (the `eval.subject_kind` CHECK allows `completions`, `copilot`, `process`, `external` and `agent_run`; **memory as an eval subject is proposed and not wired** — no `memory` subject kind exists yet, `migrations/0035_process_tree.sql`): a configuration change is measured with a frozen instrument, a held-out case and a noise band before adoption (AP-04), and the eval subject table in the knowledge workbench is extended by one row per subject family (owner, 2026-12-13) |
 | **D86** | **CMMI-5 by design** | Telemetry → configuration improvement is a **standing programme capability**, not an occasional campaign: process-performance baselines, causal analysis on the measured deviation, a versioned configuration change, and an adoption decision recorded against the measurement. The instruments exist (evals, benchmarks, hillclimb, inference ledger, metering); C1 makes the loop a standing project measured from day 1 (owner, 2026-12-13) |
 | **D87** | **Data governance and management is a standing project** | C2 — Data governance and management is registered as a standing project in the maturity track at tranche 15: the data maturity roadmap orders four data units — metadata management (#2781), data governance (#2782), data lineage (#2783) and master data management (#2784) — and the application-surface unit (#2796) over the full data scope of the measured review (`docs/plans/architecture/data-architecture-review.md`), with no second store and no shadow history (D37). Its plan is `docs/plans/maturity/C2-data-governance-and-management.md`. The owner approved the project row on 2026-12-15, answering the roadmap §8 open question (owner, 2026-12-15) |
 | **D88** | **A2UI Basic Catalog is the canvas language** | The canvas renders the A2UI 1.0 surface language with the Basic Catalog (`https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json`): the four envelopes (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`), the 18 Basic components, `{"@path": "/json/pointer"}` bindings, a `Button`'s `action: {event: {name, context}}` and the canonical `{locale, direction}` metadata dialect. The conveyor owns the emitter, validator and Leptos renderer with no runtime dependency on another implementation, and hand-written markup outside the catalog is not accepted (§6.9; ADR 0040) (owner, 2026-12-18) |

@@ -1771,7 +1771,7 @@ flowchart TB
   [*] --> Hot: observation, claim or verdict
   Hot --> Hot: successor - original retained
   Hot --> Digest: consolidate
-  Digest --> Digest: rebuild - dry-run diff
+  Digest --> Digest: rebuild - dry-run preview
   Hot --> Cand: propose lesson
   Cand --> Reviewed: person and at least two evidence refs
   Cand --> Rejected: one ref or unsupported
@@ -2239,7 +2239,7 @@ erDiagram
       title: "Memory and lesson lifecycle",
       spec: "§7.6, D36",
       caption:
-        "Hot rows win on conflict and are not rebuildable; the cold digest is rebuildable with a dry-run diff. A lesson needs a person and at least two independent evidence references before it can become a knowledge source.",
+        "Hot rows win on conflict and are not rebuildable; the cold digest is rebuildable with a dry-run preview. A lesson needs a person and at least two independent evidence references before it can become a knowledge source.",
     },
     "improvement-loop": {
       title: "One improvement loop",

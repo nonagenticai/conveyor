@@ -5,7 +5,7 @@
 //! [`list_open_tx`], and clears an item with [`dismiss_tx`] recording the actor, instant and
 //! reason. A run is queued only by an explicit request — there is no run status to read — and a
 //! repeated request on the same run keeps exactly one open item (the partial unique index in
-//! `0154_review_item.sql` is the database's copy of the rule, so a direct INSERT cannot open a
+//! `0156_review_item.sql` is the database's copy of the rule, so a direct INSERT cannot open a
 //! second item either).
 //!
 //! The 24-hour reminder is two steps: [`due_reminders_tx`] returns the open items whose
@@ -66,7 +66,9 @@ pub struct ReviewItem {
 /// `delivery-manifest` export, a run with an open review item, or an open run-stage annotation.
 ///
 /// The `document_id`, `run_id`, `item_id` and `stage_id` are the ids the opener needs; exactly the
-/// ones the class carries are `Some`.
+/// ones the class carries are `Some`. For an `annotation`, `body`, `author_id` and `timecode_ms`
+/// carry the annotation's content, author and optional timecode; they are `None` for every other
+/// class.
 #[derive(Clone, Debug, sqlx::FromRow, Serialize)]
 pub struct ReviewArtifact {
     /// `document | delivery-manifest | run-review | annotation`.
@@ -87,6 +89,13 @@ pub struct ReviewArtifact {
     pub item_id: Option<Uuid>,
     /// The annotated `run_step`, when the class is an annotation.
     pub stage_id: Option<Uuid>,
+    /// The annotation's body; `Some` only when the class is `annotation`.
+    pub body: Option<String>,
+    /// The annotation's author; `Some` only when the class is `annotation`.
+    pub author_id: Option<Uuid>,
+    /// The annotation's timecode in milliseconds; `Some` only when the class is `annotation` and
+    /// the annotation carries one.
+    pub timecode_ms: Option<i64>,
 }
 
 /// What the review store refuses.
@@ -177,7 +186,10 @@ pub async fn list_artifacts_tx(
                    d.id AS document_id, \
                    NULL::uuid AS run_id, \
                    NULL::uuid AS item_id, \
-                   NULL::uuid AS stage_id \
+                   NULL::uuid AS stage_id, \
+                   NULL::text AS body, \
+                   NULL::uuid AS author_id, \
+                   NULL::bigint AS timecode_ms \
               FROM document d \
              WHERE d.tenant_id = $1 \
                AND ( (d.kind = 'export' AND d.category = 'delivery-manifest') \
@@ -190,7 +202,10 @@ pub async fn list_artifacts_tx(
                    NULL::uuid, \
                    r.id, \
                    ri.id, \
-                   NULL::uuid \
+                   NULL::uuid, \
+                   NULL::text, \
+                   NULL::uuid, \
+                   NULL::bigint \
               FROM review_item ri \
               JOIN run r ON r.id = ri.run_id AND r.tenant_id = ri.tenant_id \
               LEFT JOIN card c ON c.id = r.card_id AND c.tenant_id = r.tenant_id \
@@ -199,20 +214,25 @@ pub async fn list_artifacts_tx(
             UNION ALL \
             SELECT 'annotation'::text, \
                    r.project_id, \
-                   COALESCE(c.name, 'Run ' || left(r.id::text, 8)), \
+                   COALESCE(c.name, 'Run ' || left(r.id::text, 8), \
+                            'Detached annotation'), \
                    ra.created_at, \
                    NULL::uuid, \
                    r.id, \
                    ra.id, \
-                   ra.run_step_id \
+                   ra.run_step_id, \
+                   ra.body, \
+                   ra.author_id, \
+                   ra.timecode_ms \
               FROM run_annotation ra \
-              JOIN run r ON r.id = ra.run_id AND r.tenant_id = ra.tenant_id \
+              LEFT JOIN run r ON r.id = ra.run_id AND r.tenant_id = ra.tenant_id \
               LEFT JOIN card c ON c.id = r.card_id AND c.tenant_id = r.tenant_id \
              WHERE ra.tenant_id = $1 \
                AND ra.state = 'open' \
         ) \
         SELECT a.kind, a.project_id, p.name AS project_name, a.title, a.created_at, \
-               a.document_id, a.run_id, a.item_id, a.stage_id \
+               a.document_id, a.run_id, a.item_id, a.stage_id, a.body, a.author_id, \
+               a.timecode_ms \
           FROM artefacts a \
           LEFT JOIN project p ON p.id = a.project_id AND p.tenant_id = $1 \
          WHERE ($2::uuid IS NULL OR a.project_id = $2) \

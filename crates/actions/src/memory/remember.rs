@@ -12,7 +12,9 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use conveyor_domain::memory::{MemoryKind, validate_remember};
-use conveyor_store::memory::{MemoryStoreError, NewMemory, insert_memory_tx};
+use conveyor_store::memory::{
+    MemoryStoreError, NewMemory, enqueue_consolidation_tx, insert_memory_with_outcome_tx,
+};
 use conveyor_store::parent::ParentError;
 
 use crate::board::events::{MEMORY_RECORDED, RawEvent, append_raw_event};
@@ -45,6 +47,10 @@ pub struct MemoryRememberIn {
     /// Free structured detail.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meta: Option<Value>,
+    /// Optional idempotency key. A retried call with the same key on the same card returns the
+    /// existing row instead of inserting a duplicate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub client_key: Option<String>,
 }
 
 /// Write one memory row.
@@ -88,8 +94,19 @@ pub(crate) async fn remember_tx(
 
     validate_remember(kind, source, &input.body)
         .map_err(|error| ActionError::new(422, "invalid_input", format!("{action}: {error}")))?;
+    if let Some(key) = input.client_key.as_deref()
+        && key.trim().is_empty()
+    {
+        return Err(ActionError::new(
+            422,
+            "invalid_input",
+            format!("{action}: client_key must not be blank"),
+        ));
+    }
+    let meta = meta_or_empty(input.meta)
+        .map_err(|detail| ActionError::new(422, "invalid_input", format!("{action}: {detail}")))?;
 
-    let record = insert_memory_tx(
+    let inserted = insert_memory_with_outcome_tx(
         &mut *tx,
         ctx.tenant,
         &NewMemory {
@@ -101,33 +118,47 @@ pub(crate) async fn remember_tx(
             body: &input.body,
             supersedes_id: input.supersedes_id,
             supersedes_reason: None,
-            meta: meta_or_empty(input.meta),
+            meta,
+            client_key: input.client_key.as_deref(),
         },
     )
     .await
     .map_err(|error| memory_error(error, action))?;
 
-    let out = MemoryOut::from(record);
-    append_raw_event(
-        &mut *tx,
-        ctx,
-        &RawEvent {
-            topic: format!("card:{}", out.card_id),
-            board_id: None,
-            aggregate_type: "work_package_memory",
-            aggregate_id: out.id,
-            event_type: MEMORY_RECORDED,
-            payload: json!({
-                "memory_id": out.id,
-                "card_id": out.card_id,
-                "kind": out.kind,
-                "source": out.source,
-            }),
-            data: serde_json::to_value(&out).unwrap_or(Value::Null),
-            prev_data: Value::Null,
-        },
-    )
-    .await?;
+    let created = inserted.created;
+    let out = MemoryOut::from(inserted.record);
+    if created {
+        append_raw_event(
+            &mut *tx,
+            ctx,
+            &RawEvent {
+                topic: format!("card:{}", out.card_id),
+                board_id: None,
+                aggregate_type: "work_package_memory",
+                aggregate_id: out.id,
+                event_type: MEMORY_RECORDED,
+                payload: json!({
+                    "memory_id": out.id,
+                    "card_id": out.card_id,
+                    "kind": out.kind,
+                    "source": out.source,
+                }),
+                data: serde_json::to_value(&out).unwrap_or(Value::Null),
+                prev_data: Value::Null,
+            },
+        )
+        .await?;
+        if out.supersedes_id.is_some() {
+            // A superseding write changes the active set exactly as `memory.record_supersede`
+            // does: enqueue consolidation keyed by the trigger row so a digest is rebuilt.
+            let _ = enqueue_consolidation_tx(&mut *tx, ctx.tenant, out.card_id, out.id, out.run_id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, action, "consolidation enqueue failed");
+                    ActionError::internal()
+                })?;
+        }
+    }
 
     Ok(out)
 }
@@ -141,7 +172,15 @@ fn memory_error(error: MemoryStoreError, action: &str) -> ActionError {
             format!("{action}: a memory row can only supersede a row of the same card"),
         ),
         MemoryStoreError::Parent(ParentError::NotFound { .. }) => {
-            ActionError::resource_not_found("such card, run or capability")
+            ActionError::resource_not_found("such card or capability")
+        }
+        other @ (MemoryStoreError::RunNotFound(_)
+        | MemoryStoreError::RunOtherCard { .. }
+        | MemoryStoreError::RunOtherProject { .. }
+        | MemoryStoreError::ClientKeyBlank
+        | MemoryStoreError::ClientKeyTaken(_)
+        | MemoryStoreError::SupersedesDigest) => {
+            ActionError::new(422, "invalid_input", format!("{action}: {other}"))
         }
         MemoryStoreError::Database(error) => {
             tracing::error!(%error, "memory.remember: database write failed");

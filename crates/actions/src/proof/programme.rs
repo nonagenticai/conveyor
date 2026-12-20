@@ -72,18 +72,22 @@ use super::render;
 /// the model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned for #3031:
 /// §11.3 now names the coding service's `input.analyze` contract (`duplication`, `scope`,
 /// `granularity`, block thresholds, `coding.duplication/4`) and the analyze worker flags; the
-/// model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned for #3050:
-/// §11.3 now names the `coding.duplication/5` report and artifact semantics (gate verdict and
-/// metrics, coverage partition, sampling, cluster flags, artifact manifest) and the
-/// `coding_jobs.artifacts` read action; and re-pinned for the conversation-surface lane: §6.9
-/// the conversation surface and the canvas, the §10.5 canvas and chat rail row and shell
-/// rules, and §15.1 D88–D99 (session 6: chain/step failure and bodyless-success ask answers,
-/// programme progress surface; session 8: §6.9 seat resolution requires an active capability
-/// agent and the roster excludes an inactive-agent seat; session 9: §6.9 closed-position seat
-/// refused `seat_not_bound`, the facts blocks stated precisely, and the terminal assistant turn
-/// records `meta.position_id`); the model is unchanged, so this is a spec re-pin, not a model
-/// edit.
-pub const SPEC_V2_SHA256: &str = "e010927874bc87637044a5fe01bf1e09f7567698f94d2e0cab0bb7643e212d7f";
+/// model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned for the memory-defects
+/// lane: §7.7 now states the prompt character ceiling (`prompt.budget_chars`, `PromptOverBudget`),
+/// the seeded draft `agent@2` with its 60,000-character ceiling, and the manifest decision/budget
+/// vocabulary; the model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned again
+/// for #3050: §11.3 now names the `coding.duplication/5` report and artifact semantics (gate
+/// verdict and metrics, coverage partition, sampling, cluster flags, artifact manifest) and the
+/// `coding_jobs.artifacts` read action. Re-pinned again for #3061: §11.3 now names the
+/// `coding.duplication/6` exhaustive profile (mode/budget/cursor, discovery/delivery),
+/// `documents.store_artifact` verified evidence storage and the `coding_jobs.artifacts` tool
+/// summary; and re-pinned for the conversation-surface lane: §6.9 the conversation surface and
+/// the canvas, the §10.5 canvas and chat rail row and shell rules, and §15.1 D88–D99; the model
+/// is unchanged, so this is a spec re-pin, not a model edit.
+/// Re-pinned for the C-U2/PF-1 lanes: §3 is the checked projection of the re-authored principles
+/// catalogue AP-01…AP-33 (PF-1 v5, D100) and the §7.7/§15.1 text is current; the model is unchanged,
+/// so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "ba82aa1dd7112eecdb1c2ebec59ceb8db65f1aa4e87ac6f8a491750e6bce98a2";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
