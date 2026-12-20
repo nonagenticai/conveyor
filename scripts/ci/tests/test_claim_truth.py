@@ -414,7 +414,30 @@ class ClaimOpenAcceptance(unittest.TestCase):
         )
 
     def test_t12_fixture_false_green_before_refuse_after(self) -> None:
-        real_manifest = (ROOT / "acceptance" / "programme" / "T12.toml").read_text(encoding="utf-8")
+        # The fixture manifest carries the four open items T12 recorded before the 2026-12-20
+        # acceptance decision (issue #3132); it is a fixture copy, not the live T12.toml, so
+        # this rule test does not move when the project's own record is corrected.
+        legacy_manifest = (
+            '[project]\n'
+            'key = "T12"\n'
+            'name = "One organisation loop"\n'
+            'gate = "T12 is built and measured built: the acceptance harness '
+            '`apps/server/tests/organisation_loop.rs` drives request → PM → delivery jobs. '
+            'Its acceptance — `SPEC_V2` §12: one tenant runs request → PM → delivery jobs, '
+            'all audited, within budget; one benefit is baselined before its transition and '
+            'measured after it, with the delta attributable to the operational area — '
+            'remains open on four recorded items: P7\'s live half was not exercised '
+            '(owner ruling 2026-11-24), the rollback exercise was not run, the budget '
+            'refusal observed is the inference router\'s rather than a conveyor-side spend '
+            'gate, and no live benefit delta is claimed. This text states the delivered '
+            'capability and the open acceptance; it does not claim the acceptance met."\n'
+            "acceptance_open = [\n"
+            '  "P7\'s live half was not exercised (owner ruling 2026-11-24)",\n'
+            '  "the rollback exercise was not run",\n'
+            '  "the budget refusal observed is the inference router\'s rather than a conveyor-side spend gate",\n'
+            '  "no live benefit delta is claimed",\n'
+            "]\n"
+        )
         t12_review = closure_review_html(
             "<p>Four items are open and carried, not resolved. First, P7's live half was not "
             "exercised (owner ruling 2026-11-24). Second, the rollback exercise was not run. "
@@ -423,10 +446,10 @@ class ClaimOpenAcceptance(unittest.TestCase):
             "benefit delta is claimed.</p>"
         )
         with tempfile.TemporaryDirectory() as tmp:
-            root = build_fixture(tmp, "T12", manifest=real_manifest, review_html=t12_review)
+            root = build_fixture(tmp, "T12", manifest=legacy_manifest, review_html=t12_review)
             row, unproven = probe(root, "T12")
             ct = load_claim_truth()
-            manifest = __import__("tomllib").loads(real_manifest)
+            manifest = __import__("tomllib").loads(legacy_manifest)
             open_items = ct.manifest_open_acceptance(manifest)
         self.assertEqual(unproven, 1, "T12 reproduced the false green: " + row["reason"])
         self.assertEqual(row["verdict"], "UNPROVEN")
