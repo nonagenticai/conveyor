@@ -390,7 +390,7 @@ pub async fn register_service_endpoint(
     service: &str,
     destination: &str,
 ) {
-    conveyor_actions::service_endpoint::destination::allow_loopback_for_tests();
+    conveyor_store::allow_loopback_for_tests();
     sqlx::query(
         "ALTER TABLE tenant_service_endpoint
          DROP CONSTRAINT IF EXISTS tenant_service_endpoint_url_shape",

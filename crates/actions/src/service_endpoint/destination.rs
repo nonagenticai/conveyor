@@ -14,8 +14,6 @@
 //! request to checked addresses.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
-#[cfg(any(test, debug_assertions))]
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use url::Host as UrlHost;
 
@@ -285,15 +283,6 @@ pub fn evaluate(
 #[cfg(any(test, debug_assertions))]
 pub(crate) const LOOPBACK_HATCH_ENV: &str = "CONVEYOR_PROBE_ALLOW_LOOPBACK";
 
-#[cfg(any(test, debug_assertions))]
-static TEST_LOOPBACK: AtomicBool = AtomicBool::new(false);
-
-/// Open the loopback hatch for tests without an `unsafe` environment write.
-#[cfg(any(test, debug_assertions))]
-pub fn allow_loopback_for_tests() {
-    TEST_LOOPBACK.store(true, Ordering::SeqCst);
-}
-
 /// Whether the test/local-build loopback hatch is open.
 ///
 /// A release build (no `debug_assertions`) always answers `false`: the runtime environment cannot
@@ -301,7 +290,7 @@ pub fn allow_loopback_for_tests() {
 pub(crate) fn loopback_hatch_enabled() -> bool {
     #[cfg(any(test, debug_assertions))]
     {
-        TEST_LOOPBACK.load(Ordering::SeqCst)
+        conveyor_store::loopback_allowed_for_tests()
             || std::env::var(LOOPBACK_HATCH_ENV).is_ok_and(|value| value == "1")
     }
     #[cfg(not(any(test, debug_assertions)))]
