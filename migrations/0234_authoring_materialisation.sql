@@ -1,4 +1,4 @@
--- 0232_authoring_materialisation.sql — T17 (#3138): authoring.publish materialises a reviewed
+-- 0234_authoring_materialisation.sql — T17 (#3138): authoring.publish materialises a reviewed
 -- asset into its owning aggregate, and the two design-declared owners (`asset_template`,
 -- `tool_request`) become tables (SPEC_V2 §5.7, §10.4; docs/plans/inception/T17/
 -- 02-architecture-design.md § Aggregates, tables and actions).
