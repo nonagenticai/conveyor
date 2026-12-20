@@ -1,0 +1,655 @@
+#![forbid(unsafe_code)]
+//! Provider-slot sync: mirror the six canonical service registrations into strata
+//! (conveyor#3209 P2; `docs/contracts/tenant-services/v1/catalogue.json` `slot_sync` is
+//! authority).
+//!
+//! The six mappings are fixed:
+//!
+//! | conveyor service | strata owner | slot |
+//! |---|---|---|
+//! | `embedding` | `strata_rag` | `embed` |
+//! | `reranker` | `strata_rag` | `rerank` |
+//! | `llm_medium` | `strata_rag` | `chat` |
+//! | `ocr` | `strata_ingest` | `ocr` |
+//! | `vlm` | `strata_ingest` | `vision` |
+//! | `asr` | `strata_ingest` | `transcribe` |
+//!
+//! Saving, clearing or deleting one of those `tenant_service_endpoint` rows enqueues a pending
+//! `slot_sync_outbox` row (migration 0233 trigger). [`drain_pending`] pushes the provider set:
+//! `GET /api/tenant/providers`, replace only the mapped capability (other tenant registrations
+//! are preserved as strata reports them, without `api_key`), then `PUT /api/tenant/providers`.
+//! A capability left out or `null` removes the tenant registration (a clear or delete sends
+//! `null`). Because strata keeps a stored key only for the same `base_url`, `api_key` is sent
+//! only when the token changed, the base URL changed, or the first push has no stored key to
+//! preserve; an unchanged token omits `api_key` so strata keeps its stored secret.
+//!
+//! The target strata service's destination and bearer come from the same uniform dependency
+//! rule as every other strata call ([`resolve_strata_dependency`]).
+
+use conveyor_domain::TenantId;
+use conveyor_store as store;
+use serde_json::{Map, Value, json};
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+use crate::integrations::ingest::{Ingest, IngestError};
+use crate::integrations::strata::{Strata, StrataError};
+use crate::integrations::strata_dependency::{
+    StrataDependencyError, StrataService, decode_bearer, resolve_strata_dependency,
+};
+use crate::service_endpoint::registry::{self, EndpointRecord};
+use crate::service_endpoint::service as catalogue;
+
+/// The six source service keys whose registrations mirror into strata.
+pub const SOURCE_SERVICES: [&str; 6] = ["embedding", "reranker", "llm_medium", "ocr", "vlm", "asr"];
+/// The slot-sync secret field name in the strata provider body.
+pub const SECRET_FIELD: &str = "api_key";
+/// The strata_rag slots, in provider-set order.
+pub const RAG_SLOTS: [&str; 3] = ["embed", "rerank", "chat"];
+/// The strata_ingest slots, in provider-set order.
+pub const INGEST_SLOTS: [&str; 3] = ["ocr", "vision", "transcribe"];
+
+/// One source-service mapping.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SlotMapping {
+    /// The source canonical service key.
+    pub source_service: &'static str,
+    /// Which strata service owns the slot.
+    pub owner_service: StrataService,
+    /// The strata capability slot name.
+    pub slot: &'static str,
+}
+
+/// The mapping for `service`, or `None` when it is not one of the six slot-synced services.
+pub fn mapping(service: &str) -> Option<SlotMapping> {
+    let (source_service, owner_service, slot) = match service {
+        "embedding" => ("embedding", StrataService::Rag, "embed"),
+        "reranker" => ("reranker", StrataService::Rag, "rerank"),
+        "llm_medium" => ("llm_medium", StrataService::Rag, "chat"),
+        "ocr" => ("ocr", StrataService::Ingest, "ocr"),
+        "vlm" => ("vlm", StrataService::Ingest, "vision"),
+        "asr" => ("asr", StrataService::Ingest, "transcribe"),
+        _ => return None,
+    };
+    Some(SlotMapping {
+        source_service,
+        owner_service,
+        slot,
+    })
+}
+
+/// The slots a strata service holds, in provider-set order.
+pub fn slots_for(service: StrataService) -> &'static [&'static str] {
+    match service {
+        StrataService::Rag => &RAG_SLOTS,
+        StrataService::Ingest => &INGEST_SLOTS,
+    }
+}
+
+/// SHA-256 fingerprint of a token, first 16 hex characters. Never reversible and safe to store.
+pub fn token_fingerprint(token: &str) -> String {
+    use sha2::{Digest, Sha256};
+    use std::fmt::Write as _;
+    let digest = Sha256::digest(token.as_bytes());
+    let mut out = String::with_capacity(16);
+    for byte in digest.iter().take(8) {
+        let _ = write!(out, "{byte:02x}");
+    }
+    out
+}
+
+/// The strata dialect for one source service and catalogue format.
+fn strata_dialect(service: &str, api_format: Option<&str>) -> Result<&'static str, SlotSyncError> {
+    let format = api_format
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+        .or_else(|| {
+            catalogue::lookup(service)
+                .and_then(|found| found.default_format())
+                .map(str::to_owned)
+        })
+        .unwrap_or_default();
+    match (service, format.as_str()) {
+        ("embedding", "openai_embeddings") => Ok("openai"),
+        ("reranker", "cohere_rerank") => Ok("cohere"),
+        ("llm_medium", "openai_chat" | "inference_router") => Ok("openai"),
+        ("vlm", "openai_chat") => Ok("openai"),
+        ("ocr", "/v1/ocr") => Ok("mistral"),
+        ("asr", "/v1/audio/transcriptions") => Ok("openai"),
+        _ => Err(SlotSyncError::UnsupportedDialect {
+            service: service.to_owned(),
+            api_format: format,
+        }),
+    }
+}
+
+/// Why a provider-slot sync could not complete. No variant carries a token.
+#[derive(Debug, thiserror::Error)]
+pub enum SlotSyncError {
+    /// The database read/write failed.
+    #[error("database: {0}")]
+    Database(#[from] sqlx::Error),
+    /// The service is not one of the six slot-synced keys.
+    #[error("{0:?} is not a provider-slot service")]
+    UnknownService(String),
+    /// A configured registration names no model.
+    #[error("the {service} registration names no model")]
+    MissingModel {
+        /// The source service key.
+        service: String,
+    },
+    /// The catalogue format has no strata dialect for this slot.
+    #[error("the {service} format {api_format:?} has no strata provider dialect")]
+    UnsupportedDialect {
+        /// The source service key.
+        service: String,
+        /// The registration's format.
+        api_format: String,
+    },
+    /// The tenant's source token is not a legal `api_key`.
+    #[error("the {service} token is not a legal api_key: {detail}")]
+    InvalidToken {
+        /// The source service key.
+        service: String,
+        /// What was wrong (never the token).
+        detail: String,
+    },
+    /// The source token could not be opened.
+    #[error("reading the {service} token failed: {detail}")]
+    Secret {
+        /// The source service key.
+        service: String,
+        /// The store error.
+        detail: String,
+    },
+    /// The target strata dependency could not be resolved.
+    #[error(transparent)]
+    Dependency(#[from] StrataDependencyError),
+    /// The resolved target base URL was not a legal URL.
+    #[error("the {service} destination {base_url:?} is not a legal URL")]
+    InvalidBaseUrl {
+        /// The target strata service key.
+        service: &'static str,
+        /// The rejected URL.
+        base_url: String,
+    },
+    /// A `strata_rag` provider call failed.
+    #[error("strata_rag provider sync failed: {0}")]
+    Strata(String),
+    /// A `strata_ingest` provider call failed.
+    #[error("strata_ingest provider sync failed: {0}")]
+    Ingest(String),
+}
+
+impl From<StrataError> for SlotSyncError {
+    fn from(error: StrataError) -> Self {
+        SlotSyncError::Strata(error.to_string())
+    }
+}
+
+impl From<IngestError> for SlotSyncError {
+    fn from(error: IngestError) -> Self {
+        SlotSyncError::Ingest(error.to_string())
+    }
+}
+
+/// What one slot push did.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SlotSyncOutcome {
+    /// The source canonical service key.
+    pub service: String,
+    /// The target strata service (`strata_rag` / `strata_ingest`).
+    pub owner: &'static str,
+    /// The target capability slot.
+    pub slot: &'static str,
+    /// True when the push removed the tenant registration (`null`).
+    pub cleared: bool,
+    /// True when the PUT body carried `api_key`.
+    pub api_key_sent: bool,
+}
+
+/// One failed slot push in a drain pass.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SlotSyncFailure {
+    /// The source canonical service key.
+    pub service: String,
+    /// The failure text (never a token).
+    pub error: String,
+}
+
+/// The result of one drain pass.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SlotSyncBatch {
+    /// The successful pushes.
+    pub outcomes: Vec<SlotSyncOutcome>,
+    /// The pushes that failed (their outbox rows are marked `failed`).
+    pub failed: Vec<SlotSyncFailure>,
+}
+
+/// The built slot entry plus the state to record after a successful PUT.
+struct BuiltSlot {
+    entry: Option<Value>,
+    api_key_sent: bool,
+    cleared: bool,
+    token_fpr: Option<String>,
+    base_url: Option<String>,
+    dialect: Option<String>,
+    model: Option<String>,
+}
+
+fn cleared_slot() -> BuiltSlot {
+    BuiltSlot {
+        entry: None,
+        api_key_sent: false,
+        cleared: true,
+        token_fpr: None,
+        base_url: None,
+        dialect: None,
+        model: None,
+    }
+}
+
+fn build_slot(
+    mapping: SlotMapping,
+    row: Option<&EndpointRecord>,
+    token: Option<&str>,
+    state: Option<&store::slot_sync::SlotSyncState>,
+    current_slot: Option<&Value>,
+) -> Result<BuiltSlot, SlotSyncError> {
+    let Some(row) = row else {
+        return Ok(cleared_slot());
+    };
+    let base_url = row
+        .destination_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(|value| value.trim_end_matches('/').to_owned());
+    let token = token.map(str::trim).filter(|value| !value.is_empty());
+    let (Some(base_url), Some(token)) = (base_url, token) else {
+        return Ok(cleared_slot());
+    };
+    let model = row
+        .model
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| SlotSyncError::MissingModel {
+            service: mapping.source_service.to_owned(),
+        })?;
+    let dialect = strata_dialect(mapping.source_service, row.api_format.as_deref())?;
+    let fingerprint = token_fingerprint(token);
+
+    let state_matches = state.is_some_and(|state| {
+        state.pushed_token_fpr.as_deref() == Some(fingerprint.as_str())
+            && state.pushed_base_url.as_deref() == Some(base_url.as_str())
+    });
+    // First sync against a strata that already holds a tenant registration for this exact base
+    // URL with a stored key: treat the stored secret as unchanged and omit `api_key`.
+    let strata_holds_key = state.is_none()
+        && current_slot.is_some_and(|capability| {
+            capability.get("source").and_then(Value::as_str) == Some("tenant")
+                && capability.get("has_api_key").and_then(Value::as_bool) == Some(true)
+                && capability
+                    .get("base_url")
+                    .and_then(Value::as_str)
+                    .map(|url| url.trim().trim_end_matches('/') == base_url.as_str())
+                    .unwrap_or(false)
+        });
+    let include_api_key = !(state_matches || strata_holds_key);
+
+    let mut object = Map::new();
+    object.insert("base_url".to_owned(), Value::String(base_url.clone()));
+    object.insert("dialect".to_owned(), Value::String(dialect.to_owned()));
+    object.insert("model".to_owned(), Value::String(model.to_owned()));
+    object.insert("regions".to_owned(), json!(["eu"]));
+    object.insert("zdr".to_owned(), json!(true));
+    if mapping.owner_service == StrataService::Rag && mapping.slot == "embed" {
+        let dims = row
+            .settings
+            .as_ref()
+            .and_then(|settings| settings.get("dimensions"))
+            .and_then(Value::as_i64)
+            .unwrap_or(1024);
+        object.insert("dims".to_owned(), json!(dims));
+    }
+    if include_api_key {
+        object.insert(SECRET_FIELD.to_owned(), json!(token));
+    }
+    Ok(BuiltSlot {
+        entry: Some(Value::Object(object)),
+        api_key_sent: include_api_key,
+        cleared: false,
+        token_fpr: Some(fingerprint),
+        base_url: Some(base_url),
+        dialect: Some(dialect.to_owned()),
+        model: Some(model.to_owned()),
+    })
+}
+
+fn kept_input(service: StrataService, capability: Option<&Value>) -> Value {
+    let Some(capability) =
+        capability.filter(|value| value.get("source").and_then(Value::as_str) == Some("tenant"))
+    else {
+        return Value::Null;
+    };
+    let fields: &[&str] = match service {
+        StrataService::Rag => &[
+            "base_url",
+            "dialect",
+            "model",
+            "model_id",
+            "dims",
+            "regions",
+            "zdr",
+            "timeout_ms",
+            "concurrency",
+            "thinking",
+            "temperature",
+        ],
+        StrataService::Ingest => &[
+            "base_url",
+            "dialect",
+            "model",
+            "model_id",
+            "regions",
+            "zdr",
+            "timeout_ms",
+            "concurrency",
+        ],
+    };
+    let mut object = Map::new();
+    for field in fields {
+        if let Some(value) = capability.get(*field).filter(|value| !value.is_null()) {
+            object.insert((*field).to_owned(), value.clone());
+        }
+    }
+    Value::Object(object)
+}
+
+fn build_put_body(mapping: SlotMapping, current: &Value, entry: Option<&Value>) -> Value {
+    let mut body = Map::new();
+    for slot in slots_for(mapping.owner_service) {
+        let value = if *slot == mapping.slot {
+            entry.cloned().unwrap_or(Value::Null)
+        } else {
+            kept_input(mapping.owner_service, current.get(*slot))
+        };
+        body.insert((*slot).to_owned(), value);
+    }
+    Value::Object(body)
+}
+
+async fn read_source_token(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    service: &str,
+) -> Result<Option<String>, SlotSyncError> {
+    let name = catalogue::credential_name(service);
+    match store::secret::open_named_tx(&mut *conn, tenant, &name).await {
+        Ok(bytes) => {
+            decode_bearer(bytes, &name)
+                .map(Some)
+                .map_err(|detail| SlotSyncError::InvalidToken {
+                    service: service.to_owned(),
+                    detail,
+                })
+        }
+        Err(store::secret::SecretError::NotFound) => Ok(None),
+        Err(error) => Err(SlotSyncError::Secret {
+            service: service.to_owned(),
+            detail: error.to_string(),
+        }),
+    }
+}
+
+async fn sync_service_in_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    service: &str,
+    actor: Option<Uuid>,
+) -> Result<SlotSyncOutcome, SlotSyncError> {
+    let mapping =
+        mapping(service).ok_or_else(|| SlotSyncError::UnknownService(service.to_owned()))?;
+    store::slot_sync::lock_service_tx(&mut *conn, tenant, service).await?;
+
+    let row = registry::read_row(&mut *conn, tenant, service).await?;
+    let token = read_source_token(&mut *conn, tenant, service).await?;
+    let state = store::slot_sync::read_state_tx(&mut *conn, tenant, service).await?;
+    let dependency =
+        resolve_strata_dependency(&mut *conn, tenant, mapping.owner_service, actor).await?;
+
+    let built = match mapping.owner_service {
+        StrataService::Rag => {
+            let client = Strata::from_base(&dependency.base_url)
+                .ok_or_else(|| SlotSyncError::InvalidBaseUrl {
+                    service: mapping.owner_service.key(),
+                    base_url: dependency.base_url.clone(),
+                })?
+                .with_actor(dependency.actor);
+            let current = client
+                .providers_get(&dependency.token, tenant)
+                .await
+                .map_err(|error| SlotSyncError::Strata(error.to_string()))?;
+            let built = build_slot(
+                mapping,
+                row.as_ref(),
+                token.as_deref(),
+                state.as_ref(),
+                current.get(mapping.slot),
+            )?;
+            let body = build_put_body(mapping, &current, built.entry.as_ref());
+            client
+                .providers_put(&dependency.token, tenant, &body)
+                .await
+                .map_err(|error| SlotSyncError::Strata(error.to_string()))?;
+            built
+        }
+        StrataService::Ingest => {
+            let client = Ingest::from_base(&dependency.base_url).ok_or_else(|| {
+                SlotSyncError::InvalidBaseUrl {
+                    service: mapping.owner_service.key(),
+                    base_url: dependency.base_url.clone(),
+                }
+            })?;
+            let current = client
+                .providers_get(&dependency.token)
+                .await
+                .map_err(|error| SlotSyncError::Ingest(error.to_string()))?;
+            let built = build_slot(
+                mapping,
+                row.as_ref(),
+                token.as_deref(),
+                state.as_ref(),
+                current.get(mapping.slot),
+            )?;
+            let body = build_put_body(mapping, &current, built.entry.as_ref());
+            client
+                .providers_put(&dependency.token, &body)
+                .await
+                .map_err(|error| SlotSyncError::Ingest(error.to_string()))?;
+            built
+        }
+    };
+
+    if built.cleared {
+        store::slot_sync::clear_state_tx(&mut *conn, tenant, service).await?;
+    } else {
+        store::slot_sync::write_state_tx(
+            &mut *conn,
+            tenant,
+            service,
+            built.token_fpr.as_deref(),
+            built.base_url.as_deref(),
+            built.dialect.as_deref(),
+            built.model.as_deref(),
+        )
+        .await?;
+    }
+    Ok(SlotSyncOutcome {
+        service: service.to_owned(),
+        owner: mapping.owner_service.key(),
+        slot: mapping.slot,
+        cleared: built.cleared,
+        api_key_sent: built.api_key_sent,
+    })
+}
+
+/// Push one service's current registration to strata in a short scoped transaction.
+pub async fn push_service(
+    pool: &sqlx::PgPool,
+    tenant: TenantId,
+    service: &str,
+    actor: Option<Uuid>,
+) -> Result<SlotSyncOutcome, SlotSyncError> {
+    let mut tx = store::begin_scoped(pool, tenant).await?;
+    let outcome = sync_service_in_tx(&mut tx, tenant, service, actor).await?;
+    tx.commit().await?;
+    Ok(outcome)
+}
+
+/// Drain every pending slot-sync outbox row for `tenant`.
+///
+/// Each pending row is processed in its own scoped transaction: success marks it `succeeded`
+/// and records the last-pushed state; failure marks it `failed` with the typed error text and
+/// continues to the next row.
+pub async fn drain_pending(
+    pool: &sqlx::PgPool,
+    tenant: TenantId,
+    actor: Option<Uuid>,
+) -> Result<SlotSyncBatch, SlotSyncError> {
+    let mut batch = SlotSyncBatch::default();
+    loop {
+        let mut tx = store::begin_scoped(pool, tenant).await?;
+        let Some(row) = store::slot_sync::next_pending_tx(&mut tx, tenant).await? else {
+            let _ = tx.rollback().await;
+            break;
+        };
+        match sync_service_in_tx(&mut tx, tenant, &row.service, actor).await {
+            Ok(outcome) => {
+                store::slot_sync::mark_succeeded_tx(&mut tx, tenant, row.id).await?;
+                tx.commit().await?;
+                batch.outcomes.push(outcome);
+            }
+            Err(error) => {
+                let message = error.to_string();
+                store::slot_sync::mark_failed_tx(&mut tx, tenant, row.id, &message).await?;
+                tx.commit().await?;
+                batch.failed.push(SlotSyncFailure {
+                    service: row.service,
+                    error: message,
+                });
+            }
+        }
+    }
+    Ok(batch)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_six_mappings_are_exact() {
+        for (service, owner, slot) in [
+            ("embedding", StrataService::Rag, "embed"),
+            ("reranker", StrataService::Rag, "rerank"),
+            ("llm_medium", StrataService::Rag, "chat"),
+            ("ocr", StrataService::Ingest, "ocr"),
+            ("vlm", StrataService::Ingest, "vision"),
+            ("asr", StrataService::Ingest, "transcribe"),
+        ] {
+            let found = mapping(service).expect(service);
+            assert_eq!(found.owner_service, owner, "{service}");
+            assert_eq!(found.slot, slot, "{service}");
+        }
+        assert!(mapping("tts").is_none());
+        assert_eq!(SOURCE_SERVICES.len(), 6);
+    }
+
+    #[test]
+    fn dialects_follow_the_catalogue_formats() {
+        assert_eq!(
+            strata_dialect("embedding", Some("openai_embeddings")).unwrap(),
+            "openai"
+        );
+        assert_eq!(
+            strata_dialect("reranker", Some("cohere_rerank")).unwrap(),
+            "cohere"
+        );
+        assert_eq!(
+            strata_dialect("llm_medium", Some("openai_chat")).unwrap(),
+            "openai"
+        );
+        assert_eq!(
+            strata_dialect("llm_medium", Some("inference_router")).unwrap(),
+            "openai"
+        );
+        assert_eq!(
+            strata_dialect("vlm", Some("openai_chat")).unwrap(),
+            "openai"
+        );
+        assert_eq!(strata_dialect("ocr", Some("/v1/ocr")).unwrap(), "mistral");
+        assert_eq!(
+            strata_dialect("asr", Some("/v1/audio/transcriptions")).unwrap(),
+            "openai"
+        );
+        assert!(strata_dialect("llm_medium", Some("anthropic_messages")).is_err());
+    }
+
+    #[test]
+    fn the_put_body_keeps_other_tenant_registrations_without_api_key() {
+        let mapping = mapping("embedding").unwrap();
+        let current = json!({
+            "embed": {"source": "unconfigured"},
+            "rerank": {
+                "source": "tenant", "base_url": "https://rerank.example/v1", "dialect": "cohere",
+                "model": "rerank-v3", "regions": ["eu"], "zdr": true, "timeout_ms": 10000,
+                "has_api_key": true, "updated_at": "t0"
+            },
+            "chat": {"source": "default", "dialect": "openai", "model": "local"}
+        });
+        let entry = json!({
+            "base_url": "https://embed.example/v1", "dialect": "openai", "model": "m",
+            "regions": ["eu"], "zdr": true, "dims": 1024
+        });
+        let body = build_put_body(mapping, &current, Some(&entry));
+        assert_eq!(body["embed"], entry);
+        assert_eq!(
+            body["rerank"],
+            json!({
+                "base_url": "https://rerank.example/v1", "dialect": "cohere",
+                "model": "rerank-v3", "regions": ["eu"], "zdr": true, "timeout_ms": 10000
+            })
+        );
+        assert!(body["rerank"].get("api_key").is_none());
+        assert_eq!(body["chat"], Value::Null);
+    }
+
+    #[test]
+    fn clearing_sends_null_and_forgets_other_slots_that_are_not_tenant() {
+        let mapping = mapping("ocr").unwrap();
+        let current = json!({
+            "ocr": {"source": "tenant", "base_url": "https://ocr.example/v1", "dialect": "mistral",
+                    "model": "m", "regions": ["eu"], "zdr": true, "has_api_key": true},
+            "vision": {"source": "unconfigured"},
+            "transcribe": {"source": "tenant", "base_url": "https://asr.example/v1",
+                           "dialect": "openai", "model": "w", "regions": ["eu"], "zdr": true,
+                           "has_api_key": true}
+        });
+        let body = build_put_body(mapping, &current, None);
+        assert_eq!(body["ocr"], Value::Null);
+        assert_eq!(body["vision"], Value::Null);
+        assert_eq!(body["transcribe"]["base_url"], "https://asr.example/v1");
+        assert!(body["transcribe"].get("api_key").is_none());
+    }
+
+    #[test]
+    fn the_fingerprint_is_stable_and_short() {
+        let a = token_fingerprint("sk-secret");
+        assert_eq!(a, token_fingerprint("sk-secret"));
+        assert_ne!(a, token_fingerprint("sk-other"));
+        assert_eq!(a.len(), 16);
+    }
+}

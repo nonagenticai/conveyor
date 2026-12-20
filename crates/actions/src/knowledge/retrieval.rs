@@ -23,9 +23,11 @@ use sqlx::PgConnection;
 
 use conveyor_store as store;
 use conveyor_store::capability::{CapabilityStoreError, KnowledgeRecord};
-use conveyor_store::secret::{SecretError, open_named_tx};
 
 use crate::integrations::strata::{RAG_TOKEN_SECRET, Strata, StrataError};
+use crate::integrations::strata_dependency::{
+    StrataDependencyError, StrataService, resolve_strata_dependency,
+};
 use crate::invoke::ActionError;
 
 /// Hits returned when the caller names no `top_k`.
@@ -76,6 +78,17 @@ pub async fn resolve_targets_tx(
     capability_id: uuid::Uuid,
     action: &str,
 ) -> Result<RetrievalTargets, ActionError> {
+    resolve_targets_tx_with_actor(conn, tenant, capability_id, action, None).await
+}
+
+/// [`resolve_targets_tx`] carrying the caller's subject uuid for the `strata_rag` `X-Actor-Id`.
+pub async fn resolve_targets_tx_with_actor(
+    conn: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    capability_id: uuid::Uuid,
+    action: &str,
+    actor: Option<uuid::Uuid>,
+) -> Result<RetrievalTargets, ActionError> {
     let capability = store::capability::get_capability_tx(&mut *conn, tenant, capability_id)
         .await
         .map_err(capability_error)?
@@ -86,18 +99,25 @@ pub async fn resolve_targets_tx(
     let credential = if packs.is_empty() {
         None
     } else {
-        let token = tenant_token(&mut *conn, tenant, action).await?;
-        let client = Strata::from_env().ok_or_else(|| {
-            ActionError::new(
-                503,
-                "action-service-unconfigured",
-                format!(
-                    "{action}: the strata_rag endpoint is not configured \
-                     (CONVEYOR_EXTERNAL_STRATA_RAG_URL is unset or malformed)"
-                ),
-            )
-        })?;
-        Some(RetrievalCredential { token, client })
+        let dependency = resolve_strata_dependency(&mut *conn, tenant, StrataService::Rag, actor)
+            .await
+            .map_err(|error| dependency_error(error, action))?;
+        let client = Strata::from_base(&dependency.base_url)
+            .ok_or_else(|| {
+                ActionError::new(
+                    503,
+                    "action-service-unconfigured",
+                    format!(
+                        "{action}: the strata_rag endpoint is not configured \
+                         (CONVEYOR_EXTERNAL_STRATA_RAG_URL is unset or malformed)"
+                    ),
+                )
+            })?
+            .with_actor(dependency.actor);
+        Some(RetrievalCredential {
+            token: dependency.token,
+            client,
+        })
     };
     Ok(RetrievalTargets {
         tenant,
@@ -106,6 +126,32 @@ pub async fn resolve_targets_tx(
         packs,
         credential,
     })
+}
+
+fn dependency_error(error: StrataDependencyError, action: &str) -> ActionError {
+    match &error {
+        StrataDependencyError::Unconfigured { .. }
+        | StrataDependencyError::InvalidDestination { .. } => ActionError::new(
+            503,
+            "action-service-unconfigured",
+            format!("{action}: {error}"),
+        ),
+        StrataDependencyError::InvalidTenantToken { secret, .. }
+        | StrataDependencyError::TenantTokenMissing { secret, .. } => ActionError::new(
+            422,
+            "knowledge_not_configured",
+            format!("{action}: {error} ({secret})"),
+        ),
+        StrataDependencyError::MintFailed { .. } => ActionError::new(
+            503,
+            "strata_dependency_unavailable",
+            format!("{action}: {error}"),
+        ),
+        StrataDependencyError::Database { .. } => {
+            tracing::error!(%error, action, "knowledge retrieval: resolve the strata dependency");
+            ActionError::internal()
+        }
+    }
 }
 
 /// Retrieve hits for one query, reusing the tenant's resolved targets.
@@ -245,44 +291,6 @@ fn capability_error(error: CapabilityStoreError) -> ActionError {
             ActionError::internal()
         }
         other => ActionError::new(500, "internal", format!("knowledge retrieval: {other}")),
-    }
-}
-
-/// Resolve and validate the tenant's `strata_rag` bearer token, mirroring `documents.ingest`.
-async fn tenant_token(
-    conn: &mut PgConnection,
-    tenant: conveyor_domain::TenantId,
-    action: &str,
-) -> Result<String, ActionError> {
-    match open_named_tx(conn, tenant, RAG_TOKEN_SECRET).await {
-        Ok(bytes) => {
-            let token = String::from_utf8(bytes).map_err(|_| {
-                ActionError::new(
-                    422,
-                    "knowledge_not_configured",
-                    format!(
-                        "{action}: this tenant's {RAG_TOKEN_SECRET} is not a UTF-8 bearer token"
-                    ),
-                )
-            })?;
-            let token = token.trim().to_owned();
-            if token.is_empty() || !token.bytes().all(|byte| byte.is_ascii_graphic()) {
-                return Err(ActionError::new(
-                    422,
-                    "knowledge_not_configured",
-                    format!(
-                        "{action}: this tenant's {RAG_TOKEN_SECRET} is not a legal bearer token"
-                    ),
-                ));
-            }
-            Ok(token)
-        }
-        Err(SecretError::NotFound) => Err(ActionError::new(
-            422,
-            "knowledge_not_configured",
-            format!("{action}: this tenant has no {RAG_TOKEN_SECRET} secret"),
-        )),
-        Err(_) => Err(ActionError::internal()),
     }
 }
 

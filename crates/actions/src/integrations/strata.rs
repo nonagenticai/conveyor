@@ -98,6 +98,7 @@ pub struct Strata {
     base: String,
     http: reqwest::Client,
     timeout: Duration,
+    actor: Option<Uuid>,
 }
 
 impl Strata {
@@ -112,21 +113,47 @@ impl Strata {
         F: Fn(&str) -> Option<String>,
     {
         let base = get(RAG_URL_ENV)?;
-        let parsed = reqwest::Url::parse(&base).ok()?;
+        Self::from_base_and_timeout(&base, get(RAG_TIMEOUT_ENV))
+    }
+
+    /// Build from an already-resolved base URL (the tenant row or the deployment dependency).
+    /// The timeout still comes from [`RAG_TIMEOUT_ENV`].
+    pub fn from_base(base: &str) -> Option<Self> {
+        Self::from_base_and_timeout(base, std::env::var(RAG_TIMEOUT_ENV).ok())
+    }
+
+    fn from_base_and_timeout(base: &str, timeout_raw: Option<String>) -> Option<Self> {
+        let base = base.trim().trim_end_matches('/');
+        let parsed = reqwest::Url::parse(base).ok()?;
         if !matches!(parsed.scheme(), "http" | "https") || parsed.host_str().is_none() {
             return None;
         }
-        let timeout = get(RAG_TIMEOUT_ENV)
+        let timeout = timeout_raw
             .and_then(|value| value.parse::<u64>().ok())
             .unwrap_or(DEFAULT_TIMEOUT_MS)
             .clamp(MIN_TIMEOUT_MS, MAX_TIMEOUT_MS);
         let timeout = Duration::from_millis(timeout);
         let http = reqwest::Client::builder().timeout(timeout).build().ok()?;
         Some(Self {
-            base: base.trim_end_matches('/').to_owned(),
+            base: base.to_owned(),
             http,
             timeout,
+            // A direct caller with no subject still sends the deployment's configured service
+            // actor; resolver callers override this with the same rule (subject first).
+            actor: crate::integrations::strata_dependency::resolve_actor(None),
         })
+    }
+
+    /// Set the `X-Actor-Id` sent on every `strata_rag` call (the caller's subject uuid or the
+    /// configured service actor); `None` omits the header.
+    pub fn with_actor(mut self, actor: Option<Uuid>) -> Self {
+        self.actor = actor;
+        self
+    }
+
+    /// The configured `X-Actor-Id`, when any.
+    pub fn actor(&self) -> Option<Uuid> {
+        self.actor
     }
 
     /// The configured base URL (for diagnostics that must name the endpoint).
@@ -149,14 +176,19 @@ impl Strata {
 
     fn auth(
         &self,
-        request: reqwest::RequestBuilder,
+        mut request: reqwest::RequestBuilder,
         token: &str,
         tenant: TenantId,
     ) -> reqwest::RequestBuilder {
-        request
+        request = request
             .bearer_auth(token)
-            .header("x-tenant-id", tenant.to_string())
-            .header("accept", "application/json")
+            .header("X-Tenant-Id", tenant.to_string())
+            .header("X-App-Id", crate::integrations::strata_dependency::APP_ID)
+            .header("accept", "application/json");
+        if let Some(actor) = self.actor {
+            request = request.header("X-Actor-Id", actor.to_string());
+        }
+        request
     }
 
     async fn send(
@@ -301,6 +333,37 @@ impl Strata {
         body.ok_or(StrataError::Protocol)
     }
 
+    /// `GET /api/tenant/providers` — the tenant's whole provider set for `strata_rag` (`embed`,
+    /// `rerank`, `chat`). Never carries an `api_key`; each capability reports `has_api_key`.
+    pub async fn providers_get(&self, token: &str, tenant: TenantId) -> Result<Value, StrataError> {
+        let request = self.auth(
+            self.request(reqwest::Method::GET, "/api/tenant/providers"),
+            token,
+            tenant,
+        );
+        let (_, body) = self.send(request).await?;
+        body.ok_or(StrataError::Protocol)
+    }
+
+    /// `PUT /api/tenant/providers` — replace the tenant's whole `strata_rag` provider set.
+    /// A capability left out or `null` is removed; an omitted `api_key` keeps the stored key for
+    /// the same `base_url`.
+    pub async fn providers_put(
+        &self,
+        token: &str,
+        tenant: TenantId,
+        body: &Value,
+    ) -> Result<Value, StrataError> {
+        let request = self.auth(
+            self.request(reqwest::Method::PUT, "/api/tenant/providers")
+                .json(body),
+            token,
+            tenant,
+        );
+        let (_, body) = self.send(request).await?;
+        body.ok_or(StrataError::Protocol)
+    }
+
     /// `DELETE /api/sources/{source_id}/documents?except_run=<run>` — prune every run of a source
     /// except the one just written.
     pub async fn prune_source(
@@ -363,5 +426,16 @@ mod tests {
         })
         .expect("configured");
         assert_eq!(client.url("/api/query"), "http://127.0.0.1:8092/api/query");
+    }
+
+    #[test]
+    fn a_resolved_base_is_accepted_and_an_actor_is_carried() {
+        let actor = Uuid::from_u128(42);
+        let client = Strata::from_base("http://127.0.0.1:8092/")
+            .expect("a resolved base")
+            .with_actor(Some(actor));
+        assert_eq!(client.base_url(), "http://127.0.0.1:8092");
+        assert_eq!(client.actor(), Some(actor));
+        assert!(Strata::from_base("strata-rag:8092").is_none());
     }
 }

@@ -27,8 +27,11 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use super::actions::{DocumentOut, fetch_bytes};
-use super::{DOCUMENT_INGESTED, document_error, emit_document_event, secret_error};
+use super::{DOCUMENT_INGESTED, document_error, emit_document_event};
 use crate::integrations::ingest::{Ingest, IngestError, IngestRequest};
+use crate::integrations::strata_dependency::{
+    StrataDependencyError, StrataService, resolve_strata_dependency,
+};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
@@ -106,51 +109,19 @@ async fn documents_ingest(
         }
     }
 
-    // 1. The tenant's own token, or a refusal that names the missing configuration.
-    let token = match conveyor_store::secret::open_named_tx(
+    // 1. The uniform strata_ingest dependency: the tenant's override URL/token or the deployment
+    // standard dependency; the tenant's own `strata_ingest.token`, else a cached minted bundle
+    // token. A credential defect is refused before a single document byte is read or a request
+    // is sent.
+    let dependency = resolve_strata_dependency(
         &mut *tx,
         ctx.tenant,
-        INGEST_TOKEN_SECRET,
+        StrataService::Ingest,
+        Some(ctx.actor_id),
     )
     .await
-    {
-        Ok(bytes) => {
-            // A token that is not legal in an HTTP header would fail deep inside the client and surface as
-            // "the ingest service could not be reached" — a network diagnosis for a credential defect. Refuse
-            // it here, where the cause is the one the caller can fix.
-            let token = String::from_utf8(bytes).map_err(|_| {
-                ActionError::new(
-                    422,
-                    "ingest_not_configured",
-                    format!(
-                        "{action}: this tenant's {INGEST_TOKEN_SECRET} is not a UTF-8 bearer token"
-                    ),
-                )
-            })?;
-            let token = token.trim().to_owned();
-            if token.is_empty() || !token.bytes().all(|byte| byte.is_ascii_graphic()) {
-                return Err(ActionError::new(
-                    422,
-                    "ingest_not_configured",
-                    format!(
-                        "{action}: this tenant's {INGEST_TOKEN_SECRET} is not a legal bearer token \
-                         (it must be printable ASCII with no whitespace)"
-                    ),
-                ));
-            }
-            token
-        }
-        Err(conveyor_store::secret::SecretError::NotFound) => {
-            return Err(ActionError::new(
-                422,
-                "ingest_not_configured",
-                format!(
-                    "{action}: this tenant has no {INGEST_TOKEN_SECRET} secret; create one before ingesting"
-                ),
-            ));
-        }
-        Err(error) => return Err(secret_error(error, action)),
-    };
+    .map_err(|error| dependency_error(error, action))?;
+    let token = dependency.token;
 
     // 2. Refuse a second push: the job id is a fact about the document, not a counter.
     //
@@ -172,12 +143,12 @@ async fn documents_ingest(
     // 3. The bytes, hash-verified by the same path the download uses.
     let loaded = fetch_bytes(&mut *tx, ctx.tenant, input.id, action).await?;
 
-    // 4. The client. Absent configuration is a 503 — the service cannot do this right now.
-    let ingest = Ingest::from_env().ok_or_else(|| {
+    // 4. The client. The resolved base URL is validated by the dependency rule.
+    let ingest = Ingest::from_base(&dependency.base_url).ok_or_else(|| {
         ActionError::new(
             503,
             "ingest_unavailable",
-            format!("{action}: CONVEYOR_STRATA_INGEST_URL is not configured"),
+            format!("{action}: the strata_ingest endpoint URL is malformed"),
         )
     })?;
 
@@ -250,6 +221,29 @@ fn filename_for(title: &str) -> String {
         "document".to_owned()
     } else {
         trimmed.to_owned()
+    }
+}
+
+/// The uniform dependency failure as the action's typed refusal.
+fn dependency_error(error: StrataDependencyError, action: &str) -> ActionError {
+    match &error {
+        StrataDependencyError::Unconfigured { .. }
+        | StrataDependencyError::InvalidDestination { .. } => {
+            ActionError::new(503, "ingest_unavailable", format!("{action}: {error}"))
+        }
+        StrataDependencyError::InvalidTenantToken { .. }
+        | StrataDependencyError::TenantTokenMissing { .. } => {
+            ActionError::new(422, "ingest_not_configured", format!("{action}: {error}"))
+        }
+        StrataDependencyError::MintFailed { .. } => ActionError::new(
+            503,
+            "strata_dependency_unavailable",
+            format!("{action}: {error}"),
+        ),
+        StrataDependencyError::Database { .. } => {
+            tracing::error!(%error, action, "documents.ingest: resolve the strata ingest dependency");
+            ActionError::internal()
+        }
     }
 }
 
