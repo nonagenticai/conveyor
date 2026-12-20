@@ -102,8 +102,8 @@ async fn seed_estate() -> common::TestDb {
         .await
         .expect("tenant_owner");
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-         VALUES ($1, 'tenant-a', now(), 'owner-a', 'local_allowed')",
+        "INSERT INTO tenants (id, name, created_at, owner_key)
+         VALUES ($1, 'tenant-a', now(), 'owner-a')",
     )
     .bind(TENANT)
     .execute(&db.pool)

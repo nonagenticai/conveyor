@@ -148,14 +148,13 @@ async fn seeded() -> common::TestDb {
             .await
             .expect("tenant_owner");
     }
-    // (id, name, owner, kind, byo_mode, created_at, archived_at, external_ref, cost_centre)
-    for (id, name, owner, kind, byo_mode, created, archived, external_ref, cost_centre) in [
+    // (id, name, owner, kind, created_at, archived_at, external_ref, cost_centre)
+    for (id, name, owner, kind, created, archived, external_ref, cost_centre) in [
         (
             T1,
             "acme",
             "fr",
             "customer",
-            "byo_required",
             "01-01",
             None,
             None,
@@ -166,7 +165,6 @@ async fn seeded() -> common::TestDb {
             "beta",
             "commonpractice",
             "customer",
-            "byo_required",
             "01-02",
             None,
             None,
@@ -177,40 +175,18 @@ async fn seeded() -> common::TestDb {
             "retired",
             "fr",
             "customer",
-            "byo_required",
             "01-03",
             Some("2026-02-01T00:00:00Z"),
             None,
             None,
         ),
-        (
-            T4,
-            "svc-mesh",
-            "fr",
-            "service",
-            "local_allowed",
-            "01-04",
-            None,
-            None,
-            None,
-        ),
-        (
-            T5,
-            "shared",
-            "fr",
-            "customer",
-            "byo_required",
-            "01-05",
-            None,
-            None,
-            None,
-        ),
+        (T4, "svc-mesh", "fr", "service", "01-04", None, None, None),
+        (T5, "shared", "fr", "customer", "01-05", None, None, None),
         (
             T6,
             "shared",
             "commonpractice",
             "customer",
-            "byo_required",
             "01-06",
             None,
             None,
@@ -221,7 +197,6 @@ async fn seeded() -> common::TestDb {
             "delta",
             "fr",
             "customer",
-            "byo_required",
             "01-07",
             None,
             Some("fr-delta"),
@@ -231,8 +206,8 @@ async fn seeded() -> common::TestDb {
         sqlx::query(
             "INSERT INTO tenants
                  (id, name, owner_key, kind, created_at, archived_at, external_ref,
-                  cost_centre, byo_mode)
-             VALUES ($1, $2, $3, $4, $5::timestamptz, $6::timestamptz, $7, $8, $9)",
+                  cost_centre)
+             VALUES ($1, $2, $3, $4, $5::timestamptz, $6::timestamptz, $7, $8)",
         )
         .bind(id)
         .bind(name)
@@ -242,7 +217,6 @@ async fn seeded() -> common::TestDb {
         .bind(archived)
         .bind(external_ref)
         .bind(cost_centre)
-        .bind(byo_mode)
         .execute(&db.pool)
         .await
         .expect("tenant");
@@ -339,21 +313,20 @@ async fn the_listing_is_role_scoped_filtered_and_ordered() {
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(ids(&body), uuids(&[T7, T6, T5, T4, T3, T2, T1]));
 
-    // The captured eleven-property row, explicit nulls included.
+    // The captured ten-property row, explicit nulls included.
     let acme = body
         .as_array()
         .expect("array")
         .iter()
         .find(|row| row["id"] == T1.to_string())
         .expect("acme");
-    assert_eq!(shape(acme).len(), 11);
+    assert_eq!(shape(acme).len(), 10);
     assert_eq!(
         acme,
         &json!({
             "id": T1.to_string(),
             "name": "acme",
             "keycloak_realm": null,
-            "byo_mode": "byo_required",
             "budget_currency": null,
             "kind": "customer",
             "cost_centre": "service",
@@ -432,11 +405,11 @@ async fn create_mints_a_tenant_with_the_platform_grant_and_is_idempotent_by_exte
     )
     .await;
     assert_eq!(status, StatusCode::CREATED, "{body}");
-    assert_eq!(shape(&body).len(), 11);
+    assert_eq!(shape(&body).len(), 10);
     assert_eq!(body["name"], "gamma");
     assert_eq!(body["owner_key"], "fr");
     assert_eq!(body["kind"], "unclassified");
-    assert_eq!(body["byo_mode"], "byo_required");
+    assert!(body.get("byo_mode").is_none(), "{body}");
     assert!(body["keycloak_realm"].is_null());
     assert!(body["budget_currency"].is_null());
     assert!(body["cost_centre"].is_null());
@@ -748,8 +721,7 @@ async fn register_is_an_idempotent_upsert_scoped_to_the_owner() {
     assert_eq!(body["id"], new_id.to_string());
     assert_eq!(body["owner_key"], "fr");
     assert_eq!(body["kind"], "service");
-    // migration 033: a service principal is born byo_mode='local_allowed'.
-    assert_eq!(body["byo_mode"], "local_allowed");
+    assert!(body.get("byo_mode").is_none(), "{body}");
     assert_eq!(body["cost_centre"], "ci");
     let grants = count(
         &db.pool,

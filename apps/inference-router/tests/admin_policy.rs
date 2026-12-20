@@ -132,7 +132,6 @@ fn local_doc(hops: Option<Vec<Value>>) -> Value {
     json!({
         "schema": 1,
         "setup": "local",
-        "byo_mode": "local_allowed",
         "tiers": {"medium": hops.unwrap_or_else(|| vec![hop("pgx-local")])},
         "tier_inheritance": "nearest_larger_then_smaller",
         "limits": {

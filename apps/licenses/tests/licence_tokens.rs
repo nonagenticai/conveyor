@@ -111,8 +111,8 @@ async fn seeded() -> common::TestDb {
         .await
         .expect("tenant_owner");
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-         VALUES ($1, 'tenant-a', now(), 'owner-a', 'local_allowed')",
+        "INSERT INTO tenants (id, name, created_at, owner_key)
+         VALUES ($1, 'tenant-a', now(), 'owner-a')",
     )
     .bind(TENANT)
     .execute(&db.pool)
@@ -494,8 +494,8 @@ async fn an_unknown_or_foreign_licence_is_one_404() {
     assert_eq!(body["detail"], "License not found");
 
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-         VALUES ($1, 'tenant-b', now(), 'owner-a', 'local_allowed')",
+        "INSERT INTO tenants (id, name, created_at, owner_key)
+         VALUES ($1, 'tenant-b', now(), 'owner-a')",
     )
     .bind(OTHER_TENANT)
     .execute(&db.pool)
@@ -714,8 +714,8 @@ async fn an_operator_cannot_mint_for_another_persons_licence() {
 async fn the_operator_tenant_header_must_name_the_licences_tenant() {
     let db = seeded().await;
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-         VALUES ($1, 'tenant-b', now(), 'owner-a', 'local_allowed')",
+        "INSERT INTO tenants (id, name, created_at, owner_key)
+         VALUES ($1, 'tenant-b', now(), 'owner-a')",
     )
     .bind(OTHER_TENANT)
     .execute(&db.pool)
@@ -844,8 +844,8 @@ async fn regenerate_requires_a_write_role() {
 async fn regenerate_answers_not_your_license_for_a_foreign_tenant() {
     let db = seeded().await;
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-         VALUES ($1, 'tenant-b', now(), 'owner-a', 'local_allowed')",
+        "INSERT INTO tenants (id, name, created_at, owner_key)
+         VALUES ($1, 'tenant-b', now(), 'owner-a')",
     )
     .bind(OTHER_TENANT)
     .execute(&db.pool)

@@ -10,10 +10,10 @@ BEGIN;
 
 INSERT INTO tenant_owner (key, display_name) VALUES ('parity-owner', 'Parity Owner');
 
-INSERT INTO tenants (id, name, keycloak_realm, created_at, byo_mode, kind, owner_key, budget_currency)
+INSERT INTO tenants (id, name, keycloak_realm, created_at, kind, owner_key, budget_currency)
 VALUES
-  ('11111111-1111-4111-8111-111111111111', 'parity-alpha', 'parity-realm', now() - interval '400 days', 'local_allowed', 'customer', 'parity-owner', NULL),
-  ('11111111-1111-4111-8111-222222222222', 'parity-money', 'parity-realm', now() - interval '400 days', 'local_allowed', 'customer', 'parity-owner', 'USD');
+  ('11111111-1111-4111-8111-111111111111', 'parity-alpha', 'parity-realm', now() - interval '400 days', 'customer', 'parity-owner', NULL),
+  ('11111111-1111-4111-8111-222222222222', 'parity-money', 'parity-realm', now() - interval '400 days', 'customer', 'parity-owner', 'USD');
 
 INSERT INTO app (id, key, name, revoked, created_at, audience)
 VALUES ('22222222-2222-4222-8222-222222222222', 'parity-app', 'parity-app', false, now() - interval '400 days', 'platform');

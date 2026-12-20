@@ -214,7 +214,7 @@ async fn migration_adds_entitlements_and_registers_large_model() {
 async fn migration_is_safe_on_a_fresh_database() {
     let database = common::fresh().await;
     db::migrate(&database.pool).await.expect("migrate");
-    assert_eq!(applied(&database.pool).await, 5);
+    assert_eq!(applied(&database.pool).await, 6);
     assert_entitlements_column(&database.pool).await;
 
     let large_model: i64 =
@@ -442,9 +442,9 @@ async fn entitlement_db() -> common::TestDb {
         .await
         .expect("tenant_owner");
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-         VALUES ($1, 'tenant-a', now(), $2, 'local_allowed'),
-                ($3, 'tenant-b', now(), $2, 'local_allowed')",
+        "INSERT INTO tenants (id, name, created_at, owner_key)
+         VALUES ($1, 'tenant-a', now(), $2),
+                ($3, 'tenant-b', now(), $2)",
     )
     .bind(TENANT_A)
     .bind(OWNER)

@@ -50,8 +50,8 @@ async fn seeded() -> common::TestDb {
         .await
         .expect("tenant_owner");
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-         VALUES ($1, 'tenant-a', now(), 'owner-a', 'local_allowed')",
+        "INSERT INTO tenants (id, name, created_at, owner_key)
+         VALUES ($1, 'tenant-a', now(), 'owner-a')",
     )
     .bind(TENANT)
     .execute(&db.pool)
@@ -136,7 +136,7 @@ async fn an_active_token_reports_the_captured_payload() {
     assert_eq!(body["license_id"], LICENSE.to_string());
     assert_eq!(body["subject_id"], SUBJECT.to_string());
     assert_eq!(body["status"], "active");
-    assert_eq!(body["byo_mode"], "local_allowed");
+    assert!(body.get("byo_mode").is_none(), "{body}");
     assert_eq!(body["app"]["key"], "demo");
     assert_eq!(body["plan"]["code"], "basic");
     // A Keycloak-shaped sub that names no subject row is emitted; the subject kind follows the
@@ -154,7 +154,7 @@ async fn an_active_token_reports_the_captured_payload() {
     // An ordinary token carries no granted roles, and the field is present as [].
     assert_eq!(body["roles"], json!([]));
     // The whole model is serialised, including nulls (Pydantic's default behaviour).
-    assert_eq!(body.as_object().expect("object").len(), 21);
+    assert_eq!(body.as_object().expect("object").len(), 20);
 }
 
 #[tokio::test]
@@ -301,7 +301,7 @@ async fn active_resolves_through_the_opaque_token_path() {
     // No subject was asked for: "not applicable", not false.
     assert!(body["subject_match"].is_null());
     // The active builder leaves the token-only fields null.
-    assert!(body["byo_mode"].is_null());
+    assert!(body.get("byo_mode").is_none(), "{body}");
     assert!(body["roles"].is_null());
     assert!(body["token_expires_at"].is_null());
     assert_eq!(body["app"]["key"], "demo");
