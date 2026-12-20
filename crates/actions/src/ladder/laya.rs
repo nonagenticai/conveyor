@@ -30,7 +30,7 @@ use crate::spec::{
 /// The sealed secret that holds a tenant's laya bearer token.
 pub const LAYA_TOKEN_SECRET: &str = "laya.token";
 
-/// The service key; the base URL is `CONVEYOR_EXTERNAL_LAYA_URL`.
+/// The legacy service key; invoke resolves it to the canonical `decision_model` row.
 pub const LAYA_SERVICE: &str = "laya";
 
 /// The one operation the ladder calls.

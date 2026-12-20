@@ -7,9 +7,9 @@
 //!
 //! **The service.** The unlimited-svg host: a Rust front in front of the MLX engine that runs
 //! Unlimited-SVG (a DeepSeek-VL2-family model emitting SVG tokens), binding loopback on a
-//! Apple-Silicon host and published inside the cluster as `POST /api/svg`. The address is
-//! configuration only — `CONVEYOR_EXTERNAL_UNLIMITED_SVG_URL`, no default: unset is a visible
-//! `unconfigured` refusal, never a guessable host.
+//! Apple-Silicon host and published inside the cluster as `POST /api/svg`. The destination is
+//! the tenant's canonical v2 `unlimited_svg` registration row; there is no deployment
+//! environment fallback and a missing row is a visible `unconfigured` refusal.
 //!
 //! **No credential.** The host mounts no licence gate and is reachable only from inside the
 //! cluster; the `/unlimited-svg/` edge binding is the licence gate, and it is not on this path.
@@ -33,8 +33,7 @@ use crate::spec::{
     HandlerRef, Schema, SchemaRef, Scope, Tenancy, Upload,
 };
 
-/// The service key: `CONVEYOR_EXTERNAL_UNLIMITED_SVG_URL`. Underscores, not hyphens: the engine's
-/// env lookup only uppercases the key.
+/// The canonical service row key.
 pub const SERVICE: &str = "unlimited_svg";
 
 /// The JSON member of the host's response that carries the SVG document.

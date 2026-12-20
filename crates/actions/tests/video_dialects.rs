@@ -282,19 +282,26 @@ impl Stub {
     }
 }
 
-/// Register the tenant's video_gen destination and its dialect/model settings.
-async fn register(pg: &support::Pg, tenant: Uuid, base: &str, settings: Value) {
+/// Register the tenant's canonical video_gen row: destination plus the top-level provider,
+/// api_format and model the v2 contract defines.
+async fn register(pg: &support::Pg, tenant: Uuid, base: &str, row: Value) {
+    let provider = row.get("provider").and_then(Value::as_str);
+    let model = row.get("model").and_then(Value::as_str);
     sqlx::query(
-        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url, settings)
-         VALUES ($1, 'video_gen', $2, $3)
+        "INSERT INTO tenant_service_endpoint
+            (tenant_id, service, destination_url, provider, api_format, model)
+         VALUES ($1, 'video_gen', $2, $3, '/v1/videos', $4)
          ON CONFLICT (tenant_id, service) DO UPDATE
             SET destination_url = excluded.destination_url,
-                settings = excluded.settings,
+                provider = excluded.provider,
+                api_format = excluded.api_format,
+                model = excluded.model,
                 updated_at = now()",
     )
     .bind(tenant)
     .bind(base)
-    .bind(settings)
+    .bind(provider)
+    .bind(model)
     .execute(&pg.super_pool)
     .await
     .expect("register the video_gen destination");
@@ -641,7 +648,7 @@ async fn an_unknown_dialect_is_refused_before_the_call() {
     let errors = body["errors"].as_array().expect("a field error list");
     assert!(
         errors.iter().any(|error| {
-            error["field"] == "settings.provider"
+            error["field"] == "provider"
                 && error["detail"]
                     .as_str()
                     .is_some_and(|detail| detail.contains("midjourney"))

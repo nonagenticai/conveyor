@@ -1043,7 +1043,7 @@ async fn tenant_service_url(pool: &PgPool, tenant: TenantId, service: &str) -> O
 /// The v2 registration's closed settings, with the top-level `model` and `provider` folded in as
 /// the pre-v2 settings readers expect. Returns `None` when the row itself is absent or empty so
 /// the caller can fall back to its legacy read.
-fn registration_settings(
+pub(crate) fn registration_settings(
     record: Option<&crate::service_endpoint::registry::EndpointRecord>,
 ) -> Option<Value> {
     let record = record?;
@@ -1090,6 +1090,38 @@ async fn tenant_service_settings(
         Err(error) => {
             tracing::warn!(%error, service, "read the tenant service settings");
             None
+        }
+    }
+}
+
+/// The engine refusal for a strata dependency resolution failure, matching the knowledge
+/// retrieval mapping so the external `retrieval.query` path keeps the same typed errors.
+fn strata_dependency_action_error(
+    error: crate::integrations::strata_dependency::StrataDependencyError,
+    action: &str,
+) -> ActionError {
+    use crate::integrations::strata_dependency::StrataDependencyError;
+    match &error {
+        StrataDependencyError::Unconfigured { .. }
+        | StrataDependencyError::InvalidDestination { .. } => ActionError::new(
+            503,
+            "action-service-unconfigured",
+            format!("{action}: {error}"),
+        ),
+        StrataDependencyError::InvalidTenantToken { secret, .. }
+        | StrataDependencyError::TenantTokenMissing { secret, .. } => ActionError::new(
+            422,
+            "knowledge_not_configured",
+            format!("{action}: {error} ({secret})"),
+        ),
+        StrataDependencyError::MintFailed { .. } => ActionError::new(
+            503,
+            "strata_dependency_unavailable",
+            format!("{action}: {error}"),
+        ),
+        StrataDependencyError::Database { .. } => {
+            tracing::error!(%error, action, "external call: resolve the strata dependency");
+            ActionError::internal()
         }
     }
 }
@@ -3761,7 +3793,37 @@ async fn invoke_external(
         "llm_small" | "llm_medium" | "llm_large" | "decision_model"
     );
     let mut endpoint_record = None;
-    let base = if catalogued {
+    let mut strata_dependency = None;
+    let resolved_base: Result<Option<String>, ActionError> = if canonical_service == "strata_rag" {
+        // The external `retrieval.query` path resolves through the one uniform strata dependency
+        // rule (conveyor#3209 P2): tenant override URL or the deployment standard dependency,
+        // tenant `strata_rag.token` or the cached minted licence bundle token, and the subject
+        // actor. The token is resolved here, never opened as a generic secret candidate below.
+        match store::begin_scoped(pool, ctx.tenant).await {
+            Ok(mut tx) => {
+                let resolved = crate::integrations::strata_dependency::resolve_strata_dependency(
+                    &mut *tx,
+                    ctx.tenant,
+                    crate::integrations::strata_dependency::StrataService::Rag,
+                    Some(ctx.actor_id),
+                )
+                .await;
+                let _ = tx.rollback().await;
+                match resolved {
+                    Ok(dependency) => {
+                        let base = dependency.base_url.clone();
+                        strata_dependency = Some(dependency);
+                        Ok(Some(base))
+                    }
+                    Err(error) => Err(strata_dependency_action_error(error, call.name)),
+                }
+            }
+            Err(error) => {
+                tracing::error!(%error, action = call.name, "scope the strata_rag dependency read");
+                Err(ActionError::internal())
+            }
+        }
+    } else if catalogued {
         let loaded = crate::service_endpoint::registry::load_for_tenant(
             pool,
             ctx.tenant,
@@ -3777,17 +3839,39 @@ async fn invoke_external(
         };
         let row_url = row.as_ref().and_then(|row| row.destination_url.clone());
         endpoint_record = row;
-        if canonical_service == "strata_rag" || canonical_service == "strata_ingest" {
-            row_url.or_else(|| service_url(&canonical_service))
+        if canonical_service == "strata_ingest" {
+            Ok(row_url.or_else(|| service_url(&canonical_service)))
         } else {
-            row_url
+            Ok(row_url)
         }
     } else {
         let tenant_url = tenant_service_url(pool, ctx.tenant, service).await;
-        match tenant_url {
+        Ok(match tenant_url {
             Some(url) => Some(url),
             None if !crate::service_endpoint::service::reads_env(service) => None,
             None => service_url(service),
+        })
+    };
+    let base = match resolved_base {
+        Ok(base) => base,
+        Err(error) => {
+            let elapsed = started.elapsed().as_millis() as i32;
+            record_failure(
+                pool,
+                call.name,
+                call.version,
+                ctx,
+                &input_hash,
+                request,
+                "error",
+                "error",
+                elapsed,
+                // No call was made: there is no upstream answer to classify.
+                None,
+            )
+            .await;
+            settle_claim(&claim_settled);
+            return Err(error);
         }
     };
     let Some(base) = base else {
@@ -3915,23 +3999,6 @@ async fn invoke_external(
     // is unwrapped by `bearer_from_secret`, so only the token goes on the wire. A missing
     // required `auth` is a typed 503 (the caller treats an unreachable/unconfigured destination
     // as an outage, never as a decision).
-    let canonical_auth = auth.map(crate::service_endpoint::service::canonical_secret_name);
-    let tenant_secret = crate::service_endpoint::service::credential_name(&canonical_service);
-    let mut candidates: Vec<&str> = Vec::new();
-    if let Some(alias) = request.credential_alias.as_deref() {
-        candidates.push(alias);
-    }
-    candidates.push(&tenant_secret);
-    if let Some(name) = canonical_auth.as_deref()
-        && !candidates.contains(&name)
-    {
-        candidates.push(name);
-    }
-    if let Some(name) = auth
-        && !candidates.contains(&name)
-    {
-        candidates.push(name);
-    }
     let mut bearer: Option<String> = None;
     // The envelope provenance of the credential the ALIAS resolved to (conveyor#2359 P8). Only a
     // `licences`-sourced alias is ever re-mint eligible; a fallback to another secret must not
@@ -3940,26 +4007,47 @@ async fn invoke_external(
     // Whether the requested alias is the candidate that actually supplied the bearer. A refusal
     // of a fallback credential must not be counted against the alias the caller asked for.
     let mut alias_supplied = false;
-    for name in candidates {
-        let mut tx = store::begin_scoped(pool, ctx.tenant)
-            .await
-            .map_err(|_| ActionError::internal())?;
-        let opened = store::secret::open_named_tx(&mut tx, ctx.tenant, name).await;
-        let _ = tx.rollback().await;
-        match opened {
-            Ok(bytes) => {
-                if let Some((token, source)) = bearer_and_source_from_secret(bytes) {
-                    alias_supplied = Some(name) == request.credential_alias.as_deref();
-                    if alias_supplied {
-                        alias_source = source;
+    if let Some(dependency) = &strata_dependency {
+        bearer = Some(dependency.token.clone());
+    } else {
+        let canonical_auth = auth.map(crate::service_endpoint::service::canonical_secret_name);
+        let tenant_secret = crate::service_endpoint::service::credential_name(&canonical_service);
+        let mut candidates: Vec<&str> = Vec::new();
+        if let Some(alias) = request.credential_alias.as_deref() {
+            candidates.push(alias);
+        }
+        candidates.push(&tenant_secret);
+        if let Some(name) = canonical_auth.as_deref()
+            && !candidates.contains(&name)
+        {
+            candidates.push(name);
+        }
+        if let Some(name) = auth
+            && !candidates.contains(&name)
+        {
+            candidates.push(name);
+        }
+        for name in candidates {
+            let mut tx = store::begin_scoped(pool, ctx.tenant)
+                .await
+                .map_err(|_| ActionError::internal())?;
+            let opened = store::secret::open_named_tx(&mut tx, ctx.tenant, name).await;
+            let _ = tx.rollback().await;
+            match opened {
+                Ok(bytes) => {
+                    if let Some((token, source)) = bearer_and_source_from_secret(bytes) {
+                        alias_supplied = Some(name) == request.credential_alias.as_deref();
+                        if alias_supplied {
+                            alias_source = source;
+                        }
+                        bearer = Some(token);
+                        break;
                     }
-                    bearer = Some(token);
-                    break;
                 }
-            }
-            Err(store::secret::SecretError::NotFound) => {}
-            Err(error) => {
-                tracing::warn!(%error, action = call.name, secret = name, "open the action's secret");
+                Err(store::secret::SecretError::NotFound) => {}
+                Err(error) => {
+                    tracing::warn!(%error, action = call.name, secret = name, "open the action's secret");
+                }
             }
         }
     }
@@ -4097,7 +4185,16 @@ async fn invoke_external(
                 .file_name("upload")
                 .mime_str(&loaded.content_type)
                 .map_err(|_| ActionError::internal())?;
-            let form = reqwest::multipart::Form::new().part(upload.field.to_owned(), part);
+            let mut form = reqwest::multipart::Form::new().part(upload.field.to_owned(), part);
+            if canonical_service == crate::integrations::audio::TRANSCRIBE_SERVICE
+                && let Some(model) = endpoint_record
+                    .as_ref()
+                    .and_then(|record| record.model.as_deref())
+                    .map(str::trim)
+                    .filter(|model| !model.is_empty())
+            {
+                form = form.text("model", model.to_owned());
+            }
             client.post(url.as_str()).multipart(form)
         }
         None => {
@@ -4107,15 +4204,14 @@ async fn invoke_external(
                 match serde_json::from_value::<crate::integrations::audio::SpeechIn>(input.clone())
                 {
                     Ok(speech) => {
-                        let provider =
-                            crate::integrations::audio::tenant_speech_provider(pool, ctx.tenant)
-                                .await;
-                        Some(
-                            crate::integrations::audio::speech_request_body_with_provider(
-                                &speech,
-                                provider.as_ref(),
-                            )?,
-                        )
+                        let settings = match registration_settings(endpoint_record.as_ref()) {
+                            Some(settings) => Some(settings),
+                            None => tenant_service_settings(pool, ctx.tenant, service).await,
+                        };
+                        Some(crate::integrations::audio::speech_body_from_settings(
+                            &speech,
+                            settings.as_ref(),
+                        )?)
                     }
                     Err(_) => external_body(call, &input),
                 }
@@ -4219,6 +4315,16 @@ async fn invoke_external(
                 PROJECT_HEADER,
                 tenant_level_project_id(ctx.tenant).to_string(),
             );
+        }
+    }
+    // The strata_rag dependency rule sends the same identity headers as the `Strata` client:
+    // `X-App-Id: conveyor` and the resolved subject/service actor as `X-Actor-Id`.
+    if let Some(dependency) = &strata_dependency {
+        builder = builder.header("X-App-Id", crate::integrations::strata_dependency::APP_ID);
+        if let Some(actor) = dependency.actor
+            && !call.captures_usage
+        {
+            builder = builder.header(ACTOR_HEADER, actor.to_string());
         }
     }
     // The caller's Idempotency-Key is the mutation's dedupe contract (CONTRACT §5). A declared

@@ -10,12 +10,13 @@
 //!
 //! ## What is shared, and what is not
 //!
-//! Shared: the destination (`tenant row → CONVEYOR_EXTERNAL_INFERENCE_URL → unconfigured`), the
-//! credential (the tenant's sealed `inference.token`, opened here and never logged), the timeout,
-//! the error mapping and the truncation check. Not shared: the request (each action writes its own
-//! system/user prompt) and the answer's shape (each action parses its own typed document). The
-//! transport returns the model's **content string**, not a generic document, so no action inherits
-//! a schema it did not ask for.
+//! Shared: the canonical `llm_medium` registration row (destination, provider, api_format, model),
+//! the credential (the tenant's sealed `llm_medium.token`, opened here and never logged), the
+//! gateway format adapters and destination guard, the timeout, the error mapping and the
+//! truncation check. There is no deployment environment fallback. Not shared: the request (each
+//! action writes its own system/user prompt) and the answer's shape (each action parses its own
+//! typed document). The transport returns the model's **content string**, not a generic document,
+//! so no action inherits a schema it did not ask for.
 
 use std::time::Duration;
 
@@ -24,14 +25,12 @@ use sqlx::PgConnection;
 
 use conveyor_store as store;
 
-use crate::integrations::inference::INFERENCE_TOKEN_SECRET;
-use crate::invoke::{bearer_from_secret, service_url};
-use crate::{ActionError, HandlerCtx};
+use crate::invoke::{ActionError, HandlerCtx, bearer_from_secret};
+use crate::service_endpoint::service as catalogue;
+use crate::service_endpoint::{gateway, registry};
 
-/// The router's service key (`CONVEYOR_EXTERNAL_INFERENCE_URL`).
-pub(crate) const SERVICE: &str = "inference";
-/// The router's chat path — the same one `completions.create` declares.
-const PATH: &str = "/api/chat/completions";
+/// The canonical model tier the compose actions resolve through (the legacy `inference` alias).
+pub(crate) const SERVICE: &str = catalogue::INFERENCE;
 /// Low temperature: these calls produce structure, not creative variation.
 const TEMPERATURE: f64 = 0.2;
 
@@ -52,12 +51,12 @@ pub(crate) struct Ask<'a> {
     pub timeout_ms: u32,
 }
 
-/// Ask the inference router and return the model's content string.
+/// Ask the canonical `llm_medium` model tier and return the model's content string.
 ///
-/// The destination resolves **tenant row → `CONVEYOR_EXTERNAL_INFERENCE_URL` → unconfigured**, and
-/// the tenant's sealed `inference.token` is the bearer. A missing credential is anonymous, not an
-/// error: a deployment may point at a router that does not gate. A non-2xx is the service's answer
-/// and keeps its status; a transport failure is 502.
+/// The destination, api_format and model resolve from the tenant's canonical v2 row; there is no
+/// deployment environment fallback. The tenant's sealed `llm_medium.token` is the bearer when
+/// present. The call goes through the model gateway format adapter and destination guard; a
+/// non-2xx is an upstream failure and a transport failure is 502.
 /// The router request body for one question.
 ///
 /// `model` is written **only when the caller named one**. The router's `ChatCompletionRequest`
@@ -87,59 +86,76 @@ pub(crate) async fn ask(
     ctx: &HandlerCtx,
     ask: Ask<'_>,
 ) -> Result<String, ActionError> {
-    let registered = store::tenant_service_endpoint::destination(&mut *conn, ctx.tenant, SERVICE)
+    let unconfigured = || {
+        ActionError::new(
+            503,
+            "unconfigured",
+            format!("no tenant service registration exists for {SERVICE:?}"),
+        )
+    };
+    let record = registry::read_row(&mut *conn, ctx.tenant, SERVICE)
         .await
         .map_err(|error| {
-            tracing::error!(%error, action = ask.action, "read the tenant inference destination");
+            tracing::error!(%error, action = ask.action, "read the tenant llm_medium registration");
             ActionError::internal()
-        })?;
-    let base = registered
-        .or_else(|| service_url(SERVICE))
-        .ok_or_else(|| ActionError::unconfigured(SERVICE))?;
-    let url = format!("{}{PATH}", base.trim_end_matches('/'));
+        })?
+        .ok_or_else(unconfigured)?;
+    let destination_url = record
+        .destination_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(unconfigured)?
+        .to_owned();
+    let api_format = record
+        .api_format
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+        .or_else(|| {
+            catalogue::lookup(SERVICE)
+                .and_then(|found| found.default_format())
+                .map(str::to_owned)
+        })
+        .unwrap_or_else(|| "inference_router".to_owned());
+    let registration = gateway::ModelRegistration {
+        service: SERVICE.to_owned(),
+        destination_url,
+        provider: record.provider.clone(),
+        api_format,
+        model: record.model.clone(),
+        settings: record
+            .settings
+            .clone()
+            .unwrap_or_else(|| serde_json::json!({})),
+    };
 
-    let bearer =
-        match store::secret::open_named_tx(&mut *conn, ctx.tenant, INFERENCE_TOKEN_SECRET).await {
-            Ok(bytes) => bearer_from_secret(bytes),
-            Err(store::secret::SecretError::NotFound) => None,
-            Err(error) => {
-                tracing::warn!(%error, action = ask.action, "open the inference credential");
-                None
-            }
-        };
+    let secret = catalogue::credential_name(SERVICE);
+    let bearer = match store::secret::open_named_tx(&mut *conn, ctx.tenant, &secret).await {
+        Ok(bytes) => bearer_from_secret(bytes),
+        Err(store::secret::SecretError::NotFound) => None,
+        Err(error) => {
+            tracing::warn!(%error, action = ask.action, "open the llm_medium credential");
+            None
+        }
+    };
 
     let body = request_body(&ask);
-
-    // The exemption from the no-reqwest rule is this transport owning its own timeout and error
-    // mapping, exactly as `youtube.rs` does.
-    let mut request = reqwest::Client::new()
-        .post(&url)
-        .timeout(Duration::from_millis(u64::from(ask.timeout_ms)))
-        .json(&body);
-    if let Some(token) = &bearer {
-        request = request.bearer_auth(token);
-    }
-    let response = request.send().await.map_err(|error| {
-        if error.is_timeout() {
-            ActionError::timeout(ask.action, ask.timeout_ms)
-        } else {
-            ActionError::upstream_failed(SERVICE, 502)
-        }
-    })?;
-    if !response.status().is_success() {
-        return Err(ActionError::upstream_failed(
-            SERVICE,
-            response.status().as_u16(),
-        ));
-    }
-
-    // OpenAI-shaped answer: the content is a JSON document the model wrote, not a field the router
-    // models, so it is read from the string rather than from the envelope.
-    let document: serde_json::Value = response
-        .json()
-        .await
-        .map_err(|_| ActionError::upstream_failed(SERVICE, 502))?;
-    content_from_document(ask.action, &document)
+    let timeout = Duration::from_millis(u64::from(ask.timeout_ms));
+    // The gateway owns the format adapter, the destination policy and the response normalization;
+    // the outer timer keeps the action's own deadline.
+    let output = match tokio::time::timeout(
+        timeout,
+        gateway::complete(&registration, bearer.as_deref(), &body),
+    )
+    .await
+    {
+        Err(_) => return Err(ActionError::timeout(ask.action, ask.timeout_ms)),
+        Ok(Err(error)) => return Err(error.into_action_error(SERVICE)),
+        Ok(Ok(output)) => output,
+    };
+    content_from_document(ask.action, &output)
 }
 
 /// The model's content string from the router's OpenAI-shaped document.

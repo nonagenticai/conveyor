@@ -2,10 +2,9 @@
 //! `analyse.vision` — a vision/language model answer over a stored image document (#2484).
 //!
 //! **Engine-dispatched, provider-shaped.** The engine's `invoke_external` owns the destination
-//! resolution (the tenant's `vlm` row → `CONVEYOR_EXTERNAL_VLM_URL` → a typed `unconfigured`
-//! 503, never a default host), the bearer (the run's `credential_alias`, then the tenant's
-//! sealed `vlm.token`, then the action's declared `auth`), the timeout, the breaker, the audit
-//! row and the usage ledger. A direct `reqwest` call here would bypass all of them and fails
+//! resolution (the tenant's canonical v2 `vlm` row, else a typed `unconfigured` 503, never a
+//! deployment default host), the bearer (the run's `credential_alias`, then the tenant's sealed
+//! `vlm.token`), the timeout, the breaker, the audit row and the usage ledger. A direct `reqwest` call here would bypass all of them and fails
 //! `crates/api/tests/externals_declared.rs`.
 //!
 //! **The destination is the tenant's own provider.** No platform host is verified for `vlm`,
@@ -14,8 +13,8 @@
 //! **The path is the OpenAI-compatible chat route.** `POST {base}/v1/chat/completions` expects
 //! `{model, messages}` with the image as an `image_url` data URI. The engine reads the stored
 //! document under the caller's tenant, encodes its verified bytes, and sends the prompt and
-//! image in one user turn; the provider's answer is returned unchanged. The model is the
-//! registration's `settings.model` when present, otherwise [`DEFAULT_MODEL`].
+//! image in one user turn; the provider's answer is returned unchanged. The model is the row's
+//! top-level `model` (folded into settings by the engine), otherwise [`DEFAULT_MODEL`].
 
 use std::borrow::Cow;
 
@@ -30,6 +29,9 @@ use crate::spec::{
 
 /// The service key: the tenant's `vlm` row and the sealed `vlm.token`.
 pub const SERVICE: &str = "vlm";
+
+/// The canonical sealed credential the tenant registers for `vlm`.
+pub const TOKEN_SECRET: &str = "vlm.token";
 
 /// The model the live vision host serves by default; a tenant registration may override it
 /// through its closed `settings.model`.
@@ -124,7 +126,7 @@ fn vision() -> ActionSpec {
             service: Cow::Borrowed(SERVICE),
             method: Cow::Borrowed("POST"),
             path: Cow::Borrowed("/v1/chat/completions"),
-            auth: None,
+            auth: Some(Cow::Borrowed(TOKEN_SECRET)),
             auth_optional: false,
             upload: None,
         },
@@ -158,7 +160,7 @@ mod tests {
                 assert_eq!(service.as_ref(), "vlm");
                 assert_eq!(method.as_ref(), "POST");
                 assert_eq!(path.as_ref(), "/v1/chat/completions");
-                assert!(auth.is_none());
+                assert_eq!(auth.as_deref(), Some(TOKEN_SECRET));
                 assert!(!auth_optional);
                 assert!(upload.is_none());
             }
