@@ -3,7 +3,7 @@
 
 `acceptance/programme/T12.toml` declares the gate:
 
-    T12 is built and measured built: the acceptance harness
+    T12 is built and measured built in the harness: the acceptance harness
     `apps/server/tests/organisation_loop.rs` (12 scenarios, PR #670, merge
     `64f3d6e`) drives request → PM → delivery jobs → coach interruption → kata →
     development project → deploy → operations incident → lesson through the
@@ -11,18 +11,22 @@
     request → PM → delivery jobs → coach interruption → kata → development
     project → deploy → operations incident → lesson, all audited, within budget;
     one benefit is baselined before its transition and measured after it, with
-    the delta attributable to the operational area' — remains open on four
-    recorded items: P7's live half was not exercised (owner ruling 2026-11-24),
-    the rollback exercise was not run, the budget refusal observed is the
-    inference router's rather than a conveyor-side spend gate, and no live
-    benefit delta is claimed. This text states the delivered capability and the
-    open acceptance; it does not claim the acceptance met.
+    the delta attributable to the operational area' — remains open on two
+    recorded items: the rollback exercise receipt does not record the command run
+    and the production rollback through the deployment repository and GitOps
+    remains GATED (carried by #3136); the live benefit clause has no recorded
+    acceptance verdict: the B-LOOP baseline is withdrawn and the measured post of
+    34.51 h misses the 15 h target (carried by #3134). The 2026-12-20 acceptance
+    decision (issue #3132) discharged P7's live half (live receipt 2026-12-04 to
+    2026-12-06) and the conveyor-side `429 tool_budget_exceeded` spend gate with
+    the ADR 0032 budget binding, and reopened T12. This text states the delivered
+    capability and the open acceptance; it does not claim the acceptance met.
 
 This script binds the capability clauses of that gate to the named tests in the harness that
 prove them, checks that the harness drives the registered action surface, and checks that the
-four recorded open acceptance items stay in the gate text. The self-test does not claim the
-acceptance is met: it proves which executable tests discharge the delivered capability and
-keeps the open items visible.
+two remaining open acceptance items stay in the gate text and the structured `acceptance_open`
+list. The self-test does not claim the acceptance is met: it proves which executable tests
+discharge the delivered capability and keeps the open items visible.
 
 Modes:
   --self-test  assert every capability clause maps to named existing tests, the harness drives
@@ -125,12 +129,21 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
 #: The capability clauses the manifest gate declares, in order (each must carry a mapping).
 REQUIRED_CLAUSES: tuple[str, ...] = tuple(CLAUSES)
 
-#: The four open acceptance items the gate records; this check never hides them behind a pass.
+#: The two open acceptance items the gate records after the 2026-12-20 acceptance decision
+#: (issue #3132); this check never hides them behind a pass.
 OPEN_ITEMS: tuple[str, ...] = (
-    "P7's live half was not exercised (owner ruling 2026-11-24)",
-    "the rollback exercise was not run",
-    "the budget refusal observed is the inference router's rather than a conveyor-side spend gate",
-    "no live benefit delta is claimed",
+    "the rollback exercise receipt does not record the command run and the production rollback "
+    "through the deployment repository and GitOps remains GATED (carried by #3136)",
+    "the live benefit clause has no recorded acceptance verdict: the B-LOOP baseline is withdrawn "
+    "and the measured post of 34.51 h misses the 15 h target (carried by #3134)",
+)
+
+#: Statements of the 2026-12-20 decision that must stay in the gate text: the two items
+#: discharged on recorded evidence and the reopen decision.
+DISCHARGE_STATEMENTS: tuple[str, ...] = (
+    "discharged P7's live half (live receipt 2026-12-04 to 2026-12-06)",
+    "the conveyor-side `429 tool_budget_exceeded` spend gate with the ADR 0032 budget binding",
+    "reopened T12",
 )
 
 #: The file-qualified test filters a recorded run must carry, in order.
@@ -208,8 +221,18 @@ def mapping_problems() -> list[str]:
     for item in OPEN_ITEMS:
         if normalise(item) not in gate:
             problems.append(f"recorded open acceptance item {item!r} is missing from the gate")
-    if "remains open on four recorded items" not in gate:
-        problems.append("the gate does not record that the acceptance remains open on four items")
+    for statement in DISCHARGE_STATEMENTS:
+        if normalise(statement) not in gate:
+            problems.append(
+                f"acceptance-decision statement {statement!r} is missing from the gate"
+            )
+    structured = manifest().get("project", {}).get("acceptance_open")
+    if not isinstance(structured, list) or [str(item) for item in structured] != list(OPEN_ITEMS):
+        problems.append(
+            "the manifest acceptance_open list does not equal the two recorded open items"
+        )
+    if "remains open on two recorded items" not in gate:
+        problems.append("the gate does not record that the acceptance remains open on two items")
     if "it does not claim the acceptance met" not in gate:
         problems.append("the gate does not state that it makes no claim that the acceptance met")
     sources: dict[str, set[str]] = {}
