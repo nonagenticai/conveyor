@@ -31,7 +31,10 @@ const programme = readJson("programme.json");
 const mspData = readJson("msp.json");
 const artefacts = readJson("artefacts.json");
 const coverage = readJson("coverage.json");
-const seedTotal = coverage.summary.projects.total;
+const seedTotal =
+  coverage.summary.projects.seed_total != null
+    ? coverage.summary.projects.seed_total
+    : coverage.summary.projects.total;
 const outputsPath = path.join(docsDir, "outputs.js");
 const outputsData = fs.existsSync(outputsPath)
   ? JSON.parse(

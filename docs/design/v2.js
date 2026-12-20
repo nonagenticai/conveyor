@@ -2007,7 +2007,12 @@ window.installV2 = function (api, enterprise) {
   // snapshot carries the live project rows; an absent coverage global is an honest null.
   const mspSeedTotal = () => {
     const cov = window.CONVEYOR_COVERAGE || null;
-    const total = cov && cov.summary && cov.summary.projects ? cov.summary.projects.total : null;
+    const projects = cov && cov.summary && cov.summary.projects ? cov.summary.projects : null;
+    const total = projects
+      ? projects.seed_total != null
+        ? projects.seed_total
+        : projects.total
+      : null;
     return typeof total === "number" && Number.isFinite(total) ? total : null;
   };
   // The published programme snapshot, readable whether or not the console is signed in. Signed
@@ -4223,6 +4228,10 @@ window.installV2 = function (api, enterprise) {
       "Programme truth",
       `${kv([
         ["Tranche", E(row.tranche ?? "—")],
+        ["Programme status", B(row.project_status || project.status || "—", "")],
+        ...(row.reopen_reason
+          ? [["Reopened because", `<small>${E(row.reopen_reason)}</small>`]]
+          : []),
         ["Measured", B(row.status || "unknown", tone)],
         ...(deferred
           ? [

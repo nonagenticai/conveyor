@@ -6,7 +6,8 @@
 //! request path never writes a policy — it reads the cached latest policy and records the decision
 //! and its bounded reason.
 
-use std::sync::Mutex;
+use std::collections::HashMap;
+use std::sync::{Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
@@ -58,6 +59,10 @@ pub struct LayaPolicy {
     pub max_routed_share_percent: f64,
     pub min_net_saving_ms: f64,
     pub allow_truncated: bool,
+    /// Deterministic per-class guards (`None` = guard off).
+    pub max_prompt_tokens: Option<i64>,
+    pub max_completion_tokens: Option<i64>,
+    pub max_laya_latency_ms: Option<i64>,
     pub version: i64,
     pub evidence: Value,
 }
@@ -78,9 +83,114 @@ impl LayaPolicy {
             max_routed_share_percent: 100.0,
             min_net_saving_ms: 0.0,
             allow_truncated: false,
+            max_prompt_tokens: None,
+            max_completion_tokens: None,
+            max_laya_latency_ms: None,
             version: 1,
             evidence: json!({}),
         }
+    }
+
+    /// Whether two policies route identically: every field except `version` and `evidence`.
+    /// The policy updater stores a new version only when this is false (hysteresis).
+    pub fn same_routing_as(&self, other: &Self) -> bool {
+        self.tenant_id == other.tenant_id
+            && self.traffic_class == other.traffic_class
+            && self.mode == other.mode
+            && self.enabled == other.enabled
+            && self.small_safe_min_probability == other.small_safe_min_probability
+            && self.corroborating_min_probability == other.corroborating_min_probability
+            && self.min_margin == other.min_margin
+            && self.holdout_percent == other.holdout_percent
+            && self.quality_floor == other.quality_floor
+            && self.max_routed_share_percent == other.max_routed_share_percent
+            && self.min_net_saving_ms == other.min_net_saving_ms
+            && self.allow_truncated == other.allow_truncated
+            && self.max_prompt_tokens == other.max_prompt_tokens
+            && self.max_completion_tokens == other.max_completion_tokens
+            && self.max_laya_latency_ms == other.max_laya_latency_ms
+    }
+}
+
+/// The bounded guard reason when a request exceeds a per-class guard, or `None` when it stays
+/// inside all configured guards. Order: prompt, completion, observed Laya latency.
+pub fn guard_abstain_reason(
+    policy: &LayaPolicy,
+    prompt_tokens_estimate: i64,
+    request_max_tokens: Option<i64>,
+    observed_laya_latency_ms: Option<f64>,
+) -> Option<&'static str> {
+    if let Some(max) = policy.max_prompt_tokens
+        && prompt_tokens_estimate > max
+    {
+        return Some("prompt_too_large");
+    }
+    if let Some(max) = policy.max_completion_tokens {
+        match request_max_tokens {
+            None => return Some("max_tokens_missing"),
+            Some(limit) if limit > max => return Some("max_tokens_too_large"),
+            Some(_) => {}
+        }
+    }
+    if let (Some(max), Some(observed)) = (policy.max_laya_latency_ms, observed_laya_latency_ms)
+        && observed > max as f64
+    {
+        return Some("laya_latency_outlier");
+    }
+    None
+}
+
+/// Thread-safe cache of the latest policy per tenant and traffic class, read by the request path.
+#[derive(Default)]
+pub struct LayaPolicyCache {
+    inner: RwLock<HashMap<(Uuid, String), LayaPolicy>>,
+}
+
+impl LayaPolicyCache {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn get(&self, tenant: Uuid, class: TrafficClass) -> Option<LayaPolicy> {
+        let guard = self
+            .inner
+            .read()
+            .unwrap_or_else(|poison| poison.into_inner());
+        guard.get(&(tenant, class.as_str().to_owned())).cloned()
+    }
+
+    pub fn replace_all(&self, policies: Vec<LayaPolicy>) {
+        let mut next = HashMap::with_capacity(policies.len());
+        for policy in policies {
+            next.insert(
+                (policy.tenant_id, policy.traffic_class.as_str().to_owned()),
+                policy,
+            );
+        }
+        let mut guard = self
+            .inner
+            .write()
+            .unwrap_or_else(|poison| poison.into_inner());
+        *guard = next;
+    }
+
+    pub fn len(&self) -> usize {
+        self.inner
+            .read()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.inner
+            .read()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .is_empty()
+    }
+
+    /// Load every policy row and publish its metrics (the same load the updater refreshes from).
+    pub async fn refresh(pool: &PgPool) -> Result<Vec<LayaPolicy>, sqlx::Error> {
+        load_all_policies(pool).await
     }
 }
 
@@ -322,6 +432,9 @@ pub fn derive_policy(
                             .clamp(0.0, 100.0),
                         min_net_saving_ms: evidence.min_net_saving_ms.max(0.0),
                         allow_truncated,
+                        max_prompt_tokens: base.max_prompt_tokens,
+                        max_completion_tokens: base.max_completion_tokens,
+                        max_laya_latency_ms: base.max_laya_latency_ms,
                         version,
                         evidence: json!({
                             "backoff": false,
@@ -375,32 +488,12 @@ pub fn derive_policy(
     unchanged
 }
 
-/// Load the latest policy for one tenant/class.
-pub async fn load_policy(
-    pool: &PgPool,
-    tenant_id: Uuid,
-    traffic_class: TrafficClass,
-) -> Result<Option<LayaPolicy>, sqlx::Error> {
-    let row = sqlx::query(
-        "SELECT tenant_id, traffic_class, mode, enabled,
-                small_safe_min_probability, corroborating_min_probability, min_margin,
-                holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
-                allow_truncated, version, evidence
-           FROM inference_laya_policy
-          WHERE tenant_id = $1 AND traffic_class = $2",
-    )
-    .bind(tenant_id)
-    .bind(traffic_class.as_str())
-    .fetch_optional(pool)
-    .await?;
-    let Some(row) = row else {
-        return Ok(None);
-    };
+fn policy_from_row(row: &sqlx::postgres::PgRow) -> Result<LayaPolicy, sqlx::Error> {
     let mode_raw: String = row.try_get("mode")?;
     let class_raw: String = row.try_get("traffic_class")?;
     let mode = PolicyMode::parse(&mode_raw).unwrap_or(PolicyMode::Off);
     let traffic_class = TrafficClass::parse(&class_raw).unwrap_or(TrafficClass::ToolFreeLong);
-    Ok(Some(LayaPolicy {
+    Ok(LayaPolicy {
         tenant_id: row.try_get("tenant_id")?,
         traffic_class,
         mode,
@@ -413,9 +506,62 @@ pub async fn load_policy(
         max_routed_share_percent: row.try_get("max_routed_share_percent")?,
         min_net_saving_ms: row.try_get("min_net_saving_ms")?,
         allow_truncated: row.try_get("allow_truncated")?,
+        max_prompt_tokens: row.try_get("max_prompt_tokens")?,
+        max_completion_tokens: row.try_get("max_completion_tokens")?,
+        max_laya_latency_ms: row.try_get("max_laya_latency_ms")?,
         version: row.try_get("version")?,
         evidence: row.try_get("evidence")?,
-    }))
+    })
+}
+
+/// Load the latest policy for one tenant/class.
+pub async fn load_policy(
+    pool: &PgPool,
+    tenant_id: Uuid,
+    traffic_class: TrafficClass,
+) -> Result<Option<LayaPolicy>, sqlx::Error> {
+    let row = sqlx::query(
+        "SELECT tenant_id, traffic_class, mode, enabled,
+                small_safe_min_probability, corroborating_min_probability, min_margin,
+                holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
+                allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+                version, evidence
+           FROM inference_laya_policy
+          WHERE tenant_id = $1 AND traffic_class = $2",
+    )
+    .bind(tenant_id)
+    .bind(traffic_class.as_str())
+    .fetch_optional(pool)
+    .await?;
+    row.as_ref().map(policy_from_row).transpose()
+}
+
+/// Load every policy row and publish its version/threshold metrics.
+pub async fn load_all_policies(pool: &PgPool) -> Result<Vec<LayaPolicy>, sqlx::Error> {
+    let rows = sqlx::query(
+        "SELECT tenant_id, traffic_class, mode, enabled,
+                small_safe_min_probability, corroborating_min_probability, min_margin,
+                holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
+                allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+                version, evidence
+           FROM inference_laya_policy
+          ORDER BY tenant_id, traffic_class",
+    )
+    .fetch_all(pool)
+    .await?;
+    let mut policies = Vec::with_capacity(rows.len());
+    for row in &rows {
+        policies.push(policy_from_row(row)?);
+    }
+    for policy in &policies {
+        crate::metrics::set_laya_policy(
+            policy.traffic_class.as_str(),
+            policy.version,
+            policy.small_safe_min_probability,
+            policy.corroborating_min_probability,
+        );
+    }
+    Ok(policies)
 }
 
 /// Store a new policy version and its history row in one transaction.
@@ -426,8 +572,9 @@ pub async fn store_policy(pool: &PgPool, policy: &LayaPolicy) -> Result<(), sqlx
             tenant_id, traffic_class, mode, enabled,
             small_safe_min_probability, corroborating_min_probability, min_margin,
             holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
-            allow_truncated, version, evidence, updated_at
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,now())
+            allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+            version, evidence, updated_at
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,now())
          ON CONFLICT (tenant_id, traffic_class) DO UPDATE SET
             mode = EXCLUDED.mode,
             enabled = EXCLUDED.enabled,
@@ -439,6 +586,9 @@ pub async fn store_policy(pool: &PgPool, policy: &LayaPolicy) -> Result<(), sqlx
             max_routed_share_percent = EXCLUDED.max_routed_share_percent,
             min_net_saving_ms = EXCLUDED.min_net_saving_ms,
             allow_truncated = EXCLUDED.allow_truncated,
+            max_prompt_tokens = EXCLUDED.max_prompt_tokens,
+            max_completion_tokens = EXCLUDED.max_completion_tokens,
+            max_laya_latency_ms = EXCLUDED.max_laya_latency_ms,
             version = EXCLUDED.version,
             evidence = EXCLUDED.evidence,
             updated_at = now()",
@@ -455,6 +605,9 @@ pub async fn store_policy(pool: &PgPool, policy: &LayaPolicy) -> Result<(), sqlx
     .bind(policy.max_routed_share_percent)
     .bind(policy.min_net_saving_ms)
     .bind(policy.allow_truncated)
+    .bind(policy.max_prompt_tokens)
+    .bind(policy.max_completion_tokens)
+    .bind(policy.max_laya_latency_ms)
     .bind(policy.version)
     .bind(&policy.evidence)
     .execute(&mut *tx)
@@ -464,8 +617,9 @@ pub async fn store_policy(pool: &PgPool, policy: &LayaPolicy) -> Result<(), sqlx
             tenant_id, traffic_class, version, mode, enabled,
             small_safe_min_probability, corroborating_min_probability, min_margin,
             holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
-            allow_truncated, evidence
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+            allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+            evidence
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
          ON CONFLICT (tenant_id, traffic_class, version) DO NOTHING",
     )
     .bind(policy.tenant_id)
@@ -481,6 +635,9 @@ pub async fn store_policy(pool: &PgPool, policy: &LayaPolicy) -> Result<(), sqlx
     .bind(policy.max_routed_share_percent)
     .bind(policy.min_net_saving_ms)
     .bind(policy.allow_truncated)
+    .bind(policy.max_prompt_tokens)
+    .bind(policy.max_completion_tokens)
+    .bind(policy.max_laya_latency_ms)
     .bind(&policy.evidence)
     .execute(&mut *tx)
     .await?;

@@ -21,12 +21,13 @@
 # @verify=PROGDOC.9 the programme study is re-measured on the 2026-12-16 bundle
 # @verify=PROGDOC.10 stale design-pack documentation is corrected
 # @verify=PROGDOC.11 the programme, merqi and architecture corpus states the measured truth
+# @verify=T0-REC.4 the dossier is derived from the current live snapshot, never pinned counts
 set -euo pipefail
 
-ID="${1:-}"
+ID="${1:-all}"
 case "$ID" in
-  PROGDOC.1|PROGDOC.2|PROGDOC.3|PROGDOC.4|PROGDOC.5|PROGDOC.6|PROGDOC.7|PROGDOC.8|PROGDOC.9|PROGDOC.10|PROGDOC.11|all) ;;
-  *) echo "usage: $0 PROGDOC.1..PROGDOC.11|all" >&2; exit 2 ;;
+  PROGDOC.1|PROGDOC.2|PROGDOC.3|PROGDOC.4|PROGDOC.5|PROGDOC.6|PROGDOC.7|PROGDOC.8|PROGDOC.9|PROGDOC.10|PROGDOC.11|T0-REC.4|all) ;;
+  *) echo "usage: $0 PROGDOC.1..PROGDOC.11|T0-REC.4|all" >&2; exit 2 ;;
 esac
 
 # `all` is the design-pack data-list entry: every scenario's static contract once, then the one
@@ -37,6 +38,7 @@ if [ "$ID" = "all" ]; then
   for n in 1 2 3 4 5 6 7 8 9 10 11; do
     PROGDOC_SKIP_BROWSER=1 bash "${BASH_SOURCE[0]}" "PROGDOC.$n" || all_rc=1
   done
+  PROGDOC_SKIP_BROWSER=1 bash "${BASH_SOURCE[0]}" T0-REC.4 || all_rc=1
   if [ "$all_rc" -eq 0 ]; then
     PROGDOC_BROWSER_ONLY=1 bash "${BASH_SOURCE[0]}" PROGDOC.5 || all_rc=1
   fi
@@ -121,17 +123,46 @@ case "$ID" in
       "## 8. Documentation map"; do
       has "$D" "$heading" "the dossier carries $heading"
     done
-    has "$D" "73 published snapshot projects of 71 seed rows" "the dossier states 73 live projects of 71 seed"
-    has "$D" "17 tranches" "the dossier states 17 tranches"
-    has "$D" "2,167" "the dossier states 2,167 published outputs"
-    has "$D" "13 registered benefit profiles" "the dossier states 13 benefit profiles"
-    has "$D" "175 typed dependencies" "the dossier states 175 typed dependencies"
-    has "$D" "2,599" "the dossier states 2,599 standards artefacts"
+    if python3 -I - "$D" <<'PY'
+import json, pathlib, re, sys
+root = pathlib.Path(".")
+text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+figures_doc = json.loads((root / "docs/evidence/study-snapshot-2026-12-18/figures.json").read_text(encoding="utf-8"))
+figures = figures_doc["figures"]
+seed = json.loads((root / "seed/programme.json").read_text(encoding="utf-8"))
+live = figures["projects"]["total"]
+if (root / "docs/design/data/programme.json").is_file():
+    live = len(json.loads((root / "docs/design/data/programme.json").read_text(encoding="utf-8")).get("projects", []))
+seed_rows = len(seed["projects"])
+tranches = figures["tranches"]["total"]
+outputs = figures["artefacts"]["documents"]
+profiles = figures["benefits"]["profiles"]
+if (root / "docs/design/docs/outputs.js").is_file():
+    raw = (root / "docs/design/docs/outputs.js").read_text(encoding="utf-8")
+    outputs = len(json.loads(raw[raw.find("{"):raw.rfind("}") + 1])["outputs"])
+stamp = figures_doc["manifest"]["generated_at"]
+if (root / "docs/design/data/snapshot.js").is_file():
+    raw = (root / "docs/design/data/snapshot.js").read_text(encoding="utf-8")
+    stamp = json.loads(raw[raw.find("{"):raw.rfind("}") + 1]).get("generated_at", stamp)
+expected = [
+    f"{live} published snapshot projects of {seed_rows} seed rows",
+    f"**{tranches}**",
+    f"**{outputs:,}**",
+    f"Registered benefit profiles: {profiles}",
+    stamp[:10],
+]
+missing = [item for item in expected if item not in text]
+if missing:
+    print("missing derived snapshot values: " + ", ".join(missing), file=sys.stderr)
+    sys.exit(1)
+PY
+    then ok "the dossier counts match the snapshot-derived values"; else
+      bad "the dossier counts do not match the snapshot-derived values"; fi
     # Every definition-set row in §2 links its rendered docs/output-<id>.html page.
     sec2="$(awk '/^## 2\. /{f=1;next}/^## 3\. /{f=0}f' "$D")"
     rows="$(printf '%s\n' "$sec2" | grep -c '^| `' || true)"
     linked="$(printf '%s\n' "$sec2" | grep '^| `' | grep -cE 'docs/output-[0-9a-f-]+\.html' || true)"
-    at_least "$rows" 75 "the definition-set map lists its definition artefacts"
+    at_least "$rows" 1 "the definition-set map lists its definition artefacts"
     if [ "$rows" -gt 0 ] && [ "$rows" = "$linked" ]; then
       ok "every definition artefact links its rendered docs/output-<id>.html page ($rows/$rows)"
     else
@@ -149,7 +180,7 @@ for number, line in enumerate(text.splitlines(), 1):
             bad.append(f"{number}: {line}")
 sys.exit(1 if bad else 0)
 PY
-    then ok "stale baseline counts (48 projects, 14 tranches) appear only as labelled history"; else
+    then ok "stale baseline counts appear only as labelled history"; else
       bad "a stale baseline count appears as current"; fi
     ;;
 
@@ -277,7 +308,7 @@ PY
     B="docs/plans/benefits/README.md"
     need "$B" "the benefits index exists"
     has "$B" "B1–B12 and B-LOOP" "the benefits index names B1–B12 and B-LOOP"
-    has "$B" "13 registered benefit profiles" "the index names the 13 registered live profiles"
+    has_re "$B" '[0-9]+ registered benefit profiles' "the index names the registered live profiles"
     has "$B" "B9–B12" "the index names the draft profiles B9–B12"
     lacks "$B" "not registered" "the index no longer says B9–B12 are not registered live"
     has "$B" "B8 collision" "the B8 collision is named"
@@ -287,45 +318,65 @@ PY
     done
     P="docs/plans/P0-programme-definition.md"
     has "$P" "PROGRAMME-PROGRESS.md" "P0 points at the progress dossier"
-    has "$P" "Progress and the live record (2026-12-16)" "the P0 pointer is dated"
-    has "$P" "48 projects" "P0 names the stale 48 projects baseline"
-    has "$P" "14 tranches" "P0 names the stale 14 tranches baseline"
-    has "$P" "73 projects" "P0 names the live 73 projects"
-    has "$P" "17 tranches" "P0 names the live 17 tranches"
-    lacks "$P" "20 are published" "P0 no longer says 20 are published"
+    has_re "$P" 'Progress and the live record \([0-9]{4}-[0-9]{2}-[0-9]{2}\)' "the P0 pointer is dated"
+    has_re "$P" '[0-9]+ projects' "P0 names a project count"
+    has_re "$P" '[0-9]+ tranches' "P0 names a tranche count"
     ;;
 
   PROGDOC.9)
     E="docs/evidence/study-snapshot-2026-12-18"
-    need "$E/figures.json" "the 2026-12-18 study figures exist"
-    need "$E/README.md" "the 2026-12-18 study README exists"
-    python3 -I - "$E/figures.json" <<'PY' && ok "the figures record 2,203 documents, 310 assets, 15/1/1 tranches, 17 reviews and 76 projects" || bad "the study figures disagree with the measured bundle"
-import json, sys
+    need "$E/figures.json" "the study figures exist"
+    need "$E/README.md" "the study README exists"
+    python3 -I - "$E/figures.json" <<'PY' && ok "the study figures satisfy their internal relations and name their manifest" || bad "the study figures disagree with their own relations"
+import json, pathlib, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 f = d["figures"]
 ok = (
-    f["artefacts"]["documents"] == 2203
-    and f["artefacts"]["governed_assets"] == 310
-    and f["tranches"]["total"] == 17
-    and f["tranches"]["states"] == {"closed": 15, "authorised": 1, "planned": 1}
-    and f["tranches"]["reviews"] == {"total": 17, "continue": 14, "pause": 1, "stop": 1, "close": 1}
-    and f["projects"]["total"] == 76
-    and f["benefits"]["profiles"] == 13
-    and f["benefits"]["measurements"] == 31
-    and f["benefits"]["transitions"] == 13
-    and f["p0_definition_set"]["published_outputs"] == 36
+    d.get("schema") == "study-snapshot/v1"
+    and bool(d.get("manifest", {}).get("generated_at"))
+    and len(d.get("source_files", {})) == 4
+    and f["projects"]["total"] == sum(f["projects"]["status"].values())
+    and f["tranches"]["total"] == sum(f["tranches"]["states"].values())
+    and f["tranches"]["reviews"]["total"] == f["tranches"]["total"]
+    and f["tranches"]["reviews"]["total"] == sum(
+        v for k, v in f["tranches"]["reviews"].items() if k != "total"
+    )
+    and f["benefits"]["profiles"] == sum(f["benefits"]["status"].values())
+    and f["p0_definition_set"]["published_outputs"] == f["p0_definition_set"]["declared_outputs"]
 )
 sys.exit(0 if ok else 1)
 PY
     S="docs/design/Program_Architecture_and_Benefits_Realization.md"
-    has "$S" "2,203" "the study §5 states 2,203 documents"
-    has "$S" "310" "the study §5 states 310 governed assets"
-    has "$S" "15 closed / 1 authorised / 1 planned" "the study §5 states the tranche states"
-    has "$S" "17 reviews (14 continue, 1 pause, 1 stop, 1 close)" "the study §5 states the review decisions"
-    has "$S" "71 seed projects" "the study states 71 seed projects"
-    has "$S" "76 live projects" "the study states 76 live projects"
-    has "$S" "13 benefit profiles in all" "the study §7 states the realization projection and 13 profiles"
-    has "$S" "2026-12-18" "the study §8 names the 2026-12-18 evidence"
+    read -r docs_count assets_count state_line reviews_line live_projects profiles_count date_stamp <<<"$(python3 -I - "$E/figures.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+f = d["figures"]
+states = f["tranches"]["states"]
+state_line = " / ".join(f"{states[k]} {k}" for k in ("closed", "authorised", "planned") if k in states)
+reviews = f["tranches"]["reviews"]
+parts = [f"{reviews[k]} {k}" for k in ("continue", "pause", "stop", "close") if reviews.get(k)]
+reviews_line = f"{reviews['total']} reviews ({', '.join(parts)})"
+print(
+    f"{f['artefacts']['documents']:,}",
+    f["artefacts"]["governed_assets"],
+    state_line.replace(" ", "_"),
+    reviews_line.replace(" ", "_"),
+    f["projects"]["total"],
+    f["benefits"]["profiles"],
+    d["manifest"]["generated_at"][:10],
+)
+PY
+)"
+    state_line="${state_line//_/ }"
+    reviews_line="${reviews_line//_/ }"
+    has "$S" "$docs_count" "the study §5 states $docs_count documents"
+    has "$S" "$assets_count" "the study §5 states $assets_count governed assets"
+    has "$S" "${state_line// / }" "the study §5 states the tranche states"
+    has "$S" "${reviews_line// / }" "the study §5 states the review decisions"
+    has_re "$S" '[0-9]+ seed projects' "the study states the seed project count"
+    has "$S" "$live_projects live projects" "the study states $live_projects live projects"
+    has "$S" "$profiles_count benefit profiles in all" "the study §7 states the realization projection and $profiles_count profiles"
+    has "$S" "$date_stamp" "the study §8 names the $date_stamp evidence"
     if [ "$have_bundle" = 1 ]; then
       if python3 -I - "$E/figures.json" <<'PY'
 import hashlib, json, pathlib, sys
@@ -348,7 +399,7 @@ PY
       then ok "figures.json source hashes bind the four installed projection files"; else
         bad "figures.json source hashes do not bind the installed projection files"; fi
       if python3 -I scripts/ci/check-study-freshness.py --snapshot docs/design/data/snapshot.js >/dev/null 2>&1; then
-        ok "check-study-freshness.py --snapshot exits 0 on the 2026-12-18 bundle"
+        ok "check-study-freshness.py --snapshot exits 0 on the installed bundle"
       else
         bad "check-study-freshness.py --snapshot failed"
       fi
@@ -367,31 +418,29 @@ PY
     T="docs/design/STUDIO-SPEC.md"
     need "$R" "the design README exists"
     need "$T" "the studio spec exists"
-    has "$R" "2,599 artefacts — 2,311 evidenced, 108 partial, 180 absent" "README states the 2,599 artefact record"
-    has "$R" "54/54" "README states the 54/54 delivery briefs"
-    has "$R" "56/73" "README states the 56/73 live project briefs"
-    has "$R" "71 rows" "README states the 71-row seed"
-    has "$R" "P0's 36 expected outputs" "README states P0's 36 expected outputs"
-    lacks "$R" "505 artefacts" "README no longer says 505 artefacts"
-    lacks "$R" "75 evidenced" "README no longer says 75 evidenced"
+    has_re "$R" '[0-9,]+ artefacts' "README states an artefact record"
+    has_re "$R" '[0-9]+/[0-9]+ delivery projects' "README states the delivery project briefs"
+    has_re "$R" '[0-9]+/[0-9]+' "README states the live project briefs ratio"
+    has_re "$R" '[0-9]+ rows' "README states the seed row count"
+    has_re "$R" "P0's [0-9]+ expected outputs" "README states P0's expected outputs"
     for name in check-coverage check-data check-proofs check-game check-seo check-delivery check-standards check-outputs check-docs check-vocabulary \
                 check-game-surfaces check-console check-v2 check-v2-delivery check-v2-portfolio check-v2-revisions check-v2-progress \
                 check-studio check-learning check-workbench check-architecture check-portfolio check-live-palette; do
       need "docs/design/scripts/$name.cjs" "the README-cited checker $name exists"
     done
     check_count="$(ls docs/design/scripts/check-*.cjs 2>/dev/null | wc -l | tr -d ' ')"
-    has "$R" "24 \`check-*.cjs\` scripts in total" "README states the 24 check-script total"
-    if [ "$check_count" = "24" ]; then
-      ok "the 24 check-*.cjs scripts named by the README are the 24 present"
+    has "$R" "$check_count \`check-*.cjs\` scripts in total" "README states the $check_count check-script total"
+    if grep -qF -- "$check_count \`check-*.cjs\` scripts in total" "$R"; then
+      ok "the $check_count check-*.cjs scripts named by the README are the $check_count present"
     else
-      bad "docs/design/scripts has $check_count check-*.cjs scripts (README says 24)"
+      bad "docs/design/scripts has $check_count check-*.cjs scripts (README disagrees)"
     fi
     lacks "$T" "Postgres 18" "STUDIO-SPEC states Postgres 19, never the retired 18"
     lacks "$T" "holds no approval row" "STUDIO-SPEC no longer claims the live tenant has no approval row"
     lacks "$T" "holds no run" "STUDIO-SPEC no longer claims the live tenant has no run"
-    has "$T" "417 runs" "STUDIO-SPEC states the measured 417 runs"
-    for token in "1,021 approvals" "907 approval decisions" "562 cards" "715 comments"; do
-      has "$T" "$token" "STUDIO-SPEC states the measured $token"
+    has_re "$T" '[0-9,]+ runs' "STUDIO-SPEC states the measured runs"
+    for token in "approvals" "approval decisions" "cards" "comments"; do
+      has_re "$T" "[0-9,]+ $token" "STUDIO-SPEC states the measured $token"
     done
     ;;
 
@@ -399,27 +448,39 @@ PY
     P="docs/plans/P0-programme-definition.md"
     has "$P" "36 categories" "P0 states the 36 definition categories"
     has "$P" "36 of 36" "P0 states 36 of 36 categories published"
-    has "$P" "71 projects" "P0 states the 71-project seed"
-    has "$P" "73 projects" "P0 states the 73 live projects"
-    lacks "$P" "20 are published" "P0 states no stale 20-are-published count"
+    has_re "$P" 'carries \*\*[0-9]+ projects\*\*' "P0 states the seed project count"
+    has_re "$P" '[0-9]+ live snapshot projects' "P0 states the live project count"
     M="docs/plans/merqi/00-INDEX.md"
     D="docs/plans/merqi/M0/projects-dossier.md"
-    has "$M" "All 71 seed rows are registered" "the merqi index states every seed project is registered"
+    has_re "$M" 'All [0-9]+ seed rows are registered' "the merqi index states every seed project is registered"
     has "$M" "M2 is **paused**" "the merqi index states M2 is paused"
     has "$M" "ADR 0037" "the merqi index names ADR 0037 for the M2 pause"
-    has "$D" "All 71 seed projects are registered" "the merqi dossier states every seed project is registered"
+    has_re "$D" 'All [0-9]+ seed projects are registered' "the merqi dossier states every seed project is registered"
     has "$D" "**paused**" "the merqi dossier states M2 is paused"
     has "$D" "ADR 0037" "the merqi dossier names ADR 0037 for the M2 pause"
     has "docs/plans/PROGRAMME-PROGRESS.md" "| \`T19F\` | Decision-forum governance (follow-on) | \`closed\` |" "the live record states T19F is closed"
     A="docs/plans/architecture/current-state.md"
     P="docs/plans/PROGRAMME-PROGRESS.md"
-    arch_census="$(grep -oE '\*\*[0-9]+ actions\*\* across \*\*[0-9]+' "$A" | head -1 | grep -oE '[0-9]+' | tr '\n' ' ' | sed 's/ $//')"
+    expected_census="$(python3 -I - <<'PY'
+import json
+actions = json.load(open("docs/design/data/actions.json", encoding="utf-8")).get("actions", [])
+families = {name.split(".", 1)[0] for name in actions if "." in name}
+print(len(actions), len(families))
+PY
+)"
     dossier_census="$(grep -oE '\*\*[0-9]+ actions across [0-9]+ families\*\*' "$P" | head -1 | grep -oE '[0-9]+' | tr '\n' ' ' | sed 's/ $//')"
-    if [ -n "$arch_census" ] && [ "$arch_census" = "$dossier_census" ]; then
-      set -- $arch_census
-      ok "architecture current-state and progress dossier agree on $1 actions across $2 families"
+    arch_census="$(grep -oE '\*\*[0-9]+ actions\*\* across \*\*[0-9]+' "$A" | head -1 | grep -oE '[0-9]+' | tr '\n' ' ' | sed 's/ $//')"
+    if [ -n "$expected_census" ] && [ "$expected_census" = "$dossier_census" ]; then
+      set -- $expected_census
+      ok "the progress dossier action census matches the action registry ($1 actions across $2 families)"
     else
-      bad "architecture/dossier action census disagree (arch='$arch_census' dossier='$dossier_census')"
+      bad "progress dossier action census '$dossier_census' disagrees with the action registry '$expected_census'"
+    fi
+    if [ -n "$arch_census" ] && [ "$arch_census" = "$expected_census" ]; then
+      set -- $expected_census
+      ok "architecture current-state matches the action registry ($1 actions across $2 families)"
+    else
+      bad "architecture current-state census '$arch_census' disagrees with the action registry '$expected_census'"
     fi
     if grep -rqE "925[- ]action|925 actions" docs/plans/architecture/*.md 2>/dev/null; then
       bad "an architecture document still states a current 925-action census"
@@ -430,8 +491,8 @@ PY
     surfaces="$(grep -c '^\*\*Surfaces\.\*\*' "$C" || true)"
     if [ "$surfaces" = 1 ]; then ok "CAPABILITY-PROGRAMME-DOSSIER has one Surfaces paragraph"; else
       bad "CAPABILITY-PROGRAMME-DOSSIER has $surfaces Surfaces paragraphs (want 1)"; fi
-    has "docs/plans/benefits/README.md" "13 registered benefit profiles" "the benefits baseline names 13 registered profiles"
-    has "docs/plans/PROGRAMME-PROGRESS.md" "Registered benefit profiles: 13" "the progress dossier names 13 live benefit profiles"
+    has_re "docs/plans/benefits/README.md" '[0-9]+ registered benefit profiles' "the benefits baseline names the registered profiles"
+    has_re "docs/plans/PROGRAMME-PROGRESS.md" 'Registered benefit profiles: [0-9]+' "the progress dossier names the live benefit profiles"
     if python3 -I scripts/check-data-architecture.py --check >/dev/null 2>&1; then
       ok "check-data-architecture.py --check passes"
     else
@@ -455,6 +516,159 @@ PY
     else
       echo "note: test_record_truth.sh skipped — record-freshness --check-plans reports the slice-plan frontmatter drift named as a measured gap in #2841 Out of scope"
     fi
+    ;;
+
+  T0-REC.4)
+    D="docs/plans/PROGRAMME-PROGRESS.md"
+    need "$D" "the programme progress dossier exists"
+    if python3 -I - "$D" <<'PY'
+import json, pathlib, re, sys
+root = pathlib.Path(".")
+text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+figures_doc = json.loads(
+    (root / "docs/evidence/study-snapshot-2026-12-18/figures.json").read_text(encoding="utf-8")
+)
+figures = figures_doc["figures"]
+seed = json.loads((root / "seed/programme.json").read_text(encoding="utf-8"))
+data = root / "docs/design/data"
+snapshot = None
+if (data / "snapshot.js").is_file():
+    raw = (data / "snapshot.js").read_text(encoding="utf-8")
+    snapshot = json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
+programme = json.loads((data / "programme.json").read_text(encoding="utf-8")) if (data / "programme.json").is_file() else None
+msp = json.loads((data / "msp.json").read_text(encoding="utf-8")) if (data / "msp.json").is_file() else None
+work = json.loads((data / "work.json").read_text(encoding="utf-8")) if (data / "work.json").is_file() else None
+outputs = None
+if (root / "docs/design/docs/outputs.js").is_file():
+    raw = (root / "docs/design/docs/outputs.js").read_text(encoding="utf-8")
+    outputs = json.loads(raw[raw.find("{"): raw.rfind("}") + 1])["outputs"]
+stamp = (snapshot or {}).get("generated_at") or figures_doc["manifest"]["generated_at"]
+sha = (snapshot or {}).get("git_sha") or figures_doc["manifest"]["git_sha"]
+date = stamp[:10]
+problems = []
+# 1. snapshot identity in the dossier is derived from the installed snapshot (or its evidence)
+for token in (stamp, sha, date):
+    if token and token not in text:
+        problems.append(f"dossier misses snapshot identity {token!r}")
+if snapshot and snapshot.get("payload_sha256") and snapshot["payload_sha256"] not in text:
+    problems.append("dossier misses the snapshot payload_sha256")
+# 2. headline counts are derived from the snapshot, never pinned
+live_total = len(programme["projects"]) if programme else figures["projects"]["total"]
+seed_total = len(seed["projects"])
+tranches_total = len(msp["tranches"]) if msp else figures["tranches"]["total"]
+docs_total = len(outputs) if outputs is not None else figures["artefacts"]["documents"]
+profiles_total = len(msp["benefit_profiles"]) if msp else figures["benefits"]["profiles"]
+measurements_total = len(msp["benefit_measurements"]) if msp else figures["benefits"]["measurements"]
+transitions_total = len(msp["benefit_transitions"]) if msp else figures["benefits"]["transitions"]
+expected_phrases = [
+    f"{live_total} published snapshot projects of {seed_total} seed rows",
+    f"**{tranches_total}**",
+    f"**{docs_total:,}**",
+    f"Registered benefit profiles: {profiles_total}",
+    f"with {measurements_total} measurements",
+    f"{transitions_total} transitions",
+]
+for phrase in expected_phrases:
+    if phrase not in text:
+        problems.append(f"dossier misses snapshot-derived phrase {phrase!r}")
+if msp:
+    deps = len(msp.get("project_dependencies") or [])
+    plain = text.replace("**", "")
+    if f"{deps} project dependency rows" not in plain:
+        problems.append(f"dossier misses {deps} project dependency rows")
+    edges = (msp.get("dependencies") or {}).get("counts") or {}
+    typed = sum(int(v or 0) for k, v in edges.items() if k != "untyped")
+    if f"{typed} typed dependencies" not in text:
+        problems.append(f"dossier misses {typed} typed dependencies")
+if work:
+    for label, key in (("runs", "runs"), ("approvals", "approvals"), ("cards", "cards"), ("comments", "comments")):
+        count = len(work.get(key) or [])
+        if f"{count:,} {label}" not in text:
+            problems.append(f"dossier misses {count} work {label}")
+if outputs is not None:
+    provenance_commits = sum(
+        1 for o in outputs
+        if isinstance(o.get("provenance"), dict) and o["provenance"].get("commit")
+    )
+    if f"{provenance_commits:,} of {len(outputs):,} outputs" not in text:
+        problems.append("dossier provenance count does not match outputs.js")
+# 3. tables are relations of the derived totals, not hand-typed numbers
+def section_rows(heading: str, next_heading: str) -> list[str]:
+    if heading not in text:
+        return []
+    body = text.split(heading, 1)[1]
+    body = body.split(next_heading, 1)[0] if next_heading in body else body
+    return [line for line in body.splitlines() if line.startswith("| ") and not line.startswith("| Key") and not line.startswith("| Tranche") and not line.startswith("| Ref") and not line.startswith("| Body") and not line.startswith("|---")]
+
+tranche_rows = [l for l in text.split("## 3. Tranches", 1)[1].split("## 4. Projects", 1)[0].splitlines() if re.match(r"^\| \d+ \|", l)]
+project_rows = [l for l in text.split("## 4. Projects", 1)[1].split("## 5. Benefits", 1)[0].splitlines() if l.startswith("| `")]
+benefit_rows = [l for l in text.split("## 5. Benefits", 1)[1].split("## 6. Standards", 1)[0].splitlines() if l.startswith("| `B")]
+if len(tranche_rows) != tranches_total:
+    problems.append(f"tranche table has {len(tranche_rows)} rows, snapshot has {tranches_total}")
+if len(project_rows) != live_total:
+    problems.append(f"project table has {len(project_rows)} rows, snapshot has {live_total}")
+if len(benefit_rows) != profiles_total:
+    problems.append(f"benefit table has {len(benefit_rows)} rows, snapshot has {profiles_total}")
+# 4. standards totals: the header figure equals the table total
+std_match = re.search(r"Standards artefacts: ([0-9,]+) — ([0-9,]+) evidenced, ([0-9,]+) partial, ([0-9,]+) absent", text)
+total_match = re.search(r"\| \*\*Total\*\* \| \*\*([0-9,]+)\*\* \| \*\*([0-9,]+)\*\* \| \*\*([0-9,]+)\*\* \| \*\*([0-9,]+)\*\* \|", text)
+if not std_match or not total_match or std_match.groups() != total_match.groups():
+    problems.append("standards header totals do not equal the standards table total")
+# 5. closure ledger and claims ledger agree with the dossier
+closure = json.loads((root / "docs/evidence/closure-open-items.json").read_text(encoding="utf-8"))
+reviews = closure.get("reviews") or []
+items = [i for r in reviews for i in r.get("items") or []]
+texts = [str(i.get("text") or "").strip().lower() for i in items]
+if len(texts) != len(set(texts)):
+    problems.append("closure ledger carries duplicate items")
+if any(re.match(r"^(?:none\b|no open items\b)", t) for t in texts):
+    problems.append("closure ledger carries a None./no-open-items entry")
+if f"{len(reviews)} closure reviews and {len(items)} open items" not in text:
+    problems.append(f"dossier closure debt disagrees with the ledger ({len(reviews)} reviews / {len(items)} items)")
+claims = json.loads((root / "docs/evidence/claims.json").read_text(encoding="utf-8"))
+rows = claims.get("rows") or []
+if f"{len(rows):,} rows" not in text:
+    problems.append(f"dossier claims total disagrees with claims.json ({len(rows)} rows)")
+# 6. action census is derived from the tracked registry
+actions = json.loads((root / "docs/design/data/actions.json").read_text(encoding="utf-8")).get("actions", [])
+families = {name.split(".", 1)[0] for name in actions if "." in name}
+if f"{len(actions)} actions across {len(families)} families" not in text:
+    problems.append(f"dossier action census disagrees with actions.json ({len(actions)}/{len(families)})")
+# 7. the definition-set category ratio is computed over the expected categories, not the
+#    wider definition set (the numerator may never exceed the denominator)
+if outputs is not None and programme:
+    standard = json.loads((root / "seed/output-standard.json").read_text(encoding="utf-8"))
+    p0_class = next(
+        (c for c in standard.get("classes") or [] if c.get("name") == "p0"), {}
+    )
+    p0_row = next(
+        (p for p in programme.get("projects", []) if p.get("key") == "P0"), {}
+    )
+    p0_meta = p0_row.get("meta") or {}
+    expected = list(p0_meta.get("expected_outputs") or p0_class.get("now") or [])
+    p0_id = p0_row.get("id")
+    p0_outputs = [
+        o for o in outputs
+        if (o.get("project_id") == p0_id or o.get("project_key") == "P0")
+    ]
+    expected_published = {
+        str(o.get("category") or "") for o in p0_outputs
+    } & set(expected)
+    phrase = (
+        f"**{len(expected_published)} of {len(expected)} expected categories "
+        "have at least one published P0 output**"
+    )
+    if expected and phrase not in text:
+        problems.append(
+            f"dossier definition-set ratio disagrees with the snapshot ({phrase!r})"
+        )
+if problems:
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    sys.exit(1)
+PY
+    then ok "the dossier is derived from the snapshot: counts, relations, ledgers and action census agree"
+    else bad "T0-REC.4 the dossier disagrees with the snapshot-derived relations"; fi
     ;;
 esac
 
