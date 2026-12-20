@@ -2964,10 +2964,11 @@ async fn seed_arch_project(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     project
 }
 
-/// Seed one valid tool draft (T15's parity fixtures): one closed read operation.
+/// Seed one valid tool draft (T15's parity fixtures): one closed read operation, with a
+/// passing recorded replay at its content hash so `tools.publish` admits it.
 async fn seed_tool_draft(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     let key = format!("parity_tool_{}", Uuid::now_v7().simple());
-    let meta = json!({
+    let mut meta = json!({
         "toolkit": {
             "key": key,
             "title": "Parity tool",
@@ -3004,6 +3005,25 @@ async fn seed_tool_draft(pg: &support::Pg, ctx: &Ctx) -> Uuid {
             "egress": []
         }]
     });
+    let content_hash = conveyor_actions::tool_authoring::draft_content_hash(&meta)
+        .expect("the seeded draft carries its toolkit content");
+    if let Some(object) = meta.as_object_mut() {
+        object.insert(
+            "contract_tests".to_owned(),
+            json!({
+                "content_hash": content_hash.clone(),
+                "operations": {
+                    "ping": {
+                        "passed": true,
+                        "content_hash": content_hash,
+                        "tested_at": "2026-12-20T00:00:00Z",
+                        "tested_by": ctx.alice_user,
+                        "checks": []
+                    }
+                }
+            }),
+        );
+    }
     let mut tx = begin_scoped(&pg.owner, ctx.tenant)
         .await
         .expect("scope the tool draft");
@@ -3019,6 +3039,56 @@ async fn seed_tool_draft(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     .expect("seed the tool draft");
     tx.commit().await.expect("commit the tool draft");
     id
+}
+
+/// Seed a live authoring-job grant binding (ceiling write) for the `tools.publish` sample.
+async fn seed_authoring_binding(pg: &support::Pg, ctx: &Ctx) -> Uuid {
+    let mut tx = begin_scoped(&pg.owner, ctx.tenant)
+        .await
+        .expect("scope the authoring binding");
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name) VALUES ($1, $2, 'Parity authoring')
+         RETURNING id",
+    )
+    .bind(ctx.tenant_id)
+    .bind(format!("PAR-A-{}", Uuid::now_v7().simple()))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("seed the authoring project");
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, status) VALUES ($1, $2, 'running')
+         RETURNING id",
+    )
+    .bind(ctx.tenant_id)
+    .bind(project)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("seed the authoring run");
+    let key = format!("grant_{}", Uuid::now_v7().simple());
+    let toolkit: Uuid = sqlx::query_scalar(
+        "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, auth_adapter,
+                              owner, status, meta)
+         VALUES ($1, $2, 1, 'Authoring grant', $2, 'none', 'tenant', 'published',
+                 '{\"catalog\":\"tenant\"}'::jsonb)
+         RETURNING id",
+    )
+    .bind(ctx.tenant_id)
+    .bind(&key)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("seed the authoring toolkit");
+    let binding: Uuid = sqlx::query_scalar(
+        "INSERT INTO tool_binding (tenant_id, run_id, toolkit_id, effect_ceiling)
+         VALUES ($1, $2, $3, 'write') RETURNING id",
+    )
+    .bind(ctx.tenant_id)
+    .bind(run)
+    .bind(toolkit)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("seed the authoring binding");
+    tx.commit().await.expect("commit the authoring binding");
+    binding
 }
 
 /// Seed a registered OpenAPI source — what an MCP discovery refuses by kind.
@@ -3117,12 +3187,15 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             ctx.push("analyse.extract_frames", document);
         }
         // ── T15: tool authoring and BYO ───────────────────────────────────────────────────
-        "tool_authoring.validate"
-        | "tool_authoring.test"
-        | "tool_authoring.review"
-        | "tools.publish" => {
+        "tool_authoring.validate" | "tool_authoring.test" | "tool_authoring.review" => {
             let draft = seed_tool_draft(pg, ctx).await;
             ctx.push(sample.name, draft);
+        }
+        "tools.publish" => {
+            let draft = seed_tool_draft(pg, ctx).await;
+            ctx.push("tools.publish", draft);
+            let binding = seed_authoring_binding(pg, ctx).await;
+            ctx.push("tools.publish.binding", binding);
         }
         "tool_authoring.promote" => {
             let (toolkit, development) = seed_promotion_fixture(pg, ctx).await;
@@ -9097,7 +9170,12 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // The default policy opens one human gate; round B opens one for its own fresh draft.
         {
             let mut sample = plain("tools.publish", json!({}), None);
-            sample.input = Box::new(|ctx: &Ctx| json!({"draft_id": ctx.pop("tools.publish")}));
+            sample.input = Box::new(|ctx: &Ctx| {
+                json!({
+                    "draft_id": ctx.pop("tools.publish"),
+                    "binding_id": ctx.pop("tools.publish.binding")
+                })
+            });
             sample.prepare = true;
             expecting(sample, 200)
         },

@@ -26,9 +26,13 @@
 //!   supplies approver kind, quorum and expiry; absent means one human decision (§5.4, D43).
 //!   A destructive tool is refused unless a named approver reviewed it and the policy names a
 //!   human — an auto policy is not a named approver.
-//! * **The publishing job cannot widen its own ceiling** — when the call names its own binding,
-//!   the draft's highest effect may not exceed that binding's `effect_ceiling` (§11.6 final
-//!   sentence).
+//! * **The publishing job cannot widen its own ceiling** — every `tools.publish` call names the
+//!   authoring job's binding (`binding_required` when omitted, so the ceiling check cannot be
+//!   skipped); the draft's highest effect may not exceed that binding's `effect_ceiling`
+//!   (§11.6 final sentence).
+//! * **Publication needs a passing recorded replay** — `tool_authoring.test` records each
+//!   result on the draft at its content hash, and `tools.publish` refuses a draft that has no
+//!   passing replay for every operation at the current content (§11.5 item 1).
 //! * **A BYO destination is a registered source, not a URL** — `tools.dispatch` is reachable
 //!   only from the broker (`Authority::Internal`), and the broker passes the `tool_source` id the
 //!   publication pinned; the URL and the egress allowlist are rows. A call-time `url` member is
@@ -548,6 +552,93 @@ fn max_effect(resolved: &[(String, Effect, String)]) -> Effect {
         .map(|(_, effect, _)| *effect)
         .max_by_key(|effect| effect.rank())
         .unwrap_or(Effect::Read)
+}
+
+/// The canonical draft content a recorded `tool_authoring.test` result is bound to: the
+/// toolkit, its source and every operation, without the review, publication or test bookkeeping
+/// stored beside it in `governed_asset.meta`.
+fn draft_content(toolkit: &DraftToolkit) -> Value {
+    json!({
+        "toolkit": {
+            "key": toolkit.key,
+            "title": toolkit.title,
+            "service": toolkit.service,
+            "owner": toolkit.owner,
+            "auth_adapter": toolkit.auth_adapter,
+        },
+        "source": {
+            "kind": toolkit.source_kind,
+            "key": toolkit.source_key,
+            "base_url": toolkit.base_url,
+            "credential_alias": toolkit.credential_alias,
+            "egress": toolkit.egress,
+        },
+        "source_id": toolkit.source_id,
+        "operations": toolkit
+            .operations
+            .iter()
+            .map(DraftOperation::to_json)
+            .collect::<Vec<_>>(),
+    })
+}
+
+fn draft_content_hash_of(toolkit: &DraftToolkit) -> String {
+    conveyor_domain::compare::content_hash(&draft_content(toolkit))
+}
+
+/// The content hash a draft's recorded replay results are bound to.
+pub fn draft_content_hash(meta: &Value) -> Result<String, ActionError> {
+    DraftToolkit::from_meta(meta).map(|toolkit| draft_content_hash_of(&toolkit))
+}
+
+/// §11.5 item 1 — every operation needs a passing recorded replay at the draft's current
+/// content hash. A changed draft carries a different hash and prior results no longer count.
+fn require_recorded_replays(meta: &Value, toolkit: &DraftToolkit) -> Result<(), ActionError> {
+    let content_hash = draft_content_hash_of(toolkit);
+    let recorded = meta
+        .get("contract_tests")
+        .and_then(Value::as_object)
+        .filter(|tests| {
+            tests.get("content_hash").and_then(Value::as_str) == Some(content_hash.as_str())
+        })
+        .and_then(|tests| tests.get("operations"))
+        .and_then(Value::as_object);
+    let mut missing = Vec::new();
+    let mut failed = Vec::new();
+    for operation in &toolkit.operations {
+        let current = recorded
+            .and_then(|operations| operations.get(&operation.key))
+            .filter(|result| {
+                result.get("content_hash").and_then(Value::as_str) == Some(content_hash.as_str())
+            });
+        match current {
+            Some(result) if result.get("passed").and_then(Value::as_bool) == Some(true) => {}
+            Some(_) => failed.push(operation.key.clone()),
+            None => missing.push(operation.key.clone()),
+        }
+    }
+    if !missing.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "contract_test_required",
+            format!(
+                "tools.publish requires a passing recorded replay from tool_authoring.test for \
+                 every operation at the draft's current content; missing: {}",
+                missing.join(", ")
+            ),
+        ));
+    }
+    if !failed.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "contract_test_failed",
+            format!(
+                "the recorded tool_authoring.test replay failed for operation(s): {}",
+                failed.join(", ")
+            ),
+        ));
+    }
+    Ok(())
 }
 
 fn valid_key(key: &str, alphabet: &str) -> bool {
@@ -1498,6 +1589,52 @@ async fn tool_authoring_test(
     }
     let _ = resolved;
     let passed = checks.iter().all(|check| check.ok);
+
+    // §11.5 item 1 — the result is recorded on the draft, bound to its current content hash.
+    // `tools.publish` reads it and refuses a draft without a passing replay for every operation.
+    let content_hash = draft_content_hash_of(&toolkit);
+    let mut meta = draft.meta.clone();
+    if !meta.is_object() {
+        meta = json!({});
+    }
+    let tested_result = json!({
+        "passed": passed,
+        "content_hash": content_hash.clone(),
+        "tested_at": Utc::now(),
+        "tested_by": ctx.actor_id,
+        "checks": serde_json::to_value(&checks).unwrap_or_default(),
+    });
+    if let Some(object) = meta.as_object_mut() {
+        let same_content = object
+            .get("contract_tests")
+            .and_then(Value::as_object)
+            .is_some_and(|tests| {
+                tests.get("content_hash").and_then(Value::as_str) == Some(content_hash.as_str())
+            });
+        let mut operations = if same_content {
+            object
+                .get("contract_tests")
+                .and_then(Value::as_object)
+                .and_then(|tests| tests.get("operations"))
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default()
+        } else {
+            serde_json::Map::new()
+        };
+        operations.insert(input.replay.operation.clone(), tested_result);
+        object.insert(
+            "contract_tests".to_owned(),
+            json!({
+                "content_hash": content_hash,
+                "operations": Value::Object(operations),
+            }),
+        );
+    }
+    store::tool_authoring::set_draft_meta_tx(&mut *tx, ctx.tenant, draft.id, &meta)
+        .await
+        .map_err(|error| authoring_store_error(error, "tool_authoring.test"))?;
+
     Ok(TestOut {
         draft_id: draft.id,
         operation: input.replay.operation,
@@ -1645,6 +1782,55 @@ async fn tool_authoring_publish(
 ) -> Result<PublishOut, ActionError> {
     let (draft, toolkit) = load_toolkit(&mut *tx, &ctx, input.draft_id).await?;
 
+    let (resolved, findings) = validate_draft(&toolkit);
+    if !findings.is_empty() {
+        return Err(finding_error(&findings));
+    }
+    let max = max_effect(&resolved);
+
+    // P2 (#3139) — every publication names the authoring job's binding, so omitting
+    // `binding_id` cannot skip the ceiling check (§11.6 final sentence).
+    let Some(binding_id) = input.binding_id else {
+        return Err(ActionError::new(
+            422,
+            "binding_required",
+            "tools.publish requires the authoring job's binding_id; the effect ceiling cannot be skipped",
+        ));
+    };
+    let grant = store::tool_authoring::binding_grant_tx(&mut *tx, ctx.tenant, binding_id)
+        .await
+        .map_err(|error| authoring_store_error(error, "tools.publish"))?
+        .ok_or_else(|| ActionError::resource_not_found("tool binding"))?;
+    if !grant.enabled {
+        return Err(ActionError::new(
+            403,
+            "binding_disabled",
+            "the authoring job's binding is disabled",
+        ));
+    }
+    let ceiling = Effect::parse(&grant.effect_ceiling).ok_or_else(|| {
+        ActionError::new(
+            500,
+            "binding_invalid",
+            "the authoring job's binding carries an unknown ceiling",
+        )
+    })?;
+    if max.rank() > ceiling.rank() {
+        return Err(ActionError::new(
+            403,
+            "effect_ceiling",
+            format!(
+                "this binding allows at most {} and the draft publishes a {} tool",
+                ceiling.as_str(),
+                max.as_str()
+            ),
+        ));
+    }
+
+    // P1 (#3139) — a draft publishes only with a passing recorded replay for every operation
+    // at its current content hash (§11.5 item 1).
+    require_recorded_replays(&draft.meta, &toolkit)?;
+
     // A draft publishes once: a second call answers `unchanged` rather than bumping a version.
     if let Some((toolkit_id, toolkit_key, toolkit_version, meta)) =
         store::tool_authoring::published_for_draft_tx(&mut *tx, ctx.tenant, draft.id)
@@ -1671,45 +1857,6 @@ async fn tool_authoring_publish(
                 .unwrap_or("read")
                 .to_owned(),
         });
-    }
-
-    let (resolved, findings) = validate_draft(&toolkit);
-    if !findings.is_empty() {
-        return Err(finding_error(&findings));
-    }
-    let max = max_effect(&resolved);
-
-    // P4.1 — the publishing job publishes only inside its own binding's ceiling.
-    if let Some(binding_id) = input.binding_id {
-        let grant = store::tool_authoring::binding_grant_tx(&mut *tx, ctx.tenant, binding_id)
-            .await
-            .map_err(|error| authoring_store_error(error, "tools.publish"))?
-            .ok_or_else(|| ActionError::resource_not_found("tool binding"))?;
-        if !grant.enabled {
-            return Err(ActionError::new(
-                403,
-                "binding_disabled",
-                "the authoring job's binding is disabled",
-            ));
-        }
-        let ceiling = Effect::parse(&grant.effect_ceiling).ok_or_else(|| {
-            ActionError::new(
-                500,
-                "binding_invalid",
-                "the authoring job's binding carries an unknown ceiling",
-            )
-        })?;
-        if max.rank() > ceiling.rank() {
-            return Err(ActionError::new(
-                403,
-                "effect_ceiling",
-                format!(
-                    "this binding allows at most {} and the draft publishes a {} tool",
-                    ceiling.as_str(),
-                    max.as_str()
-                ),
-            ));
-        }
     }
 
     let policy = policy_of(
