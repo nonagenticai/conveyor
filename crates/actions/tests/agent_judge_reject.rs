@@ -18,8 +18,6 @@ use uuid::Uuid;
 const TOKEN: &str = "dev:alice";
 const PROCESS_KEY: &str = "dev-agent-judge";
 
-/// The base URL the external invoker reads for the `laya` service.
-
 /// `CONVEYOR_EXTERNAL_LAYA_URL` is process-wide; this binary has one test, which holds the lock
 /// for its whole body.
 static LAYA_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());

@@ -22,8 +22,6 @@ use uuid::Uuid;
 
 const TOKEN: &str = "dev:alice";
 
-/// The base URL the external invoker reads for the `laya` service.
-
 /// `CONVEYOR_EXTERNAL_LAYA_URL` is process-wide and each laya test needs its own stub, so the
 /// laya tests hold this lock for their whole body.
 static LAYA_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
