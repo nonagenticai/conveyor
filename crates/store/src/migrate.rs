@@ -934,6 +934,10 @@ mod tests {
                 // S1 D-C: the nullable autonomy ceiling on programme and project
                 // (0225_autonomy_ceiling.sql; renumbered from 0219).
                 (225, "autonomy ceiling".to_owned()),
+                // conveyor#3147 (C-U1, absorbs DU2): the seven tenant-editable default capability
+                // domains and the 9→7 remap (0232_capability_domain_vocabulary.sql; renumbered
+                // from 0227 over the claimed memory lane's 0226-0231).
+                (232, "capability domain vocabulary".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

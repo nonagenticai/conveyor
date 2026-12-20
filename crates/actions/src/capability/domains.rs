@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! `capability_domains.list` · `.update` — the tenant's capability-domain vocabulary (#2377).
 //!
-//! `list` ensures the nine seeded domains exist and returns them in code order, so a caller never
+//! `list` ensures the seven default domains exist and returns them in code order, so a caller never
 //! has to know the seed order. `update` renames one domain's label under `If-Match`; the code is
 //! identity and is not editable.
 
@@ -10,23 +10,11 @@ use sqlx::PgConnection;
 use conveyor_store as store;
 
 use crate::capability::{
-    CapabilityDomainListIn, CapabilityDomainUpdateIn, DomainOut, invalid, store_error,
+    CapabilityDomainListIn, CapabilityDomainUpdateIn, DomainOut, domain_out, invalid, store_error,
 };
 use crate::control::{etag_of, require_precondition_with};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
-
-/// One domain row as the wire returns it.
-fn domain_out(record: &store::capability_domain::DomainRecord) -> DomainOut {
-    DomainOut {
-        id: record.id,
-        code: record.code.clone(),
-        label: record.label.clone(),
-        version: record.version,
-        created_at: record.created_at,
-        updated_at: record.updated_at,
-    }
-}
 
 /// The tenant's capability domains, seeded on first read and ordered by code.
 #[crate::action(

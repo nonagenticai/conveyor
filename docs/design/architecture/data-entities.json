@@ -1300,7 +1300,7 @@
     },
     {
       "term": "capability_domain",
-      "definition": "The `capability_domain` table stores a tenant's nine capability domain vocabulary rows (#2377).",
+      "definition": "The `capability_domain` table stores a tenant's seven default capability domain vocabulary rows (#2377, re-vocabularised by 0232 for conveyor#3147).",
       "owner": "conveyor-inference-data-owner",
       "steward": "conveyor-inference-data-steward"
     },
@@ -19707,7 +19707,7 @@
       "created_in": "0188_capability_domain_patterns.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
-      "definition": "The `capability_domain` table stores a tenant's nine capability domain vocabulary rows (#2377).",
+      "definition": "The `capability_domain` table stores a tenant's seven default capability domain vocabulary rows (#2377, re-vocabularised by 0232 for conveyor#3147).",
       "glossary_term": "capability_domain",
       "owner": "conveyor-inference-data-owner",
       "classification": "internal",

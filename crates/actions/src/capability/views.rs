@@ -24,7 +24,7 @@ pub struct CapabilityOut {
     pub portfolio_id: Uuid,
     /// The parent capability, when the capability is decomposed.
     pub parent_id: Option<Uuid>,
-    /// The capability domain (0175 seeds the nine).
+    /// The capability domain (0232 seeds the seven defaults).
     pub domain_id: Option<Uuid>,
     /// The tenant-unique code (`analysis`, `architecture`, …).
     pub code: String,
@@ -56,6 +56,13 @@ pub struct CapabilityDetailOut {
     /// The capability itself.
     #[serde(flatten)]
     pub capability: CapabilityOut,
+    /// The resolved capability domain, when the row names one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub domain: Option<DomainOut>,
+    /// The catalogue links carried in `meta` (C-U1: owner, value-stream stage, goals, principles,
+    /// project links), when the row is a catalogue capability.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalogue: Option<CapabilityCatalogueOut>,
     /// The packs bound to it, in pack-key order.
     pub knowledge: Vec<KnowledgeOut>,
     /// Whether the capability may start a run now.
@@ -183,7 +190,7 @@ pub struct CapabilityCreateIn {
     /// The parent capability, when decomposed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent_id: Option<Uuid>,
-    /// The capability domain (0175 seeds the nine).
+    /// The capability domain (0232 seeds the seven defaults).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub domain_id: Option<Uuid>,
     /// The tenant-unique code.
@@ -377,4 +384,185 @@ pub struct CapabilityDomainUpdateIn {
     pub domain_id: Uuid,
     /// The new display label.
     pub label: String,
+}
+
+/// One project link resolved from a capability's `meta.projects`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CatalogueProjectOut {
+    /// The project row id.
+    pub id: Uuid,
+    /// The tenant-unique project key.
+    pub key: String,
+    /// The display name.
+    pub name: String,
+    /// The project status.
+    pub status: String,
+}
+
+/// The catalogue links `capabilities.get` returns for a catalogue capability (C-U1).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CapabilityCatalogueOut {
+    /// The catalogue id (`business`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalogue_id: Option<String>,
+    /// The accountable owner role.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_role: Option<String>,
+    /// The value-stream stages.
+    pub value_stream_stages: Vec<String>,
+    /// The goal ids.
+    pub goals: Vec<String>,
+    /// The principle ids.
+    pub principles: Vec<String>,
+    /// The resolved project links.
+    pub projects: Vec<CatalogueProjectOut>,
+    /// The consumer procedure / metric.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub consumer: Option<String>,
+}
+
+/// `capabilities.portfolio` input: optional portfolio filter; absent reads the whole tenant.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct CapabilityPortfolioIn {
+    /// The portfolio whose capabilities are read; absent reads every portfolio in the tenant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
+}
+
+/// One project row in the portfolio output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PortfolioProjectOut {
+    /// The project row id.
+    pub id: Uuid,
+    /// The tenant-unique project key.
+    pub key: String,
+    /// The display name.
+    pub name: String,
+    /// The project status.
+    pub status: String,
+}
+
+/// One architecture contract row in the portfolio output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PortfolioContractOut {
+    /// The contract row id.
+    pub id: Uuid,
+    /// The project it belongs to.
+    pub project_id: Uuid,
+    /// The contract kind.
+    pub kind: String,
+    /// The ADM phase code.
+    pub phase_code: String,
+    /// The title.
+    pub title: String,
+    /// The status.
+    pub status: String,
+}
+
+/// One benefit profile row in the portfolio output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PortfolioBenefitOut {
+    /// The benefit profile id.
+    pub id: Uuid,
+    /// The reference.
+    pub reference: String,
+    /// The status.
+    pub status: String,
+    /// The project the profile names, when any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<Uuid>,
+}
+
+/// One evidence certificate row in the portfolio output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PortfolioEvidenceOut {
+    /// The proof row id.
+    pub id: Uuid,
+    /// The subject type.
+    pub subject_type: String,
+    /// The subject id.
+    pub subject_id: Uuid,
+    /// The specification the certificate answers.
+    pub spec_name: String,
+    /// `proven | unproven`.
+    pub verdict: String,
+}
+
+/// One trace-link edge touching a linked project.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PortfolioTraceLinkOut {
+    /// The edge id.
+    pub id: Uuid,
+    /// The start end's type.
+    pub from_type: String,
+    /// The start end's id.
+    pub from_id: Uuid,
+    /// The pointed-at end's type.
+    pub to_type: String,
+    /// The pointed-at end's id.
+    pub to_id: Uuid,
+    /// The edge kind.
+    pub kind: String,
+}
+
+/// One active catalogue capability aggregated by C-ID.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PortfolioCapabilityOut {
+    /// The capability row id.
+    pub capability_id: Uuid,
+    /// The catalogue code (`C-01`…`C-22`; `C-11` is DEFERRED and absent active).
+    pub code: String,
+    /// The display label.
+    pub label: String,
+    /// The status.
+    pub status: String,
+    /// The domain row id.
+    pub domain_id: Uuid,
+    /// The domain code.
+    pub domain_code: String,
+    /// The domain label.
+    pub domain_label: String,
+    /// The accountable owner role.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_role: Option<String>,
+    /// The value-stream stages.
+    pub value_stream_stages: Vec<String>,
+    /// The goal ids.
+    pub goals: Vec<String>,
+    /// The principle ids.
+    pub principles: Vec<String>,
+    /// The linked projects.
+    pub projects: Vec<PortfolioProjectOut>,
+    /// The linked contracts.
+    pub contracts: Vec<PortfolioContractOut>,
+    /// The linked benefits.
+    pub benefits: Vec<PortfolioBenefitOut>,
+    /// The linked evidence certificates.
+    pub evidence: Vec<PortfolioEvidenceOut>,
+    /// The trace-link edges touching the linked projects.
+    pub trace_links: Vec<PortfolioTraceLinkOut>,
+}
+
+/// Existing rows not linked to any active catalogue capability.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct PortfolioUnlinkedOut {
+    /// Unlinked projects.
+    pub projects: Vec<PortfolioProjectOut>,
+    /// Unlinked contracts.
+    pub contracts: Vec<PortfolioContractOut>,
+    /// Unlinked benefits.
+    pub benefits: Vec<PortfolioBenefitOut>,
+    /// Unlinked evidence certificates.
+    pub evidence: Vec<PortfolioEvidenceOut>,
+}
+
+/// `capabilities.portfolio` output: the catalogue as the planning and reporting unit.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CapabilityPortfolioOut {
+    /// The pinned output schema version (`capability-portfolio/v1`).
+    pub schema_version: String,
+    /// The active catalogue capabilities, in code order.
+    pub capabilities: Vec<PortfolioCapabilityOut>,
+    /// The delivery rows not linked to any active catalogue capability.
+    pub unlinked: PortfolioUnlinkedOut,
 }

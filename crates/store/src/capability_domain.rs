@@ -1,10 +1,11 @@
 #![forbid(unsafe_code)]
-//! The capability domain vocabulary (#2377 P3a): nine per-tenant domains and the actions a
-//! capability covers by pattern.
+//! The capability domain vocabulary (#2377 P3a; conveyor#3147 C-U1): seven per-tenant default
+//! domains and the actions a capability covers by pattern.
 //!
-//! The vocabulary is fixed and ensured lazily: [`ensure_capability_domains_tx`] inserts any of the
-//! nine rows a tenant is missing and returns the full set. A domain's label is editable under an
-//! If-Match version; its `code` is identity and is never rewritten.
+//! The seven default codes are seeded lazily: [`ensure_capability_domains_tx`] inserts any of the
+//! seven default rows a tenant is missing and returns the full set. A domain's label is editable
+//! under an If-Match version; its `code` is identity and is never rewritten. The code set is a
+//! default, not a closed vocabulary: tenants may add their own codes.
 //!
 //! Every function is `_tx` and takes the caller's connection, and every query filters
 //! `tenant_id = $1` even though RLS is FORCE-enabled — the explicit predicate is the first line of
@@ -17,17 +18,15 @@ use uuid::Uuid;
 
 use crate::capability::CapabilityStoreError;
 
-/// The nine domain codes and labels, in the order the schema seeds them.
-pub const DOMAIN_CODES: [(&str, &str); 9] = [
-    ("content", "Content"),
-    ("website", "Website"),
-    ("marketing", "Marketing"),
-    ("sales_crm", "Sales & CRM"),
-    ("fulfilment", "Fulfilment"),
-    ("conversation", "Conversation"),
-    ("research", "Research"),
-    ("money", "Money"),
-    ("operations", "Operations"),
+/// The seven default domain codes and labels, in the order the schema seeds them (0232).
+pub const DOMAIN_CODES: [(&str, &str); 7] = [
+    ("strategy_architecture", "Strategy & architecture"),
+    ("programme_benefits", "Programme & benefits"),
+    ("organisation_governance", "Organisation & governance"),
+    ("delivery_operations", "Delivery & operations"),
+    ("market_content", "Market & content"),
+    ("measurement_data", "Measurement & data"),
+    ("platform_tools", "Platform & tools"),
 ];
 
 /// A capability domain row as stored.
@@ -47,8 +46,8 @@ pub struct DomainRecord {
     pub updated_at: DateTime<Utc>,
 }
 
-/// Ensure the nine domains exist for `tenant`, then return all of the tenant's domains in code
-/// order. Idempotent: an existing `(tenant_id, code)` row is left untouched.
+/// Ensure the seven default domains exist for `tenant`, then return all of the tenant's domains in
+/// code order. Idempotent: an existing `(tenant_id, code)` row is left untouched.
 pub async fn ensure_capability_domains_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -140,5 +139,43 @@ pub async fn domain_id_for_code_tx(
             .bind(code)
             .fetch_optional(&mut *conn)
             .await?;
+    Ok(id)
+}
+
+/// Read one domain row by id inside the tenant.
+pub async fn get_capability_domain_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<DomainRecord>, CapabilityStoreError> {
+    let row: Option<DomainRecord> = sqlx::query_as(
+        "SELECT id, code, label, version, created_at, updated_at
+           FROM capability_domain
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row)
+}
+
+/// The tenant's fallback domain for a capability that names none: `organisation_governance` when
+/// present, otherwise the tenant's first domain in code order (C-U1). `None` only when the tenant
+/// has no domain rows at all.
+pub async fn default_domain_id_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Option<Uuid>, CapabilityStoreError> {
+    let id: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id
+           FROM capability_domain
+          WHERE tenant_id = $1
+          ORDER BY (code = 'organisation_governance') DESC, code
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_optional(&mut *conn)
+    .await?;
     Ok(id)
 }

@@ -8261,6 +8261,14 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample
         },
         {
+            // A pure read over the catalogue rows: no sample creates a business catalogue
+            // capability (the parity anchor has no `catalogue_id`), so the output is the same
+            // on both transports and neither invents a link.
+            let mut sample = expecting(plain("capabilities.portfolio", json!({}), None), 200);
+            sample.deterministic = true;
+            sample
+        },
+        {
             // An upsert on (capability, pack, version): the second transport replays the first by
             // idempotency key, and a re-execution writes the same row.
             let mut sample = plain("capabilities.bind_knowledge", json!({}), None);

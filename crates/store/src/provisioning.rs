@@ -2,16 +2,16 @@
 //! The shared tenant-provisioning routine for the U2 console tenants (#2377 U2).
 //!
 //! One idempotent path provisions a tenant: the tenant row and its default portfolio (through
-//! [`crate::platform::create`]), the first admin's human principal and membership, the nine
-//! capability domains, the starter capability set, the active conveyor entitlement, the website
-//! site slug (`tenant.settings.site_slug`) and — when a bearer is supplied — the sealed
+//! [`crate::platform::create`]), the first admin's human principal and membership, the seven
+//! default capability domains, the starter capability set, the active conveyor entitlement, the
+//! website site slug (`tenant.settings.site_slug`) and — when a bearer is supplied — the sealed
 //! `licence.token` secret. It is written for tenant C (`commonpractice`) first and reused
 //! unchanged for A (`merqi`) and B (`raisemyticket`).
 //!
 //! Every step converges on a second run: the tenant id is resolved by slug (or adopted from the
-//! caller), `platform::create` is idempotent by id, the nine domains are ensured lazily, a
-//! starter capability is created only when its code is absent, `site_slug` is written only when
-//! it differs, the entitlement is only upserted when it is not already active, and a sealed
+//! caller), `platform::create` is idempotent by id, the seven default domains are ensured lazily,
+//! a starter capability is created only when its code is absent, `site_slug` is written only
+//! when it differs, the entitlement is only upserted when it is not already active, and a sealed
 //! `licence.token` is created once (a later rotation is the secret's own `rotate` path).
 //!
 //! RLS is the backstop everywhere tenant-owned rows are written: each block opens one
@@ -40,7 +40,7 @@ pub struct StarterCapability {
     pub code: &'static str,
     /// The display label.
     pub label: &'static str,
-    /// One of the nine domain codes.
+    /// One of the seven default domain codes.
     pub domain: &'static str,
     /// What the capability covers.
     pub description: &'static str,
@@ -48,14 +48,15 @@ pub struct StarterCapability {
     pub action_patterns: &'static [&'static str],
 }
 
-/// The starter capability set: one capability per business domain, with the action patterns the
-/// U2 console resolves actions through. Codes avoid the shipped catalogue's codes (`operations`,
-/// `research`, …) so a later catalogue import converges instead of colliding.
+/// The starter capability set, with its domain mapping to the seven defaults (C-U1): the starter
+/// codes stay unchanged, and every starter domain is one of `DOMAIN_CODES`. The codes avoid the
+/// 21 active catalogue C-IDs so the tenant's agent capabilities and the business catalogue
+/// coexist without colliding.
 pub const STARTER_CAPABILITIES: &[StarterCapability] = &[
     StarterCapability {
         code: "content",
         label: "Content",
-        domain: "content",
+        domain: "market_content",
         description: "Content authoring and production: blog, documents, media, decks and studio.",
         action_patterns: &[
             "blog.*",
@@ -70,14 +71,14 @@ pub const STARTER_CAPABILITIES: &[StarterCapability] = &[
     StarterCapability {
         code: "website",
         label: "Website",
-        domain: "website",
+        domain: "market_content",
         description: "Website planning, publishing and verification.",
         action_patterns: &["site.*", "websites.*"],
     },
     StarterCapability {
         code: "marketing",
         label: "Marketing",
-        domain: "marketing",
+        domain: "market_content",
         description: "Campaigns, outbound email and marketing operations.",
         action_patterns: &[
             "marketing.*",
@@ -90,14 +91,14 @@ pub const STARTER_CAPABILITIES: &[StarterCapability] = &[
     StarterCapability {
         code: "sales_crm",
         label: "Sales & CRM",
-        domain: "sales_crm",
+        domain: "market_content",
         description: "Leads, contacts and the sales pipeline.",
         action_patterns: &["crm.*", "lead.*", "sales.*", "contact.*"],
     },
     StarterCapability {
         code: "fulfilment",
         label: "Fulfilment",
-        domain: "fulfilment",
+        domain: "delivery_operations",
         description: "Orders, editions and product delivery.",
         action_patterns: &[
             "fulfilment.*",
@@ -110,28 +111,28 @@ pub const STARTER_CAPABILITIES: &[StarterCapability] = &[
     StarterCapability {
         code: "conversation",
         label: "Conversation",
-        domain: "conversation",
+        domain: "platform_tools",
         description: "Chat, coaching and meeting conversations.",
         action_patterns: &["conversation.*", "chat.*", "coaching.*", "meeting.*"],
     },
     StarterCapability {
         code: "research_insight",
         label: "Research & insight",
-        domain: "research",
+        domain: "measurement_data",
         description: "Research, knowledge retrieval and analysis.",
         action_patterns: &["research.*", "knowledge.*", "retrieval.*", "analyse.*"],
     },
     StarterCapability {
         code: "money",
         label: "Money",
-        domain: "money",
+        domain: "measurement_data",
         description: "Billing, usage and metering.",
         action_patterns: &["money.*", "billing.*", "usage.*", "metrics.*"],
     },
     StarterCapability {
         code: "operations_governance",
         label: "Operations & governance",
-        domain: "operations",
+        domain: "organisation_governance",
         description: "Operations, approvals, authority, capabilities and the tenant workspace.",
         action_patterns: &[
             "operations.*",
@@ -193,7 +194,7 @@ pub struct ProvisionedTenant {
     pub admin_user_id: Uuid,
     /// True when this run created the admin's human row.
     pub created_admin: bool,
-    /// The nine capability domains ensured.
+    /// The seven default capability domains ensured.
     pub domains: usize,
     /// Starter capabilities created by this run (0 on a converged re-run).
     pub created_capabilities: usize,

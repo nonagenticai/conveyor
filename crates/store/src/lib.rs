@@ -85,6 +85,8 @@ pub mod board;
 pub mod autonomy;
 pub mod bus;
 pub mod capability;
+// conveyor#3147 (C-U1): the `capabilities.portfolio` read model — delivery aggregated by C-ID.
+pub mod capability_portfolio;
 // conveyor#2719 (AS-31): marketing campaign and lead-intake rows.
 pub mod campaign;
 pub mod capability_domain;
@@ -213,7 +215,7 @@ pub mod process_map;
 pub mod project;
 pub mod project_deliverable;
 pub mod project_request;
-// #2377 U2: the shared idempotent tenant-provisioning routine (tenant, portfolio, nine domains,
+// #2377 U2: the shared idempotent tenant-provisioning routine (tenant, portfolio, seven default domains,
 // starter capabilities, licence entitlement, site slug).
 pub mod provisioning;
 // SPEC_V2 §5.3/§5.4 (#744): the delivery-proof certificate a gate resolves as typed evidence.

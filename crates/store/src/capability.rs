@@ -483,8 +483,9 @@ pub async fn create_capability_tx(
     if let Some(parent) = capability.parent_id {
         ensure_capability_parent_tx(&mut *conn, tenant, portfolio_id, None, parent).await?;
     }
-    // 0175 made `domain_id` NOT NULL: a caller that names none gets the tenant's `operations`
-    // domain, and a named domain is resolved inside the tenant (the FK cannot see RLS).
+    // 0175 made `domain_id` NOT NULL: a caller that names none gets the tenant's
+    // `organisation_governance` default domain (or its first domain), and a named domain is
+    // resolved inside the tenant (the FK cannot see RLS).
     let domain_id = match capability.domain_id {
         Some(id) => {
             let present: bool = sqlx::query_scalar(
@@ -501,7 +502,7 @@ pub async fn create_capability_tx(
         }
         None => {
             crate::capability_domain::ensure_capability_domains_tx(&mut *conn, tenant).await?;
-            crate::capability_domain::domain_id_for_code_tx(&mut *conn, tenant, "operations")
+            crate::capability_domain::default_domain_id_tx(&mut *conn, tenant)
                 .await?
                 .ok_or(CapabilityStoreError::NotFound)?
         }
@@ -753,13 +754,12 @@ pub async fn import_capability_tx(
     let portfolio_id = crate::portfolio::ensure_default_portfolio_tx(&mut *conn, tenant)
         .await
         .map_err(CapabilityStoreError::Portfolio)?;
-    // 0175 made `domain_id` NOT NULL; a seeded capability lands in the tenant's `operations`
-    // domain like every other unclassified row.
+    // 0175 made `domain_id` NOT NULL; a seeded capability lands in the tenant's default
+    // `organisation_governance` domain (or its first domain) like every other unclassified row.
     crate::capability_domain::ensure_capability_domains_tx(&mut *conn, tenant).await?;
-    let domain_id =
-        crate::capability_domain::domain_id_for_code_tx(&mut *conn, tenant, "operations")
-            .await?
-            .ok_or(CapabilityStoreError::NotFound)?;
+    let domain_id = crate::capability_domain::default_domain_id_tx(&mut *conn, tenant)
+        .await?
+        .ok_or(CapabilityStoreError::NotFound)?;
     let inserted: Option<Uuid> = sqlx::query_scalar(
         "INSERT INTO capability
              (tenant_id, portfolio_id, domain_id, code, label, description, status, meta)
