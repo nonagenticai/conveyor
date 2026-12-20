@@ -1,22 +1,21 @@
 [project]
 key = "T12"
 name = "One organisation loop"
-gate = "T12 is built and measured built: the acceptance harness `apps/server/tests/organisation_loop.rs` (12 scenarios, PR #670, merge `64f3d6e`) drives request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson through the registered actions. Its acceptance — `SPEC_V2` §12: 'one tenant runs request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson, all audited, within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area' — remains open on four recorded items: P7's live half was not exercised (owner ruling 2026-11-24), the rollback exercise was not run, the budget refusal observed is the inference router's rather than a conveyor-side spend gate, and no live benefit delta is claimed. This text states the delivered capability and the open acceptance; it does not claim the acceptance met."
+gate = "T12 is built and measured built in the harness: the acceptance harness `apps/server/tests/organisation_loop.rs` (12 scenarios, PR #670, merge `64f3d6e`) drives request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson through the registered actions. Its acceptance — `SPEC_V2` §12: 'one tenant runs request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson, all audited, within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area' — remains open on two recorded items: the rollback exercise receipt does not record the command run and the production rollback through the deployment repository and GitOps remains GATED (carried by #3136); the live benefit clause has no recorded acceptance verdict: the B-LOOP baseline is withdrawn and the measured post of 34.51 h misses the 15 h target (carried by #3134). The 2026-12-20 acceptance decision (issue #3132) discharged P7's live half (live receipt 2026-12-04 to 2026-12-06) and the conveyor-side `429 tool_budget_exceeded` spend gate with the ADR 0032 budget binding, and reopened T12. This text states the delivered capability and the open acceptance; it does not claim the acceptance met."
 # Structured open-acceptance declaration (the claim-truth rule in scripts/ci/claim_truth.py):
-# non-empty -> the project claim is not PROVEN/built; these are the four open items the gate
-# text and docs/plans/T12/evidence.md record.
+# non-empty -> the project claim is not PROVEN/built; these are the two remaining open items the
+# gate text and docs/plans/T12/evidence.md record after the 2026-12-20 acceptance decision.
 acceptance_open = [
-  "P7's live half was not exercised (owner ruling 2026-11-24)",
-  "the rollback exercise was not run",
-  "the budget refusal observed is the inference router's rather than a conveyor-side spend gate",
-  "no live benefit delta is claimed",
+  "the rollback exercise receipt does not record the command run and the production rollback through the deployment repository and GitOps remains GATED (carried by #3136)",
+  "the live benefit clause has no recorded acceptance verdict: the B-LOOP baseline is withdrawn and the measured post of 34.51 h misses the 15 h target (carried by #3134)",
 ]
 gate_checks = ["T12-project", "T12-baseline", "T12-charter", "T12-contract", "T12-review", "T12-waivers", "T12-pi-cadence", "T12-pi-plan", "T12-pi-objectives", "T12-wsjf", "T12-demo-credits", "T12-lessons", "T12-product", "T12-artefact-standard", "T12-rework", "T12-loop-gate"]
 [[check]]
 id = "T12-project"
 check = "project"
+status = "active"
 severity = "P0"
-description = "T12's live project row is recorded; it is closed only when the measured acceptance is green"
+description = "T12's live project row is recorded; reopened active on 2026-12-20 while the acceptance remains open on two recorded items"
 
 [[check]]
 id = "T12-baseline"
