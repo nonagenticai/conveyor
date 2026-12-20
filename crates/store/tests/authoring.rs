@@ -429,7 +429,12 @@ async fn publish_needs_review_and_admits_one_row_per_kind_and_key() {
         &f,
         "procedure",
         "sop-onboard",
-        &json!({ "title": "Onboarding" }),
+        &json!({
+            "title": "Onboarding",
+            "acceptance_criteria": ["the output is present"],
+            "inspection": {"kind": "checker", "rule": "non_empty"},
+            "outputs": ["result.summary"],
+        }),
         &[],
     )
     .await
@@ -479,7 +484,12 @@ async fn publish_needs_review_and_admits_one_row_per_kind_and_key() {
         &f,
         "procedure",
         "sop-onboard",
-        &json!({ "title": "Onboarding, second draft" }),
+        &json!({
+            "title": "Onboarding, second draft",
+            "acceptance_criteria": ["the output is present"],
+            "inspection": {"kind": "checker", "rule": "non_empty"},
+            "outputs": ["result.summary"],
+        }),
         &[],
     )
     .await
@@ -507,4 +517,424 @@ async fn publish_needs_review_and_admits_one_row_per_kind_and_key() {
     tx.commit().await.expect("commit");
     assert_eq!(listed.len(), 1, "only one procedure is published");
     assert_eq!(listed[0].id, asset.id);
+}
+
+async fn reviewed_asset(db: &support::TestDb, f: &Fixture, asset: AssetRecord) -> AssetRecord {
+    let gate = approval(db, f, asset.id, "approved", Some(("approve", "human"))).await;
+    review(db, f, asset.id, gate)
+        .await
+        .expect("the human approval reviews the asset")
+}
+
+#[tokio::test]
+async fn publish_materialises_each_owned_kind_and_refuses_knowledge_pack() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+
+    // industry → industry
+    let industry = reviewed_asset(
+        &db,
+        &f,
+        draft(
+            &db,
+            &f,
+            "industry",
+            "manufacturing",
+            &json!({"name": "Manufacturing"}),
+            &[],
+        )
+        .await
+        .expect("draft the industry"),
+    )
+    .await;
+    let industry = publish(&db, &f, industry.id)
+        .await
+        .expect("the industry publishes");
+    assert_eq!(industry.published_target_table.as_deref(), Some("industry"));
+    let industry_id = industry
+        .published_target_id
+        .expect("the owning industry id");
+    let (key, name): (String, String) =
+        sqlx::query_as("SELECT key, name FROM industry WHERE tenant_id = $1 AND id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(industry_id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("the materialised industry");
+    assert_eq!(
+        (key.as_str(), name.as_str()),
+        ("manufacturing", "Manufacturing")
+    );
+
+    // department → department
+    let department = reviewed_asset(
+        &db,
+        &f,
+        draft(
+            &db,
+            &f,
+            "department",
+            "delivery",
+            &json!({"name": "Delivery", "industry_id": industry_id}),
+            &[],
+        )
+        .await
+        .expect("draft the department"),
+    )
+    .await;
+    let department = publish(&db, &f, department.id)
+        .await
+        .expect("the department publishes");
+    assert_eq!(
+        department.published_target_table.as_deref(),
+        Some("department")
+    );
+    let department_id = department
+        .published_target_id
+        .expect("the owning department id");
+    let (department_name, department_industry): (String, Option<Uuid>) =
+        sqlx::query_as("SELECT name, industry_id FROM department WHERE tenant_id = $1 AND id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(department_id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("the materialised department");
+    assert_eq!(department_name, "Delivery");
+    assert_eq!(department_industry, Some(industry_id));
+
+    // capability → capability (active)
+    let capability = reviewed_asset(
+        &db,
+        &f,
+        draft(
+            &db,
+            &f,
+            "capability",
+            "delivery_capability",
+            &json!({"code": "delivery_capability", "label": "Delivery capability"}),
+            &[],
+        )
+        .await
+        .expect("draft the capability"),
+    )
+    .await;
+    let capability = publish(&db, &f, capability.id)
+        .await
+        .expect("the capability publishes");
+    assert_eq!(
+        capability.published_target_table.as_deref(),
+        Some("capability")
+    );
+    let capability_status: String =
+        sqlx::query_scalar("SELECT status FROM capability WHERE tenant_id = $1 AND id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(capability.published_target_id.expect("capability id"))
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("the materialised capability");
+    assert_eq!(capability_status, "active");
+
+    // procedure → procedure (published through the judge validation)
+    let procedure = reviewed_asset(
+        &db,
+        &f,
+        draft(
+            &db,
+            &f,
+            "procedure",
+            "onboarding",
+            &json!({
+                "title": "Onboarding",
+                "acceptance_criteria": ["the output is present"],
+                "inspection": {"kind": "checker", "rule": "non_empty"},
+                "outputs": ["result.summary"],
+            }),
+            &[],
+        )
+        .await
+        .expect("draft the procedure"),
+    )
+    .await;
+    let procedure = publish(&db, &f, procedure.id)
+        .await
+        .expect("the procedure publishes");
+    assert_eq!(
+        procedure.published_target_table.as_deref(),
+        Some("procedure")
+    );
+    let (procedure_status, procedure_approval): (String, Option<Uuid>) = sqlx::query_as(
+        "SELECT status, approval_id FROM procedure WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(procedure.published_target_id.expect("procedure id"))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the materialised procedure");
+    assert_eq!(procedure_status, "published");
+    assert!(procedure_approval.is_some(), "the review gate is recorded");
+
+    // project_template → asset_template
+    let template = reviewed_asset(
+        &db,
+        &f,
+        draft(
+            &db,
+            &f,
+            "project_template",
+            "delivery_template",
+            &json!({"title": "Delivery template", "project_type_code": "delivery"}),
+            &[],
+        )
+        .await
+        .expect("draft the project template"),
+    )
+    .await;
+    let template = publish(&db, &f, template.id)
+        .await
+        .expect("the project template publishes");
+    assert_eq!(
+        template.published_target_table.as_deref(),
+        Some("asset_template")
+    );
+    let template_code: String = sqlx::query_scalar(
+        "SELECT project_type_code FROM asset_template WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(template.published_target_id.expect("template id"))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the materialised template");
+    assert_eq!(template_code, "delivery");
+
+    // policy → approval_policy
+    let policy = reviewed_asset(
+        &db,
+        &f,
+        draft(
+            &db,
+            &f,
+            "policy",
+            "scale_approval",
+            &json!({"title": "Scale approval", "action": "ops.scale"}),
+            &[],
+        )
+        .await
+        .expect("draft the policy"),
+    )
+    .await;
+    let policy = publish(&db, &f, policy.id)
+        .await
+        .expect("the policy publishes");
+    assert_eq!(
+        policy.published_target_table.as_deref(),
+        Some("approval_policy")
+    );
+    let self_approval: String = sqlx::query_scalar(
+        "SELECT self_approval FROM approval_policy WHERE tenant_id = $1 AND action = 'ops.scale'",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the materialised policy");
+    assert_eq!(self_approval, "forbidden");
+
+    // tool_request → the inert tool_request row only
+    let request = reviewed_asset(
+        &db,
+        &f,
+        draft(
+            &db,
+            &f,
+            "tool_request",
+            "coding_request",
+            &json!({"tool_key": "coding.run", "toolkit_key": "coding", "justification": "run a coding job"}),
+            &[],
+        )
+        .await
+        .expect("draft the tool request"),
+    )
+    .await;
+    let request = publish(&db, &f, request.id)
+        .await
+        .expect("the tool request publishes");
+    assert_eq!(
+        request.published_target_table.as_deref(),
+        Some("tool_request")
+    );
+    let request_row: (String, String, String) = sqlx::query_as(
+        "SELECT tool_key, toolkit_key, effect_class FROM tool_request
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(request.published_target_id.expect("tool request id"))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the inert tool request");
+    assert_eq!(
+        (
+            request_row.0.as_str(),
+            request_row.1.as_str(),
+            request_row.2.as_str()
+        ),
+        ("coding.run", "coding", "read")
+    );
+    for table in ["tool", "toolkit", "tool_binding", "tool_call"] {
+        let count: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+            "SELECT count(*) FROM {table} WHERE tenant_id = $1"
+        )))
+        .bind(f.tenant.as_uuid())
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("the tool table count");
+        assert_eq!(count, 0, "a tool_request asset writes no {table} row");
+    }
+
+    // knowledge_pack → refused by name, still reviewed, never published
+    let knowledge = reviewed_asset(
+        &db,
+        &f,
+        draft(
+            &db,
+            &f,
+            "knowledge_pack",
+            "receiving_pack",
+            &json!({"title": "Receiving pack"}),
+            &[],
+        )
+        .await
+        .expect("draft the knowledge pack"),
+    )
+    .await;
+    let refused = publish(&db, &f, knowledge.id).await;
+    assert!(
+        matches!(
+            refused,
+            Err(AuthoringStoreError::Illegal(AuthoringError::OwnerMissing { ref kind, action }))
+                if kind == "knowledge_pack" && action == "knowledge_packs.publish"
+        ),
+        "the knowledge pack publish is refused by name: {refused:?}"
+    );
+    let (status,): (String,) =
+        sqlx::query_as("SELECT status FROM authoring_asset WHERE tenant_id = $1 AND id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(knowledge.id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("the refused asset");
+    assert_eq!(status, "reviewed");
+}
+
+#[tokio::test]
+async fn a_policy_asset_cannot_widen_a_tool_grant() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    let asset = reviewed_asset(
+        &db,
+        &f,
+        draft(
+            &db,
+            &f,
+            "policy",
+            "tools_call_policy",
+            &json!({"title": "Tools call policy", "action": "tools.call"}),
+            &[],
+        )
+        .await
+        .expect("draft the policy"),
+    )
+    .await;
+    let refused = publish(&db, &f, asset.id).await;
+    assert!(
+        matches!(
+            refused,
+            Err(AuthoringStoreError::Illegal(
+                AuthoringError::ToolGrantWidening { ref action }
+            )) if action == "tools.call"
+        ),
+        "a tools.* policy is refused: {refused:?}"
+    );
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval_policy WHERE tenant_id = $1 AND action = 'tools.call'",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the policy count");
+    assert_eq!(count, 0, "no tools.* approval_policy row is written");
+}
+
+#[tokio::test]
+async fn the_pipeline_drafts_the_briefs_catalogue_in_dependency_order() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let intake = authoring::intake_create_tx(
+        &mut tx,
+        f.tenant,
+        f.actor,
+        "We need a Security industry, a Delivery department, a Courier job, an Onboarding \
+         procedure and a Safety policy for ops.scale",
+        &json!([
+            {"kind": "document", "title": "Onboarding SOP", "reference": "sop-1"},
+            {"kind": "document", "title": "Safety policy", "reference": "pol-1"}
+        ]),
+    )
+    .await
+    .expect("record the pipeline intake");
+    let drafts = authoring::draft_catalogue_tx(&mut tx, f.tenant, f.actor, intake.id)
+        .await
+        .expect("the pipeline drafts the catalogue");
+    tx.commit().await.expect("commit");
+
+    let kinds: Vec<&str> = drafts.iter().map(|draft| draft.kind.as_str()).collect();
+    assert_eq!(
+        kinds,
+        vec!["industry", "department", "job", "procedure", "policy"],
+        "the drafts follow the §5.7 dependency order"
+    );
+    assert!(drafts.iter().all(|draft| draft.status == "draft"));
+    assert!(
+        drafts
+            .iter()
+            .all(|draft| draft.intake_id == Some(intake.id))
+    );
+    let by_kind = |kind: &str| {
+        drafts
+            .iter()
+            .find(|draft| draft.kind == kind)
+            .unwrap_or_else(|| panic!("no {kind} draft"))
+    };
+    assert_eq!(by_kind("industry").payload["name"], "Security");
+    assert_eq!(by_kind("department").payload["name"], "Delivery");
+    assert_eq!(by_kind("job").payload["title"], "Courier");
+    assert_eq!(by_kind("job").payload["industry_key"], "security");
+    assert_eq!(
+        by_kind("job").payload["department_keys"],
+        json!(["delivery"])
+    );
+    assert_eq!(
+        by_kind("procedure").payload["source_document"]["reference"],
+        "sop-1"
+    );
+    assert_eq!(
+        by_kind("policy").payload["source_document"]["reference"],
+        "pol-1"
+    );
+    assert_eq!(by_kind("policy").payload["action"], "ops.scale");
+    assert_eq!(
+        by_kind("policy").payload["source_documents"]
+            .as_array()
+            .map(Vec::len),
+        Some(2)
+    );
+
+    // A re-run of the same intake reuses the drafts it already landed.
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let again = authoring::draft_catalogue_tx(&mut tx, f.tenant, f.actor, intake.id)
+        .await
+        .expect("the pipeline re-run is idempotent");
+    tx.commit().await.expect("commit");
+    let first_ids: Vec<Uuid> = drafts.iter().map(|draft| draft.id).collect();
+    let again_ids: Vec<Uuid> = again.iter().map(|draft| draft.id).collect();
+    assert_eq!(first_ids, again_ids);
 }

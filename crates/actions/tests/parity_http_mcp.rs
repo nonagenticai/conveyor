@@ -4642,6 +4642,10 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let intake = seed_parity_authoring_intake(pg, ctx).await;
             ctx.push("authoring.draft", intake);
         }
+        "authoring.draft_catalogue" => {
+            let intake = seed_parity_authoring_intake(pg, ctx).await;
+            ctx.push("authoring.draft_catalogue", intake);
+        }
         "authoring.review" => {
             let (asset, approval) = seed_parity_authoring_draft(pg, ctx).await;
             ctx.push("authoring.review.asset", asset);
@@ -9787,7 +9791,7 @@ async fn seed_parity_authoring_intake(pg: &support::Pg, ctx: &Ctx) -> Uuid {
             conn,
             ctx.tenant,
             ctx.alice_user,
-            "Parity authoring intake",
+            "We need a Parity department",
             &json!([]),
         )
         .await
@@ -9808,7 +9812,7 @@ async fn seed_parity_authoring_draft(pg: &support::Pg, ctx: &Ctx) -> (Uuid, Uuid
             intake,
             "department",
             &format!("parity-dept-{}", Uuid::now_v7().simple()),
-            &json!({"name": "Parity department"}),
+            &json!({"name": format!("Parity department {}", Uuid::now_v7().simple())}),
             &[],
         )
         .await
@@ -9902,6 +9906,17 @@ fn authoring_samples() -> Vec<Sample> {
             let mut sample = plain("authoring.assets", json!({"limit": 50}), None);
             sample.prepare = true;
             expecting(sample, 200)
+        },
+        {
+            let mut sample = plain("authoring.draft_catalogue", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| {
+                json!({
+                    "intake_id": ctx.pop("authoring.draft_catalogue"),
+                    "actor_id": ctx.alice_user,
+                })
+            });
+            expecting(sample, 201)
         },
     ]
 }
