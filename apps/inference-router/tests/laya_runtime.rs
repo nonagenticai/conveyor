@@ -1676,8 +1676,8 @@ async fn per_class_guards_exclude_outliers_and_keep_normal_route() {
 #[test]
 fn tool_bearing_requests_use_the_tool_rubric_and_version() {
     use conveyor_inference_router::laya::{
-        CORROBORATING_QUESTION_ID, RUBRIC_VERSION, SMALL_SAFE_QUESTION_ID, TOOL_RUBRIC_VERSION,
-        parse_answer, request_body, request_body_for, rubric_version,
+        CORROBORATING_QUESTION_ID, SMALL_SAFE_QUESTION_ID, TOOL_RUBRIC_VERSION, parse_answer,
+        request_body, request_body_for, rubric_version,
     };
 
     let plain = request_body("jev-latest", "rewrite this sentence");

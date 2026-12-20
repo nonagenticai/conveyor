@@ -237,6 +237,19 @@ async fn admin_policy_api_enforces_roles_and_lists_with_history() {
     assert_eq!(policies[0]["mode"], "enforce");
     assert_eq!(policies[0]["max_prompt_tokens"], 32768);
 
+    // The portal console's platform-admin role is the portal realm's super_admin equivalent.
+    let portal_admin = admin_headers(&["platform-admin"], None);
+    let (status, portal_list) = send(
+        state.clone(),
+        Method::GET,
+        "/api/admin/laya-policies",
+        &portal_admin,
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{portal_list}");
+    assert_eq!(portal_list["policies"].as_array().map(Vec::len), Some(1));
+
     let history_path = format!("{put_path}/history");
     let (status, history) = send(
         state.clone(),
@@ -427,7 +440,7 @@ async fn insert_shadow(
             $1::uuid, $2, 'tool_free_short', 'small_safe_corroborated_v1', 'laya_state_v2',
             'laya-english-0.6.0', '{}'::jsonb, $3, 'no_external_or_tools',
             0.9, 0.8, 250, true, $4, 'private-state-text',
-            now() - make_interval(hours => $5)
+            now() - ($5::int * interval '1 hour')
          )",
     )
     .bind(tenant)
@@ -464,7 +477,7 @@ async fn admin_laya_summaries_are_aggregate_and_time_bounded() {
                 response_text, judge_score, latency_ms, created_at
              ) VALUES (
                 $1::uuid, 'tool_free_short', $2, $3, 'pgx-local', 'local-llm',
-                'private-response-text', $4, 400, now() - make_interval(hours => $5)
+                'private-response-text', $4, 400, now() - ($5::int * interval '1 hour')
              )",
         )
         .bind(tenant)

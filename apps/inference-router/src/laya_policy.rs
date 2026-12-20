@@ -708,10 +708,14 @@ pub async fn load_policy_history(
     let mut out = Vec::with_capacity(rows.len());
     for row in &rows {
         let mode: String = row.try_get("mode")?;
+        let mode_label = PolicyMode::parse(&mode)
+            .map(PolicyMode::as_str)
+            .unwrap_or(mode.as_str())
+            .to_owned();
         let recorded_at: DateTime<Utc> = row.try_get("recorded_at")?;
         out.push(json!({
             "version": row.try_get::<i64, _>("version")?,
-            "mode": PolicyMode::parse(&mode).map(PolicyMode::as_str).unwrap_or(&mode),
+            "mode": mode_label,
             "enabled": row.try_get::<bool, _>("enabled")?,
             "small_safe_min_probability": row.try_get::<f64, _>("small_safe_min_probability")?,
             "corroborating_min_probability": row.try_get::<f64, _>("corroborating_min_probability")?,

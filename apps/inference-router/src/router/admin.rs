@@ -1191,7 +1191,7 @@ pub async fn get_laya_calibration_summary(
                 COALESCE(percentile_cont(0.95) WITHIN GROUP (ORDER BY laya_latency_ms::double precision), 0::double precision) AS p95_latency_ms,
                 COALESCE(avg(state_tokens)::double precision, 0::double precision) AS avg_state_tokens
            FROM inference_laya_shadow
-          WHERE created_at >= now() - make_interval(hours => $1)
+          WHERE created_at >= now() - ($1::int * interval '1 hour')
             AND ($2::uuid IS NULL OR tenant_id = $2)
           GROUP BY traffic_class, rubric_version
           ORDER BY traffic_class, rubric_version",
@@ -1269,7 +1269,7 @@ pub async fn get_laya_quality_summary(
                 COALESCE(avg(completion_tokens)::double precision, 0::double precision) AS avg_completion_tokens,
                 COALESCE(avg(ttft_ms)::double precision, 0::double precision) AS avg_ttft_ms
            FROM inference_quality_sample
-          WHERE created_at >= now() - make_interval(hours => $1)
+          WHERE created_at >= now() - ($1::int * interval '1 hour')
             AND ($2::uuid IS NULL OR tenant_id = $2)
           GROUP BY traffic_class, arm
           ORDER BY traffic_class, arm",
