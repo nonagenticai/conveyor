@@ -12,7 +12,8 @@ pub mod chunks;
 pub mod normalize;
 pub mod schemas;
 
-/// The captured OpenAPI 3.1 document (29 paths, 36 schemas; BYO provider routes added 2026-12-17).
+/// The captured OpenAPI 3.1 document (35 paths, 36 schemas; BYO provider routes added 2026-12-17,
+/// Laya policy admin routes + 24h summaries added 2026-12-20).
 pub const LOCK_JSON: &str = include_str!("../../contract/openapi.lock.json");
 
 /// The HTTP methods a path item may carry, in OpenAPI's own spelling.

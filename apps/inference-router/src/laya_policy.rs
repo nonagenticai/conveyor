@@ -825,18 +825,51 @@ async fn upsert_policy_rows(
     Ok(())
 }
 
+/// Serialize every writer of one `(tenant, traffic_class)` policy row for the rest of the
+/// transaction. Uses a Postgres transaction-scoped advisory lock so a missing row (concurrent
+/// create) is serialized too, unlike `SELECT ... FOR UPDATE` on a row that does not exist yet.
+async fn lock_policy_key(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    tenant_id: Uuid,
+    traffic_class: TrafficClass,
+) -> Result<(), sqlx::Error> {
+    let key = format!("laya_policy:{tenant_id}:{}", traffic_class.as_str());
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(key)
+        .execute(&mut **tx)
+        .await?;
+    Ok(())
+}
+
 /// Store a new policy version and its history row in one transaction (updater path).
 pub async fn store_policy(pool: &PgPool, policy: &LayaPolicy) -> Result<(), sqlx::Error> {
     store_policy_with_actor(pool, policy, &PolicyActor::updater()).await
 }
 
-/// Store a new policy version and its history row with the acting principal recorded.
+/// Store a new policy version and its history row with the acting principal recorded. A stale
+/// write whose version is not newer than the stored row is skipped (`Ok(())`) so a background
+/// updater that derived its version before an admin PUT cannot overwrite the newer admin row
+/// or diverge from the audited history.
 pub async fn store_policy_with_actor(
     pool: &PgPool,
     policy: &LayaPolicy,
     actor: &PolicyActor,
 ) -> Result<(), sqlx::Error> {
     let mut tx = pool.begin().await?;
+    lock_policy_key(&mut tx, policy.tenant_id, policy.traffic_class).await?;
+    let current: Option<i64> = sqlx::query_scalar(
+        "SELECT version
+           FROM inference_laya_policy
+          WHERE tenant_id = $1 AND traffic_class = $2",
+    )
+    .bind(policy.tenant_id)
+    .bind(policy.traffic_class.as_str())
+    .fetch_optional(&mut *tx)
+    .await?;
+    if current.is_some_and(|version| version >= policy.version) {
+        tx.rollback().await?;
+        return Ok(());
+    }
     upsert_policy_rows(&mut tx, policy, actor).await?;
     tx.commit().await?;
     crate::metrics::set_laya_policy(
@@ -858,6 +891,7 @@ pub async fn admin_put_policy(
     actor: &PolicyActor,
 ) -> Result<LayaPolicy, PolicyWriteError> {
     let mut tx = pool.begin().await?;
+    lock_policy_key(&mut tx, tenant_id, traffic_class).await?;
     let current: Option<i64> = sqlx::query_scalar(
         "SELECT version
            FROM inference_laya_policy

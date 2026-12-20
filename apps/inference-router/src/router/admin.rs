@@ -13,6 +13,7 @@ use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
+use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::Row;
@@ -1077,7 +1078,17 @@ pub async fn put_tenant_laya_policy(
             if let Ok(policies) = crate::laya_policy::load_all_policies(pool).await {
                 state.deps().laya_policy.replace_all(policies);
             }
-            Json(crate::laya_policy::policy_json(&policy, None)).into_response()
+            let updated_at: Option<DateTime<Utc>> = sqlx::query_scalar(
+                "SELECT updated_at
+                   FROM inference_laya_policy
+                  WHERE tenant_id = $1 AND traffic_class = $2",
+            )
+            .bind(tenant)
+            .bind(class.as_str())
+            .fetch_optional(pool)
+            .await
+            .unwrap_or(None);
+            Json(crate::laya_policy::policy_json(&policy, updated_at)).into_response()
         }
         Err(crate::laya_policy::PolicyWriteError::Conflict { current }) => Refusal {
             status: StatusCode::CONFLICT,
@@ -1264,7 +1275,10 @@ pub async fn get_laya_quality_summary(
                 count(*) FILTER (WHERE judge_score IS NOT NULL)::bigint AS judged,
                 count(*) FILTER (WHERE judge_error IS NOT NULL)::bigint AS judge_errors,
                 COALESCE(avg(judge_score)::double precision, 0::double precision) AS avg_judge_score,
-                count(*) FILTER (WHERE outcome_flags <> '{}'::jsonb)::bigint AS flagged,
+                count(*) FILTER (WHERE COALESCE(outcome_flags->>'unopened', 'false') = 'true'
+                                   OR COALESCE(outcome_flags->>'truncated', 'false') = 'true'
+                                   OR (outcome_flags->>'status' IS NOT NULL
+                                       AND outcome_flags->>'status' NOT IN ('200', 'ok')))::bigint AS flagged,
                 COALESCE(avg(latency_ms)::double precision, 0::double precision) AS avg_latency_ms,
                 COALESCE(avg(completion_tokens)::double precision, 0::double precision) AS avg_completion_tokens,
                 COALESCE(avg(ttft_ms)::double precision, 0::double precision) AS avg_ttft_ms

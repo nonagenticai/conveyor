@@ -317,6 +317,14 @@ async fn admin_policy_put_is_versioned_audited_and_invalidates_cache() {
         .expect("epoch");
     assert!(state.deps().laya_policy.is_empty());
 
+    // Another replica: its cache is refreshed only by the epoch poller.
+    let peer_cache = Arc::new(LayaPolicyCache::new());
+    conveyor_inference_router::laya_worker::spawn_laya_policy_epoch_poller(
+        db.pool.clone(),
+        Arc::clone(&peer_cache),
+        Duration::from_millis(50),
+    );
+
     let (status, created) = send(
         state.clone(),
         Method::PUT,
@@ -328,6 +336,7 @@ async fn admin_policy_put_is_versioned_audited_and_invalidates_cache() {
     assert_eq!(status, StatusCode::OK, "{created}");
     assert_eq!(created["version"], 1);
     assert_eq!(created["mode"], "enforce");
+    assert!(created["updated_at"].is_string(), "{created}");
     assert!(
         state
             .deps()
@@ -335,6 +344,17 @@ async fn admin_policy_put_is_versioned_audited_and_invalidates_cache() {
             .get(tenant, TrafficClass::ToolBearing)
             .is_some()
     );
+    let mut peer = None;
+    for _ in 0..60 {
+        peer = peer_cache.get(tenant, TrafficClass::ToolBearing);
+        if peer.as_ref().is_some_and(|p| p.version == 1) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let peer = peer.expect("peer cache refreshed by the epoch poller");
+    assert_eq!(peer.version, 1);
+    assert_eq!(peer.mode, PolicyMode::Enforce);
 
     let epoch_after: i64 = sqlx::query_scalar("SELECT epoch FROM policy_epoch WHERE id = 1")
         .fetch_one(&db.pool)
@@ -392,6 +412,18 @@ async fn admin_policy_put_is_versioned_audited_and_invalidates_cache() {
     assert_eq!(stored.mode, PolicyMode::Off);
     assert!(!stored.enabled);
 
+    let mut peer_version = None;
+    for _ in 0..60 {
+        peer_version = peer_cache
+            .get(tenant, TrafficClass::ToolBearing)
+            .map(|p| p.version);
+        if peer_version == Some(2) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(peer_version, Some(2), "epoch poller refreshed version 2");
+
     // A fresh cache (another replica) sees both rows on the next load_all_policies refresh.
     let fresh = LayaPolicyCache::new();
     let loaded = conveyor_inference_router::laya_policy::load_all_policies(&db.pool)
@@ -421,6 +453,127 @@ async fn admin_policy_put_is_versioned_audited_and_invalidates_cache() {
     )
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+/// A background updater that derived its version before an admin write must not overwrite the
+/// newer admin row or create a history split.
+#[tokio::test]
+async fn stale_updater_write_is_skipped_after_admin_version() {
+    let db = migrated().await;
+    let tenant = uuid::Uuid::parse_str(TENANT_A).expect("tenant uuid");
+    let class = TrafficClass::ToolFreeShort;
+    let actor = conveyor_inference_router::laya_policy::PolicyActor::admin("super_admin", "hash");
+    let mut update = conveyor_inference_router::laya_policy::PolicyUpdate {
+        mode: PolicyMode::Enforce,
+        enabled: true,
+        small_safe_min_probability: 0.7,
+        corroborating_min_probability: 0.7,
+        min_margin: 0.1,
+        holdout_percent: 2.0,
+        quality_floor: 0.8,
+        max_routed_share_percent: 100.0,
+        min_net_saving_ms: 0.0,
+        allow_truncated: false,
+        max_prompt_tokens: Some(32768),
+        max_completion_tokens: Some(4096),
+        max_laya_latency_ms: Some(1500),
+        expected_version: 0,
+        note: Some("admin".to_owned()),
+    };
+    let admin_policy = conveyor_inference_router::laya_policy::admin_put_policy(
+        &db.pool, tenant, class, &update, &actor,
+    )
+    .await
+    .expect("admin put");
+    assert_eq!(admin_policy.version, 1);
+
+    let mut stale = admin_policy.clone();
+    stale.mode = PolicyMode::Off;
+    stale.enabled = false;
+    stale.evidence = json!({"source": "stale-updater"});
+    conveyor_inference_router::laya_policy::store_policy(&db.pool, &stale)
+        .await
+        .expect("stale store is skipped");
+    let loaded = conveyor_inference_router::laya_policy::load_policy(&db.pool, tenant, class)
+        .await
+        .expect("load")
+        .expect("row");
+    assert_eq!(loaded.version, 1);
+    assert_eq!(loaded.mode, PolicyMode::Enforce);
+    assert!(loaded.enabled);
+    let history =
+        conveyor_inference_router::laya_policy::load_policy_history(&db.pool, tenant, class)
+            .await
+            .expect("history");
+    assert_eq!(history.len(), 1);
+    assert_eq!(history[0]["actor_kind"], "super_admin");
+
+    // A newer updater version still stores.
+    update.expected_version = 1;
+    // update is used only for shape; build the next version via admin path instead.
+    let admin_next = conveyor_inference_router::laya_policy::admin_put_policy(
+        &db.pool, tenant, class, &update, &actor,
+    )
+    .await
+    .expect("admin version 2");
+    assert_eq!(admin_next.version, 2);
+}
+
+/// Concurrent creates with expected_version 0: the advisory lock serializes them so exactly one
+/// wins and the other answers Conflict with the winner's version.
+#[tokio::test]
+async fn concurrent_admin_creates_one_wins_one_conflicts() {
+    let db = migrated().await;
+    let tenant = uuid::Uuid::parse_str(TENANT_A).expect("tenant uuid");
+    let class = TrafficClass::ToolFreeLong;
+    let actor_a = conveyor_inference_router::laya_policy::PolicyActor::admin("super_admin", "a");
+    let actor_b = conveyor_inference_router::laya_policy::PolicyActor::admin("super_admin", "b");
+    let update = conveyor_inference_router::laya_policy::PolicyUpdate {
+        mode: PolicyMode::Enforce,
+        enabled: true,
+        small_safe_min_probability: 0.7,
+        corroborating_min_probability: 0.7,
+        min_margin: 0.1,
+        holdout_percent: 2.0,
+        quality_floor: 0.8,
+        max_routed_share_percent: 100.0,
+        min_net_saving_ms: 0.0,
+        allow_truncated: false,
+        max_prompt_tokens: None,
+        max_completion_tokens: None,
+        max_laya_latency_ms: None,
+        expected_version: 0,
+        note: None,
+    };
+    let (a, b) = tokio::join!(
+        conveyor_inference_router::laya_policy::admin_put_policy(
+            &db.pool, tenant, class, &update, &actor_a
+        ),
+        conveyor_inference_router::laya_policy::admin_put_policy(
+            &db.pool, tenant, class, &update, &actor_b
+        )
+    );
+    let wins = [a.is_ok(), b.is_ok()].into_iter().filter(|ok| *ok).count();
+    let conflicts = [a, b]
+        .into_iter()
+        .filter(|result| {
+            matches!(
+                result,
+                Err(
+                    conveyor_inference_router::laya_policy::PolicyWriteError::Conflict {
+                        current: 1
+                    }
+                )
+            )
+        })
+        .count();
+    assert_eq!(wins, 1, "exactly one create wins");
+    assert_eq!(conflicts, 1, "the loser gets Conflict(current=1)");
+    let history =
+        conveyor_inference_router::laya_policy::load_policy_history(&db.pool, tenant, class)
+            .await
+            .expect("history");
+    assert_eq!(history.len(), 1);
 }
 
 async fn insert_shadow(
@@ -468,19 +621,34 @@ async fn admin_laya_summaries_are_aggregate_and_time_bounded() {
     insert_shadow(&db.pool, TENANT_A, 3, 48, "small", None).await; // outside 24 h
     insert_shadow(&db.pool, TENANT_B, 4, 0, "small", None).await;
 
-    for (seed, tenant, arm, score, offset) in [
-        (11u64, TENANT_A, "candidate", Some(0.9f64), 0i64),
-        (12, TENANT_A, "control", Some(0.8), 0),
-        (13, TENANT_A, "candidate", Some(0.1), 48),
-        (14, TENANT_B, "candidate", None, 0),
+    for (seed, tenant, arm, score, offset, flags) in [
+        (
+            11u64,
+            TENANT_A,
+            "candidate",
+            Some(0.9f64),
+            0i64,
+            None::<&str>,
+        ),
+        (12, TENANT_A, "control", Some(0.8), 0, None),
+        (13, TENANT_A, "candidate", Some(0.1), 48, None),
+        (
+            14,
+            TENANT_B,
+            "candidate",
+            None,
+            0,
+            Some(r#"{"unopened": true}"#),
+        ),
     ] {
         sqlx::query(
             "INSERT INTO inference_quality_sample (
                 tenant_id, traffic_class, request_sha256, arm, provider, model,
-                response_text, judge_score, latency_ms, created_at
+                response_text, judge_score, latency_ms, created_at, outcome_flags
              ) VALUES (
                 $1::uuid, 'tool_free_short', $2, $3, 'pgx-local', 'local-llm',
-                'private-response-text', $4, 400, now() - ($5::int * interval '1 hour')
+                'private-response-text', $4, 400, now() - ($5::int * interval '1 hour'),
+                COALESCE($6::jsonb, '{}'::jsonb)
              )",
         )
         .bind(tenant)
@@ -488,6 +656,7 @@ async fn admin_laya_summaries_are_aggregate_and_time_bounded() {
         .bind(arm)
         .bind(score)
         .bind(offset as i32)
+        .bind(flags)
         .execute(&db.pool)
         .await
         .expect("quality insert");
@@ -529,6 +698,13 @@ async fn admin_laya_summaries_are_aggregate_and_time_bounded() {
         .map(|group| group["samples"].as_i64().unwrap_or(0))
         .sum();
     assert_eq!(samples, 3);
+    let flagged: i64 = quality["groups"]
+        .as_array()
+        .expect("groups")
+        .iter()
+        .map(|group| group["flagged"].as_i64().unwrap_or(0))
+        .sum();
+    assert_eq!(flagged, 1, "only the unopened sample is flagged");
     assert!(!quality.to_string().contains("private-response-text"));
     assert!(!quality.to_string().contains("response_text"));
 
@@ -567,6 +743,13 @@ async fn admin_laya_summaries_are_aggregate_and_time_bounded() {
         .map(|group| group["samples"].as_i64().unwrap_or(0))
         .sum();
     assert_eq!(own_samples, 2);
+    let own_flagged: i64 = own_quality["groups"]
+        .as_array()
+        .expect("groups")
+        .iter()
+        .map(|group| group["flagged"].as_i64().unwrap_or(0))
+        .sum();
+    assert_eq!(own_flagged, 0, "the flagged TENANT_B row is out of scope");
 
     // The fixed window is reported so callers know the bound.
     assert_eq!(calibration["hours"], 24);
