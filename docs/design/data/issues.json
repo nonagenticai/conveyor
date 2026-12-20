@@ -3,15 +3,304 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-20T18:01:55Z"
+    "generated_at": "2026-12-20T18:41:58Z"
   },
   "issues": [
+    {
+      "number": 3209,
+      "title": "feat: BYO tenant service registration and retirement of byo_mode",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3209",
+      "updatedAt": "2026-12-20T18:06:10Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a tenant administrator, I want to register each model and service endpoint with my own provider and credential, so that conveyor uses only my chosen services and never silently supplies a platform model.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "a model service without a tenant row is unconfigured",
+            "part": "P1",
+            "given": [
+              "a tenant has no llm_medium row"
+            ],
+            "when": [
+              "a medium-tier call resolves its service"
+            ],
+            "then": [
+              "it returns the typed unconfigured error and makes no upstream call"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "migrated inference and laya configuration keeps its credential",
+            "part": "P1",
+            "given": [
+              "a tenant has inference and laya endpoint rows with sealed tokens"
+            ],
+            "when": [
+              "migration 0232 runs"
+            ],
+            "then": [
+              "llm_medium and decision_model carry the mapped destinations and the original sealed tokens"
+            ]
+          },
+          {
+            "key": "P1.3",
+            "name": "a tenant OpenAI-compatible provider serves a tier through its adapter",
+            "part": "P1",
+            "given": [
+              "an llm_small row with openai_chat format, URL, model and token"
+            ],
+            "when": [
+              "a small-tier call runs"
+            ],
+            "then": [
+              "the adapter sends the provider request and normalizes usage into the ledger"
+            ]
+          },
+          {
+            "key": "P1.4",
+            "name": "an unsafe destination is refused before connect",
+            "part": "P1",
+            "given": [
+              "a service URL that resolves to loopback or changes address before connect"
+            ],
+            "when": [
+              "the destination guard validates the call"
+            ],
+            "then": [
+              "it returns destination_not_allowed without issuing the request"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "a tenant override wins over the deployment strata URL",
+            "part": "P2",
+            "given": [
+              "a tenant has a strata_rag row and the deployment also defines a URL"
+            ],
+            "when": [
+              "retrieval calls strata-rag"
+            ],
+            "then": [
+              "it uses the tenant URL and tenant token with the tenant and app headers"
+            ]
+          },
+          {
+            "key": "P2.2",
+            "name": "an omitted secret in slot sync keeps the stored token",
+            "part": "P2",
+            "given": [
+              "strata-rag holds an embedding provider secret"
+            ],
+            "when": [
+              "slot sync updates the endpoint without an api_key"
+            ],
+            "then": [
+              "the stored secret remains unchanged"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "an administrator saves and tests a service without exposing its token",
+            "part": "P3",
+            "given": [
+              "the services page shows the LLM tiers and model groups"
+            ],
+            "when": [
+              "the administrator saves a URL and token and runs Test"
+            ],
+            "then": [
+              "the row shows its source and probe state and the response contains no token"
+            ]
+          },
+          {
+            "key": "P4.1",
+            "name": "licences and router no longer expose byo_mode",
+            "part": "P4",
+            "given": [
+              "the licences and inference-router apps are built from this change"
+            ],
+            "when": [
+              "tenant, offering and policy documents are read"
+            ],
+            "then": [
+              "no response or canonical policy contains byo_mode"
+            ]
+          },
+          {
+            "key": "P4.2",
+            "name": "a stored legacy policy containing byo_mode is accepted and normalized",
+            "part": "P4",
+            "given": [
+              "a stored policy JSON document contains byo_mode"
+            ],
+            "when": [
+              "inference-router reads it"
+            ],
+            "then": [
+              "it parses successfully and admin read-back omits byo_mode"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches conveyor service-endpoint, licence and router files only; no blocked-by issue.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the BYO outcome and removed vocabulary are fixed; adapter and module structure are delivery choices.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the gap where a platform default could serve a tenant's model or hold its credential.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@840579c555` and the named registry, transport, UI, licence and policy files bound the work.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one conveyor delivery package for one repository and one PR.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "scenarios P1.1\u2013P4.2 each name a `Verify:` target.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "service_endpoint_registry_v2.rs::missing_model_row_is_unconfigured"
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "service_endpoint_registry_v2.rs::migration_maps_inference_and_laya"
+          },
+          {
+            "scenario": "P1.3",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "service_endpoint_registry_v2.rs::openai_chat_adapter"
+          },
+          {
+            "scenario": "P1.4",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "service_endpoint_registry_v2.rs::destination_guard_refuses_rebinding"
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "service_endpoint_registry_v2.rs::strata_override_precedence"
+          },
+          {
+            "scenario": "P2.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "service_endpoint_registry_v2.rs::slot_sync_keeps_secret"
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "settings-services.spec.ts::services-page-saves-and-tests"
+          },
+          {
+            "scenario": "P4.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "scripts/ci/tests/byo-mode-removed.sh"
+          },
+          {
+            "scenario": "P4.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "byo_mode_removed.rs::legacy_policy_is_normalized"
+          }
+        ],
+        "routes": [
+          {
+            "id": "P1.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "P1.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "P1.3",
+            "route": "test:rust"
+          },
+          {
+            "id": "P1.4",
+            "route": "test:rust"
+          },
+          {
+            "id": "P2.1",
+            "route": "test:rust"
+          },
+          {
+            "id": "P2.2",
+            "route": "test:rust"
+          },
+          {
+            "id": "P3.1",
+            "route": "test:web"
+          },
+          {
+            "id": "P4.1",
+            "route": "script"
+          },
+          {
+            "id": "P4.2",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `P1.1` has no evidence",
+          "the DoD row for `P1.2` has no evidence",
+          "the DoD row for `P1.3` has no evidence",
+          "the DoD row for `P1.4` has no evidence",
+          "the DoD row for `P2.1` has no evidence",
+          "the DoD row for `P2.2` has no evidence",
+          "the DoD row for `P3.1` has no evidence",
+          "the DoD row for `P4.1` has no evidence",
+          "the DoD row for `P4.2` has no evidence"
+        ]
+      }
+    },
     {
       "number": 3208,
       "title": "fix: duplication report-only writer, deterministic DOING checker and LIVE.2 live-proof follow-ups",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3208",
-      "updatedAt": "2026-12-20T17:49:13Z",
+      "updatedAt": "2026-12-20T18:35:46Z",
       "labels": [
         {
           "name": "unit",
@@ -188,43 +477,43 @@
         "dod": [
           {
             "scenario": "CODDUP6.GRANT",
-            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; tagged Rust test pending preflight/PR CI at `dc8a61c38b`",
+            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; preflight run 50659021557 success (compile/lint) at `dc8a61c38b`; tagged Rust test pending PR CI at `dc8a61c38b`",
             "evidenced": true,
             "verify": "crates/actions/tests/code_duplication_evidence.rs::writer_agent_cannot_fetch_full_artifact"
           },
           {
             "scenario": "CODDUP6.EVIDENCE",
-            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; tagged Rust test pending preflight/PR CI at `dc8a61c38b`",
+            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; preflight run 50659021557 success (compile/lint) at `dc8a61c38b`; tagged Rust test pending PR CI at `dc8a61c38b`",
             "evidenced": true,
             "verify": "crates/actions/tests/code_duplication_evidence.rs::stores_verified_artifact_outside_agent_context"
           },
           {
             "scenario": "CODDUP6.REQUEST",
-            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; tagged Rust test pending preflight/PR CI at `dc8a61c38b`",
+            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; preflight run 50659021557 success (compile/lint) at `dc8a61c38b`; tagged Rust test pending PR CI at `dc8a61c38b`",
             "evidenced": true,
             "verify": "crates/actions/tests/code_duplication_work_package.rs::creates_exhaustive_v6_duplication_job"
           },
           {
             "scenario": "CODDUP6.BUDGET",
-            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; tagged Rust test pending preflight/PR CI at `dc8a61c38b`",
+            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; preflight run 50659021557 success (compile/lint) at `dc8a61c38b`; tagged Rust test pending PR CI at `dc8a61c38b`",
             "evidenced": true,
             "verify": "crates/actions/tests/code_duplication_work_package.rs::budget_exhausted_result_is_incomplete"
           },
           {
             "scenario": "CODDUP6.META",
-            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; tagged Rust test pending preflight/PR CI at `dc8a61c38b`",
+            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; preflight run 50659021557 success (compile/lint) at `dc8a61c38b`; tagged Rust test pending PR CI at `dc8a61c38b`",
             "evidenced": true,
             "verify": "crates/actions/tests/code_duplication_evidence.rs::non_sha_resolved_commit_is_not_recorded"
           },
           {
             "scenario": "CODDUP6.MISMATCH",
-            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; tagged Rust test pending preflight/PR CI at `dc8a61c38b`",
+            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; preflight run 50659021557 success (compile/lint) at `dc8a61c38b`; tagged Rust test pending PR CI at `dc8a61c38b`",
             "evidenced": true,
             "verify": "crates/actions/tests/code_duplication_evidence.rs::mismatched_artifact_bytes_are_refused"
           },
           {
             "scenario": "COD-DUP5-SOP",
-            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; tagged Rust test pending preflight/PR CI at `dc8a61c38b`",
+            "evidence": "local static `bash scripts/ci/early-gate.sh` exit 0 at `dc8a61c38b`; preflight run 50659021557 success (compile/lint) at `dc8a61c38b`; tagged Rust test pending PR CI at `dc8a61c38b`",
             "evidenced": true,
             "verify": "crates/actions/tests/code_duplication_work_package.rs::the_seeded_duplication_criteria_require_cluster_findings_locations_and_disclosure"
           },
@@ -785,7 +1074,7 @@
       "title": "feat(inference-router): Laya tool rubric, 4096-token state cap and policy admin API",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3199",
-      "updatedAt": "2026-12-20T17:17:46Z",
+      "updatedAt": "2026-12-20T18:32:08Z",
       "labels": [
         {
           "name": "unit",
@@ -19580,7 +19869,7 @@
       "title": "proof: cover coding_jobs.artifacts in the Lean coding-action surface (28\u219229)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3060",
-      "updatedAt": "2026-12-20T17:38:26Z",
+      "updatedAt": "2026-12-20T18:37:14Z",
       "labels": [
         {
           "name": "unit",
@@ -19659,15 +19948,15 @@
         "dod": [
           {
             "scenario": "CODPROOF.ACTION",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "Passed at `8a7d8d5ecd`: checks-shards, checks-fast and preflight (run 50657822260) success; `coding_action_all_matches_the_registry` asserts the 29-action table and registry",
+            "evidenced": true,
+            "verify": "crates/actions/tests/coding_wiring.rs::coding_action_all_matches_the_registry"
           },
           {
             "scenario": "CODPROOF.LEAN",
-            "evidence": "to fill",
-            "evidenced": false,
-            "verify": "to fill"
+            "evidence": "Passed at `8a7d8d5ecd`: `coding_surface_proof.sh` and `coding_lean_proof.sh` exit 0 (29 constructors incl. `JobsArtifacts`); `proof.yml` run 50657822210 success; `walk` run 50657822197 success",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/coding_surface_proof.sh"
           }
         ],
         "routes": [
@@ -19682,11 +19971,8 @@
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "the DoD row for `CODPROOF.ACTION` has no evidence",
-          "the DoD row for `CODPROOF.LEAN` has no evidence"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
@@ -19694,7 +19980,7 @@
       "title": "Production unblock: seeded demo_video flow, deck output and YouTube upload",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3059",
-      "updatedAt": "2026-12-20T17:44:20Z",
+      "updatedAt": "2026-12-20T18:16:55Z",
       "labels": [
         {
           "name": "unit",
@@ -142383,8 +142669,129 @@
       "title": "ci: compile once with a nextest archive and fan tests out to eight shards",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1893",
-      "updatedAt": "2026-12-20T17:14:58Z",
-      "labels": []
+      "updatedAt": "2026-12-20T18:11:54Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "status:not-ready",
+          "color": "B60205"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor maintainer, I want the code gate to compile the workspace once and fan its test binaries out to eight shards, so that a pull request pays one compile instead of four whole-workspace recompiles.",
+        "scenarios": [
+          {
+            "key": "shard8.1",
+            "name": "the archive is built once and eight shards consume it",
+            "part": "P1",
+            "given": [
+              "a code pull request selects the checks suite"
+            ],
+            "when": [
+              "checks-build runs cargo nextest archive --locked"
+            ],
+            "then": [
+              "the archive is uploaded once with one-day retention",
+              "each of the eight checks-shard jobs downloads it and runs --partition count:N/8",
+              "no checks-shard job compiles the workspace"
+            ]
+          },
+          {
+            "key": "shard8.2",
+            "name": "doctests run in their own job",
+            "part": "P1",
+            "given": [
+              "a code pull request selects the checks suite"
+            ],
+            "when": [
+              "checks-doc runs"
+            ],
+            "then": [
+              "cargo test --doc --locked runs against the Postgres and Redis services",
+              "checks-shard carries no doctest step"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Small",
+            "evidence": "",
+            "met": false
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "",
+            "met": false
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "shard8.1",
+            "evidence": "`bash scripts/ci/tests/ci_shard_contract.sh` asserts the 8-entry shard matrix, the archive upload/download wiring and the `count:N/8` partition; result recorded on the PR with the head SHA.",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/ci_shard_contract.sh"
+          },
+          {
+            "scenario": "shard8.2",
+            "evidence": "The same fixture asserts a `checks-doc` job runs `cargo test --doc --locked` and that `checks-shard` carries no doctest step; result recorded on the PR with the head SHA.",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/ci_shard_contract.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "shard8.1",
+            "route": "refused",
+            "reason": "no `Verify:` command on the scenario"
+          },
+          {
+            "id": "shard8.2",
+            "route": "refused",
+            "reason": "no `Verify:` command on the scenario"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "`Goal` section",
+          "`Programme` section",
+          "`References` section",
+          "`Baseline` section",
+          "`Dependencies` section",
+          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits",
+          "a `Verify:` line in every part of `Parts and acceptance criteria`",
+          "the DoR does not name INVEST: Independent, Negotiable, Valuable, Estimable, Small, Testable"
+        ]
+      }
     },
     {
       "number": 1891,
