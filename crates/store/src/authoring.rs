@@ -1287,9 +1287,7 @@ async fn materialise_policy_tx(
             })?;
         wrote_policy = true;
     }
-    if payload.get("meeting_type").is_some()
-        && let Some(policy) = meeting_type_policy(payload, &asset.key)?
-    {
+    if let Some(policy) = meeting_type_policy(payload, &asset.key)? {
         let meeting_type =
             crate::meetings::create_meeting_type_tx(&mut *conn, tenant, &policy.as_new())
                 .await
@@ -1986,11 +1984,7 @@ fn structured_brief(brief: &str) -> Result<Option<Vec<RawDraft>>, AuthoringStore
 }
 
 fn canonical_kind(raw: &str) -> Option<&'static str> {
-    let normalized = raw
-        .trim()
-        .to_ascii_lowercase()
-        .replace('-', "_")
-        .replace(' ', "_");
+    let normalized = raw.trim().to_ascii_lowercase().replace(['-', ' '], "_");
     ASSET_KINDS.iter().copied().find(|kind| *kind == normalized)
 }
 
@@ -2005,13 +1999,13 @@ fn clauses_from_brief(brief: &str) -> Vec<RawDraft> {
             if fragment.is_empty() {
                 continue;
             }
-            let Some((kind, _, _)) = find_kind(fragment) else {
+            if find_kind(fragment).is_none() {
                 if !pending.is_empty() {
                     pending.push(' ');
                 }
                 pending.push_str(fragment);
                 continue;
-            };
+            }
             let clause = if pending.is_empty() {
                 fragment.to_owned()
             } else {
@@ -2123,27 +2117,21 @@ fn extract_action(text: &str) -> (Option<String>, String) {
 
 fn clean_title(text: &str, kind: &str) -> String {
     let mut words: Vec<&str> = text.split_whitespace().collect();
-    loop {
-        let Some(first) = words.first() else {
-            break;
-        };
+    while let Some(first) = words.first() {
         let bare = first.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '_');
-        if bare.is_empty() || TITLE_FILLER.contains(&bare.to_ascii_lowercase().as_str()) {
-            words.remove(0);
-        } else {
+        let filler = bare.is_empty() || TITLE_FILLER.contains(&bare.to_ascii_lowercase().as_str());
+        if !filler {
             break;
         }
+        words.remove(0);
     }
-    loop {
-        let Some(last) = words.last() else {
-            break;
-        };
+    while let Some(last) = words.last() {
         let bare = last.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '_');
-        if bare.is_empty() || TITLE_FILLER.contains(&bare.to_ascii_lowercase().as_str()) {
-            words.pop();
-        } else {
+        let filler = bare.is_empty() || TITLE_FILLER.contains(&bare.to_ascii_lowercase().as_str());
+        if !filler {
             break;
         }
+        words.pop();
     }
     let joined = words.join(" ");
     let cleaned = joined

@@ -810,7 +810,7 @@ async fn publish_materialises_each_owned_kind_and_refuses_knowledge_pack() {
         matches!(
             refused,
             Err(AuthoringStoreError::Illegal(AuthoringError::OwnerMissing { ref kind, action }))
-                if kind == "knowledge_pack" && action == "knowledge_packs.publish"
+                if kind.as_str() == "knowledge_pack" && action == "knowledge_packs.publish"
         ),
         "the knowledge pack publish is refused by name: {refused:?}"
     );
@@ -849,7 +849,7 @@ async fn a_policy_asset_cannot_widen_a_tool_grant() {
             refused,
             Err(AuthoringStoreError::Illegal(
                 AuthoringError::ToolGrantWidening { ref action }
-            )) if action == "tools.call"
+            )) if action.as_str() == "tools.call"
         ),
         "a tools.* policy is refused: {refused:?}"
     );
