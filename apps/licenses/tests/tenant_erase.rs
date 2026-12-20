@@ -96,8 +96,8 @@ async fn call(app: Router, method: &str, path: &str, body: Option<Value>) -> (St
 async fn tenant(db: &common::TestDb, id: Uuid, name: &str, archived: bool) {
     sqlx::query(
         "INSERT INTO tenants
-             (id, name, kind, created_at, owner_key, byo_mode, archived_at)
-         VALUES ($1, $2, 'customer', now(), 'owner-a', 'local_allowed', $3)",
+             (id, name, kind, created_at, owner_key, archived_at)
+         VALUES ($1, $2, 'customer', now(), 'owner-a', $3)",
     )
     .bind(id)
     .bind(name)
@@ -240,8 +240,8 @@ async fn seeded(active_elsewhere: bool) -> common::TestDb {
     .await
     .expect("tenant_app_grant");
     sqlx::query(
-        "INSERT INTO tenant_app_byo_mode (tenant_id, app_id, byo_mode, created_at, updated_at)
-         VALUES ($1, $2, 'platform_only', now(), now())",
+        "INSERT INTO tenant_app_byo_mode (tenant_id, app_id, created_at, updated_at)
+         VALUES ($1, $2, now(), now())",
     )
     .bind(TENANT_ARCHIVED)
     .bind(APP)
@@ -314,7 +314,6 @@ async fn the_dry_run_names_the_radius_and_the_plan_hash() {
     assert_eq!(body["subjects"], 2, "{body}");
     assert_eq!(body["grants"], 1, "{body}");
     assert_eq!(body["bundles"], 1, "{body}");
-    assert_eq!(body["byo_modes"], 1, "{body}");
     let hash = body["plan_hash"].as_str().expect("plan_hash");
     assert_eq!(hash.len(), 64, "sha256 hex: {hash}");
     assert!(hash.chars().all(|c| c.is_ascii_hexdigit()), "{hash}");
@@ -349,7 +348,6 @@ async fn the_execute_destroys_every_row_and_replays_idempotently() {
     assert_eq!(erased["erased"]["tokens"], 1, "{erased}");
     assert_eq!(erased["erased"]["grants"], 1, "{erased}");
     assert_eq!(erased["erased"]["bundles"], 1, "{erased}");
-    assert_eq!(erased["erased"]["byo_modes"], 1, "{erased}");
     // The orphan subject goes; the shared one survives on its other tenant's licence.
     assert_eq!(erased["erased"]["subjects"], 1, "{erased}");
 

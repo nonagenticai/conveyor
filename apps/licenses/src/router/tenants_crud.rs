@@ -82,7 +82,7 @@ fn budget_currency_value(raw: &str) -> Option<BudgetCurrency> {
     }
 }
 
-/// `TenantResponse` — `Tenant.to_dict`'s eleven properties, explicit nulls included.
+/// `TenantResponse` — `Tenant.to_dict`'s properties, explicit nulls included.
 ///
 /// The capture's `required` set is `id` + `name` only: every other field defaults to None
 /// on the Pydantic model (and is still emitted), so `Option` here is exactly right.
@@ -91,7 +91,6 @@ pub struct TenantResponse {
     pub id: String,
     pub name: String,
     pub keycloak_realm: Option<String>,
-    pub byo_mode: Option<String>,
     #[schema(inline)]
     pub budget_currency: Option<BudgetCurrency>,
     pub kind: Option<String>,
@@ -189,7 +188,6 @@ fn tenant_response(row: TenantRow) -> Result<TenantResponse, Refusal> {
         id: row.id.to_string(),
         name: row.name,
         keycloak_realm: row.keycloak_realm,
-        byo_mode: Some(row.byo_mode),
         budget_currency,
         kind: Some(row.kind),
         cost_centre: row.cost_centre,

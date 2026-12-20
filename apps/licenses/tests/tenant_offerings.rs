@@ -241,18 +241,14 @@ async fn seeded() -> common::TestDb {
             .await
             .expect("tenant_owner");
     }
-    for (id, name, owner, byo) in [
-        (T1, "acme", "fr", "byo_required"),
-        (T2, "beta", "commonpractice", "byo_required"),
-    ] {
+    for (id, name, owner) in [(T1, "acme", "fr"), (T2, "beta", "commonpractice")] {
         sqlx::query(
-            "INSERT INTO tenants (id, name, owner_key, kind, byo_mode, created_at)
-             VALUES ($1, $2, $3, 'customer', $4, now())",
+            "INSERT INTO tenants (id, name, owner_key, kind, created_at)
+             VALUES ($1, $2, $3, 'customer', now())",
         )
         .bind(id)
         .bind(name)
         .bind(owner)
-        .bind(byo)
         .execute(&db.pool)
         .await
         .expect("tenant");
@@ -309,9 +305,9 @@ async fn seeded() -> common::TestDb {
     // Offerings on demo: one carrying both axes, one carrying neither.
     sqlx::query(
         "INSERT INTO offering
-             (id, app_id, code, name, byo_mode, markup_pct, surcharge_input_per_1m_usd,
+             (id, app_id, code, name, markup_pct, surcharge_input_per_1m_usd,
               access_price_usd, access_cadence, created_at, updated_at)
-         VALUES ($1, $2, 'gold', 'Gold', 'byo_required', 12.50, 1.25000000,
+         VALUES ($1, $2, 'gold', 'Gold', 12.50, 1.25000000,
                  49.00000000, 'monthly', now(), now())",
     )
     .bind(Uuid::from_u128(0x0000_0000_0000_4500_8000_0000_0000_0050))
@@ -321,8 +317,8 @@ async fn seeded() -> common::TestDb {
     .expect("gold offering");
     sqlx::query(
         "INSERT INTO offering
-             (id, app_id, code, name, byo_mode, created_at, updated_at)
-         VALUES ($1, $2, 'free', 'Free', 'local_allowed', now(), now())",
+             (id, app_id, code, name, created_at, updated_at)
+         VALUES ($1, $2, 'free', 'Free', now(), now())",
     )
     .bind(Uuid::from_u128(0x0000_0000_0000_4500_8000_0000_0000_0051))
     .bind(APP)
@@ -331,8 +327,8 @@ async fn seeded() -> common::TestDb {
     .expect("free offering");
     sqlx::query(
         "INSERT INTO offering
-             (id, app_id, code, name, byo_mode, access_price_usd, created_at, updated_at)
-         VALUES ($1, $2, 'access-only', 'Access Only', 'platform_only', 10.0, now(), now())",
+             (id, app_id, code, name, access_price_usd, created_at, updated_at)
+         VALUES ($1, $2, 'access-only', 'Access Only', 10.0, now(), now())",
     )
     .bind(Uuid::from_u128(0x0000_0000_0000_4500_8000_0000_0000_0052))
     .bind(APP)
@@ -341,8 +337,8 @@ async fn seeded() -> common::TestDb {
     .expect("access offering");
     sqlx::query(
         "INSERT INTO offering
-             (id, app_id, code, name, byo_mode, created_at, updated_at)
-         VALUES ($1, $2, 'plan1', 'Plan One', 'byo_required', now(), now())",
+             (id, app_id, code, name, created_at, updated_at)
+         VALUES ($1, $2, 'plan1', 'Plan One', now(), now())",
     )
     .bind(Uuid::from_u128(0x0000_0000_0000_4500_8000_0000_0000_0053))
     .bind(APP_BUNDLED)
@@ -351,8 +347,8 @@ async fn seeded() -> common::TestDb {
     .expect("bundled offering");
     sqlx::query(
         "INSERT INTO offering
-             (id, app_id, code, name, byo_mode, created_at, updated_at)
-         VALUES ($1, $2, 'basic', 'Basic', 'byo_required', now(), now())",
+             (id, app_id, code, name, created_at, updated_at)
+         VALUES ($1, $2, 'basic', 'Basic', now(), now())",
     )
     .bind(Uuid::from_u128(0x0000_0000_0000_4500_8000_0000_0000_0054))
     .bind(APP_OTHER)
@@ -403,9 +399,9 @@ async fn seeded() -> common::TestDb {
     db
 }
 
-async fn posture(pool: &PgPool, tenant: Uuid, app_key: &str) -> Option<(String, Option<String>)> {
-    sqlx::query_as(
-        "SELECT t.byo_mode, t.offering_code
+async fn posture(pool: &PgPool, tenant: Uuid, app_key: &str) -> Option<Option<String>> {
+    sqlx::query_scalar(
+        "SELECT t.offering_code
            FROM tenant_app_byo_mode t JOIN app a ON a.id = t.app_id
           WHERE t.tenant_id = $1 AND a.key = $2",
     )
@@ -558,8 +554,8 @@ async fn the_offering_listing_reports_provenance_and_explicit_nulls() {
     // One row with recorded provenance, one direct posture write with UNKNOWN provenance.
     sqlx::query(
         "INSERT INTO tenant_app_byo_mode
-             (tenant_id, app_id, byo_mode, offering_code, created_at, updated_at)
-         VALUES ($1, $2, 'byo_required', 'gold', '2026-01-01T00:00:00Z', '2026-01-02T00:00:00Z')",
+             (tenant_id, app_id, offering_code, created_at, updated_at)
+         VALUES ($1, $2, 'gold', '2026-01-01T00:00:00Z', '2026-01-02T00:00:00Z')",
     )
     .bind(T1)
     .bind(APP)
@@ -568,8 +564,8 @@ async fn the_offering_listing_reports_provenance_and_explicit_nulls() {
     .expect("posture");
     sqlx::query(
         "INSERT INTO tenant_app_byo_mode
-             (tenant_id, app_id, byo_mode, offering_code, created_at, updated_at)
-         VALUES ($1, $2, 'platform_only', NULL, '2026-01-03T00:00:00Z', '2026-01-04T00:00:00Z')",
+             (tenant_id, app_id, offering_code, created_at, updated_at)
+         VALUES ($1, $2, NULL, '2026-01-03T00:00:00Z', '2026-01-04T00:00:00Z')",
     )
     .bind(T1)
     .bind(APP_OTHER)
@@ -593,13 +589,13 @@ async fn the_offering_listing_reports_provenance_and_explicit_nulls() {
     assert_eq!(rows[0]["updated_at"], "2026-01-04T00:00:00+00:00");
     assert_eq!(
         rows[0].as_object().expect("row").len(),
-        7,
-        "app_key, app_name, byo_mode, offering_code, offering_provenance, created_at, updated_at"
+        6,
+        "app_key, app_name, offering_code, offering_provenance, created_at, updated_at"
     );
+    assert!(rows[0].get("byo_mode").is_none(), "{}", rows[0]);
     for key in [
         "app_key",
         "app_name",
-        "byo_mode",
         "offering_code",
         "offering_provenance",
         "created_at",
@@ -650,14 +646,13 @@ async fn provisioning_writes_the_posture_and_pushes_the_exact_markup_and_access_
             "tenant_name": "acme",
             "app_key": "demo",
             "code": "gold",
-            "byo_mode": "byo_required",
             "markup_rule_provisioned": true,
             "access_charge_provisioned": true,
         })
     );
     assert_eq!(
         posture(&db.pool, T1, "demo").await,
-        Some(("byo_required".to_owned(), Some("gold".to_owned())))
+        Some(Some("gold".to_owned()))
     );
 
     let calls = stub.calls();
@@ -693,8 +688,8 @@ async fn a_rejected_markup_restores_the_posture_and_answers_502() {
     let db = seeded().await;
     sqlx::query(
         "INSERT INTO tenant_app_byo_mode
-             (tenant_id, app_id, byo_mode, offering_code, created_at, updated_at)
-         VALUES ($1, $2, 'local_allowed', 'old-code', now(), now())",
+             (tenant_id, app_id, offering_code, created_at, updated_at)
+         VALUES ($1, $2, 'old-code', now(), now())",
     )
     .bind(T1)
     .bind(APP)
@@ -726,7 +721,7 @@ async fn a_rejected_markup_restores_the_posture_and_answers_502() {
     );
     assert_eq!(
         posture(&db.pool, T1, "demo").await,
-        Some(("local_allowed".to_owned(), Some("old-code".to_owned()))),
+        Some(Some("old-code".to_owned())),
         "the overwritten posture is written back"
     );
     let pushed = stub.calls();
@@ -812,8 +807,8 @@ async fn an_access_refusal_restores_the_prior_posture_and_answers_502() {
     // A deliberate prior posture must be restored, not deleted.
     sqlx::query(
         "INSERT INTO tenant_app_byo_mode
-             (tenant_id, app_id, byo_mode, offering_code, created_at, updated_at)
-         VALUES ($1, $2, 'local_allowed', 'old-code', now(), now())",
+             (tenant_id, app_id, offering_code, created_at, updated_at)
+         VALUES ($1, $2, 'old-code', now(), now())",
     )
     .bind(T1)
     .bind(APP)
@@ -841,7 +836,7 @@ async fn an_access_refusal_restores_the_prior_posture_and_answers_502() {
     );
     assert_eq!(
         posture(&db.pool, T1, "demo").await,
-        Some(("local_allowed".to_owned(), Some("old-code".to_owned()))),
+        Some(Some("old-code".to_owned())),
         "the overwritten posture is written back, not destroyed"
     );
     let access_calls = stub
@@ -924,8 +919,8 @@ async fn unprovisioning_clears_the_posture_and_leaves_the_markup_in_place() {
     let db = seeded().await;
     sqlx::query(
         "INSERT INTO tenant_app_byo_mode
-             (tenant_id, app_id, byo_mode, offering_code, created_at, updated_at)
-         VALUES ($1, $2, 'byo_required', 'gold', now(), now())",
+             (tenant_id, app_id, offering_code, created_at, updated_at)
+         VALUES ($1, $2, 'gold', now(), now())",
     )
     .bind(T1)
     .bind(APP)

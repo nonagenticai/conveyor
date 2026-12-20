@@ -1,7 +1,6 @@
 {
   "schema": 1,
   "setup": "local",
-  "byo_mode": "local_allowed",
   "tiers": {
     "medium": [
       {

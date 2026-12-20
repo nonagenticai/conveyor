@@ -48,7 +48,6 @@ pub struct TenantGrantResponse {
 pub struct TenantOfferingRecord {
     pub app_key: String,
     pub app_name: String,
-    pub byo_mode: String,
     pub offering_code: Option<String>,
     pub created_at: Option<String>,
     pub updated_at: Option<String>,
@@ -63,7 +62,6 @@ pub struct TenantOfferingProvisionResponse {
     pub tenant_name: String,
     pub app_key: String,
     pub code: String,
-    pub byo_mode: String,
     pub markup_rule_provisioned: bool,
     pub access_charge_provisioned: bool,
 }
@@ -356,7 +354,6 @@ pub async fn list_tenant_offerings(
             .map(|row| TenantOfferingRecord {
                 app_key: row.app_key,
                 app_name: row.app_name,
-                byo_mode: row.byo_mode,
                 offering_provenance: if row.offering_code.is_some() {
                     "recorded".to_owned()
                 } else {
@@ -377,7 +374,7 @@ pub async fn list_tenant_offerings(
     tag = "offerings",
     operation_id = "provision_tenant_offering",
     summary = "Provision Tenant Offering",
-    description = "Provision an offering onto a tenant (materialize its usage policy).\n\nRequires 'license-admin' or 'license-manager' AND the app: the tenant's owner must issue it or have brought it in with its own bundle; a grantee must issue it. Writes up to three stores: (1) the per-(tenant, product) posture override (`tenant_app_byo_mode`, local); (2) the tenant's billing markup rule (S2S) when the offering carries a markup/surcharge; and (3) the tenant's billing access charge (S2S) when the offering is priced or bundles an included-usage allowance. **Rollback is PARTIAL, and only the local write is genuinely undone.** If a billing write fails, the posture override is restored to the value it had before this call (or cleared when there was none) and a 502 naming the failed write and billing's status is returned. A failed provision CAN leave billing state behind: if the ACCESS-charge write fails AFTER the markup rule was already accepted, that markup rule stays — billing_service exposes no DELETE on `/api/config/markup-rules` — and the 502 detail says so explicitly rather than claiming a clean rollback. Re-provisioning overwrites all three and is the intended repair. Idempotent.",
+    description = "Provision an offering onto a tenant (materialize its usage policy).\n\nRequires 'license-admin' or 'license-manager' AND the app: the tenant's owner must issue it or have brought it in with its own bundle; a grantee must issue it. Writes up to three stores: (1) the per-(tenant, product) posture row (local); (2) the tenant's billing markup rule (S2S) when the offering carries a markup/surcharge; and (3) the tenant's billing access charge (S2S) when the offering is priced or bundles an included-usage allowance. **Rollback is PARTIAL, and only the local write is genuinely undone.** If a billing write fails, the posture override is restored to the value it had before this call (or cleared when there was none) and a 502 naming the failed write and billing's status is returned. A failed provision CAN leave billing state behind: if the ACCESS-charge write fails AFTER the markup rule was already accepted, that markup rule stays — billing_service exposes no DELETE on `/api/config/markup-rules` — and the 502 detail says so explicitly rather than claiming a clean rollback. Re-provisioning overwrites all three and is the intended repair. Idempotent.",
     params(
         ("name_or_id" = String, Path, description = "Name Or Id"),
         ("app_key" = String, Path, description = "App Key"),
@@ -417,7 +414,6 @@ pub async fn provision_tenant_offering(
         tenant_name: result.tenant_name,
         app_key: result.app_key,
         code: result.code,
-        byo_mode: result.byo_mode,
         markup_rule_provisioned: result.markup_rule_provisioned,
         access_charge_provisioned: result.access_charge_provisioned,
     }))
@@ -430,7 +426,7 @@ pub async fn provision_tenant_offering(
     tag = "offerings",
     operation_id = "unprovision_tenant_offering",
     summary = "Unprovision Tenant Offering",
-    description = "Unprovision an offering from a tenant: clear the per-(tenant, product) posture override, reverting to the tenant-wide `byo_mode`. Requires 'license-admin' or 'license-manager' AND the app. Idempotent. The billing markup rule is left in place — billing_service has no markup-rule delete endpoint — and re-provisioning overwrites it.",
+    description = "Unprovision an offering from a tenant: clear the per-(tenant, product) posture override. Requires 'license-admin' or 'license-manager' AND the app. Idempotent. The billing markup rule is left in place — billing_service has no markup-rule delete endpoint — and re-provisioning overwrites it.",
     params(
         ("name_or_id" = String, Path, description = "Name Or Id"),
         ("app_key" = String, Path, description = "App Key"),

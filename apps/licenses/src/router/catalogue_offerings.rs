@@ -20,10 +20,10 @@
 //!   (delete) — the reference's order;
 //! - `POST` returns `200`, not `201`: the reference's decorator declares no status code.
 //!
-//! The two DAL-authored refusals are STRING details, not validation arrays: the reference raises
-//! `HTTPException(422, detail=str(e))` from `create_offering` for an invalid `byo_mode` /
-//! `access_cadence`. A Pydantic body error keeps the FastAPI 422 ARRAY, which is why the body is
-//! parsed by hand here. A second consecutive `IntegrityError` is the reference's 409 with the
+//! The DAL-authored refusal is a STRING detail, not a validation array: the reference raises
+//! `HTTPException(422, detail=str(e))` from `create_offering` for an invalid `access_cadence`.
+//! A Pydantic body error keeps the FastAPI 422 ARRAY, which is why the body is parsed by hand
+//! here. A second consecutive `IntegrityError` is the reference's 409 with the
 //! `Concurrent modification of offering '<app>/<code>'; retry the request` detail.
 //!
 //! `DELETE` has no 404 arm: the reference answers `200 {"deleted": false}` for an unknown app or
@@ -70,8 +70,7 @@ impl OfferingAccessCadence {
 
 /// `OfferingCreate` (`main.py:7972`), field for field and bound for bound.
 ///
-/// `byo_mode` is a plain string here and validated by the DAL, exactly as the reference does; the
-/// six usage fields plus the two money fields carry Pydantic's `ge=0` as `minimum = 0`.
+/// The six usage fields plus the two money fields carry Pydantic's `ge=0` as `minimum = 0`.
 #[derive(Debug, ToSchema)]
 pub struct OfferingCreate {
     /// Product key (App.key), e.g. 'w2v-image'.
@@ -82,8 +81,6 @@ pub struct OfferingCreate {
     /// Human-readable offering name.
     #[schema(max_length = 255)]
     pub name: String,
-    /// 'local_allowed', 'byo_required', or 'platform_only'
-    pub byo_mode: String,
     /// Relative markup percent on this product's BYO usage.
     #[schema(minimum = 0)]
     pub markup_pct: Option<f64>,
@@ -117,7 +114,6 @@ pub struct OfferingResponse {
     pub app_key: Option<String>,
     pub code: String,
     pub name: String,
-    pub byo_mode: String,
     #[schema(required = true)]
     pub markup_pct: Option<f64>,
     #[schema(required = true)]
@@ -332,7 +328,6 @@ struct OfferingCreateValues {
     app_key: String,
     code: String,
     name: String,
-    byo_mode: String,
     markup_pct: Option<f64>,
     surcharge_input_per_1m_usd: Option<f64>,
     surcharge_output_per_1m_usd: Option<f64>,
@@ -351,7 +346,6 @@ fn parse_offering_create(body: &Bytes) -> Result<OfferingCreateValues, Refusal> 
     let app_key = required_string(&object, "app_key", &whole)?;
     let code = sized_string(&object, "code", &whole, 64)?;
     let name = sized_string(&object, "name", &whole, 255)?;
-    let byo_mode = required_string(&object, "byo_mode", &whole)?;
     let markup_pct = optional_float(&object, "markup_pct")?;
     let surcharge_input_per_1m_usd = optional_float(&object, "surcharge_input_per_1m_usd")?;
     let surcharge_output_per_1m_usd = optional_float(&object, "surcharge_output_per_1m_usd")?;
@@ -368,7 +362,6 @@ fn parse_offering_create(body: &Bytes) -> Result<OfferingCreateValues, Refusal> 
         app_key,
         code,
         name,
-        byo_mode,
         markup_pct,
         surcharge_input_per_1m_usd,
         surcharge_output_per_1m_usd,
@@ -382,9 +375,10 @@ fn parse_offering_create(body: &Bytes) -> Result<OfferingCreateValues, Refusal> 
     })
 }
 
-/// Python's `repr()` for the two DAL-authored messages.
+/// Python's `repr()` for a DAL-authored message.
 ///
-/// The reference interpolates `{byo_mode!r}`, so the quotes are part of the caller-visible text.
+/// The reference interpolates the offending value with `!r`, so the quotes are part of the
+/// caller-visible text.
 fn python_repr(value: &str) -> String {
     if value.contains('\'') && !value.contains('"') {
         format!("\"{value}\"")
@@ -400,7 +394,6 @@ fn offering_response(row: OfferingRow) -> OfferingResponse {
         app_key: Some(row.app_key),
         code: row.code,
         name: row.name,
-        byo_mode: row.byo_mode,
         markup_pct: row.markup_pct,
         surcharge_input_per_1m_usd: row.surcharge_input_per_1m_usd,
         surcharge_output_per_1m_usd: row.surcharge_output_per_1m_usd,
@@ -477,7 +470,6 @@ pub async fn create_offering(
         app_key: offering.app_key.clone(),
         code: offering.code.clone(),
         name: offering.name,
-        byo_mode: offering.byo_mode.clone(),
         markup_pct: offering.markup_pct,
         surcharge_input_per_1m_usd: offering.surcharge_input_per_1m_usd,
         surcharge_output_per_1m_usd: offering.surcharge_output_per_1m_usd,
@@ -500,7 +492,6 @@ pub async fn create_offering(
             tracing::info!(
                 app = %row.app_key,
                 code = %row.code,
-                byo_mode = %row.byo_mode,
                 "Offering upserted"
             );
             Ok(Json(offering_response(row)).into_response())
@@ -508,10 +499,6 @@ pub async fn create_offering(
         CreateOffering::AppNotFound => Err(Refusal::detail(
             StatusCode::NOT_FOUND,
             format!("App not found: {}", offering.app_key),
-        )),
-        CreateOffering::InvalidByoMode(value) => Err(Refusal::detail(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            format!("invalid byo_mode: {}", python_repr(&value)),
         )),
         CreateOffering::InvalidAccessCadence(value) => Err(Refusal::detail(
             StatusCode::UNPROCESSABLE_ENTITY,

@@ -43,10 +43,10 @@ async fn seeded() -> common::TestDb {
         .await
         .expect("tenant_owner");
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, kind, byo_mode)
-         VALUES ($1, 'tenant-a', now(), 'owner-a', 'customer', 'byo_required'),
-                ($2, 'tenant-b', now(), 'owner-a', 'customer', 'byo_required'),
-                ($3, 'machine-svc', now(), 'owner-a', 'service', 'platform_only')",
+        "INSERT INTO tenants (id, name, created_at, owner_key, kind)
+         VALUES ($1, 'tenant-a', now(), 'owner-a', 'customer'),
+                ($2, 'tenant-b', now(), 'owner-a', 'customer'),
+                ($3, 'machine-svc', now(), 'owner-a', 'service')",
     )
     .bind(TENANT)
     .bind(OTHER_TENANT)

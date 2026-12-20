@@ -208,8 +208,8 @@ async fn seeded() -> common::TestDb {
         (TENANT_B, "tenant-b", "owner-b"),
     ] {
         sqlx::query(
-            "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-             VALUES ($1, $2, now(), $3, 'local_allowed')",
+            "INSERT INTO tenants (id, name, created_at, owner_key)
+             VALUES ($1, $2, now(), $3)",
         )
         .bind(id)
         .bind(name)

@@ -54,18 +54,12 @@ fn yes() -> bool {
     true
 }
 
-fn default_byo_mode() -> String {
-    "local_allowed".to_owned()
-}
-
 #[derive(Debug, Clone, Deserialize)]
 pub struct PolicyDoc {
     /// The stored document calls it `schema`.
     #[serde(rename = "schema")]
     pub schema_version: i32,
     pub setup: String,
-    #[serde(default = "default_byo_mode")]
-    pub byo_mode: String,
     pub tiers: BTreeMap<String, Vec<Hop>>,
 }
 
@@ -94,7 +88,6 @@ impl ActivePolicy {
         match self.doc.setup.as_str() {
             "owner_commercial" => 2,
             "byo" => 3,
-            "local" if self.doc.byo_mode == "byo_required" => 3,
             _ => 1,
         }
     }
@@ -184,14 +177,9 @@ pub fn resolve(
             }
         }
     }
-    // Runtime enforcement of setup/byo_mode even for a stored document that predates or
-    // bypassed validation: byo_required never falls back to platform; platform_only and setup
-    // `byo` never use BYO.
-    let byo_only = doc.setup == "byo" || doc.byo_mode == "byo_required";
-    let byo_forbidden = doc.byo_mode == "platform_only";
-    if byo_forbidden {
-        hops.retain(|hop| hop.target.kind != "byo");
-    } else if byo_only {
+    // Runtime enforcement of setup even for a stored document that predates or bypassed
+    // validation: setup `byo` never uses a platform hop.
+    if doc.setup == "byo" {
         hops.retain(|hop| hop.target.kind == "byo");
     }
     if let Some(pinned) = pinned_provider

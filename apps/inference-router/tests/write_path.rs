@@ -2066,8 +2066,8 @@ async fn commercial_caller_records_small_hint_without_rerouting() {
     assert_eq!(row["route_hint"], "tier-small");
 }
 
-const ENFORCE_SMALL_DOC: &str = r#"{"schema":1,"setup":"local","byo_mode":"local_allowed","tiers":{"small":[{"target":{"kind":"platform","provider":"stub-low"},"model":"stub-model"}],"medium":[{"target":{"kind":"platform","provider":"stub-openai"},"model":"stub-model"}]},"tier_inheritance":"nearest_larger_then_smaller"}"#;
-const ENFORCE_MEDIUM_ONLY_DOC: &str = r#"{"schema":1,"setup":"local","byo_mode":"local_allowed","tiers":{"medium":[{"target":{"kind":"platform","provider":"stub-openai"},"model":"stub-model"}]},"tier_inheritance":"nearest_larger_then_smaller"}"#;
+const ENFORCE_SMALL_DOC: &str = r#"{"schema":1,"setup":"local","tiers":{"small":[{"target":{"kind":"platform","provider":"stub-low"},"model":"stub-model"}],"medium":[{"target":{"kind":"platform","provider":"stub-openai"},"model":"stub-model"}]},"tier_inheritance":"nearest_larger_then_smaller"}"#;
+const ENFORCE_MEDIUM_ONLY_DOC: &str = r#"{"schema":1,"setup":"local","tiers":{"medium":[{"target":{"kind":"platform","provider":"stub-openai"},"model":"stub-model"}]},"tier_inheritance":"nearest_larger_then_smaller"}"#;
 
 async fn enforce_policy_state(pool: sqlx::PgPool, address: std::net::SocketAddr) -> AppState {
     let policy_store = Arc::new(conveyor_inference_router::policy::PolicyStore::new(
@@ -2198,7 +2198,7 @@ async fn a_listed_but_unproven_caller_keeps_todays_provider() {
     assert_eq!(row["served_provider"], "stub-openai");
 }
 
-const ENFORCE_UNBUILT_SMALL_DOC: &str = r#"{"schema":1,"setup":"local","byo_mode":"local_allowed","tiers":{"small":[{"target":{"kind":"platform","provider":"disabled-low"},"model":"stub-model"}],"medium":[{"target":{"kind":"platform","provider":"stub-openai"},"model":"stub-model"}]},"tier_inheritance":"nearest_larger_then_smaller"}"#;
+const ENFORCE_UNBUILT_SMALL_DOC: &str = r#"{"schema":1,"setup":"local","tiers":{"small":[{"target":{"kind":"platform","provider":"disabled-low"},"model":"stub-model"}],"medium":[{"target":{"kind":"platform","provider":"stub-openai"},"model":"stub-model"}]},"tier_inheritance":"nearest_larger_then_smaller"}"#;
 
 /// AR-3: a hinted hop that cannot take the request falls back to today's chain instead of an
 /// empty chain — the unbuilt half here, the saturated half in

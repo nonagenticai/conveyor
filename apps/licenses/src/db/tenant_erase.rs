@@ -7,9 +7,10 @@
 //!
 //! What is deleted, in FK order: the tenant's tokens (they cascade from `license`, deleted
 //! explicitly so the count is reported), its licences, its dependency grants, its bundles, its app
-//! grants, its BYO-mode rows, the subjects that hold no licence ANYWHERE once this tenant's rows are
-//! gone (a subject can serve several tenants; only an orphan is removed), and finally the tenant
-//! row itself. `tenant_owner` is never touched — an owner is shared between tenants.
+//! grants, its offering posture rows, the subjects that hold no licence ANYWHERE once this
+//! tenant's rows are gone (a subject can serve several tenants; only an orphan is removed), and
+//! finally the tenant row itself. `tenant_owner` is never touched — an owner is shared between
+//! tenants.
 
 use chrono::{DateTime, Utc};
 use sha2::{Digest, Sha256};
@@ -30,7 +31,6 @@ pub struct ErasePlan {
     pub grants: i64,
     pub bundles: i64,
     pub dependency_grants: i64,
-    pub byo_modes: i64,
     /// sha256 over the tenant and every count, hex — the value the execute must echo back.
     pub plan_hash: String,
 }
@@ -44,7 +44,6 @@ pub struct EraseCounts {
     pub grants: i64,
     pub bundles: i64,
     pub dependency_grants: i64,
-    pub byo_modes: i64,
 }
 
 /// The predicate the quiescence guard uses: a licence is live while it is stored-active, not
@@ -72,8 +71,7 @@ pub async fn plan(pool: &PgPool, tenant_id: Uuid) -> Result<Option<ErasePlan>, s
            (SELECT count(*) FROM subject WHERE tenant_id = $1) AS subjects, \
            (SELECT count(*) FROM tenant_app_grant WHERE tenant_id = $1) AS grants, \
            (SELECT count(*) FROM tenant_bundle WHERE tenant_id = $1) AS bundles, \
-           (SELECT count(*) FROM tenant_dependency_grant WHERE tenant_id = $1) AS dependency_grants, \
-           (SELECT count(*) FROM tenant_app_byo_mode WHERE tenant_id = $1) AS byo_modes"
+           (SELECT count(*) FROM tenant_dependency_grant WHERE tenant_id = $1) AS dependency_grants"
     )))
     .bind(tenant_id)
     .fetch_one(pool)
@@ -86,7 +84,6 @@ pub async fn plan(pool: &PgPool, tenant_id: Uuid) -> Result<Option<ErasePlan>, s
     let grants: i64 = counts.try_get("grants")?;
     let bundles: i64 = counts.try_get("bundles")?;
     let dependency_grants: i64 = counts.try_get("dependency_grants")?;
-    let byo_modes: i64 = counts.try_get("byo_modes")?;
 
     let archived = archived_at.is_some();
     let plan_hash = hash(
@@ -100,7 +97,6 @@ pub async fn plan(pool: &PgPool, tenant_id: Uuid) -> Result<Option<ErasePlan>, s
         grants,
         bundles,
         dependency_grants,
-        byo_modes,
     );
     Ok(Some(ErasePlan {
         tenant_id,
@@ -113,7 +109,6 @@ pub async fn plan(pool: &PgPool, tenant_id: Uuid) -> Result<Option<ErasePlan>, s
         grants,
         bundles,
         dependency_grants,
-        byo_modes,
         plan_hash,
     }))
 }
@@ -132,10 +127,9 @@ pub fn hash(
     grants: i64,
     bundles: i64,
     dependency_grants: i64,
-    byo_modes: i64,
 ) -> String {
     let canonical = format!(
-        "{tenant_id}|{name}|{archived}|{licences}|{active_licences}|{tokens}|{subjects}|{grants}|{bundles}|{dependency_grants}|{byo_modes}"
+        "{tenant_id}|{name}|{archived}|{licences}|{active_licences}|{tokens}|{subjects}|{grants}|{bundles}|{dependency_grants}"
     );
     let digest = Sha256::digest(canonical.as_bytes());
     digest.iter().map(|byte| format!("{byte:02x}")).collect()
@@ -180,11 +174,10 @@ pub async fn erase(pool: &PgPool, tenant_id: Uuid) -> Result<EraseCounts, sqlx::
         .await?
         .rows_affected() as i64;
 
-    let byo_modes = sqlx::query("DELETE FROM tenant_app_byo_mode WHERE tenant_id = $1")
+    sqlx::query("DELETE FROM tenant_app_byo_mode WHERE tenant_id = $1")
         .bind(tenant_id)
         .execute(&mut *tx)
-        .await?
-        .rows_affected() as i64;
+        .await?;
 
     // A subject survives while any OTHER tenant still holds one of its licences.
     let subjects = sqlx::query(
@@ -222,6 +215,5 @@ pub async fn erase(pool: &PgPool, tenant_id: Uuid) -> Result<EraseCounts, sqlx::
         grants,
         bundles,
         dependency_grants,
-        byo_modes,
     })
 }

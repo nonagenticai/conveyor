@@ -162,14 +162,23 @@ pub struct Cascade {
 }
 
 /// The strict schema-v1 document, exactly the reference's `PolicyDoc`.
+///
+/// `byo_mode` is retired: a legacy stored document that still carries it parses (the value is
+/// ignored) and never serialises again, so the canonical document cannot contain it.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PolicyDocument {
     #[serde(rename = "schema")]
     pub schema_version: i32,
     pub setup: String,
-    #[serde(default = "local_allowed")]
-    pub byo_mode: String,
+    #[serde(
+        rename = "byo_mode",
+        default,
+        skip_serializing,
+        deserialize_with = "ignore_legacy_byo_mode"
+    )]
+    #[allow(dead_code)]
+    _legacy_byo_mode: (),
     pub tiers: BTreeMap<String, Vec<Hop>>,
     #[serde(default = "nearest_larger")]
     pub tier_inheritance: String,
@@ -179,8 +188,12 @@ pub struct PolicyDocument {
     pub cascade: Cascade,
 }
 
-fn local_allowed() -> String {
-    "local_allowed".to_owned()
+fn ignore_legacy_byo_mode<'de, D>(deserializer: D) -> Result<(), D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let _ = de::IgnoredAny::deserialize(deserializer)?;
+    Ok(())
 }
 
 fn nearest_larger() -> String {
@@ -290,8 +303,12 @@ fn structural(doc: &Value, out: &mut Vec<Violation>) -> bool {
     for key in object.keys() {
         if !matches!(
             key.as_str(),
-            "schema" | "setup" | "byo_mode" | "tiers" | "tier_inheritance" | "limits" | "cascade"
+            "schema" | "setup" | "tiers" | "tier_inheritance" | "limits" | "cascade"
         ) {
+            // A legacy `byo_mode` key is accepted and discarded by the document model.
+            if key == "byo_mode" {
+                continue;
+            }
             out.push(Violation::new(key, "invalid"));
             ok = false;
         }
@@ -317,15 +334,6 @@ fn structural(doc: &Value, out: &mut Vec<Violation>) -> bool {
             out.push(Violation::new("setup", "invalid"));
             ok = false;
         }
-    }
-    if let Some(byo_mode) = object.get("byo_mode")
-        && !matches!(
-            byo_mode.as_str(),
-            Some("local_allowed" | "byo_required" | "platform_only")
-        )
-    {
-        out.push(Violation::new("byo_mode", "invalid"));
-        ok = false;
     }
     if let Some(inheritance) = object.get("tier_inheritance")
         && inheritance.as_str() != Some("nearest_larger_then_smaller")
@@ -548,25 +556,11 @@ fn semantic(
     if !(1..=3).contains(&tier_count) {
         out.push(Violation::new("tiers", "tier_count"));
     }
-    let byo_mode = doc.byo_mode.as_str();
-    if (doc.setup == "byo" && byo_mode == "platform_only")
-        || (doc.setup == "owner_commercial" && byo_mode == "byo_required")
-    {
-        // setup=byo cannot forbid BYO, and owner_commercial has only owner/platform hops while
-        // runtime byo_required keeps BYO hops only — that pair always yields an empty chain.
-        out.push(Violation::new("byo_mode", "byo_mode_conflict"));
-    }
     let kind_allowed = |kind: &str| -> bool {
         match doc.setup.as_str() {
-            "local" => match byo_mode {
-                // Mixed platform + BYO hops are allowed in local_allowed.
-                "local_allowed" => matches!(kind, "platform" | "byo"),
-                "platform_only" => kind == "platform",
-                "byo_required" => kind == "byo",
-                _ => false,
-            },
+            "local" => matches!(kind, "platform" | "byo"),
             "owner_commercial" => matches!(kind, "owner" | "platform"),
-            "byo" => kind == "byo" && byo_mode != "platform_only",
+            "byo" => kind == "byo",
             _ => false,
         }
     };
@@ -833,7 +827,7 @@ pub async fn describe(pool: &PgPool, tenant: Uuid) -> Result<Value, sqlx::Error>
     .await?;
     Ok(json!({
         "active_version": active.as_ref().map(|(version, _)| *version),
-        "doc": active.as_ref().map(|(_, doc)| doc.clone()),
+        "doc": active.as_ref().map(|(_, doc)| normalize_stored_doc(doc.clone())),
         "versions": versions
             .into_iter()
             .map(|(version, created_at, actor_kind)| json!({
@@ -843,6 +837,14 @@ pub async fn describe(pool: &PgPool, tenant: Uuid) -> Result<Value, sqlx::Error>
             }))
             .collect::<Vec<_>>(),
     }))
+}
+
+/// Strip a legacy `byo_mode` key from a stored document for admin read-back.
+fn normalize_stored_doc(mut doc: Value) -> Value {
+    if let Some(object) = doc.as_object_mut() {
+        object.remove("byo_mode");
+    }
+    doc
 }
 
 /// One row of the admin read-back, named once instead of as a ten-tuple.
@@ -992,7 +994,6 @@ mod tests {
         assert!(violations.is_empty(), "{violations:?}");
         let doc = doc.expect("parsed");
         assert_eq!(doc.setup, "local");
-        assert_eq!(doc.byo_mode, "local_allowed");
         assert!(!doc.cascade.enabled);
     }
 
@@ -1064,7 +1065,6 @@ mod tests {
         // tenant credential matching provider/model is accepted.
         let mut byo = local_doc();
         byo["setup"] = json!("byo");
-        byo["byo_mode"] = json!("byo_required");
         byo["tiers"]["medium"][0]["target"] = json!({"kind": "byo", "provider": "openai"});
         let (_, violations) = validate(&byo, &["pgx-local".to_owned()]);
         let codes: Vec<&str> = violations.iter().map(|v| v.code.as_str()).collect();
@@ -1092,7 +1092,7 @@ mod tests {
     }
 
     #[test]
-    fn byo_mode_controls_platform_and_byo_mixing() {
+    fn local_setup_allows_platform_and_byo_mixing_and_strips_legacy_mode() {
         let credential_id = Uuid::now_v7();
         let mut credentials = CredentialMap::new();
         credentials.insert(
@@ -1115,29 +1115,20 @@ mod tests {
             "target": {"kind": "platform", "provider": "pgx-local"},
             "model": "local-llm"
         });
-        // local_allowed mixes platform and byo in one tier.
+        // local allows platform and byo in one tier.
         let mut mixed = local_doc();
         mixed["tiers"]["medium"] = json!([platform_hop, byo_hop]);
         let (_, violations) = validate_with(&mixed, &["pgx-local".to_owned()], &credentials);
         assert!(violations.is_empty(), "{violations:?}");
-        // platform_only forbids byo hops.
-        mixed["byo_mode"] = json!("platform_only");
-        let (_, violations) = validate_with(&mixed, &["pgx-local".to_owned()], &credentials);
-        assert!(
-            violations.iter().any(|v| v.code == "hop_kind_not_allowed"),
-            "{violations:?}"
-        );
-        // byo_required forbids platform hops.
-        mixed["byo_mode"] = json!("byo_required");
-        let (_, violations) = validate_with(&mixed, &["pgx-local".to_owned()], &credentials);
-        assert!(
-            violations.iter().any(|v| v.code == "hop_kind_not_allowed"),
-            "{violations:?}"
-        );
+        // A legacy byo_mode key is accepted and discarded from the canonical document.
+        mixed["byo_mode"] = json!("retired");
+        let (parsed, violations) = validate_with(&mixed, &["pgx-local".to_owned()], &credentials);
+        assert!(violations.is_empty(), "{violations:?}");
+        let canonical = parsed.expect("parsed").canonical();
+        assert!(!canonical.contains("byo_mode"), "{canonical}");
         // A credential with a mismatched provider or model is refused.
         let mut bad = local_doc();
         bad["setup"] = json!("byo");
-        bad["byo_mode"] = json!("byo_required");
         bad["tiers"]["medium"] = json!([{
             "target": {"kind": "byo", "provider": "anthropic", "credential_id": credential_id},
             "model": "other-model"
@@ -1164,7 +1155,7 @@ mod tests {
         let canonical = doc.expect("parsed").canonical();
         assert_eq!(
             canonical,
-            r#"{"byo_mode":"local_allowed","cascade":{"enabled":false},"limits":{},"schema":1,"setup":"local","tier_inheritance":"nearest_larger_then_smaller","tiers":{"medium":[{"failover_on_error":true,"failover_on_validation":false,"model":"local-llm","target":{"kind":"platform","provider":"pgx-local"}}]}}"#
+            r#"{"cascade":{"enabled":false},"limits":{},"schema":1,"setup":"local","tier_inheritance":"nearest_larger_then_smaller","tiers":{"medium":[{"failover_on_error":true,"failover_on_validation":false,"model":"local-llm","target":{"kind":"platform","provider":"pgx-local"}}]}}"#
         );
     }
 
