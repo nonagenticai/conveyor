@@ -47,7 +47,7 @@ The seed `seed/programme.json` carries 75 project rows; the 2026-12-18 live snap
 
 ## 2. Definition set map (P0)
 
-The P0 class in `seed/output-standard.json` names **36 expected output categories** (plus closure `evidence`, `closure-review`). In the 2026-12-18 snapshot **61 of 36 expected categories have at least one published P0 output**: 147 P0 definition artefacts across those 61 categories, within 203 P0 outputs in all. Every definition artefact below carries its published output id, its title and its rendered page `docs/output-<id>.html`.
+The P0 class in `seed/output-standard.json` names **36 expected output categories** (plus closure `evidence`, `closure-review`). In the 2026-12-18 snapshot **36 of 36 expected categories have at least one published P0 output**; across the wider programme-definition set (61 categories, including 25 beyond the expected set) **61 categories** carry 147 P0 definition artefacts, within 203 P0 outputs in all. Every definition artefact below carries its published output id, its title and its rendered page `docs/output-<id>.html`.
 
 | Category | Output id | Title | Rendered page |
 |---|---|---|---|

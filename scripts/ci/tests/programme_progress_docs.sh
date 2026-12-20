@@ -446,8 +446,8 @@ PY
 
   PROGDOC.11)
     P="docs/plans/P0-programme-definition.md"
-    has_re "$P" '[0-9]+ categories' "P0 states the definition category count"
-    has_re "$P" '[0-9]+ of [0-9]+' "P0 states the categories-published ratio"
+    has "$P" "36 categories" "P0 states the 36 definition categories"
+    has "$P" "36 of 36" "P0 states 36 of 36 categories published"
     has_re "$P" 'carries \*\*[0-9]+ projects\*\*' "P0 states the seed project count"
     has_re "$P" '[0-9]+ live snapshot projects' "P0 states the live project count"
     M="docs/plans/merqi/00-INDEX.md"
@@ -634,6 +634,34 @@ actions = json.loads((root / "docs/design/data/actions.json").read_text(encoding
 families = {name.split(".", 1)[0] for name in actions if "." in name}
 if f"{len(actions)} actions across {len(families)} families" not in text:
     problems.append(f"dossier action census disagrees with actions.json ({len(actions)}/{len(families)})")
+# 7. the definition-set category ratio is computed over the expected categories, not the
+#    wider definition set (the numerator may never exceed the denominator)
+if outputs is not None and programme:
+    standard = json.loads((root / "seed/output-standard.json").read_text(encoding="utf-8"))
+    p0_class = next(
+        (c for c in standard.get("classes") or [] if c.get("name") == "p0"), {}
+    )
+    p0_row = next(
+        (p for p in programme.get("projects", []) if p.get("key") == "P0"), {}
+    )
+    p0_meta = p0_row.get("meta") or {}
+    expected = list(p0_meta.get("expected_outputs") or p0_class.get("now") or [])
+    p0_id = p0_row.get("id")
+    p0_outputs = [
+        o for o in outputs
+        if (o.get("project_id") == p0_id or o.get("project_key") == "P0")
+    ]
+    expected_published = {
+        str(o.get("category") or "") for o in p0_outputs
+    } & set(expected)
+    phrase = (
+        f"**{len(expected_published)} of {len(expected)} expected categories "
+        "have at least one published P0 output**"
+    )
+    if expected and phrase not in text:
+        problems.append(
+            f"dossier definition-set ratio disagrees with the snapshot ({phrase!r})"
+        )
 if problems:
     for problem in problems:
         print(problem, file=sys.stderr)

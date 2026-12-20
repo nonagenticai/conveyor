@@ -469,12 +469,16 @@ def main() -> int:
     published_categories = {
         str(o.get("category") or "") for o in definition_outputs
     }
+    expected_set = set(definition_categories)
+    expected_published = published_categories & expected_set
+    wider_only = published_categories - expected_set
     add(
         f"The P0 class in `seed/output-standard.json` names **{len(definition_categories)} expected output "
         f"categories** (plus closure `{'`, `'.join(closure_categories)}`). In the {date} snapshot "
-        f"**{len(published_categories)} of {len(definition_categories)} expected categories have at least one "
-        f"published P0 output**: {len(definition_outputs)} P0 definition artefacts across those "
-        f"{len(published_categories)} categories, within {len(p0_outputs)} P0 outputs in all. Every "
+        f"**{len(expected_published)} of {len(definition_categories)} expected categories have at least one "
+        f"published P0 output**; across the wider programme-definition set ({len(definition_set)} categories, "
+        f"including {len(wider_only)} beyond the expected set) **{len(published_categories)} categories** carry "
+        f"{len(definition_outputs)} P0 definition artefacts, within {len(p0_outputs)} P0 outputs in all. Every "
         "definition artefact below carries its published output id, its title and its rendered page "
         "`docs/output-<id>.html`."
     )
