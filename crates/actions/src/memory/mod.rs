@@ -1,9 +1,14 @@
 #![forbid(unsafe_code)]
-//! S15's work-package memory actions.
+//! S15's work-package memory actions and the memory-record lifecycle.
 //!
-//! [`remember`] is the **only action** that writes memory; [`recall`] returns the hot rows (the
-//! record) first, then the semantic digest hits derived from them. Consolidation is a job, not an
-//! action — see `apps/server/src/memory_consolidate.rs`.
+//! [`remember`] writes a new hot row; [`records`] serves the read model and the curation
+//! lifecycle — `memory.records_list`, `memory.record_get`, `memory.record_supersede` (append a
+//! successor), `memory.record_exclude` (append an exclusion) and `memory.record_expire` (update a
+//! work-package row's validity window). [`digest_rebuild`] rebuilds the derived digest (dry run,
+//! then explicit confirmation); it and the `memory.consolidate` job (`apps/server/src/
+//! memory_consolidate.rs`) append a `kind='digest'` row superseding the previous digest, so
+//! consolidation runs as a job, not as an action. [`recall`] returns the hot rows (the record)
+//! first, then the semantic digest hits derived from them.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -14,9 +19,11 @@ use chrono::{DateTime, Utc};
 use conveyor_domain::memory::{MemoryKind, MemorySource};
 use conveyor_store::memory::MemoryRecord;
 
+pub mod digest_rebuild;
 pub mod recall;
 pub mod records;
 pub mod remember;
+pub mod store;
 
 /// One memory row as an action returns it. Never carries a digest body: that is read from strata.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
@@ -98,10 +105,12 @@ pub fn parse_source(value: Option<&str>) -> Result<Option<MemorySource>, String>
         .transpose()
 }
 
-/// A free-form metadata object, or `{}`.
-pub fn meta_or_empty(meta: Option<Value>) -> Value {
+/// A free-form metadata object, or `{}`. Explicit null is treated as absent (`{}`); a non-null
+/// non-object value (an array, string, number or bool) is refused rather than silently dropped.
+pub fn meta_or_empty(meta: Option<Value>) -> Result<Value, String> {
     match meta {
-        Some(value) if value.is_object() => value,
-        _ => Value::Object(serde_json::Map::new()),
+        None => Ok(Value::Object(serde_json::Map::new())),
+        Some(value) if value.is_object() => Ok(value),
+        Some(_) => Err("meta must be a JSON object".to_owned()),
     }
 }

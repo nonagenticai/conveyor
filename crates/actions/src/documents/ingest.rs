@@ -82,6 +82,30 @@ async fn documents_ingest(
 ) -> Result<HandlerOutput<DocumentOut>, ActionError> {
     let action = "documents.ingest";
 
+    // 0. `conveyor:` is reserved for conveyor-generated sources (the memory digest's
+    // `conveyor:work:<card>` and documents' own `conveyor:<document id>` default). A caller may
+    // not claim that namespace.
+    if let Some(source_id) = input.source_id.as_deref() {
+        let trimmed = source_id.trim();
+        if trimmed.starts_with("conveyor:") {
+            return Err(ActionError::new(
+                422,
+                "invalid_input",
+                format!(
+                    "{action}: source_id values starting with \"conveyor:\" are reserved for \
+                     conveyor-generated sources"
+                ),
+            ));
+        }
+        if trimmed.is_empty() {
+            return Err(ActionError::new(
+                422,
+                "invalid_input",
+                format!("{action}: source_id must not be blank"),
+            ));
+        }
+    }
+
     // 1. The tenant's own token, or a refusal that names the missing configuration.
     let token = match conveyor_store::secret::open_named_tx(
         &mut *tx,

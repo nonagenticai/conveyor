@@ -134,6 +134,12 @@ pub struct ReviewArtifactView {
     pub item_id: Option<String>,
     /// The annotated `run_step`, when the class is an annotation.
     pub stage_id: Option<String>,
+    /// The annotation body, when the class is `annotation`; null otherwise.
+    pub body: Option<String>,
+    /// The principal who wrote the annotation, when the class is `annotation`; null otherwise.
+    pub author_id: Option<String>,
+    /// The annotation timecode in milliseconds, when the class is `annotation`; null otherwise.
+    pub timecode_ms: Option<i64>,
 }
 
 /// `review.artifacts`'s output: the tenant's cross-project queue, oldest first.
@@ -312,6 +318,9 @@ async fn review_artifacts(
             run_id: row.run_id.map(|id| id.to_string()),
             item_id: row.item_id.map(|id| id.to_string()),
             stage_id: row.stage_id.map(|id| id.to_string()),
+            body: row.body,
+            author_id: row.author_id.map(|id| id.to_string()),
+            timecode_ms: row.timecode_ms,
         })
         .collect();
     Ok(HandlerOutput::ok(ReviewArtifactsOut { items }))

@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
-//! `memory.records_list`, `memory.record_get`, `memory.record_supersede`, `memory.record_exclude`
-//! — the memory-record read model and its add-only lifecycle (conveyor#2671;
-//! `docs/design/STUDIO-SPEC.md` § Memory).
+//! `memory.records_list`, `memory.record_get`, `memory.record_supersede`, `memory.record_exclude`,
+//! `memory.record_expire` — the memory-record read model and its append-only lifecycle (except
+//! the in-place validity-window update) (conveyor#2671; `docs/design/STUDIO-SPEC.md` § Memory).
 //!
 //! Reads span both `work_package_memory` and `lesson` with the taxonomy, status, origin, validity
 //! and supersession. A correction adds a successor with a reason (the original row stays) and an
@@ -11,10 +11,12 @@
 use chrono::{DateTime, Utc};
 use conveyor_domain::memory::{MemoryKind, validate_remember};
 use conveyor_store as store;
-use conveyor_store::memory::{MemoryStoreError, NewMemory, insert_memory_tx};
+use conveyor_store::memory::{
+    MemoryStoreError, NewMemory, enqueue_consolidation_tx, insert_memory_tx,
+};
 use conveyor_store::memory_records::{
-    MemoryRecordError, MemoryRecordFilter, MemoryRecordRow, exclude_record_tx, get_record_tx,
-    list_records_tx, successors_of_tx, work_package_record_tx,
+    MemoryRecordError, MemoryRecordFilter, MemoryRecordRow, exclude_record_tx, expire_record_tx,
+    get_record_tx, list_records_tx, successors_of_tx, work_package_record_tx,
 };
 use conveyor_store::parent::ParentError;
 use schemars::JsonSchema;
@@ -43,6 +45,20 @@ pub const TAXONOMIES: [&str; 7] = [
 
 /// The record kinds the read model spans.
 pub const RECORD_KINDS: [&str; 2] = ["work_package_memory", "lesson"];
+
+/// The closed lifecycle vocabulary `memory.records_list` filters on: the derived work-package
+/// statuses plus the lesson lifecycle states.
+const RECORD_STATUSES: &[&str] = &[
+    "active",
+    "superseded",
+    "excluded",
+    "expired",
+    "not_yet_valid",
+    "proposed",
+    "reviewed",
+    "promoted",
+    "rejected",
+];
 
 /// One exclusion as the actions return it.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
@@ -195,8 +211,20 @@ fn record_error(error: MemoryRecordError, action: &str) -> ActionError {
             "invalid_input",
             format!(
                 "{action}: record {id} is a lesson; lessons use the lesson lifecycle, not \
-                 work-package memory supersession"
+                 work-package memory lifecycle actions"
             ),
+        ),
+        MemoryRecordError::DerivedDigest(id) => ActionError::new(
+            422,
+            "invalid_input",
+            format!(
+                "{action}: record {id} is a derived digest; digest rows are rebuilt, not expired"
+            ),
+        ),
+        MemoryRecordError::InvalidValidityWindow(_) => invalid(
+            "valid_from",
+            "invalid_value",
+            "valid_from must be before valid_until",
         ),
         MemoryRecordError::Database(error) => {
             tracing::error!(%error, action, "memory record store failed");
@@ -214,7 +242,15 @@ fn memory_error(error: MemoryStoreError, action: &str) -> ActionError {
             format!("{action}: a memory row can only supersede a row of the same card"),
         ),
         MemoryStoreError::Parent(ParentError::NotFound { .. }) => {
-            ActionError::resource_not_found("such card, run or capability")
+            ActionError::resource_not_found("such card or capability")
+        }
+        other @ (MemoryStoreError::RunNotFound(_)
+        | MemoryStoreError::RunOtherCard { .. }
+        | MemoryStoreError::RunOtherProject { .. }
+        | MemoryStoreError::ClientKeyBlank
+        | MemoryStoreError::ClientKeyTaken(_)
+        | MemoryStoreError::SupersedesDigest) => {
+            ActionError::new(422, "invalid_input", format!("{action}: {other}"))
         }
         MemoryStoreError::Database(error) => {
             tracing::error!(%error, action, "memory record write failed");
@@ -222,6 +258,24 @@ fn memory_error(error: MemoryStoreError, action: &str) -> ActionError {
         }
         other => ActionError::new(500, "internal", format!("{action}: {other}")),
     }
+}
+
+/// Enqueue a digest rebuild for the card from one lifecycle trigger row. The job is keyed by
+/// the trigger row id so a new event arriving mid-flight is not swallowed.
+async fn enqueue_digest_rebuild_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    card_id: Uuid,
+    trigger_id: Uuid,
+    run_id: Option<Uuid>,
+    action: &str,
+) -> Result<Option<Uuid>, ActionError> {
+    enqueue_consolidation_tx(tx, ctx.tenant, card_id, trigger_id, run_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, "memory digest rebuild enqueue failed");
+            ActionError::internal()
+        })
 }
 
 /// `memory.records_list`'s input.
@@ -236,7 +290,8 @@ pub struct MemoryRecordsListIn {
     /// The taxonomy filter.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub taxonomy: Option<String>,
-    /// The status filter.
+    /// The status filter: one of `active | superseded | excluded | expired | not_yet_valid |
+    /// proposed | reviewed | promoted | rejected`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<String>,
     /// Whether excluded records are returned (default true, with their exclusion detail).
@@ -302,6 +357,25 @@ pub struct MemoryRecordExcludeIn {
     pub reason: String,
 }
 
+/// `memory.record_expire`'s input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MemoryRecordExpireIn {
+    /// The work-package memory record whose validity window is being updated.
+    pub record_id: Uuid,
+    /// When its validity ends (exclusive: the window is `[valid_from, valid_until)`; a past
+    /// `valid_until` relative to the caller clock = expired).
+    pub valid_until: DateTime<Utc>,
+    /// When its validity starts, when being adjusted too; must be before `valid_until`.
+    ///
+    /// When omitted the stored `valid_from` is kept; on a row that has no stored validity window
+    /// yet, a first retroactive expiry (a `valid_until` already in the past) sets the persisted
+    /// `valid_from` to `valid_until` so the persisted window is never inverted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub valid_from: Option<DateTime<Utc>>,
+    /// Why the validity window is updated (required; history is kept).
+    pub reason: String,
+}
+
 /// List memory and lesson records.
 #[crate::action(
     name = "memory.records_list",
@@ -336,6 +410,15 @@ async fn memory_records_list(
             "taxonomy",
             "invalid_value",
             format!("{taxonomy:?} is not one of {}", TAXONOMIES.join(", ")),
+        ));
+    }
+    if let Some(status) = input.status.as_deref()
+        && !RECORD_STATUSES.contains(&status)
+    {
+        return Err(invalid(
+            "status",
+            "invalid_value",
+            format!("{status:?} is not one of {}", RECORD_STATUSES.join(", ")),
         ));
     }
     let limit = store::actions::clamp_limit(input.page.limit);
@@ -454,6 +537,16 @@ async fn memory_record_supersede(
     let original = work_package_record_tx(&mut *tx, ctx.tenant, input.record_id)
         .await
         .map_err(|error| record_error(error, ACTION))?;
+    if original.kind.as_deref() == Some("digest") {
+        return Err(ActionError::new(
+            422,
+            "invalid_input",
+            format!(
+                "{ACTION}: record {} is a derived digest; digest rows are rebuilt, not superseded",
+                input.record_id
+            ),
+        ));
+    }
     let default_kind = original
         .kind
         .as_deref()
@@ -468,6 +561,8 @@ async fn memory_record_supersede(
     validate_remember(kind, source, &input.body)
         .map_err(|error| ActionError::new(422, "invalid_input", format!("{ACTION}: {error}")))?;
     let card_id = original.card_id.ok_or_else(ActionError::internal)?;
+    let meta = meta_or_empty(input.meta)
+        .map_err(|detail| ActionError::new(422, "invalid_input", format!("{ACTION}: {detail}")))?;
     let inserted = insert_memory_tx(
         &mut *tx,
         ctx.tenant,
@@ -480,12 +575,22 @@ async fn memory_record_supersede(
             body: &input.body,
             supersedes_id: Some(input.record_id),
             supersedes_reason: Some(input.reason.trim()),
-            meta: meta_or_empty(input.meta),
+            meta,
+            client_key: None,
         },
     )
     .await
     .map_err(|error| memory_error(error, ACTION))?;
     let inserted_id = inserted.id;
+    let _ = enqueue_digest_rebuild_tx(
+        &mut *tx,
+        &ctx,
+        card_id,
+        inserted_id,
+        original.run_id,
+        ACTION,
+    )
+    .await?;
     let kind_label = inserted.kind.as_str().to_owned();
     let source_label = inserted.source.as_str().to_owned();
     let data =
@@ -557,5 +662,111 @@ async fn memory_record_exclude(
     )
     .await
     .map_err(|error| record_error(error, ACTION))?;
+    if row.record_kind == "work_package_memory"
+        && let Some(record) = get_record_tx(&mut *tx, ctx.tenant, row.record_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, ACTION, "read the excluded record for rebuild");
+                ActionError::internal()
+            })?
+        && let Some(card_id) = record.card_id
+    {
+        let _ = enqueue_digest_rebuild_tx(&mut *tx, &ctx, card_id, row.id, record.run_id, ACTION)
+            .await?;
+    }
     Ok(HandlerOutput::created(exclusion_out(row)))
+}
+
+/// Update a record's validity window; the body and supersession history stay untouched.
+#[crate::action(
+    name = "memory.record_expire",
+    version = 1,
+    kind = "internal",
+    scopes = ["capabilities:write"],
+    idempotent = false,
+    timeout_ms = 15000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn memory_record_expire(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: MemoryRecordExpireIn,
+) -> Result<HandlerOutput<MemoryRecordOut>, ActionError> {
+    const ACTION: &str = "memory.record_expire";
+    if input.reason.trim().is_empty() {
+        return Err(invalid(
+            "reason",
+            "invalid_value",
+            "an expiry needs a non-blank reason",
+        ));
+    }
+    if let Some(from) = input.valid_from
+        && from >= input.valid_until
+    {
+        return Err(invalid(
+            "valid_from",
+            "invalid_value",
+            "valid_from must be before valid_until",
+        ));
+    }
+    let updated = expire_record_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.record_id,
+        input.valid_until,
+        input.valid_from,
+        &input.reason,
+    )
+    .await
+    .map_err(|error| record_error(error, ACTION))?;
+    let card_id = updated.card_id;
+    let resulting_valid_from = updated.valid_from;
+    if let Some(card_id) = card_id {
+        let enqueued =
+            enqueue_digest_rebuild_tx(&mut *tx, &ctx, card_id, updated.id, updated.run_id, ACTION)
+                .await?;
+        if enqueued.is_none() {
+            // Another job already holds this row-id key — a second memory.record_expire on the
+            // same record while the first trigger is pending: give this event its own trigger
+            // identity rather than swallow it.
+            let _ = enqueue_digest_rebuild_tx(
+                &mut *tx,
+                &ctx,
+                card_id,
+                Uuid::now_v7(),
+                updated.run_id,
+                ACTION,
+            )
+            .await?;
+        }
+    }
+    let view = record_out(updated);
+    let data = serde_json::to_value(&view).unwrap_or(Value::Null);
+    append_raw_event(
+        &mut *tx,
+        &ctx,
+        &RawEvent {
+            topic: card_id
+                .map(|card_id| format!("card:{card_id}"))
+                .unwrap_or_else(|| format!("memory:{}", input.record_id)),
+            board_id: None,
+            aggregate_type: "work_package_memory",
+            aggregate_id: input.record_id,
+            event_type: MEMORY_RECORDED,
+            payload: json!({
+                "action": ACTION,
+                "memory_id": input.record_id,
+                "card_id": card_id,
+                "valid_from": resulting_valid_from,
+                "valid_until": input.valid_until,
+                "reason": input.reason.trim(),
+            }),
+            data,
+            prev_data: Value::Null,
+        },
+    )
+    .await?;
+    Ok(HandlerOutput::ok(view))
 }

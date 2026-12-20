@@ -1024,6 +1024,7 @@ async fn assign_expert_card_tx(
             capability_id: None,
             supersedes_id: None,
             meta,
+            client_key: None,
         },
     )
     .await?;
