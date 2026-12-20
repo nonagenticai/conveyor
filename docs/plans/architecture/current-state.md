@@ -155,7 +155,7 @@ its Rust side is `crates/walk-world` through the `crates/*` glob.
 
 ### 3.2 Action families served
 
-`docs/design/data/actions.json` (version 1, a build output) contains **1188 actions** across **205
+`docs/design/data/actions.json` (version 1, a build output) contains **1189 actions** across **205
 distinct family prefixes**. The largest measured families include: `architecture.*` 42, `blog.*` 38,
 `github.*` 37, `media.*` 28, `projects.*` 24, `storyboards.*` 24, `studio.*` 24, `benefits.*` 22,
 `produce.*` 22, `book.*` 21, `ops.*` 21, `cards.*` 20, `coding_workspaces.*` 20, `data.*` 19,
@@ -379,7 +379,7 @@ state.
 
 **49 of 72 rows are `unproven`** by the coverage record's live-probe rule and **19 are `planned`**;
 only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served surface is broad
-(1188 actions) while the proven surface is narrow. The as-is baseline is therefore
+(1189 actions) while the proven surface is narrow. The as-is baseline is therefore
 **code-present, proof-thin**, and every statement of "live" beyond §1.1's 2026-11-10 record is
 `to measure`.
 
