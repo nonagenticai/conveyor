@@ -566,9 +566,13 @@ pub fn BoardScreen() -> impl IntoView {
         // native drag when its source is torn down, and the drop then has no dragged card
         // (measured 2026-12-12 under suite load; the suite's own drag spec lost the move).
         // Reading `drag` here defers the latest body until the gesture ends.
+        // Likewise, a refetch that lands while an evidence dialog is open would rebuild the card
+        // tiles and drop the tile-local dialog state; `archive_open` defers it like `drag`.
         let dragging = drag.get().is_some();
+        let dialog_open = archive_open.get();
         if let Some(Ok(body)) = data.get()
             && !dragging
+            && !dialog_open
         {
             cards.set(body.cards);
             cards_cursor.set(body.cards_cursor);
