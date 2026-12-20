@@ -604,6 +604,7 @@ pub fn BoardScreen() -> impl IntoView {
     });
     Effect::new(move |_| {
         let _ = board_id();
+        pending_refetch.set(false);
         archived.set(Vec::new());
         new_lane_name.set(String::new());
         new_lane_kind.set("active".to_owned());
@@ -853,6 +854,7 @@ fn Lane(lane: ListOut, board: BoardCtx) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let resource = board.resource;
     let drag = board.drag;
+    let pending_refetch = board.pending_refetch;
     let cards = board.cards;
     let lane_id = lane.id.clone();
     let lane_kind = lane.kind.clone();
@@ -868,7 +870,14 @@ fn Lane(lane: ListOut, board: BoardCtx) -> impl IntoView {
             event.prevent_default();
             if let Some((card_id, version)) = drag.get_untracked() {
                 drag.set(None);
-                move_card(ctx, resource, card_id, lane_id.clone(), version);
+                move_card(
+                    ctx,
+                    resource,
+                    card_id,
+                    lane_id.clone(),
+                    version,
+                    pending_refetch,
+                );
             }
         }
     };
@@ -1139,7 +1148,7 @@ fn CardTile(
             };
             if let Some(target) = target {
                 event.prevent_default();
-                move_card(ctx, resource, id.clone(), target, version);
+                move_card(ctx, resource, id.clone(), target, version, pending_refetch);
             }
         }
     };
@@ -1906,6 +1915,7 @@ fn move_card(
     card_id: String,
     list_id: String,
     version: i64,
+    pending_refetch: RwSignal<bool>,
 ) {
     leptos::task::spawn_local(async move {
         let result = ctx
@@ -1920,8 +1930,19 @@ fn move_card(
             )
             .await;
         match result {
-            Ok(_) => resource.refetch(),
-            Err(error) => ctx.report(&error),
+            Ok(_) => {
+                pending_refetch.set(false);
+                resource.refetch();
+            }
+            Err(error) => {
+                ctx.report(&error);
+                // The drop consumed `drag`, so a failure must not strand a dialog-deferred
+                // flag; catch the board up instead, the same way `drag_end` does.
+                if pending_refetch.get_untracked() {
+                    pending_refetch.set(false);
+                    resource.refetch();
+                }
+            }
         }
     });
 }
