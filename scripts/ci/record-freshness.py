@@ -628,17 +628,17 @@ def check_generated(root: Path, warnings: list[str] | None = None) -> list[str]:
     return errors
 
 
-def check_seeds(root: Path, warnings: list[str] | None = None) -> list[str]:
-    """The seed statuses match the live snapshot; a closed-live project is closed in the seed.
+def seed_live_statuses(
+    seed: object, live: object
+) -> tuple[dict[str, str], list[str], list[str]]:
+    """Compare the seed and live project statuses; the live snapshot is authoritative.
 
-    A status disagreement for a project carried by both files is fatal (T3's `seed_live_drift`,
-    FRESH.5). Membership drift — a key in only one file — is a warning naming the key: the seed is
-    the frozen bootstrap of record, so a live-only project is carried by the live snapshot and a
-    seed-only project by the seed, and neither is the refusal FRESH.5 describes.
+    Returns `(merged, errors, warnings)`. `merged` carries every key in either file with the live
+    status when the key is in the live snapshot and the seed status otherwise (so a live-only
+    project is included and a reopened project reads its live status). A status disagreement for
+    a project carried by both files is an error (T3's `seed_live_drift`, FRESH.5); membership
+    drift — a key in only one file — is a warning naming the key.
     """
-    warnings = warnings if warnings is not None else []
-    seed = _read_json(root / "seed/programme.json")
-    live = _read_json(root / "docs/design/data/programme.json")
 
     def statuses(node: object) -> dict[str, str]:
         rows = node.get("projects") if isinstance(node, dict) else None
@@ -651,6 +651,8 @@ def check_seeds(root: Path, warnings: list[str] | None = None) -> list[str]:
     seed_status = statuses(seed)
     live_status = statuses(live)
     errors: list[str] = []
+    warnings: list[str] = []
+    merged: dict[str, str] = {}
     for key in sorted(set(seed_status) | set(live_status)):
         seeded = seed_status.get(key)
         current = live_status.get(key)
@@ -659,9 +661,27 @@ def check_seeds(root: Path, warnings: list[str] | None = None) -> list[str]:
                 f"seed_live_drift: {key} is in only one of seed/programme.json and the live "
                 f"snapshot (seed '{seeded}', live '{current}')"
             )
+            merged[key] = current if current is not None else str(seeded)
             continue
+        merged[key] = current
         if seeded != current:
             errors.append(f"seed_live_drift: {key} (seed '{seeded}', live '{current}')")
+    return merged, errors, warnings
+
+
+def check_seeds(root: Path, warnings: list[str] | None = None) -> list[str]:
+    """The seed statuses match the live snapshot; a closed-live project is closed in the seed.
+
+    A status disagreement for a project carried by both files is fatal (T3's `seed_live_drift`,
+    FRESH.5). Membership drift — a key in only one file — is a warning naming the key: the seed is
+    the frozen bootstrap of record, so a live-only project is carried by the live snapshot and a
+    seed-only project by the seed, and neither is the refusal FRESH.5 describes.
+    """
+    warnings = warnings if warnings is not None else []
+    seed = _read_json(root / "seed/programme.json")
+    live = _read_json(root / "docs/design/data/programme.json")
+    _, errors, drift_warnings = seed_live_statuses(seed, live)
+    warnings.extend(drift_warnings)
     return errors
 
 
