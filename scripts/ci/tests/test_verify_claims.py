@@ -115,6 +115,76 @@ severity = "P0"
         "verdict": verdict,
     }
     path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    # The truthful closure evidence the claim rule also requires: a closed row, a published
+    # closure review whose Open items is None., and a distinct-approver closure gate.
+    data = root / "docs" / "design" / "data"
+    data.mkdir(parents=True, exist_ok=True)
+    (data / "programme.json").write_text(
+        json.dumps(
+            {
+                "projects": [
+                    {
+                        "key": key,
+                        "id": f"pid-{key}",
+                        "status": "closed",
+                        "meta": {"measured_status": "built"},
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    (data / "work.json").write_text(
+        json.dumps(
+            {
+                "approvals": [
+                    {
+                        "id": f"gate-{key}",
+                        "project_id": f"pid-{key}",
+                        "gate": "closure",
+                        "status": "approved",
+                        "requested_by": "requester-1",
+                        "created_at": "2026-12-01T00:00:00+00:00",
+                    }
+                ],
+                "approval_decisions": [
+                    {
+                        "approval_id": f"gate-{key}",
+                        "decision": "approve",
+                        "approver_id": "approver-1",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    docs = root / "docs" / "design" / "docs"
+    docs.mkdir(parents=True, exist_ok=True)
+    (docs / "outputs.js").write_text(
+        "window.CONVEYOR_OUTPUTS = "
+        + json.dumps(
+            {
+                "outputs": [
+                    {
+                        "id": f"review-{key}",
+                        "category": "closure-review",
+                        "project_key": key,
+                        "project_id": f"pid-{key}",
+                        "title": f"{key} closure review",
+                        "published_at": "2026-12-02T00:00:00+00:00",
+                        "path": f"docs/output-{key}-review.html",
+                    }
+                ]
+            }
+        )
+        + ";\n",
+        encoding="utf-8",
+    )
+    (docs / f"output-{key}-review.html").write_text(
+        '<main><h2>Open items</h2><p>None.</p>'
+        "<h2>Decision</h2><p>Close on the recorded evidence.</p></main>",
+        encoding="utf-8",
+    )
     return path
 
 
@@ -446,7 +516,7 @@ class Claims(unittest.TestCase):
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
         # Re-measured 2026-12-16 on design-pack-data b72fa98e9c: 2,203 outputs.
-        self.assertEqual(len(rows), 2203, "the published output set changed without a re-record")
+        self.assertEqual(len(rows), 2204, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
         # publish detail. The re-record above is what makes the two sets legitimate.
@@ -1142,11 +1212,11 @@ class WriteProofs(unittest.TestCase):
             # (#3011 residual synthesis) merged with the wave-2 lanes (#2961 #2965 #2969 #2970
             # #2971 #2972 #2983 #2984 #2985 #2986 #2987), which add the governance/compliance
             # and signup/risk write actions, plus the prompt-management package's two write
-            # actions (prompt_findings.apply, prompt_recipes.discard), #3059's four YouTube
-            # media write actions, #3061's documents.store_artifact and session 9's three
-            # conversation-surface write bindings: 620 writes, 45 destructive, 28 spend and
-            # one send (email.send, a Tier-A external send classified as a write class).
-            {"write": 620, "destructive": 45, "spend": 28, "send": 1},
+            # actions (prompt_findings.apply, prompt_recipes.discard), the memory actions
+            # (memory.digest_rebuild, memory.record_expire), #3059's four YouTube media write
+            # actions, #3061's documents.store_artifact and session 9's three conversation-surface
+            # write bindings: 622 writes, 45 destructive, 28 spend and one send.
+            {"write": 622, "destructive": 45, "spend": 28, "send": 1},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1249,15 +1319,13 @@ class WriteProofs(unittest.TestCase):
         # Re-measured 2026-12-17 after #3011 reclassified the live-measured non-read actions
         # (write, destructive, spend, send) and named the previously unowned rows, on the
         # wave-2 consolidation tree (its 20 new governance/compliance/signup write bindings):
-        # Re-measured 2026-12-18 after #3059's four YouTube write bindings, #3061's
-        # documents.store_artifact, the prompt-management package's two write bindings
-        # (prompt_findings.apply, prompt_recipes.discard) and the conversation surface's
-        # three project_requests write bindings: 559 bindings and 130 residuals reproduce.
+        # Re-measured 2026-12-20 after merging main's memory/prompt/claim repair changes with
+        # #3059's four YouTube write bindings: 561 bindings and 130 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("559 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("561 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
@@ -1718,10 +1786,13 @@ class ProjectProbe(unittest.TestCase):
             Snapshot("active"), "S04", {"status": "active"}
         )
         self.assertTrue(passed, "a consistent active pin failed")
-        passed, _detail = module.check_project(
+        # A consistent `closed` pin proves row status only: a snapshot with no closure
+        # evidence cannot carry a closed claim (claim_truth.py / T0-CLAIM.2).
+        passed, detail = module.check_project(
             Snapshot("closed"), "S05", {"status": "closed"}
         )
-        self.assertTrue(passed, "a consistent closed pin failed")
+        self.assertFalse(passed, "a closed pin passed without closure evidence")
+        self.assertIn("closure", detail.lower())
 
 
 class ReadProof(unittest.TestCase):

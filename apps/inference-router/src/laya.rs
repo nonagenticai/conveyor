@@ -144,6 +144,8 @@ pub enum LayaError {
     InvalidChoice,
     /// The circuit breaker is open; the call was not dialled.
     BreakerOpen,
+    /// The synchronous gate found every classify permit busy for the bounded wait.
+    Saturated,
 }
 
 impl LayaError {
@@ -157,6 +159,7 @@ impl LayaError {
             Self::InvalidBody => "invalid_body".to_owned(),
             Self::InvalidChoice => "invalid_choice".to_owned(),
             Self::BreakerOpen => "breaker_open".to_owned(),
+            Self::Saturated => "saturated".to_owned(),
         }
     }
 
@@ -173,6 +176,7 @@ impl LayaError {
             Self::InvalidBody => "invalid_body",
             Self::InvalidChoice => "invalid_choice",
             Self::BreakerOpen => "breaker_open",
+            Self::Saturated => "saturated",
         }
     }
 }
@@ -373,6 +377,67 @@ impl LayaClient {
             Err(_) => {}
         }
         result
+    }
+
+    /// One synchronous gate call under the concurrency permit and a bounded wall-clock timeout.
+    ///
+    /// The permit wait is bounded by `wait` (`Saturated` when the pool stays full or closes), and
+    /// the classify itself is bounded by the configured `wait_timeout` (the same per-attempt
+    /// budget used by the shadow). The elapsed duration covers the classify call only, not the
+    /// permit wait, so the gate's net-saving decision prices Laya's own latency.
+    pub async fn classify_permit(
+        &self,
+        state: &str,
+        wait: Duration,
+    ) -> Result<(LayaAnswer, Duration), LayaError> {
+        let permit =
+            match tokio::time::timeout(wait, Arc::clone(&self.permits).acquire_owned()).await {
+                Ok(Ok(permit)) => permit,
+                _ => return Err(LayaError::Saturated),
+            };
+        let started = Instant::now();
+        let outcome = tokio::time::timeout(self.wait_timeout, self.classify(state)).await;
+        let elapsed = started.elapsed();
+        drop(permit);
+        match outcome {
+            Ok(result) => result.map(|answer| (answer, elapsed)),
+            Err(_) => {
+                // The wrapper timeout dropped the inner future before `classify` could record
+                // its own failure; a timeout is still a failure for the breaker.
+                self.breaker.record_failure();
+                Err(LayaError::Timeout)
+            }
+        }
+    }
+
+    /// One synchronous gate call bounded by a SINGLE wall-clock budget: the permit wait and the
+    /// classify call together consume at most `budget`. A pool that stays full, a closed
+    /// semaphore or an over-budget call all map to bounded errors; the elapsed duration covers
+    /// the whole call including permit wait.
+    pub async fn classify_within(
+        &self,
+        state: &str,
+        budget: Duration,
+    ) -> Result<(LayaAnswer, Duration), LayaError> {
+        let started = Instant::now();
+        let outcome = tokio::time::timeout(budget, async {
+            let permit = Arc::clone(&self.permits)
+                .acquire_owned()
+                .await
+                .map_err(|_| LayaError::Saturated)?;
+            let answer = self.classify(state).await?;
+            drop(permit);
+            Ok::<LayaAnswer, LayaError>(answer)
+        })
+        .await;
+        match outcome {
+            Ok(Ok(answer)) => Ok((answer, started.elapsed())),
+            Ok(Err(error)) => Err(error),
+            Err(_) => {
+                self.breaker.record_failure();
+                Err(LayaError::Timeout)
+            }
+        }
     }
 
     async fn classify_inner(
@@ -806,8 +871,9 @@ pub fn traffic_class(request: &ChatCompletionRequest, small_max_tokens: u32) -> 
     }
 }
 
-/// A cheap token estimate for routing class and row metadata (roughly four characters per token).
-fn estimate_prompt_tokens(request: &ChatCompletionRequest) -> i64 {
+/// A cheap token estimate for routing class, guards and row metadata (roughly four characters
+/// per token).
+pub fn estimate_prompt_tokens(request: &ChatCompletionRequest) -> i64 {
     let mut chars = 0usize;
     for message in &request.messages {
         if let Some(text) = message_text(&message.content) {

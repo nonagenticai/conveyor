@@ -10,7 +10,7 @@ use std::sync::Arc;
 use clap::{Parser, Subcommand};
 use conveyor_inference_router::SERVICE_NAME;
 use conveyor_inference_router::catalog::Catalog;
-use conveyor_inference_router::config::{Config, RouteHintMode};
+use conveyor_inference_router::config::{Config, LayaMode, RouteHintMode};
 use conveyor_inference_router::contract;
 use conveyor_inference_router::db;
 use conveyor_inference_router::router::{self, ROUTES};
@@ -173,6 +173,17 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
     tokio::spawn(std::sync::Arc::clone(&policy).run_epoch_poller(
         std::time::Duration::from_secs_f64(config.policy_epoch_poll_seconds),
     ));
+    // The Laya policy cache is preloaded from the audited table before serving; the periodic
+    // updater refreshes it whenever it stores a new version.
+    let laya_policy_cache =
+        Arc::new(conveyor_inference_router::laya_policy::LayaPolicyCache::new());
+    match conveyor_inference_router::laya_policy::load_all_policies(&pool).await {
+        Ok(policies) => laya_policy_cache.replace_all(policies),
+        Err(error) => tracing::warn!(
+            %error,
+            "laya policy cache preload failed; the gate stays empty until the updater refreshes it"
+        ),
+    }
     if config.route_hint_mode == RouteHintMode::Enforce {
         tracing::warn!(
             "INFERENCE_ROUTER_ROUTE_HINT=enforce is record-only; prompt length does not reroute"
@@ -190,16 +201,25 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
     );
     // The Laya shadow is observation-only; a shadow armed without its licence token is a
     // misconfigured observation, not an inference failure, so it is named at boot and skipped
-    // per request rather than refusing to serve.
-    match (
-        config.laya_mode.shadowing(),
-        config.laya_licence_token.is_some(),
-    ) {
-        (true, false) => tracing::warn!(
+    // per request rather than refusing to serve. In enforce mode the synchronous gate falls back
+    // to the normal route when the token is absent.
+    match (config.laya_mode, config.laya_licence_token.is_some()) {
+        (LayaMode::Shadow, false) => tracing::warn!(
             "laya shadow is on but INFERENCE_ROUTER_LAYA_LICENCE_TOKEN is absent; every observation is skipped"
         ),
-        (true, true) => tracing::info!(model = %config.laya_model, "laya shadow armed"),
-        (false, _) => tracing::info!("laya shadow off"),
+        (LayaMode::Shadow, true) => tracing::info!(model = %config.laya_model, "laya shadow armed"),
+        (LayaMode::Enforce, false) => tracing::warn!(
+            "laya enforce is on but INFERENCE_ROUTER_LAYA_LICENCE_TOKEN is absent; every gate call falls back"
+        ),
+        (LayaMode::Enforce, true) => {
+            tracing::info!(model = %config.laya_model, "laya enforce armed")
+        }
+        (LayaMode::Off, _) => tracing::info!("laya shadow off"),
+    }
+    if config.laya_mode != LayaMode::Off && config.vllm_licence_token.is_none() {
+        tracing::warn!(
+            "INFERENCE_ROUTER_VLLM_LICENCE_TOKEN is absent; the Laya judge worker skips pending samples"
+        );
     }
     // The budget gate makes no call at all when the mode is off; otherwise it is one POST with a
     // hard total timeout and no retries.
@@ -271,6 +291,8 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
     }
     // The budget gate and the cost sink are wired to their real implementations by the slices
     // that add them; until then the defaults are explicit rather than absent.
+    let worker_pool = pool.clone();
+    let worker_config = config.clone();
     let deps = AppDeps {
         ledger: Some(pool),
         policy,
@@ -279,9 +301,15 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         laya: std::sync::Arc::new(conveyor_inference_router::laya::LayaClient::from_config(
             &config,
         )),
+        laya_policy: Arc::clone(&laya_policy_cache),
         writer: Some(Arc::clone(&writer)),
     };
     let state = AppState::with_deps(config, router_service, deps);
+    conveyor_inference_router::laya_worker::spawn_laya_workers(
+        worker_pool,
+        laya_policy_cache,
+        worker_config,
+    );
     let stream_tasks = state.stream_tasks();
     let listener = tokio::net::TcpListener::bind(state.config().bind).await?;
     // Connect info is what /api/whoami rate-limits on: the CLIENT HOST, never the token.

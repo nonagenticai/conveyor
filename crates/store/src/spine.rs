@@ -64,12 +64,12 @@ pub enum PlanStoreError {
         /// The stored value.
         value: String,
     },
-    /// The row cannot be removed while a dependent row names it.
-    #[error("the {what} cannot be removed: {why}")]
+    /// The operation on the row was refused.
+    #[error("the {what} was refused: {why}")]
     Conflict {
         /// The row's noun.
         what: &'static str,
-        /// Why the removal is refused.
+        /// Why the operation is refused.
         why: &'static str,
     },
     /// A PI plan has no decision a person made, so nothing may materialise.
@@ -5498,29 +5498,79 @@ pub async fn propose_lesson_tx(
     // T8's rule reaches the retro too: the count is the distinct referenced objects, and a
     // single independent reference is never stored (the table CHECK is the backstop).
     let independent_count = crate::lesson::independent_count(evidence);
-    if independent_count == 1 {
+    if independent_count < 2 {
         return Err(PlanStoreError::Conflict {
             what: "lesson",
             why: "a lesson needs at least two independent evidence references; one reference \
                   is not evidence",
         });
     }
-    sqlx::query_scalar(
+    // A blank finding key is stored as the trimmed empty string (the same shape
+    // `lessons.propose` stores); the statement hash lives in `fingerprint`, and the partial
+    // unique index `uq_lesson_cadence_finding_key` exempts blank keys, so a cadence can carry
+    // one lesson per statement without colliding on the empty string. The effective key is
+    // kept only for presence matching.
+    let trimmed_key = finding_key.trim();
+    let fingerprint = crate::lesson::statement_fingerprint(statement);
+    let statement = statement.trim();
+    let effective_key = if trimmed_key.is_empty() {
+        fingerprint.clone()
+    } else {
+        trimmed_key.to_owned()
+    };
+    // Presence matches both the statement fingerprint and legacy pre-fingerprint rows
+    // (`fingerprint IS NULL`, matched by their trimmed statement) as well as the cadence
+    // finding key within this cadence. A retro lesson carries the same statement fingerprint as
+    // a `lessons.propose` row, so `uq_lesson_fingerprint` and `lessons.propose`'s cross-source
+    // lookup see it.
+    let present: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM lesson
+              WHERE tenant_id = $1
+                AND (
+                    fingerprint = $2
+                    OR (fingerprint IS NULL AND btrim(statement) = $3)
+                    OR (cadence_id IS NOT NULL AND cadence_id = $4 AND finding_key = $5)
+                )
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(&fingerprint)
+    .bind(statement)
+    .bind(cadence_id)
+    .bind(&effective_key)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(PlanStoreError::Database)?;
+    if present {
+        return Err(PlanStoreError::Conflict {
+            what: "lesson",
+            why: "the cadence already has a lesson for this finding key",
+        });
+    }
+    let inserted: Option<Uuid> = sqlx::query_scalar(
         "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement,
-                             evidence, independent_count, meta)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id",
+                             evidence, independent_count, meta, fingerprint)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         ON CONFLICT DO NOTHING
+         RETURNING id",
     )
     .bind(tenant.as_uuid())
     .bind(programme_id)
     .bind(cadence_id)
-    .bind(finding_key.trim())
-    .bind(statement.trim())
+    .bind(trimmed_key)
+    .bind(statement)
     .bind(evidence)
     .bind(independent_count)
     .bind(meta)
-    .fetch_one(&mut *conn)
+    .bind(&fingerprint)
+    .fetch_optional(&mut *conn)
     .await
-    .map_err(PlanStoreError::Database)
+    .map_err(PlanStoreError::Database)?;
+    inserted.ok_or(PlanStoreError::Conflict {
+        what: "lesson",
+        why: "the cadence already has a lesson for this finding key",
+    })
 }
 
 /// A lesson row.
@@ -5580,7 +5630,15 @@ pub async fn list_lessons_tx(
 ) -> Result<Vec<LessonRecord>, PlanStoreError> {
     let sql = format!(
         "SELECT {LESSON_COLUMNS} FROM lesson
-          WHERE tenant_id = $1 AND programme_id = $2 ORDER BY created_at, id"
+          WHERE tenant_id = $1 AND programme_id = $2
+            AND NOT EXISTS (
+                SELECT 1
+                  FROM memory_record_exclusion e
+                 WHERE e.tenant_id = lesson.tenant_id
+                   AND e.record_kind = 'lesson'
+                   AND e.record_id = lesson.id
+            )
+          ORDER BY created_at, id"
     );
     Ok(sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
@@ -5734,20 +5792,6 @@ pub async fn close_retro_tx(
             .and_then(Value::as_str)
             .unwrap_or_default()
             .to_owned();
-        let present: bool = sqlx::query_scalar(
-            "SELECT EXISTS (
-                SELECT 1 FROM lesson
-                 WHERE tenant_id = $1 AND cadence_id = $2 AND finding_key = $3
-            )",
-        )
-        .bind(tenant.as_uuid())
-        .bind(cadence_id)
-        .bind(&key)
-        .fetch_one(&mut *conn)
-        .await?;
-        if present {
-            continue;
-        }
         // A finding carries its lesson: the statement and the evidence refs. A close with no
         // lesson content is refused, and the whole transaction writes nothing.
         let statement = finding
@@ -5757,13 +5801,49 @@ pub async fn close_retro_tx(
             .trim()
             .to_owned();
         let evidence = finding.get("evidence").cloned().unwrap_or(Value::Null);
+        let empty_evidence = !evidence.as_array().is_some_and(|refs| !refs.is_empty());
+        // A blank finding key is stored blank (the same shape `lessons.propose` stores); the
+        // statement hash lives in `fingerprint`, and the partial unique index exempts blank
+        // keys, so no two blank-key rows collide on the empty string. The effective key is
+        // kept only for presence matching.
+        let trimmed_key = key.trim();
+        // A finding whose non-blank key is already carried by a lesson in this cadence is
+        // satisfied by that lesson (for example a key-only finding, or a finding whose lesson
+        // was already proposed separately with its evidence under the same finding key), so no
+        // inline statement/evidence is required and no duplicate is inserted. The check matches
+        // the trimmed key within this cadence only: a blank-key lesson sharing the statement, or
+        // a lesson in another cadence, still goes through completeness and independent-evidence
+        // validation below.
+        if !trimmed_key.is_empty() {
+            let key_present: bool = sqlx::query_scalar(
+                "SELECT EXISTS (
+                    SELECT 1 FROM lesson
+                     WHERE tenant_id = $1 AND cadence_id = $2 AND finding_key = $3
+                )",
+            )
+            .bind(tenant.as_uuid())
+            .bind(cadence_id)
+            .bind(trimmed_key)
+            .fetch_one(&mut *conn)
+            .await?;
+            if key_present {
+                continue;
+            }
+        }
+        let fingerprint = crate::lesson::statement_fingerprint(&statement);
+        let effective_key = if trimmed_key.is_empty() {
+            fingerprint.clone()
+        } else {
+            trimmed_key.to_owned()
+        };
         // Two different defects, two different answers: a finding with no lesson row and no
         // inline proposal has NO lesson (named as such), while one that carries a partial
         // proposal — a statement without evidence refs, or evidence without a statement —
         // is an INCOMPLETE lesson. Collapsing them hid the missing-lesson case behind the
         // wrong error (measured: retro_cannot_close_without_lessons expected
-        // RetroFindingWithoutLesson and got RetroFindingIncomplete).
-        let empty_evidence = !evidence.as_array().is_some_and(|refs| !refs.is_empty());
+        // RetroFindingWithoutLesson and got RetroFindingIncomplete). Validate completeness
+        // before the dedupe lookups so an incomplete finding is never silently skipped
+        // because a lesson in this cadence or the tenant shares its statement.
         if statement.is_empty() && empty_evidence {
             return Err(PlanStoreError::Illegal(
                 PlanError::RetroFindingWithoutLesson(key),
@@ -5774,17 +5854,86 @@ pub async fn close_retro_tx(
                 key,
             )));
         }
+        // T8's rule: the count is the distinct referenced objects, never the array length. A
+        // finding that cites one object twice has one independent reference and is refused
+        // before the duplicate lookups and any kata side effect. This runs before the dedupe
+        // lookups so a duplicated-evidence finding is never silently accepted because a lesson
+        // shares its statement.
+        let independent_count = crate::lesson::independent_count(&evidence);
+        if independent_count < 2 {
+            return Err(PlanStoreError::Conflict {
+                what: "lesson",
+                why: "a lesson needs at least two independent evidence references; one \
+                      reference is not evidence",
+            });
+        }
+        // Rows written before the partial-index change kept a blank `finding_key` (retro
+        // proposals and `lessons.propose` with no key); match those by statement fingerprint
+        // (or, for pre-fingerprint retro rows, by statement) so re-closing a retro never
+        // inserts a duplicate lesson. Non-blank keys still match on the key itself within the
+        // cadence.
+        let cadence_present: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                SELECT 1 FROM lesson
+                 WHERE tenant_id = $1 AND cadence_id = $2
+                   AND (
+                       finding_key = $3
+                       OR (btrim(finding_key) = ''
+                           AND (fingerprint = $4 OR btrim(statement) = $5))
+                   )
+            )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(cadence_id)
+        .bind(&effective_key)
+        .bind(&fingerprint)
+        .bind(&statement)
+        .fetch_one(&mut *conn)
+        .await?;
+        if cadence_present {
+            continue;
+        }
+        // A complete finding whose statement another lesson in the tenant already carries (for
+        // instance a `lessons.propose` row in another cadence, or a legacy pre-fingerprint row
+        // whose fingerprint is NULL) is not inserted twice.
+        let fingerprint_present: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                SELECT 1 FROM lesson
+                 WHERE tenant_id = $1
+                   AND (fingerprint = $2
+                        OR (fingerprint IS NULL AND btrim(statement) = $3))
+            )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&fingerprint)
+        .bind(statement.trim())
+        .fetch_one(&mut *conn)
+        .await?;
+        if fingerprint_present {
+            continue;
+        }
         let systemic = finding
             .get("systemic")
             .and_then(Value::as_bool)
             .unwrap_or(false)
             || finding.get("kind").and_then(Value::as_str) == Some("systemic");
+        struct PendingKata {
+            signature: String,
+            title: String,
+            rationale: String,
+            target_ref: Value,
+            prediction: Value,
+            binding_id: Uuid,
+            threshold: Option<f64>,
+        }
+        let mut pending_kata: Option<PendingKata> = None;
         let lesson_meta = if systemic {
             // A systemic finding names the improvement it believes is worth opening. When it also
             // names the binding the kata would run on and a pre-registered prediction, the close
             // emits the typed candidate — one kata, one `proposed` candidate row — in this
-            // transaction. A marker without them stays the lesson's note; `kata.open` remains the
-            // only path that makes a kata measurable.
+            // transaction, AFTER the lesson insert succeeds so a duplicate close cannot leave an
+            // orphan candidate behind. A marker without them stays the lesson's note; `kata.open`
+            // remains the only path that makes a kata measurable.
             let kata = finding.get("kata").cloned().unwrap_or(Value::Null);
             let signature = kata
                 .get("signature")
@@ -5821,26 +5970,15 @@ pub async fn close_retro_tx(
                     .is_some_and(|object| !object.is_empty()),
             ) {
                 let threshold = prediction.get("threshold").and_then(Value::as_f64);
-                crate::kata::open_retro_candidate_tx(
-                    &mut *conn,
-                    tenant,
-                    &signature,
-                    &title,
-                    &rationale,
-                    &target_ref,
-                    &prediction,
+                pending_kata = Some(PendingKata {
+                    signature: signature.clone(),
+                    title: title.clone(),
+                    rationale: rationale.clone(),
+                    target_ref: target_ref.clone(),
+                    prediction: prediction.clone(),
                     binding_id,
                     threshold,
-                )
-                .await
-                .map_err(|error| {
-                    tracing::error!(
-                        ?error,
-                        finding = %key,
-                        "close the retro: open its kata candidate"
-                    );
-                    PlanStoreError::Illegal(PlanError::RetroFindingIncomplete(key.clone()))
-                })?;
+                });
             }
             serde_json::json!({
                 "kata_candidate": {
@@ -5854,28 +5992,52 @@ pub async fn close_retro_tx(
         } else {
             serde_json::json!({})
         };
-        let independent_count = i32::try_from(
-            evidence
-                .as_array()
-                .map(|refs| refs.len())
-                .unwrap_or_default(),
-        )
-        .unwrap_or(i32::MAX);
-        sqlx::query(
+        let inserted_lesson: Option<Uuid> = sqlx::query_scalar(
             "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement,
-                                 evidence, independent_count, state, source, meta)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, 'proposed', 'retro', $8)",
+                                 evidence, independent_count, state, source, meta, fingerprint)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, 'proposed', 'retro', $8, $9)
+             ON CONFLICT DO NOTHING
+             RETURNING id",
         )
         .bind(tenant.as_uuid())
         .bind(cadence.programme_id)
         .bind(cadence_id)
-        .bind(&key)
+        .bind(trimmed_key)
         .bind(&statement)
         .bind(&evidence)
         .bind(independent_count)
         .bind(&lesson_meta)
-        .execute(&mut *conn)
+        .bind(&fingerprint)
+        .fetch_optional(&mut *conn)
         .await?;
+        if inserted_lesson.is_none() {
+            return Err(PlanStoreError::Conflict {
+                what: "lesson",
+                why: "the statement or finding key is already stored",
+            });
+        }
+        if let Some(kata) = pending_kata {
+            crate::kata::open_retro_candidate_tx(
+                &mut *conn,
+                tenant,
+                &kata.signature,
+                &kata.title,
+                &kata.rationale,
+                &kata.target_ref,
+                &kata.prediction,
+                kata.binding_id,
+                kata.threshold,
+            )
+            .await
+            .map_err(move |error| {
+                tracing::error!(
+                    ?error,
+                    finding = %key,
+                    "close the retro: open its kata candidate"
+                );
+                PlanStoreError::Illegal(PlanError::RetroFindingIncomplete(key))
+            })?;
+        }
     }
     sqlx::query(
         "UPDATE card

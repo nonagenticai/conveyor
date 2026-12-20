@@ -185,6 +185,7 @@ fn research_handoff_is_the_slices_output() {
         "series": "origins",
         "audience": "engineering leaders",
         "word_target": 1800,
+        "vocabulary": null,
     });
     let plan_in = ResearchPlanIn {
         claim: CLAIM.to_owned(),
@@ -222,7 +223,10 @@ fn research_handoff_is_the_slices_output() {
                     .as_array()
                     .expect("the loop outputs resolve into items");
                 let research = compose_research(items).expect("the outputs compose");
-                Ok(json!({"research": research}))
+                Ok(json!({
+                    "research": research,
+                    "outline_vocabulary": conveyor_workflow::blog_research::outline_vocabulary_guidance(None)
+                }))
             }
             "merge" => Ok(json!({
                 "dossier": {
@@ -355,6 +359,7 @@ fn refused_research_plan_stops_before_the_handoff() {
         "series": "origins",
         "audience": "engineering leaders",
         "word_target": 1800,
+        "vocabulary": null,
     });
     let plan_in = ResearchPlanIn {
         claim: CLAIM.to_owned(),

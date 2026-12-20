@@ -3,7 +3,7 @@
 
 `acceptance/programme/T12.toml` declares the gate:
 
-    T12 is built and measured built: the acceptance harness
+    T12 is built and measured built in the harness: the acceptance harness
     `apps/server/tests/organisation_loop.rs` (12 scenarios, PR #670, merge
     `64f3d6e`) drives request → PM → delivery jobs → coach interruption → kata →
     development project → deploy → operations incident → lesson through the
@@ -11,18 +11,22 @@
     request → PM → delivery jobs → coach interruption → kata → development
     project → deploy → operations incident → lesson, all audited, within budget;
     one benefit is baselined before its transition and measured after it, with
-    the delta attributable to the operational area' — remains open on four
-    recorded items: P7's live half was not exercised (owner ruling 2026-11-24),
-    the rollback exercise was not run, the budget refusal observed is the
-    inference router's rather than a conveyor-side spend gate, and no live
-    benefit delta is claimed. This text states the delivered capability and the
-    open acceptance; it does not claim the acceptance met.
+    the delta attributable to the operational area' — remains open on two
+    recorded items: the rollback exercise receipt does not record the command run
+    and the production rollback through the deployment repository and GitOps
+    remains GATED (carried by #3136); the live benefit clause has no recorded
+    acceptance verdict: the B-LOOP baseline is withdrawn and the measured post of
+    34.51 h misses the 15 h target (carried by #3134). The 2026-12-20 acceptance
+    decision (issue #3132) discharged P7's live half (live receipt 2026-12-04 to
+    2026-12-06) and the conveyor-side `429 tool_budget_exceeded` spend gate with
+    the ADR 0032 budget binding, and reopened T12. This text states the delivered
+    capability and the open acceptance; it does not claim the acceptance met.
 
 This script binds the capability clauses of that gate to the named tests in the harness that
 prove them, checks that the harness drives the registered action surface, and checks that the
-four recorded open acceptance items stay in the gate text. The self-test does not claim the
-acceptance is met: it proves which executable tests discharge the delivered capability and
-keeps the open items visible.
+two remaining open acceptance items stay in the gate text and the structured `acceptance_open`
+list. The self-test does not claim the acceptance is met: it proves which executable tests
+discharge the delivered capability and keeps the open items visible.
 
 Modes:
   --self-test  assert every capability clause maps to named existing tests, the harness drives
@@ -42,6 +46,40 @@ import re
 import sys
 import tomllib
 from pathlib import Path
+import importlib.util
+
+
+def _load_gate_evidence():
+    spec = importlib.util.spec_from_file_location(
+        "gate_evidence", Path(__file__).resolve().parent / "ci" / "gate_evidence.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    spec.loader.exec_module(module)
+    return module
+
+
+gate_evidence = _load_gate_evidence()
+
+
+def _gate_prefix() -> str:
+    return str(globals().get("CHECK_ID") or Path(__file__).name)
+
+
+def _gate_binding_payload() -> dict:
+    return gate_evidence.binding_payload(
+        globals().get("ROOT", Path(__file__).resolve().parent.parent), globals()
+    )
+
+
+def _emit_gate_binding() -> int:
+    try:
+        payload = _gate_binding_payload()
+    except Exception as error:
+        print(f"{_gate_prefix()}: cannot compute binding: {error}", file=sys.stderr)
+        return 1
+    print(json.dumps(payload, indent=2, sort_keys=True))
+    return 0
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "acceptance" / "programme" / "T12.toml"
@@ -91,12 +129,21 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
 #: The capability clauses the manifest gate declares, in order (each must carry a mapping).
 REQUIRED_CLAUSES: tuple[str, ...] = tuple(CLAUSES)
 
-#: The four open acceptance items the gate records; this check never hides them behind a pass.
+#: The two open acceptance items the gate records after the 2026-12-20 acceptance decision
+#: (issue #3132); this check never hides them behind a pass.
 OPEN_ITEMS: tuple[str, ...] = (
-    "P7's live half was not exercised (owner ruling 2026-11-24)",
-    "the rollback exercise was not run",
-    "the budget refusal observed is the inference router's rather than a conveyor-side spend gate",
-    "no live benefit delta is claimed",
+    "the rollback exercise receipt does not record the command run and the production rollback "
+    "through the deployment repository and GitOps remains GATED (carried by #3136)",
+    "the live benefit clause has no recorded acceptance verdict: the B-LOOP baseline is withdrawn "
+    "and the measured post of 34.51 h misses the 15 h target (carried by #3134)",
+)
+
+#: Statements of the 2026-12-20 decision that must stay in the gate text: the two items
+#: discharged on recorded evidence and the reopen decision.
+DISCHARGE_STATEMENTS: tuple[str, ...] = (
+    "discharged P7's live half (live receipt 2026-12-04 to 2026-12-06)",
+    "the conveyor-side `429 tool_budget_exceeded` spend gate with the ADR 0032 budget binding",
+    "reopened T12",
 )
 
 #: The file-qualified test filters a recorded run must carry, in order.
@@ -174,8 +221,18 @@ def mapping_problems() -> list[str]:
     for item in OPEN_ITEMS:
         if normalise(item) not in gate:
             problems.append(f"recorded open acceptance item {item!r} is missing from the gate")
-    if "remains open on four recorded items" not in gate:
-        problems.append("the gate does not record that the acceptance remains open on four items")
+    for statement in DISCHARGE_STATEMENTS:
+        if normalise(statement) not in gate:
+            problems.append(
+                f"acceptance-decision statement {statement!r} is missing from the gate"
+            )
+    structured = manifest().get("project", {}).get("acceptance_open")
+    if not isinstance(structured, list) or [str(item) for item in structured] != list(OPEN_ITEMS):
+        problems.append(
+            "the manifest acceptance_open list does not equal the two recorded open items"
+        )
+    if "remains open on two recorded items" not in gate:
+        problems.append("the gate does not record that the acceptance remains open on two items")
     if "it does not claim the acceptance met" not in gate:
         problems.append("the gate does not state that it makes no claim that the acceptance met")
     sources: dict[str, set[str]] = {}
@@ -270,6 +327,78 @@ def main(argv: list[str] | None = None) -> int:
     if args.self_test:
         return self_test()
     return check()
+
+
+
+
+# ── gate integrity wiring (issue #3130): binding, ignored tests, content-bound --check ──────
+def _emit_gate_binding_entry():
+    return _emit_gate_binding()
+
+_gate_original_mapping_problems = mapping_problems
+
+
+def mapping_problems(*args, **kwargs):
+    problems = list(_gate_original_mapping_problems(*args, **kwargs))
+    root = kwargs.get("root") or globals().get("ROOT") or Path(__file__).resolve().parent.parent
+    try:
+        problems.extend(
+            gate_evidence.ignored_test_problems(
+                root, gate_evidence.mapped_refs(globals())
+            )
+        )
+    except OSError:
+        pass
+    return problems
+
+_gate_original_check = check
+
+
+def check(*args, **kwargs):
+    problems = list(
+        gate_evidence.project_receipt_problems(
+            globals().get("ROOT", Path(__file__).resolve().parent.parent), globals()
+        )
+    )
+    if "mapping_problems" in globals():
+        try:
+            problems.extend(mapping_problems())
+        except Exception as error:
+            problems.append(str(error))
+    if problems:
+        for problem in problems:
+            print(f"{_gate_prefix()}: {problem}", file=sys.stderr)
+        return 1
+    return _gate_original_check(*args, **kwargs)
+
+_gate_original_main = main
+_GATE_MAIN_TAKES_ARGV = getattr(main, "__code__", None) is not None and main.__code__.co_argcount >= 1
+
+
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    if "--binding" in args:
+        return _emit_gate_binding_entry()
+    if False and "--check" in args:
+        return _gate_generic_check()
+    evidence_path = None
+    if False is False and "--evidence" in args:
+        index = args.index("--evidence")
+        if index + 1 < len(args):
+            evidence_path = args[index + 1]
+            args = args[:index] + args[index + 2:]
+        else:
+            args = args[:index]
+    if evidence_path is not None:
+        globals()["EVIDENCE"] = Path(evidence_path)
+    if _GATE_MAIN_TAKES_ARGV:
+        return _gate_original_main(args if argv is not None else args)
+    saved_argv = sys.argv
+    sys.argv = [saved_argv[0], *args]
+    try:
+        return _gate_original_main()
+    finally:
+        sys.argv = saved_argv
 
 
 if __name__ == "__main__":
