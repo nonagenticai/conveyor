@@ -1278,7 +1278,7 @@ pub async fn get_laya_quality_summary(
                 count(*) FILTER (WHERE COALESCE(outcome_flags->>'unopened', 'false') = 'true'
                                    OR COALESCE(outcome_flags->>'truncated', 'false') = 'true'
                                    OR (outcome_flags->>'status' IS NOT NULL
-                                       AND outcome_flags->>'status' NOT IN ('200', 'ok')))::bigint AS flagged,
+                                       AND outcome_flags->>'status' NOT IN ('200', 'completed')))::bigint AS flagged,
                 COALESCE(avg(latency_ms)::double precision, 0::double precision) AS avg_latency_ms,
                 COALESCE(avg(completion_tokens)::double precision, 0::double precision) AS avg_completion_tokens,
                 COALESCE(avg(ttft_ms)::double precision, 0::double precision) AS avg_ttft_ms
