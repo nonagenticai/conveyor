@@ -92,7 +92,7 @@ evidence.
 | Candidate | Decision | Boundary / constraint |
 |---|---|---|
 | Draft store | build `authoring_draft` | proposals only; the published asset stays owned by its table (§10.1); no fork of `governed_asset` |
-| Review | reuse `approval` + `approval_policy` | one review record per fact; depth is a policy row naming the publish action (P11) |
+| Review | reuse `approval` + `approval_policy` | one review record per fact; depth is a policy row naming the publish action (AP-10) |
 | Publication | reuse the target's publish action | T17 never writes target tables |
 | Intake | reuse `document`; build `authoring_intake` | bytes stay in the document store; drafts cite document ids |
 | SOP/RDF/BPMN conversion | reuse T16 | no second converter; a missing action refuses |
@@ -104,22 +104,22 @@ evidence.
 
 | Risk | What breaks | Check |
 |---|---|---|
-| Two stores | P1: draft and published row diverge | one-owning-table contract test per kind |
+| Two stores | AP-11: draft and published row diverge | one-owning-table contract test per kind |
 | Self-publication | author run publishes its own draft | `self_approval` default forbidden (migration 0050); refusal test (to create at `crates/actions/tests/asset_review.rs`) |
 | Tool-grant widening | a policy draft waives its own gate | (to create at `crates/actions/tests/asset_review.rs`) |
 | Unordered publication | job references unpublished department | `depends_on` refusal `crates/actions/tests/authoring.rs::a_draft_that_references_an_unpublished_asset_is_refused` (to create) |
 | T16 slip | no procedure drafts or PDDL surface; gate unmeetable | `procedures.draft` absent from `docs/design/data/actions.json` (the re-scoped T16 surface) |
 | T13 BYO slip | a tool request can name the estate but has no tenant publication path | v1-w4a-6 open in the conformance ledger (`tool_binding` exists — 0055 — so the old grep precondition is retired) |
-| Orphan assets | zero-use catalogue inflation (P10) | zero-use report |
-| Public leak | permanent PUBLIC exposure | P9 scan before publication |
+| Orphan assets | zero-use catalogue inflation (AP-09) | zero-use report |
+| Public leak | permanent PUBLIC exposure | AP-08 scan before publication |
 
 ## Open questions
 
 1. First-wave asset matrix beyond the gate's four kinds (§5.7 leaves it to T17).
 2. Review depth per asset type: single reviewer or dual control.
 3. Queue surface: `approvals.list` by gate, or `authoring.assets`? UI only.
-4. Templates in the first wave, or deferred until a procedure uses one (P10)?
-5. Chat intake as a card (P3) or an `authoring.intake` call over MCP?
+4. Templates in the first wave, or deferred until a procedure uses one (AP-09)?
+5. Chat intake as a card (AP-02) or an `authoring.intake` call over MCP?
 6. Dual control for an authored `approval_policy` beyond `self_approval = forbidden`?
 
 ## Links

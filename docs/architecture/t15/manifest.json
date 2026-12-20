@@ -45,7 +45,7 @@
       "sources": [
         "docs/plans/inception/T15/02-architecture-design.md § Acceptance 1 — `toolkits.import_openapi drafts; tool_authoring.validate … a human approvals.decide publishes toolkit@1; a bound job calls a read through tools.call`",
         "docs/plans/inception/T15/02-architecture-design.md § Acceptance 2 — `With no approval_policy row for tools.publish, publication needs approvals.request and a human approvals.decide; the author cannot decide`",
-        "docs/plans/inception/T15/02-architecture-design.md § Architecture artefacts — `draft/review/publish are actions with evidence` (P3), and solution-concept edges E1–E7",
+        "docs/plans/inception/T15/02-architecture-design.md § Architecture artefacts — `draft/review/publish are actions with evidence` (AP-02), and solution-concept edges E1–E7",
         "docs/SPEC_V2.md § 11.6 — `The pipeline is a governed-asset lifecycle: governed_asset(kind='tool_draft') → validation … → security review (a destructive tool needs a named approver) → tools.publish (immutable version) → binding`"
       ]
     }

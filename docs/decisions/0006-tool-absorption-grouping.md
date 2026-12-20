@@ -32,7 +32,7 @@ conveyor is both.
 
 4. **`scientific-processor` carries only what has a live upstream.** Two drops, one test — an
    operation whose only data source no longer exists, or whose runtime already exists as another
-   conveyor tool, is not ported. A capability with no live consumer is retired, not rewritten (P10).
+   conveyor tool, is not ported. A capability with no live consumer is retired, not rewritten (AP-09).
    If any of it is ever wanted back it is a new capability with a live upstream, never a restoration
    of the capture.
    - **The graph surface.** `/api/topology` and `/api/explain`, the graph services behind them

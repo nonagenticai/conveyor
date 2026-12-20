@@ -70,7 +70,7 @@ No row is approved yet; the review date is the Architecture Board's sitting in t
 |---|---|---|---|
 | R1 | condition | A meeting is a card with a chair and a DoD; it is not a fifth unit | §6.8 |
 | R2 | condition | A deciding item names exactly one pre-opened approval with evidence | §6.8, §10.3 |
-| R3 | constraint | A meeting cannot lower dual control, waive evidence or bypass P4 | §6.8, D66 |
+| R3 | constraint | A meeting cannot lower dual control, waive evidence or bypass AP-03 | §6.8, D66 |
 | R4 | constraint | A required department's absence defers the item `inquorate` | §6.8, §12 T19 |
 | R5 | constraint | One live position per participant per item; immutable after close | §6.8, §10.3 |
 | R6 | condition | A commitment needs an owner and a date; an action becomes a card | §6.8 |
@@ -79,7 +79,7 @@ No row is approved yet; the review date is the Architecture Board's sitting in t
 | R9 | condition | The owner can decide live or asynchronously over web/Telegram/MCP; first wins | §6.8, D66 |
 | R10 | constraint | No calendar or AV dependency; ICS is a read | §6.8 |
 | R11 | condition | Participant-hours enter the D52 roll-up as a third source | §6.8 |
-| R12 | condition | A forum with no decision over a cycle is flagged and retired | §6.8, P10 |
+| R12 | condition | A forum with no decision over a cycle is flagged and retired | §6.8, AP-09 |
 | R13 | assumption | T9's `governance_body` and T10's `programme_cadence` remain the consumer seams | #81, #82 |
 | R14 | delta | `approval_decision` must accept a job-binding participant | measured gap, §4.1 of the plan |
 
@@ -224,7 +224,7 @@ tranche review reads the D7 instruments.
 | AD1 | A meeting is a card over the four existing units; no fifth unit and no second decision store | the record stays one approval row per decision | `meeting` is a card; decisions are `approval_decision` rows |
 | AD2 | The participant extension is additive on `approval_decision` (nullable `approver_id`, `job_binding_id`, `participant_kind`) | required decisions and distinct approvers count on the decision rows themselves | migration 0065 |
 | AD3 | Positions are deliberation, never decisions; `close_item` derives one decision row per qualifying seat | a second store would make the record ambiguous | `meeting_position` + `close_item` |
-| AD4 | The stricter policy wins: the meeting rule first, then the linked approval's dual control, evidence and P4 exclusions; a refusal is not a close | a meeting must never weaken a gate | `close_item` arithmetic |
+| AD4 | The stricter policy wins: the meeting rule first, then the linked approval's dual control, evidence and AP-03 exclusions; a refusal is not a close | a meeting must never weaken a gate | `close_item` arithmetic |
 | AD5 | The agenda is an L0 query over `agenda_sources[]`; the LLM never selects an item | selection must be reproducible | `agenda_add` + the materialised query |
 | AD6 | Minutes are a governed asset behind the chair's approval; the rows remain the record | the DoD needs a published artefact without a second record | `minutes_publish` |
 | AD7 | Participant-hours derive from attendance × duration at read time; no stored metric row | metering follows D37/D52's read-time rule | the instruments |

@@ -58,7 +58,7 @@ approved `architecture_artifact` is immutable and a change supersedes it (`docs/
 A plateau fixes the views it names and the artefacts it approves. It does **not** fix:
 
 - the delivery status of a project (that is the coverage record and the seed);
-- a second store, a second procedure engine or a new action family (`docs/SPEC_V2.md` §3, P1/P10);
+- a second store, a second procedure engine or a new action family (`docs/SPEC_V2.md` §3, AP-11/AP-09);
 - anything a later plateau owns (the ownership rule is validation rule **V3**, §5.1).
 
 ### 1.4 The three artefact plateaus (PSA, HLD, SD)

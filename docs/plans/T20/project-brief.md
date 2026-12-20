@@ -50,7 +50,7 @@ four chart projections; the RACI surface; structured collaboration and recorded 
 **Out, deliberately:** `organisation_layer` stays configuration inheritance — gaining an org
 chart does not make it one. `membership.role`, `tenant_role_scope` and `job_authority` stay the
 principals and the defaults; a position refines them and never replaces them, so there is no
-second role store. Tenancy is untouched: a tenant remains the isolation boundary (P11), and one
+second role store. Tenancy is untouched: a tenant remains the isolation boundary (AP-10), and one
 tenant may run several programmes and several line charts. The engine decision (P0) and the walk's
 primacy gate (P6) are not engaged.
 

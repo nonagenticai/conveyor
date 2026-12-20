@@ -128,8 +128,8 @@ PSA set at inception (P# from SPEC_V2 §3; template per §8.1). Common metadata:
 the SRO, review date 2027-01-15; version 1; related project W1; published document — pending; links —
 derivation from SPEC_V2 §0, §12 W1, D82/D84.
 
-**Principles applied.** P1 one record per fact; P2 rule → laya → generation → human; P3 no transition
-without an action; P4 no self-approval; P8 fail closed; P10 no speculative aggregates; P11 tenant
+**Principles applied.** AP-11 one record per fact; AP-01 rule → laya → generation → human; AP-02 no transition
+without an action; AP-03 no self-approval; AP-07 fail closed; AP-09 no speculative aggregates; AP-10 tenant
 policy over code.
 
 **Requirements catalogue — purpose: bind each element to its contract; scope: W1.**
@@ -137,13 +137,13 @@ policy over code.
 | uid | Requirement | Source |
 |---|---|---|
 | R1 | A tenant brief becomes a reviewed page spec published into the shared harness | §12 W1 gate |
-| R2 | A content change is versioned and gated; the author cannot approve its own version | §12 W1 gate; P4 |
+| R2 | A content change is versioned and gated; the author cannot approve its own version | §12 W1 gate; AP-03 |
 | R3 | The site inventory names every product application and its domain | §12 W1 gate |
 | R4 | Republishing does not require a harness change | §12 W1 gate; D82 |
 | R5 | The conveyor owns neither the harness nor any product runtime | §0.4, D81, D82 |
 | R6 | Video and render production stay out | D84 |
-| R7 | One record per fact; no speculative table | P1, P10 |
-| R8 | Publication fails closed: unreviewed, self-approved or unmapped is refused | P8 |
+| R7 | One record per fact; no speculative table | AP-11, AP-09 |
+| R8 | Publication fails closed: unreviewed, self-approved or unmapped is refused | AP-07 |
 
 **Stakeholder map (matrix; axes: stakeholder × concern) — purpose: who holds which duty.**
 

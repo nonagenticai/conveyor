@@ -104,7 +104,7 @@ would create the second decision store §6.8 forbids.
 `meeting_type` is the forum policy: purpose, `agenda_sources[]`, required participation
 (departments and positions with minimum counts), quorum, decision rule (`unanimous | majority |
 chair`), evidence minimum, decision window, timebox and allowed outcomes. It is tenant-scoped and
-versioned (P11): a meeting pins the type version it was opened under, so a policy change never
+versioned (AP-10): a meeting pins the type version it was opened under, so a policy change never
 rewrites an in-flight forum. Who may convene is an authority row, not code.
 
 ### 4.3 The agenda is an L0 query
@@ -138,7 +138,7 @@ conditions" because it is computed from the positions, not copied from the decis
 2. the meeting's rule over the cast positions: a majority counts cast positions, abstentions count
    toward quorum only, a tie defers, `chair` carries once quorum exists and every required
    department has stated a position;
-3. the linked approval's policy: required decisions, distinct approvers, evidence minimum, P4
+3. the linked approval's policy: required decisions, distinct approvers, evidence minimum, AP-03
    conflict exclusion and dual control;
 4. the stricter result wins. The meeting never lowers dual control, never waives evidence and never
    bypasses P4. An observer never counts. A participant whose own work the item judges is excluded
@@ -176,7 +176,7 @@ beside `inference_call` and `tool_call`, at tenant/department/programme/project/
 instruments are decision latency, agenda conversion, quorum-miss rate, commitment slippage,
 action closure, person-hours per decision and decisions per meeting. A `meeting_type` whose
 instances produce no decision over a cadence cycle is flagged and retired, exactly as a
-never-refused gate is flagged (P10).
+never-refused gate is flagged (AP-09).
 
 ## 5. Deliverables
 

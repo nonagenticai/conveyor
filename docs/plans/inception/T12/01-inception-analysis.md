@@ -34,7 +34,7 @@ T12 adds no production slice. Its current state is the state of the seams it ass
 
 - Coach: `crates/actions/src/board/pull.rs:149` `COACH_ERROR_PROCESS` and `crates/store/src/run.rs:1169` start a seeded process, but no `coach.*` action family exists (`name = "coach\.` → 0). T4's closed sets and per-signature uniqueness (#75) are unproven.
 - Kata: `seed/processes/named.yaml:110` seeds `kata.open`; `apps/web/src/screens/improvement.rs:1` is the read half; `migrations/0034_s18_kata_arm.sql:17` adds `benchmark_run.improvement_verdict`. No six Gets, evidence set or pre-registered prediction; no `kata.*` action. T5 (#77).
-- Audit coverage: the primitive exists; one row per loop transition with the same tenant, actor kind and evidence ref is P9 and is unproven.
+- Audit coverage: the primitive exists; one row per loop transition with the same tenant, actor kind and evidence ref is AP-08 and is unproven.
 - Budget: `migrations/0031_s21_prompt_budget.sql:1` is a character ceiling; `apps/inference-router/src/router/completions.rs:230` emits `budget_exceeded`, but no conveyor-side run refusal exists (`git grep -nE 'budget_exceeded' 61edfcf8 -- crates apps/server` → 0). §7.5's `429` is absent.
 - `docs/design/data/actions.json:270` lists `pm.charter`, `:258` `ops.ci_status`, `:30` `benefits.create`, but no coach, kata, development or lessons entry. Intent, not implementation.
 
@@ -55,7 +55,7 @@ T12 adds no production slice. Its current state is the state of the seams it ass
 | `migrations/0046_decision_ladder.sql:17` | decision shape | Is every loop decision an L0/L1/L3 row with pinned versions? |
 | `crates/actions/src/pm/mod.rs:256` | PM family | Do `pm.plan` cards name a binding, inputs and acceptance? |
 | `crates/actions/src/board/pull.rs:149` | coach wiring | Does the seeded process satisfy T4, or is T4 still required? |
-| `migrations/0041_runner.sql:21` | run evidence | Is this the artefact chain P9 reads? |
+| `migrations/0041_runner.sql:21` | run evidence | Is this the artefact chain AP-08 reads? |
 | `migrations/0024_s16_inference_audit.sql:10` | call ledger | Can cost and budget be derived at call grain? |
 | `crates/store/src/eval/runs.rs:2` + `migrations/0034_s18_kata_arm.sql:17` | held-out instruments | Which instrument proves the kata and the benefit delta? |
 | `apps/server/tests/organisation_gate.rs:1` | wire-gate harness | Can its fixture pattern be reused unchanged? |
@@ -72,8 +72,8 @@ T12 adds no production slice. Its current state is the state of the seams it ass
 ## Risks
 
 - A blocker is unmerged, so the harness cannot compile. Check per part before writing: `name = "kata\.` → 0 and the loop-test listing.
-- The audit primitive is mistaken for coverage. P9 must count `audit_event` per transition and fail on a missing row.
-- No conveyor-side budget refusal: P10 fails, not passes. Check `git grep -n budget_exceeded -- crates apps/server`.
+- The audit primitive is mistaken for coverage. AP-08 must count `audit_event` per transition and fail on a missing row.
+- No conveyor-side budget refusal: AP-09 fails, not passes. Check `git grep -n budget_exceeded -- crates apps/server`.
 - P6/P7 live halves wait on the deployment slice #8 (S14); #18, cited by an earlier draft, is CLOSED (docs reconciliation), so the blocker is #8 and must be re-checked at claim.
 - Benefit attribution degrades to prose. Check that "operational area" is a `benefit_profile` field and that `benefits.transition_upsert` stores both measurements.
 

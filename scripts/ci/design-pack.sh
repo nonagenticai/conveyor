@@ -83,6 +83,9 @@ DATA=(
   # their committed evidence (the operator path cannot run in CI).
   "bash scripts/ci/tests/check-p0-notation.sh"
   "bash scripts/ci/tests/check-p0-live-evidence.sh"
+  # #3146: PF-1 v5 (AP-01…AP-33) snapshot ↔ SPEC §3 ↔ P0 model/views equality, evidence-path
+  # existence, and the legacy principle-citation lint (crosswalk alias table not exempt elsewhere).
+  "bash scripts/ci/tests/check-principles.sh"
   # #1666: the live tranche-close evidence (the four-decision wording on the live heads); the
   # operator path cannot run in CI, so the committed read-backs are asserted.
   "bash scripts/ci/tests/check-tranche-close-live-evidence.sh"

@@ -79,7 +79,7 @@ raw = p.read_bytes()
 lines = raw.decode("utf-8").splitlines()
 assert any(l.startswith("| **C2** |") for l in lines)
 assert any(l.startswith("| **D87** |") for l in lines)
-assert any(l.startswith("### 15.1 V2 decisions (D28–D99") for l in lines)
+assert any(l.startswith("### 15.1 V2 decisions (D28–D100") for l in lines)
 digest = hashlib.sha256(raw).hexdigest()
 src = pathlib.Path("crates/actions/src/proof/programme.rs").read_text()
 assert f'pub const SPEC_V2_SHA256: &str = "{digest}";' in src, digest
@@ -238,7 +238,7 @@ run() {
 
 run C2REG.1 "seed, definition and coverage agree on C2 and 72 projects" check_C2REG.1
 run C2REG.2 "claims row and issue registry carry C2" check_C2REG.2
-run C2REG.3 "SPEC_V2 rows, D99 heading and digest pin" check_C2REG.3
+run C2REG.3 "SPEC_V2 rows, D100 heading and digest pin" check_C2REG.3
 run C2REG.4 "plan, inception, dossier and index name C2" check_C2REG.4
 run C2REG.5 "scope, architecture docs and diagrams include C2" check_C2REG.5
 run C2REG.6 "Rust seed tests and actions tests use 75/76/74" check_C2REG.6

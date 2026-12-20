@@ -347,7 +347,7 @@ state.
 - **Two executable-process vocabularies coexist.** `crates/workflow` (the V1 DAG engine, kept until
   the last flow retires — `Cargo.toml` lines 8–9) and the served `processes.*`, `workflows.*`,
   `workflow_runs.*`, `process_maps.*`, `process_runs.*` families sit beside the V2
-  `procedure`/`procedure_step` PDDL model (§5.6, §10.3). P1/P10 require one record per fact and one
+  `procedure`/`procedure_step` PDDL model (§5.6, §10.3). AP-11/AP-09 require one record per fact and one
   engine; today the tree measures both.
 - `apps/billing-shim`, `apps/inference-router` and `apps/licenses` are service-side components
   whose records belong to `billing_service`/`licenses`/the router (§10.1), not to a conveyor

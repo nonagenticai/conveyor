@@ -37,7 +37,7 @@
       "key": "cap-rigour",
       "kind": "capability",
       "name": "Executable rigour",
-      "documentation": "TOGAF ADM, SAFe cadence, MSP benefits and PMP artefacts are rows, gates and evidence (D31, P6; §8)."
+      "documentation": "TOGAF ADM, SAFe cadence, MSP benefits and PMP artefacts are rows, gates and evidence (D31, AP-05; §8)."
     }
   ],
   "relationships": [

@@ -41,27 +41,29 @@ form is **derived** from that catalogue and is not authored independently; the o
 
 ## 2. Data principles
 
-- **P1 — One record database, born-locked.** Every service owns exactly one database and one user.
+The data principles are AP-21…AP-33 of the PF-1 v5 catalogue (`docs/architecture/principles/catalogue.v5.json`).
+
+- **AP-21 — One record database, born-locked.** Every service owns exactly one database and one user.
   A delivery service never reuses another's credentials and never queries another's tables. Exchange
   is by typed action, not by join.
-- **P2 — Tenant isolation is a database policy, not a query convention.** Every tenant-scoped table
+- **AP-22 — Tenant isolation is a database policy, not a query convention.** Every tenant-scoped table
   enables and forces row-level security with a `tenant_isolation` policy keyed on
   `app_current_tenant()`. A table without a tenant column is a deliberate global, named in the
   catalogue's `tenancy_allowlist` with its reason; the gate refuses an un-explained table.
-- **P3 — Identity and concurrency are explicit.** Rows carry `uuidv7()` primary keys (time-ordered),
+- **AP-23 — Identity and concurrency are explicit.** Rows carry `uuidv7()` primary keys (time-ordered),
   natural keys where the domain has one (`tenant.slug`, `project.key`, `programme.key`), and a
   `version` column on mutable aggregates for `If-Match`. An append-only fact carries `created_at`
   and no `version`.
-- **P4 — The outbox is the only fan-out source.** `event` is the transactional outbox: a state
+- **AP-24 — The outbox is the only fan-out source.** `event` is the transactional outbox: a state
   change and its event commit together, and every consumer reads the outbox rather than another
   domain's tables.
-- **P5 — Append-only facts are told apart from mutable aggregates.** The catalogue declares each
+- **AP-25 — Append-only facts are told apart from mutable aggregates.** The catalogue declares each
   table's `lifecycle_class` (`append-only`, `mutable`, `soft-delete`, `configuration`) and
   `scripts/check-data-architecture.py --check` verifies it against the derived columns: an
   append-only table may not carry `updated_at` or `deleted_at` without an authored exception and
   reason (the grant-enforced ledgers carry one), a soft-delete table must carry `deleted_at`, and a
   mutable or configuration table may not carry `deleted_at`.
-- **P6 — Generated artefacts are never hand-edited.** The physical catalogue section of this
+- **AP-26 — Generated artefacts are never hand-edited.** The physical catalogue section of this
   document and `diagrams/er-canonical.mmd` are written by `--write`; a hand edit fails `--check`.
   The same rule applies to the published design snapshot, which only the publisher writes.
 

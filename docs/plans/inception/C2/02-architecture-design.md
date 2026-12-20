@@ -75,7 +75,7 @@ H3 is proposed; it needs the owner decision noted in `data-maturity-roadmap.md` 
   project in the maturity track at tranche 15, with plan
   `docs/plans/maturity/C2-data-governance-and-management.md`, the four data units #2781–#2784 and
   the application-surface unit #2796.
-- **Reuse the catalogue and the ledgers** (P7–P13 of the review): metadata is data; lineage is a
+- **Reuse the catalogue and the ledgers** (AP-27…AP-33 of the review): metadata is data; lineage is a
   derived read model; governance is rows; master data once with a pinned crosswalk; lifecycle is
   declared and verified; dissemination is evidenced; external stores are in the inventory.
 - **No second store, no second history** (D37; `data-architecture.md` §8).

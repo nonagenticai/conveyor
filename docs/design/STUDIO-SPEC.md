@@ -841,7 +841,7 @@ it. It is a design study, not a claim that V2 exists.
 
 Three inline-SVG views use the ArchiMate 3.2 notation and layer bands:
 
-- **Organisation and work** (motivation + business): principles P1–P11, the tenant and human
+- **Organisation and work** (motivation + business): principles AP-01…AP-33, the tenant and human
   approver, the PM/coach/kata/delivery/operations/reviewer positions, the four processes, the four
   services and the objects (job release, job binding, card, approval, run, evidence, memory, pack,
   lesson). Solid = V1 implemented; dashed = V2 proposed; each element carries a V1/V2 chip.

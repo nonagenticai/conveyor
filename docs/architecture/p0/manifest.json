@@ -10,7 +10,7 @@
     "the live register's row 15",
     "docs/SPEC_V2.md § 8.1 — a diagram artefact names its building block and viewpoint",
     "the record's six typed rows and their entries (5 + 6 + 5 + 6 + 14 + 15)",
-    "the live PF-1 principles catalogue (row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0) and its P1–P10 entries"
+    "the PF-1 v5 principles catalogue snapshot docs/architecture/principles/catalogue.v5.json (artifact 01a29265-dc42-7a32-9421-fda93f18518e) and its AP-01…AP-33 entries"
   ],
   "models": [
     {
@@ -56,5 +56,40 @@
         "the live process_flow row (authoring key `spec-v2-process_flow-tranche-review-v1`) on SPEC-V2 (#1315)"
       ]
     }
-  }
+  },
+  "principles": [
+    "ap-01",
+    "ap-02",
+    "ap-03",
+    "ap-04",
+    "ap-05",
+    "ap-06",
+    "ap-07",
+    "ap-08",
+    "ap-09",
+    "ap-10",
+    "ap-11",
+    "ap-12",
+    "ap-13",
+    "ap-14",
+    "ap-15",
+    "ap-16",
+    "ap-17",
+    "ap-18",
+    "ap-19",
+    "ap-20",
+    "ap-21",
+    "ap-22",
+    "ap-23",
+    "ap-24",
+    "ap-25",
+    "ap-26",
+    "ap-27",
+    "ap-28",
+    "ap-29",
+    "ap-30",
+    "ap-31",
+    "ap-32",
+    "ap-33"
+  ]
 }

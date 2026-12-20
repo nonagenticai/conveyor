@@ -2343,7 +2343,7 @@ erDiagram
         { x: 20, y: 150, w: 1200, h: 750, label: "BUSINESS", cls: "business" },
       ],
       elements: [
-        { id: "principles", kind: "constraint", name: "Principles P1–P11", sub: "one record per fact · evidence before adoption", x: 40, y: 36, w: 330, h: 78, status: "V2" },
+        { id: "principles", kind: "constraint", name: "Principles AP-01…AP-33", sub: "one record per fact · evidence before adoption", x: 40, y: 36, w: 330, h: 78, status: "V2" },
         { id: "outcome", kind: "outcome", name: "Auditable organisation", sub: "every decision, handoff and claim is a row", x: 410, y: 36, w: 340, h: 78, status: "V2" },
         { id: "rigour", kind: "requirement", name: "Executable rigour", sub: "TOGAF · SAFe · PMP as rows and gates", x: 790, y: 36, w: 400, h: 78, status: "V2" },
         { id: "tenant", kind: "business_actor", name: "Tenant admin", sub: "provisions, reviews, licences", x: 40, y: 182, w: 210, h: 56, status: "V1" },
@@ -2907,7 +2907,7 @@ erDiagram
       <div class="arch-two">${panel("Run state machine", "§5.1, §6.6", figure("run-state"))}${panel("Decision ladder", "§7.1–§7.4, D30", figure("decision-ladder"))}</div>
       ${panel(
         "Hard invariants",
-        "§3, P2–P9",
+        "§3, AP-01…AP-10",
         `<div class="arch-grid-3">
           <div class="arch-note"><strong>No work without a card</strong><span>No transition without an action; no completion without evidence.</span></div>
           <div class="arch-note"><strong>L2 has no transition path</strong><span>A generated output is a draft artefact; applying it is a gated action.</span></div>

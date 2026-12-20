@@ -39,7 +39,7 @@ adds no migration.
 
 ## Reuse sources
 
-- `docs/design/architecture/data-architecture.md` + `data-entities.json` + `scripts/check-data-architecture.py` — the 239-table catalogue, the principles P1–P6 and the drift gate.
+- `docs/design/architecture/data-architecture.md` + `data-entities.json` + `scripts/check-data-architecture.py` — the 239-table catalogue, the data principles AP-21…AP-26 and the drift gate.
 - `docs/plans/architecture/data-architecture-review.md` — the measured full-scope landscape and findings `DA-R01`–`DA-R10`.
 - `docs/plans/architecture/data-maturity-roadmap.md` — the ten dimensions, as-is levels and horizons H0–H3 mapped to #2781–#2784 and #2796.
 - `crates/store/src/trace_link.rs`, `docs/design/architecture/data-architecture.md` §8 — the existing evidence ledgers and the bounded `trace_links.view`.

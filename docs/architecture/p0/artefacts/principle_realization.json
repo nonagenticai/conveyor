@@ -6,8 +6,8 @@
   "model": "models/preliminary_psa.archimate.json",
   "view": "view-principle-realization",
   "title": "P0 — Principle realization",
-  "purpose": "Show which of P0's governance elements realize each PF-1 principle, so a principle without a realizing element is visible.",
-  "scope": "P0 — the conveyor image, the governance record, the definition set, the unit ledger and architecture assurance against P1–P10.",
+  "purpose": "Show which of P0's governance elements realize each PF-1 v5 principle AP-01–AP-33, so a principle without a realizing element is visible.",
+  "scope": "P0 — the conveyor image, the governance record, the definition set, the unit ledger and architecture assurance against AP-01…AP-33 (snapshot docs/architecture/principles/catalogue.v5.json; artifact 01a29265-dc42-7a32-9421-fda93f18518e).",
   "stakeholders": [
     "The Architecture Board",
     "the programme office",

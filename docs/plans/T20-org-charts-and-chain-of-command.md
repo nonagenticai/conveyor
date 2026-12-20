@@ -63,7 +63,7 @@ Out of scope, deliberately:
   touch it.
 - **`membership.role`, `tenant_role_scope`, `job_authority`** stay the principals and the defaults. A position refines
   them; it never replaces them, so there is no second role store.
-- **Tenancy.** A tenant remains the isolation boundary (P11); several programmes and several line charts may live in
+- **Tenancy.** A tenant remains the isolation boundary (AP-10); several programmes and several line charts may live in
   one tenant.
 - **The engine decision (P0)** and the walk's primacy gate (P6) are untouched.
 
