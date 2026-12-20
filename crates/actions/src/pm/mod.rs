@@ -1909,6 +1909,7 @@ pub(crate) async fn apply_gate_effect_tx(
                     to_type: "project".to_owned(),
                     to_id: project_id,
                     kind: "traces".to_owned(),
+                    meta: serde_json::json!({}),
                 },
             )
             .await

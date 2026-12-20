@@ -944,6 +944,10 @@ mod tests {
                 // conveyor#3147 (C-U1, absorbs DU2): the seven tenant-editable default capability
                 // domains and the 9→7 remap (0232_capability_domain_vocabulary.sql).
                 (232, "capability domain vocabulary".to_owned()),
+                // C-U2 (R-17, owner decision 2026-12-20): the optional trace_link.meta JSONB
+                // citation metadata column, added with the eight new trace end types
+                // (0233_trace_link_meta.sql).
+                (233, "trace link meta".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

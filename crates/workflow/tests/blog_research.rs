@@ -11,9 +11,10 @@ use std::path::{Path, PathBuf};
 use conveyor_domain::template::{StepOutcome, TemplateCtx, resolve};
 use conveyor_workflow::blog_research::{
     OUTLINE_SYSTEM, OUTLINE_USER, RESEARCH_ITEM_CAP, RESEARCH_TOOLS, RESEARCHER_MAX_TOOL_CALLS,
-    RESEARCHER_MAX_TURNS, RESEARCHER_TIMEOUT_MS, ResearchPlanIn, ResearchPlanResult, WORKFLOW_KEY,
-    compose_research, definition, is_research_item_id, outline_vocabulary_guidance,
-    research_item_id, research_plan, research_tool_permitted,
+    RESEARCHER_MAX_TURNS, RESEARCHER_SYSTEM, RESEARCHER_TIMEOUT_MS, RESEARCHER_USER,
+    ResearchPlanIn, ResearchPlanResult, WORKFLOW_KEY, compose_research, definition,
+    is_research_item_id, outline_vocabulary_guidance, research_item_id, research_plan,
+    research_tool_permitted,
 };
 use conveyor_workflow::definition::MAX_TIMEOUT_MS;
 use conveyor_workflow::scheduler::{HostResult, Plan, Positions};
@@ -1103,6 +1104,90 @@ fn researcher_prompt_carries_v6_constraints_and_profile() {
     assert_eq!(RESEARCHER_MAX_TURNS, 24);
     assert_eq!(RESEARCHER_MAX_TOOL_CALLS, 50);
     assert_eq!(RESEARCHER_TIMEOUT_MS, 600_000);
+}
+
+/// `@verify=B023R.4` — every repository-backed conveyor claim carries a matching dated
+/// `repo_path` artefact in the researcher prompt, in both the Rust builder and the seeded
+/// workflow, while an external-source claim needs no conveyor artefact.
+#[test]
+fn researcher_prompt_requires_repo_path_artefact() {
+    let system_markers = [
+        "For EVERY claim whose locator names a conveyor repository path",
+        "kind \"repo_path\"",
+        "ref set to that repository path without the section suffix",
+        "date the observation date YYYY-MM-DD",
+        "claim equal to the claim's exact text",
+        "never omit the artefact for a claim taken from a repository file",
+        "external source (a chapter/page locator or a captured URL) is a secondary citation and needs no conveyor artefact",
+    ];
+    let user_markers = [
+        "for EVERY claim whose locator names a conveyor repository path",
+        "kind \"repo_path\" artefact",
+        "ref = that path without the section suffix",
+        "date YYYY-MM-DD",
+        "claim = the claim's exact text",
+    ];
+    for marker in system_markers {
+        assert!(
+            RESEARCHER_SYSTEM.contains(marker),
+            "the Rust researcher system prompt is missing {marker:?}: {RESEARCHER_SYSTEM}"
+        );
+    }
+    for marker in user_markers {
+        assert!(
+            RESEARCHER_USER.contains(marker),
+            "the Rust researcher user prompt is missing {marker:?}: {RESEARCHER_USER}"
+        );
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    let seeded = envelope
+        .workflows
+        .iter()
+        .find(|spec| spec.key == WORKFLOW_KEY)
+        .expect("blog.research is seeded")
+        .definition
+        .clone();
+    let rust = definition();
+    for (label, workflow) in [("seed", &seeded), ("builder", &rust)] {
+        let node = workflow
+            .node("researcher")
+            .unwrap_or_else(|| panic!("{label} declares the researcher node"));
+        let input = node
+            .input_template
+            .as_ref()
+            .unwrap_or_else(|| panic!("{label} researcher input template"));
+        let system = input["messages"][0]["content"]
+            .as_str()
+            .expect("researcher system prompt");
+        let user = input["messages"][1]["content"]
+            .as_str()
+            .expect("researcher user prompt");
+        for marker in system_markers {
+            assert!(
+                system.contains(marker),
+                "{label} researcher system prompt is missing {marker:?}: {system}"
+            );
+        }
+        for marker in user_markers {
+            assert!(
+                user.contains(marker),
+                "{label} researcher user prompt is missing {marker:?}: {user}"
+            );
+        }
+    }
 }
 
 /// `@verify=BRO.8` — the outline prompt receives the exact allowed taxonomy, evidence, role,
