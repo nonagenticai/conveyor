@@ -706,12 +706,31 @@ if [ -f scripts/check-evidence-ratchet.py ] && [ -f docs/design/data/standards.j
     # source/template change that raises the gap still differs from BASE.
     rb_tmp="$(mktemp -d "${TMPDIR:-/tmp}/ratchet-base.XXXXXX")"
     rb_wt="$rb_tmp/wt"
+    rb_ok=0
     if git worktree add --detach "$rb_wt" "$BASE" >/dev/null 2>&1 \
        && cp -R docs/design/data/. "$rb_wt/docs/design/data/" \
        && mkdir -p "$rb_wt/docs/design/docs" \
        && cp -R docs/design/docs/. "$rb_wt/docs/design/docs/" \
-       && git -C "$rb_wt" checkout -- docs/design/data/actions.json docs/design/data/issues.json \
-       && (cd "$rb_wt" && PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh >/dev/null) \
+       && git -C "$rb_wt" checkout -- docs/design/data/actions.json docs/design/data/issues.json; then
+      if (cd "$rb_wt" && PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh >/dev/null); then
+        rb_ok=1
+      else
+        # The base generator may not read a record state the current snapshot carries
+        # (measured 2026-12-20: five draft projects in the undated tranche 17 crashed
+        # the base generate-standards on scheduled phases). Rebuild the base scorecard
+        # with HEAD's generate-standards.py over the base source so both sides are
+        # measured on one snapshot; a real growth check still compares the trees.
+        echo "check 5: base source cannot generate the scorecard from the current snapshot; retrying with HEAD's generate-standards.py over base source" >&2
+        rm -f "$rb_wt/docs/design/data/standards.js"
+        cp -R docs/design/data/. "$rb_wt/docs/design/data/" 2>/dev/null || true
+        git -C "$rb_wt" checkout -- docs/design/data/actions.json docs/design/data/issues.json 2>/dev/null || true
+        if cp scripts/generate-standards.py "$rb_wt/scripts/generate-standards.py" \
+           && (cd "$rb_wt" && PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh >/dev/null); then
+          rb_ok=1
+        fi
+      fi
+    fi
+    if [ "$rb_ok" = 1 ] \
        && git -C "$rb_wt" add -f docs/design/data/standards.js \
        && git -C "$rb_wt" -c user.name="evidence ratchet base" \
             -c user.email="ratchet-base@nonagenticai.invalid" \
