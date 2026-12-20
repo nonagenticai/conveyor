@@ -1307,7 +1307,12 @@ def _within(root: pathlib.Path, path: pathlib.Path) -> bool:
 
 
 def _module_file(root: pathlib.Path, current: pathlib.Path, alias: str, parsed: dict):
-    """Resolve `mod alias;` (including the `#[path = "..."]` form) to its file, inside `root`."""
+    """Resolve `mod alias;` (including the `#[path = "..."]` form) to its file, inside `root`.
+
+    A merged integration target (issue #1893) declares its shared helper modules once in the
+    crate root `tests/all.rs`; a test file reaches them with `use crate::<alias>;`, so when the
+    file itself carries no `mod alias;` declaration, fall back to the sibling `all.rs`.
+    """
     declared = parsed["mods"].get(alias)
     if declared:
         candidate = (current.parent / declared).resolve()
@@ -1316,6 +1321,17 @@ def _module_file(root: pathlib.Path, current: pathlib.Path, alias: str, parsed: 
     for candidate in (base.with_suffix(".rs"), base / "mod.rs"):
         if candidate.is_file() and _within(root, candidate):
             return candidate.resolve()
+    crate_root = current.parent / "all.rs"
+    if crate_root.is_file() and crate_root.resolve() != current.resolve():
+        root_parsed = _rust_parse(crate_root)
+        declared = root_parsed["mods"].get(alias)
+        if declared:
+            candidate = (crate_root.parent / declared).resolve()
+            if candidate.is_file() and _within(root, candidate):
+                return candidate
+        for candidate in (base.with_suffix(".rs"), base / "mod.rs"):
+            if candidate.is_file() and _within(root, candidate):
+                return candidate.resolve()
     return None
 
 
