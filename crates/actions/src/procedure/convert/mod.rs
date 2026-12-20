@@ -209,12 +209,13 @@ pub(crate) fn order_steps(
     };
     let mut first_failure: Option<(String, Vec<String>, HashSet<String>)> = None;
     for start in &starts {
+        let start: &str = *start;
         let (reached, appended) = walk(start);
         if reached.len() == document_order.len() {
             return (reached, None);
         }
         if first_failure.is_none() {
-            first_failure = Some(((*start).to_owned(), reached, appended));
+            first_failure = Some((start.to_owned(), reached, appended));
         }
     }
     let (start, reached_steps, appended) =

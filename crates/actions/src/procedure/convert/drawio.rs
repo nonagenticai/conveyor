@@ -288,16 +288,8 @@ impl State {
 
     fn close(&mut self, local: &str) {
         match local {
-            "diagram" => {
-                if self.diagram_count == 1 {
-                    self.inside_diagram = false;
-                }
-            }
-            "mxGraphModel" => {
-                if self.diagram_count <= 1 {
-                    self.inside_graph_model = false;
-                }
-            }
+            "diagram" if self.diagram_count == 1 => self.inside_diagram = false,
+            "mxGraphModel" if self.diagram_count <= 1 => self.inside_graph_model = false,
             _ => {}
         }
     }
@@ -375,7 +367,7 @@ fn shape_is_text(style: &str) -> bool {
     style.contains("shape=text")
         || style.contains("shape=note")
         || style.contains("shape=callout")
-        || style_parts(style).iter().any(|part| *part == "text")
+        || style_parts(style).contains(&"text")
 }
 
 fn shape_is_event(style: &str) -> bool {
@@ -446,7 +438,6 @@ fn build_draft(collected: Collected) -> Result<ProcessDraft, ConvertError> {
             continue;
         }
         if shape_is_event(&style_lower) {
-            let end_index = ends.len();
             ends.push(ProcessEnd {
                 id: id.to_owned(),
                 name: value.clone(),

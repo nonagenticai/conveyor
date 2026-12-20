@@ -45,10 +45,7 @@ pub fn parse(package: &[u8]) -> Result<ProcessDraft, ConvertError> {
                 && !name.ends_with("/pages.xml")
         })
         .collect();
-    let page_part = if page_names
-        .iter()
-        .any(|name| *name == "visio/pages/page1.xml")
-    {
+    let page_part = if page_names.contains(&"visio/pages/page1.xml") {
         "visio/pages/page1.xml".to_owned()
     } else {
         page_names
@@ -476,11 +473,7 @@ impl PageState {
                     }
                 }
             }
-            "Text" => {
-                if self.shape_depth == 1 {
-                    self.in_text = false;
-                }
-            }
+            "Text" if self.shape_depth == 1 => self.in_text = false,
             _ => {}
         }
     }
@@ -587,9 +580,10 @@ fn classify(shape: &Shape, masters: &HashMap<String, String>) -> Role {
     let name_lower = shape.name.to_ascii_lowercase();
     let tokens: Vec<&str> = master
         .split(|character: char| !character.is_ascii_alphanumeric())
+        .chain(name_lower.split(|character: char| !character.is_ascii_alphanumeric()))
         .filter(|token| !token.is_empty())
         .collect();
-    let has_word = |word: &str| tokens.iter().any(|token| *token == word);
+    let has_word = |word: &str| tokens.contains(&word);
     if master.contains("connector")
         || master == "line"
         || has_connector_cells
@@ -600,6 +594,8 @@ fn classify(shape: &Shape, masters: &HashMap<String, String>) -> Role {
     if shape.shape_type.eq_ignore_ascii_case("Group")
         || master.contains("container")
         || master.contains("group")
+        || name_lower.contains("container")
+        || name_lower.contains("swimlane")
     {
         return Role::Container;
     }
@@ -607,12 +603,17 @@ fn classify(shape: &Shape, masters: &HashMap<String, String>) -> Role {
         || master.contains("diamond")
         || master.contains("gateway")
         || name_lower.contains("decision")
+        || name_lower.contains("diamond")
+        || name_lower.contains("gateway")
     {
         return Role::Gateway;
     }
     if master.contains("terminator")
         || master.contains("start/end")
         || master.contains("ellipse")
+        || name_lower.contains("terminator")
+        || name_lower.contains("start/end")
+        || name_lower.contains("ellipse")
         || has_word("start")
         || has_word("end")
         || has_word("event")
@@ -623,6 +624,10 @@ fn classify(shape: &Shape, masters: &HashMap<String, String>) -> Role {
         || master.contains("annotation")
         || master.contains("callout")
         || master.contains("legend")
+        || name_lower.contains("note")
+        || name_lower.contains("annotation")
+        || name_lower.contains("callout")
+        || name_lower.contains("legend")
     {
         return Role::Note;
     }
@@ -716,7 +721,6 @@ fn build_draft(
                 ));
             }
             Role::Event => {
-                let end_index = ends.len();
                 ends.push(ProcessEnd {
                     id: id.to_owned(),
                     name: if shape.text.is_empty() {
