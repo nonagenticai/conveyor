@@ -30,6 +30,9 @@ pub struct AppDeps {
     /// The Laya shadow classifier. `disabled()` (no token) in unit tests; `serve` builds it from
     /// the config. It is never awaited by a handler — see `laya::record_shadow`.
     pub laya: Arc<crate::laya::LayaClient>,
+    /// The cached latest Laya policy per tenant and traffic class, refreshed by the policy updater
+    /// and read synchronously by the request-path gate.
+    pub laya_policy: Arc<crate::laya_policy::LayaPolicyCache>,
     /// The background non-streaming telemetry writer. `None` in unit and integration tests (which
     /// keep the original inline write path) and installed by `serve` with a bounded queue.
     pub writer: Option<Arc<crate::write_queue::TelemetryWriter>>,
@@ -43,6 +46,7 @@ impl Default for AppDeps {
             cost: Arc::new(NoopCostSink),
             policy: Arc::new(PolicyStore::new(None, std::time::Duration::from_secs(15))),
             laya: Arc::new(crate::laya::LayaClient::disabled()),
+            laya_policy: Arc::new(crate::laya_policy::LayaPolicyCache::new()),
             writer: None,
         }
     }

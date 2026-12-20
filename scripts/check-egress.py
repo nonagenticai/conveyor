@@ -141,6 +141,7 @@ ALLOW: dict[str, str] = {
     # The shadow classifier's one outbound call (a detached, timeout-bounded, fail-open
     # observation of the tool-free population; conveyor#1534).
     "apps/inference-router/src/laya.rs": "service client: inference-router shadow classifier",
+    "apps/inference-router/src/laya_worker.rs": "declared transport: async Laya quality judge client to pgx vLLM",
     "apps/inference-router/src/provider/openai.rs": "service client: inference-router",
     "apps/inference-router/src/provider/mod.rs": "service client: inference-router BYO provider HTTP client",
     "apps/licenses/src/billing/metering.rs": "service client: licenses",
