@@ -1152,6 +1152,8 @@ pub enum CodingAction {
     JobsList,
     /// `coding_jobs.files` — page a job's artifact files.
     JobsFiles,
+    /// `coding_jobs.artifacts` — fetch one stored report artifact.
+    JobsArtifacts,
     /// `coding_workspaces.create` — create a workspace.
     WorkspacesCreate,
     /// `coding_workspaces.status` — read workspace metadata and roots.
@@ -1200,13 +1202,14 @@ pub enum CodingAction {
 
 impl CodingAction {
     /// Every coding action, in registry order.
-    pub const ALL: [CodingAction; 28] = [
+    pub const ALL: [CodingAction; 29] = [
         CodingAction::JobsCreate,
         CodingAction::JobsGet,
         CodingAction::JobsCancel,
         CodingAction::JobsEvents,
         CodingAction::JobsList,
         CodingAction::JobsFiles,
+        CodingAction::JobsArtifacts,
         CodingAction::WorkspacesCreate,
         CodingAction::WorkspacesStatus,
         CodingAction::WorkspacesTree,
@@ -1240,6 +1243,7 @@ impl CodingAction {
             Self::JobsEvents => "coding_jobs.events",
             Self::JobsList => "coding_jobs.list",
             Self::JobsFiles => "coding_jobs.files",
+            Self::JobsArtifacts => "coding_jobs.artifacts",
             Self::WorkspacesCreate => "coding_workspaces.create",
             Self::WorkspacesStatus => "coding_workspaces.status",
             Self::WorkspacesTree => "coding_workspaces.tree",
@@ -1276,6 +1280,7 @@ impl CodingAction {
             | Self::JobsEvents
             | Self::JobsList
             | Self::JobsFiles
+            | Self::JobsArtifacts
             | Self::WorkspacesCreate
             | Self::WorkspacesStatus
             | Self::WorkspacesTree
@@ -1309,6 +1314,7 @@ impl CodingAction {
             Self::JobsEvents => "/api/jobs/events",
             Self::JobsList => "/api/jobs/list",
             Self::JobsFiles => "/api/jobs/files",
+            Self::JobsArtifacts => "/api/jobs/artifacts",
             Self::WorkspacesCreate => "/api/workspaces",
             Self::WorkspacesStatus => "/api/workspaces/status",
             Self::WorkspacesTree => "/api/workspaces/tree",
@@ -1350,6 +1356,7 @@ impl CodingAction {
             | Self::JobsEvents
             | Self::JobsList
             | Self::JobsFiles
+            | Self::JobsArtifacts
             | Self::WorkspacesStatus
             | Self::WorkspacesTree
             | Self::WorkspacesRead

@@ -44,6 +44,7 @@ fn trace_link_out(record: &TraceLinkRecord) -> TraceLinkOut {
         to_type: record.to_type.clone(),
         to_id: record.to_id.to_string(),
         kind: record.kind.clone(),
+        meta: record.meta.clone(),
         created_at: record.created_at,
     }
 }
@@ -144,6 +145,17 @@ async fn trace_links_create(
     check_end_type("to_type", &input.to_type)?;
     let kind = input.kind.as_deref().unwrap_or("traces");
     check_kind(kind)?;
+    let meta = match input.meta {
+        Some(meta) if meta.is_object() => meta,
+        Some(_) => {
+            return Err(invalid(
+                "meta",
+                "invalid_value",
+                "meta must be a JSON object",
+            ));
+        }
+        None => serde_json::json!({}),
+    };
 
     let record = store::trace_link::insert_trace_link_tx(
         &mut *tx,
@@ -154,6 +166,7 @@ async fn trace_links_create(
             to_type: input.to_type,
             to_id: input.to_id,
             kind: kind.to_owned(),
+            meta,
         },
     )
     .await

@@ -618,6 +618,7 @@ pub(crate) async fn cards_create(
                 to_type: trace.to_type,
                 to_id: trace.to_id,
                 kind: trace.kind,
+                meta: serde_json::json!({}),
             },
         )
         .await
