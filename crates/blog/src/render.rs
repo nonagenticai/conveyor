@@ -636,7 +636,8 @@ fn validate_prose(contract: &RenderContract, draft: &Draft) -> Result<(), Render
     }
 
     for (label, text) in &texts {
-        if text.contains('<') || text.contains('>') {
+        let visible = strip_claim_markers(text);
+        if visible.contains('<') || visible.contains('>') {
             return Err(RenderError::new(
                 "raw_html_in_prose",
                 format!(
