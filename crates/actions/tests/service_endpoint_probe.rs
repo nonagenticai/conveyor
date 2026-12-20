@@ -555,6 +555,109 @@ async fn the_probe_uses_the_format_path_and_token_header() {
     support::unset_env(ALLOW_LOOPBACK);
 }
 
+/// The strata `standard_dependency` view and probe read the same legacy environment aliases as
+/// the uniform dependency rule: `CONVEYOR_STRATA_RAG_URL` and `STRATA_RAG_URL` after the
+/// canonical name.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn strata_view_and_probe_accept_the_legacy_environment_aliases() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let _alice = support::seed(&pg, "probe-strata", "alice", "Alice").await;
+    let (base, observed) = stub(StatusCode::OK).await;
+    support::unset_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL");
+    support::set_env("CONVEYOR_STRATA_RAG_URL", &base);
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.get",
+            "dev:alice",
+            json!({"service": "strata_rag"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["source"], "standard_dependency");
+    assert_eq!(body["output"]["destination_url"], json!(base));
+
+    support::unset_env("CONVEYOR_STRATA_RAG_URL");
+    support::set_env("STRATA_RAG_URL", &base);
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.list",
+            "dev:alice",
+            json!({}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let strata = body["output"]["services"]
+        .as_array()
+        .expect("services")
+        .iter()
+        .find(|row| row["service"] == "strata_rag")
+        .expect("strata_rag row");
+    assert_eq!(strata["destination_url"], json!(base));
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.test",
+            "dev:alice",
+            json!({"service": "strata_rag"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["source"], "standard_dependency");
+    assert_eq!(body["output"]["state"], "reachable");
+    assert_eq!(observed.path().as_deref(), Some("/health"));
+
+    support::unset_env("STRATA_RAG_URL");
+    support::unset_env(ALLOW_LOOPBACK);
+}
+
+/// The probe and runtime agree: a tenant-chosen strata destination with no sealed tenant token
+/// is `unconfigured` and no request is sent — the deployment bundle token is never presented to a
+/// tenant-chosen host.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_strata_tenant_override_without_a_sealed_token_is_unconfigured_and_quiet() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "probe-strata-token", "alice", "Alice").await;
+    let (base, observed) = stub(StatusCode::OK).await;
+    register_raw(&pg, alice.tenant, "strata_rag", &base, None, None, None).await;
+    support::unset_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL");
+    support::unset_env("CONVEYOR_STRATA_RAG_URL");
+    support::unset_env("STRATA_RAG_URL");
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.test",
+            "dev:alice",
+            json!({"service": "strata_rag"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["source"], "tenant");
+    assert_eq!(body["output"]["state"], "unconfigured");
+    assert_eq!(
+        observed.hits(),
+        0,
+        "an override without a tenant token must not be probed with a deployment credential"
+    );
+    support::unset_env(ALLOW_LOOPBACK);
+}
+
 /// @verify=CONN.P2.2 @verify=CONN.P3.2 — gated live probe of the public GPU routes.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn live_probe_of_the_cluster_gpu_services() {

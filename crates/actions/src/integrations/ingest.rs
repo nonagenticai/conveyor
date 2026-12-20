@@ -58,6 +58,9 @@ pub enum IngestError {
     /// The upstream answered 2xx but not a shape this client can read.
     #[error("the ingest service answered a body this client cannot read")]
     Protocol,
+    /// The service destination policy refused the URL, address, or a redirect.
+    #[error("the ingest destination was refused by policy: {0}")]
+    Destination(String),
     /// The call did not complete (connection, timeout, DNS).
     #[error("the ingest service could not be reached: {0}")]
     Transport(String),
@@ -142,6 +145,20 @@ impl Ingest {
         &self.base
     }
 
+    /// Build the guarded, redirect-disabled, address-pinned client for this base URL.
+    async fn client(&self) -> Result<reqwest::Client, IngestError> {
+        crate::service_endpoint::probe::guarded_client(&self.base, Some(self.timeout))
+            .await
+            .map_err(|error| match error {
+                crate::service_endpoint::probe::ClientError::Refused(refusal) => {
+                    IngestError::Destination(format!("{}: {}", refusal.reason_code, refusal.detail))
+                }
+                crate::service_endpoint::probe::ClientError::Unreachable(detail) => {
+                    IngestError::Transport(detail)
+                }
+            })
+    }
+
     /// Push one document and return the accepted job.
     ///
     /// The upstream's refusal is classified rather than collapsed: `401` is the tenant's token, `503` is
@@ -171,12 +188,10 @@ impl Ingest {
             })?;
         form = form.part("file", part);
 
-        let client = reqwest::Client::builder()
-            .timeout(self.timeout)
-            .build()
-            .map_err(|error| IngestError::Transport(error.to_string()))?;
+        let client = self.client().await?;
+        let url = crate::service_endpoint::gateway::join_endpoint(&self.base, "/api/ingest/jobs");
         let response = client
-            .post(format!("{}/api/ingest/jobs", self.base))
+            .post(url)
             .bearer_auth(token)
             .header("accept", "application/json")
             .multipart(form)
@@ -184,7 +199,16 @@ impl Ingest {
             .await
             .map_err(|error| IngestError::Transport(error.to_string()))?;
 
-        let status = response.status().as_u16();
+        let status = response.status();
+        if let Some(refusal) =
+            crate::service_endpoint::destination::redirect_refusal(status.as_u16())
+        {
+            return Err(IngestError::Destination(format!(
+                "{}: {}",
+                refusal.reason_code, refusal.detail
+            )));
+        }
+        let status = status.as_u16();
         let body = response.text().await.unwrap_or_default();
         match status {
             202 => parse_accepted(&body),
@@ -217,12 +241,11 @@ impl Ingest {
         token: &str,
         body: Option<&Value>,
     ) -> Result<Value, IngestError> {
-        let client = reqwest::Client::builder()
-            .timeout(self.timeout)
-            .build()
-            .map_err(|error| IngestError::Transport(error.to_string()))?;
+        let client = self.client().await?;
+        let url =
+            crate::service_endpoint::gateway::join_endpoint(&self.base, "/api/tenant/providers");
         let mut request = client
-            .request(method, format!("{}/api/tenant/providers", self.base))
+            .request(method, url)
             .bearer_auth(token)
             .header("accept", "application/json");
         if let Some(body) = body {
@@ -232,7 +255,16 @@ impl Ingest {
             .send()
             .await
             .map_err(|error| IngestError::Transport(error.to_string()))?;
-        let status = response.status().as_u16();
+        let status = response.status();
+        if let Some(refusal) =
+            crate::service_endpoint::destination::redirect_refusal(status.as_u16())
+        {
+            return Err(IngestError::Destination(format!(
+                "{}: {}",
+                refusal.reason_code, refusal.detail
+            )));
+        }
+        let status = status.as_u16();
         let text = response.text().await.unwrap_or_default();
         match status {
             200..=299 => serde_json::from_str(&text).map_err(|_| IngestError::Protocol),
@@ -320,6 +352,19 @@ mod tests {
         assert_eq!(
             accepted.job_id.to_string(),
             "0197a0c0-0000-7000-8000-000000000001"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_metadata_destination_is_refused_before_any_request() {
+        let client = Ingest::from_base("https://169.254.169.254/").expect("base");
+        let error = client
+            .providers_get("token")
+            .await
+            .expect_err("a metadata destination is refused by the shared guard");
+        assert!(
+            matches!(error, IngestError::Destination(ref message) if message.contains("link_local")),
+            "{error:?}"
         );
     }
 }

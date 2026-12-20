@@ -259,3 +259,70 @@ async fn external_retrieval_query_prefers_tenant_override_and_secret() {
     licence_task.abort();
     clear_envs();
 }
+
+/// A tenant-chosen strata destination never receives the deployment's minted bundle token: with a
+/// tenant `strata_rag` row URL and no sealed `strata_rag.token`, the call refuses before any
+/// request and the licences mint is never called.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn tenant_override_url_never_receives_the_minted_bundle_token() {
+    let _serial = SERIAL.lock().await;
+    clear_envs();
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (tenant_base, tenant_capture, tenant_task) = strata_stub().await;
+    let (deployment_base, deployment_capture, deployment_task) = strata_stub().await;
+    let (licence_base, licence, licence_task) = licence_stub("minted-must-not-be-sent").await;
+
+    sqlx::query(
+        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
+         VALUES ($1, 'strata_rag', $2)",
+    )
+    .bind(alice.tenant_id)
+    .bind(&tenant_base)
+    .execute(&pg.super_pool)
+    .await
+    .expect("register the tenant strata_rag override row");
+    support::set_env(RAG_URL_ENV, &deployment_base);
+    support::set_env(LICENCES_ENV, &licence_base);
+    strata_dependency::clear_minted_token_cache();
+
+    let running = support::Running::start(&pg).await;
+    let (status, body) = running
+        .invoke(
+            "retrieval.query",
+            "dev:alice",
+            json!({"query": "should not be sent"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "knowledge_not_configured", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("strata_rag.token")),
+        "the refusal names the missing tenant credential: {body}"
+    );
+    assert_eq!(
+        tenant_capture.hits.load(Ordering::SeqCst),
+        0,
+        "no request reached the tenant-chosen destination"
+    );
+    assert_eq!(
+        deployment_capture.hits.load(Ordering::SeqCst),
+        0,
+        "no request reached the deployment destination either"
+    );
+    assert_eq!(
+        licence.hits.load(Ordering::SeqCst),
+        0,
+        "the deployment bundle token was never minted for the tenant-chosen host"
+    );
+
+    tenant_task.abort();
+    deployment_task.abort();
+    licence_task.abort();
+    clear_envs();
+}

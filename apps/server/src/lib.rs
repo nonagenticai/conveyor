@@ -28,6 +28,8 @@ pub mod seed;
 // #760: `conveyor auth token` — the session's machine channel.
 pub mod session;
 pub mod shutdown;
+// #3209 P2: the provider-slot sync drainer for the tenant_service_endpoint outbox.
+pub mod slot_sync_relay;
 pub mod telemetry;
 pub mod worker;
 // #182 slice B: the `youtube.upload` job — one document to the tenant's own YouTube channel.

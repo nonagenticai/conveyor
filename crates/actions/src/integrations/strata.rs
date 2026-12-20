@@ -74,6 +74,9 @@ pub enum StrataError {
     /// A 2xx whose body was not the shape this client reads.
     #[error("the strata service answered a body this client cannot read")]
     Protocol,
+    /// The service destination policy refused the URL, address, or a redirect.
+    #[error("the strata destination was refused by policy: {0}")]
+    Destination(String),
     /// The call did not complete (connection, timeout, DNS).
     #[error("the strata service could not be reached: {0}")]
     Transport(String),
@@ -96,7 +99,6 @@ pub struct StoreView {
 #[derive(Clone, Debug)]
 pub struct Strata {
     base: String,
-    http: reqwest::Client,
     timeout: Duration,
     actor: Option<Uuid>,
 }
@@ -133,10 +135,8 @@ impl Strata {
             .unwrap_or(DEFAULT_TIMEOUT_MS)
             .clamp(MIN_TIMEOUT_MS, MAX_TIMEOUT_MS);
         let timeout = Duration::from_millis(timeout);
-        let http = reqwest::Client::builder().timeout(timeout).build().ok()?;
         Some(Self {
             base: base.to_owned(),
-            http,
             timeout,
             // A direct caller with no subject still sends the deployment's configured service
             // actor; resolver callers override this with the same rule (subject first).
@@ -167,11 +167,30 @@ impl Strata {
     }
 
     fn url(&self, path: &str) -> String {
-        format!("{}{path}", self.base)
+        crate::service_endpoint::gateway::join_endpoint(&self.base, path)
     }
 
-    fn request(&self, method: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
-        self.http.request(method, self.url(path))
+    /// Build the guarded, redirect-disabled, address-pinned client for this base URL.
+    async fn client(&self) -> Result<reqwest::Client, StrataError> {
+        crate::service_endpoint::probe::guarded_client(&self.base, Some(self.timeout))
+            .await
+            .map_err(|error| match error {
+                crate::service_endpoint::probe::ClientError::Refused(refusal) => {
+                    StrataError::Destination(format!("{}: {}", refusal.reason_code, refusal.detail))
+                }
+                crate::service_endpoint::probe::ClientError::Unreachable(detail) => {
+                    StrataError::Transport(detail)
+                }
+            })
+    }
+
+    fn request(
+        &self,
+        client: &reqwest::Client,
+        method: reqwest::Method,
+        path: &str,
+    ) -> reqwest::RequestBuilder {
+        client.request(method, self.url(path))
     }
 
     fn auth(
@@ -200,6 +219,14 @@ impl Strata {
             .await
             .map_err(|error| StrataError::Transport(error.to_string()))?;
         let status = response.status();
+        if let Some(refusal) =
+            crate::service_endpoint::destination::redirect_refusal(status.as_u16())
+        {
+            return Err(StrataError::Destination(format!(
+                "{}: {}",
+                refusal.reason_code, refusal.detail
+            )));
+        }
         let bytes = response
             .bytes()
             .await
@@ -236,8 +263,10 @@ impl Strata {
         tenant: TenantId,
         body: &Value,
     ) -> Result<Value, StrataError> {
+        let client = self.client().await?;
         let request = self.auth(
-            self.request(reqwest::Method::POST, "/api/query").json(body),
+            self.request(&client, reqwest::Method::POST, "/api/query")
+                .json(body),
             token,
             tenant,
         );
@@ -252,8 +281,9 @@ impl Strata {
         token: &str,
         tenant: TenantId,
     ) -> Result<Vec<StoreView>, StrataError> {
+        let client = self.client().await?;
         let request = self.auth(
-            self.request(reqwest::Method::GET, "/api/stores"),
+            self.request(&client, reqwest::Method::GET, "/api/stores"),
             token,
             tenant,
         );
@@ -274,8 +304,9 @@ impl Strata {
         tenant: TenantId,
         name: &str,
     ) -> Result<Uuid, StrataError> {
+        let client = self.client().await?;
         let request = self.auth(
-            self.request(reqwest::Method::POST, "/api/stores")
+            self.request(&client, reqwest::Method::POST, "/api/stores")
                 .json(&json!({"kind": "leaf", "name": name, "description": ""})),
             token,
             tenant,
@@ -297,7 +328,12 @@ impl Strata {
         version: i32,
     ) -> Result<Vec<Uuid>, StrataError> {
         let path = format!("/api/platform/packs/{key}/{version}/stores");
-        let request = self.auth(self.request(reqwest::Method::GET, &path), token, tenant);
+        let client = self.client().await?;
+        let request = self.auth(
+            self.request(&client, reqwest::Method::GET, &path),
+            token,
+            tenant,
+        );
         let (_, body) = self.send(request).await?;
         let body = body.ok_or(StrataError::Protocol)?;
         let stores = body
@@ -324,8 +360,10 @@ impl Strata {
         document: &Value,
     ) -> Result<Value, StrataError> {
         let path = format!("/api/stores/{store_id}/documents");
+        let client = self.client().await?;
         let request = self.auth(
-            self.request(reqwest::Method::POST, &path).json(document),
+            self.request(&client, reqwest::Method::POST, &path)
+                .json(document),
             token,
             tenant,
         );
@@ -336,8 +374,9 @@ impl Strata {
     /// `GET /api/tenant/providers` — the tenant's whole provider set for `strata_rag` (`embed`,
     /// `rerank`, `chat`). Never carries an `api_key`; each capability reports `has_api_key`.
     pub async fn providers_get(&self, token: &str, tenant: TenantId) -> Result<Value, StrataError> {
+        let client = self.client().await?;
         let request = self.auth(
-            self.request(reqwest::Method::GET, "/api/tenant/providers"),
+            self.request(&client, reqwest::Method::GET, "/api/tenant/providers"),
             token,
             tenant,
         );
@@ -354,8 +393,9 @@ impl Strata {
         tenant: TenantId,
         body: &Value,
     ) -> Result<Value, StrataError> {
+        let client = self.client().await?;
         let request = self.auth(
-            self.request(reqwest::Method::PUT, "/api/tenant/providers")
+            self.request(&client, reqwest::Method::PUT, "/api/tenant/providers")
                 .json(body),
             token,
             tenant,
@@ -380,7 +420,8 @@ impl Strata {
             .push(source_id)
             .push("documents");
         url.query_pairs_mut().append_pair("except_run", except_run);
-        let request = self.auth(self.http.delete(url), token, tenant);
+        let client = self.client().await?;
+        let request = self.auth(client.delete(url), token, tenant);
         let (_, body) = self.send(request).await?;
         body.ok_or(StrataError::Protocol)
     }
@@ -437,5 +478,19 @@ mod tests {
         assert_eq!(client.base_url(), "http://127.0.0.1:8092");
         assert_eq!(client.actor(), Some(actor));
         assert!(Strata::from_base("strata-rag:8092").is_none());
+    }
+
+    #[tokio::test]
+    async fn a_metadata_destination_is_refused_before_any_request() {
+        let client = Strata::from_base("https://169.254.169.254/").expect("base");
+        let tenant = TenantId::from_uuid(Uuid::from_u128(1)).expect("tenant");
+        let error = client
+            .query("token", tenant, &json!({"query": "x"}))
+            .await
+            .expect_err("a metadata destination is refused by the shared guard");
+        assert!(
+            matches!(error, StrataError::Destination(ref message) if message.contains("link_local")),
+            "{error:?}"
+        );
     }
 }

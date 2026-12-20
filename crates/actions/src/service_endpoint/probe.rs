@@ -92,9 +92,10 @@ impl reqwest::dns::Resolve for PinnedResolver {
 }
 
 /// The test-only escape hatch inherited from the prior probe tests: a loopback HTTP stub is
-/// reachable only when `CONVEYOR_PROBE_ALLOW_LOOPBACK=1`; a deployed process never sets it.
+/// reachable only in test/local (debug) builds when `CONVEYOR_PROBE_ALLOW_LOOPBACK=1`; a release
+/// binary ignores the variable.
 fn loopback_hatch() -> bool {
-    std::env::var("CONVEYOR_PROBE_ALLOW_LOOPBACK").is_ok_and(|value| value == "1")
+    destination::loopback_hatch_enabled()
 }
 
 fn is_loopback_url(url: &str) -> bool {
@@ -160,6 +161,25 @@ pub(crate) async fn guarded_client(
     builder.build().map_err(|error| {
         ClientError::Unreachable(format!("the HTTP client could not be built: {error}"))
     })
+}
+
+/// The engine's typed `422 destination_not_allowed` answer for a policy refusal.
+pub(crate) fn refusal_action_error(refusal: &Refusal) -> ActionError {
+    ActionError::new(
+        422,
+        "destination_not_allowed",
+        format!("{}: {}", refusal.reason_code, refusal.detail),
+    )
+}
+
+/// The engine's typed `422 destination_not_allowed` answer for a 3xx a guarded transport saw
+/// (the client never follows redirects, so this is the destination's answer, not a hop).
+pub(crate) fn redirect_action_error() -> ActionError {
+    ActionError::new(
+        422,
+        "destination_not_allowed",
+        "redirect_not_allowed: the destination answered a 3xx; redirects are not followed",
+    )
 }
 
 fn probe_answer(
@@ -265,18 +285,23 @@ async fn test_endpoint(
         .as_deref()
         .filter(|value| !value.trim().is_empty())
         .map(str::to_owned);
-    let destination_url = draft_destination
-        .or_else(|| record.as_ref().and_then(|row| row.destination_url.clone()))
-        .or_else(|| {
-            if found.strata_standard_dependency {
-                found
-                    .env_var
-                    .and_then(|name| std::env::var(name).ok())
-                    .filter(|value| !value.trim().is_empty())
-            } else {
-                None
-            }
-        });
+    let row_destination = record
+        .as_ref()
+        .and_then(|row| row.destination_url.as_deref())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned);
+    // A strata destination chosen by the tenant (a stored override or a draft) requires the
+    // tenant's own sealed credential; the deployment bundle token is never sent there.
+    let tenant_chosen_strata = found.strata_standard_dependency
+        && (draft_destination.is_some() || row_destination.is_some());
+    let destination_url = draft_destination.or(row_destination).or_else(|| {
+        if found.strata_standard_dependency {
+            crate::service_endpoint::service::env_fallback_url(found.key)
+        } else {
+            None
+        }
+    });
     let Some(destination_url) = destination_url else {
         return Ok(probe_answer(
             found.key,
@@ -307,6 +332,20 @@ async fn test_endpoint(
             }
         }
     };
+    if tenant_chosen_strata && token.is_none() {
+        return Ok(probe_answer(
+            found.key,
+            source,
+            Some(destination_url),
+            UNCONFIGURED,
+            Some(format!(
+                "the tenant destination override for {:?} requires the tenant's sealed {} \
+                 credential; the deployment bundle token is never sent to a tenant-chosen host",
+                found.key,
+                credential_name(found.key)
+            )),
+        ));
+    }
 
     let client = match guarded_client(&destination_url, Some(PROBE_TIMEOUT)).await {
         Ok(client) => client,
@@ -504,6 +543,43 @@ mod tests {
             join_endpoint("https://host/api/", "/api/chat/completions"),
             "https://host/api/chat/completions"
         );
+        assert_eq!(
+            join_endpoint("https://strata.example/api", "/api/ingest/jobs"),
+            "https://strata.example/api/ingest/jobs"
+        );
+        assert_eq!(
+            join_endpoint("https://video.example/v1", "/v1/videos"),
+            "https://video.example/v1/videos"
+        );
+        assert_eq!(
+            join_endpoint("https://tts.example/api/", "/api/tts/synthesize"),
+            "https://tts.example/api/tts/synthesize"
+        );
+        assert_eq!(
+            join_endpoint("https://google.example/v1beta", "/v1beta/models"),
+            "https://google.example/v1beta/models"
+        );
+    }
+
+    #[tokio::test]
+    async fn guarded_client_refuses_a_non_loopback_unsafe_destination() {
+        for (url, reason) in [
+            ("http://api.example.com/v1", "insecure_scheme"),
+            ("https://169.254.169.254/latest/meta-data/", "link_local"),
+            ("https://[fd00:ec2::254]/v1", "ipv6_metadata"),
+            ("https://user:pass@api.example.com/v1", "credentials_in_url"),
+        ] {
+            match guarded_client(url, None).await {
+                Err(ClientError::Refused(refusal)) => assert_eq!(
+                    refusal.reason_code, reason,
+                    "{url} must be refused for {reason}"
+                ),
+                Ok(_) => panic!("{url} must be refused before any client is built"),
+                Err(ClientError::Unreachable(detail)) => {
+                    panic!("{url} must be a policy refusal, not {detail}")
+                }
+            }
+        }
     }
 
     #[test]

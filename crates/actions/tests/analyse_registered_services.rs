@@ -809,7 +809,7 @@ async fn no_destination_is_a_typed_unconfigured() {
     .expect_err("no destination must refuse");
 
     assert_eq!(error.status, 503, "{}", error.detail);
-    assert_eq!(error.code, "action-service-unconfigured");
+    assert_eq!(error.code, "unconfigured");
     assert!(error.detail.contains("vlm"), "{}", error.detail);
 }
 
@@ -837,7 +837,7 @@ async fn no_ocr_destination_is_a_typed_unconfigured() {
     .expect_err("no destination must refuse");
 
     assert_eq!(error.status, 503, "{}", error.detail);
-    assert_eq!(error.code, "action-service-unconfigured");
+    assert_eq!(error.code, "unconfigured");
     assert!(error.detail.contains("ocr"), "{}", error.detail);
     assert_eq!(
         conveyor_actions::registry()

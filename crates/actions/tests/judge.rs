@@ -801,7 +801,7 @@ async fn a_laya_outage_parks_the_attempt_without_rejecting_it() {
     assert!(
         judge["detail"]
             .as_str()
-            .is_some_and(|detail| detail.contains("action-service-unconfigured")),
+            .is_some_and(|detail| detail.contains("unconfigured")),
         "the park names the 503, got {judge}"
     );
     assert_eq!(judge["parks"], 1);

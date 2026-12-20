@@ -276,6 +276,28 @@ pub fn evaluate(
     check_ip(sample)
 }
 
+/// The environment variable opening loopback for local test stubs.
+///
+/// Compiled in only for test / debug builds (`cfg(test)` or `debug_assertions`), so a released
+/// binary cannot be made to bypass the strict loopback refusal by setting it.
+#[cfg(any(test, debug_assertions))]
+pub(crate) const LOOPBACK_HATCH_ENV: &str = "CONVEYOR_PROBE_ALLOW_LOOPBACK";
+
+/// Whether the test/local-build loopback hatch is open.
+///
+/// A release build (no `debug_assertions`) always answers `false`: the runtime environment cannot
+/// open loopback there.
+pub(crate) fn loopback_hatch_enabled() -> bool {
+    #[cfg(any(test, debug_assertions))]
+    {
+        std::env::var(LOOPBACK_HATCH_ENV).is_ok_and(|value| value == "1")
+    }
+    #[cfg(not(any(test, debug_assertions)))]
+    {
+        false
+    }
+}
+
 /// The policy's redirect rule: a 3xx answer is a refusal, never followed.
 pub fn redirect_refusal(status: u16) -> Option<Refusal> {
     (300..400).contains(&status).then(|| {

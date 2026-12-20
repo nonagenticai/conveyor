@@ -371,7 +371,7 @@ async fn a_missing_tenant_row_or_token_is_refused() {
     .await
     .expect_err("no tenant row must refuse");
     assert_eq!(missing_row.status, 503, "{}", missing_row.detail);
-    assert_eq!(missing_row.code, "action-service-unconfigured");
+    assert_eq!(missing_row.code, "unconfigured");
     assert!(
         missing_row.detail.contains("image_gen"),
         "the refusal names the service: {}",

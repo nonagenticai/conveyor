@@ -667,7 +667,7 @@ async fn an_unknown_dialect_is_refused_before_the_call() {
     support::seed(&fixture.pg, "dev-b", "bob", "Bob").await;
     let (status, body) = fixture.invoke("dev:bob", json!({"prompt": "a wave"})).await;
     assert_eq!(status, 503, "{body}");
-    assert_eq!(body["type"], "action-service-unconfigured", "{body}");
+    assert_eq!(body["type"], "unconfigured", "{body}");
     assert_eq!(
         fixture.stub.calls().len(),
         0,

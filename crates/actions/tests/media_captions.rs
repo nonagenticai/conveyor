@@ -12,6 +12,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use axum::body::Bytes;
+use axum::response::IntoResponse;
 use conveyor_actions::integrations::objects::Objects;
 use conveyor_actions::{InvokeRequest, UsageContext, invoke, registry};
 use conveyor_auth::Role;
@@ -630,7 +631,7 @@ async fn an_unconfigured_asr_endpoint_refuses_before_the_call() {
         error.detail
     );
     assert_eq!(
-        error.code, "action-service-unconfigured",
+        error.code, "unconfigured",
         "the refusal is typed: {}",
         error.detail
     );
@@ -687,6 +688,98 @@ async fn the_tenant_destination_wins_over_the_deployment_default() {
         hits.load(Ordering::SeqCst),
         0,
         "the deployment stub is not used"
+    );
+}
+
+/// The direct caption transport uses the shared destination guard: a metadata destination is
+/// refused before any socket and a 3xx answer is a policy refusal that is never followed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_asr_destination_that_redirects_or_is_metadata_is_a_policy_refusal() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seal_licence_token(&pg, &seeded).await;
+    let running = support::Running::start(&pg).await;
+    let audio = audio_document(&running).await;
+
+    register_asr(&pg, &seeded, "https://169.254.169.254/").await;
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "media.captions",
+            seeded.user_id,
+            json!({"document": audio, "shots": shots(), "format": "srt"}),
+        ),
+    )
+    .await
+    .expect_err("a metadata destination must be refused");
+    assert_eq!(error.status, 422, "{}", error.detail);
+    assert_eq!(error.code, "destination_not_allowed");
+    assert!(error.detail.contains("link_local"), "{}", error.detail);
+
+    let target_hits = Arc::new(AtomicUsize::new(0));
+    let target_counter = target_hits.clone();
+    let target_app = axum::Router::new().fallback(move || {
+        let target_counter = target_counter.clone();
+        async move {
+            target_counter.fetch_add(1, Ordering::SeqCst);
+            axum::Json(json!({"segments": []}))
+        }
+    });
+    let target_listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind redirect target");
+    let target_base = format!(
+        "http://{}/v1/audio/transcriptions",
+        target_listener.local_addr().expect("target addr")
+    );
+    tokio::spawn(async move {
+        let _ = axum::serve(target_listener, target_app).await;
+    });
+
+    let redirect_app = axum::Router::new().fallback(move || {
+        let target_base = target_base.clone();
+        async move {
+            (
+                axum::http::StatusCode::FOUND,
+                [(axum::http::header::LOCATION, target_base)],
+            )
+                .into_response()
+        }
+    });
+    let redirect_listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind redirect stub");
+    let redirect_base = format!("http://{}", redirect_listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(redirect_listener, redirect_app).await;
+    });
+    register_asr(&pg, &seeded, &redirect_base).await;
+
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "media.captions",
+            seeded.user_id,
+            json!({"document": audio, "shots": shots(), "format": "srt"}),
+        ),
+    )
+    .await
+    .expect_err("a redirect must be a policy refusal");
+    assert_eq!(error.status, 422, "{}", error.detail);
+    assert_eq!(error.code, "destination_not_allowed");
+    assert!(
+        error.detail.contains("redirect_not_allowed"),
+        "{}",
+        error.detail
+    );
+    assert_eq!(
+        target_hits.load(Ordering::SeqCst),
+        0,
+        "the redirect target must never be requested"
     );
 }
 
