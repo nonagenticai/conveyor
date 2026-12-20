@@ -427,52 +427,13 @@ impl LayaClient {
         result
     }
 
-    /// One synchronous gate call under the concurrency permit and a bounded wall-clock timeout.
-    ///
-    /// The permit wait is bounded by `wait` (`Saturated` when the pool stays full or closes), and
-    /// the classify itself is bounded by the configured `wait_timeout` (the same per-attempt
-    /// budget used by the shadow). The elapsed duration covers the classify call only, not the
-    /// permit wait, so the gate's net-saving decision prices Laya's own latency.
-    pub async fn classify_permit(
-        &self,
-        state: &str,
-        wait: Duration,
-    ) -> Result<(LayaAnswer, Duration), LayaError> {
-        let permit =
-            match tokio::time::timeout(wait, Arc::clone(&self.permits).acquire_owned()).await {
-                Ok(Ok(permit)) => permit,
-                _ => return Err(LayaError::Saturated),
-            };
-        let started = Instant::now();
-        let outcome = tokio::time::timeout(self.wait_timeout, self.classify(state)).await;
-        let elapsed = started.elapsed();
-        drop(permit);
-        match outcome {
-            Ok(result) => result.map(|answer| (answer, elapsed)),
-            Err(_) => {
-                // The wrapper timeout dropped the inner future before `classify` could record
-                // its own failure; a timeout is still a failure for the breaker.
-                self.breaker.record_failure();
-                Err(LayaError::Timeout)
-            }
-        }
-    }
-
-    /// One synchronous gate call bounded by a SINGLE wall-clock budget: the permit wait and the
-    /// classify call together consume at most `budget`. A pool that stays full, a closed
-    /// semaphore or an over-budget call all map to bounded errors; the elapsed duration covers
-    /// the whole call including permit wait.
-    pub async fn classify_within(
-        &self,
-        state: &str,
-        budget: Duration,
-    ) -> Result<(LayaAnswer, Duration), LayaError> {
-        self.classify_within_for(TrafficClass::ToolFreeShort, state, budget)
-            .await
-    }
-
     /// One synchronous gate call bounded by a single wall-clock budget, asking the question set
     /// for `traffic_class`.
+    ///
+    /// The permit wait and the classify call share one `budget`. A permit timeout, a closed pool
+    /// or an already-spent budget returns `Saturated` without touching the circuit breaker: Laya
+    /// was never dialled. Only a wrapper timeout after the permit was held (or a real classify
+    /// failure recorded by [`Self::classify_for`]) counts as a breaker failure.
     pub async fn classify_within_for(
         &self,
         traffic_class: TrafficClass,
@@ -480,20 +441,30 @@ impl LayaClient {
         budget: Duration,
     ) -> Result<(LayaAnswer, Duration), LayaError> {
         let started = Instant::now();
-        let outcome = tokio::time::timeout(budget, async {
-            let permit = Arc::clone(&self.permits)
-                .acquire_owned()
-                .await
-                .map_err(|_| LayaError::Saturated)?;
-            let answer = self.classify_for(traffic_class, state).await?;
+        let deadline = tokio::time::Instant::now() + budget;
+        let permit = match tokio::time::timeout_at(
+            deadline,
+            Arc::clone(&self.permits).acquire_owned(),
+        )
+        .await
+        {
+            Ok(Ok(permit)) => permit,
+            Ok(Err(_)) | Err(_) => return Err(LayaError::Saturated),
+        };
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        if remaining.is_zero() {
             drop(permit);
-            Ok::<LayaAnswer, LayaError>(answer)
-        })
-        .await;
+            return Err(LayaError::Saturated);
+        }
+        let outcome =
+            tokio::time::timeout(remaining, self.classify_for(traffic_class, state)).await;
+        let elapsed = started.elapsed();
+        drop(permit);
         match outcome {
-            Ok(Ok(answer)) => Ok((answer, started.elapsed())),
-            Ok(Err(error)) => Err(error),
+            Ok(result) => result.map(|answer| (answer, elapsed)),
             Err(_) => {
+                // The wrapper timeout dropped `classify_for` before it could record its own
+                // failure; the call had dialled Laya, so this is one breaker failure.
                 self.breaker.record_failure();
                 Err(LayaError::Timeout)
             }
