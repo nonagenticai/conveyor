@@ -7,8 +7,7 @@
 //!
 //! `cargo test -p conveyor-store --test run_memory`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::Utc;
 use conveyor_domain::memory::digest;

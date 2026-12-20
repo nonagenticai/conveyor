@@ -6,11 +6,9 @@
 //! @verify=BLOGSTART.2 — [`start_refuses_malformed_brief`]
 //! @verify=BLOGSTART.3 — [`started_brief_feeds_contract_build`]
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
-#[path = "support/blog_claim.rs"]
-mod blog_claim;
+use crate::blog_claim;
 
 use conveyor_actions::blog::publish::{RegisterEditIn, apply_register_edit};
 use conveyor_actions::{ActionError, InvokeOutcome, InvokeRequest, invoke_with_build, registry};

@@ -10,8 +10,7 @@
 //! `seed_tenant` then writes the fixture (including its `andon_state` row) as the superuser,
 //! and the test applies the real embedded migration over it.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::andon::{AndonScope, engage_scoped_tx, get_state_tx, release_scoped_tx};

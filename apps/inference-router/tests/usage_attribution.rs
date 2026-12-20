@@ -6,8 +6,7 @@
 //! tenant, caller-app (`X-App-Id`) and licence attribution, streaming parity, failover attempt
 //! accounting, and the producer's cost-event field list.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 use std::net::SocketAddr;

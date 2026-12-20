@@ -4,8 +4,7 @@
 //! the action layer calls it; only the fixture inserts (tenant, users, programme, project,
 //! tranche) and the post-take row edits use the superuser as the positive control.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

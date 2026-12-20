@@ -1,8 +1,7 @@
 //! @verify=S18COV.6 — the trend's direction and regression read the run's declared metric, and
 //! the point still exposes the graded view beside it.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store as store;

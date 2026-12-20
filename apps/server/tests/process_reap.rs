@@ -6,8 +6,7 @@
 //! would stay `running` forever and hold `uq_run_live` on its card. These tests prove the second
 //! half of the sweep, and that a LIVE job is never touched.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_api::Config;
 use conveyor_server::worker;

@@ -8,8 +8,7 @@
 //! The fixture deliberately reorders the board across its scene boundary (`C`, `A`, `B`) so a
 //! correct export must group by scene and then panel position, not by board position.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use serde_json::{Value, json};

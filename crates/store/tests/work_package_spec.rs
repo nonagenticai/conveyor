@@ -9,8 +9,7 @@
 //!
 //! `cargo test -p conveyor-store --test work_package_spec`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::work_package_spec::{Scenario, validate};

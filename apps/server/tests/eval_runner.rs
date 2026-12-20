@@ -13,8 +13,7 @@
 //! `CONVEYOR_EXTERNAL_INFERENCE_URL` is process-global: one stub per binary, behaviour chosen by
 //! the case input.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_server::eval_runner::run_case;
 use conveyor_store as store;
@@ -22,8 +21,7 @@ use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-#[path = "eval_support/mod.rs"]
-mod fx;
+use crate::fx;
 
 #[tokio::test]
 async fn a_pilot_writes_one_row_per_case_with_a_transcript_and_a_grade_object() {

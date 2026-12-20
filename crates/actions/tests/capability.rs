@@ -8,8 +8,7 @@
 //!   `prompt_ref` is a typed `422` naming the field, never a database CHECK surfacing as a `500`;
 //! * a **write is member-and-above**, a read is open, and another tenant's row is a `404`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};

@@ -11,8 +11,7 @@
 //!    query is the store's keyset page, so the assertion also proves nothing sorts in Rust:
 //!    the rows arrive already ordered by `(position, id)`.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::time::{Duration, Instant};
 

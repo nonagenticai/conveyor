@@ -9,8 +9,7 @@
 //!
 //! `cargo test -p conveyor-actions --test knowledge_binding`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};

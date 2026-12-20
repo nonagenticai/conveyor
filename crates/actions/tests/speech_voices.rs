@@ -7,8 +7,7 @@
 //!
 //! `cargo test -p conveyor-actions --test speech_voices`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

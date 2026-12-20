@@ -18,3 +18,6 @@ mod scenarios;
 mod stairs;
 #[path = "wasm_boundary.rs"]
 mod wasm_boundary;
+
+#[path = "common/mod.rs"]
+mod common;

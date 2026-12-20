@@ -14,3 +14,8 @@ mod evidence_review_schema;
 mod parity;
 #[path = "tenant.rs"]
 mod tenant;
+
+#[path = "evidence_review_support/mod.rs"]
+mod evidence_review_support;
+#[path = "support/mod.rs"]
+mod support;

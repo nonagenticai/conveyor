@@ -19,8 +19,7 @@
 //! annotation-8 is the web e2e in `apps/web/e2e/studio.spec.ts`, which tags it; this file binds
 //! the seven action-surface scenarios above and no eighth tag.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_auth::Role;
 use serde_json::{Value, json};

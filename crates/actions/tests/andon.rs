@@ -7,8 +7,7 @@
 //! P2.3: `andon.state` and `andon.history` read the scope's current state and both
 //! transitions back, and a sibling scope's history does not leak into them.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

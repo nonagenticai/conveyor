@@ -19,8 +19,7 @@
 //! On success the test prints one `S16LIVE-RECEIPT` line comparing the stored row with the
 //! router's own `usage` object and asserting the D23 cache class.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::integrations::inference::INFERENCE_TOKEN_SECRET;
 use conveyor_actions::{InvokeRequest, UsageContext, invoke, registry};

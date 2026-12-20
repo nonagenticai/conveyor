@@ -9,8 +9,7 @@
 //! 4. **list** pages by keyset without overlap, and **get** resolves by id or by key — both at once
 //!    is a `422`, not a silent pick.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::json;

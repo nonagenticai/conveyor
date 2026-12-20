@@ -9,8 +9,7 @@
 //! - review-inbox-5: dismissal records the actor, time and reason and leaves the queue.
 //! - review-inbox-6: an unknown or already-dismissed item is a typed refusal; the queue is unchanged.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

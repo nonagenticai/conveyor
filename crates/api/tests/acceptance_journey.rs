@@ -43,8 +43,7 @@
 //!
 //! `cargo test -p conveyor-api --test acceptance_journey`.
 
-#[path = "copilot/mod.rs"]
-mod copilot;
+use crate::copilot;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::executor::{ExecutorKind, Registry};

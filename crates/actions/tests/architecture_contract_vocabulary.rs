@@ -5,11 +5,9 @@
 //!
 //! `cargo test -p conveyor-actions --test architecture_contract_vocabulary`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
-#[path = "../../api/tests/architecture_support/mod.rs"]
-mod arch;
+use crate::arch;
 
 use serde_json::{Value, json};
 

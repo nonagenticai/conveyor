@@ -11,8 +11,7 @@
 //! tenant, held tenant lock, money tenant, role/owner/ensurer, foreign tenant, unknown bundle —
 //! plus FastAPI's body validation.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex, Once};
 

@@ -6,8 +6,7 @@
 //! the outbox read `pg.super_pool`, because `event` is RLS-forced and the superuser is the only
 //! role that sees every tenant's row without a scope.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

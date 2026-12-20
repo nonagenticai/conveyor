@@ -19,8 +19,7 @@
 //! still refuses at execution with `403 internal_action` — a person's approval cannot reopen a
 //! path the engine closed.
 
-#[path = "copilot/mod.rs"]
-mod copilot;
+use crate::copilot;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

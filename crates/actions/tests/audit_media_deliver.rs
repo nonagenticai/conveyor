@@ -8,8 +8,7 @@
 //! audit-family scenarios are already bound in `audit_family.rs` and a second binding would make
 //! the id ambiguous.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_store::runner::{ArtefactRow, Inserted, NewRun};

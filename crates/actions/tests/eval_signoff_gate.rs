@@ -7,8 +7,7 @@
 //! them into the refusal list. That is the predicate Part B will call; this file is what proves
 //! it means something.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::eval::{Readiness, ReadinessFacts};

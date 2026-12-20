@@ -11,8 +11,7 @@
 //! The two worker ticks are driven through the same `worker::run_kind` entry point the worker
 //! binary uses, so the test is deterministic: no child process and no polling.
 
-#[path = "../../../crates/actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::BTreeSet;
 

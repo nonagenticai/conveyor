@@ -10,8 +10,7 @@
 //! @verify=LEAD-HAND.5 two tenants are isolated for qualification, handover and reads.
 //! @verify=LEAD-HAND.6 lead.capture records consent_to_contact and defaults it false.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::{ActionError, InvokeOutcome, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

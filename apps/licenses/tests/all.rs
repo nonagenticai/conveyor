@@ -80,3 +80,6 @@ mod tenants_crud;
 mod user_licence_writes;
 #[path = "user_licences.rs"]
 mod user_licences;
+
+#[path = "common/mod.rs"]
+mod common;

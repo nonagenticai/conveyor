@@ -13,8 +13,7 @@
 //! @verify=CONV.7 — both actions are registered and exposed as MCP tools, including the agent
 //!                 default allowlist.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::BTreeSet;
 

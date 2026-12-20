@@ -13,8 +13,7 @@
 //! lean4 token and the live call then answers 200. The dispatch test below runs the same arm
 //! the tick reaches, so the tag binds to the file that proves the mechanism.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex};
 

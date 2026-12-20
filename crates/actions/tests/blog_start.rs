@@ -5,11 +5,9 @@
 //! tag on the test function. The GitHub/path reads are faked by a local listener supplied through
 //! `IntegrationSources`; the project, card, brief document and run are real DB rows.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
-#[path = "support/blog_claim.rs"]
-mod blog_claim;
+use crate::blog_claim;
 
 use conveyor_actions::{ActionError, InvokeOutcome, InvokeRequest, invoke_with_build, registry};
 use conveyor_auth::Role;

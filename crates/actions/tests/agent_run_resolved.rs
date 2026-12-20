@@ -3,8 +3,7 @@
 //! `agent.run` never reads the row itself (CONTRACT §17). A separate binary from `agent_run`
 //! because `CONVEYOR_EXTERNAL_INFERENCE_URL` is process-global.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 

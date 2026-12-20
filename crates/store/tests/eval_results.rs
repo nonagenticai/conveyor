@@ -13,8 +13,7 @@
 //! - a transcript over 1 MiB is refused by the table's own CHECK, not by a pre-check here;
 //! - `next_attempt_tx` counts up per slot, and one attempt is one row.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

@@ -9,8 +9,7 @@
 //! These tests assert on the row the dispatcher will read, not on the action's return value: the
 //! `job.payload` is the contract between the two.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};

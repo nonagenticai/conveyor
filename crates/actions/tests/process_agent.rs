@@ -9,8 +9,7 @@
 //! One test per binary: `CONVEYOR_EXTERNAL_INFERENCE_URL` is process-global, and a second test
 //! would inherit the empty value the first one sets (the copilot suite documents the same trap).
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

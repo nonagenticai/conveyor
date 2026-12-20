@@ -8,8 +8,7 @@
 //! Every call runs through the real HTTP action surface on a fresh Postgres 19 database; the
 //! assertions read the database on the superuser pool where RLS would hide a leak.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};

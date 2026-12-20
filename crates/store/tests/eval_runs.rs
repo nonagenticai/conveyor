@@ -15,8 +15,7 @@
 //! - `outstanding_jobs_tx` counts only `pending` and `running` jobs for **this** run — a dead job
 //!   is finished, because its slot is meant to stay empty.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::{Duration, Utc};
 use conveyor_domain::TenantId;

@@ -6,8 +6,7 @@
 //!
 //! `cargo test -p conveyor-store --test materialise_race`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

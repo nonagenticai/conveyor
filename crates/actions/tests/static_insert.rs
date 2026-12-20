@@ -4,8 +4,7 @@
 //! job carrying the cleaned HTML and the requested viewport/name, and a non-HTML or unknown
 //! document is refused before any job row is written.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use serde_json::{Value, json};

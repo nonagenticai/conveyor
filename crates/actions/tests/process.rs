@@ -12,8 +12,7 @@
 //!   legal reference: whether the run carries `nope` is a question only a run can answer, so it publishes
 //!   and refuses later (S11 §7's negative belongs to the step executor).
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};

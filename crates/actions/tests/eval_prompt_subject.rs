@@ -5,8 +5,7 @@
 //! foreign or non-active pin is a typed 422 on `prompt_ref`, never a constraint failure or a
 //! cross-tenant read. A prompt subject's `entry_action` must be `completions.create`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

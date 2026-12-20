@@ -7,8 +7,7 @@
 //! enqueued job carries the composed HTML, the named background input and a PNG output, and a
 //! non-image background is the caller's 422 with no job row.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use serde_json::{Value, json};

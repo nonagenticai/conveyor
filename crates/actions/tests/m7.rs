@@ -21,8 +21,7 @@
 //! each doc comment names precisely the part of the scenario that is not yet provable. Every row
 //! and refusal asserted below is read from the action's own output; there are no placeholders.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::BTreeSet;
 use std::sync::Arc;

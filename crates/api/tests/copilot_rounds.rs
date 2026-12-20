@@ -4,8 +4,7 @@
 //! process-global, and `copilot_turn` sets it empty to prove the unavailable-router path. Two tests in
 //! one process would race on it.
 
-#[path = "copilot/mod.rs"]
-mod copilot;
+use crate::copilot;
 
 use conveyor_domain::copilot::MAX_ROUNDS;
 

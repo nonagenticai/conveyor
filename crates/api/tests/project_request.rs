@@ -6,8 +6,7 @@
 //! `project_requests.get|list`, terminal for `approve`, and not re-openable by a re-post.
 //! The sweep is the store function the worker calls, run here on the same runtime role.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::{Duration as ChronoDuration, Utc};
 use conveyor_domain::TenantId;

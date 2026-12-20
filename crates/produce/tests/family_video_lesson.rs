@@ -8,8 +8,7 @@
 //! recording settings under the blueprint's real phase and param names and proves each value sits
 //! at exactly the path its node template reads.
 
-#[path = "family_support/mod.rs"]
-mod family_support;
+use crate::family_support;
 
 use conveyor_produce::define;
 use conveyor_workflow::definition::{Definition, Node};

@@ -13,8 +13,7 @@
 //! determinism **across processes**: two `cargo test` invocations are two processes, and their
 //! two output trees must be identical.
 
-#[path = "fixtures/mod.rs"]
-mod fixtures;
+use crate::fixtures;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

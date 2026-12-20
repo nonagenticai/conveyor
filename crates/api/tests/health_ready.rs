@@ -9,8 +9,7 @@
 //! trade). The surface contract still holds: once the fingerprint moves, the probe re-sweeps and
 //! a surface that can no longer resolve is NotReady.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::time::{Duration, Instant};
 

@@ -15,8 +15,7 @@
 //!
 //! `@verify=B06.7`
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::collections::BTreeMap;
 

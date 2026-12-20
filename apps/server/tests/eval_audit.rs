@@ -5,8 +5,7 @@
 //! resolution numbers from a named run, and the judge's known negatives — including the reversal
 //! (a lenient judge must be reported, not tolerated).
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_domain::TenantId;
 use conveyor_server::worker;
@@ -16,8 +15,7 @@ use rust_decimal::prelude::ToPrimitive;
 use serde_json::json;
 use uuid::Uuid;
 
-#[path = "eval_support/mod.rs"]
-mod fx;
+use crate::fx;
 
 fn config() -> conveyor_server::Config {
     conveyor_server::Config::from_lookup(|_| None).expect("a default config")

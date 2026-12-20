@@ -2,8 +2,7 @@
 //!
 //! `cargo test -p conveyor-server --test admin_action_stdout`.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

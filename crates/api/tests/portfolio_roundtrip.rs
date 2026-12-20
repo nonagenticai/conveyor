@@ -16,8 +16,7 @@
 //! - (c) S08 added no `principles.*` or `decisions.*` — those belong to S07 — and the registry carries
 //!   exactly the counts the surviving families declare. Owners are counted, not eyeballed.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::BTreeMap;
 

@@ -3,10 +3,8 @@
 //!
 //! R07.1/R07.2 live in `crates/workflow/tests/blog_research.rs`. These tests carry `@verify=R07.N`.
 
-#[path = "blog_support.rs"]
-mod blog_support;
-#[path = "support/mod.rs"]
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_actions::{invoke, registry};

@@ -5,8 +5,7 @@
 //! `@verify=project-assign-refused` and `@verify=matrix-read`. The unit's acceptance command is
 //! `cargo-guard.py test -p conveyor-actions --test programme_streams`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

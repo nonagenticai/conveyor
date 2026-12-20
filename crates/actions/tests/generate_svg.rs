@@ -7,8 +7,7 @@
 //! The stub answers the host's own shape (`{"svg", "bytes", "seconds"}`), because the action is a
 //! passthrough: the host's response is what the caller and the artefact both see.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

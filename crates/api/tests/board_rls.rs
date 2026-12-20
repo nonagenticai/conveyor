@@ -11,8 +11,7 @@
 //! The forged rows name B's REAL row ids (resolved as superuser), so the foreign keys are
 //! satisfied and the only thing that can refuse the write is the policy.
 
-#[path = "../../../apps/server/tests/common/mod.rs"]
-mod common;
+use crate::common;
 
 use sqlx::{AssertSqlSafe, PgPool};
 use uuid::Uuid;

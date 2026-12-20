@@ -4,8 +4,7 @@
 //! Every write runs as the superuser (the positive control for RLS) because the subject is the
 //! column's CHECK, not a tenant boundary.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

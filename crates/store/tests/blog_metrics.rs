@@ -6,8 +6,7 @@
 //!
 //! `cargo test -p conveyor-store --test blog_metrics`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::{Duration, Utc};
 use conveyor_domain::TenantId;

@@ -6,8 +6,7 @@
 //! the DAL's string-detail 422s, the retry-once-then-409 conflict arm, the list ordering/filter,
 //! and the delete's idempotence and its deliberately EMPTY side effects on tenant postures.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

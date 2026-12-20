@@ -8,8 +8,7 @@
 //! return a requested draft with a note; the request clears and the order lands in `meta.rework`
 //! in one UPDATE. The preview is the public page's own renderer.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

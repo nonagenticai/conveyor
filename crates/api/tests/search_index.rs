@@ -71,8 +71,7 @@
 //! without the scope the action would apply — and a test that seeds through the same scope it
 //! is testing cannot see a cross-tenant leak.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store as store;

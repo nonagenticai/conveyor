@@ -6,8 +6,7 @@
 //! brand-extraction document it read. The seeded `web_design_v2` `brand_extract` stage row
 //! resolves to the new action with the URL as its required input.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use axum::response::IntoResponse as _;
 use base64::Engine as _;

@@ -3,8 +3,7 @@
 //!
 //! `cargo test -p conveyor-server --test card_spec_refusal`.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

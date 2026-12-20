@@ -14,8 +14,7 @@
 //! The object backend is `object_store`'s in-memory one (`CONVEYOR_S3_BACKEND=memory`), as in
 //! `documents_purge.rs`: the same trait and key scheme, without a MinIO image.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::sync::{Mutex, Once, OnceLock};
 

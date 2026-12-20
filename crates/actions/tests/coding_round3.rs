@@ -2,8 +2,7 @@
 //! checkpoint actions reach the coding service's static paths with the caller's tenant and body
 //! verbatim, and the compiled schemas mirror the merged coding contract (issue #2715).
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 

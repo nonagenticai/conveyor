@@ -6,3 +6,6 @@ mod bpmn;
 mod golden;
 #[path = "xmi_roundtrip.rs"]
 mod xmi_roundtrip;
+
+#[path = "fixtures/mod.rs"]
+mod fixtures;

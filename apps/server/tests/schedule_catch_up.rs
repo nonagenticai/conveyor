@@ -7,8 +7,7 @@
 //! WAIT (the job stays pending until the slot frees), never as a permanent refusal that
 //! dead-letters the job after the schedule has already consumed its occurrence.
 
-#[path = "../../../crates/actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::time::Duration;

@@ -5,8 +5,7 @@
 //! the compiled recipe's key, version and sha256 — the same identity the prompt audit compiles —
 //! and that a missing recipe refuses before the model call with the typed readiness error.
 
-#[path = "copilot/mod.rs"]
-mod copilot;
+use crate::copilot;
 
 use conveyor_store::begin_scoped;
 use serde_json::json;

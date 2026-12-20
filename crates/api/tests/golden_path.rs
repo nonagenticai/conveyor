@@ -14,8 +14,7 @@
 //! mutation is booked exactly once (`action_invocation` + `audit_event`), and the outbox holds
 //! exactly one of each event S06 §5.6 registers for this path.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::HashMap;
 

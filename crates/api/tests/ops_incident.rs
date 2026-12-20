@@ -3,8 +3,7 @@
 //!
 //! `rbuild -- test -p conveyor-api --test ops_incident`.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 

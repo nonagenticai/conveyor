@@ -7,8 +7,7 @@
 //! `card.parent_card_id` the kanban groups by, and the priced/unpriced split — never a zero for a
 //! model with no commercial price.
 
-#[path = "../../../apps/server/tests/common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::inference::{CacheStatus, Usage};

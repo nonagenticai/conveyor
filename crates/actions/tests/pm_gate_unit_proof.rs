@@ -10,8 +10,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test pm_gate_unit_proof`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

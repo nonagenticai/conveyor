@@ -4,8 +4,7 @@
 //!   committed route table, and the table names no external the registry does not declare.
 //! @verify=EXT.PATH.2 — an undeclared path is refused 404 while a declared path is answered.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::BTreeSet;
 

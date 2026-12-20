@@ -7,8 +7,7 @@
 //! @verify=SAFE-P8.2 `seeded_safe_gates_carry_boundary`: the seeded SAFe value-boundary gates name
 //! their real boundary.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::ActionError;
 use conveyor_auth::Role;

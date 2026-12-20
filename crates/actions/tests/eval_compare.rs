@@ -18,8 +18,7 @@
 //! The second test is the refusal the owner ruling depends on: **a regrade is compared against
 //! another regrade, never against the run it replaced** — two versions are two scales.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::eval::RunStatus;

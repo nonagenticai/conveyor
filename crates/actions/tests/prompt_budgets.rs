@@ -3,8 +3,7 @@
 //! miscalibration (measured rendered chars vs authored section budgets), never comparing tokens
 //! with characters.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};

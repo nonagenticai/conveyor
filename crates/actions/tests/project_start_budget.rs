@@ -6,8 +6,7 @@
 //!
 //! `cargo test -p conveyor-actions --test project_start_budget`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

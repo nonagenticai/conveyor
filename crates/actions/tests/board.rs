@@ -7,8 +7,7 @@
 //!
 //! The read projections are called on the same server, proving a GET never needs an action.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};

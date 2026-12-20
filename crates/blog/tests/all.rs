@@ -36,3 +36,6 @@ mod slug;
 mod validate;
 #[path = "vocabulary.rs"]
 mod vocabulary;
+
+#[path = "common/mod.rs"]
+mod common;

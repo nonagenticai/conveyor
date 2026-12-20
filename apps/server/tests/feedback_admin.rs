@@ -2,8 +2,7 @@
 //!
 //! `cargo test -p conveyor-server --test feedback_admin`.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_domain::TenantId;
 use conveyor_server::admin::feedback as admin_feedback;

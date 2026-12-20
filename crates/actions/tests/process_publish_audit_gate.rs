@@ -4,8 +4,7 @@
 //! publisher re-sends with `acknowledge_findings: true` to override, and the override is recorded
 //! on the publish's `audit_event`. A clean draft publishes untouched.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

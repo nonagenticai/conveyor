@@ -14,8 +14,7 @@
 //! ⚠️ **Nothing here writes to the live service.** The stub is in-process; the live leg is S14's, and pushing
 //! ingest jobs into a production service is not something a test may do.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};

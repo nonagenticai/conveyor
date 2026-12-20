@@ -10,8 +10,7 @@
 //!
 //! `rbuild -- test -p conveyor-store --test process_seed -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::process_seed::{self, ProcessSeedError, SeedCounts};

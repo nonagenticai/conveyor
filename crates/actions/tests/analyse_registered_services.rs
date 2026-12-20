@@ -8,8 +8,7 @@
 //! method, path, headers and body, the typed refusals before any call, the upstream error
 //! mapping, credential precedence and credential hygiene.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::Mutex;

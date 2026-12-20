@@ -6,8 +6,7 @@
 //! an `OFFSET`. The same test walks every page through the real store function, so the
 //! cursor arithmetic is exercised on the data the index was built for.
 
-#[path = "../../../apps/server/tests/common/mod.rs"]
-mod common;
+use crate::common;
 
 use sqlx::{AssertSqlSafe, PgPool};
 use uuid::Uuid;

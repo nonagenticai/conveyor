@@ -8,8 +8,7 @@
 //! action on a dev-auth server first (a licence resolves only machine principals by design);
 //! both servers read the same Postgres.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

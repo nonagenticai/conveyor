@@ -4,8 +4,7 @@
 //! returned evidence. The broker writes the row; this test seeds the ledger and the step
 //! directly so the projection, not the broker, is what is measured.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

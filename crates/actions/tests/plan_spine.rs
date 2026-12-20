@@ -10,8 +10,7 @@
 //! (a paused/closed project, an owner job) and to prove a column does not exist; every
 //! behaviour under test goes through an action.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

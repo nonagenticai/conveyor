@@ -8,8 +8,7 @@
 //! The positive control matters as much as the refusal: a test that only proved "the agent gets
 //! a 403" would pass just as well if the agent could call nothing at all.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::eval::{CaseSplit, split_sha256};

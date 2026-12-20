@@ -8,8 +8,7 @@
 //!
 //! `cargo test -p conveyor-actions --test work_package_dod`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::Precondition;
 use conveyor_store::begin_scoped;

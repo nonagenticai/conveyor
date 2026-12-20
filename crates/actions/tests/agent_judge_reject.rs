@@ -6,8 +6,7 @@
 //!
 //! `cargo test -p conveyor-actions --test agent_judge_reject`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 

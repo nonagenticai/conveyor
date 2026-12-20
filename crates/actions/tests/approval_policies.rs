@@ -7,8 +7,7 @@
 //! D77 a tenant with exactly one active human member may record `allowed` on a governance gate,
 //! while every other tenant still refuses it and a historical row authorises nothing there.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::{InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

@@ -8,8 +8,7 @@
 //! These tests prove the closed-schema half directly on that same function, so a schema change
 //! that silently widens the input is caught here rather than at a destination.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::spec::validate_input;
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};

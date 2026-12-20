@@ -7,8 +7,7 @@
 //!
 //! `cargo test -p conveyor-store --test context_manifest_race -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 

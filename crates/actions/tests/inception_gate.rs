@@ -11,8 +11,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test inception_gate`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

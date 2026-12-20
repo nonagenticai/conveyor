@@ -13,8 +13,7 @@
 //!
 //! `cargo test -p conveyor-store --test s07_search -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::{AssetKind, TenantId};
 use conveyor_store::begin_scoped;

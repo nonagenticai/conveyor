@@ -9,8 +9,7 @@
 //!
 //! `cargo test -p conveyor-actions --test named_verbs`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use conveyor_store::organisation::{NewIndustry, industry_create_tx};

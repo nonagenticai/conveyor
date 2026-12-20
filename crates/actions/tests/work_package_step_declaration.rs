@@ -6,8 +6,7 @@
 //!
 //! `cargo test -p conveyor-actions --test work_package_step_declaration`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::{
     ActionError, Authority, InvokeOutcome, InvokeRequest, Precondition, invoke, registry,

@@ -5,8 +5,7 @@
 //! another tenant's, and a role whose policy withholds `coach:read` is refused before the
 //! handler runs.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::BTreeMap;
 

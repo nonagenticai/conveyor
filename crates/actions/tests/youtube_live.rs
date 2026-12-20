@@ -24,8 +24,7 @@
 //! the test reads the video back with `videos.list?part=status`, so "holds the requested
 //! privacy" and "absent after retract" are provider facts, not inferences from a 2xx.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::integrations::youtube::GoogleTokenProvider;
 use conveyor_actions::youtube::{UploadRequest, YouTubeProvider, access_token};

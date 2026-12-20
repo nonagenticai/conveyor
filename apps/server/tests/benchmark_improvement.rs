@@ -13,8 +13,7 @@
 //!
 //! `rbuild -- test -p conveyor-server --test benchmark_improvement`.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_domain::TenantId;
 use conveyor_server::benchmark_improvement::run;

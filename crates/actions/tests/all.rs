@@ -944,3 +944,12 @@ mod youtube_live;
 mod youtube_publish;
 #[path = "youtube_transport.rs"]
 mod youtube_transport;
+
+#[path = "../../api/tests/architecture_support/mod.rs"]
+mod arch;
+#[path = "support/blog_claim.rs"]
+mod blog_claim;
+#[path = "../../api/tests/meetings_support/mod.rs"]
+mod meetings;
+#[path = "support/mod.rs"]
+mod support;

@@ -7,8 +7,7 @@
 //! sweep and the text-search index unfiltered; migration 0129 redefines both. This test reads the
 //! live schema the migrations produced — the claim is about the schema, not the query text.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 /// The four hot indexes the board's scans, the lease sweep and text search read.
 const HOT_CARD_INDEXES: [&str; 4] = [

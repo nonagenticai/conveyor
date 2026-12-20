@@ -5,8 +5,7 @@
 //! eval is refused before anything is written, and a finding is decided once — a second decision
 //! is a `409`, and a foreign id is a `404`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store as store;

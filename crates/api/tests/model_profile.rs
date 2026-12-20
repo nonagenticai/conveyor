@@ -7,8 +7,7 @@
 //! very row a refused write might have created (CONTRACT §2).
 // @verify=MAIN-RED.4 the served-spec lock matches the built document
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

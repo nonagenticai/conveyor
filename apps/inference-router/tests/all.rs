@@ -64,3 +64,6 @@ mod telemetry_writer;
 mod usage_attribution;
 #[path = "write_path.rs"]
 mod write_path;
+
+#[path = "common/mod.rs"]
+mod common;

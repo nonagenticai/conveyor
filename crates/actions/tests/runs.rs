@@ -14,8 +14,7 @@
 //! @verify=RUN.P2.3 — runs.checkpoints_get then runs.checkpoints_edit, read back.
 //! @verify=RUN.P3.2 — runs.restart_plan then runs.get against the deployed conveyor.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

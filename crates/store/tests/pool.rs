@@ -2,8 +2,7 @@
 //!
 //! `cargo test -p conveyor-store --test pool -- --nocapture`.
 
-#[path = "../../../apps/server/tests/common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

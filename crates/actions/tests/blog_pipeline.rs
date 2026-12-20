@@ -8,13 +8,10 @@
 //! [`beat_slices_skips_an_empty_optional_beat`],
 //! [`beat_slices_accepts_the_agent_json_string`] and [`beat_slices_refuses_an_unreadable_outline`].
 
-#[path = "blog_support.rs"]
-mod blog_support;
-#[path = "support/mod.rs"]
-mod support;
+use crate::blog_support;
+use crate::support;
 
-#[path = "support/blog_claim.rs"]
-mod blog_claim;
+use crate::blog_claim;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;

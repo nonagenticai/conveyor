@@ -12,8 +12,7 @@
 //! stamped licences; a single `RECONCILE_LICENSE_ID` narrows (never widens) the selection; a
 //! billing transport failure is exit 2; and config failures keep the one-line payload shape.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex};
 

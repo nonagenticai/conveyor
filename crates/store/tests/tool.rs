@@ -4,8 +4,7 @@
 //! rules that can go wrong silently: a draft toolkit or tool looks callable, a second run's grant
 //! leaks in, or the binding's ceiling is lost on the way to the model.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

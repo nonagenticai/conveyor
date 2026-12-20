@@ -2,8 +2,7 @@
 //! S16 store: the prompt audit's state machine, the auto-audit race guard, the finding decision
 //! gate and the cadence counter.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::inference::CacheStatus;

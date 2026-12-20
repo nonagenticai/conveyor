@@ -6,8 +6,7 @@
 //! no token serves the committed file marked stale; a signed-out caller is refused; a title is
 //! redacted on both doors (the signed-in route and the signed-out pack path).
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use axum::extract::{Query, State};
 use axum::response::IntoResponse;

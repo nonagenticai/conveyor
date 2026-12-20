@@ -6,8 +6,7 @@
 //! carries absolute comma-separated timestamps; the VTT export starts with the `WEBVTT` header
 //! and carries dot-separated timestamps.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

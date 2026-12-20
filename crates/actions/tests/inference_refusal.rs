@@ -15,8 +15,7 @@
 //! unreachable endpoint writes one row with a NULL status and `cause = outage`; neither creates
 //! a triage (`coach_interruption`) or verdict (`decision`) row.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 

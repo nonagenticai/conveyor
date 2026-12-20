@@ -6,8 +6,7 @@
 //! neither the status nor the body; and the budget list is filtered to active `license_sync`
 //! rows for exactly this licence.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;

@@ -6,8 +6,7 @@
 //! and sends each one closure notice — the data model's original "first-response-counts" rule,
 //! now with a dispatcher.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;

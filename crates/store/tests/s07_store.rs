@@ -7,8 +7,7 @@
 //!
 //! `cargo test -p conveyor-store --test s07_store -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::{TenantId, Version};
 use conveyor_store::actions::{decode_time_cursor, encode_time_cursor};

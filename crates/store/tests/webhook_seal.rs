@@ -11,8 +11,7 @@
 //!
 //! `cargo test -p conveyor-store --test webhook_seal -- --nocapture`.
 
-#[path = "../../../apps/server/tests/common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_domain::TenantId;
 use conveyor_store::webhook::{self, NewWebhook};

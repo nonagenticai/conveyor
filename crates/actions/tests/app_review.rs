@@ -9,8 +9,7 @@
 //! - review_report: a complete review reports its capture reference, scores and every finding; a
 //!   `running` review is a typed conflict naming the review.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};

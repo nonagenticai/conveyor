@@ -7,8 +7,7 @@
 //! the pointer and `presence.list` cannot disagree. The subscription opens BEFORE the run
 //! exists, so every transition below is delivered live, not replayed.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::{BTreeSet, HashMap};
 use std::time::{Duration, Instant};

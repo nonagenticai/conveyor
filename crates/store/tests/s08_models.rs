@@ -6,8 +6,7 @@
 //!
 //! `cargo test -p conveyor-store --test s08_models -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::model::REVISION_CONTENT_MAX_BYTES;

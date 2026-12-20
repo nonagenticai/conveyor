@@ -4,8 +4,7 @@
 //! stores exactly one row and one object and returns the id; an import then an export reproduces
 //! the cells; and a workbook is an accepted document type while a non-ZIP body is not.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::integrations::objects::Objects;
 use conveyor_actions::{InvokeRequest, UsageContext, invoke, registry};

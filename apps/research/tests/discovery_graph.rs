@@ -11,8 +11,7 @@
 //! The adapter is a local stub (through `DISCOVERY_*_URL` configuration) that counts its calls;
 //! the database is the shared test Postgres (one fresh database per test).
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

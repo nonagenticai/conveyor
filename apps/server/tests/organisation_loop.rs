@@ -13,8 +13,7 @@
 //! `cargo test -p conveyor-server --test organisation_loop`.
 // @verify=MAIN-RED.3 the buildout capability test seeds and runs
 
-#[path = "../../../crates/actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

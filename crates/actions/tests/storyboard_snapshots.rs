@@ -2,8 +2,7 @@
 //!
 //! `cargo test -p conveyor-actions --test storyboard_snapshots`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

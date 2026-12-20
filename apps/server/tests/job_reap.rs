@@ -6,8 +6,7 @@
 //! `run.execute` or `process.step` job died; these tests prove the two missing drivers: the
 //! workflow tick (`workflow.node`) and the approved executor gate's apply worker (`run.resume`).
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_api::Config;
 use conveyor_domain::TenantId;

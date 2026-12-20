@@ -6,8 +6,7 @@
 //! `documents.update`. These tests pin both halves: the object-backed transition succeeds, and a
 //! row with neither body nor bytes is refused through every path that can set the bit.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::json;
 use uuid::Uuid;

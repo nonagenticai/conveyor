@@ -6,8 +6,7 @@
 //! @verify=U3-LEAD.3 the 4th capture for one address inside 24 hours is refused `429`.
 //! @verify=U3-LEAD.4 the 21st capture for one source inside 24 hours is refused `429`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::{ActionError, InvokeOutcome, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

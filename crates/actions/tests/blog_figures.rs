@@ -6,10 +6,8 @@
 //! The committed *paths* and the kind are the typed figure plan's concern
 //! (`conveyor_blog::figure`); `blog.publish` carries the paths as ordinary files.
 
-#[path = "blog_support.rs"]
-mod blog_support;
-#[path = "support/mod.rs"]
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_actions::{invoke, registry};

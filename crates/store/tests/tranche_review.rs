@@ -7,8 +7,7 @@
 //!
 //! `cargo test -p conveyor-store --test tranche_review`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;

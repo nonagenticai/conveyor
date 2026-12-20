@@ -3,8 +3,7 @@
 //! row, a down one is marked and never fails the read, and the two tiers (the `platform_admin`
 //! grant vs a tenant seat) decide full rows or a redacted summary.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::BTreeMap;
 

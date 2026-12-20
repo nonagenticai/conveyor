@@ -4,8 +4,7 @@
 //! with `503 action-service-unconfigured` before any HTTP call, which is the same refusal a broken
 //! breaker produces (`crates/actions/src/invoke.rs:296-302,759-776`).
 
-#[path = "copilot/mod.rs"]
-mod copilot;
+use crate::copilot;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unavailable_router_fails_the_turn_and_runs_no_tool() {

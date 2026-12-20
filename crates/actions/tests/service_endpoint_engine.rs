@@ -10,8 +10,7 @@
 //! `produce.script` owns its transport rather than the declared-external path; it is proved here
 //! too, because it used to call the model anonymously.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::Mutex;

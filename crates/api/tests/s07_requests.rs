@@ -12,8 +12,7 @@
 //! - `approve` then `promote` creates the project in the same transaction and returns its key;
 //! - one trace edge is visible from BOTH of its ends and from neither end in another tenant.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::HashMap;
 

@@ -8,3 +8,6 @@ mod pptx;
 mod render;
 #[path = "theme.rs"]
 mod theme;
+
+#[path = "support/mod.rs"]
+mod support;

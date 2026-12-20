@@ -8,8 +8,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test programme_close`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::json;
 use uuid::Uuid;

@@ -17,8 +17,7 @@
 //! `worker_concurrency.rs` proves a different property (a hung handler must not starve the next
 //! job); this binary is the lease/renewal proof issue #2 P2 names.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;

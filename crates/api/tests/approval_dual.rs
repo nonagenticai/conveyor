@@ -5,8 +5,7 @@
 //! (HTTP for human principals, the engine for an agent/service context), never the store
 //! directly — the property under test is the action's.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::{DateTime, Utc};
 use conveyor_auth::Role;

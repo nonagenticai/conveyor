@@ -15,8 +15,7 @@
 //! * `events[]`/`excluded_events[]` select the subscription — a `card.updated` emits no job
 //!   for a `card.moved`-only subscription.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex};

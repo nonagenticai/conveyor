@@ -7,11 +7,9 @@
 //!
 //! `cargo test -p conveyor-actions --test meetings_live_events`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
-#[path = "../../api/tests/meetings_support/mod.rs"]
-mod meetings;
+use crate::meetings;
 
 use conveyor_auth::Role;
 use serde_json::{Value, json};

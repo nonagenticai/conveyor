@@ -4,8 +4,7 @@
 //! `card.archived` event, skip a leased/live-run card, leave a non-seeded card alone, stay
 //! idempotent, and never cross a tenant boundary.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_domain::TenantId;
 use conveyor_server::admin::retire_plan_seed::{RetireError, run};

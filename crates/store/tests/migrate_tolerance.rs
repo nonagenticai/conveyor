@@ -12,8 +12,7 @@
 //!   edited embedded migration is still `VersionMismatch`, and a *failed* newer applied
 //!   version is still `Dirty`: the tolerance covers completed migrations only.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::development::{
     APPLIED_VERSION_RULES, AppliedVersionCase, RollbackBoundary, applied_version_tolerated,

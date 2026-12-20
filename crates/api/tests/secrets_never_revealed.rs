@@ -10,8 +10,7 @@
 //!    from the value and `key_id` names the generation. A test that only read the API would pass against a store
 //!    that wrote plaintext and simply never echoed it.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

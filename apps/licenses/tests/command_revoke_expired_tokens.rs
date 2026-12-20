@@ -9,8 +9,7 @@
 //! sweep target), one unexpired token, one long-lived token with no `expires_at` at all, and one
 //! already-revoked token whose historical `revoked_at` a sweep must never overwrite.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use chrono::{DateTime, Duration, Utc};
 use conveyor_licenses::commands::revoke_expired_tokens::{Settings, run, run_with};

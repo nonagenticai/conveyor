@@ -3,8 +3,7 @@
 //!
 //! `@verify=B09.5` names [og_missing_and_dimensions].
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_blog::{ArticleInput, ArticleReport, check_article};
 

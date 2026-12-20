@@ -27,8 +27,7 @@
 //!
 //! `rbuild -- test -p conveyor-actions --test spine_gates`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::spine::TRANCHE_RESUME_GATE;
 use conveyor_actions::{Authority, InvokeRequest, Precondition, invoke, registry};

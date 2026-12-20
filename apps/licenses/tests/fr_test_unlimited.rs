@@ -7,8 +7,7 @@
 //! The migration is embedded and normally applied by `migrate`; these tests apply the same bytes
 //! after the fixtures exist, which is the only way to observe a data migration on a fresh schema.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_licenses::db;
 use sqlx::PgPool;

@@ -11,8 +11,7 @@
 //! Everything runs through the public action surface (`conveyor_actions::invoke`'s HTTP door),
 //! with the fixture rows the organisation spine needs seeded through the store.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

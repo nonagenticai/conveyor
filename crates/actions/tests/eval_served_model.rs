@@ -7,8 +7,7 @@
 //! row. What is here is the function that comparison rests on, and the label contract that makes
 //! a human number reconcilable with a judge's.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::eval::served_model_matches;

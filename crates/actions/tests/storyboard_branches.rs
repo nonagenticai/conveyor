@@ -5,8 +5,7 @@
 //! every row, and a merge applies only the branch's delta — refusing, and naming, a panel edited
 //! differently on both sides.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use reqwest::Method;
 use serde_json::{Value, json};

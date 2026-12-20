@@ -19,8 +19,7 @@
 //!
 //! `rbuild -- test -p conveyor-api --test computed_set`.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::process::StepInput;
 use conveyor_store::begin_scoped;

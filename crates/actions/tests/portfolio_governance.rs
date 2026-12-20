@@ -9,8 +9,7 @@
 //! portfolio_backlog (and on to implementing and done) one legal edge at a time; a skip and a
 //! backward edge are 422 and write nothing; a stale `If-Match` is a 412.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::{ActionError, Precondition};
 use conveyor_auth::Role;

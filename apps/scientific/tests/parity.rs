@@ -10,10 +10,9 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::support;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
-#[path = "support/mod.rs"]
-mod support;
 
 use conveyor_scientific::config::Config;
 use conveyor_scientific::router;

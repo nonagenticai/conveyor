@@ -4,8 +4,7 @@
 //! the recordings made from the live API (`tests/fixtures/youtube/`); the same recording is used by
 //! the module's parser unit test, so the wire shape and the normalisation cannot drift apart.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 

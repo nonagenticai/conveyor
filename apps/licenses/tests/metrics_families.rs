@@ -8,8 +8,7 @@
 //! baseline. The seeds are deliberately small and exact: every assertion is a literal sample
 //! line, so a drifting population cannot pass by looking plausible.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use axum::body::Body;
 use axum::http::Request;

@@ -14,8 +14,7 @@
 //! * (d) two blocked claims collapse into EXACTLY ONE `card.claim` waiter job (S06 §5.3: the
 //!   waiter is a deduped job, not a table).
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::HashMap;
 use std::sync::Arc;

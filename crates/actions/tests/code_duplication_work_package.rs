@@ -13,8 +13,7 @@
 //! The coding, inference and laya URLs are process-global, so every test in this binary takes
 //! the same serial lock.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::{BTreeSet, VecDeque};
 use std::path::Path;

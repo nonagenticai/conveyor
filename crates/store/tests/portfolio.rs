@@ -5,8 +5,7 @@
 //!
 //! `cargo test -p conveyor-store --test portfolio`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::{TenantId, Version};
 use conveyor_store::begin_scoped;

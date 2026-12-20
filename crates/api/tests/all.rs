@@ -232,3 +232,14 @@ mod version;
 mod web_hosts;
 #[path = "webhook_shape.rs"]
 mod webhook_shape;
+
+#[path = "architecture_support/mod.rs"]
+mod arch;
+#[path = "../../../apps/server/tests/common/mod.rs"]
+mod common;
+#[path = "copilot/mod.rs"]
+mod copilot;
+#[path = "meetings_support/mod.rs"]
+mod meetings;
+#[path = "../../actions/tests/support/mod.rs"]
+mod support;

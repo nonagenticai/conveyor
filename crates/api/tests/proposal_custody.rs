@@ -11,8 +11,7 @@
 //! * after approval, execution rotates the secret with the sealed value (version 1 → 2), which is
 //!   only possible if the unseal path works.
 
-#[path = "copilot/mod.rs"]
-mod copilot;
+use crate::copilot;
 
 use conveyor_domain::Decision;
 use conveyor_store as store;

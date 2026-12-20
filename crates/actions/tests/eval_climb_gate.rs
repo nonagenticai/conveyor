@@ -6,8 +6,7 @@
 //! loop honest: a delta inside the measured noise floor is refused **with the number**, and the
 //! run a round creates carries its hypothesis before anything executes.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::eval::RunStatus;

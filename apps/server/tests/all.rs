@@ -128,3 +128,12 @@ mod upstream_tokens;
 mod worker_concurrency;
 #[path = "youtube_upload.rs"]
 mod youtube_upload;
+
+#[path = "common/mod.rs"]
+mod common;
+#[path = "eval_support/mod.rs"]
+mod fx;
+#[path = "runner_harness/mod.rs"]
+mod runner_harness;
+#[path = "../../../crates/actions/tests/support/mod.rs"]
+mod support;

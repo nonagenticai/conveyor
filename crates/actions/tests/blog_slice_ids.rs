@@ -5,8 +5,7 @@
 //! stored document still produced a plan and reached writer A as an empty prompt. The action now
 //! resolves every id in the tenant before it returns a plan.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::{invoke, registry};
 use serde_json::{Value, json};

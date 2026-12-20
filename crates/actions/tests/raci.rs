@@ -9,8 +9,7 @@
 //! the project's implementer cannot be its accountable. P3.2 (the pre-T20 path unchanged) is the
 //! `development_project` suite this file does not touch.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_auth::Role;
 use serde_json::{Value, json};

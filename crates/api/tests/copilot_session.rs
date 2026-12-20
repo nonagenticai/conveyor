@@ -4,8 +4,7 @@
 //! runs inside the turn, its invocation id is recorded, and the model's second answer closes the turn
 //! `completed`. The proposal half of the scripted session is `copilot_proposal.rs`.
 
-#[path = "copilot/mod.rs"]
-mod copilot;
+use crate::copilot;
 
 use serde_json::json;
 

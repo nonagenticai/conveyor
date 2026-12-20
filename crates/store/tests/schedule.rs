@@ -2,8 +2,7 @@
 //!
 //! `cargo test -p conveyor-store --test schedule -- --nocapture`.
 
-#[path = "../../../apps/server/tests/common/mod.rs"]
-mod common;
+use crate::common;
 
 use chrono::{DateTime, TimeZone, Utc};
 use conveyor_domain::TenantId;

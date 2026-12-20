@@ -5,8 +5,7 @@
 //! MCP `tasks/update`, a connector reply). A machine decision on an `executor` gate is refused
 //! there, before the gate can resolve; a person's decision still approves it.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::{ApprovalStatus, DeciderKind, Decision, TenantId};
 use conveyor_store::{

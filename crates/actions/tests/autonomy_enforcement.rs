@@ -14,8 +14,7 @@
 //! no ceiling set anywhere is today's unchanged behaviour, and an existing `capability_autonomy`
 //! row is honoured when present.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::BTreeMap;
 

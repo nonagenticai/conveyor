@@ -10,15 +10,13 @@
 //!    spelling. `timeout` is the one class a test cannot drive (it needs a 300 s wall clock), so
 //!    its classification is asserted at the domain's own function instead and said so.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_domain::eval::{CaseDeadline, FailureClass};
 use conveyor_server::eval_runner::run_case;
 use serde_json::json;
 
-#[path = "eval_support/mod.rs"]
-mod fx;
+use crate::fx;
 
 #[test]
 fn a_deadline_is_a_total_ceiling_and_nothing_pushes_it_back() {

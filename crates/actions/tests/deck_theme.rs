@@ -1,8 +1,7 @@
 //! #2742 — deck themes: themed rendering, `.thmx`/`.potx` export, theme input on the deck
 //! actions and a stored render output past the inline cap.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_actions::integrations::objects::Objects;

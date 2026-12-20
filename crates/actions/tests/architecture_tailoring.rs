@@ -7,11 +7,9 @@
 //! fixture binds `@verify=adm-fixture-plateau` in `adm.spec.ts`). The unit's acceptance command
 //! is `cargo-guard.py test -p conveyor-actions --test architecture_tailoring`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
-#[path = "../../api/tests/architecture_support/mod.rs"]
-mod arch;
+use crate::arch;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

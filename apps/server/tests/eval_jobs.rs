@@ -8,8 +8,7 @@
 //! a run whose cases are slow (the S17 lesson). Both are proved here by backdating one run and
 //! leaving another live, in the same tenant, in the same pass.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
@@ -19,8 +18,7 @@ use conveyor_store::begin_scoped;
 use serde_json::json;
 use uuid::Uuid;
 
-#[path = "eval_support/mod.rs"]
-mod fx;
+use crate::fx;
 
 fn config() -> conveyor_server::Config {
     conveyor_server::Config::from_lookup(|_| None).expect("a default config")

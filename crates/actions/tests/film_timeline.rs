@@ -2,8 +2,7 @@
 //! clip mark ranges resolve against the named take's marks, and the stored timeline document
 //! carries the resolved chapters.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use serde_json::{Value, json};

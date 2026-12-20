@@ -8,8 +8,7 @@
 //! 3. the schema **owner**, with no scope set, sees 0 rows — that is what FORCE buys;
 //! 4. the superuser sees both rows — the positive control that the rows exist.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

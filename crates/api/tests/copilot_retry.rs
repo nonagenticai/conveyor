@@ -3,8 +3,7 @@
 //! Its own binary for the reason `tests/copilot/mod.rs` gives: `CONVEYOR_EXTERNAL_INFERENCE_URL`
 //! is process-global.
 
-#[path = "copilot/mod.rs"]
-mod copilot;
+use crate::copilot;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_transient_router_failure_is_retried_and_three_in_a_row_are_not() {

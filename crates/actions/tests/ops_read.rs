@@ -6,8 +6,7 @@
 //! [`conveyor_actions::Authority::Internal`]; the direct HTTP/MCP door is asserted closed by
 //! [`a_direct_caller_is_refused_the_cluster_reads`].
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::BTreeMap;
 

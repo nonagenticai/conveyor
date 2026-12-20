@@ -5,8 +5,7 @@
 //! `src/security.py`. The two bodies the capture pins are asserted verbatim (the missing-tenant
 //! 401 and the canary no-row 404).
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

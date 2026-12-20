@@ -6,8 +6,7 @@
 //! the value. Validation refuses an unknown or deployment-only key, an http destination, an
 //! embedded credential and an unknown input field.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::json;

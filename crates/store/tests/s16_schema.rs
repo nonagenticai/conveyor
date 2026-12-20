@@ -6,8 +6,7 @@
 //! when `ENABLE` is set and no policy exists — so the positive control (the superuser) is what
 //! proves the row exists at all.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

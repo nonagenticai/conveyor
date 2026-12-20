@@ -7,8 +7,7 @@
 //! that same result. A candidate with no recorded verdict refuses; a recorded `inconclusive` is
 //! flat and never reverts; a run from another suite refuses.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store as store;
 use serde_json::{Value, json};

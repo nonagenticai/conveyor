@@ -8,8 +8,7 @@
 //! scheme as S3, without a MinIO image this box cannot pull. What is NOT covered here is the S3 wire; that is
 //! recorded as UNVERIFIED in the slice plan.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_actions::integrations::objects::{Objects, key_for};
 use conveyor_domain::TenantId;

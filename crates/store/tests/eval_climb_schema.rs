@@ -17,8 +17,7 @@
 //! default-denies when `ENABLE` is set and no policy exists — so the policy is counted, and the
 //! superuser control is what proves the row exists at all.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

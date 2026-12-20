@@ -8,8 +8,7 @@
 //! one ephemeral Postgres per test binary, one fresh database per test, migrations applied through
 //! the binary's own migrator.
 
-#[path = "../../../apps/server/tests/common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

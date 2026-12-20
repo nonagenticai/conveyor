@@ -9,8 +9,7 @@
 //! The process executor runs as this role; `crates/actions/tests/process_*.rs` prove that
 //! path end to end.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

@@ -11,8 +11,7 @@
 //! different: S06b's allowlist answers an out-of-list name `-32602`,
 //! `crates/api/tests/machine_login.rs`.) A name outside the registry is `-32602` here too.
 
-#[path = "copilot/mod.rs"]
-mod copilot;
+use crate::copilot;
 
 use std::collections::BTreeSet;
 

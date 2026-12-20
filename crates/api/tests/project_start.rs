@@ -18,8 +18,7 @@
 //!
 //! `rbuild -- test -p conveyor-api --test project_start`.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

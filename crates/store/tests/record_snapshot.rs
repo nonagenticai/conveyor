@@ -2,8 +2,7 @@
 //!
 //! `cargo test -p conveyor-store --test record_snapshot -- --nocapture`.
 
-#[path = "../../../apps/server/tests/common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 

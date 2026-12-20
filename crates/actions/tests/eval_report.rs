@@ -9,8 +9,7 @@
 //! `apps/server/tests/eval_runner.rs`); the report is then read through the ordinary action
 //! surface, over HTTP, as a member.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::eval::RunStatus;

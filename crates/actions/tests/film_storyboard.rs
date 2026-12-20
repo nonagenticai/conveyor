@@ -1,8 +1,7 @@
 //! #2738 F1 (P1) — `produce.film_storyboard`: an invalid spine is refused before any model call
 //! is bought, and a valid spine stores a storyboard document through the shared document writer.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

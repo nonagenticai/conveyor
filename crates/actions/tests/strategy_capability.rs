@@ -5,8 +5,7 @@
 //! before it can be used or published; the brand identity is grounded in brand facts with their
 //! provenance and approved by a person.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::{ActionError, Authority, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

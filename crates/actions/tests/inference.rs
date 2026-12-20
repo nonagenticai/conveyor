@@ -1,7 +1,6 @@
 //! S16 — `inference_calls.list` and `inference_usage.report` over a seeded ledger.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

@@ -6,8 +6,7 @@
 //! inventing a user. Measured live 2026-11-17: the loop passed the nil uuid, so
 //! `documents.compose` failed `document_created_by_fk` and no agent run could create a document.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::identity::tenant_actor;

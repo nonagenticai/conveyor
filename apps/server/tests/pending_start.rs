@@ -7,8 +7,7 @@
 //! created for the project's start card, the pending state clears, and a second tick creates
 //! no second run.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_actions::InvokeRequest;
 use conveyor_auth::Role;

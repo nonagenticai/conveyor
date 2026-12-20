@@ -11,8 +11,7 @@
 //! `idempotency_unchanged`: the sweep never deletes resume tokens, approvals or idempotency rows —
 //! the orphaned pending rows stay as audit, and only the run row changes.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

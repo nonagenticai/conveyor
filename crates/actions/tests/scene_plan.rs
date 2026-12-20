@@ -7,8 +7,7 @@
 //! workflow-node door) against a fresh Postgres database and the in-memory object backend, and
 //! the stored documents are read back byte-for-byte through `documents::actions::fetch_bytes`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::{BTreeMap, BTreeSet};
 

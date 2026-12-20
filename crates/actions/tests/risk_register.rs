@@ -8,8 +8,7 @@
 //! `cargo-guard.py check -p conveyor-actions --tests` compiles these; run with
 //! `cargo-guard.py test -p conveyor-actions --test risk_register` for the behavioural gate.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

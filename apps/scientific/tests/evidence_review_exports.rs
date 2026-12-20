@@ -1,7 +1,6 @@
 //! P4 — the inclusion-set export and its seal, driven through the real router.
 
-#[path = "evidence_review_support/mod.rs"]
-mod evidence_review_support;
+use crate::evidence_review_support;
 
 use axum::http::StatusCode;
 use evidence_review_support::{Harness, TENANT_A};

@@ -5,8 +5,7 @@
 //! conveyor did not have: the submit cannot defer its own validation, the poll returns exactly
 //! what the synchronous call would have, and another tenant cannot see any of it.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::time::Duration;
 

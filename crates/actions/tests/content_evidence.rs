@@ -12,8 +12,7 @@
 //!
 //! `cargo test -p conveyor-actions --test content_evidence`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};

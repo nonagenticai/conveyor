@@ -9,8 +9,7 @@
 //! These two tests are the two halves of the rule: a cancelled call releases, and a completed one
 //! keeps its row so the replay contract still holds.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::time::Duration;
 

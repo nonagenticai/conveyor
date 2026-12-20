@@ -6,8 +6,7 @@
 //! boards, cards, runs, approvals or comments may reach the public payload. This suite makes the
 //! pack's data agree with that boundary.
 
-#[path = "../../../apps/server/tests/common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_domain::{ListKind, TenantId};
 use conveyor_store as store;

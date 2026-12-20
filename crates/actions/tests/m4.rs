@@ -8,8 +8,7 @@
 //! `cargo test -p conveyor-actions --test m4`.
 // @verify=MAIN-RED.5 the M-tier capability tests (m3/m4/m6/m7) prove their scenarios
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

@@ -6,8 +6,7 @@
 //!
 //! `cargo test -p conveyor-store --test approval_race -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::{ApprovalError, ApprovalStatus, Decision, TenantId};
 use conveyor_store::approval::{

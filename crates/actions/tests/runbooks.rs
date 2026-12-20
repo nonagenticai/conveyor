@@ -6,8 +6,7 @@
 //! marked draft stays invisible until it publishes, and the cursor pages the published set; a
 //! role whose policy withholds either scope is refused before the handler runs.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::BTreeMap;
 

@@ -11,8 +11,7 @@
 //! naming the class and the chain's root, and a resolved vacant seat is `409 position_vacant`;
 //! several chain roots that disagree are `422 position_ambiguous`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_auth::Role;
 use conveyor_store::begin_scoped;

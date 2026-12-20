@@ -7,8 +7,7 @@
 //! `cargo test -p conveyor-store --test seed_programme`.
 // @verify=MAIN-RED.1 the seed programme suite parses the definition and seeds idempotently
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::seed_programme::{seed_programme, seed_programme_tx};
 use uuid::Uuid;

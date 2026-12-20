@@ -7,8 +7,7 @@
 //! - the terminal write is conditional on `status = 'pending'`, so a replayed `eval.grade` job
 //!   settles nothing a second time — the row is the exactly-once guard.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

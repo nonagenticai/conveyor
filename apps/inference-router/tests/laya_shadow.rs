@@ -10,8 +10,7 @@
 //! `inference_laya_calibration` row). It runs after the gitops lane deploys the image, and its
 //! evidence is recorded on conveyor#1534 — the live half of the AC, not a unit-test substitute.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};

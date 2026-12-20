@@ -4,3 +4,6 @@
 mod issue_registry;
 #[path = "proofs_family.rs"]
 mod proofs_family;
+
+#[path = "../../../apps/server/tests/common/mod.rs"]
+mod common;

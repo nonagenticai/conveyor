@@ -19,8 +19,7 @@
 //! (`*:conveyor-strata-dev`), so the same bearer acts as the platform owner and as the seeded
 //! tenant by naming each in `X-Tenant-Id`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};

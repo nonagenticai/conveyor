@@ -21,8 +21,7 @@ use sqlx::postgres::PgPoolOptions;
 use sqlx::{AssertSqlSafe, Connection, Executor, PgConnection, PgPool};
 use tower::ServiceExt;
 
-#[path = "../support/mod.rs"]
-pub mod support;
+pub use crate::support;
 
 pub const TENANT_A: &str = "11111111-1111-1111-1111-111111111111";
 pub const TENANT_B: &str = "22222222-2222-2222-2222-222222222222";

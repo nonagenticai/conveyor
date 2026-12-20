@@ -6,8 +6,7 @@
 //! `default_chain` that may include deepseek. They count upstream hits directly, so the
 //! "never hits deepseek" assertions are about actual provider attempts, not status codes alone.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicUsize, Ordering};

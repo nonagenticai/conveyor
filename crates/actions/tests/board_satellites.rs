@@ -9,8 +9,7 @@
 //! * **the `ETag` is the representation's version** (CONTRACT §3) — a `200` edit answers with
 //!   the new one, a creation with `1`, and a `204` carries none.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::HashMap;
 

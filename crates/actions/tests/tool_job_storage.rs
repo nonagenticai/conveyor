@@ -14,8 +14,7 @@
 //! explicitly, so a green run means bytes were re-read by another process, never that a fake
 //! agreed with itself.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_actions::storage::JobStorage;

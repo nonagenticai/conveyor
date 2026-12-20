@@ -5,8 +5,7 @@
 //! prediction AND the locked instrument version, and a second hypothesis cannot rewrite the
 //! pre-registration.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::json;

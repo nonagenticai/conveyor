@@ -6,8 +6,7 @@
 //! tenant through [`support::seed`]; `dev-a` carries a second admin (`dev:reviewer`) so the
 //! approver can be a different principal from the taker.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

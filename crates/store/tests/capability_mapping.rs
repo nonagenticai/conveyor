@@ -11,8 +11,7 @@
 //! card's live slot (`uq_run_live`). The valid run and the refused insert use different projects,
 //! so the unique index cannot fire first — the foreign key is what the database reports.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

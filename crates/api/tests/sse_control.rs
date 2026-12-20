@@ -15,8 +15,7 @@
 //! * reconnecting with `Last-Event-ID` set before the first event replays the same events,
 //!   once each, starting after the cursor.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::{BTreeSet, HashMap};
 use std::time::{Duration, Instant};

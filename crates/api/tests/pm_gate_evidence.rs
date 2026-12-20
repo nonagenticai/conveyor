@@ -7,8 +7,7 @@
 //! the assertions about what was written read the database on the **superuser** pool, so a row a
 //! leak into another tenant writes is visible rather than hidden by RLS (CONTRACT §2).
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

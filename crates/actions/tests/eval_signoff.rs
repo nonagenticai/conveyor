@@ -9,8 +9,7 @@
 //!    agent principal by the allowlist, and a service principal — which the allowlist does not
 //!    cover — by the handler's own `403 signoff_requires_human`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store as store;

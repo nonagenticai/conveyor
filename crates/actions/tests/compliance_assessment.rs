@@ -3,8 +3,7 @@
 //!
 //! `cargo test -p conveyor-actions --test compliance_assessment`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

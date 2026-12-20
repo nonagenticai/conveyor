@@ -10,8 +10,7 @@
 //!
 //! `cargo test -p conveyor-actions --test approval_window_decide`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::{ActionError, Authority, InvokeOutcome, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

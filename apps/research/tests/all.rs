@@ -28,3 +28,6 @@ mod parity;
 mod search;
 #[path = "tenant.rs"]
 mod tenant;
+
+#[path = "common/mod.rs"]
+mod common;

@@ -4,8 +4,7 @@
 //! @verify=TOOL.12
 //! Scenario: publishing twice returns the same version
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

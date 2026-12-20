@@ -5,8 +5,7 @@
 //! agent, SOP, published process and its step), every registered agent names a served model
 //! alias, every process step resolves, and a second registration creates no new rows.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::path::PathBuf;
 

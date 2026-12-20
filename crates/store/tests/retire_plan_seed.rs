@@ -5,8 +5,7 @@
 //! a card another tenant owns, and it must partition the seeded set into
 //! candidates / already-archived / live so the command cannot archive work in flight.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::retire::scan_seeded_cards;

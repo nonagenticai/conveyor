@@ -14,8 +14,7 @@
 //!
 //! `cargo test -p conveyor-actions --test content_benchmarks`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};

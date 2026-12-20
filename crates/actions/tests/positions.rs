@@ -9,8 +9,7 @@
 //! the issue's Verify line — because U2 owns the `precheck` wiring (T20 plan §5.1); U1 ships
 //! and proves the primitive, and the action layer maps its `Vacant` to `409 position_vacant`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_auth::Role;
 use conveyor_store::begin_scoped;

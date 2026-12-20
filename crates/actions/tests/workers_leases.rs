@@ -6,8 +6,7 @@
 //! P1.3: a `run.execute` lease names the run it drives.
 //! P2.1/P2.2: the build object is the process's own stamp, verbatim — unset stays null.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::{begin_scoped, jobs, runner};
 use serde_json::{Value, json};

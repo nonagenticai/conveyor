@@ -4,8 +4,7 @@
 //! `issue` / `unit_key` / `process_key` / `plan`. It must round-trip unchanged, be optional,
 //! and stay bounded; the public snapshot exports only the named keys, never the whole object.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

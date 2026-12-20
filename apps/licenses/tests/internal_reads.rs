@@ -5,8 +5,7 @@
 //! The assertions pin the EXACT JSON the capture describes — explicit nulls included — because
 //! billing parses these bodies field by field.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

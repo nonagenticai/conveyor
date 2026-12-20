@@ -3,8 +3,7 @@
 //!
 //! Ported from `models.py`:5733 `bundle_grantees` and :5727 `ensure_bundle_grants`.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_licenses::db;
 use conveyor_licenses::db::bundle_grants::{PLATFORM_OWNER, bundle_grantees, ensure_bundle_grants};

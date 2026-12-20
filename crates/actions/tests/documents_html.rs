@@ -5,8 +5,7 @@
 //! bytes, so its verification is textual (UTF-8, no NUL) — the allowlist and the check move
 //! together.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use serde_json::json;

@@ -6,8 +6,7 @@
 //! never re-sends a drained row, and never recounts a model unit from `inference_call`.
 // @verify=MAIN-RED.6 the actions test targets compile under clippy -D warnings
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 

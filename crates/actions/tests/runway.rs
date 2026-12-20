@@ -8,8 +8,7 @@
 //! @verify=SAFE-P9.2 `enabler_artifact_trace`: an enabler feature traces to the architecture artefact
 //! it builds, and the edge resolves from both ends.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::{ActionError, Precondition};
 use conveyor_auth::Role;

@@ -9,8 +9,7 @@
 //! production read path. Every row here is written as the superuser: the claim under test is
 //! the READ side — a row that exists for tenant B is invisible to tenant A.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;

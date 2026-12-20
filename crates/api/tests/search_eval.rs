@@ -31,8 +31,7 @@
 //! them and never tunes them. A miss reports the numbers and the failing ids — the decision
 //! belongs to the slice owner.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::{HashMap, HashSet};
 

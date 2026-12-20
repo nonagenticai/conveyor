@@ -4,8 +4,7 @@
 //! The upstream is a scripted HTTP stub; the real-service proof is the ignored
 //! `knowledge_live` test against the compose `strata` profile.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};

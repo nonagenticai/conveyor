@@ -6,8 +6,7 @@
 //! deterministic for a fixed request, and they are the one part of the row that a plausible-looking
 //! implementation gets wrong silently.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;

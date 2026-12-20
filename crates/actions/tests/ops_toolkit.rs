@@ -7,8 +7,7 @@
 //!
 //! Scenario names are the issue's `Verify:` targets.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 

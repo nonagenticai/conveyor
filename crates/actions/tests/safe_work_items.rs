@@ -14,8 +14,7 @@
 //! @verify=SAFE-P3.4 `card_feature_unlink`: a card's feature link is cleared by its own action,
 //! because `cards.update` treats an absent `feature_id` as unchanged.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::{ActionError, Precondition};
 use conveyor_auth::Role;

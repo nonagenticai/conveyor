@@ -7,8 +7,7 @@
 //! into `tags`), the media-type filter, the federated failure path and the health probe are
 //! each exercised through the real adapter code.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};

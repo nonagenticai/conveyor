@@ -6,8 +6,7 @@
 //! because they have no run facts — their recipes are `system`-only, and that must compile with
 //! an empty fact set rather than refuse.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::json;

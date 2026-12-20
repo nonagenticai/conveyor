@@ -3,8 +3,7 @@
 //!
 //! `cargo test -p conveyor-actions --test compliance_exceptions`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::{Duration, Utc};
 use serde_json::{Value, json};

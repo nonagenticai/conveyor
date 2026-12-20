@@ -9,8 +9,7 @@
 //! contract: `worker_management` calls the tenant-level GET with NO token and FAILS OPEN on
 //! anything that is not a 200, so a 401 there silently disables byo_required fleet-wide.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

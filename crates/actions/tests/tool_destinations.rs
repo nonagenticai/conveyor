@@ -4,8 +4,7 @@
 //! action answers from them. That absence is the point: `artifacts.list`, `billing.summary`,
 //! `workers.list` and `providers.list` must work with every `CONVEYOR_EXTERNAL_*_URL` unset.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::Utc;
 use conveyor_store::begin_scoped;

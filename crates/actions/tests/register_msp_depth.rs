@@ -6,8 +6,7 @@
 //! the regression binds `@verify=register-existing-rows`. The unit's acceptance command is
 //! `cargo-guard.py test -p conveyor-actions --test register_msp_depth`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

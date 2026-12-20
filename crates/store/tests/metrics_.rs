@@ -1,8 +1,7 @@
 #![forbid(unsafe_code)]
 //! T11 store: the `metrics.usage` aggregate separates the synthetic `other` caller from projects.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::{Duration, Utc};
 use conveyor_domain::TenantId;

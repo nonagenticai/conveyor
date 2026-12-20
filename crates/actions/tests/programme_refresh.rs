@@ -6,8 +6,7 @@
 //! call applies the whole document, a second call is all-skipped, and the call can only touch the
 //! caller's own tenant with the scope the family declares.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

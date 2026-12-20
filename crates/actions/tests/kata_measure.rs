@@ -6,8 +6,7 @@
 //! whole instrument would answer 0.5, not 1.0. The measurement must answer 1.0, name `test` and
 //! name the eval version the hypothesis pre-registered.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::json;
 

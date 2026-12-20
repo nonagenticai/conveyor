@@ -16,8 +16,7 @@
 //! proof is `apps/server/tests/eval_runner.rs`) and the ledger through
 //! `store::inference::insert_call_tx` with `caller_kind='eval'` and the run's id.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::eval::RunStatus;

@@ -19,8 +19,7 @@
 //!
 //! `cargo test -p conveyor-server --test benchmark_producer`.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::future::Future;
 use std::pin::Pin;

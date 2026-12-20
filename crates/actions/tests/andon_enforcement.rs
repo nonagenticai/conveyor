@@ -6,8 +6,7 @@
 //! refuse one created for another programme. The refusal is the tenant cord's vocabulary —
 //! `409 andon-engaged` — and a refused creation writes no run and no job.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

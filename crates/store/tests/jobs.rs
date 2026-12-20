@@ -8,8 +8,7 @@
 //! does, migrations applied through the binary's own migrator. A second copy of that harness
 //! is how two test suites drift apart.
 
-#[path = "../../../apps/server/tests/common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

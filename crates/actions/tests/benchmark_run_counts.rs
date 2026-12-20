@@ -10,8 +10,7 @@
 //! the one the store derives. The one-time backfill (`migrations/0131_…`) is proved on the same
 //! shape: a terminal run that finished before the fix is reclassified by the migration alone.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use conveyor_store::benchmark::{self, CaseOutcome, NewRun, SeedDocument, SeedInstance};

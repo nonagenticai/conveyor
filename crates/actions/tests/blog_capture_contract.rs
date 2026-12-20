@@ -2,10 +2,8 @@
 //! a stored capture document: a url-only capture is refused at `blog.dossier_merge`, and a
 //! stored document capture survives `capture_summaries` into `blog.publish` validation.
 
-#[path = "blog_support.rs"]
-mod blog_support;
-#[path = "support/mod.rs"]
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use std::collections::BTreeMap;
 

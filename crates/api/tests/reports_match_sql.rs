@@ -8,8 +8,7 @@
 //! failed delivery — and the test compares the action's document with the same counts taken on the superuser pool
 //! (RLS would otherwise hide them from the comparison).
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 

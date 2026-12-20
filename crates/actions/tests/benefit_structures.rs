@@ -7,8 +7,7 @@
 //! The unit's acceptance command is
 //! `cargo-guard.py test -p conveyor-actions --test benefit_structures`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::str::FromStr;
 

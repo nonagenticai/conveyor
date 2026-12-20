@@ -8,8 +8,7 @@
 //! The reference is `main.py::create_user_license` (:4825) and `delete_user_licenses` (:10265) at
 //! pinned `4e8a08d`.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};

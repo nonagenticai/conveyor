@@ -3,10 +3,8 @@
 //! branch, commit and PR from the planned snapshot, adopts that PR on a second publish of the same
 //! snapshot, never merges, and `site.verify` fetches the live URL and fails on a missing marker.
 
-#[path = "blog_support.rs"]
-mod blog_support;
-#[path = "support/mod.rs"]
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use std::sync::{Arc, Mutex};
 

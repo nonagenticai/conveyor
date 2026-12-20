@@ -9,8 +9,7 @@
 
 #![allow(dead_code)]
 
-#[path = "../../../actions/tests/support/mod.rs"]
-pub mod support;
+pub use crate::support;
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicUsize, Ordering};

@@ -7,8 +7,7 @@
 //! traversal, symlink escape, `/bench`), the test-patch write refusal, the output caps and the
 //! fixed test command `run_tests` uses.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};

@@ -4,8 +4,7 @@
 //! through the same engine as HTTP. The card carries the issue link in `meta`, writes the
 //! normal `card.created` event, and a second intake of the same issue is refused.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_domain::TenantId;
 use conveyor_server::admin::intake::{IntakeError, run};

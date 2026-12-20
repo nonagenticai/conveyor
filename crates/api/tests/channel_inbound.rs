@@ -8,8 +8,7 @@
 //! other command still acts as the service identity, and the transport + sender are recorded
 //! in `via`.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};

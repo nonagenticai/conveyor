@@ -5,8 +5,7 @@
 //! unknown layout are typed refusals that store nothing; and the presentation content type is an
 //! accepted document type whose magic bytes are checked.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::integrations::objects::Objects;
 use conveyor_actions::{InvokeRequest, UsageContext, invoke, registry};

@@ -8,8 +8,7 @@
 //! the `Authorization` it received out of band, so the assertion is on the wire and the result
 //! document never carries the secret.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};

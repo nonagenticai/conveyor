@@ -14,8 +14,7 @@
 //! The credential is the tenant's sealed `video_gen.token`; the stub — not a provider — receives
 //! it, and no test response may ever carry it.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::Mutex;

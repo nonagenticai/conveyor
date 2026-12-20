@@ -27,10 +27,8 @@
 //! Where the review definition continues past `certify` into the bounded fix/recheck chain, this
 //! test stops after `certify`; that chain is not part of the review-lane convergence proof.
 
-#[path = "blog_support.rs"]
-mod blog_support;
-#[path = "support/mod.rs"]
-mod support;
+use crate::blog_support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_actions::{ActionError, invoke, registry};

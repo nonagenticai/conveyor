@@ -9,8 +9,7 @@
 //! The suite is serial for the same reason `research_tools.rs` is: `CONVEYOR_EXTERNAL_<SERVICE>_URL`
 //! is process-global.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};

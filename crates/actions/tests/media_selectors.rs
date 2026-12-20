@@ -9,8 +9,7 @@
 //! @verify=DI-3.1 — selector verification stores the corpus, browser pass and screenshots as
 //! tenant documents named (id, content hash, size) in the action result.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::io::{Read, Write};
 use std::path::Path;

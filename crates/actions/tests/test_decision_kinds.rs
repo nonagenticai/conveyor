@@ -7,8 +7,7 @@
 //!
 //! `cargo test -p conveyor-actions --test test_decision_kinds`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

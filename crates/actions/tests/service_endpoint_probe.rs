@@ -11,8 +11,7 @@
 //! the hatch is never set by a deployed process. Every test in this binary holds [`SERIAL`]
 //! because those variables are process-global (`video_contract.rs` precedent).
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::Mutex as StdMutex;

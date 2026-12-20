@@ -17,8 +17,7 @@
 //! The GitHub API and the public digest route are stubs (`support::{GitHubStub, ProbeStub}`).
 //! The close action reads the GitHub token and base from the transport (`config_with_github`).
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

@@ -3,8 +3,7 @@
 //!
 //! `@verify=B09.2` names [field_ranges_and_claim_verbatim].
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_blog::{ArticleInput, ArticleReport, Severity, check_article};
 

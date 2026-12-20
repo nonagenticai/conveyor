@@ -6,8 +6,7 @@
 //! read-only presentation value: the store keeps its `required`/`waived` spellings, and a
 //! destructive action under an earned auto waiver still reads `waived`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use chrono::{Duration, Utc};
 use conveyor_actions::{InvokeRequest, invoke, registry};

@@ -8,11 +8,7 @@
 //!
 //! `cargo test -p conveyor-actions --test architecture_record_refresh`.
 
-#[path = "support/mod.rs"]
-mod support;
-
-#[path = "../../api/tests/architecture_support/mod.rs"]
-mod arch;
+use crate::arch;
 
 use conveyor_store::architecture::{NewArtifact, NewEntry};
 use serde_json::json;

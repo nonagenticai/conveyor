@@ -31,8 +31,7 @@
 //! actions, so the SOP pin, publish validation and `run_step` materialisation are the
 //! production paths.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use support::LayaStub;
 

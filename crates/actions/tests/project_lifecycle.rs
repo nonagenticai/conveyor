@@ -12,8 +12,7 @@
 //! * `PRJ.P3.2` `deliverable_names_unique_and_capped`
 //! * `PRJ.P3.3` `audio_only_deliverable_starts`
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::{ActionError, InvokeOutcome, InvokeRequest, Precondition, invoke, registry};
 use conveyor_auth::Role;

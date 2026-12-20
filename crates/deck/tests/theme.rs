@@ -4,8 +4,7 @@
 //! The package is read back with the shared stored-ZIP and tag-level XML helpers in
 //! `tests/support`, so what is asserted is the bytes the writer emitted.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::path::Path;
 

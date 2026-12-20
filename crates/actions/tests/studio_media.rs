@@ -11,8 +11,7 @@
 //!
 //! `cargo test -p conveyor-actions --test studio_media -- --nocapture`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine as _;
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};

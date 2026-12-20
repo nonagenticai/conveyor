@@ -4,8 +4,7 @@
 //! One binary, one env key (`CONVEYOR_EXTERNAL_CODING_URL`) and one runtime, for the same reason
 //! as `coding_jobs.rs`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 

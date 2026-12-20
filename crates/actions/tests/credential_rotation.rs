@@ -8,8 +8,7 @@
 //! @verify=ROTATE.1 — `two_refusals_quarantine_the_alias`
 //! @verify=ROTATE.2 — `success_clears_refusals`
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};

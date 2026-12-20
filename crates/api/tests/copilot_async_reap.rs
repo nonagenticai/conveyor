@@ -1,8 +1,7 @@
 // @verify=ASYNC-REAP.1
 //! S10 §5.4 — a queued turn whose drain job was lost is re-driven once by the sweep.
 
-#[path = "copilot/mod.rs"]
-mod copilot;
+use crate::copilot;
 
 use conveyor_domain::TenantId;
 

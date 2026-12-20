@@ -3,10 +3,7 @@
 //!
 //! `cargo test -p conveyor-api --test meetings_console`.
 
-#[path = "meetings_support/mod.rs"]
-mod meetings;
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::meetings;
 
 use serde_json::json;
 use uuid::Uuid;

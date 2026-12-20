@@ -11,8 +11,7 @@
 //!
 //! `cargo test -p conveyor-actions --test proof_trace`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::HashMap;
 

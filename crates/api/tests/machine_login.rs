@@ -12,8 +12,7 @@
 //! 4. an unavailable licences service is `503` — reported as an outage, not as a refusal —
 //!    and a verified token is cached, so the service is not called per request.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

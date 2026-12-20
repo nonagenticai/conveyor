@@ -7,8 +7,7 @@
 //! `(approval_id, approver_id)` unique index, a second execution claim finds the proposal executed,
 //! and the invocation count stays 1.
 
-#[path = "copilot/mod.rs"]
-mod copilot;
+use crate::copilot;
 
 use serde_json::{Value, json};
 use uuid::Uuid;

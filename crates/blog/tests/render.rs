@@ -1,8 +1,7 @@
 //! Unit tests for the pure `blog.render` core (R01). The action-level acceptance tests carrying
 //! the `@verify=R01.x` tags arrive in the next slice.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_blog::render::{SplicedFigure, render_with_figures};
 use conveyor_blog::{

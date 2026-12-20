@@ -3,8 +3,7 @@
 //! P3.1: a run whose `run.execute` job is claimed carries the job's id, status and deadline.
 //! P3.2: a run with no matching job carries `null`, never a fabricated job, and still renders.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};

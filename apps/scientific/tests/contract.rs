@@ -6,10 +6,9 @@
 //! is a `400`, an unconfigured backend is a `degraded` answer rather than a `500`, and a saturated
 //! prover is a `503` a caller can re-drive.
 
+use crate::support;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
-#[path = "support/mod.rs"]
-mod support;
 
 use conveyor_scientific::config::Config;
 use conveyor_scientific::contract;

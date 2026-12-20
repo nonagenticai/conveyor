@@ -6,8 +6,7 @@
 //! writes a row. This file pins both: the stored line is byte-for-byte what the reviewer typed,
 //! and a synthesis of a saved line changes nothing in `storyboard_vo_line`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

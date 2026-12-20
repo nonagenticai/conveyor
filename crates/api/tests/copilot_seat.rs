@@ -8,8 +8,7 @@
 //!
 //! `cargo test -p conveyor-api --test copilot_seat`.
 
-#[path = "copilot/mod.rs"]
-mod copilot;
+use crate::copilot;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::executor::{ExecutorKind, Registry};

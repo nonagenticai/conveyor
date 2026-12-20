@@ -218,3 +218,8 @@ mod workflow_publish;
 mod workflow_tick;
 #[path = "workflow_trace.rs"]
 mod workflow_trace;
+
+#[path = "../../../apps/server/tests/common/mod.rs"]
+mod common;
+#[path = "support/mod.rs"]
+mod support;

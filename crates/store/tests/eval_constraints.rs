@@ -14,8 +14,7 @@
 //!   `pg_constraint` first and then compared with what the refused insert actually reported —
 //!   asserting only "the insert failed" would pass for any of a dozen wrong reasons.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::BTreeSet;
 

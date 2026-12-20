@@ -4,8 +4,7 @@
 //! arm that dispatches it: a well-formed payload advances a queued step to a succeeded run, and a
 //! payload missing a field is a PERMANENT job failure (never a retry loop over a bug).
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_api::Config;
 use conveyor_server::worker;

@@ -4,8 +4,7 @@
 //!
 //! Each acceptance scenario of issue #2747 is one test below, carrying its literal `@verify` tag.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};

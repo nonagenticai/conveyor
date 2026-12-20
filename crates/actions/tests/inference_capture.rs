@@ -2,8 +2,7 @@
 //! router's own token counts, the four-way cache class, the prompt identity and the correlation
 //! id the engine sent.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

@@ -7,8 +7,7 @@
 //! the manifest entry carries `effect`/`confirm` so a client picks an affordance without a
 //! describe call per action.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::{InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

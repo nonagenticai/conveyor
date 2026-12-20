@@ -7,8 +7,7 @@
 //! exit 2. `revoke_expired_tokens.py` never inspects `sys.argv`, so extra arguments are IGNORED
 //! and the sweep runs. These tests pin that asymmetry, and that the no-argument path is unchanged.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use std::process::Command;
 

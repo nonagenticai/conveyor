@@ -7,8 +7,7 @@
 //! The point of the query is that it is NOT subject-scoped — it reads the whole tenant newest
 //! first — so the cross-tenant assertion is the one that matters.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::{begin_scoped, proof};

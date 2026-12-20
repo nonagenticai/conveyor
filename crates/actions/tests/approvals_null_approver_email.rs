@@ -8,8 +8,7 @@
 //!
 //! `cargo test -p conveyor-actions --test approvals_null_approver_email`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_actions::{ActionError, Authority, InvokeOutcome, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;

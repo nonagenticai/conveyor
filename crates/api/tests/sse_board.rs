@@ -22,8 +22,7 @@
 //! write alone took 300-370 ms and the property failed while delivery was tens of milliseconds, so
 //! the clock started in the wrong place. The write's own budget is a different property.
 
-#[path = "../../actions/tests/support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::collections::HashMap;
 use std::time::{Duration, Instant};

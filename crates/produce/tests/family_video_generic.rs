@@ -7,8 +7,7 @@
 //! under the blueprint's real phase ids and proves each value sits at exactly the path its node
 //! template reads, over the full eleven-phase stage list.
 
-#[path = "family_support/mod.rs"]
-mod family_support;
+use crate::family_support;
 
 use conveyor_produce::define;
 use conveyor_workflow::definition::{Definition, Node};

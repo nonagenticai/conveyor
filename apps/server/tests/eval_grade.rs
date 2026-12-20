@@ -16,8 +16,7 @@
 //! The stub and the fixture live in `common::eval_support`, because
 //! `CONVEYOR_EXTERNAL_INFERENCE_URL` is process-global.
 
-#[path = "common/mod.rs"]
-mod common;
+use crate::common;
 
 use conveyor_actions::InvokeRequest;
 use conveyor_actions::invoke::Authority;
@@ -29,8 +28,7 @@ use rust_decimal::prelude::ToPrimitive;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-#[path = "eval_support/mod.rs"]
-mod fx;
+use crate::fx;
 
 /// Invoke one action as a machine principal holding `evals:write` (the role a process step's
 /// judge runs as), which is also what `eval_runs.start` is invoked with in the driver's tests.

@@ -7,8 +7,7 @@
 //!
 //! `cargo test -p conveyor-actions --test card_binding`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::executor::{ExecutorKind, Registry};

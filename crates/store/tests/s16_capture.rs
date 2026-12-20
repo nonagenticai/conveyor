@@ -2,8 +2,7 @@
 //! S16 capture seam: the ledger row and its event, the after-N-executions trigger, and the
 //! guarantee that a failed capture cannot poison the caller's transaction.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::inference::{CacheStatus, Usage};

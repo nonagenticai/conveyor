@@ -10,8 +10,7 @@
 //!
 //! `cargo test -p conveyor-store --test architecture_supersede_entries`.
 
-#[path = "support/mod.rs"]
-mod support;
+use crate::support;
 
 use std::time::Duration;
 
