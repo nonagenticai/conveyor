@@ -130,7 +130,7 @@ fi
 # requests are rate-limited but answer for a public repository).
 open_json="$(mktemp "${TMPDIR:-/tmp}/issue-registry-open.XXXXXX")"
 page_json="$(mktemp "${TMPDIR:-/tmp}/issue-registry-page.XXXXXX")"
-trap 'rm -f "$open_json" "$page_json"' EXIT
+trap 'rm -f "$open_json" "$page_json"; rm -rf "$tmp"' EXIT
 auth=()
 token="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
 if [ -n "$token" ]; then
@@ -173,6 +173,10 @@ PY
   fi
   page=$((page + 1))
 done
+if [ "$fetch_rc" -eq 0 ] && [ "$page" -gt 20 ] && [ "${page_count:-0}" -ge 100 ]; then
+  echo "more than 2000 open issues: pagination limit reached" >&2
+  fetch_rc=1
+fi
 if [ "$fetch_rc" -eq 0 ]; then
   if verdict="$(python3 -I - docs/design/data/issues.json "$open_json" <<'PY'
 import datetime

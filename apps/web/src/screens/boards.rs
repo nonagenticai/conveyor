@@ -542,13 +542,13 @@ pub fn BoardScreen() -> impl IntoView {
                     // A refetch mid-gesture rebuilds the lanes from the new body and tears down
                     // the dragged node; Chromium then aborts the native drag and the drop sends
                     // nothing (measured 2026-12-12 under suite load). The gesture's own end
-                    // refetches, so the deferred body is not lost. A dialog's close catches up
-                    // an event dropped while it was open.
+                    // or the dialog's close/outcome catches up a deferred event, so the flag is
+                    // set for either blocked path rather than dropping the event.
                     let dragging = drag.get_untracked().is_some();
                     let dialog_open = archive_open.get_untracked();
                     if !dragging && !dialog_open {
                         target.refetch();
-                    } else if dialog_open {
+                    } else {
                         pending_refetch.set(true);
                     }
                 }
