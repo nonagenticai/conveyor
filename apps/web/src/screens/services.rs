@@ -1,154 +1,29 @@
-//! Per-tenant content service endpoints (M5T P6) — where each service's calls go.
+//! Tenant service registration (conveyor#3209 P3; contract `docs/contracts/tenant-services/v1`).
 //!
-//! One row per tenant-registrable service (`inference`, `tts`, `asr`, `image_gen`, `video_gen`,
-//! `vlm`, `ocr`, `laya`). The destination is ordinary configuration and is shown; the credential
-//! is write-only. Saving with a blank credential leaves the sealed `<service>.token` untouched,
-//! so a tenant can change the address without re-entering the secret. `video_gen` also carries
-//! its provider dialect and model (conveyor#2106). "Use platform default" removes the tenant row
-//! and its sealed credential together. The server enforces the role (`tenants:write`); this
-//! screen only puts the form in front of it.
+//! Every canonical service is BYO: `llm_small`, `llm_medium`, `llm_large`, `decision_model`,
+//! the model services and the two strata rows, grouped in the contract's four groups. There is
+//! no platform model fallback and no environment default for a model service — a missing row is
+//! the typed `unconfigured` state. A missing `strata_rag`/`strata_ingest` row uses the
+//! deployment's `standard_dependency`; its tenant override is optional.
+//!
+//! The provider/format choices, required fields and closed settings come from the frozen
+//! catalogue compiled in by [`crate::services_model`]. The token is write-only end to end: the
+//! screen only reads `token_present`, the token input starts blank, a blank save preserves the
+//! stored token, Clear token sends `clear_token: true`, and Clear deletes the registration.
+
+use std::collections::{BTreeMap, HashMap};
 
 use leptos::prelude::*;
-use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::json;
 use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{ErrorPanel, Planned};
+use crate::services_model::{
+    Catalogue, ProbeResult, ServiceDraft, ServiceSpec, ServiceView, can_clear_token, can_save,
+    initial_draft, setting_label, settings_summary, test_input, ui_groups, write_input,
+};
 use crate::state::AppCtx;
-
-/// One `service_endpoint.get`-shaped row from `service_endpoint.list`.
-#[derive(Clone, Debug, Default, Deserialize)]
-struct ServiceRow {
-    service: String,
-    #[serde(default)]
-    source: String,
-    /// Set for the `tenant` and `env` legs; never invented by the screen.
-    #[serde(default)]
-    resolved_url: Option<String>,
-    #[serde(default)]
-    credential_present: bool,
-    /// The verified platform default the server advertises; absent where none is verified.
-    #[serde(default)]
-    platform_default_url: Option<String>,
-    /// The closed provider settings registered with the destination (conveyor#2030).
-    #[serde(default)]
-    settings: Option<Value>,
-}
-
-/// The typed answer `service_endpoint.test` returns (conveyor#2030).
-#[derive(Clone, Debug, Default)]
-struct ProbeResult {
-    state: String,
-    status_class: Option<String>,
-    http_status: Option<u64>,
-    latency_ms: Option<i64>,
-    detail: Option<String>,
-}
-
-impl ProbeResult {
-    fn parse(output: &Value) -> ProbeResult {
-        ProbeResult {
-            state: output["state"].as_str().unwrap_or("unknown").to_owned(),
-            status_class: output["status_class"].as_str().map(str::to_owned),
-            http_status: output["http_status"].as_u64(),
-            latency_ms: output["latency_ms"].as_i64(),
-            detail: output["detail"].as_str().map(str::to_owned),
-        }
-    }
-
-    fn summary(&self) -> String {
-        let mut text = self.state.clone();
-        if let Some(class) = &self.status_class {
-            text.push_str(&format!(" · {class}"));
-        }
-        if let Some(code) = self.http_status {
-            text.push_str(&format!(" · HTTP {code}"));
-        }
-        if let Some(ms) = self.latency_ms {
-            text.push_str(&format!(" · {ms} ms"));
-        }
-        if let Some(detail) = &self.detail {
-            text.push_str(&format!(" — {detail}"));
-        }
-        text
-    }
-}
-
-/// The stored settings as a stable `key=value, ...` line (keys sorted by the server's object).
-fn settings_text(settings: &Option<Value>) -> String {
-    match settings {
-        Some(Value::Object(map)) if !map.is_empty() => map
-            .iter()
-            .map(|(key, value)| format!("{key}={}", value.as_str().unwrap_or_default()))
-            .collect::<Vec<_>>()
-            .join(", "),
-        _ => "none".to_owned(),
-    }
-}
-
-fn non_empty(value: Option<String>) -> Option<String> {
-    value.filter(|text| !text.trim().is_empty())
-}
-
-/// The screen's label for one service key. The server's list decides membership; this only
-/// makes the row readable.
-fn service_label(service: &str) -> String {
-    match service {
-        "inference" => "Inference",
-        "tts" => "Text to speech",
-        "asr" => "Transcription",
-        "image_gen" => "Image generation",
-        "video_gen" => "Video generation",
-        "vlm" => "Vision",
-        "ocr" => "OCR",
-        "laya" => "Laya",
-        other => other,
-    }
-    .to_owned()
-}
-
-fn source_of(row: &ServiceRow) -> String {
-    if row.source.trim().is_empty() {
-        "unconfigured".to_owned()
-    } else {
-        row.source.clone()
-    }
-}
-
-/// What the row shows as its destination: the tenant/env URL when one resolved, else the
-/// server's platform hint, else the typed refusal.
-fn current_url(row: &ServiceRow) -> String {
-    non_empty(row.resolved_url.clone())
-        .or_else(|| non_empty(row.platform_default_url.clone()))
-        .unwrap_or_else(|| "unconfigured".to_owned())
-}
-
-/// `service_endpoint.list` returns the rows, either as a page (`items`), a `rows` list or a
-/// bare array. The fields are the `get` shape the spec fixes.
-fn parse_rows(output: Value) -> Result<Vec<ServiceRow>, ApiError> {
-    let items = match output {
-        Value::Array(items) => items,
-        object => ["items", "rows", "services"]
-            .iter()
-            .find_map(|key| object.get(*key).and_then(Value::as_array).cloned())
-            .unwrap_or_default(),
-    };
-    serde_json::from_value(Value::Array(items))
-        .map_err(|error| ApiError::Network(format!("service endpoints: {error}")))
-}
-
-fn load(ctx: AppCtx) -> LocalResource<Result<Vec<ServiceRow>, ApiError>> {
-    LocalResource::new(move || async move {
-        let _tenant = ctx.tenant.get();
-        let output = ctx
-            .client()
-            .invoke("service_endpoint.list", json!({}), InvokeOptions::default())
-            .await?
-            .output;
-        parse_rows(output)
-    })
-}
 
 fn input_value(event: &web_sys::Event) -> String {
     event
@@ -158,168 +33,226 @@ fn input_value(event: &web_sys::Event) -> String {
         .unwrap_or_default()
 }
 
+fn select_value(event: &web_sys::Event) -> String {
+    event
+        .target()
+        .and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok())
+        .map(|select| select.value())
+        .unwrap_or_default()
+}
+
+fn draft_untracked(
+    destination: RwSignal<String>,
+    provider: RwSignal<String>,
+    api_format: RwSignal<String>,
+    model: RwSignal<String>,
+    token: RwSignal<String>,
+    settings: &[(String, RwSignal<String>)],
+) -> ServiceDraft {
+    ServiceDraft {
+        destination_url: destination.get_untracked(),
+        provider: provider.get_untracked(),
+        api_format: api_format.get_untracked(),
+        model: model.get_untracked(),
+        token: token.get_untracked(),
+        settings: settings
+            .iter()
+            .map(|(key, signal)| (key.clone(), signal.get_untracked()))
+            .collect(),
+    }
+}
+
+fn draft_tracked(
+    destination: RwSignal<String>,
+    provider: RwSignal<String>,
+    api_format: RwSignal<String>,
+    model: RwSignal<String>,
+    token: RwSignal<String>,
+    settings: &[(String, RwSignal<String>)],
+) -> ServiceDraft {
+    ServiceDraft {
+        destination_url: destination.get(),
+        provider: provider.get(),
+        api_format: api_format.get(),
+        model: model.get(),
+        token: token.get(),
+        settings: settings
+            .iter()
+            .map(|(key, signal)| (key.clone(), signal.get()))
+            .collect(),
+    }
+}
+
+fn load(ctx: AppCtx) -> LocalResource<Result<Vec<ServiceView>, ApiError>> {
+    LocalResource::new(move || async move {
+        let _tenant = ctx.tenant.get();
+        let output = ctx
+            .client()
+            .invoke("service_endpoint.list", json!({}), InvokeOptions::default())
+            .await?
+            .output;
+        ServiceView::from_list_output(&output).map_err(ApiError::Network)
+    })
+}
+
 #[component]
 fn EndpointEditor(
-    row: ServiceRow,
+    spec: ServiceSpec,
+    row: ServiceView,
+    probe_definitions: BTreeMap<String, String>,
     refresh: Callback<()>,
     notice: RwSignal<Option<String>>,
 ) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
-    let service = row.service.clone();
-    let label = service_label(&row.service);
-    let source = source_of(&row);
-    let current = current_url(&row);
-    let credential_present = row.credential_present;
-    let platform_hint = non_empty(row.platform_default_url.clone());
-    let initial = non_empty(row.resolved_url.clone())
-        .or_else(|| non_empty(row.platform_default_url.clone()))
-        .unwrap_or_default();
-    let destination = RwSignal::new(initial);
-    let credential = RwSignal::new(String::new());
+    let service = spec.key.clone();
+    let label = spec.label.clone();
+    let strata = spec.is_strata();
+    let source = row.source_value(&spec);
+    let source_is_standard = source == "standard_dependency";
+    let token_present = row.token_present;
+    let settings_shown = settings_summary(row.settings.as_ref());
+    let initial = initial_draft(&spec, &row);
+    let destination_initial = initial.destination_url.clone();
+
+    let destination = RwSignal::new(initial.destination_url.clone());
+    let provider = RwSignal::new(initial.provider.clone());
+    let api_format = RwSignal::new(initial.api_format.clone());
+    let model = RwSignal::new(initial.model.clone());
+    let token = RwSignal::new(String::new());
+
+    let setting_fields: Vec<(String, RwSignal<String>, bool)> = spec
+        .settings_schema
+        .properties
+        .iter()
+        .map(|(key, property)| {
+            let initial_value = initial.settings.get(key).cloned().unwrap_or_default();
+            (
+                key.clone(),
+                RwSignal::new(initial_value),
+                property.kind == "integer",
+            )
+        })
+        .collect();
+    let setting_signals: Vec<(String, RwSignal<String>)> = setting_fields
+        .iter()
+        .map(|(key, signal, _)| (key.clone(), *signal))
+        .collect();
+
+    let has_provider = spec.has_provider();
+    let provider_is_closed = spec.provider_is_closed();
+    let provider_choices = spec.provider_choices().to_vec();
+    let provider_label = spec
+        .provider_label
+        .clone()
+        .unwrap_or_else(|| "Provider".to_owned());
+    let formats = spec.formats.clone();
+    let has_model = spec.has_model();
+    let token_required = spec.token_required();
+    let token_placeholder = if token_present {
+        "token present — leave blank to keep".to_owned()
+    } else if token_required {
+        "token required on first save".to_owned()
+    } else {
+        "token (optional)".to_owned()
+    };
+
     let can_write = ctx.has_action("service_endpoint.set");
     let can_reset = ctx.has_action("service_endpoint.delete");
     let can_probe = ctx.has_action("service_endpoint.test");
-    let stored_settings = row.settings.clone();
-    let settings_shown = settings_text(&stored_settings);
     let probe = RwSignal::new(Option::<ProbeResult>::None);
-    let defines_voice = service == "tts";
-    let defines_model = service != "laya";
-    // The video destination names its provider dialect (conveyor#2106); the server refuses a
-    // value outside the closed set by name, so the input lists the accepted values.
-    let defines_provider = service == "video_gen";
-    let initial_setting = |key: &str| {
-        stored_settings
-            .as_ref()
-            .and_then(|settings| settings.get(key))
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_owned()
-    };
-    let provider = RwSignal::new(initial_setting("provider"));
-    let voice = RwSignal::new(initial_setting("voice"));
-    let model = RwSignal::new(initial_setting("model"));
 
-    let save = {
+    let settings_save = setting_signals.clone();
+    let spec_save = spec.clone();
+    let save = move |_| {
+        let ctx = ctx;
+        let spec = spec_save.clone();
+        let draft = draft_untracked(
+            destination,
+            provider,
+            api_format,
+            model,
+            token,
+            &settings_save,
+        );
+        let input = write_input(&spec, &draft, false);
+        leptos::task::spawn_local(async move {
+            match ctx
+                .invoke("service_endpoint.set", input, InvokeOptions::default())
+                .await
+            {
+                Ok(_) => {
+                    token.set(String::new());
+                    notice.set(Some(
+                        "Saved. The next call to this service uses this registration.".into(),
+                    ));
+                    refresh.run(());
+                }
+                Err(error) => notice.set(Some(error.to_string())),
+            }
+        });
+    };
+
+    let settings_probe = setting_signals.clone();
+    let spec_probe = spec.clone();
+    let run_probe = move |_| {
+        let ctx = ctx;
+        let spec = spec_probe.clone();
+        let draft = draft_untracked(
+            destination,
+            provider,
+            api_format,
+            model,
+            token,
+            &settings_probe,
+        );
+        let input = test_input(&spec, &draft);
+        leptos::task::spawn_local(async move {
+            match ctx
+                .invoke("service_endpoint.test", input, InvokeOptions::default())
+                .await
+            {
+                Ok(result) => probe.set(Some(ProbeResult::parse(&result.output))),
+                Err(error) => probe.set(Some(ProbeResult::error(error.to_string()))),
+            }
+        });
+    };
+
+    let settings_clear_token = setting_signals.clone();
+    let spec_clear_token = spec.clone();
+    let clear_token_click = move |_| {
+        let ctx = ctx;
+        let spec = spec_clear_token.clone();
+        let draft = draft_untracked(
+            destination,
+            provider,
+            api_format,
+            model,
+            token,
+            &settings_clear_token,
+        );
+        let input = write_input(&spec, &draft, true);
+        leptos::task::spawn_local(async move {
+            match ctx
+                .invoke("service_endpoint.set", input, InvokeOptions::default())
+                .await
+            {
+                Ok(_) => {
+                    token.set(String::new());
+                    notice.set(Some(
+                        "Stored token cleared. The destination is unchanged.".into(),
+                    ));
+                    refresh.run(());
+                }
+                Err(error) => notice.set(Some(error.to_string())),
+            }
+        });
+    };
+
+    let clear = {
         let service = service.clone();
-        let refresh = refresh;
         move |_| {
             let ctx = ctx;
             let service = service.clone();
-            let refresh = refresh.clone();
-            let url = destination.get_untracked().trim().to_owned();
-            let secret = credential.get_untracked();
-            let mut settings = serde_json::Map::new();
-            if defines_provider {
-                let value = provider.get_untracked();
-                if !value.trim().is_empty() {
-                    settings.insert("provider".to_owned(), Value::String(value));
-                }
-            }
-            if defines_voice {
-                let value = voice.get_untracked();
-                if !value.trim().is_empty() {
-                    settings.insert("voice".to_owned(), Value::String(value));
-                }
-            }
-            if defines_model {
-                let value = model.get_untracked();
-                if !value.trim().is_empty() {
-                    settings.insert("model".to_owned(), Value::String(value));
-                }
-            }
-            leptos::task::spawn_local(async move {
-                let mut input = json!({ "service": service, "destination_url": url });
-                if !secret.trim().is_empty() {
-                    input["credential"] = Value::String(secret);
-                }
-                if !settings.is_empty() {
-                    input["settings"] = Value::Object(settings);
-                }
-                match ctx
-                    .invoke("service_endpoint.set", input, InvokeOptions::default())
-                    .await
-                {
-                    Ok(_) => {
-                        credential.set(String::new());
-                        notice.set(Some(
-                            "Saved. The next call to this service uses this destination.".into(),
-                        ));
-                        refresh.run(());
-                    }
-                    Err(error) => notice.set(Some(error.to_string())),
-                }
-            });
-        }
-    };
-
-    let run_probe = {
-        let service = service.clone();
-        move |_| {
-            let ctx = ctx;
-            let service = service.clone();
-            leptos::task::spawn_local(async move {
-                match ctx
-                    .invoke(
-                        "service_endpoint.test",
-                        json!({ "service": service }),
-                        InvokeOptions::default(),
-                    )
-                    .await
-                {
-                    Ok(result) => probe.set(Some(ProbeResult::parse(&result.output))),
-                    Err(error) => probe.set(Some(ProbeResult {
-                        state: "error".to_owned(),
-                        detail: Some(error.to_string()),
-                        ..ProbeResult::default()
-                    })),
-                }
-            });
-        }
-    };
-
-    let clear_credential = {
-        let service = service.clone();
-        let refresh = refresh;
-        move |_| {
-            let ctx = ctx;
-            let service = service.clone();
-            let refresh = refresh.clone();
-            let url = destination.get_untracked().trim().to_owned();
-            if url.is_empty() {
-                return;
-            }
-            leptos::task::spawn_local(async move {
-                match ctx
-                    .invoke(
-                        "service_endpoint.set",
-                        json!({
-                            "service": service,
-                            "destination_url": url,
-                            "clear_credential": true,
-                        }),
-                        InvokeOptions::default(),
-                    )
-                    .await
-                {
-                    Ok(_) => {
-                        notice.set(Some(
-                            "Credential cleared. The destination is unchanged.".into(),
-                        ));
-                        refresh.run(());
-                    }
-                    Err(error) => notice.set(Some(error.to_string())),
-                }
-            });
-        }
-    };
-
-    let reset = {
-        let service = service.clone();
-        let refresh = refresh;
-        move |_| {
-            let ctx = ctx;
-            let service = service.clone();
-            let refresh = refresh.clone();
             leptos::task::spawn_local(async move {
                 match ctx
                     .invoke(
@@ -330,9 +263,8 @@ fn EndpointEditor(
                     .await
                 {
                     Ok(_) => {
-                        notice.set(Some(
-                            "Reset. The tenant row and its sealed credential are gone.".into(),
-                        ));
+                        token.set(String::new());
+                        notice.set(Some("Cleared. The tenant registration is removed.".into()));
                         refresh.run(());
                     }
                     Err(error) => notice.set(Some(error.to_string())),
@@ -341,10 +273,40 @@ fn EndpointEditor(
         }
     };
 
-    let url_id = format!("service-{service}-url");
-    let credential_id = format!("service-{service}-credential");
-    let id_url = url_id.clone();
-    let id_credential = credential_id.clone();
+    let settings_save_disabled = setting_signals.clone();
+    let spec_save_disabled = spec.clone();
+    let save_disabled = move || {
+        let draft = draft_tracked(
+            destination,
+            provider,
+            api_format,
+            model,
+            token,
+            &settings_save_disabled,
+        );
+        !can_save(&spec_save_disabled, &draft)
+    };
+
+    let settings_clear_disabled = setting_signals.clone();
+    let spec_clear_disabled = spec.clone();
+    let row_clear_disabled = row.clone();
+    let clear_token_disabled = move || {
+        let draft = draft_tracked(
+            destination,
+            provider,
+            api_format,
+            model,
+            token,
+            &settings_clear_disabled,
+        );
+        !can_clear_token(&spec_clear_disabled, &row_clear_disabled, &draft)
+    };
+
+    let destination_id = format!("service-{service}-destination");
+    let provider_id = format!("service-{service}-provider");
+    let format_id = format!("service-{service}-format");
+    let model_id = format!("service-{service}-model");
+    let token_id = format!("service-{service}-token");
 
     view! {
         <div
@@ -354,136 +316,224 @@ fn EndpointEditor(
             data-source=source.clone()
         >
             <div class="filterbar">
-                <h2>{label}</h2>
+                <h3>{label.clone()}</h3>
                 <span class="mono" data-testid="source-badge" data-source=source.clone()>
                     {source.clone()}
                 </span>
             </div>
-            <p class="muted mono" data-testid="resolved-url" data-url=current.clone()>
-                {current.clone()}
-            </p>
-            {platform_hint.map(|url| view! {
-                <p class="muted" data-testid="platform-hint">
-                    "Platform default: " <span class="mono">{url}</span>
+            {strata.then(|| view! {
+                <p class="muted" data-testid="standard-dependency-note">
+                    {if source_is_standard {
+                        "Standard dependency — no tenant override is registered; the deployment's standard dependency is used."
+                    } else {
+                        "Tenant override active; Clear removes it and restores the standard dependency."
+                    }}
                 </p>
             })}
-            <p class="muted" data-testid="credential-badge">
-                {if credential_present { "credential set" } else { "no credential set" }}
+            <p
+                class="muted"
+                data-testid="token-status"
+                data-token-present=if token_present { "true" } else { "false" }
+            >
+                {if token_present { "token present" } else { "no token present" }}
             </p>
             <p class="muted mono" data-testid="settings" data-settings=settings_shown.clone()>
                 {format!("Settings: {}", settings_shown.clone())}
             </p>
-            {move || probe.get().map(|result| view! {
-                <p class="muted" data-testid="probe-result" data-state=result.state.clone()>
-                    {result.summary()}
-                </p>
+            {move || probe.get().map(|result| {
+                let state = result.state.clone();
+                let summary = result.summary();
+                let probe_source = result.source.clone();
+                let definition = probe_definitions.get(&result.state).cloned();
+                view! {
+                    <p
+                        class="muted"
+                        data-testid="probe-result"
+                        data-state=state
+                        data-source=probe_source
+                    >
+                        <span class="mono">{summary}</span>
+                        {definition.map(|text| view! { <span>{format!(" — {text}")}</span> })}
+                    </p>
+                }
             })}
-            {can_write.then(|| view! {
-                <div class="field">
-                    <label for=id_url.clone()>"Destination URL"</label>
-                    <input
-                        id=id_url
-                        data-testid="destination"
-                        type="url"
-                        autocomplete="off"
-                        placeholder="https://service.example/v1"
-                        prop:value=move || destination.get()
-                        on:input=move |event| destination.set(input_value(&event))
-                    />
-                </div>
-                <div class="field">
-                    <label for=id_credential.clone()>"Credential (write-only)"</label>
-                    <input
-                        id=id_credential
-                        data-testid="credential"
-                        type="password"
-                        autocomplete="off"
-                        placeholder=if credential_present {
-                            "leave blank to keep the current credential"
+
+            {can_write.then(|| {
+                let settings_view = setting_fields.clone();
+                let provider_choices_view = provider_choices.clone();
+                let formats_view = formats.clone();
+                let provider_label_view = provider_label.clone();
+                let service_for_settings = service.clone();
+                view! {
+                    <div class="field">
+                        <label for=destination_id.clone()>
+                            {if strata { "Destination URL (optional override)" } else { "Destination URL" }}
+                        </label>
+                        <input
+                            id=destination_id.clone()
+                            data-testid="destination"
+                            type="url"
+                            autocomplete="off"
+                            placeholder="https://provider.example/v1"
+                            prop:value=move || destination.get()
+                            on:input=move |event| destination.set(input_value(&event))
+                        />
+                    </div>
+                    {has_provider.then(|| {
+                        let id = provider_id.clone();
+                        let label_text = provider_label_view.clone();
+                        if provider_is_closed {
+                            let choices = provider_choices_view.clone();
+                            view! {
+                                <div class="field">
+                                    <label for=id.clone()>{label_text}</label>
+                                    <select
+                                        id=id
+                                        data-testid="provider"
+                                        prop:value=move || provider.get()
+                                        on:change=move |event| provider.set(select_value(&event))
+                                    >
+                                        <option value="">"Choose provider"</option>
+                                        {choices.iter().map(|choice| view! {
+                                            <option value=choice.clone()>{choice.clone()}</option>
+                                        }).collect_view()}
+                                    </select>
+                                </div>
+                            }
+                            .into_any()
                         } else {
-                            "the service's token"
+                            view! {
+                                <div class="field">
+                                    <label for=id.clone()>{label_text.clone()}</label>
+                                    <input
+                                        id=id
+                                        data-testid="provider"
+                                        type="text"
+                                        autocomplete="off"
+                                        placeholder=label_text
+                                        prop:value=move || provider.get()
+                                        on:input=move |event| provider.set(input_value(&event))
+                                    />
+                                </div>
+                            }
+                            .into_any()
                         }
-                        prop:value=move || credential.get()
-                        on:input=move |event| credential.set(input_value(&event))
-                    />
+                    })}
+                    <div class="field">
+                        <label for=format_id.clone()>"API format"</label>
+                        <select
+                            id=format_id.clone()
+                            data-testid="format"
+                            prop:value=move || api_format.get()
+                            on:change=move |event| api_format.set(select_value(&event))
+                        >
+                            {formats_view.iter().map(|format| view! {
+                                <option value=format.clone()>{format.clone()}</option>
+                            }).collect_view()}
+                        </select>
+                    </div>
+                    {has_model.then(|| view! {
+                        <div class="field">
+                            <label for=model_id.clone()>"Model"</label>
+                            <input
+                                id=model_id.clone()
+                                data-testid="model"
+                                type="text"
+                                autocomplete="off"
+                                placeholder="the provider's model key"
+                                prop:value=move || model.get()
+                                on:input=move |event| model.set(input_value(&event))
+                            />
+                        </div>
+                    })}
+                    {settings_view.iter().map(|(key, signal, integer)| {
+                        let key = key.clone();
+                        let signal = *signal;
+                        let input_id = format!("service-{service_for_settings}-setting-{key}");
+                        let test_id = format!("setting-{key}");
+                        let field_label = setting_label(&key);
+                        let input_type = if *integer { "number" } else { "text" };
+                        view! {
+                            <div class="field">
+                                <label for=input_id.clone()>{field_label}</label>
+                                <input
+                                    id=input_id
+                                    data-testid=test_id
+                                    type=input_type
+                                    autocomplete="off"
+                                    prop:value=move || signal.get()
+                                    on:input=move |event| signal.set(input_value(&event))
+                                />
+                            </div>
+                        }
+                    }).collect_view()}
+                    <div class="field">
+                        <label for=token_id.clone()>"Token (write-only)"</label>
+                        <input
+                            id=token_id.clone()
+                            data-testid="token"
+                            type="password"
+                            autocomplete="off"
+                            placeholder=token_placeholder.clone()
+                            prop:value=move || token.get()
+                            on:input=move |event| token.set(input_value(&event))
+                        />
+                    </div>
+                }
+                .into_any()
+            })}
+
+            {(!can_write).then(|| view! {
+                <div class="stack" data-testid="readonly-summary">
+                    <p class="muted" data-testid="destination-current">
+                        "Destination: "
+                        <span class="mono">
+                            {if destination_initial.is_empty() {
+                                "unconfigured".to_owned()
+                            } else {
+                                destination_initial.clone()
+                            }}
+                        </span>
+                    </p>
+                    {has_provider.then(|| view! {
+                        <p class="muted">"Provider: " <span class="mono">{provider_label.clone()}</span></p>
+                    })}
+                    {has_model.then(|| view! {
+                        <p class="muted">"Model: " <span class="mono">{model.get()}</span></p>
+                    })}
                 </div>
-                {defines_provider.then(|| view! {
-                    <div class="field">
-                        <label for=format!("service-{service}-provider")>"Provider"</label>
-                        <input
-                            id=format!("service-{service}-provider")
-                            data-testid="setting-provider"
-                            type="text"
-                            autocomplete="off"
-                            list="video-provider-dialects"
-                            placeholder="kling, runway, veo, sora or seedance"
-                            prop:value=move || provider.get()
-                            on:input=move |event| provider.set(input_value(&event))
-                        />
-                        <datalist id="video-provider-dialects">
-                            <option value="kling"></option>
-                            <option value="runway"></option>
-                            <option value="veo"></option>
-                            <option value="sora"></option>
-                            <option value="seedance"></option>
-                        </datalist>
-                    </div>
-                })}
-                {defines_voice.then(|| view! {
-                    <div class="field">
-                        <label for=format!("service-{service}-voice")>"Voice"</label>
-                        <input
-                            id=format!("service-{service}-voice")
-                            data-testid="setting-voice"
-                            type="text"
-                            autocomplete="off"
-                            placeholder="the provider's voice key"
-                            prop:value=move || voice.get()
-                            on:input=move |event| voice.set(input_value(&event))
-                        />
-                    </div>
-                })}
-                {defines_model.then(|| view! {
-                    <div class="field">
-                        <label for=format!("service-{service}-model")>"Model"</label>
-                        <input
-                            id=format!("service-{service}-model")
-                            data-testid="setting-model"
-                            type="text"
-                            autocomplete="off"
-                            placeholder="the provider's model key"
-                            prop:value=move || model.get()
-                            on:input=move |event| model.set(input_value(&event))
-                        />
-                    </div>
-                })}
+            })}
+
+            {(can_probe || can_write || can_reset).then(|| view! {
                 <div class="filterbar">
                     {can_probe.then(|| view! {
                         <button class="btn" data-testid="probe" on:click=run_probe>
                             "Test"
                         </button>
                     })}
-                    <button
-                        class="btn primary"
-                        data-testid="save"
-                        disabled=move || destination.get().trim().is_empty()
-                        on:click=save
-                    >
-                        "Save"
-                    </button>
-                    {can_reset.then(|| view! {
-                        <button class="btn" data-testid="reset" on:click=reset>
-                            "Use platform default"
+                    {can_write.then(|| view! {
+                        <button
+                            class="btn primary"
+                            data-testid="save"
+                            disabled=move || save_disabled()
+                            on:click=save
+                        >
+                            "Save"
                         </button>
                     })}
-                    {credential_present.then(|| view! {
+                    {(can_write && token_present).then(|| view! {
                         <button
                             class="btn"
-                            data-testid="clear-credential"
-                            disabled=move || destination.get().trim().is_empty()
-                            on:click=clear_credential
+                            data-testid="clear-token"
+                            disabled=move || clear_token_disabled()
+                            on:click=clear_token_click
                         >
-                            "Clear credential"
+                            "Clear token"
+                        </button>
+                    })}
+                    {can_reset.then(|| view! {
+                        <button class="btn" data-testid="clear" on:click=clear>
+                            "Clear"
                         </button>
                     })}
                 </div>
@@ -499,6 +549,7 @@ pub fn Services() -> impl IntoView {
     let retry = Callback::new(move |_| data.refetch());
     let refresh = Callback::new(move |_| data.refetch());
     let notice = RwSignal::new(Option::<String>::None);
+    let catalogue = std::rc::Rc::new(Catalogue::load());
 
     view! {
         <section class="screen">
@@ -512,12 +563,13 @@ pub fn Services() -> impl IntoView {
                     }
                     .into_any();
                 }
+                let catalogue = catalogue.clone();
                 view! {
                     <header class="screen-head">
                         <div>
                             <h1>"Services"</h1>
                             <p class="muted">
-                                "Where this tenant's content tool calls go. Each destination is ordinary configuration; credentials are sealed and never shown again."
+                                "Register where this tenant's model and tool calls go. Every service is BYO: calls use only the registration you save here. Tokens are write-only and are never shown again."
                             </p>
                         </div>
                         <div class="filterbar">
@@ -533,18 +585,48 @@ pub fn Services() -> impl IntoView {
                         None => view! { <p class="muted">"Loading the services…"</p> }.into_any(),
                         Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                         Some(Ok(rows)) => {
-                            if rows.is_empty() {
-                                return view! {
-                                    <p class="muted">"No registrable services are available to this tenant."</p>
-                                }
-                                .into_any();
-                            }
+                            let mut by_key: HashMap<String, ServiceView> = rows
+                                .into_iter()
+                                .map(|row| (row.service.clone(), row))
+                                .collect();
+                            let probe_definitions = catalogue.probe_state_definitions.clone();
+                            let groups = ui_groups(catalogue.as_ref()).into_iter().map(|group| {
+                                let items = group
+                                    .services
+                                    .into_iter()
+                                    .map(|spec| {
+                                        let view_row = by_key
+                                            .remove(&spec.key)
+                                            .unwrap_or_else(|| ServiceView::default_for(&spec));
+                                        (spec, view_row)
+                                    })
+                                    .collect::<Vec<_>>();
+                                (group.id, group.title, items)
+                            }).collect::<Vec<_>>();
                             view! {
-                                <div class="stack">
-                                    {rows.into_iter().map(|row| {
-                                        let refresh = refresh.clone();
+                                <div class="stack" data-testid="service-groups">
+                                    {groups.into_iter().map(|(group_id, title, items)| {
+                                        let probe_definitions = probe_definitions.clone();
                                         view! {
-                                            <EndpointEditor row=row refresh=refresh notice=notice/>
+                                            <section
+                                                class="stack"
+                                                data-testid="service-group"
+                                                data-group=group_id
+                                            >
+                                                <h2>{title}</h2>
+                                                {items.into_iter().map(|(spec, row)| {
+                                                    let refresh = refresh;
+                                                    view! {
+                                                        <EndpointEditor
+                                                            spec=spec
+                                                            row=row
+                                                            probe_definitions=probe_definitions.clone()
+                                                            refresh=refresh
+                                                            notice=notice
+                                                        />
+                                                    }
+                                                }).collect_view()}
+                                            </section>
                                         }
                                     }).collect_view()}
                                 </div>

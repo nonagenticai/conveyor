@@ -33,6 +33,7 @@ mod records;
 mod schema;
 #[cfg(target_arch = "wasm32")]
 mod screens;
+pub mod services_model;
 #[cfg(target_arch = "wasm32")]
 mod sheet;
 #[cfg(target_arch = "wasm32")]
