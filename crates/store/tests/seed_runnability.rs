@@ -42,26 +42,49 @@ async fn the_catalogue_seed_installs_the_built_in_prompt_catalogue() {
         .expect("count prompts");
     assert_eq!(before, 0, "a bare tenant starts with no prompt catalogue");
 
+    // A tenant's own edit to the proposed `agent@2` draft (the same key the seed ships) must
+    // survive seeding untouched, while the catalogue still installs `agent@1` active.
+    let tenant_draft: Uuid = sqlx::query_scalar(
+        "INSERT INTO prompt (tenant_id, key, version, status, title, budget_chars)
+         VALUES ($1, 'agent', 2, 'draft', 'Tenant agent draft', 1234) RETURNING id",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed the tenant's own agent@2 draft");
+    sqlx::query(
+        "INSERT INTO prompt_section
+             (tenant_id, prompt_id, position, source_kind, required, template)
+         VALUES ($1, $2, 1, 'system', true, 'tenant system text')",
+    )
+    .bind(tenant)
+    .bind(tenant_draft)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed the tenant draft's section");
+
     seed_catalogue(&db.runtime, Some("run-cat"))
         .await
         .expect("the catalogue seeds");
 
-    // SPEC D27's built-in catalogue: the copilot's system prompt, the prompt-audit instruction
-    // and the capability agent's `agent@1` pin.
-    let prompts: Vec<(String, i32, String)> =
-        sqlx::query_as("SELECT key, version, status FROM prompt WHERE tenant_id = $1 ORDER BY key")
-            .bind(tenant)
-            .fetch_all(&db.super_pool)
-            .await
-            .expect("read the prompt catalogue");
+    // SPEC D27's built-in catalogue: the copilot's system prompt, the prompt-audit instruction,
+    // the capability agent's `agent@1` pin and the proposed `agent@2` draft.
+    let prompts: Vec<(String, i32, String)> = sqlx::query_as(
+        "SELECT key, version, status FROM prompt WHERE tenant_id = $1 ORDER BY key, version",
+    )
+    .bind(tenant)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read the prompt catalogue");
     assert_eq!(
         prompts,
         vec![
             ("agent".to_owned(), 1, "active".to_owned()),
+            ("agent".to_owned(), 2, "draft".to_owned()),
             ("copilot_system".to_owned(), 1, "active".to_owned()),
             ("prompt_audit".to_owned(), 1, "active".to_owned()),
         ],
-        "every process agent pins `agent@1`; it must exist and be active"
+        "every process agent pins `agent@1`; it must exist and be active, with agent@2 a draft"
     );
 
     // The pin a catalogue agent carries resolves against this row — the readiness check's own
@@ -76,6 +99,44 @@ async fn the_catalogue_seed_installs_the_built_in_prompt_catalogue() {
     .expect("count the agent pin");
     assert_eq!(pinned, 1);
 
+    let surviving: (Uuid, String, Option<i32>, String) = sqlx::query_as(
+        "SELECT id, title, budget_chars, status FROM prompt
+          WHERE tenant_id = $1 AND key = 'agent' AND version = 2",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the surviving agent@2 draft");
+    assert_eq!(
+        surviving,
+        (
+            tenant_draft,
+            "Tenant agent draft".to_owned(),
+            Some(1234),
+            "draft".to_owned()
+        ),
+        "the seed never rewrites a tenant's own agent@2 draft"
+    );
+    let draft_sections: Vec<(i32, String, bool, String)> = sqlx::query_as(
+        "SELECT position, source_kind, required, template FROM prompt_section
+          WHERE tenant_id = $1 AND prompt_id = $2 ORDER BY position",
+    )
+    .bind(tenant)
+    .bind(tenant_draft)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read the tenant draft's sections");
+    assert_eq!(
+        draft_sections,
+        vec![(
+            1,
+            "system".to_owned(),
+            true,
+            "tenant system text".to_owned()
+        )],
+        "the tenant draft's section survives seeding unchanged"
+    );
+
     // Additive: a second seed leaves the catalogue exactly as it is.
     seed_catalogue(&db.runtime, Some("run-cat"))
         .await
@@ -85,7 +146,19 @@ async fn the_catalogue_seed_installs_the_built_in_prompt_catalogue() {
         .fetch_one(&db.super_pool)
         .await
         .expect("count prompts after the second run");
-    assert_eq!(after, 3, "the prompt seed never rewrites or duplicates");
+    assert_eq!(after, 4, "the prompt seed never rewrites or duplicates");
+    let after_title: String = sqlx::query_scalar(
+        "SELECT title FROM prompt
+          WHERE tenant_id = $1 AND key = 'agent' AND version = 2",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the draft title after the second seed");
+    assert_eq!(
+        after_title, "Tenant agent draft",
+        "a second seed still never rewrites the tenant's draft"
+    );
 }
 
 /// The second defect: a project inserted by the seed had no board, and no action can give it one.

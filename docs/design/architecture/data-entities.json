@@ -1599,6 +1599,12 @@
       "steward": "conveyor-architecture-data-steward"
     },
     {
+      "term": "client_key",
+      "definition": "Optional caller-supplied idempotency key for `memory.remember`, unique per tenant when present; a non-blank key lets a retried call for the same card return the existing memory row; a key already held by a different card is refused `422 invalid_input` (`ClientKeyTaken`: the key is already used by another card's memory row) without writing a row or event.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
       "term": "client_msg_id",
       "definition": "Client-supplied idempotency identifier for a conversation turn.",
       "owner": "conveyor-work-data-owner",
@@ -7401,6 +7407,12 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "store_id",
+      "definition": "Identifier of a tenant's `strata_rag` memory store leaf.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
       "term": "story_action",
       "definition": "The Story action business attribute recorded on a row.",
       "owner": "conveyor-delivery-data-owner",
@@ -7831,6 +7843,12 @@
       "definition": "Identifier of the tenant that owns a row; defaults to the caller's tenant scope.",
       "owner": "conveyor-data-owner",
       "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "tenant_memory_store",
+      "definition": "Per-tenant cache mapping a tenant to its `strata_rag` memory store id.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
     },
     {
       "term": "tenant_role_scope",
@@ -21475,7 +21493,7 @@
           "nullable": true,
           "default": null,
           "constraints": [
-            "check: ((trigger_kind = 'failed_run') = (failed_run_id IS NOT NULL))",
+            "check: (trigger_kind = 'failed_run' OR failed_run_id IS NULL)",
             "references run(id)"
           ],
           "definition": "Identifier of the referenced `run` row associated with the Coach interruption row.",
@@ -21658,7 +21676,7 @@
           "nullable": false,
           "default": "'failed_run'",
           "constraints": [
-            "check: ((trigger_kind = 'failed_run') = (failed_run_id IS NOT NULL))",
+            "check: (trigger_kind = 'failed_run' OR failed_run_id IS NULL)",
             "check: (trigger_kind IN ('failed_run', 'wip_breach', 'stale_lease', 'gate_timeout', 'board_event'))"
           ],
           "definition": "Text value Trigger kind recorded on the Coach interruption row.",
@@ -39122,8 +39140,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
-            "references tenant(id)",
-            "unique (tenant_id, cadence_id, finding_key)"
+            "references tenant(id)"
           ],
           "definition": "Tenant that owns the Lesson row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
@@ -39151,8 +39168,7 @@
           "nullable": true,
           "default": null,
           "constraints": [
-            "references programme_cadence(id)",
-            "unique (tenant_id, cadence_id, finding_key)"
+            "references programme_cadence(id)"
           ],
           "definition": "Identifier of the referenced `programme_cadence` row associated with the Lesson row.",
           "glossary_term": "cadence_id",
@@ -39165,9 +39181,7 @@
           "type": "text",
           "nullable": false,
           "default": "''",
-          "constraints": [
-            "unique (tenant_id, cadence_id, finding_key)"
-          ],
+          "constraints": [],
           "definition": "Text value Finding key recorded on the Lesson row.",
           "glossary_term": "finding_key",
           "owner": "conveyor-delivery-data-owner",
@@ -41097,7 +41111,7 @@
       "context": "inference",
       "created_in": "0205_knowledge_read_models.sql",
       "tenancy": "force",
-      "lifecycle_class": "configuration",
+      "lifecycle_class": "append-only",
       "definition": "The `memory_record_exclusion` table stores memory record exclusion records in the inference bounded context.",
       "glossary_term": "memory_record_exclusion",
       "owner": "conveyor-inference-data-owner",
@@ -53833,7 +53847,7 @@
         {
           "name": "run_id",
           "type": "uuid",
-          "nullable": false,
+          "nullable": true,
           "default": null,
           "constraints": [
             "references run(id)"
@@ -53847,7 +53861,7 @@
         {
           "name": "run_step_id",
           "type": "uuid",
-          "nullable": false,
+          "nullable": true,
           "default": null,
           "constraints": [
             "references run_step(id)"
@@ -61273,6 +61287,67 @@
       ]
     },
     {
+      "table": "tenant_memory_store",
+      "context": "spine",
+      "created_in": "0228_tenant_memory_store.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `tenant_memory_store` table maps each tenant to its one `strata_rag` memory store id; consolidation and recall resolve the tenant's memory leaf through this cached mapping under a per-tenant advisory lock (MEM-5).",
+      "glossary_term": "tenant_memory_store",
+      "owner": "conveyor-platform-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "primary key",
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the memory store mapping; the primary key and RLS scoping key, cascading when the tenant is removed.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "store_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "Identifier of the tenant's memory store (`leaf`) in `strata_rag`; the table caches the id only, strata owns the store itself.",
+          "glossary_term": "store_id",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp when the tenant memory store mapping row was created.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
       "table": "tenant_role_scope",
       "context": "spine",
       "created_in": "0028_rbac_provisioning.sql",
@@ -65094,14 +65169,14 @@
       "context": "inference",
       "created_in": "0020_capability.sql",
       "tenancy": "force",
-      "lifecycle_class": "append-only",
+      "lifecycle_class": "mutable",
       "definition": "The `work_package_memory` table stores Work package memory records in the inference bounded context.",
       "glossary_term": "work_package_memory",
       "owner": "conveyor-inference-data-owner",
       "classification": "confidential",
       "retention_class": "permanent",
       "core": false,
-      "notes": "",
+      "notes": "Controlled in-place updates only: memory.record_expire sets valid_until/valid_from and meta.expiry_reason (expire_record_tx), and consolidation/digest rebuild stamps consolidated_at (write_digest_with_provenance_tx). The body, kind, source and supersession chain are never rewritten; corrections and exclusions are appended as new rows. run.prune also performs the controlled clearing of run_id through the ON DELETE SET NULL foreign key (migrations/0218_prune_fk_safety.sql).",
       "relationships": [
         {
           "to": "capability",
@@ -65331,6 +65406,20 @@
           "constraints": [],
           "definition": "The `valid_until` timestamptz recorded on the Work package memory row.",
           "glossary_term": "valid_until",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "client_key",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (client_key IS NULL OR btrim(client_key) <> '')"
+          ],
+          "definition": "Optional caller-supplied idempotency key for `memory.remember`, unique per tenant when non-null and non-blank; a retried call with the same key for the same card returns the existing row, while a key already held by a different card is refused `422 invalid_input` (`ClientKeyTaken`: already used by another card's memory row).",
+          "glossary_term": "client_key",
           "owner": "conveyor-inference-data-owner",
           "classification": "internal",
           "retention_class": "permanent"
