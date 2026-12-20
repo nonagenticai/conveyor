@@ -31,26 +31,26 @@ runs() { [ -z "$only" ] || [ "$1" = "$only" ]; }
 have_test() { # <scenario> <file> <fn-name>
   local scenario="$1" file="$2" name="$3"
   if [ ! -f "$file" ]; then
-    bad "$scenario: missing $file"
+    bad "$scenario missing $file"
     return 1
   fi
   if grep -Eq "^async fn ${name}\(" "$file"; then
-    ok "$scenario: $file defines $name"
+    ok "$scenario $file defines $name"
   else
-    bad "$scenario: $file does not define $name"
+    bad "$scenario $file does not define $name"
   fi
 }
 
 have_text() { # <scenario> <file> <literal>
   local scenario="$1" file="$2" needle="$3"
   if [ ! -f "$file" ]; then
-    bad "$scenario: missing $file"
+    bad "$scenario missing $file"
     return 1
   fi
   if grep -Fq -- "$needle" "$file"; then
-    ok "$scenario: $file names $needle"
+    ok "$scenario $file names $needle"
   else
-    bad "$scenario: $file does not name $needle"
+    bad "$scenario $file does not name $needle"
   fi
 }
 
