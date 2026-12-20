@@ -966,13 +966,21 @@ pub fn record_laya_quality_floor_breach(traffic_class: &str) {
     .increment(1);
 }
 
-/// Count retention-purged rows by table (`shadow` or `quality`).
+/// Count one deterministic holdout selection by traffic class.
+pub fn record_laya_holdout(traffic_class: &str) {
+    counter!(
+        "inference_router_laya_holdout_requests_total",
+        "traffic_class" => traffic_class.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count retention-purged rows by table (`shadow` or `quality`). Always increments, so a zero
+/// purge is visible on the scrape rather than looking like an unrecorded family.
 pub fn record_laya_purged(table: &str, count: u64) {
-    if count > 0 {
-        counter!(
-            "inference_router_laya_purged_rows_total",
-            "table" => table.to_owned()
-        )
-        .increment(count);
-    }
+    counter!(
+        "inference_router_laya_purged_rows_total",
+        "table" => table.to_owned()
+    )
+    .increment(count);
 }

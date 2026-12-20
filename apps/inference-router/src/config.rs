@@ -133,10 +133,10 @@ pub struct Config {
     /// `INFERENCE_ROUTER_ROUTE_HINT_CANARY_TIMEOUT_MS` — wall-clock budget for one canary attempt
     /// before falling back to the default route (default 30000).
     pub route_hint_canary_timeout_ms: u64,
-    /// `INFERENCE_ROUTER_LAYA_MODE` — `off` (default) or `shadow`. `shadow` classifies a sampled
-    /// tool-free request with Laya in a DETACHED task and records the answer on
-    /// `inference_laya_shadow`; nothing in routing reads it, and there is deliberately no
-    /// `enforce` (the calibration gate decides whether an enforcement unit is ever written).
+    /// `INFERENCE_ROUTER_LAYA_MODE` — `off` (default), `shadow` or `enforce`. `shadow` classifies a
+    /// sampled request with Laya in a DETACHED task and records the answer on
+    /// `inference_laya_shadow`; nothing in routing reads it. `enforce` enables the synchronous
+    /// policy gate, while policies in `shadow`/`off` still leave routing unchanged.
     pub laya_mode: LayaMode,
     /// `INFERENCE_ROUTER_LAYA_URL` — the Jev API base behind the licence-gated gateway. No pod
     /// can dial the pgx bridge directly; the gateway route is the sanctioned path.
@@ -177,6 +177,38 @@ pub struct Config {
     /// `INFERENCE_ROUTER_EXTRA_CA_CERT` — path to a PEM CA certificate added to the Laya HTTP
     /// client's default roots (unset/empty keeps the default public roots only).
     pub laya_extra_ca_cert: Option<String>,
+    /// `INFERENCE_ROUTER_LAYA_SMALL_PROVIDER` — catalog provider for Laya-routed small requests.
+    pub laya_small_provider: String,
+    /// `INFERENCE_ROUTER_LAYA_QUALITY_SAMPLE_PERCENT` — deterministic quality-sample bucket share
+    /// (0..=100, default 100).
+    pub laya_quality_sample_percent: u8,
+    /// `INFERENCE_ROUTER_LAYA_JUDGE_URL` — pgx vLLM OpenAI-compatible base URL for the judge.
+    pub laya_judge_url: String,
+    /// `INFERENCE_ROUTER_LAYA_JUDGE_MODEL` — model alias the judge requests.
+    pub laya_judge_model: String,
+    /// `INFERENCE_ROUTER_LAYA_JUDGE_TIMEOUT_MS` — whole judge call timeout.
+    pub laya_judge_timeout_ms: u64,
+    /// `INFERENCE_ROUTER_LAYA_JUDGE_MAX_CONCURRENCY` — in-flight judge calls per pod.
+    pub laya_judge_max_concurrency: usize,
+    /// `INFERENCE_ROUTER_LAYA_JUDGE_INTERVAL_SECONDS` — judge worker tick interval.
+    pub laya_judge_interval_seconds: f64,
+    /// `INFERENCE_ROUTER_LAYA_JUDGE_BATCH_SIZE` — max pending samples per judge tick.
+    pub laya_judge_batch_size: i64,
+    /// `INFERENCE_ROUTER_LAYA_UPDATER_INTERVAL_SECONDS` — policy updater tick interval.
+    pub laya_updater_interval_seconds: f64,
+    /// `INFERENCE_ROUTER_LAYA_RETENTION_INTERVAL_SECONDS` — retention worker tick interval.
+    pub laya_retention_interval_seconds: f64,
+    /// `INFERENCE_ROUTER_LAYA_LEASE_TTL_SECONDS` — worker lease TTL.
+    pub laya_lease_ttl_seconds: u64,
+    /// `INFERENCE_ROUTER_LAYA_GUARD_MAX_PROMPT_TOKENS` — default per-class prompt guard (NULL in
+    /// policy = guard off; config default is `None`).
+    pub laya_guard_max_prompt_tokens: Option<i64>,
+    /// `INFERENCE_ROUTER_LAYA_GUARD_MAX_COMPLETION_TOKENS` — default per-class completion guard.
+    pub laya_guard_max_completion_tokens: Option<i64>,
+    /// `INFERENCE_ROUTER_LAYA_GUARD_MAX_LAYA_LATENCY_MS` — default per-class Laya latency guard.
+    pub laya_guard_max_laya_latency_ms: Option<i64>,
+    /// `INFERENCE_ROUTER_VLLM_LICENCE_TOKEN` — bearer token for the pgx vLLM judge endpoint.
+    pub vllm_licence_token: Option<LicenceToken>,
     /// `INFERENCE_ROUTER_INTERNAL_SECRET` — the six `/api/internal/*` reads' shared secret.
     pub private_api_secret: Option<String>,
     /// `INFERENCE_ROUTER_SECRET_KEK` — base64 32-byte KEK for tenant provider credentials.
@@ -284,12 +316,14 @@ impl RouteHintMode {
 }
 
 /// `INFERENCE_ROUTER_LAYA_MODE`. `off` (default) is the kill switch: no call, no row. `shadow`
-/// records a classification and changes nothing. There is deliberately no `enforce` value —
-/// this build has no path from the signal into selection, and an unknown value is a boot error.
+/// records detached classifications and changes nothing. `enforce` arms the synchronous policy
+/// gate; a policy row still in `off`/`shadow` leaves routing unchanged. An unknown value is a
+/// boot error.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LayaMode {
     Off,
     Shadow,
+    Enforce,
 }
 
 impl LayaMode {
@@ -297,13 +331,20 @@ impl LayaMode {
         match raw.trim().to_ascii_lowercase().as_str() {
             "off" => Some(Self::Off),
             "shadow" => Some(Self::Shadow),
+            "enforce" => Some(Self::Enforce),
             _ => None,
         }
     }
 
-    /// Whether the shadow observation is armed.
+    /// Whether the detached shadow observation is armed. True ONLY for `shadow`: `enforce` must
+    /// not spawn a second, detached Laya call beside the synchronous gate.
     pub fn shadowing(self) -> bool {
         matches!(self, Self::Shadow)
+    }
+
+    /// Whether the synchronous policy gate may route requests.
+    pub fn enforcing(self) -> bool {
+        matches!(self, Self::Enforce)
     }
 }
 
@@ -393,7 +434,7 @@ pub enum ConfigError {
     InvalidCanaryMaxTokens(String),
     #[error("INFERENCE_ROUTER_ROUTE_HINT_CANARY_TIMEOUT_MS is not a positive integer: {0}")]
     InvalidCanaryTimeout(String),
-    #[error("INFERENCE_ROUTER_LAYA_MODE is not one of off/shadow: {0}")]
+    #[error("INFERENCE_ROUTER_LAYA_MODE is not one of off/shadow/enforce: {0}")]
     InvalidLayaMode(String),
     #[error("INFERENCE_ROUTER_LAYA_TIMEOUT_MS is not a positive number of milliseconds: {0}")]
     InvalidLayaTimeout(String),
@@ -443,6 +484,34 @@ pub enum ConfigError {
     InvalidLayaBreakerCooldown(String),
     #[error("INFERENCE_ROUTER_LAYA_RETENTION_DAYS must be at least 1: {0}")]
     InvalidLayaRetentionDays(String),
+    #[error("INFERENCE_ROUTER_LAYA_QUALITY_SAMPLE_PERCENT is not 0..=100: {0}")]
+    InvalidLayaQualitySamplePercent(String),
+    #[error("INFERENCE_ROUTER_LAYA_JUDGE_TIMEOUT_MS is not a positive number of milliseconds: {0}")]
+    InvalidLayaJudgeTimeout(String),
+    #[error("INFERENCE_ROUTER_LAYA_JUDGE_MAX_CONCURRENCY must be at least 1: {0}")]
+    InvalidLayaJudgeConcurrency(String),
+    #[error(
+        "INFERENCE_ROUTER_LAYA_JUDGE_INTERVAL_SECONDS is not a positive number of seconds: {0}"
+    )]
+    InvalidLayaJudgeInterval(String),
+    #[error("INFERENCE_ROUTER_LAYA_JUDGE_BATCH_SIZE must be at least 1: {0}")]
+    InvalidLayaJudgeBatchSize(String),
+    #[error(
+        "INFERENCE_ROUTER_LAYA_UPDATER_INTERVAL_SECONDS is not a positive number of seconds: {0}"
+    )]
+    InvalidLayaUpdaterInterval(String),
+    #[error(
+        "INFERENCE_ROUTER_LAYA_RETENTION_INTERVAL_SECONDS is not a positive number of seconds: {0}"
+    )]
+    InvalidLayaRetentionInterval(String),
+    #[error("INFERENCE_ROUTER_LAYA_LEASE_TTL_SECONDS must be at least 1: {0}")]
+    InvalidLayaLeaseTtl(String),
+    #[error("INFERENCE_ROUTER_LAYA_GUARD_MAX_PROMPT_TOKENS must be at least 1: {0}")]
+    InvalidLayaGuardMaxPromptTokens(String),
+    #[error("INFERENCE_ROUTER_LAYA_GUARD_MAX_COMPLETION_TOKENS must be at least 1: {0}")]
+    InvalidLayaGuardMaxCompletionTokens(String),
+    #[error("INFERENCE_ROUTER_LAYA_GUARD_MAX_LAYA_LATENCY_MS must be at least 1: {0}")]
+    InvalidLayaGuardMaxLayaLatencyMs(String),
 }
 
 impl Config {
@@ -953,6 +1022,98 @@ impl Config {
         let laya_licence_token =
             non_empty(lookup("INFERENCE_ROUTER_LAYA_LICENCE_TOKEN")).map(LicenceToken::new);
         let laya_extra_ca_cert = non_empty(lookup("INFERENCE_ROUTER_EXTRA_CA_CERT"));
+        let laya_small_provider = non_empty(lookup("INFERENCE_ROUTER_LAYA_SMALL_PROVIDER"))
+            .unwrap_or_else(|| "pgx-local".to_owned());
+        let laya_quality_sample_percent: u8 =
+            match non_empty(lookup("INFERENCE_ROUTER_LAYA_QUALITY_SAMPLE_PERCENT")) {
+                Some(raw) => {
+                    let value: u8 = raw
+                        .parse()
+                        .map_err(|_| ConfigError::InvalidLayaQualitySamplePercent(raw.clone()))?;
+                    if value > 100 {
+                        return Err(ConfigError::InvalidLayaQualitySamplePercent(raw));
+                    }
+                    value
+                }
+                None => 100,
+            };
+        let laya_judge_url = non_empty(lookup("INFERENCE_ROUTER_LAYA_JUDGE_URL"))
+            .unwrap_or_else(|| "http://vllm.internal:8001/v1".to_owned());
+        let laya_judge_model = non_empty(lookup("INFERENCE_ROUTER_LAYA_JUDGE_MODEL"))
+            .unwrap_or_else(|| "local-llm".to_owned());
+        let laya_judge_timeout_ms: u64 =
+            match non_empty(lookup("INFERENCE_ROUTER_LAYA_JUDGE_TIMEOUT_MS")) {
+                Some(raw) => {
+                    let value: u64 = raw
+                        .parse()
+                        .map_err(|_| ConfigError::InvalidLayaJudgeTimeout(raw.clone()))?;
+                    if value == 0 {
+                        return Err(ConfigError::InvalidLayaJudgeTimeout(raw));
+                    }
+                    value
+                }
+                None => 20_000,
+            };
+        let laya_judge_max_concurrency: usize =
+            match non_empty(lookup("INFERENCE_ROUTER_LAYA_JUDGE_MAX_CONCURRENCY")) {
+                Some(raw) => {
+                    let value: usize = raw
+                        .parse()
+                        .map_err(|_| ConfigError::InvalidLayaJudgeConcurrency(raw.clone()))?;
+                    if value == 0 {
+                        return Err(ConfigError::InvalidLayaJudgeConcurrency(raw));
+                    }
+                    value
+                }
+                None => 1,
+            };
+        let laya_judge_interval_seconds = positive_seconds(
+            non_empty(lookup("INFERENCE_ROUTER_LAYA_JUDGE_INTERVAL_SECONDS")),
+            ConfigError::InvalidLayaJudgeInterval,
+            15.0,
+        )?;
+        let laya_judge_batch_size: i64 = positive_i64(
+            non_empty(lookup("INFERENCE_ROUTER_LAYA_JUDGE_BATCH_SIZE")),
+            ConfigError::InvalidLayaJudgeBatchSize,
+        )?
+        .unwrap_or(4);
+        let laya_updater_interval_seconds = positive_seconds(
+            non_empty(lookup("INFERENCE_ROUTER_LAYA_UPDATER_INTERVAL_SECONDS")),
+            ConfigError::InvalidLayaUpdaterInterval,
+            300.0,
+        )?;
+        let laya_retention_interval_seconds = positive_seconds(
+            non_empty(lookup("INFERENCE_ROUTER_LAYA_RETENTION_INTERVAL_SECONDS")),
+            ConfigError::InvalidLayaRetentionInterval,
+            3600.0,
+        )?;
+        let laya_lease_ttl_seconds: u64 =
+            match non_empty(lookup("INFERENCE_ROUTER_LAYA_LEASE_TTL_SECONDS")) {
+                Some(raw) => {
+                    let value: u64 = raw
+                        .parse()
+                        .map_err(|_| ConfigError::InvalidLayaLeaseTtl(raw.clone()))?;
+                    if value == 0 {
+                        return Err(ConfigError::InvalidLayaLeaseTtl(raw));
+                    }
+                    value
+                }
+                None => 120,
+            };
+        let laya_guard_max_prompt_tokens = positive_i64(
+            non_empty(lookup("INFERENCE_ROUTER_LAYA_GUARD_MAX_PROMPT_TOKENS")),
+            ConfigError::InvalidLayaGuardMaxPromptTokens,
+        )?;
+        let laya_guard_max_completion_tokens = positive_i64(
+            non_empty(lookup("INFERENCE_ROUTER_LAYA_GUARD_MAX_COMPLETION_TOKENS")),
+            ConfigError::InvalidLayaGuardMaxCompletionTokens,
+        )?;
+        let laya_guard_max_laya_latency_ms = positive_i64(
+            non_empty(lookup("INFERENCE_ROUTER_LAYA_GUARD_MAX_LAYA_LATENCY_MS")),
+            ConfigError::InvalidLayaGuardMaxLayaLatencyMs,
+        )?;
+        let vllm_licence_token =
+            non_empty(lookup("INFERENCE_ROUTER_VLLM_LICENCE_TOKEN")).map(LicenceToken::new);
 
         let private_api_secret = non_empty(lookup("INFERENCE_ROUTER_INTERNAL_SECRET"));
         let secret_kek = non_empty(lookup("INFERENCE_ROUTER_SECRET_KEK")).map(SecretKek::new);
@@ -1050,6 +1211,21 @@ impl Config {
             laya_min_margin,
             laya_licence_token,
             laya_extra_ca_cert,
+            laya_small_provider,
+            laya_quality_sample_percent,
+            laya_judge_url,
+            laya_judge_model,
+            laya_judge_timeout_ms,
+            laya_judge_max_concurrency,
+            laya_judge_interval_seconds,
+            laya_judge_batch_size,
+            laya_updater_interval_seconds,
+            laya_retention_interval_seconds,
+            laya_lease_ttl_seconds,
+            laya_guard_max_prompt_tokens,
+            laya_guard_max_completion_tokens,
+            laya_guard_max_laya_latency_ms,
+            vllm_licence_token,
             private_api_secret,
             secret_kek,
             byo_base_url_allowlist,
@@ -1075,6 +1251,39 @@ impl Config {
 
 fn non_empty(value: Option<String>) -> Option<String> {
     value.filter(|value| !value.trim().is_empty())
+}
+
+fn positive_seconds(
+    raw: Option<String>,
+    error: fn(String) -> ConfigError,
+    default: f64,
+) -> Result<f64, ConfigError> {
+    match raw {
+        Some(raw) => {
+            let value: f64 = raw.parse().map_err(|_| error(raw.clone()))?;
+            if !value.is_finite() || value <= 0.0 {
+                return Err(error(raw));
+            }
+            Ok(value)
+        }
+        None => Ok(default),
+    }
+}
+
+fn positive_i64(
+    raw: Option<String>,
+    error: fn(String) -> ConfigError,
+) -> Result<Option<i64>, ConfigError> {
+    match raw {
+        None => Ok(None),
+        Some(raw) => {
+            let value: i64 = raw.parse().map_err(|_| error(raw.clone()))?;
+            if value <= 0 {
+                return Err(error(raw));
+            }
+            Ok(Some(value))
+        }
+    }
 }
 
 /// A comma-separated list, trimmed with blanks dropped — the reference's normalisation.
@@ -1548,9 +1757,27 @@ mod tests {
 
     #[test]
     fn the_laya_shadow_modes_and_bounds_are_boot_errors_when_invalid() {
+        let enforce = parse(&[("INFERENCE_ROUTER_LAYA_MODE", "enforce")]).expect("enforce parses");
+        assert_eq!(enforce.laya_mode, LayaMode::Enforce);
+        assert!(enforce.laya_mode.enforcing());
+        assert!(!enforce.laya_mode.shadowing());
         assert_eq!(
-            parse(&[("INFERENCE_ROUTER_LAYA_MODE", "enforce")]),
-            Err(ConfigError::InvalidLayaMode("enforce".to_owned()))
+            parse(&[("INFERENCE_ROUTER_LAYA_MODE", "sometimes")]),
+            Err(ConfigError::InvalidLayaMode("sometimes".to_owned()))
+        );
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_VLLM_LICENCE_TOKEN", "secret-vllm")])
+                .expect("vllm token parses")
+                .vllm_licence_token
+                .as_ref()
+                .map(|token| token.expose()),
+            Some("secret-vllm")
+        );
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_LAYA_MODE", "enforce")])
+                .expect("enforce")
+                .laya_small_provider,
+            "pgx-local"
         );
         assert_eq!(
             parse(&[("INFERENCE_ROUTER_LAYA_TIMEOUT_MS", "0")]),
