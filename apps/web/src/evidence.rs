@@ -23,6 +23,7 @@ use leptos::prelude::*;
 use serde_json::Value;
 
 use crate::api::{ApiError, InvokeOptions};
+use crate::screens::v2_data::read_all_rows;
 use crate::state::AppCtx;
 
 /// The three typed evidence kinds the server resolves on `approvals.request`.
@@ -348,18 +349,16 @@ async fn find_hits(
                 };
                 Ok((hits, message))
             } else if ctx.has_action("governed_assets.list") {
-                let invocation = ctx
-                    .invoke(
-                        "governed_assets.list",
-                        serde_json::json!({ "status": "approved", "limit": 50 }),
-                        InvokeOptions::default(),
-                    )
-                    .await
-                    .map_err(|error| {
-                        format!("governed_assets.list refused: {}", error_text(&error))
-                    })?;
+                let client = ctx.client();
+                let rows = read_all_rows(
+                    &client,
+                    "governed_assets.list",
+                    serde_json::json!({ "status": "approved", "limit": 50 }),
+                )
+                .await
+                .map_err(|error| format!("governed_assets.list refused: {}", error_text(&error)))?;
                 let needle = query.to_lowercase();
-                let hits = items_of(&invocation.output, "items")
+                let hits = rows
                     .into_iter()
                     .filter(|row| {
                         if needle.is_empty() {

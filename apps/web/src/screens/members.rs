@@ -14,12 +14,13 @@
 //! invitation form, rather than a button that would 403.
 
 use leptos::prelude::*;
-use serde_json::{Value, json};
+use serde_json::json;
 use wasm_bindgen::JsCast;
 
-use crate::api::{ApiError, InvokeOptions, Page};
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned, age};
 use crate::models::{InviteView, MemberView};
+use crate::screens::v2_data::read_all_items;
 use crate::state::AppCtx;
 
 const ROLES: [(&str, &str); 3] = [
@@ -34,51 +35,21 @@ struct MembersData {
     invites: Vec<InviteView>,
 }
 
-fn parse_page<T: serde::de::DeserializeOwned>(
-    value: Value,
-    what: &str,
-) -> Result<Page<T>, ApiError> {
-    serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
-}
-
 fn load(ctx: AppCtx) -> LocalResource<Result<MembersData, ApiError>> {
     LocalResource::new(move || async move {
         // Read every reactive input before the first await.
         let _tenant = ctx.tenant.get();
         let client = ctx.client();
-        let members = parse_page::<MemberView>(
-            client
-                .invoke(
-                    "members.list",
-                    json!({"limit": 100}),
-                    InvokeOptions::default(),
-                )
-                .await?
-                .output,
-            "members",
-        )?;
+        let members: Vec<MemberView> =
+            read_all_items::<MemberView>(&client, "members.list", json!({"limit": 100})).await?;
         // `invites.list` is members:write; a role that cannot manage members simply has no
         // invitations to show.
         let invites = if ctx.has_action("invites.list") {
-            parse_page::<InviteView>(
-                client
-                    .invoke(
-                        "invites.list",
-                        json!({"limit": 50}),
-                        InvokeOptions::default(),
-                    )
-                    .await?
-                    .output,
-                "invites",
-            )?
-            .items
+            read_all_items::<InviteView>(&client, "invites.list", json!({"limit": 50})).await?
         } else {
             Vec::new()
         };
-        Ok(MembersData {
-            members: members.items,
-            invites,
-        })
+        Ok(MembersData { members, invites })
     })
 }
 

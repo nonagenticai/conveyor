@@ -12,20 +12,12 @@ use serde_json::json;
 use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, age, fmt_int, short_id};
 use crate::models::{RunGet, RunOut, ToolCallOut};
+use crate::screens::v2_data::read_all_items;
 use crate::state::AppCtx;
 
 async fn load(ctx: AppCtx) -> Result<Vec<RunOut>, ApiError> {
-    let value = ctx
-        .invoke(
-            "runs.list",
-            json!({ "limit": 50 }),
-            InvokeOptions::default(),
-        )
-        .await?
-        .output;
-    let page: Page<RunOut> = serde_json::from_value(value)
-        .map_err(|error| ApiError::Network(format!("runs: {error}")))?;
-    Ok(page.items)
+    let client = ctx.client();
+    read_all_items::<RunOut>(&client, "runs.list", json!({ "limit": 50 })).await
 }
 
 async fn load_run(ctx: AppCtx, id: &str) -> Result<RunGet, ApiError> {
@@ -38,19 +30,41 @@ async fn load_run(ctx: AppCtx, id: &str) -> Result<RunGet, ApiError> {
 }
 
 /// The run's tools ledger — the panel's version, credential alias and evidence.
+/// `tool_calls.list` nests its page envelope under `page`, so the walk carries the cursor
+/// inside that object.
 async fn load_tool_calls(ctx: AppCtx, run_id: &str) -> Result<Vec<ToolCallOut>, ApiError> {
-    let value = ctx
-        .client()
-        .invoke(
-            "tool_calls.list",
-            json!({ "run_id": run_id, "limit": 50 }),
-            InvokeOptions::default(),
-        )
-        .await?
-        .output;
-    let page: Page<ToolCallOut> = serde_json::from_value(value)
-        .map_err(|error| ApiError::Network(format!("tool calls: {error}")))?;
-    Ok(page.items)
+    let client = ctx.client();
+    let mut all = Vec::new();
+    let mut cursor: Option<String> = None;
+    let mut seen = std::collections::HashSet::new();
+    for _ in 0..50 {
+        let mut page_input = json!({ "limit": 50 });
+        if let Some(next) = cursor.as_deref() {
+            if !next.is_empty() {
+                if !seen.insert(next.to_owned()) {
+                    break;
+                }
+                page_input["cursor"] = json!(next);
+            }
+        }
+        let value = client
+            .invoke(
+                "tool_calls.list",
+                json!({ "run_id": run_id, "page": page_input }),
+                InvokeOptions::default(),
+            )
+            .await?
+            .output;
+        let page: Page<ToolCallOut> = serde_json::from_value(value)
+            .map_err(|error| ApiError::Network(format!("tool calls: {error}")))?;
+        let Page { items, next_cursor } = page;
+        all.extend(items);
+        cursor = next_cursor;
+        if cursor.as_deref().is_none_or(str::is_empty) {
+            break;
+        }
+    }
+    Ok(all)
 }
 
 fn pretty(value: &serde_json::Value) -> String {
@@ -111,7 +125,7 @@ pub fn ExecutionScreen() -> impl IntoView {
                         .count();
                     view! {
                         <div class="grid-3">
-                            <Tile label="Runs".to_owned() value=fmt_int(runs.len() as i64) detail="newest 50".to_owned()/>
+                            <Tile label="Runs".to_owned() value=fmt_int(runs.len() as i64) detail="newest first".to_owned()/>
                             <Tile label="Live".to_owned() value=fmt_int(live as i64) detail="queued · running · waiting".to_owned()/>
                         </div>
                         {if runs.is_empty() {

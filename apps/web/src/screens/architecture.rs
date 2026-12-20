@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill};
+use crate::screens::v2_data::read_all_items;
 use crate::screens::walk_reads::WalkReads;
 use crate::sheet::{ActionSheet, RecordBinding, RecordSheet, manifest_actions};
 use crate::state::AppCtx;
@@ -391,18 +392,7 @@ pub fn ArchitectureScreen() -> impl IntoView {
         let _ = refresh.get();
         let client = ctx.client();
         async move {
-            parse::<Page<DecisionRow>>(
-                client
-                    .invoke(
-                        "decisions.list",
-                        json!({"limit": 200}),
-                        InvokeOptions::default(),
-                    )
-                    .await?
-                    .output,
-                "the decision register",
-            )
-            .map(|page| page.items)
+            read_all_items::<DecisionRow>(&client, "decisions.list", json!({"limit": 200})).await
         }
     });
 

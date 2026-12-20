@@ -2313,14 +2313,14 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "web-only: measured prompt budgets are rendered in the operator console; the walk hosts no prompt budget or authoring surface",
+      "reason": "web-only: prompt budget reports belong to the operator console's prompt screens (/recipes and prompt audit); the walk hosts no prompt authoring surface",
       "signer": "prompt-improvements delivery author",
       "surface": "prompt_budgets.report"
     },
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "web-only: prompt-audit findings are applied to their recipe in the operator console; the walk hosts no prompt authoring surface",
+      "reason": "web-only: applying a prompt-audit finding belongs to the operator console (prompt audit and /recipes); the walk hosts no prompt authoring surface",
       "signer": "prompt-improvements delivery author",
       "surface": "prompt_findings.apply"
     },
@@ -2348,7 +2348,7 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
-      "reason": "web-only: prompt recipes are authored and discarded in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "reason": "web-only: the operator console's /recipes screen is the prompt-authoring surface; the walk hosts no prompt authoring surface",
       "signer": "conveyor#1466 delivery author",
       "surface": "prompt_recipes.discard"
     },

@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::api::ApiError;
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int};
-use crate::screens::v2_data::{int, read_rows, text};
+use crate::screens::v2_data::{int, read_all_rows, text};
 use crate::state::AppCtx;
 
 #[derive(Clone, Debug, Default)]
@@ -22,16 +22,10 @@ async fn load(ctx: AppCtx) -> Result<DecisionsData, ApiError> {
     let client = ctx.client();
     let mut data = DecisionsData::default();
     if ctx.has_action("ladder.list") {
-        data.decisions =
-            read_rows(&client, "ladder.list", json!({ "page": { "limit": 50 } })).await?;
+        data.decisions = read_all_rows(&client, "ladder.list", json!({})).await?;
     }
     if ctx.has_action("decision_policies.list") {
-        data.policies = read_rows(
-            &client,
-            "decision_policies.list",
-            json!({ "page": { "limit": 50 } }),
-        )
-        .await?;
+        data.policies = read_all_rows(&client, "decision_policies.list", json!({})).await?;
     }
     Ok(data)
 }

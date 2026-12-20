@@ -14,7 +14,7 @@ use crate::api::{ApiError, InvokeOptions};
 use crate::approvals::{Destructive, run_destructive};
 use crate::components::{Empty, ErrorPanel, StatusPill, age, short_id};
 use crate::evidence::{EvidenceDialog, GateEvidence};
-use crate::screens::v2_data::{rows, text};
+use crate::screens::v2_data::{read_all_rows, read_rows, text};
 use crate::state::AppCtx;
 
 #[derive(Clone, Debug, Default)]
@@ -51,16 +51,15 @@ async fn load(ctx: AppCtx) -> Result<HaltData, ApiError> {
 
     if ctx.has_action("events.list") && !tenant_id.is_empty() {
         let topic = format!("tenant_halt:{tenant_id}");
-        if let Ok(invocation) = client
-            .invoke(
-                "events.list",
-                json!({ "topics": [topic], "limit": 100 }),
-                InvokeOptions::default(),
-            )
-            .await
+        if let Ok(history) = read_all_rows(
+            &client,
+            "events.list",
+            json!({ "topics": [topic], "limit": 100 }),
+        )
+        .await
         {
             data.events_read = true;
-            data.history = rows(&invocation.output);
+            data.history = history;
             data.halted = Some(false);
             if let Some(latest) = data.history.first() {
                 data.halted = latest
@@ -72,16 +71,11 @@ async fn load(ctx: AppCtx) -> Result<HaltData, ApiError> {
     }
 
     if ctx.has_action("audit.list") {
-        if let Ok(invocation) = client
-            .invoke(
-                "audit.list",
-                json!({ "limit": 100 }),
-                InvokeOptions::default(),
-            )
-            .await
-        {
+        // One recent page, never the whole append-only audit log: this panel is the recent
+        // halt invocations, and the Audit screen is the full paged history.
+        if let Ok(rows) = read_rows(&client, "audit.list", json!({ "limit": 100 })).await {
             data.audit_read = true;
-            data.invocations = rows(&invocation.output)
+            data.invocations = rows
                 .into_iter()
                 .filter(|row| text(row, "action") == "authority.halt_set")
                 .collect();
@@ -291,12 +285,12 @@ fn HaltBody(
         <section class="panel" data-testid="halt-audit">
             <div class="ph">
                 <span>"Halt audit rows"</span>
-                <span class="muted">"authority.halt_set"</span>
+                <span class="muted">"authority.halt_set · latest 100 audit events"</span>
             </div>
             {if !audit_read {
                 view! { <Empty message="audit.list is not in this role's manifest.".to_owned()/> }.into_any()
             } else if invocations.is_empty() {
-                view! { <Empty message="No authority.halt_set invocation is recorded in this tenant yet.".to_owned()/> }.into_any()
+                view! { <Empty message="No authority.halt_set invocation appears in the latest 100 audit events.".to_owned()/> }.into_any()
             } else {
                 view! {
                     <table class="table" data-testid="halt-audit-table">

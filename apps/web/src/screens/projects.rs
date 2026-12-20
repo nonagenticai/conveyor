@@ -15,12 +15,12 @@ use leptos_router::{
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::api::{ApiError, InvokeOptions, Page};
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill};
 use crate::models::{ProgrammeOut, ProjectOut, ProjectView};
 use crate::screens::outputs::ProjectDeliverables;
 use crate::screens::v2::load_projects;
-use crate::screens::v2_data::read_rows;
+use crate::screens::v2_data::{read_all_items, read_all_rows};
 use crate::screens::work_package::WorkPackagePanel;
 use crate::sheet::{ActionSheet, RecordBinding};
 use crate::state::AppCtx;
@@ -89,15 +89,9 @@ pub fn ProjectsIndex() -> impl IntoView {
         let read_programmes = ctx.has_action("programmes.list");
         async move {
             let projects = load_projects(&client).await?;
-            let programmes = if read_programmes {
-                client
-                    .invoke("programmes.list", json!({ "limit": 200 }), options())
+            let programmes: Vec<ProgrammeOut> = if read_programmes {
+                read_all_items::<ProgrammeOut>(&client, "programmes.list", json!({ "limit": 200 }))
                     .await
-                    .ok()
-                    .and_then(|invocation| {
-                        serde_json::from_value::<Page<ProgrammeOut>>(invocation.output).ok()
-                    })
-                    .map(|page| page.items)
                     .unwrap_or_default()
             } else {
                 Vec::new()
@@ -394,15 +388,9 @@ pub fn ProjectWorkspace() -> impl IntoView {
                     .map_err(|error| ApiError::Network(format!("the project: {error}")))?,
             )
             .map_err(|error| ApiError::Network(format!("the project: {error}")))?;
-            let programmes = if read_programmes {
-                client
-                    .invoke("programmes.list", json!({ "limit": 200 }), options())
+            let programmes: Vec<ProgrammeOut> = if read_programmes {
+                read_all_items::<ProgrammeOut>(&client, "programmes.list", json!({ "limit": 200 }))
                     .await
-                    .ok()
-                    .and_then(|invocation| {
-                        serde_json::from_value::<Page<ProgrammeOut>>(invocation.output).ok()
-                    })
-                    .map(|page| page.items)
                     .unwrap_or_default()
             } else {
                 Vec::new()
@@ -989,7 +977,7 @@ fn Registers(project_id: String) -> impl IntoView {
             if !can_read {
                 return Ok::<_, ApiError>(Vec::new());
             }
-            read_rows(&client, "registers.list", json!({ "project_id": id })).await
+            read_all_rows(&client, "registers.list", json!({ "project_id": id })).await
         }
     });
     let retry = Callback::new(move |_| register.refetch());

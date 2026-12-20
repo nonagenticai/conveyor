@@ -18,9 +18,9 @@ use leptos_router::hooks::{use_navigate, use_query_map};
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
-use crate::api::{ApiError, InvokeOptions};
+use crate::api::{ApiError, Client, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, fmt_int, short_id};
-use crate::screens::v2_data::{int, read_rows, text};
+use crate::screens::v2_data::{int, read_all_rows, rows, text};
 use crate::state::AppCtx;
 
 /// The studio's eight tools tabs, in the order the design shows (`docs/design/v2.js` toolkits).
@@ -52,24 +52,70 @@ struct Data {
     secrets: Vec<Value>,
 }
 
+/// Walk every page of one tools-family list action. `tools.list`, `toolkits.list`,
+/// `tool_bindings.list` and `tool_calls.list` take the shared page envelope as a nested
+/// `page` object (unlike the flattened envelope the other screens use), so the cursor travels
+/// as `{"page": {"cursor": …}}`; the shared `read_all_rows` only sets a top-level cursor.
+/// A repeated cursor stops the walk instead of looping on a broken page envelope.
+async fn read_all_nested_rows(
+    client: &Client,
+    name: &str,
+    mut input: Value,
+) -> Result<Vec<Value>, ApiError> {
+    const MAX_PAGES: usize = 50;
+    let mut all = Vec::new();
+    let mut cursor: Option<String> = None;
+    let mut seen = std::collections::HashSet::new();
+    for _ in 0..MAX_PAGES {
+        match cursor.as_deref() {
+            Some(next) if !next.is_empty() => {
+                if !seen.insert(next.to_owned()) {
+                    break;
+                }
+                if let Some(page) = input.get_mut("page").and_then(Value::as_object_mut) {
+                    page.insert("cursor".to_owned(), Value::String(next.to_owned()));
+                }
+            }
+            _ => {
+                if let Some(page) = input.get_mut("page").and_then(Value::as_object_mut) {
+                    page.remove("cursor");
+                }
+            }
+        }
+        let invocation = client
+            .invoke(name, input.clone(), InvokeOptions::default())
+            .await?;
+        all.extend(rows(&invocation.output));
+        cursor = invocation
+            .output
+            .get("next_cursor")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        if cursor.as_deref().is_none_or(str::is_empty) {
+            break;
+        }
+    }
+    Ok(all)
+}
+
 async fn load(ctx: AppCtx) -> Result<Data, ApiError> {
     let client = ctx.client();
     let mut data = Data::default();
     let page = json!({ "page": { "limit": 200 } });
     if ctx.has_action("tools.list") {
-        data.tools = read_rows(&client, "tools.list", page.clone()).await?;
+        data.tools = read_all_nested_rows(&client, "tools.list", page.clone()).await?;
     }
     if ctx.has_action("toolkits.list") {
-        data.toolkits = read_rows(&client, "toolkits.list", page.clone()).await?;
+        data.toolkits = read_all_nested_rows(&client, "toolkits.list", page.clone()).await?;
     }
     if ctx.has_action("tool_bindings.list") {
-        data.bindings = read_rows(&client, "tool_bindings.list", page.clone()).await?;
+        data.bindings = read_all_nested_rows(&client, "tool_bindings.list", page.clone()).await?;
     }
     if ctx.has_action("tool_calls.list") {
-        data.calls = read_rows(&client, "tool_calls.list", page.clone()).await?;
+        data.calls = read_all_nested_rows(&client, "tool_calls.list", page.clone()).await?;
     }
     if ctx.has_action("secrets.list") {
-        data.secrets = read_rows(&client, "secrets.list", json!({})).await?;
+        data.secrets = read_all_rows(&client, "secrets.list", json!({})).await?;
     }
     Ok(data)
 }
@@ -1071,18 +1117,10 @@ fn ledger_panel(
         if !status.is_empty() {
             input["status"] = Value::String(status);
         }
+        let client = ctx.client();
         leptos::task::spawn_local(async move {
-            match ctx
-                .invoke("tool_calls.list", input, InvokeOptions::default())
-                .await
-            {
-                Ok(invocation) => {
-                    let rows = invocation
-                        .output
-                        .get("items")
-                        .and_then(Value::as_array)
-                        .cloned()
-                        .unwrap_or_default();
+            match read_all_nested_rows(&client, "tool_calls.list", input).await {
+                Ok(rows) => {
                     notice.set(Some(format!("{} call(s) match.", rows.len())));
                     ledger.set(Some(rows));
                 }

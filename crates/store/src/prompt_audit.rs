@@ -692,8 +692,12 @@ pub async fn audit_settings_tx(
 
 /// How many captured calls have happened since the tenant's newest audit.
 ///
-/// The ledger is the counter (no column can drift), and the audit's own call
-/// (`call_role = 'audit'`) is excluded so a run cannot re-trigger the cadence it is servicing.
+/// The ledger is the counter (no column can drift), and every audit-role call
+/// (`call_role = 'audit'`) is excluded so an audit cannot re-trigger the cadence it is
+/// servicing. That covers the prompt audit's own call (`prompt_audit@1`) and an eval audit's
+/// tier-3 reviewer (`apps/server/src/eval_audit.rs`): both are audit calls, not prompt
+/// executions. The predicate deliberately matches migration 0219's partial index
+/// `inference_call_audit_count_idx`.
 pub async fn calls_since_last_audit_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

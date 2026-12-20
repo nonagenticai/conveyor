@@ -16,8 +16,12 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, age, fmt_int, short_id};
-use crate::screens::v2_data::{rows, text};
+use crate::screens::v2_data::{read_all_rows, rows, text};
 use crate::state::AppCtx;
+
+/// The page size of one `audit.list` request. Further pages follow the action's `next_cursor`
+/// from an explicit "Load more" click; the screen never walks the whole append-only audit log.
+const AUDIT_PAGE: u32 = 100;
 
 #[derive(Clone, Debug)]
 struct AuditRow {
@@ -38,6 +42,14 @@ struct AuditData {
     spend_total: Option<String>,
     spend_error: Option<String>,
     refused: usize,
+    /// `next_cursor` from page one, followed only by an explicit "Load more" click.
+    next_cursor: Option<String>,
+    /// The capability definitions kept so a later page resolves the same capability and mode.
+    capabilities: Vec<Value>,
+    /// The action effects from the served manifest (or the `actions.list` fallback).
+    effects: HashMap<String, String>,
+    /// Effective mode per capability id, reused across pages.
+    mode_cache: HashMap<String, String>,
 }
 
 fn as_timestamp(value: &Value, key: &str) -> Option<DateTime<Utc>> {
@@ -155,64 +167,22 @@ fn mode_tone(mode: &str) -> &'static str {
     }
 }
 
-async fn load(ctx: AppCtx) -> Result<AuditData, ApiError> {
+/// Map raw `audit.list` rows into the screen's rows: attribute each action to the capability the
+/// server's longest-pattern resolver would pick, read that capability's tenant-effective mode
+/// (cached per capability), and take the action's declared effect from the served manifest.
+async fn map_rows(
+    ctx: AppCtx,
+    audit_rows: Vec<Value>,
+    capabilities: &[Value],
+    effects: &HashMap<String, String>,
+    mode_cache: &mut HashMap<String, String>,
+) -> (Vec<AuditRow>, usize) {
     let client = ctx.client();
-    let mut data = AuditData::default();
-
-    // The manifest already carries every action's effect; fall back to actions.list only when
-    // the manifest is not loaded yet.
-    let mut effects: HashMap<String, String> = HashMap::new();
-    if let Some(manifest) = ctx.manifest.get_untracked() {
-        for action in manifest.actions {
-            effects.insert(action.name, action.effect);
-        }
-    } else if ctx.has_action("actions.list")
-        && let Ok(invocation) = client
-            .invoke("actions.list", json!({}), InvokeOptions::default())
-            .await
-        && let Some(items) = invocation.output.get("actions").and_then(Value::as_array)
-    {
-        for entry in items {
-            if let (Some(name), Some(effect)) = (
-                entry.get("name").and_then(Value::as_str),
-                entry.get("effect").and_then(Value::as_str),
-            ) {
-                effects.insert(name.to_owned(), effect.to_owned());
-            }
-        }
-    }
-
-    let mut capabilities = Vec::new();
-    if ctx.has_action("capabilities.list") {
-        let output = client
-            .invoke(
-                "capabilities.list",
-                json!({ "limit": 200 }),
-                InvokeOptions::default(),
-            )
-            .await?
-            .output;
-        capabilities = rows(&output);
-    }
-
-    let mut audit_rows = Vec::new();
-    if ctx.has_action("audit.list") {
-        let output = client
-            .invoke(
-                "audit.list",
-                json!({ "limit": 100 }),
-                InvokeOptions::default(),
-            )
-            .await?
-            .output;
-        audit_rows = rows(&output);
-        data.audit_read = true;
-    }
-
-    let mut mode_cache: HashMap<String, String> = HashMap::new();
+    let mut mapped = Vec::with_capacity(audit_rows.len());
+    let mut refused = 0usize;
     for row in audit_rows {
         let action = text(&row, "action");
-        let (capability_label, capability_id) = match resolve_capability(&capabilities, &action) {
+        let (capability_label, capability_id) = match resolve_capability(capabilities, &action) {
             Some(capability) => (
                 format!(
                     "{} ({})",
@@ -255,7 +225,7 @@ async fn load(ctx: AppCtx) -> Result<AuditData, ApiError> {
         };
         let decision = text(&row, "status");
         if decision == "refused" {
-            data.refused += 1;
+            refused += 1;
         }
         let actor = format!(
             "{} {}",
@@ -268,7 +238,7 @@ async fn load(ctx: AppCtx) -> Result<AuditData, ApiError> {
             .unwrap_or_else(|| "—".to_owned());
         let cost = row_cost(&row);
         let when = as_timestamp(&row, "created_at");
-        data.rows.push(AuditRow {
+        mapped.push(AuditRow {
             actor,
             action,
             capability: capability_label,
@@ -279,6 +249,72 @@ async fn load(ctx: AppCtx) -> Result<AuditData, ApiError> {
             when,
         });
     }
+    (mapped, refused)
+}
+
+async fn load(ctx: AppCtx) -> Result<AuditData, ApiError> {
+    let client = ctx.client();
+    let mut data = AuditData::default();
+
+    // The manifest already carries every action's effect; fall back to actions.list only when
+    // the manifest is not loaded yet.
+    let mut effects: HashMap<String, String> = HashMap::new();
+    if let Some(manifest) = ctx.manifest.get_untracked() {
+        for action in manifest.actions {
+            effects.insert(action.name, action.effect);
+        }
+    } else if ctx.has_action("actions.list")
+        && let Ok(invocation) = client
+            .invoke("actions.list", json!({}), InvokeOptions::default())
+            .await
+        && let Some(items) = invocation.output.get("actions").and_then(Value::as_array)
+    {
+        for entry in items {
+            if let (Some(name), Some(effect)) = (
+                entry.get("name").and_then(Value::as_str),
+                entry.get("effect").and_then(Value::as_str),
+            ) {
+                effects.insert(name.to_owned(), effect.to_owned());
+            }
+        }
+    }
+
+    let mut capabilities = Vec::new();
+    if ctx.has_action("capabilities.list") {
+        capabilities = read_all_rows(&client, "capabilities.list", json!({ "limit": 200 })).await?;
+    }
+
+    let mut next_cursor = None;
+    let mut audit_rows = Vec::new();
+    if ctx.has_action("audit.list") {
+        // Page one only: a "Load more" click follows `next_cursor` for the next page, so the
+        // screen never walks the whole append-only audit log on load.
+        let invocation = client
+            .invoke(
+                "audit.list",
+                json!({ "limit": AUDIT_PAGE }),
+                InvokeOptions::default(),
+            )
+            .await?;
+        next_cursor = invocation
+            .output
+            .get("next_cursor")
+            .and_then(Value::as_str)
+            .filter(|cursor| !cursor.is_empty())
+            .map(str::to_owned);
+        audit_rows = rows(&invocation.output);
+        data.audit_read = true;
+    }
+
+    let mut mode_cache: HashMap<String, String> = HashMap::new();
+    let (mapped, refused) =
+        map_rows(ctx, audit_rows, &capabilities, &effects, &mut mode_cache).await;
+    data.rows = mapped;
+    data.refused = refused;
+    data.next_cursor = next_cursor;
+    data.capabilities = capabilities;
+    data.effects = effects;
+    data.mode_cache = mode_cache;
 
     if ctx.has_action("billing.summary") {
         match client
@@ -304,6 +340,24 @@ pub fn AuditScreen() -> impl IntoView {
         async move { load(ctx).await }
     });
     let retry = Callback::new(move |_| data.refetch());
+    // Page one is the resource; every "Load more" page lands in `more` and follows the
+    // `next_cursor` of the page before it. A refetch of page one invalidates the appended pages,
+    // because the cursor they continued from is gone.
+    let more = RwSignal::new(Vec::<AuditRow>::new());
+    let cursor = RwSignal::new(None::<String>);
+    let load_error = RwSignal::new(None::<String>);
+    let loading = RwSignal::new(false);
+    // Invalidates an in-flight "Load more" when page one is re-read.
+    let generation = RwSignal::new(0u64);
+    Effect::new(move |_| {
+        if let Some(Ok(payload)) = data.get() {
+            more.set(Vec::new());
+            cursor.set(payload.next_cursor.clone());
+            load_error.set(None);
+            loading.set(false);
+            generation.update(|value| *value += 1);
+        }
+    });
 
     view! {
         <section class="screen" aria-labelledby="audit-title">
@@ -319,41 +373,132 @@ pub fn AuditScreen() -> impl IntoView {
             {move || match data.get() {
                 None => view! { <p class="muted">"Loading the audit trail…"</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                Some(Ok(data)) => view! { <AuditBody data=data/> }.into_any(),
+                Some(Ok(data)) => view! {
+                    <AuditBody
+                        data=data
+                        more=more
+                        cursor=cursor
+                        loading=loading
+                        load_error=load_error
+                        generation=generation
+                    />
+                }.into_any(),
             }}
         </section>
     }
 }
 
 #[component]
-fn AuditBody(data: AuditData) -> impl IntoView {
+fn AuditBody(
+    data: AuditData,
+    more: RwSignal<Vec<AuditRow>>,
+    cursor: RwSignal<Option<String>>,
+    loading: RwSignal<bool>,
+    load_error: RwSignal<Option<String>>,
+    generation: RwSignal<u64>,
+) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
     let audit_read = data.audit_read;
-    let rows = data.rows;
-    let total = rows.len();
-    let refused = data.refused;
+    let base_rows = data.rows;
+    let base_count = base_rows.len();
+    let initially_empty = base_rows.is_empty();
+    let base_refused = data.refused;
     let spend_total = data.spend_total;
     let spend_error = data.spend_error;
+    // `Copy` handles so the load-more closure stays `Copy` and can be used inside the pager view.
+    let capabilities = StoredValue::new(data.capabilities);
+    let effects = StoredValue::new(data.effects);
+    let mode_cache = RwSignal::new(data.mode_cache);
+
+    // Follow `audit.list`'s own cursor for the next page and append it to the table. A repeated
+    // click while a page is in flight is ignored.
+    let load_more = move || {
+        if loading.get_untracked() {
+            return;
+        }
+        let Some(after) = cursor.get_untracked() else {
+            return;
+        };
+        let started_at = generation.get_untracked();
+        loading.set(true);
+        load_error.set(None);
+        let capabilities = capabilities.get_value();
+        let effects = effects.get_value();
+        let mut cached_modes = mode_cache.get_untracked();
+        leptos::task::spawn_local(async move {
+            let outcome = match ctx
+                .invoke(
+                    "audit.list",
+                    json!({ "limit": AUDIT_PAGE, "cursor": after }),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(invocation) => {
+                    let next = invocation
+                        .output
+                        .get("next_cursor")
+                        .and_then(Value::as_str)
+                        .filter(|cursor| !cursor.is_empty())
+                        .map(str::to_owned);
+                    let (mapped, _) = map_rows(
+                        ctx,
+                        rows(&invocation.output),
+                        &capabilities,
+                        &effects,
+                        &mut cached_modes,
+                    )
+                    .await;
+                    Ok((mapped, next, cached_modes))
+                }
+                Err(error) => Err(error.to_string()),
+            };
+            if generation.get_untracked() != started_at {
+                return;
+            }
+            match outcome {
+                Ok((mapped, next, cached_modes)) => {
+                    more.update(|rows| rows.extend(mapped));
+                    cursor.set(next);
+                    mode_cache.set(cached_modes);
+                }
+                Err(message) => load_error.set(Some(message)),
+            }
+            loading.set(false);
+        });
+    };
+
     view! {
-        <div class="grid-3">
-            <Tile label="Invocations".to_owned() value=fmt_int(total as i64) detail="audit rows read".to_owned()/>
-            <Tile label="Refused".to_owned() value=fmt_int(refused as i64) detail="status refused".to_owned()/>
-            <Tile
-                label="Ledger spend".to_owned()
-                value=spend_total.unwrap_or_else(|| "—".to_owned())
-                detail="billing.summary (30 d)".to_owned()
-            />
-        </div>
+        {move || {
+            let loaded = base_count + more.get().len();
+            let refused = base_refused
+                + more.get()
+                    .iter()
+                    .filter(|row| row.decision == "refused")
+                    .count();
+            view! {
+                <div class="grid-3">
+                    <Tile label="Invocations".to_owned() value=fmt_int(loaded as i64) detail="audit rows loaded".to_owned()/>
+                    <Tile label="Refused".to_owned() value=fmt_int(refused as i64) detail="status refused".to_owned()/>
+                    <Tile
+                        label="Ledger spend".to_owned()
+                        value=spend_total.clone().unwrap_or_else(|| "—".to_owned())
+                        detail="billing.summary (30 d)".to_owned()
+                    />
+                </div>
+            }
+        }}
         {spend_error.map(|error| view! {
             <p class="muted">{format!("billing.summary unavailable: {error}")}</p>
         })}
         <section class="panel" data-testid="audit-invocations">
             <div class="ph">
                 <span>"Action invocations"</span>
-                <span class="muted">"audit.list (one record per invocation)"</span>
+                <span class="muted">"audit.list (one record per invocation, 100 per page)"</span>
             </div>
             {if !audit_read {
                 view! { <Empty message="audit.list is not in this role's manifest.".to_owned()/> }.into_any()
-            } else if rows.is_empty() {
+            } else if initially_empty {
                 view! { <Empty message="No invocation has been recorded in this tenant yet.".to_owned()/> }.into_any()
             } else {
                 view! {
@@ -372,24 +517,48 @@ fn AuditBody(data: AuditData) -> impl IntoView {
                                 </tr>
                             </thead>
                             <tbody>
-                                {rows.into_iter().map(|row| {
-                                    let mode_class = format!("pill {}", mode_tone(&row.mode));
-                                    view! {
-                                        <tr>
-                                            <td>{age(row.when)}</td>
-                                            <td>{row.actor}</td>
-                                            <td>{row.capability}</td>
-                                            <td><span class=mode_class>{row.mode}</span></td>
-                                            <td><StatusPill status=row.decision/></td>
-                                            <td><StatusPill status=row.effect/></td>
-                                            <td class="num mono">{row.cost}</td>
-                                            <td class="mono">{row.action}</td>
-                                        </tr>
-                                    }
-                                }).collect_view()}
+                                {move || {
+                                    let mut all = base_rows.clone();
+                                    all.extend(more.get());
+                                    all.into_iter().map(|row| {
+                                        let mode_class = format!("pill {}", mode_tone(&row.mode));
+                                        view! {
+                                            <tr>
+                                                <td>{age(row.when)}</td>
+                                                <td>{row.actor}</td>
+                                                <td>{row.capability}</td>
+                                                <td><span class=mode_class>{row.mode}</span></td>
+                                                <td><StatusPill status=row.decision/></td>
+                                                <td><StatusPill status=row.effect/></td>
+                                                <td class="num mono">{row.cost}</td>
+                                                <td class="mono">{row.action}</td>
+                                            </tr>
+                                        }
+                                    }).collect_view()
+                                }}
                             </tbody>
                         </table>
                     </div>
+                    <div class="pager">
+                        {move || {
+                            let shown = base_count + more.get().len();
+                            if cursor.get().is_some() {
+                                view! {
+                                    <span class="muted">{format!("{shown} invocation(s) shown; more on the server")}</span>
+                                    <button class="btn small" disabled=move || loading.get() on:click=move |_| load_more()>
+                                        "Load more"
+                                    </button>
+                                }.into_any()
+                            } else {
+                                view! {
+                                    <span class="muted">{format!("{shown} invocation(s) shown; the audit log ends here")}</span>
+                                }.into_any()
+                            }
+                        }}
+                    </div>
+                    {move || load_error.get().map(|message| view! {
+                        <div class="callout bad"><p>{message}</p></div>
+                    })}
                 }.into_any()
             }}
             <p class="muted">

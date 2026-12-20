@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, Client};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int};
-use crate::screens::v2_data::{read_rows, rows, text};
+use crate::screens::v2_data::{read_all_rows, rows, text};
 use crate::state::AppCtx;
 
 const COVERAGE_PATH: &str = "/design/data/coverage.json";
@@ -59,12 +59,7 @@ async fn load(ctx: AppCtx) -> Result<ValidationData, ApiError> {
     let client = ctx.client();
     let value = client.get("/api/projects?limit=200").await?;
     let programmes = if ctx.has_action("programmes.list") {
-        read_rows(
-            &client,
-            "programmes.list",
-            json!({ "page": { "limit": 50 } }),
-        )
-        .await?
+        read_all_rows(&client, "programmes.list", json!({ "limit": 50 })).await?
     } else {
         Vec::new()
     };

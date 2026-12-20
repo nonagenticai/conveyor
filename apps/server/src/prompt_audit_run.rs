@@ -345,6 +345,7 @@ async fn inventory(
                 tenant,
                 None,
                 Some("active"),
+                None,
                 RECIPE_LIST_LIMIT + 1,
             )
             .await
@@ -354,6 +355,7 @@ async fn inventory(
                 tenant,
                 None,
                 Some("draft"),
+                None,
                 RECIPE_LIST_LIMIT + 1,
             )
             .await

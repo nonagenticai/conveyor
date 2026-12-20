@@ -29,7 +29,7 @@ use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill};
 use crate::screens::memory::MemoryScreen;
 use crate::screens::sources::SourcesScreen;
-use crate::screens::v2_data::{read_rows, text};
+use crate::screens::v2_data::{read_all_rows, read_rows, text};
 use crate::state::AppCtx;
 
 /// The anatomy keys the department comparison reads. They are the fields a knowledge pack, a
@@ -193,7 +193,7 @@ fn KnowledgeDesignBody() -> impl IntoView {
             if !ctx.has_action("job_catalogue.list") {
                 return Ok(Vec::new());
             }
-            read_rows(&client, "job_catalogue.list", serde_json::json!({})).await
+            read_all_rows(&client, "job_catalogue.list", serde_json::json!({})).await
         }
     });
 
@@ -218,7 +218,7 @@ fn KnowledgeDesignBody() -> impl IntoView {
             if !ctx.has_action("departments.list") {
                 return Ok(Vec::new());
             }
-            read_rows(&client, "departments.list", serde_json::json!({})).await
+            read_all_rows(&client, "departments.list", serde_json::json!({})).await
         }
     });
 
@@ -234,7 +234,7 @@ fn KnowledgeDesignBody() -> impl IntoView {
             if !ctx.has_action("job_releases.list") {
                 return Ok(Vec::new());
             }
-            read_rows(
+            read_all_rows(
                 &client,
                 "job_releases.list",
                 serde_json::json!({ "job_id": job }),
@@ -252,7 +252,7 @@ fn KnowledgeDesignBody() -> impl IntoView {
             if !enabled {
                 return Ok(Vec::new());
             }
-            read_rows(
+            read_all_rows(
                 &client,
                 "capabilities.list",
                 serde_json::json!({ "limit": 100 }),
@@ -1048,6 +1048,7 @@ fn ExplainContextTab() -> impl IntoView {
             if !ctx.has_action("runs.list") {
                 return Ok(Vec::new());
             }
+            // The Explain tab lists the newest 25 runs as a recent sample, not the full history.
             read_rows(&client, "runs.list", json!({ "limit": 25 })).await
         }
     });
@@ -1228,7 +1229,7 @@ fn ReviewTab() -> impl IntoView {
             if !ctx.has_action("approvals.list") {
                 return Ok(Vec::<ReviewApproval>::new());
             }
-            let rows = read_rows(
+            let rows = read_all_rows(
                 &client,
                 "approvals.list",
                 json!({ "status": "pending", "limit": 50 }),

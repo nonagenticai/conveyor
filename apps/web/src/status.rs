@@ -15,6 +15,7 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 
 use crate::api::{InvokeOptions, Page};
+use crate::screens::v2_data::read_all_rows;
 use crate::sse::{self, StreamState};
 use crate::state::AppCtx;
 
@@ -660,6 +661,8 @@ pub fn StatusRail() -> impl IntoView {
             }
             let mut next = Counts::default();
             if read_approvals {
+                // One page for the badge: the rail poll must never walk every pending approval,
+                // and `approvals_more` drives the "50+" suffix when a cursor remains.
                 if let Ok(invocation) = client
                     .invoke(
                         "approvals.list",
@@ -690,17 +693,14 @@ pub fn StatusRail() -> impl IntoView {
                 }
             }
             if read_publish {
-                if let Ok(invocation) = client
-                    .invoke(
-                        "documents.list",
-                        json!({ "publish_requested": true, "limit": 50 }),
-                        InvokeOptions::default(),
-                    )
-                    .await
+                if let Ok(rows) = read_all_rows(
+                    &client,
+                    "documents.list",
+                    json!({ "publish_requested": true, "limit": 50 }),
+                )
+                .await
                 {
-                    if let Some((count, _)) = page_count(&invocation.output) {
-                        next.publish_requests = Some(count);
-                    }
+                    next.publish_requests = Some(rows.len());
                 }
             }
             if read_review {

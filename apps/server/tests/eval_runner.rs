@@ -735,6 +735,118 @@ async fn a_fact_bearing_prompt_subject_is_refused_before_any_call() {
     assert_eq!(calls, 0, "no model call was made for a refused recipe");
 }
 
+/// A recipe whose only non-`System` section is OPTIONAL (no required Process/Capability) is still
+/// fact-bearing: `compile_for_audit` refuses it with the typed error and the driver records a
+/// permanent harness failure without making any model call.
+#[tokio::test]
+async fn an_optional_non_system_section_is_still_fact_bearing_and_refused_before_any_call() {
+    let db = common::TestDb::fresh().await;
+    let _ = fx::stub_base();
+    let fixture = fx::fixture(&db, &["classify: refund"]).await;
+    conveyor_store::seed::prompts_for_tenant(&db.super_pool, fixture.tenant.as_uuid())
+        .await
+        .expect("seed the prompt catalogue");
+
+    // A literal System section plus an OPTIONAL `knowledge` section: nothing is required, but the
+    // knowledge section renders from run facts the audit has none of.
+    let prompt_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO prompt (tenant_id, key, version, status, title)
+         VALUES ($1, 'optional_fact_probe', 1, 'active', 'Optional fact probe')
+         RETURNING id",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the probe recipe");
+    sqlx::query(
+        "INSERT INTO prompt_section
+             (tenant_id, prompt_id, position, source_kind, required, template, selector)
+         VALUES ($1, $2, 1, 'system', true, 'You classify refund requests.', '{}'::jsonb),
+                ($1, $2, 2, 'knowledge', false, '', '{}'::jsonb)",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(prompt_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the probe recipe's sections");
+
+    let refusal = match conveyor_actions::prompt::compile_for_audit(
+        &db.runtime,
+        fixture.tenant,
+        "optional_fact_probe@1",
+    )
+    .await
+    {
+        Ok(_) => panic!("an optional non-System section is still fact-bearing"),
+        Err(error) => error,
+    };
+    assert!(
+        matches!(
+            &refusal,
+            conveyor_actions::prompt::PromptError::AuditNeedsRunFacts { .. }
+        ),
+        "compile_for_audit refuses the recipe as fact-bearing: {refusal:?}"
+    );
+    assert!(
+        refusal.to_string().contains("needs run facts"),
+        "the refusal names the reason: {refusal}"
+    );
+
+    sqlx::query(
+        "UPDATE eval
+            SET subject_kind = 'prompt', entry_action = 'completions.create',
+                prompt_ref = 'optional_fact_probe@1'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.eval_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("a fact-bearing prompt eval");
+    sqlx::query("UPDATE eval_run SET environment = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(fixture.tenant.as_uuid())
+        .bind(fixture.run_id)
+        .bind(json!({"entry_action": "completions.create", "prompt": "optional_fact_probe@1"}))
+        .execute(&db.super_pool)
+        .await
+        .expect("the environment snapshot");
+
+    let failure = run_case(
+        &db.runtime,
+        "conveyor",
+        fixture.tenant,
+        fixture.run_id,
+        fixture.cases[0],
+        0,
+    )
+    .await
+    .expect_err("an optional fact-bearing section is refused at v1");
+    assert!(
+        failure.permanent,
+        "the refusal is configuration, not a transient failure: {failure:?}"
+    );
+    assert!(
+        failure.message.contains("prompt_fact_bearing_unsupported"),
+        "the refusal carries the typed code: {failure:?}"
+    );
+    assert!(
+        fx::results(&db, &fixture).await.is_empty(),
+        "no slot was written"
+    );
+    let errors = fx::attempt_errors(&db, &fixture).await;
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert_eq!(errors[0].1, "harness", "{errors:?}");
+    let calls: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM inference_call WHERE tenant_id = $1 AND eval_run_id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.run_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count ledger rows");
+    assert_eq!(calls, 0, "no model call was made for a refused recipe");
+}
+
 /// The event append joins the slot's transaction: when the outbox refuses the row, the write
 /// rolls back (no unreported result survives) and the failure is returned RETRYABLE, so the
 /// worker retries without re-buying the subject call. Once the fault is gone the same slot

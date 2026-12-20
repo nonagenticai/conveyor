@@ -616,6 +616,56 @@ async fn the_report_and_the_climb_agree_to_the_cent_on_the_same_model() {
     assert_eq!(cost["unpriced"], 0, "{cost}");
 }
 
+/// An eval audit's tier-3 reviewer is a billed eval call with `call_role = 'audit'` and no
+/// synthetic prompt ref (`apps/server/src/eval_audit.rs`). It is reviewer spend: the report
+/// prices it in the judge slot, not in the subject's slot.
+#[tokio::test]
+async fn an_eval_audit_call_prices_in_the_judge_slot() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let (eval_id, version_id) = ready_instrument(&running).await;
+    set_prices(
+        &pg,
+        seeded.tenant,
+        &version_id,
+        json!({ "input": 1.0, "output": 0.0 }),
+    )
+    .await;
+    let run_id = run_row(&pg, seeded.tenant, &eval_id, &version_id, "baseline", 0).await;
+    fill_run(&pg, seeded.tenant, &version_id, run_id, &subject_usage()).await;
+
+    // 1000 subject tokens at $1/M = 0.1 cents; 2000 audit tokens = 0.2 cents.
+    ledger_call(&pg, seeded.tenant, run_id, "subject", 1000, 0, "ok").await;
+    ledger_call(&pg, seeded.tenant, run_id, "audit", 2000, 0, "ok").await;
+
+    let (status, body) = running
+        .invoke(
+            "eval_runs.report",
+            TOKEN,
+            json!({ "run_id": run_id }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let cost = &body["output"]["cost"];
+    assert!(
+        (close(&cost["subject"]) - 0.1).abs() < 1e-9,
+        "the subject call alone: {cost}"
+    );
+    assert!(
+        (close(&cost["judge"]) - 0.2).abs() < 1e-9,
+        "an audit-role call prices in the judge slot: {cost}"
+    );
+    assert!(
+        (close(&cost["total"]) - 0.3).abs() < 1e-9,
+        "subject plus reviewer spend: {cost}"
+    );
+    assert_eq!(cost["unpriced"], 0, "{cost}");
+}
+
 // ── the cost decision reads the ledger, not the result rows ─────────────────────────────
 
 /// Start a cost climb with a quality floor, then approve its plan.

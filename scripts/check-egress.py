@@ -143,7 +143,6 @@ ALLOW: dict[str, str] = {
     "apps/inference-router/src/laya.rs": "service client: inference-router shadow classifier",
     "apps/inference-router/src/laya_worker.rs": "declared transport: async Laya quality judge client to pgx vLLM",
     "apps/inference-router/src/provider/openai.rs": "service client: inference-router",
-    "apps/inference-router/src/provider/mod.rs": "service client: inference-router BYO provider HTTP client",
     "apps/licenses/src/billing/metering.rs": "service client: licenses",
     "apps/media/src/common/runner.rs": "service client: media",
     # conveyor#2711 U7/F7: the media browser's HTTP-poll step (`poll_http`) is the media

@@ -4,10 +4,12 @@
 //! `decide` is the person's gate: `open → accepted | rejected`. A process finding's
 //! `accepted → applied` belongs to the ordinary `processes.update` that carries the text; a
 //! recipe finding's `accepted → applied` is `apply` here, the explicit human-triggered
-//! `prompts:write` action that creates the recipe's next **draft** version through the catalogue.
-//! The audit itself never writes the surface it audits (CONTRACT §18), and `apply` never
-//! activates what it creates. A `note` the slice names has no column to persist it, so it is not
-//! accepted rather than silently discarded (S16 CCR-8).
+//! `prompts:write` action that applies the accepted finding into the recipe's next **draft**
+//! version through the catalogue. Applying a finding is therefore not only an ordinary process
+//! edit: recipe findings go through `prompt_findings.apply` and land in a draft. The audit itself
+//! never writes the surface it audits (CONTRACT §18), and `apply` never activates what it
+//! creates. A `note` the slice names has no column to persist it, so it is not accepted rather
+//! than silently discarded (S16 CCR-8).
 
 use conveyor_domain::prompt_audit::{Confidence, FindingStatus};
 use conveyor_store as store;
@@ -109,7 +111,7 @@ async fn prompt_findings_decide(
             return Err(invalid(
                 "decision",
                 "unknown",
-                "accept or reject; `applied` follows an ordinary processes.update",
+                "accept or reject; `applied` follows an ordinary processes.update for a process finding, or prompt_findings.apply (a new draft) for a recipe finding",
             ));
         }
     };

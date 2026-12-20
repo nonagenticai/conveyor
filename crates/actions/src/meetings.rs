@@ -20,7 +20,7 @@ use uuid::Uuid;
 use crate::control::{card_error, invalid, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
-use crate::views::Page;
+use crate::views::{Page, PageIn};
 
 pub(crate) fn meeting_error(
     error: store::meetings::MeetingStoreError,
@@ -1002,10 +1002,37 @@ async fn meetings_minutes_publish(
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 pub struct ListIn {
+    /// `scheduled | live | closed | cancelled`; every status when omitted.
     #[serde(default)]
     pub status: Option<String>,
-    #[serde(default)]
-    pub limit: Option<i64>,
+    /// The shared pagination envelope (`cursor` / `limit`).
+    #[serde(flatten)]
+    pub page: PageIn,
+}
+
+/// Encode a `meetings.list` keyset cursor: `[sort_at, id]`, matching the store's
+/// `(COALESCE(opens_at, created_at), id)` order.
+fn meetings_cursor_of(record: &MeetingRecord) -> String {
+    serde_json::to_string(&(record.opens_at.unwrap_or(record.created_at), record.id))
+        .unwrap_or_else(|_| String::from("[]"))
+}
+
+/// Decode a `meetings.list` cursor.
+fn decode_meetings_cursor(
+    cursor: Option<&str>,
+) -> Result<Option<(DateTime<Utc>, Uuid)>, ActionError> {
+    let Some(raw) = cursor else {
+        return Ok(None);
+    };
+    serde_json::from_str::<(DateTime<Utc>, Uuid)>(raw)
+        .map(Some)
+        .map_err(|_| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "a meetings cursor is the [timestamp, id] pair the last page returned",
+            )
+        })
 }
 
 #[crate::action(
@@ -1033,17 +1060,27 @@ async fn meetings_list(
             "status must be scheduled, live, closed or cancelled",
         ));
     }
-    let rows = store::meetings::list_meetings_tx(
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = decode_meetings_cursor(input.page.cursor.as_deref())?;
+    // One extra row decides whether a next page exists; it is not returned.
+    let mut rows = store::meetings::list_meetings_tx(
         &mut *tx,
         ctx.tenant,
         input.status.as_deref(),
-        input.limit.unwrap_or(50),
+        cursor,
+        limit + 1,
     )
     .await
     .map_err(|error| meeting_error(error, ctx.action))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last().map(meetings_cursor_of)
+    } else {
+        None
+    };
     Ok(HandlerOutput::ok(Page {
         items: rows.into_iter().map(Into::into).collect(),
-        next_cursor: None,
+        next_cursor,
     }))
 }
 

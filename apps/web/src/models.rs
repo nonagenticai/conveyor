@@ -790,7 +790,7 @@ pub struct PromptAuditDetail {
     pub findings: Vec<PromptFinding>,
 }
 
-/// `prompt_findings.list|decide` — one finding.
+/// `prompt_findings.list|decide|apply` — one finding.
 #[derive(Clone, Debug, Deserialize)]
 pub struct PromptFinding {
     pub id: String,
@@ -811,10 +811,31 @@ pub struct PromptFinding {
     pub status: String,
     #[serde(default)]
     pub replacement: Option<String>,
+    /// The recipe key, for a `recipe:` finding.
+    #[serde(default)]
+    pub prompt_key: Option<String>,
+    /// The recipe version, for a `recipe:` finding.
+    #[serde(default)]
+    pub prompt_version: Option<i32>,
+    /// The section position, for a `recipe:` finding.
+    #[serde(default)]
+    pub section_position: Option<i32>,
+    /// SHA-256 of the section template, for a `recipe:` finding.
+    #[serde(default)]
+    pub section_sha256: Option<String>,
     #[serde(default)]
     pub decided_by: Option<String>,
     #[serde(default)]
     pub decided_at: Option<DateTime<Utc>>,
+    /// The person who applied the finding to its recipe.
+    #[serde(default)]
+    pub applied_by: Option<String>,
+    /// When it was applied.
+    #[serde(default)]
+    pub applied_at: Option<DateTime<Utc>>,
+    /// The draft recipe version `prompt_findings.apply` created.
+    #[serde(default)]
+    pub applied_prompt_id: Option<String>,
     #[serde(default)]
     pub created_at: Option<DateTime<Utc>>,
 }
@@ -878,7 +899,7 @@ pub struct PromptRecipeSection {
     pub budget_chars: Option<u32>,
 }
 
-/// `prompt_recipes.create|get|activate|retire` — one recipe version.
+/// `prompt_recipes.create|get|activate|retire|discard` — one recipe version.
 #[derive(Clone, Debug, Deserialize)]
 pub struct PromptRecipe {
     pub key: String,
@@ -890,6 +911,70 @@ pub struct PromptRecipe {
     pub sections: Vec<PromptRecipeSection>,
     #[serde(default)]
     pub budget_chars: Option<u32>,
+    /// The row id of the version that replaced this retired row, when a successor superseded it.
+    #[serde(default)]
+    pub superseded_by: Option<String>,
+    /// Why this version was retired, recorded when a successor superseded it.
+    #[serde(default)]
+    pub deprecation_note: Option<String>,
+}
+
+// ── measured prompt budgets (S21) ──────────────────────────────────────────────────────
+
+/// `prompt_budgets.report` — measured budget rows per compiled prompt identity.
+#[derive(Clone, Debug, Deserialize)]
+pub struct PromptBudgetsReport {
+    #[serde(default)]
+    pub rows: Vec<PromptBudgetRow>,
+}
+
+/// One compiled prompt identity's measured budget and cache record.
+#[derive(Clone, Debug, Deserialize)]
+pub struct PromptBudgetRow {
+    /// `<key>@<version>`.
+    #[serde(default)]
+    pub prompt_ref: String,
+    /// The resolved recipe version.
+    #[serde(default)]
+    pub prompt_version: String,
+    /// SHA-256 of the compiled prompt text.
+    #[serde(default)]
+    pub prompt_sha256: String,
+    /// The recipe's compiled-prompt character ceiling, when one was set.
+    #[serde(default)]
+    pub budget_ceiling_chars: Option<i64>,
+    /// The rendered compiled-prompt size in characters, when recorded.
+    #[serde(default)]
+    pub rendered_chars: Option<i64>,
+    /// Mean first-turn `prompt_tokens` across the sampled run steps.
+    #[serde(default)]
+    pub first_turn_prompt_tokens: Option<i64>,
+    /// Total model turns recorded for the sampled run steps.
+    #[serde(default)]
+    pub turn_count: i64,
+    /// `cache_read_input_tokens / prompt_tokens` over the first model calls.
+    #[serde(default)]
+    pub cache_ratio: Option<f64>,
+    /// Number of compiled calls grouped into this identity.
+    #[serde(default)]
+    pub calls: i64,
+    /// Measured rendered chars over an authored section budget; empty when calibrated.
+    #[serde(default)]
+    pub miscalibrated_sections: Vec<MiscalibratedSection>,
+}
+
+/// One section whose measured rendered size exceeds its authored character budget.
+#[derive(Clone, Debug, Deserialize)]
+pub struct MiscalibratedSection {
+    /// The section source kind (`system`, `process`, …).
+    #[serde(default)]
+    pub source_kind: String,
+    /// The authored per-section ceiling (`budget_chars`).
+    #[serde(default)]
+    pub budget_chars: i64,
+    /// The measured rendered characters in the recorded layout.
+    #[serde(default)]
+    pub rendered_chars: i64,
 }
 
 // ── benchmarks (S17) ─────────────────────────────────────────────────────────────────────

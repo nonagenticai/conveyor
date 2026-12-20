@@ -379,6 +379,30 @@ async fn strata_stub(
     base
 }
 
+/// A strata stub returning a fixed hit list for the compiler's pack retrieval.
+async fn strata_hits_stub(results: Vec<Value>) -> String {
+    let app = axum::Router::new()
+        .route(
+            "/api/platform/packs/{key}/{version}/stores",
+            get(|| async { Json(json!({"stores": [{"kind": "leaf", "id": LEAF}]})) }),
+        )
+        .route(
+            "/api/query",
+            axum::routing::post(move || {
+                let results = results.clone();
+                async move { Json(json!({"results": results})) }
+            }),
+        );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind strata hits stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    base
+}
+
 async fn scalar<T>(pg: &support::Pg, tenant: TenantId, sql: &str, id: Uuid) -> T
 where
     T: for<'r> sqlx::Decode<'r, sqlx::Postgres> + sqlx::Type<sqlx::Postgres> + Send + Unpin,
@@ -5409,9 +5433,9 @@ async fn digest_row_count(pg: &support::Pg, tenant: TenantId, card: Uuid) -> i64
     count
 }
 
-/// U4.1 reconstruction honesty — memory entries excluded or truncated by policy and a knowledge
-/// query capped at 2,000 characters make the manifest non-reconstructable and are named in
-/// `missing`.
+/// U4.1 reconstruction honesty — a truncated memory selection and a knowledge query capped at
+/// 2,000 characters make the manifest non-reconstructable and are named in `missing`. Policy
+/// exclusions (`excluded_from_recall` here) stay manifest entries but are not missing inputs.
 #[tokio::test]
 async fn context_manifest_reports_reconstructable_false_naming_memory_and_truncated_query() {
     let (pg, seeded, running) = fixture().await;
@@ -5508,10 +5532,9 @@ async fn context_manifest_reports_reconstructable_false_naming_memory_and_trunca
         "missing entries make the manifest non-reconstructable: {:?}",
         manifest.missing
     );
-    assert_eq!(manifest.missing.len(), 3, "{:?}", manifest.missing);
+    assert_eq!(manifest.missing.len(), 2, "{:?}", manifest.missing);
     for expected in [
         "knowledge_query_truncated".to_owned(),
-        format!("memory_excluded:{}", ids[1]),
         format!("memory_truncated:{}", ids[2]),
     ] {
         assert!(
@@ -5520,12 +5543,419 @@ async fn context_manifest_reports_reconstructable_false_naming_memory_and_trunca
             manifest.missing
         );
     }
+    assert!(
+        !manifest
+            .missing
+            .iter()
+            .any(|missing| missing.contains(&ids[1].to_string())),
+        "a policy exclusion is not a missing input: {:?}",
+        manifest.missing
+    );
     let entries = manifest.entries.as_array().expect("entries");
     assert!(
         entries.iter().any(|entry| entry["kind"] == "knowledge"
             && entry["id"] == "query"
             && entry["decision"] == "truncated"),
         "the truncated query is recorded as an entry: {entries:?}"
+    );
+    let excluded_entry = entries
+        .iter()
+        .find(|entry| entry["id"] == ids[1].to_string())
+        .unwrap_or_else(|| panic!("the excluded memory entry is kept: {entries:?}"));
+    assert_eq!(excluded_entry["decision"], "excluded", "{excluded_entry}");
+    assert_eq!(
+        excluded_entry["reason"], "superseded by a later claim",
+        "{excluded_entry}"
+    );
+}
+
+/// Ordinary policy exclusions (kind filter, recall exclusion, expiry) stay in the manifest with
+/// their decisions and reasons but do not make an otherwise complete compile non-reconstructable.
+#[tokio::test]
+async fn context_manifest_stays_reconstructable_for_policy_exclusions() {
+    let (pg, seeded, running) = fixture().await;
+    let (project, _board, _lane, card) = board_lane_card(&running).await;
+    let (capability, agent) = seed_agent(&pg, &seeded, "policy_probe@1", "router/medium").await;
+
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.create",
+            TOKEN,
+            json!({
+                "key": "policy_probe",
+                "title": "Policy probe",
+                "sections": [
+                    {"position": 1, "source_kind": "system", "required": true,
+                     "template": "Policy probe system."},
+                    {"position": 2, "source_kind": "memory",
+                     "selector": {"kinds": ["fact"], "limit": 8, "include_digest": false}},
+                    {"position": 3, "source_kind": "project_card"}
+                ]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "policy_probe", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let rows: Vec<(Uuid, String)> = sqlx::query_as(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, capability_id, kind, source, body, meta,
+              created_at, valid_until)
+         VALUES
+             ($1, $2, $3, $4, 'fact', 'human', 'active fact', '{}', now(), NULL),
+             ($1, $2, $3, $4, 'decision', 'human', 'filtered claim', '{}',
+              now() - interval '1 minute', NULL),
+             ($1, $2, $3, $4, 'fact', 'human', 'excluded claim', '{}',
+              now() - interval '2 minutes', NULL),
+             ($1, $2, $3, $4, 'fact', 'human', 'expired claim', '{}',
+              now() - interval '3 minutes', now() - interval '1 hour')
+         RETURNING id, body",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(Uuid::parse_str(&project).expect("project"))
+    .bind(Uuid::parse_str(&card).expect("card"))
+    .bind(capability)
+    .fetch_all(&mut *tx)
+    .await
+    .expect("memory rows");
+    let excluded_id = rows
+        .iter()
+        .find(|(_, body)| body == "excluded claim")
+        .map(|(id, _)| *id)
+        .expect("excluded row id");
+    sqlx::query(
+        "INSERT INTO memory_record_exclusion
+             (tenant_id, record_kind, record_id, reason)
+         VALUES ($1, 'work_package_memory', $2, 'no longer trusted')",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(excluded_id)
+    .execute(&mut *tx)
+    .await
+    .expect("exclude the memory row");
+    let run_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO run
+             (tenant_id, project_id, card_id, capability_id, capability_agent_id, status)
+         VALUES ($1, $2, $3, $4, $5, 'succeeded') RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(Uuid::parse_str(&project).expect("project"))
+    .bind(Uuid::parse_str(&card).expect("card"))
+    .bind(capability)
+    .bind(agent)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("run");
+    tx.commit().await.expect("commit");
+
+    let compiled = conveyor_actions::prompt::compile_for_run_with_manifest(
+        &pg.runtime,
+        seeded.tenant,
+        run_id,
+        None,
+        "policy_probe@1",
+        None,
+    )
+    .await
+    .expect("compile with manifest");
+    let manifest = compiled.manifest;
+    assert!(
+        manifest.reconstructable,
+        "policy exclusions are not missing inputs: {:?}",
+        manifest.missing
+    );
+    assert!(manifest.missing.is_empty(), "{:?}", manifest.missing);
+    let entries = manifest.entries.as_array().expect("entries");
+    for code in ["kind_filter", "excluded_from_recall", "expired"] {
+        assert!(
+            entries
+                .iter()
+                .any(|entry| entry["decision"] == "excluded" && entry["code"] == code),
+            "the policy exclusion {code:?} is recorded as a manifest entry: {entries:?}"
+        );
+    }
+}
+
+/// Prior-step truncation: when the memory selector's `step_limit` omits eligible prior steps,
+/// the manifest is not reconstructable and names the omission beside the store's `step_limit`
+/// entry; a selector that keeps every prior step stays reconstructable.
+#[tokio::test]
+async fn context_manifest_records_prior_step_limit_truncation() {
+    let (pg, seeded, running) = fixture().await;
+    let (project, _board, _lane, card) = board_lane_card(&running).await;
+    let (capability, agent) = seed_agent(&pg, &seeded, "step_limit_probe@1", "router/medium").await;
+
+    for (key, step_limit) in [("step_limit_probe", 1_u32), ("step_limit_control", 8_u32)] {
+        let (status, body) = running
+            .invoke(
+                "prompt_recipes.create",
+                TOKEN,
+                json!({
+                    "key": key,
+                    "title": "Step limit probe",
+                    "sections": [
+                        {"position": 1, "source_kind": "system", "required": true,
+                         "template": "Step limit probe system."},
+                        {"position": 2, "source_kind": "memory",
+                         "selector": {
+                             "limit": 1,
+                             "include_digest": false,
+                             "include_steps": true,
+                             "step_limit": step_limit
+                         }},
+                        {"position": 3, "source_kind": "project_card"}
+                    ]
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{body}");
+        let (status, body) = running
+            .invoke(
+                "prompt_recipes.activate",
+                TOKEN,
+                json!({"key": key, "version": 1}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{body}");
+    }
+
+    // Two terminal prior steps and the running current step: with `step_limit: 1` the older
+    // prior step is omitted by the selector.
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let run_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO run
+             (tenant_id, project_id, card_id, capability_id, capability_agent_id, status)
+         VALUES ($1, $2, $3, $4, $5, 'running') RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(Uuid::parse_str(&project).expect("project"))
+    .bind(Uuid::parse_str(&card).expect("card"))
+    .bind(capability)
+    .bind(agent)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("run");
+    for (position, step_text) in [(1_i32, "prior step one"), (2_i32, "prior step two")] {
+        sqlx::query(
+            "INSERT INTO run_step
+                 (tenant_id, run_id, position, attempt, action, status, input, output)
+             VALUES ($1, $2, $3, 1, 'agent.run', 'succeeded', '{}'::jsonb, $4)",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .bind(run_id)
+        .bind(position)
+        .bind(json!({"text": step_text}))
+        .execute(&mut *tx)
+        .await
+        .expect("insert prior step");
+    }
+    let current_step: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_step
+             (tenant_id, run_id, position, attempt, action, status, input, output)
+         VALUES ($1, $2, 3, 1, 'agent.run', 'running', '{}'::jsonb, '{}'::jsonb)
+         RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(run_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("current step");
+    tx.commit().await.expect("commit");
+
+    let truncated = conveyor_actions::prompt::compile_for_run_with_manifest(
+        &pg.runtime,
+        seeded.tenant,
+        run_id,
+        Some(current_step),
+        "step_limit_probe@1",
+        None,
+    )
+    .await
+    .expect("compile with manifest");
+    let manifest = truncated.manifest;
+    assert!(
+        !manifest.reconstructable,
+        "an omitted prior step makes the manifest non-reconstructable: {:?}",
+        manifest.missing
+    );
+    assert_eq!(
+        manifest.missing,
+        vec!["prior_steps_step_limit".to_owned()],
+        "the step_limit omission is named in missing"
+    );
+    let entries = manifest.entries.as_array().expect("entries");
+    let capped = entries
+        .iter()
+        .find(|entry| entry["kind"] == "step" && entry["decision"] == "truncated")
+        .unwrap_or_else(|| panic!("the step_limit entry is recorded: {entries:?}"));
+    assert_eq!(capped["code"], "step_limit", "{capped}");
+    assert_eq!(capped["reason"], "step_limit", "{capped}");
+    assert_eq!(capped["step_limit"], json!(1), "{capped}");
+    assert_eq!(capped["omitted"], json!(1), "{capped}");
+    assert_eq!(
+        capped["budget"],
+        json!({"unit": "steps", "limit": 1, "used": 1}),
+        "{capped}"
+    );
+    assert!(
+        truncated.prompt.text.contains("prior step two"),
+        "the newest prior step renders: {}",
+        truncated.prompt.text
+    );
+    assert!(
+        !truncated.prompt.text.contains("prior step one"),
+        "the omitted prior step stays out of the prompt: {}",
+        truncated.prompt.text
+    );
+
+    let complete = conveyor_actions::prompt::compile_for_run_with_manifest(
+        &pg.runtime,
+        seeded.tenant,
+        run_id,
+        Some(current_step),
+        "step_limit_control@1",
+        None,
+    )
+    .await
+    .expect("compile with manifest");
+    assert!(
+        complete.manifest.reconstructable,
+        "a step_limit that keeps every prior step stays reconstructable: {:?}",
+        complete.manifest.missing
+    );
+    assert!(
+        complete.manifest.missing.is_empty(),
+        "{:?}",
+        complete.manifest.missing
+    );
+    let entries = complete.manifest.entries.as_array().expect("entries");
+    let included = entries
+        .iter()
+        .filter(|entry| entry["kind"] == "step" && entry["decision"] == "included")
+        .count();
+    assert_eq!(included, 2, "both prior steps are included: {entries:?}");
+    assert!(
+        !entries
+            .iter()
+            .any(|entry| entry["kind"] == "step" && entry["decision"] == "truncated"),
+        "no truncation entry when the step limit is not exceeded: {entries:?}"
+    );
+}
+
+/// Knowledge retrieval truncates the combined hits to `top_k`; the manifest names the dropped
+/// hits and records the truncation as a missing input instead of dropping them silently.
+#[tokio::test]
+async fn context_manifest_records_knowledge_hit_truncation() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (project, _board, _lane, card) = board_lane_card(&running).await;
+    let (capability, agent) = seed_agent(&pg, &seeded, "truncation_probe@1", "router/medium").await;
+
+    let (status, body) = running
+        .invoke(
+            "secrets.create",
+            TOKEN,
+            json!({"name": "strata_rag.token", "value": "test-token-not-a-credential"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let results: Vec<Value> = (1..=6)
+        .map(|n| json!({"id": format!("hit-{n}"), "text": format!("passage number {n}")}))
+        .collect();
+    let base = strata_hits_stub(results).await;
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &base);
+    // create_recipe sets knowledge top_k = 4.
+    create_recipe(&running, "truncation_probe", "the header").await;
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let run_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO run
+             (tenant_id, project_id, card_id, capability_id, capability_agent_id, status)
+         VALUES ($1, $2, $3, $4, $5, 'succeeded') RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(Uuid::parse_str(&project).expect("project"))
+    .bind(Uuid::parse_str(&card).expect("card"))
+    .bind(capability)
+    .bind(agent)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("run");
+    tx.commit().await.expect("commit");
+
+    let compiled = conveyor_actions::prompt::compile_for_run_with_manifest(
+        &pg.runtime,
+        seeded.tenant,
+        run_id,
+        None,
+        "truncation_probe@1",
+        None,
+    )
+    .await
+    .expect("compile with manifest");
+    let manifest = compiled.manifest;
+    assert!(
+        manifest
+            .missing
+            .iter()
+            .any(|missing| missing == "knowledge_hits_truncated"),
+        "the dropped knowledge hits are named in missing: {:?}",
+        manifest.missing
+    );
+    assert!(
+        !manifest.reconstructable,
+        "truncated hits are not reconstructable"
+    );
+    let entries = manifest.entries.as_array().expect("entries");
+    let truncated = entries
+        .iter()
+        .find(|entry| entry["kind"] == "knowledge" && entry["code"] == "knowledge_hits_truncated")
+        .unwrap_or_else(|| panic!("the hit truncation is recorded as an entry: {entries:?}"));
+    assert_eq!(truncated["decision"], "truncated", "{truncated}");
+    assert_eq!(truncated["omitted"], 2, "{truncated}");
+    assert_eq!(
+        truncated["budget"],
+        json!({"unit": "hits", "limit": 4, "used": 4}),
+        "{truncated}"
+    );
+    assert!(
+        compiled.prompt.text.contains("passage number 4"),
+        "the top_k ranked hits stay in the prompt: {}",
+        compiled.prompt.text
+    );
+    assert!(
+        !compiled.prompt.text.contains("passage number 5"),
+        "hits past top_k stay out of the prompt: {}",
+        compiled.prompt.text
     );
 }
 

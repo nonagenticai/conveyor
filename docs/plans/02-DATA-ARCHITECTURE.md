@@ -763,16 +763,23 @@ CREATE TABLE prompt_audit_finding (
     id           uuid PRIMARY KEY DEFAULT uuidv7(),
     tenant_id    uuid NOT NULL DEFAULT app_current_tenant(),
     audit_id     uuid NOT NULL,
-    location     text NOT NULL,                   -- 'process_step:<uuid>' | 'action:<name>' | 'copilot:SYSTEM_PROMPT'
+    location     text NOT NULL,                   -- 'process:<uuid>' | 'process_step:<uuid>' | 'action:<name>' | 'copilot:SYSTEM_PROMPT' | 'recipe:<key>@<version>#<position>'
     evidence     text NOT NULL,
     pattern      text NOT NULL CHECK (pattern IN ('1a','1b','1c','1d','1e','1f','2','3','4')),
     why_obsolete text NOT NULL,
     confidence   text NOT NULL CHECK (confidence IN ('high','medium','low')),
     action       text NOT NULL CHECK (action IN ('remove','rewrite','move','replace_with_api_feature','add','flag')),
     replacement  text,
+    prompt_key   text,                            -- 0217: recipe identity, all-or-none
+    prompt_version int,                           -- 0217
+    section_position int,                         -- 0217
+    section_sha256 text,                          -- 0217: sha256 of the audited section template
     status       text NOT NULL DEFAULT 'open' CHECK (status IN ('open','accepted','rejected','applied')),
     decided_by   uuid,
     decided_at   timestamptz,
+    applied_by   uuid,                            -- 0218: who applied the finding
+    applied_at   timestamptz,                     -- 0218
+    applied_prompt_id uuid REFERENCES prompt (id) ON DELETE SET NULL, -- 0218: draft created by prompt_findings.apply
     created_at   timestamptz NOT NULL DEFAULT now(),
     updated_at   timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT prompt_audit_finding_audit_fk
@@ -782,10 +789,42 @@ CREATE TABLE prompt_audit_finding (
         CHECK (action NOT IN ('rewrite','add') OR (replacement IS NOT NULL AND replacement <> '')),
     -- a decided finding names its decider (CONTRACT §18: every transition is a person's)
     CONSTRAINT prompt_audit_finding_decider
-        CHECK (status = 'open' OR decided_by IS NOT NULL)
+        CHECK (status = 'open' OR decided_by IS NOT NULL),
+    -- 0217: recipe identity is all-or-none and the section hash is lower-case hex
+    CONSTRAINT prompt_audit_finding_section_sha256_check
+        CHECK (section_sha256 IS NULL OR section_sha256 ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT prompt_audit_finding_recipe_identity_all_or_none CHECK (
+        (prompt_key IS NULL AND prompt_version IS NULL
+         AND section_position IS NULL AND section_sha256 IS NULL)
+        OR
+        (prompt_key IS NOT NULL AND prompt_version IS NOT NULL
+         AND section_position IS NOT NULL AND section_sha256 IS NOT NULL))
 );
 CREATE INDEX prompt_audit_finding_audit_idx ON prompt_audit_finding (tenant_id, audit_id, confidence, id);
 ```
+
+**Decision and application.** `prompt_findings.decide` (`inference:write`) moves a finding `open → accepted |
+rejected` (`accept` or `reject`; a same-decision replay is a no-op and a different decision refuses `409
+prompt_finding.already_decided`). `accepted → applied` is written only by the explicit, person-triggered
+`prompt_findings.apply` (`prompts:write`) for a recipe finding: it rewrites/removes/adds the recorded `System`
+section and creates the recipe's next **draft** version (`applied_prompt_id`) without activating it, refusing a
+non-accepted finding (`409 prompt_finding.already_decided`), a non-recipe or non-mechanical action
+(`409 prompt_finding.not_applicable`), a moved or changed section (`409 prompt_finding.stale` unless `allow_stale`
+is true and the section still exists), and an existing draft (`409 prompt.draft_exists`).
+A process finding's rewrite remains an ordinary `processes.update` on the draft and the finding stays `accepted`.
+`prompt_audits.*` and `prompt_findings.list`/`.decide` hold `inference:read`/`inference:write`, never
+`processes:write` or `prompts:write`; among the audit/finding actions, only the person-triggered
+`prompt_findings.apply` holds `prompts:write` (the `prompt_recipes.*` catalogue actions hold it separately), and no
+action lets the audit edit a surface.
+
+**The four audited surfaces.** `prompt_audit.scope.surfaces` names `processes` (process title/description and every
+string leaf of a step's `input_template`, locations `process:<id>` / `process_step:<id>`), `actions` (declared, not
+auditable: `ActionSpec` carries no authored description and the run records `not_applicable.actions`), `copilot`
+(the tenant's compiled `copilot_system@1`, location `copilot:SYSTEM_PROMPT`) and `recipe` (each key's active
+version and latest draft, or the exact versions named in `prompt_refs`; literal `System` sections, location
+`recipe:<key>@<version>#<position>`, with the server-computed recipe identity in
+`prompt_key`/`prompt_version`/`section_position`/`section_sha256`). `scope.process_ids` narrows the process
+surface; `scope.prompt_refs` (`<key>@<version>`) narrows the recipe surface.
 
 **Retention:** `inference_call` is an operational trace, pruned at 90 days by `inference_call.prune` (§6 — the
 longer window than `action_invocation`'s 30 is deliberate: a cache report over a quarter is the point of the
@@ -797,8 +836,9 @@ table). `prompt_audit`/`prompt_audit_finding` follow the procedures they audit �
 trigger is an **event at capture time** (owner 2026-11-09): the engine counts the tenant's `inference_call` rows
 since its last `prompt_audit.created_at` and, at the threshold, inserts the queued audit and its job in the same
 transaction. The counter is therefore the ledger itself — there is no `last_counted` column that can drift, which
-is the failure mode a separate counter would have. The count excludes `prompt_ref = 'prompt_audit@1'`, so an audit
-cannot re-trigger the cadence it is servicing; `prompt_audit_auto_live_idx` makes two calls crossing the threshold
+is the failure mode a separate counter would have. The count excludes `call_role = 'audit'` (migration `0219`;
+covers the prompt audit's own `prompt_audit@1` call and an eval audit's reviewer), so an audit cannot re-trigger the
+cadence it is servicing; `prompt_audit_auto_live_idx` makes two calls crossing the threshold
 together insert exactly one event-created audit. `target_model` is required for an event-created audit; an enabled
 policy without one is not armed.
 
@@ -863,9 +903,9 @@ CREATE TABLE benchmark_run (
     arm                 text NOT NULL
                         CHECK (arm IN ('gold','empty','baseline','conveyor')),
     subject_kind        text NOT NULL DEFAULT 'suite'
-                        CHECK (subject_kind IN ('suite','capability_agent','procedure')),
+                        CHECK (subject_kind IN ('suite','capability_agent','process')),
     capability_agent_id uuid,                    -- forward reference, no FK until S15 lands
-    procedure_id        uuid,                    -- forward reference, no FK until S11's table is the target
+    process_id          uuid,                    -- renamed from procedure_id by 0035; forward reference, no FK until S11's table is the target
     label               text NOT NULL,           -- the predictions label, e.g. conveyor-oracle-files+failing-test
     model               text,
     status              text NOT NULL DEFAULT 'queued'
@@ -886,9 +926,9 @@ CREATE TABLE benchmark_run (
     created_at          timestamptz NOT NULL DEFAULT now(),
     updated_at          timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT benchmark_run_subject CHECK (
-        (subject_kind = 'suite' AND capability_agent_id IS NULL AND procedure_id IS NULL)
+        (subject_kind = 'suite' AND capability_agent_id IS NULL AND process_id IS NULL)
         OR (subject_kind = 'capability_agent' AND capability_agent_id IS NOT NULL)
-        OR (subject_kind = 'procedure' AND procedure_id IS NOT NULL)),
+        OR (subject_kind = 'process' AND process_id IS NOT NULL)),
     CONSTRAINT benchmark_run_arm_subject CHECK (arm <> 'conveyor' OR subject_kind <> 'suite')
 );
 CREATE INDEX benchmark_run_tenant_created_idx ON benchmark_run (tenant_id, created_at DESC, id);
@@ -918,7 +958,7 @@ CREATE TABLE benchmark_case (
 CREATE INDEX benchmark_case_run_idx     ON benchmark_case (tenant_id, benchmark_run_id, verdict, instance_id);
 ```
 
-**`baseline_run_id`, `capability_agent_id`, `procedure_id` and `log_document_id` carry no FK**, for the reason
+**`baseline_run_id`, `capability_agent_id`, `process_id` and `log_document_id` carry no FK**, for the reason
 §2.17 records: a foreign key's RI check runs as the table owner and bypasses RLS. Each is resolved inside the
 caller's tenant before it is written. The `benchmark_run_subject` CHECK is what keeps "which executor did this run
 measure" answerable without one. **`suite_id` and `benchmark_run_id` *are* FKs** — parent and child share the
@@ -958,10 +998,10 @@ CREATE TABLE eval (
     name          text NOT NULL CHECK (name <> ''),
     purpose       text NOT NULL DEFAULT '',
     subject_kind  text NOT NULL
-                  CHECK (subject_kind IN ('completions','copilot','procedure','external','agent_run')),
+                  CHECK (subject_kind IN ('completions','copilot','process','external','agent_run','prompt')),
     entry_action  text NOT NULL,
     model_ref     text,
-    prompt_ref    text,
+    prompt_ref    text,    -- 0221: a `prompt` subject pins its recipe as <key>@<version>
     inputs_schema jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (length(inputs_schema::text) <= 8192),
     trace_source  text NOT NULL DEFAULT 'synthesized'
                   CHECK (trace_source IN ('synthesized','conversation_turn','run_step')),
@@ -973,7 +1013,11 @@ CREATE TABLE eval (
     current_version_id uuid,
     created_by    uuid,
     created_at    timestamptz NOT NULL DEFAULT now(),
-    updated_at    timestamptz NOT NULL DEFAULT now()
+    updated_at    timestamptz NOT NULL DEFAULT now(),
+    -- 0221: the sixth subject kind is `prompt`, pinned to <key>@<version> in prompt_ref
+    CONSTRAINT eval_prompt_subject_pin CHECK (
+        subject_kind <> 'prompt'
+        OR (prompt_ref IS NOT NULL AND prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$'))
 );
 CREATE INDEX eval_tenant_idx ON eval (tenant_id, created_at DESC, id);
 
@@ -1315,7 +1359,13 @@ rewritten by a seed).
 
 **Recipe lifecycle (0062, ADR 0009).** A version is immutable per `(tenant, key, version)`. A tenant
 creates a `draft`, activates it (the previous active becomes `retired` in the same transaction), or
-retires a version. Exact pins stay readable; a new run resolves only an `active` row.
+retires a version. Exact pins stay readable; a new run resolves only an `active` row. Activation runs the
+deterministic prompt-audit scan over the target version: a `high`-confidence finding refuses with
+`422 prompt_audit_findings` unless the activator sends `acknowledge_findings: true`, with the override recorded on
+the activation's `audit_event` (`prompt_recipes.activate`). An accepted recipe finding is applied into the next
+**draft** version only by the explicit `prompt_findings.apply`, which never activates it (§2.17). A recipe version
+is also an eval subject: `eval.subject_kind = 'prompt'` pins `eval.prompt_ref` to `<key>@<version>` and enters
+through `completions.create` (§2.19, migration `0221`).
 `prompt_section.selector` is the one selection config — memory
 `{kinds, limit, include_digest, include_steps, step_limit}` (`limit` 1–32 default 8, `include_steps`
 default true, `step_limit` 1–32 default 8; unknown members refused) and knowledge `{query, top_k}` —
@@ -1691,10 +1741,10 @@ card with a live root run refuses the handoff `409 card_has_live_run` before any
 
 | | |
 |---|---|
-| States | `prompt_audit`: `queued → running → succeeded \| failed`. `prompt_audit_finding`: `open → accepted \| rejected → applied` |
-| Enforced | `domain::prompt_audit`; the run is one `prompt_audit.run` job, whose inventory and signal scan are code and whose judgement is one bounded `completions.create`. Only `prompt_findings.decide` moves a finding out of `open`, and the CHECK in §2.17 requires a `decided_by` for every such move |
-| Stored | `prompt_audit.status`, `finding_count`, `prompt_ref`; `prompt_audit_finding.status`, `decided_by`, `decided_at`, `replacement` |
-| Invariant | **`applied` is never reachable from the audit.** No action in this slice holds `procedures:write`; an applied finding records that some later `procedures.update` changed the surface, and the finding keeps its `evidence` as the before-image. A finding cannot point at a surface the audit did not inventory — `location` is written by the scanner from the same list `scope` names |
+| States | `prompt_audit`: `queued → running → succeeded \| failed`. `prompt_audit_finding`: `open → accepted \| rejected`; `accepted → applied` for recipe findings only (via `prompt_findings.apply`); a process finding stays `accepted` and its rewrite is carried by an ordinary `processes.update` |
+| Enforced | `domain::prompt_audit`; the run is one `prompt_audit.run` job, whose inventory and signal scan are code and whose judgement is one bounded `completions.create`. Only `prompt_findings.decide` moves a finding out of `open` (`inference:write`, `accept`/`reject`), and the CHECK in §2.17 requires a `decided_by` for every such move; `prompt_findings.apply` (`prompts:write`) applies an accepted recipe finding into a new draft recipe version. The deterministic scan gates `processes.publish` (`422 process_audit_findings`) and `prompt_recipes.activate` (`422 prompt_audit_findings`) unless `acknowledge_findings: true` is recorded on the `audit_event` |
+| Stored | `prompt_audit.status`, `finding_count`, `prompt_ref`, `scope`; `prompt_audit_finding.status`, `decided_by`, `decided_at`, `replacement`, recipe identity (`prompt_key`, `prompt_version`, `section_position`, `section_sha256`), `applied_by`, `applied_at`, `applied_prompt_id` |
+| Invariant | **`applied` is never reachable from the audit.** The audit actions hold `inference:read`/`inference:write`, never `processes:write` or `prompts:write`: an accepted recipe finding is applied only by the person-triggered `prompt_findings.apply`, which writes a draft and never activates it, while a process finding is carried by an ordinary `processes.update`; the finding keeps its `evidence` as the before-image. A finding cannot point at a surface the audit did not inventory — `location` is written by the scanner from the same list `scope` names (four surfaces: `processes`, `actions`, `copilot`, `recipe`) |
 
 ### 3.8 Benchmark runs (S17)
 
@@ -1820,7 +1870,7 @@ affected lists inside one transaction.
 
 | column | why |
 |---|---|
-| `tenant.settings` | per-tenant display/feature settings **and the prompt-audit cadence** (`prompt_audit.{enabled, after_executions, surfaces}`, §2.17); read whole with the tenant |
+| `tenant.settings` | per-tenant display/feature settings **and the prompt-audit cadence** (`prompt_audit.{enabled, after_executions, surfaces, target_model}`, §2.17); read whole with the tenant |
 | `membership.meta` | agent `product` and role metadata; read with the membership row |
 | `event.payload` | carries the event's own shape; consumers parse by `type`, never query into it |
 | `job.payload` | handler-specific work input |
@@ -1843,7 +1893,7 @@ affected lists inside one transaction.
 | `custom_field_value.content` | the value for one (card, field); no query path |
 | `channel_binding.config` | chat/topic/bot references; secrets by reference only |
 | `channel_preference.quiet_hours` | per-user quiet window, read when a send is considered |
-| `prompt_audit.scope` | which surfaces the audit covered (tenant/procedure ids, `action_registry`, `copilot_prompt`); read with the audit row, never filtered — §2.17 |
+| `prompt_audit.scope` | which surfaces the audit covered (`surfaces`: `processes`, `actions`, `copilot`, `recipe`; optional `process_ids` and `prompt_refs`, plus the run's `not_applicable.actions`/truncation flags); read with the audit row, never filtered — §2.17 |
 | `message.meta` | per-send content metadata |
 | `quality_evaluation.criteria` | per-evaluation criterion scores, read with the row |
 | `project_request.payload` | the CP intake document; `status` and `external_ref` are columns |

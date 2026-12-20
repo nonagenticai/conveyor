@@ -83,3 +83,111 @@ test("the run form refuses to start without a model and explains the actions sur
   await expect(page.getByLabel("Audit target model")).toBeVisible();
   await expect(page.locator(".problem")).toHaveCount(0);
 });
+
+test("Apply on an accepted recipe finding retries a stale conflict after confirmation", async ({
+  page,
+}) => {
+  const auditId = "0195f4b1-0000-7000-8000-0000000000a1";
+  const findingId = "0195f4b1-0000-7000-8000-0000000000b1";
+  const appliedPromptId = "0195f4b1-0000-7000-8000-0000000000c1";
+  const now = new Date().toISOString();
+  const audit = {
+    id: auditId,
+    scope: { surfaces: ["recipe"], process_ids: [], prompt_refs: [] },
+    target_model: "tier-medium",
+    prompt_ref: "prompt_audit@1",
+    status: "succeeded",
+    finding_count: 1,
+    error: null,
+    requested_by: null,
+    created_at: now,
+    updated_at: now,
+  };
+  let applied = false;
+  const finding = () => ({
+    id: findingId,
+    audit_id: auditId,
+    location: "recipe agent@1 · section 1",
+    evidence: "Think step by step.",
+    pattern: "1a",
+    why_obsolete: "The text restates a completion instruction.",
+    confidence: "high",
+    action: "rewrite",
+    replacement: "Answer concisely.",
+    prompt_key: "agent",
+    prompt_version: 1,
+    section_position: 1,
+    section_sha256: "a".repeat(64),
+    status: applied ? "applied" : "accepted",
+    decided_by: null,
+    decided_at: now,
+    applied_by: applied ? "0195f4b1-0000-7000-8000-0000000000d1" : null,
+    applied_at: applied ? now : null,
+    applied_prompt_id: applied ? appliedPromptId : null,
+    created_at: now,
+  });
+
+  await page.route("**/api/actions/prompt_audits.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { items: [audit], next_cursor: null } }),
+    }),
+  );
+  await page.route("**/api/actions/prompt_audits.get/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { audit, findings: [finding()] } }),
+    }),
+  );
+  const applyBodies: unknown[] = [];
+  await page.route("**/api/actions/prompt_findings.apply/invocations", async (route) => {
+    const body = route.request().postDataJSON() as { input?: Record<string, unknown> };
+    applyBodies.push(body);
+    if (body.input?.allow_stale !== true) {
+      await route.fulfill({
+        status: 409,
+        contentType: "application/problem+json",
+        body: JSON.stringify({
+          type: "prompt_finding.stale",
+          title: "Conflict",
+          status: 409,
+          detail: "section 1 of agent@1 changed since version 1",
+        }),
+      });
+      return;
+    }
+    applied = true;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: finding() }),
+    });
+  });
+
+  await page.goto("/measure/prompt-audit");
+  await expect(page.getByRole("heading", { name: "Prompt & process audit" })).toBeVisible();
+  const card = page.locator(".finding").first();
+  await expect(card).toContainText("recipe agent@1 · section 1");
+  await expect(card.getByRole("button", { name: "Apply to recipe" })).toBeVisible();
+
+  const dialogs: string[] = [];
+  page.once("dialog", (dialog) => {
+    dialogs.push(dialog.message());
+    void dialog.accept();
+  });
+  await card.getByRole("button", { name: "Apply to recipe" }).click();
+
+  await expect.poll(() => applyBodies.length).toBe(2);
+  expect(applyBodies).toEqual([
+    { input: { finding_id: findingId } },
+    { input: { finding_id: findingId, allow_stale: true } },
+  ]);
+  expect(dialogs).toHaveLength(1);
+  expect(dialogs[0]).toContain("changed since version 1");
+  const appliedCard = page.locator(".finding").first();
+  await expect(appliedCard.locator(".pill", { hasText: "applied" })).toBeVisible();
+  await expect(appliedCard.getByText(`draft ${appliedPromptId}`)).toBeVisible();
+  await expect(page.locator(".problem")).toHaveCount(0);
+});

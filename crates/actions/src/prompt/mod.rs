@@ -16,7 +16,6 @@ pub mod recipes;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::capability::PromptRef;
-use conveyor_domain::memory::MemoryKind;
 use conveyor_domain::organisation::ReleaseAnatomy;
 use conveyor_domain::prompt::{
     Block, CompiledPrompt, KnowledgeHit, KnowledgeSelector, MemorySelector, PromptCompileError,
@@ -227,14 +226,13 @@ pub async fn compile_for_run_with_manifest(
     let (key, version) = parse_ref(reference)?;
     let record = resolve(&mut tx, tenant, &key, version, reference).await?;
     let memory_selector = memory_selector_of(&record.definition)?;
-    let store_memory_selector = memory_selector.clone().unwrap_or_else(no_memory_selector);
     let knowledge_selector = knowledge_selector_of(&record.definition)?;
     let (mut facts, mut selection) = store::prompt::facts_for_run_with_selection_tx(
         &mut tx,
         tenant,
         run_id,
         run_step_id,
-        &store_memory_selector,
+        memory_selector.as_ref(),
         release,
     )
     .await?;
@@ -297,14 +295,13 @@ pub async fn compile_for_seat(
         .map_err(store::prompt::PromptStoreError::Db)?;
     let record = resolve(&mut tx, tenant, &key, version, reference).await?;
     let memory_selector = memory_selector_of(&record.definition)?;
-    let store_memory_selector = memory_selector.clone().unwrap_or_else(no_memory_selector);
     let knowledge_selector = knowledge_selector_of(&record.definition)?;
     let (mut facts, mut selection) = store::prompt::facts_for_conversation_seat_with_selection_tx(
         &mut tx,
         tenant,
         conversation_id,
         seat,
-        &store_memory_selector,
+        memory_selector.as_ref(),
     )
     .await?;
     if memory_selector.is_none() {
@@ -408,6 +405,22 @@ async fn finish_compile(
             let retrieved = retrieval::retrieve("agent.run", &targets, &query, selector.top_k)
                 .await
                 .map_err(PromptError::Knowledge)?;
+            if retrieved.dropped > 0 {
+                missing.push("knowledge_hits_truncated".to_owned());
+                knowledge_entries.push(json!({
+                    "kind": "knowledge",
+                    "id": "hits",
+                    "decision": "truncated",
+                    "code": "knowledge_hits_truncated",
+                    "reason": "knowledge_hits_truncated",
+                    "omitted": retrieved.dropped,
+                    "budget": {
+                        "unit": "hits",
+                        "limit": selector.top_k,
+                        "used": retrieved.hits.len(),
+                    },
+                }));
+            }
             if !retrieved.packs.is_empty() {
                 facts.knowledge.packs = retrieved.packs;
             }
@@ -519,15 +532,28 @@ async fn finish_compile(
     budget["blocks"] = json!(layout);
     budget["cache_hostile"] = json!(cache_hostile);
 
-    // Prior-step entries come first, then the memory rows. Memory rows that were excluded or
-    // truncated by policy are not reconstructable from the prompt alone; name them instead of
-    // treating the manifest as complete.
+    // Prior-step entries come first, then the memory rows. Policy exclusions (kind_filter,
+    // digest_disabled, superseded, expired, not_yet_valid, excluded_from_recall, digest_stale)
+    // are ordinary manifest explanations for rows never selected into the compiled prompt; they
+    // stay in `entries` with their decisions/reasons but do not make the manifest
+    // non-reconstructable. Only a truncated selection — eligible memory dropped by the selector
+    // limit, or eligible prior steps dropped by `step_limit` — means content is missing, and it
+    // is named in `missing`.
     let mut entries: Vec<Value> = selection.step_entries;
+    // A prior-step selection beyond `step_limit` is a truncated selection, like memory and
+    // knowledge truncation: the selector omitted eligible steps, so the manifest is not
+    // reconstructable and names the omission. The store's own `step_limit` entry stays in
+    // `entries` with its `omitted` count beside this reason.
+    if entries.iter().any(|entry| {
+        entry.get("kind").and_then(Value::as_str) == Some("step")
+            && entry.get("decision").and_then(Value::as_str) == Some("truncated")
+    }) {
+        missing.push("prior_steps_step_limit".to_owned());
+    }
     for entry in &selection.memory_entries {
-        let decision = entry.get("decision").and_then(Value::as_str);
-        if matches!(decision, Some("truncated") | Some("excluded")) {
+        if entry.get("decision").and_then(Value::as_str) == Some("truncated") {
             let id = entry.get("id").and_then(Value::as_str).unwrap_or("unknown");
-            missing.push(format!("memory_{}:{id}", decision.unwrap_or("excluded")));
+            missing.push(format!("memory_truncated:{id}"));
         }
     }
     entries.extend(selection.memory_entries);
@@ -571,13 +597,12 @@ pub async fn compile_for_run_tx_with_pins(
     let (key, version) = parse_ref(reference)?;
     let record = resolve(conn, tenant, &key, version, reference).await?;
     let memory_selector = memory_selector_of(&record.definition)?;
-    let store_memory_selector = memory_selector.clone().unwrap_or_else(no_memory_selector);
     let mut facts = store::prompt::facts_for_run_tx(
         &mut *conn,
         tenant,
         run_id,
         run_step_id,
-        &store_memory_selector,
+        memory_selector.as_ref(),
         release,
     )
     .await?;
@@ -602,20 +627,6 @@ fn memory_selector_of(
         }
     }
     Ok(None)
-}
-
-/// The selector handed to the store when the recipe has no Memory section: it selects no hot
-/// row (`Digest` is a kind the hot-row query never returns), no digest and no prior step. The
-/// store's selection seam has one signature; this sentinel keeps card memory and prior steps out
-/// of the compiled prompt and the manifest without adding a second store path.
-fn no_memory_selector() -> MemorySelector {
-    MemorySelector {
-        kinds: vec![MemoryKind::Digest],
-        limit: 1,
-        include_digest: false,
-        include_steps: false,
-        step_limit: 1,
-    }
 }
 
 /// The knowledge selection the recipe declares, if it has a knowledge section.

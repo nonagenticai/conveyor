@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int};
 use crate::jobs_start::start_run;
-use crate::screens::v2_data::{int, read_rows, text};
+use crate::screens::v2_data::{int, read_all_rows, text};
 use crate::state::AppCtx;
 
 /// The studio's six jobs tabs. `tab=` is the URL facet and an unknown value opens the catalogue.
@@ -53,13 +53,13 @@ async fn load(ctx: AppCtx) -> Result<JobsData, ApiError> {
     let client = ctx.client();
     let mut data = JobsData::default();
     if ctx.has_action("job_catalogue.list") {
-        data.jobs = read_rows(&client, "job_catalogue.list", json!({})).await?;
+        data.jobs = read_all_rows(&client, "job_catalogue.list", json!({})).await?;
     }
     if ctx.has_action("departments.list") {
-        data.departments = read_rows(&client, "departments.list", json!({})).await?;
+        data.departments = read_all_rows(&client, "departments.list", json!({})).await?;
     }
     if ctx.has_action("industries.list") {
-        data.industries = read_rows(&client, "industries.list", json!({})).await?;
+        data.industries = read_all_rows(&client, "industries.list", json!({})).await?;
     }
     Ok(data)
 }
@@ -81,19 +81,15 @@ async fn load_detail(ctx: AppCtx, job_id: String) -> Result<JobDetail, ApiError>
     }
     if ctx.has_action("job_releases.list") {
         detail.releases =
-            read_rows(&client, "job_releases.list", json!({ "job_id": job_id })).await?;
+            read_all_rows(&client, "job_releases.list", json!({ "job_id": job_id })).await?;
     }
     if ctx.has_action("job_bindings.list") {
         detail.bindings =
-            read_rows(&client, "job_bindings.list", json!({ "job_id": job_id })).await?;
+            read_all_rows(&client, "job_bindings.list", json!({ "job_id": job_id })).await?;
     }
     if ctx.has_action("capability_agents.list") {
-        detail.agents = read_rows(
-            &client,
-            "capability_agents.list",
-            json!({ "page": { "limit": 50 } }),
-        )
-        .await?;
+        detail.agents =
+            read_all_rows(&client, "capability_agents.list", json!({ "limit": 50 })).await?;
     }
     // #1921 P5: the operator sees each binding's role wiring — its meta-role's authority cells
     // and its executor agent's ADR 0028 role text — from the actions the surface already serves.

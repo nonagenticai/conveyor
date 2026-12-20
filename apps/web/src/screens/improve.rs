@@ -26,6 +26,7 @@ use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, StatusPill, short_id};
+use crate::screens::v2_data::read_all_rows;
 use crate::state::AppCtx;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -818,19 +819,9 @@ fn coach_panel(
             queue.set(Vec::new());
             queue_error.set(None);
             leptos::task::spawn_local(async move {
-                match ctx
-                    .invoke("coach.list", json!({"limit": 50}), InvokeOptions::default())
-                    .await
-                {
-                    Ok(invocation) => {
-                        let items = invocation
-                            .output
-                            .get("items")
-                            .and_then(Value::as_array)
-                            .cloned()
-                            .unwrap_or_default();
-                        queue.set(items);
-                    }
+                let client = ctx.client();
+                match read_all_rows(&client, "coach.list", json!({"limit": 50})).await {
+                    Ok(items) => queue.set(items),
                     Err(error) => {
                         queue_error.set(Some(format!("coach.list refused: {}", error_text(&error))))
                     }
@@ -1513,32 +1504,22 @@ fn adoption_panel(
         // Read the approved gates at click time so a gate decided after page load is honoured.
         let target = format!("kata/{id}");
         leptos::task::spawn_local(async move {
-            let approval = match ctx
-                .invoke(
-                    "approvals.list",
-                    json!({ "status": "approved", "limit": 200 }),
-                    InvokeOptions::default(),
-                )
-                .await
+            let client = ctx.client();
+            let approval = match read_all_rows(
+                &client,
+                "approvals.list",
+                json!({ "status": "approved", "limit": 200 }),
+            )
+            .await
             {
-                Ok(invocation) => {
-                    let rows = match invocation.output {
-                        Value::Array(items) => items,
-                        other => other
-                            .get("items")
-                            .and_then(Value::as_array)
-                            .cloned()
-                            .unwrap_or_default(),
-                    };
-                    rows.into_iter()
-                        .find(|row| {
-                            text(row, "gate") == "kata.adopt"
-                                && text(row, "status") == "approved"
-                                && row.get("target").and_then(Value::as_str)
-                                    == Some(target.as_str())
-                        })
-                        .map(|row| text(&row, "id"))
-                }
+                Ok(rows) => rows
+                    .into_iter()
+                    .find(|row| {
+                        text(row, "gate") == "kata.adopt"
+                            && text(row, "status") == "approved"
+                            && row.get("target").and_then(Value::as_str) == Some(target.as_str())
+                    })
+                    .map(|row| text(&row, "id")),
                 Err(_) => None,
             };
             let options = InvokeOptions {
@@ -1665,23 +1646,9 @@ fn lessons_panel(
             lessons.set(Vec::new());
             lessons_error.set(None);
             leptos::task::spawn_local(async move {
-                match ctx
-                    .invoke(
-                        "lessons.list",
-                        json!({"limit": 50}),
-                        InvokeOptions::default(),
-                    )
-                    .await
-                {
-                    Ok(invocation) => {
-                        let items = invocation
-                            .output
-                            .get("items")
-                            .and_then(Value::as_array)
-                            .cloned()
-                            .unwrap_or_default();
-                        lessons.set(items);
-                    }
+                let client = ctx.client();
+                match read_all_rows(&client, "lessons.list", json!({"limit": 50})).await {
+                    Ok(items) => lessons.set(items),
                     Err(error) => lessons_error.set(Some(format!(
                         "lessons.list refused: {}",
                         error_text(&error)

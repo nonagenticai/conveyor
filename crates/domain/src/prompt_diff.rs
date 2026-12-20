@@ -259,7 +259,13 @@ fn lines_of(text: &str) -> Vec<&str> {
     if text.is_empty() {
         Vec::new()
     } else {
-        text.split('\n').collect()
+        // Split on '\n' only: `.lines()` would also strip a '\r' before '\n', making a
+        // CRLF-vs-LF template change diff empty. A single trailing '\n' terminates the last line
+        // rather than starting an empty one, so "a\n" and "a" are the same single line.
+        text.strip_suffix('\n')
+            .unwrap_or(text)
+            .split('\n')
+            .collect()
     }
 }
 
@@ -439,5 +445,36 @@ mod tests {
                 ("unchanged", "c"),
             ]
         );
+    }
+
+    #[test]
+    fn a_trailing_newline_does_not_emit_a_phantom_empty_line() {
+        assert!(diff_lines("a\n", "a").is_empty());
+        assert!(diff_lines("a\nb\n", "a\nb").is_empty());
+        assert!(diff_lines("a", "a\n").is_empty());
+        assert!(diff_lines("", "").is_empty());
+        assert_eq!(
+            diff_lines("a\nb\n", "a\nc\n")
+                .iter()
+                .map(|line| (line.op.as_str(), line.text.as_str()))
+                .collect::<Vec<_>>(),
+            vec![("unchanged", "a"), ("removed", "b"), ("added", "c"),]
+        );
+    }
+
+    #[test]
+    fn crlf_and_lf_line_endings_are_a_real_diff() {
+        let lines = diff_lines("a\r\nb", "a\nb");
+        assert_eq!(
+            lines
+                .iter()
+                .map(|line| (line.op.as_str(), line.text.as_str()))
+                .collect::<Vec<_>>(),
+            vec![("removed", "a\r"), ("added", "a"), ("unchanged", "b")],
+            "the carriage return is preserved, so CRLF vs LF is a changed line"
+        );
+        assert!(!diff_lines("a\r\nb\r\n", "a\nb\n").is_empty());
+        assert!(diff_lines("a\n", "a").is_empty());
+        assert!(lines_of("").is_empty());
     }
 }

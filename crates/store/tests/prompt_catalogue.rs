@@ -27,7 +27,8 @@ use conveyor_store::memory_records::{
 };
 use conveyor_store::prompt::{
     NewPrompt, NewPromptSection, PromptStoreError, activate_prompt_tx, create_prompt_tx,
-    facts_for_run_tx, facts_for_run_with_selection_tx, get_prompt_tx, retire_prompt_tx,
+    facts_for_run_tx, facts_for_run_with_selection_tx, get_prompt_tx, list_prompts_tx,
+    retire_prompt_tx,
 };
 use conveyor_store::seed::prompts_for_tenant;
 use serde_json::json;
@@ -2160,8 +2161,8 @@ async fn duplicate_memory_or_knowledge_sections_and_bad_selectors_are_refused_at
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
     let refused = create_prompt_tx(&mut tx, tenant, &prompt).await;
     assert!(
-        matches!(refused, Err(PromptStoreError::Selector(_))),
-        "an invalid memory selector is refused typed: {refused:?}"
+        matches!(&refused, Err(PromptStoreError::Selector(error)) if error.section_index == Some(0)),
+        "an invalid memory selector is refused typed with its section index: {refused:?}"
     );
     tx.rollback().await.expect("rollback");
 
@@ -2200,7 +2201,7 @@ async fn activation_records_lineage_and_standalone_retire_does_not() {
     create_prompt_tx(&mut tx, tenant, &literal_recipe("lineage"))
         .await
         .expect("create v1");
-    activate_prompt_tx(&mut tx, tenant, "lineage", 1)
+    activate_prompt_tx(&mut tx, tenant, "lineage", 1, None)
         .await
         .expect("activate v1");
     tx.commit().await.expect("commit");
@@ -2209,7 +2210,7 @@ async fn activation_records_lineage_and_standalone_retire_does_not() {
     let v2 = create_prompt_tx(&mut tx, tenant, &literal_recipe("lineage"))
         .await
         .expect("create v2");
-    activate_prompt_tx(&mut tx, tenant, "lineage", 2)
+    activate_prompt_tx(&mut tx, tenant, "lineage", 2, None)
         .await
         .expect("activate v2");
     tx.commit().await.expect("commit");
@@ -2242,7 +2243,7 @@ async fn activation_records_lineage_and_standalone_retire_does_not() {
     create_prompt_tx(&mut tx, tenant, &literal_recipe("standalone"))
         .await
         .expect("create standalone");
-    activate_prompt_tx(&mut tx, tenant, "standalone", 1)
+    activate_prompt_tx(&mut tx, tenant, "standalone", 1, None)
         .await
         .expect("activate standalone");
     tx.commit().await.expect("commit");
@@ -2292,7 +2293,7 @@ async fn reactivating_a_retired_version_clears_its_superseded_by_lineage() {
     let v1 = create_prompt_tx(&mut tx, tenant, &literal_recipe("reactivate"))
         .await
         .expect("create v1");
-    activate_prompt_tx(&mut tx, tenant, "reactivate", 1)
+    activate_prompt_tx(&mut tx, tenant, "reactivate", 1, None)
         .await
         .expect("activate v1");
     tx.commit().await.expect("commit");
@@ -2301,7 +2302,7 @@ async fn reactivating_a_retired_version_clears_its_superseded_by_lineage() {
     let v2 = create_prompt_tx(&mut tx, tenant, &literal_recipe("reactivate"))
         .await
         .expect("create v2");
-    activate_prompt_tx(&mut tx, tenant, "reactivate", 2)
+    activate_prompt_tx(&mut tx, tenant, "reactivate", 2, None)
         .await
         .expect("activate v2");
     tx.commit().await.expect("commit");
@@ -2309,7 +2310,7 @@ async fn reactivating_a_retired_version_clears_its_superseded_by_lineage() {
     // Re-activating the retired v1 must clear v1's stale `superseded_by` (otherwise v1 points at
     // v2 while v2 points back at v1 — a cycle).
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
-    activate_prompt_tx(&mut tx, tenant, "reactivate", 1)
+    activate_prompt_tx(&mut tx, tenant, "reactivate", 1, None)
         .await
         .expect("re-activate v1");
     tx.commit().await.expect("commit");
@@ -2442,4 +2443,230 @@ async fn the_seeded_agent_recipe_carries_explicit_selectors_and_a_budget() {
         .find(|section| section.source == PromptSource::System)
         .expect("system section");
     assert_eq!(system.selector, json!({}));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_recipe_with_no_sections_is_refused_typed_at_create() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-no-sections").await;
+    let tenant = tenant(&seeded);
+
+    let mut prompt = literal_recipe("empty_recipe");
+    prompt.sections.clear();
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused = create_prompt_tx(&mut tx, tenant, &prompt).await;
+    assert!(
+        matches!(refused, Err(PromptStoreError::NoSections)),
+        "a recipe with zero sections is refused typed, not stored: {refused:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM prompt WHERE tenant_id = $1 AND key = 'empty_recipe'",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count refused rows");
+    assert_eq!(rows, 0, "a refused empty recipe writes no prompt row");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn activation_records_trimmed_deprecation_notes_with_lineage_and_clears_them_on_reactivate() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-deprecation-note").await;
+    let tenant = tenant(&seeded);
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    create_prompt_tx(&mut tx, tenant, &literal_recipe("noted"))
+        .await
+        .expect("create v1");
+    activate_prompt_tx(&mut tx, tenant, "noted", 1, None)
+        .await
+        .expect("activate v1");
+    let v2 = create_prompt_tx(&mut tx, tenant, &literal_recipe("noted"))
+        .await
+        .expect("create v2");
+    let v2_active = activate_prompt_tx(
+        &mut tx,
+        tenant,
+        "noted",
+        2,
+        Some("  tightened the layout  "),
+    )
+    .await
+    .expect("activate v2");
+
+    // The active target carries no lineage and no note.
+    assert_eq!(v2_active.status, "active");
+    assert_eq!(v2_active.superseded_by, None);
+    assert_eq!(v2_active.deprecation_note, None);
+
+    // The retired prior active row names its successor and records the trimmed note.
+    let v1 = get_prompt_tx(&mut tx, tenant, "noted", 1)
+        .await
+        .expect("read v1")
+        .expect("v1 exists");
+    assert_eq!(v1.status, "retired");
+    assert_eq!(v1.superseded_by, Some(v2.id));
+    assert_eq!(v1.deprecation_note.as_deref(), Some("tightened the layout"));
+
+    // Re-activating v1 clears its stale lineage and retirement note.
+    let reactivated = activate_prompt_tx(&mut tx, tenant, "noted", 1, None)
+        .await
+        .expect("re-activate v1");
+    assert_eq!(reactivated.status, "active");
+    assert_eq!(reactivated.superseded_by, None);
+    assert_eq!(reactivated.deprecation_note, None);
+    let v2_retired = get_prompt_tx(&mut tx, tenant, "noted", 2)
+        .await
+        .expect("read v2")
+        .expect("v2 exists");
+    assert_eq!(v2_retired.status, "retired");
+    assert_eq!(v2_retired.superseded_by, Some(reactivated.id));
+    assert_eq!(
+        v2_retired.deprecation_note, None,
+        "an absent note records nothing on the retired row"
+    );
+
+    // A whitespace-only note is trimmed to absent as well.
+    let v3 = create_prompt_tx(&mut tx, tenant, &literal_recipe("noted"))
+        .await
+        .expect("create v3");
+    activate_prompt_tx(&mut tx, tenant, "noted", 3, Some("   "))
+        .await
+        .expect("activate v3 with a blank note");
+    let v1_retired = get_prompt_tx(&mut tx, tenant, "noted", 1)
+        .await
+        .expect("read v1")
+        .expect("v1 exists");
+    assert_eq!(v1_retired.status, "retired");
+    assert_eq!(v1_retired.superseded_by, Some(v3.id));
+    assert_eq!(
+        v1_retired.deprecation_note, None,
+        "a whitespace-only note is absence"
+    );
+    tx.commit().await.expect("commit");
+
+    // A standalone retire sets neither lineage column nor a deprecation note.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    create_prompt_tx(&mut tx, tenant, &literal_recipe("standalone_note"))
+        .await
+        .expect("create standalone");
+    activate_prompt_tx(&mut tx, tenant, "standalone_note", 1, None)
+        .await
+        .expect("activate standalone");
+    let retired = retire_prompt_tx(&mut tx, tenant, "standalone_note", 1)
+        .await
+        .expect("retire standalone");
+    assert_eq!(retired.status, "retired");
+    assert_eq!(retired.superseded_by, None);
+    assert_eq!(retired.deprecation_note, None);
+    tx.commit().await.expect("commit");
+
+    let stored: (Option<Uuid>, Option<String>) = sqlx::query_as(
+        "SELECT superseded_by, deprecation_note FROM prompt
+          WHERE tenant_id = $1 AND key = 'standalone_note' AND version = 1",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read standalone lineage columns");
+    assert_eq!(
+        stored,
+        (None, None),
+        "a standalone retire leaves both lineage columns NULL"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn list_prompts_pages_by_keyset_over_key_asc_version_desc() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-list-keyset").await;
+    let tenant = tenant(&seeded);
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    create_prompt_tx(&mut tx, tenant, &literal_recipe("alpha"))
+        .await
+        .expect("alpha v1");
+    activate_prompt_tx(&mut tx, tenant, "alpha", 1, None)
+        .await
+        .expect("activate alpha v1");
+    create_prompt_tx(&mut tx, tenant, &literal_recipe("alpha"))
+        .await
+        .expect("alpha v2 draft");
+    create_prompt_tx(&mut tx, tenant, &literal_recipe("beta"))
+        .await
+        .expect("beta v1");
+    create_prompt_tx(&mut tx, tenant, &literal_recipe("gamma"))
+        .await
+        .expect("gamma v1");
+
+    let page = |rows: &[conveyor_store::prompt::PromptSummary]| -> Vec<(String, i32)> {
+        rows.iter()
+            .map(|row| (row.key.clone(), row.version))
+            .collect()
+    };
+
+    let page1 = list_prompts_tx(&mut tx, tenant, None, None, None, 2)
+        .await
+        .expect("page 1");
+    assert_eq!(
+        page(&page1),
+        vec![("alpha".to_owned(), 2), ("alpha".to_owned(), 1)],
+        "key ASC, version DESC"
+    );
+    let last = page1.last().expect("page 1 non-empty");
+    let page2 = list_prompts_tx(
+        &mut tx,
+        tenant,
+        None,
+        None,
+        Some((last.key.as_str(), last.version)),
+        2,
+    )
+    .await
+    .expect("page 2");
+    assert_eq!(
+        page(&page2),
+        vec![("beta".to_owned(), 1), ("gamma".to_owned(), 1)],
+        "the cursor continues without a duplicate or a gap"
+    );
+    let last = page2.last().expect("page 2 non-empty");
+    let page3 = list_prompts_tx(
+        &mut tx,
+        tenant,
+        None,
+        None,
+        Some((last.key.as_str(), last.version)),
+        2,
+    )
+    .await
+    .expect("page 3");
+    assert!(page3.is_empty(), "the key space is exhausted");
+
+    // Filters still apply with and without a cursor.
+    let alpha = list_prompts_tx(&mut tx, tenant, Some("alpha"), None, None, 10)
+        .await
+        .expect("key filter");
+    assert_eq!(
+        page(&alpha),
+        vec![("alpha".to_owned(), 2), ("alpha".to_owned(), 1)]
+    );
+    let drafts = list_prompts_tx(&mut tx, tenant, Some("alpha"), Some("draft"), None, 10)
+        .await
+        .expect("status filter");
+    assert_eq!(page(&drafts), vec![("alpha".to_owned(), 2)]);
+    let after_alpha = list_prompts_tx(&mut tx, tenant, None, None, Some(("alpha", 2)), 10)
+        .await
+        .expect("cursor after alpha v2");
+    assert_eq!(
+        page(&after_alpha),
+        vec![
+            ("alpha".to_owned(), 1),
+            ("beta".to_owned(), 1),
+            ("gamma".to_owned(), 1),
+        ]
+    );
+    tx.rollback().await.expect("rollback");
 }

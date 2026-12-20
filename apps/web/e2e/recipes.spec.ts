@@ -35,6 +35,11 @@ test("create_activate_and_retire_a_recipe", async ({ page, request }) => {
   await page.getByRole("button", { name: "Retire" }).click();
   await expect(page.getByText("v1 retired; history is kept.")).toBeVisible();
 
+  // A retired version may be reactivated: the server supports it, and the screen offers
+  // Activate for a retired version too.
+  await page.getByRole("button", { name: "Activate" }).click();
+  await expect(page.getByText("v1 activated.")).toBeVisible();
+
   // The trail the actions wrote, read back through the ordinary audit action.
   const audit = await invoke<{
     items: { action: string; status: string; resource_id: string | null }[];
@@ -49,5 +54,192 @@ test("create_activate_and_retire_a_recipe", async ({ page, request }) => {
     expect(row.status).toBe("ok");
   }
 
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("discard_a_draft_clears_the_selection_and_removes_the_row", async ({ page, request }) => {
+  test.skip(
+    !isDevAuth(),
+    "the deployed suite does not author tenant content; this is the dev suite's proof",
+  );
+  test.setTimeout(120_000);
+  const stamp = Date.now();
+  const key = `e2e_discard_${stamp}`;
+  const since = new Date(Date.now() - 60_000).toISOString();
+
+  await page.goto("/recipes");
+  await expect(page.getByRole("heading", { name: "Prompt recipes" })).toBeVisible();
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await page.getByLabel("Recipe key").fill(key);
+  await page.getByLabel("Recipe title").fill(`e2e discard ${stamp}`);
+  await page.getByLabel("Section system text").fill("Answer briefly and cite the process.");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page.getByText(`${key} v1 created as a draft.`)).toBeVisible();
+
+  await page.getByRole("button", { name: "Discard draft" }).click();
+  await expect(page.getByText("v1 discarded.")).toBeVisible();
+  await expect(page.locator("table.wtbl tbody tr", { hasText: key })).toHaveCount(0);
+  // The discarded version is no longer selected, so the refetch never GETs it.
+  await expect(page.locator(".problem")).toHaveCount(0);
+
+  const audit = await invoke<{ items: { action: string; status: string }[] }>(
+    request,
+    "audit.list",
+    { since, limit: 50 },
+  );
+  expect(audit.items.find((row) => row.action === "prompt_recipes.discard")?.status).toBe("ok");
+});
+
+test("compare_renders_non_template_section_changes", async ({ page, request }) => {
+  test.skip(
+    !isDevAuth(),
+    "the deployed suite does not author tenant content; this is the dev suite's proof",
+  );
+  test.setTimeout(120_000);
+  const stamp = Date.now();
+  const key = `aa_compare_${stamp}`;
+  const template = "Answer briefly and cite the process.";
+
+  await invoke(request, "prompt_recipes.create", {
+    key,
+    title: `compare v1 ${stamp}`,
+    sections: [
+      { position: 1, source_kind: "system", required: true, template, budget_chars: 100 },
+    ],
+  });
+  await invoke(request, "prompt_recipes.activate", { key, version: 1 });
+  await invoke(request, "prompt_recipes.create", {
+    key,
+    title: `compare v2 ${stamp}`,
+    sections: [
+      { position: 1, source_kind: "system", required: false, template, budget_chars: 200 },
+    ],
+  });
+
+  await page.goto("/recipes");
+  await expect(page.getByRole("heading", { name: "Prompt recipes" })).toBeVisible();
+  const v2Row = page.locator("table.wtbl tbody tr", { hasText: `compare v2 ${stamp}` });
+  await expect(v2Row).toBeVisible();
+  await v2Row.click();
+  await expect(page.locator(".mono", { hasText: `${key} v2` })).toBeVisible();
+  await page.getByRole("button", { name: "Compare with…" }).click();
+  await expect(page.getByText("required: yes → no")).toBeVisible();
+  await expect(page.getByText("budget_chars: 100 → 200")).toBeVisible();
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("the measured budget panel renders compiled rows and miscalibrated sections", async ({
+  page,
+}) => {
+  const listOutput = {
+    items: [{ key: "budget_recipe", version: 1, title: "Budget recipe", status: "active" }],
+    next_cursor: null,
+  };
+  const detailOutput = {
+    key: "budget_recipe",
+    version: 1,
+    status: "active",
+    title: "Budget recipe",
+    sections: [{ position: 1, source_kind: "system", required: true, template: "Answer briefly." }],
+    budget_chars: 5000,
+  };
+  await page.route("**/api/actions/prompt_recipes.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: listOutput }),
+    }),
+  );
+  await page.route("**/api/actions/prompt_recipes.get/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: detailOutput }),
+    }),
+  );
+  let seenInput: unknown;
+  await page.route("**/api/actions/prompt_budgets.report/invocations", async (route) => {
+    seenInput = (route.request().postDataJSON() as { input?: unknown }).input;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          rows: [
+            {
+              prompt_ref: "budget_recipe@1",
+              prompt_version: "1",
+              prompt_sha256: "a".repeat(64),
+              budget_ceiling_chars: 5000,
+              rendered_chars: 4200,
+              first_turn_prompt_tokens: 1100,
+              turn_count: 3,
+              cache_ratio: 0.75,
+              calls: 4,
+              miscalibrated_sections: [
+                { source_kind: "knowledge", budget_chars: 400, rendered_chars: 450 },
+              ],
+            },
+          ],
+        },
+      }),
+    });
+  });
+
+  await page.goto("/recipes");
+  const panel = page.locator("section.panel", { hasText: "Measured budget" });
+  await expect(panel).toBeVisible();
+  const row = panel.locator("tbody tr").first();
+  await expect(row.locator("td").nth(1)).toHaveText("5000");
+  await expect(row.locator("td").nth(2)).toHaveText("4200");
+  await expect(row.locator("td").nth(3)).toHaveText("1100");
+  await expect(row.locator("td").nth(4)).toHaveText("3");
+  await expect(row.locator("td").nth(5)).toHaveText("75%");
+  await expect(row.locator("td").nth(6)).toHaveText("4");
+  await expect(row.locator("td").nth(7)).toContainText("knowledge: 450 rendered > 400 budget");
+  await expect.poll(() => JSON.stringify(seenInput)).toBe(
+    JSON.stringify({ prompt_ref: "budget_recipe@1" }),
+  );
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("the measured budget panel says when no compiled call exists", async ({ page }) => {
+  const listOutput = {
+    items: [{ key: "budget_recipe", version: 1, title: "Budget recipe", status: "active" }],
+    next_cursor: null,
+  };
+  const detailOutput = {
+    key: "budget_recipe",
+    version: 1,
+    status: "active",
+    title: "Budget recipe",
+    sections: [{ position: 1, source_kind: "system", required: true, template: "Answer briefly." }],
+  };
+  await page.route("**/api/actions/prompt_recipes.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: listOutput }),
+    }),
+  );
+  await page.route("**/api/actions/prompt_recipes.get/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: detailOutput }),
+    }),
+  );
+  await page.route("**/api/actions/prompt_budgets.report/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { rows: [] } }),
+    }),
+  );
+
+  await page.goto("/recipes");
+  const panel = page.locator("section.panel", { hasText: "Measured budget" });
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText("No compiled calls recorded for this version yet.");
   await expect(page.locator(".problem")).toHaveCount(0);
 });

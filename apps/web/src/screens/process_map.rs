@@ -21,8 +21,9 @@ use leptos_router::hooks::use_params_map;
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::api::{ApiError, InvokeOptions, Page};
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, age, short_id};
+use crate::screens::v2_data::read_all_items;
 use crate::state::AppCtx;
 
 /// One map row, exactly as `MapOut` writes it.
@@ -83,17 +84,7 @@ fn load_maps(ctx: AppCtx) -> LocalResource<Result<Vec<MapOut>, ApiError>> {
     LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         async move {
-            let page: Page<MapOut> = parse(
-                ctx.invoke(
-                    "process_maps.list",
-                    json!({"limit": 50}),
-                    InvokeOptions::default(),
-                )
-                .await?
-                .output,
-                "process maps",
-            )?;
-            Ok(page.items)
+            read_all_items::<MapOut>(&ctx.client(), "process_maps.list", json!({"limit": 50})).await
         }
     })
 }

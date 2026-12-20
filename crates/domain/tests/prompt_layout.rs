@@ -346,6 +346,18 @@ fn a_tail_under_one_tenth_of_the_prompt_is_not_flagged() {
         block(PromptSource::ProjectCard, 1024, false),
     ];
     assert_eq!(cache_hostile_layout(&under_one_tenth, 10_250), None);
+
+    // Exact integer comparison: 1024 * 10 = 10_240, so 10_240 is exactly one tenth and 10_241 is
+    // just under it. The old `total_chars / 10` floor rounded 10_241..10_249 down to 1024 and
+    // flagged them wrongly; 1,024 of 10,245 is under 10% and must not be flagged either.
+    let exact = vec![
+        block(PromptSource::Process, 9_214, true),
+        block(PromptSource::ProjectCard, 1024, false),
+    ];
+    assert!(cache_hostile_layout(&exact, 10_240).is_some());
+    assert_eq!(cache_hostile_layout(&exact, 10_241), None);
+    assert_eq!(cache_hostile_layout(&exact, 10_245), None);
+    assert_eq!(cache_hostile_layout(&exact, 10_249), None);
 }
 
 #[test]

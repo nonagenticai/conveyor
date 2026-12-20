@@ -962,3 +962,72 @@ async fn apply_refuses_a_finding_with_no_recipe_identity_and_an_unknown_or_forei
     assert_eq!(status, 404, "{body}");
     assert_eq!(body["type"], "not_found", "{body}");
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn apply_refuses_removing_the_recipes_last_section() {
+    let (pg, running, seeded) = fixture().await;
+    let key = "remove_last_section";
+    let original = "Summarise the ticket for the on-call engineer.";
+    let sha = conveyor_actions::spec::sha256_hex(original.as_bytes());
+    recipe_create(
+        &running,
+        json!({
+            "key": key,
+            "title": "Remove last section",
+            "sections": [{
+                "position": 1,
+                "source_kind": "system",
+                "required": true,
+                "template": original,
+            }],
+        }),
+    )
+    .await;
+    recipe_activate(&running, key, 1).await;
+
+    let finding =
+        seed_recipe_finding(&pg, &seeded, key, 1, 1, &sha, "remove", None, "accepted").await;
+    let (status, body) = running
+        .invoke(
+            "prompt_findings.apply",
+            TOKEN,
+            json!({"finding_id": finding}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert!(
+        error_code_is(&body, "prompt_finding.not_applicable"),
+        "{body}"
+    );
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("last section")),
+        "{body}"
+    );
+
+    // The refusal changed nothing: the finding stays accepted and no draft was created.
+    let stored_status: String = sqlx::query_scalar(
+        "SELECT status FROM prompt_audit_finding WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(finding)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("finding status");
+    assert_eq!(stored_status, "accepted");
+    let versions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM prompt WHERE tenant_id = $1 AND key = $2")
+            .bind(seeded.tenant_id)
+            .bind(key)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count prompt versions");
+    assert_eq!(
+        versions, 1,
+        "a refused application creates no draft version"
+    );
+}

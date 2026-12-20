@@ -914,8 +914,10 @@ async fn a_prompt_climb_round_binds_a_recipe_version_before_a_run_exists() {
     tx.commit().await.expect("commit");
     assert_eq!(runs, 0, "a refused prompt_climb target creates no run row");
 
-    // (d) Bound: the seeded literal recipe resolves and is snapshotted into environment.prompt.
-    let (status, body) = prompt_cost_round(&running, &climb_id, Some("prompt_audit@1")).await;
+    // (d) Bound: a target distinct from the eval's own pin resolves, and the target pin — not the
+    // eval's `prompt_ref`/`environment.prompt` default — is snapshotted into `environment.prompt`.
+    // The eval is bound to `prompt_audit@1`; this round binds `copilot_system@1`.
+    let (status, body) = prompt_cost_round(&running, &climb_id, Some("copilot_system@1")).await;
     assert_eq!(status, 201, "{body}");
     assert_eq!(body["output"]["round"], 1);
     let run_id =
@@ -930,8 +932,64 @@ async fn a_prompt_climb_round_binds_a_recipe_version_before_a_run_exists() {
             .expect("read the round's environment");
     tx.commit().await.expect("commit");
     assert_eq!(
-        environment["prompt"], "prompt_audit@1",
-        "the round's environment snapshots the bound pin the runner compiles: {environment}"
+        environment["prompt"], "copilot_system@1",
+        "the round's environment snapshots the bound target pin, not the eval's own pin: \
+         {environment}"
+    );
+}
+
+/// A `prompt_climb` target that resolves to a non-active recipe version is refused with the typed
+/// `prompt_not_active` error before any run row exists.
+#[tokio::test]
+async fn a_prompt_climb_round_refuses_a_non_active_target_before_a_run_exists() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let (eval_id, version_id) = ready_instrument(&running, 20).await;
+    bind_prompt_subject(&pg, seeded.tenant, &eval_id).await;
+    let climb_id = start_prompt_cost_climb(&running, &eval_id).await;
+    approve_plan(&running, &eval_id).await;
+    seed_baseline(&pg, seeded.tenant, &eval_id, &version_id).await;
+
+    // The target pin exists in the tenant's catalogue but is no longer active.
+    sqlx::query(
+        "UPDATE prompt SET status = 'retired'
+          WHERE tenant_id = $1 AND key = 'copilot_system' AND version = 1",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("retire the target recipe");
+
+    let (status, body) = prompt_cost_round(&running, &climb_id, Some("copilot_system@1")).await;
+    assert_eq!(status, 422, "{body}");
+    let errors = body["errors"].as_array().expect("field errors");
+    assert!(
+        errors
+            .iter()
+            .any(|error| error["field"] == "target" && error["code"] == "prompt_not_active"),
+        "the refusal names `target` with prompt_not_active: {body}"
+    );
+    assert!(
+        body.to_string().contains("copilot_system@1") && body.to_string().contains("retired"),
+        "the refusal names the pin and its status: {body}"
+    );
+
+    // No run row: the refusal precedes run creation.
+    let eval_uuid = Uuid::parse_str(&eval_id).expect("eval uuid");
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
+    let runs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM eval_run WHERE tenant_id = $1 AND eval_id = $2 AND round > 0",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(eval_uuid)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count round runs");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        runs, 0,
+        "a non-active prompt_climb target creates no run row"
     );
 }
 

@@ -1943,7 +1943,8 @@ const BUILTIN_PROMPTS: &[PromptSeed] = &[
 
 /// The seeded `agent@1` recipe's whole-prompt character ceiling: the workflow engine's default
 /// prompt ceiling (`DEFAULT_MAX_PROMPT_CHARS`, `crates/workflow/src/agent.rs`). Kept separate
-/// from `BUILTIN_PROMPTS` so the section tuple literals the S21 gate greps stay untouched.
+/// from `BUILTIN_PROMPTS` and applied when the seeded row has no explicit budget; the S21 gate
+/// greps `BUILTIN_PROMPTS`'s `PromptSeedSection` literals for the required process section.
 fn seeded_prompt_budget(key: &str) -> Option<i32> {
     match key {
         "agent" => Some(60_000),

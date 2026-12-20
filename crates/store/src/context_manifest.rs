@@ -234,12 +234,13 @@ pub struct PromptBudgetReportRow {
 
 /// The `prompt_budgets.report` read: group the recorded compiled calls by
 /// `(prompt_ref, prompt_version, prompt_sha256)` and join each **distinct**
-/// `(run_id, run_step_id, prompt_sha256)` manifest call to the **first** `inference_call` of that
-/// step (ordered by `created_at`), plus the turn count of that step. A retried step records two
-/// manifest calls for one `(run_id, run_step_id, prompt_sha256)`; the step metrics are joined once
-/// per distinct call so they are never multiplied, while `calls` still counts every manifest call
-/// row and `budget` is the latest manifest budget for the identity. Audit calls
-/// (`call_role = 'audit'`) are excluded.
+/// `(run_id, run_step_id, prompt_sha256)` manifest call to the **first** successful
+/// `inference_call` of that step (ordered by `created_at`), plus the turn count of that step's
+/// successful calls. A retried step records two manifest calls for one `(run_id, run_step_id,
+/// prompt_sha256)`; the step metrics are joined once per distinct call so they are never
+/// multiplied, while `calls` still counts every manifest call row and `budget` is the latest
+/// manifest budget for the identity. Audit calls (`call_role = 'audit'`) and failed/refused calls
+/// (`outcome <> 'ok'`, which carry zero tokens and share the prompt identity) are excluded.
 pub async fn budget_report_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -281,6 +282,7 @@ pub async fn budget_report_tx(
               WHERE i.tenant_id = $1
                 AND i.prompt_sha256 IS NOT NULL
                 AND i.call_role IS DISTINCT FROM 'audit'
+                AND i.outcome = 'ok'
               ORDER BY i.run_id, i.run_step_id, i.prompt_sha256, i.created_at ASC, i.id ASC
          ),
          step_turns AS (
@@ -290,6 +292,7 @@ pub async fn budget_report_tx(
               WHERE i.tenant_id = $1
                 AND i.prompt_sha256 IS NOT NULL
                 AND i.call_role IS DISTINCT FROM 'audit'
+                AND i.outcome = 'ok'
               GROUP BY i.run_id, i.run_step_id, i.prompt_sha256
          ),
          joined AS (

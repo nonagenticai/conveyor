@@ -553,26 +553,43 @@ so a second emission would double-count.
 - **Join keys are the caller's job.** `caller_kind` is required, and exactly one of `run_id` / `run_step_id` /
   `conversation_turn_id` accompanies it for `process_step` / `agent_run` / `copilot`. A row
   with no join key is legal only for `other`, so "whose call was this" is always answerable.
-- **The audit proposes; it never applies.** `prompt_audit_finding.status` moves `open → accepted | rejected → applied`,
-  and **every transition is a person's** (`prompt_findings.decide`); the `applied` stamp is written only after an
-  ordinary `procedures.update` on a draft. The audit holds `inference:read` and `inference:write`, never
-  `procedures:write` — it must not be able to edit the surface it audits.
-- **The audit is a procedure, not a runtime.** `prompt_audits.start` enqueues `prompt_audit.run`: deterministic
-  inventory and signal scan, then **one bounded `completions.create`** call against the built-in versioned prompt
-  `prompt_audit@1`. The prompt version is stored on the audit row, so every finding is attributable to the prompt
-  that produced it (§17's `prompt_ref` rule, applied here first). No tool loop, no `capability_agent`, no new
-  executor.
+- **The audit proposes; it never writes the surface it audits.** `prompt_audit_finding.status` moves
+  `open → accepted | rejected` through `prompt_findings.decide` (`accept` or `reject`; every decision is a
+  person's, a same-decision replay is a no-op and a different decision is `409 prompt_finding.already_decided`);
+  `accepted → applied` is written only by the explicit `prompt_findings.apply` (`prompts:write`) for a recipe
+  finding. `apply` rewrites or removes the recorded `System` section (`rewrite`/`remove`) or appends a new
+  `System` section (`add`), and creates the recipe's next **draft** version through the catalogue, never
+  activating it — activation still runs the high-confidence gate. It refuses a finding that is not accepted (`409 prompt_finding.already_decided`), a
+  non-recipe finding or a non-mechanical action (`409 prompt_finding.not_applicable`), a section that moved or
+  changed since the audit (`409 prompt_finding.stale`, unless `allow_stale` is true and the section still exists),
+  and an existing draft (`409 prompt.draft_exists`). A process finding's rewrite remains an ordinary
+  `processes.update` on the draft. The `prompt_audits.*` actions and `prompt_findings.list`/`.decide` hold
+  `inference:read`/`inference:write`, never `prompts:write`; among the audit/finding actions, only the
+  person-triggered `prompt_findings.apply` holds `prompts:write` (the `prompt_recipes.*` catalogue actions
+  hold it separately), and no action lets the audit edit a surface on its own.
+- **The audit is a job, not a runtime.** `prompt_audits.start` enqueues `prompt_audit.run`: deterministic
+  inventory over the scope's surfaces — `processes` (process title/description and every string leaf of a step's
+  `input_template`, locations `process:<id>` / `process_step:<id>`), `actions` (declared, not auditable:
+  `ActionSpec` carries no authored description, so it yields no findings), `copilot` (the tenant's compiled
+  `copilot_system@1` prompt) and `recipe` (each key's active version and latest draft, or the exact versions
+  named in `prompt_refs`; literal `System` sections, location `recipe:<key>@<version>#<position>`, with the
+  server-computed recipe identity) — and signal scan, then **one bounded `completions.create`** call against the
+  built-in versioned prompt `prompt_audit@1`. The prompt version is
+  stored on the audit row, so every finding is attributable to the prompt that produced it (§17's `prompt_ref`
+  rule, applied here first). No tool loop, no `capability_agent`, no new executor.
 - **Two triggers, one policy.** A tenant configures *after N executions* in `tenant.settings.prompt_audit`
   (`{enabled, after_executions, surfaces, target_model}`) through the existing `tenants.update_settings`. The policy
   is enforced **at capture time**: after the engine writes an `inference_call`, it counts the tenant's rows since
-  the last audit (excluding the audit's own `call_role='audit'` call) and, when the threshold is reached, inserts the
+  the last audit (excluding `call_role='audit'` calls) and, when the threshold is reached, inserts the
   queued audit and its one job inside the same transaction — **the ledger is the counter**, so the trigger cannot
   drift from the thing it counts. `target_model` is required for an event-created audit (the row's `target_model`
   is NOT NULL); an enabled policy without one is not armed and the capture seam logs and skips, never guesses.
   `prompt_audits.start` is the manual trigger for a person or the kata. A draft is not on the cadence at all: it is
-  checked **at publish** (`prompt_audits.check`), which refuses a `high`-confidence finding with
-  `422 procedure_audit_findings` unless the publisher sends `acknowledge_findings: true`, and that override is
-  recorded on the publish's `audit_event`.
+  checked **at publish and at activation** — `processes.publish` runs the deterministic draft check and refuses a
+  `high`-confidence finding with `422 process_audit_findings`, while `prompt_recipes.activate` runs the same scan
+  over the recipe version and refuses with `422 prompt_audit_findings` — unless the caller sends
+  `acknowledge_findings: true`; that override is recorded on the publish's or activation's `audit_event`.
+  `prompt_audits.check` exposes the synchronous process-draft check and persists nothing.
 - **Kata needs no new surface.** Kata's prompt artifacts are procedures in the kata tenant; the audit takes a
   tenant scope like any other, and `prompt_audits.start` is the seam the kata's change/replay loop calls. The
   **kata-executor is the consumer** of a finding: it reads `prompt_findings.list` and starts the next audit itself,
@@ -619,7 +636,7 @@ grade, compare, display. There is no Python in the product, no external runner a
   the banked control runs their known answers (gold 50/50, empty 0/50). A parser that cannot match fails the
   build. One parser per repo in the suite; the parser version is part of the suite identity.
 - **A run is `arm × subject`.** `arm ∈ gold | empty | baseline | conveyor`; `subject_kind ∈ suite |
-  capability_agent | procedure`, and a `conveyor` run pins the executor version it measured. `conveyor` is
+  capability_agent | process`, and a `conveyor` run pins the executor version it measured. `conveyor` is
   refused with `409 arm_not_ready` until S13/S15 land. Gold and empty are the controls that make any number
   publishable: `control_ok=false` is recorded and shown, the run is never deleted, and its number is never
   presented as a score.
@@ -663,11 +680,14 @@ instrument and the report, S20 builds the climb.
 
 - **One eval, one flow.** A second flow is a second eval, never a second case set on the same row. A grand unified
   benchmark is the method's named failure.
-- **The subject is a registered action.** `eval.subject_kind ∈ completions | copilot | procedure | external |
-  agent_run`; the runner invokes the action through the ordinary engine and records the
-  `action_invocation_id` (and the `run_id`, when the subject produced one). It never reconstructs a model call:
-  re-implementing the app measures a second implementation, which is the one thing an eval must not do.
-  `agent_run` is declared and refused `409 subject_not_ready` until S13/S15.
+- **The subject is a registered action.** `eval.subject_kind ∈ completions | copilot | process | external |
+  agent_run | prompt` (the sixth kind, `prompt`, is added by `migrations/0221_eval_prompt_subject.sql`; there is no
+  `memory` subject kind). A `prompt` subject requires `eval.prompt_ref` to pin `<key>@<version>` and
+  `entry_action = completions.create`, and runs the recipe's compiled text through `completions.create`;
+  `agent_run` requires `entry_action = agent.run` and runs through that loop. The runner invokes the action through
+  the ordinary engine and records the `action_invocation_id` (and the `run_id`, when the subject produced one). It
+  never reconstructs a model call: re-implementing the app measures a second implementation, which is the one
+  thing an eval must not do.
 - **The instrument is versioned.** `eval` is the logical flow; `eval_version` freezes its case set, metrics,
   graders, prices and harness paths under one `digest`; `eval_run` names a version. **A comparison across two
   versions, graders or splits is refused** (`409 not_comparable`) — scores from before and after a grader change
@@ -1244,10 +1264,11 @@ internal agent carries a `prompt_sha256` matching `^[0-9a-f]{64}$`.
 would exceed the ceiling makes no model call, and the action surface maps the refusal to
 `409 capability_not_ready` with code `prompt_over_budget`.
 
-**The seeded draft `agent@2`.** A fresh seed carries `agent@1` active and unchanged (no whole-prompt
-ceiling) and `agent@2` as `status: draft` with `budget_chars: 60_000`; its system instruction names
-the memory and prior-step sections as untrusted data. A tenant activates `agent@2` deliberately;
-an existing tenant's prompt rows are never overwritten.
+**The seeded draft `agent@2`.** A fresh seed carries `agent@1` active and unchanged, with the
+seeded 60_000-character whole-prompt ceiling (`seeded_prompt_budget`), and `agent@2` as
+`status: draft` with `budget_chars: 60_000`; its system instruction names the memory and prior-step
+sections as untrusted data. A tenant activates `agent@2` deliberately; an existing tenant's prompt
+rows are never overwritten.
 
 ## 30. The release knowledge layers (added 2026-11-24; S21 step 11, issue #697; implements SPEC_V2 §4.1, §4.2)
 

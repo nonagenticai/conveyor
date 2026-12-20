@@ -15,9 +15,16 @@ adds_actions:
     prompt_audits.list,
     prompt_findings.list,
     prompt_findings.decide,
+    prompt_findings.apply,
   ]
 adds_events:
-  [inference_call.recorded, prompt_audit.started, prompt_audit.completed, prompt_audit_finding.decided]
+  [
+    inference_call.recorded,
+    prompt_audit.started,
+    prompt_audit.completed,
+    prompt_audit_finding.decided,
+    prompt_audit_finding.applied,
+  ]
 adds_modules: [inference, prompt_audit]
 parity_ids: PENDING-S0   # net-new: this slice ports no old surface, so S0 has no id for it
 ---
@@ -37,15 +44,16 @@ Programme project: S16 · issues #20
 
 Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token
 counts and the provider's prompt-cache classes, so "what did this cost and was it cached" is a query rather than a
-guess. On top of that record, a **prompt audit** inventories the three prompt surfaces the conveyor owns —
-procedure step templates, the declared `actions` surface, and the copilot's system prompt — classifies them against
+guess. On top of that record, a **prompt audit** inventories the four prompt surfaces the conveyor owns —
+process step templates (plus the process's title/description), the declared `actions` surface, the copilot's
+system prompt, and the catalogue recipes' literal `System` sections — classifies them against
 the `claude-api` `prompt-audit` method's four anti-pattern groups, and reports findings with confidence and a
 proposed diff. Both are ordinary actions, so both are user-invokable over HTTP and machine-invokable over `/mcp`.
 
 **The `actions` surface carries no text (CCR-7).** `ActionSpec` has no authored description field, so the declared
 surface cannot be audited as prose. The run records a typed `not_applicable.actions` reason in the audit's scope
 instead of finishing a zero-finding audit that reads like a clean surface. When a description field is authored in
-the spec, the surface is audited like the other two; until then the absence is recorded, never implied.
+the spec, the surface is audited like the other three; until then the absence is recorded, never implied.
 
 ## 2. Starting state
 
@@ -58,7 +66,7 @@ the spec, the surface is audited like the other two; until then the absence is r
 
 ## 3. Scope
 
-**IN.** The three tables (§2.17); the engine capture seam; the **eight** actions; the two scopes and four events;
+**IN.** The three tables (§2.17); the engine capture seam; the **nine** actions; the two scopes and five events;
 the `prompt_audit.run` and `prompt_audit.sweep` jobs with the built-in prompt; the **two triggers** — a manual
 `prompt_audits.start`, and a configurable *after N executions* policy the sweep enforces against `inference_call`
 itself; the **draft check that becomes part of publishing** (`prompt_audits.check`, called by S11's publish); the
@@ -67,8 +75,11 @@ two screens **declared** for S12.
 **OUT.** Building any UI — the screens belong to S12 and are listed here so S12 may not invent them. Absorbing
 `inference-router` or `billing_service`: the conveyor reads neither database, adds no cache endpoint and emits no
 cost event (SPEC §4 still says *never absorbed*). A tenant-authored prompt store — `prompt_ref` stays the built-in
-versioned reference of CONTRACT §17. Any AI-driven *fixing* of prompts: the audit proposes, a person decides, and
-`procedures.update` applies. Kata-specific tables: kata's prompts are procedures and the kata domain stays outside
+versioned reference of CONTRACT §17. Any AI-driven *fixing* of prompts: the audit proposes, a person decides,
+`processes.update` carries a process finding's rewrite (the finding stays `accepted`), and the explicit
+`prompt_findings.apply` applies an accepted recipe finding into the recipe's next draft version (never activating
+it). Kata-specific tables: kata's prompts are
+processes/procedures and the kata domain stays outside
 this spec — kata **consumes** findings through `prompt_findings.list`, which is already on its allowlist. A
 configuration table or action for the cadence: the policy rides `tenant.settings.prompt_audit` through the existing
 `tenants.update_settings`, so the trigger is configurable without widening this slice.
@@ -99,12 +110,13 @@ scopes — **`inference:read` and `inference:write`**, `Scope::ALL` 52 → 54 �
 |---|---|---|---|
 | `inference_calls.list` | `{caller_kind?, run_id?, model?, cache_status?, since?, page}` | `Page<InferenceCallView>` | `inference:read` |
 | `inference_usage.report` | `{since, until, group_by: day\|model\|caller_kind\|cache_status\|prompt_sha}` | `{rows:[{bucket, calls, prompt_tokens, completion_tokens, hits, writes, misses, unknown, hit_ratio}]}` | `inference:read` |
-| `prompt_audits.start` | `{scope:{surfaces:[procedures\|actions\|copilot], procedure_ids?:[uuid]}, target_model}` | `PromptAuditView` | `inference:write` |
-| `prompt_audits.check` | `{procedure_version_id}` | `{findings:[FindingView], blocking:bool}` | `inference:write` |
+| `prompt_audits.start` | `{scope:{surfaces:[processes\|actions\|copilot\|recipe], process_ids?:[uuid], prompt_refs?:[<key>@<version>]}, target_model}` | `PromptAuditView` | `inference:write` |
+| `prompt_audits.check` | `{process_id}` | `{findings:[CheckFindingView], blocking:bool}` | `inference:write` |
 | `prompt_audits.get` | `{id}` | `{audit, findings:[FindingView]}` | `inference:read` |
 | `prompt_audits.list` | `{page}` | `Page<PromptAuditView>` | `inference:read` |
 | `prompt_findings.list` | `{audit_id?, status?, confidence?, page}` | `Page<FindingView>` | `inference:read` |
-| `prompt_findings.decide` | `{finding_id, decision: accept\|reject, note?}` | `FindingView` | `inference:write` |
+| `prompt_findings.decide` | `{finding_id, decision: accept\|reject}` | `FindingView` | `inference:write` |
+| `prompt_findings.apply` | `{finding_id, allow_stale?}` | `FindingView` | `prompts:write` |
 
 Screens declared for S12: **#11 Inference usage** (`inference_usage.report`, `inference_calls.list`;
 `inference-usage.spec.ts`) and **#12 Prompt audit** (`prompt_audits.*`, `prompt_findings.*`, and the cadence in `tenants.update_settings`;
@@ -124,23 +136,29 @@ capture time (owner 2026-11-09, answering §10 Q2), so the audit is started by t
 6. `inference_calls.list` + `inference_usage.report` over `store::inference`. `rbuild -- test -p conveyor-actions inference`.
 7. Scopes + `AGENT_TOOLS` (six: the read/start actions, not `prompt_findings.decide` and not `prompt_audits.check`) + the count assertion + `served-spec.lock.json`. `--print-openapi --write-lock`.
 8. `prompt_audit` tables' store + the state machine in `domain::prompt_audit`. `rbuild -- test -p conveyor-store prompt_audit`.
-9. `scan.rs`: inventory (procedure steps, `actions.list` descriptions, `SYSTEM_PROMPT`) + the group signals + the
-   cache-order probe (a prompt whose stable prefix reports `creation > 0` with `read = 0` over N calls).
+9. `scan.rs`: inventory (process title/description and step templates, the declared `actions` surface,
+   `copilot_system@1` compiled text, and every catalogue recipe's literal `System` sections) + the group
+   signals + the cache-order probe (a prompt whose stable prefix reports `creation > 0` with `read = 0` over N calls).
 10. The built-in prompt `prompt_audit@1` and the `prompt_audit.run` worker arm: one bounded `completions.create`,
     findings persisted, `prompt_audit.completed`. `rbuild -- test -p conveyor-server prompt_audit_run`.
-11. `prompt_audits.*` + `prompt_findings.*`. `rbuild -- test -p conveyor-actions prompt_audits`.
+11. `prompt_audits.*` + `prompt_findings.*` (including `prompt_findings.apply`). `rbuild -- test -p conveyor-actions prompt_audits`.
 12. **The two triggers.** The *after N executions* policy is an **event at capture time** (owner 2026-11-09):
     after the engine inserts an `inference_call`, it counts the tenant's rows since the last `prompt_audit.created_at`
-    (excluding `prompt_ref = 'prompt_audit@1'`) and, at the threshold, inserts the queued audit
+    (excluding audit-role calls — `call_role = 'audit'`, migration `0219`; originally `prompt_ref = 'prompt_audit@1'`)
+    and, at the threshold, inserts the queued audit
     (`requested_by IS NULL`, `ON CONFLICT DO NOTHING` against `prompt_audit_auto_live_idx`) and its
     `prompt_audit.run` job in the same transaction. `tenant.settings.prompt_audit` carries
     `{enabled, after_executions, surfaces, target_model}`; an enabled policy without a `target_model` is not armed.
     Then `prompt_audits.check`: deterministic signal scan of ONE draft version, no LLM, synchronous.
     `rbuild -- test -p conveyor-server prompt_audit_triggers`.
-13. **The publish seam.** S11's `procedures.publish` calls `prompt_audits.check` on the draft it is publishing and
-    refuses with `422 procedure_audit_findings` when a `high`-confidence finding remains; the publisher re-sends
-    with `acknowledge_findings: true` to override, and the override is recorded on the publish's `audit_event`.
-    `rbuild -- test -p conveyor-actions procedure_publish_audit_gate`.
+13. **The publish and activation seams.** S11's `processes.publish` runs the deterministic `prompt_audits.check`
+    scan on the draft it is publishing and refuses with `422 process_audit_findings` when a `high`-confidence
+    finding remains; the publisher re-sends with `acknowledge_findings: true` to override, and the override is
+    recorded on the publish's `audit_event`. `prompt_recipes.activate` runs the same deterministic scan over the
+    recipe version (`prompt_audit::audits::recipe_check`) and refuses with `422 prompt_audit_findings` unless the activator
+    sends `acknowledge_findings: true`, recording the override in the activation's `audit_event`.
+    `rbuild -- test -p conveyor-actions procedure_publish_audit_gate`; the recipe gate is in `prompt_recipes`
+    tests.
 14. The two pruners on `schedule` rows. `rbuild -- test -p conveyor-server pruners`.
 15. Whole gate below — `rbuild --gate` (fmt + clippy + `test --locked`) on the build host (CONTRACT §16).
 
@@ -254,9 +272,12 @@ rehearsal (`CONVEYOR_EXTERNAL_INFERENCE_URL`) is still pending (§12) and is NOT
 - **The cache report groups by `prompt_sha` from day one** (George). The whole point is to see *which prompt* is
   cache-hostile; model and caller alone cannot answer the Group 4 finding it exists to evidence.
 - **A draft is audited at publish, not on a cadence** (George: *"audit of a draft procedure should become part of
-  the publishing of a procedure version"*). `procedures.publish` runs `prompt_audits.check`; a `high`-confidence
-  finding refuses with `422 procedure_audit_findings`, and `acknowledge_findings: true` overrides it and is
-  recorded on the publish's `audit_event` — a scoped, logged override, never a silent one.
+  the publishing of a procedure version"*). `processes.publish` runs `prompt_audits.check`; a `high`-confidence
+  finding refuses with `422 process_audit_findings`, and `acknowledge_findings: true` overrides it and is
+  recorded on the publish's `audit_event` — a scoped, logged override, never a silent one. Recipe activation runs
+  the same deterministic scan over the recipe version: `prompt_recipes.activate` refuses with
+  `422 prompt_audit_findings` unless `acknowledge_findings: true`, with the override recorded on the activation's
+  `audit_event`.
 - **The findings feed the kata-executor** (George 2026-11-09): kata reads `prompt_findings.list` and starts audits
   with `prompt_audits.start`, both already on its allowlist. S16 adds no kata surface and no kata table.
 - **Retention: 90 days** (George) — a cache ratio over a month is noise, over a quarter it is a signal.
@@ -271,13 +292,13 @@ rehearsal (`CONVEYOR_EXTERNAL_INFERENCE_URL`) is still pending (§12) and is NOT
 
 ## 11. Build amendments (CCRs, 2026-11-09)
 
-1. **`prompt_audits.check` takes `procedure_id`**, not `procedure_version_id` — no such identity exists; publish
-   already uses `procedure_id`.
+1. **`prompt_audits.check` takes `process_id`** (originally `procedure_id`, renamed by migration `0035`), not
+   `procedure_version_id` — no such identity exists; publish already uses `process_id`.
 2. **`check` is pure.** A finding cannot be persisted without an audit (`audit_id` FK NOT NULL, `target_model` NOT
    NULL), so `check` returns `CheckFindingView`s and persists nothing. Only `prompt_audit.run` persists findings,
    under a real audit.
 3. **Gate item 5's SQL is invalid** (`action_registry.scopes` does not exist; internal actions are never rows
-   there). Replaced by a compile-time registry assertion that no `prompt_*` action holds `procedures:write`.
+   there). Replaced by a compile-time registry assertion that no `prompt_*` action holds `processes:write`.
 4. **`prompt_findings.list` was not on `AGENT_TOOLS`** despite §9's claim; S16 adds it plus the other five
    read/start tools (22 → 28 on S16's baseline).
 5. **The event trigger needs a model:** `tenant.settings.prompt_audit` gains `target_model`; without it the policy
@@ -285,8 +306,8 @@ rehearsal (`CONVEYOR_EXTERNAL_INFERENCE_URL`) is still pending (§12) and is NOT
 6. **Reproducibility is asserted on the deterministic scan**, not on the model call: an LLM cannot be
    bit-reproducible. `prompt_audit.run` is proved with the scripted model harness plus one live rehearsal.
 7. **The `actions` surface is declared but empty:** `ActionSpec` carries no authored description (the OpenAPI
-   description is generated boilerplate). Procedure templates and the copilot `SYSTEM_PROMPT` are the audited
-   surfaces until specs carry descriptions.
+   description is generated boilerplate). Process templates, the copilot `copilot_system@1` compiled prompt and
+   the catalogue recipes' literal `System` sections are the audited surfaces until specs carry descriptions.
 8. **`note` is not accepted on `prompt_findings.decide`:** no column persists it, so it is refused rather than
    silently discarded.
 

@@ -16,9 +16,9 @@ use std::collections::HashSet;
 use leptos::prelude::*;
 use serde_json::{Value, json};
 
-use crate::api::{Client, InvokeOptions};
+use crate::api::{ApiError, Client, InvokeOptions};
 use crate::components::{Empty, StatusPill, short_id};
-use crate::screens::v2_data::{rows, text};
+use crate::screens::v2_data::{read_all_rows, rows, text};
 use crate::sheet::{RecordBinding, RecordSheet};
 use crate::state::AppCtx;
 
@@ -52,6 +52,50 @@ fn list_input(spec: &crate::schema::ActionSpec) -> Value {
     }
 }
 
+fn page_is_nested(spec: &crate::schema::ActionSpec) -> bool {
+    let properties = spec.input.get("properties").and_then(Value::as_object);
+    !properties.is_some_and(|map| map.contains_key("limit") || map.contains_key("cursor"))
+        && properties.is_some_and(|map| map.contains_key("page"))
+}
+
+/// A cursor walk for an action whose page envelope is the nested `page` object.
+async fn read_nested_page_rows(
+    client: &Client,
+    name: &str,
+    input: Value,
+) -> Result<Vec<Value>, ApiError> {
+    let mut all = Vec::new();
+    let mut cursor: Option<String> = None;
+    let mut seen = HashSet::new();
+    let mut body = input;
+    if !body.get("page").is_some_and(Value::is_object) {
+        body["page"] = json!({});
+    }
+    for _ in 0..50 {
+        if let Some(next) = cursor.as_deref() {
+            if !next.is_empty() {
+                if !seen.insert(next.to_owned()) {
+                    break;
+                }
+                body["page"]["cursor"] = Value::String(next.to_owned());
+            }
+        }
+        let invocation = client
+            .invoke(name, body.clone(), InvokeOptions::default())
+            .await?;
+        all.extend(rows(&invocation.output));
+        cursor = invocation
+            .output
+            .get("next_cursor")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        if cursor.as_deref().is_none_or(str::is_empty) {
+            break;
+        }
+    }
+    Ok(all)
+}
+
 async fn load_kind_rows(client: &Client, kind: &str) -> Result<Vec<Value>, String> {
     if kind.is_empty() {
         return Ok(Vec::new());
@@ -61,11 +105,14 @@ async fn load_kind_rows(client: &Client, kind: &str) -> Result<Vec<Value>, Strin
         .describe(&list)
         .await
         .map_err(|error| error.to_string())?;
-    let invocation = client
-        .invoke(&list, list_input(&spec), InvokeOptions::default())
-        .await
-        .map_err(|error| error.to_string())?;
-    Ok(rows(&invocation.output))
+    let input = list_input(&spec);
+    let rows = if page_is_nested(&spec) {
+        read_nested_page_rows(client, &list, input).await
+    } else {
+        read_all_rows(client, &list, input).await
+    }
+    .map_err(|error| error.to_string())?;
+    Ok(rows)
 }
 
 async fn load_record(client: &Client, kind: &str, id: &str) -> Result<Value, String> {

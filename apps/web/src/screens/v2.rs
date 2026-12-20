@@ -25,7 +25,7 @@ use crate::screens::capability_scope::CapabilityScopeTab;
 use crate::screens::org_chart::{refusal, select_value};
 use crate::screens::outputs::ProgrammeDeliverables;
 use crate::screens::scope::ScopeHeader;
-use crate::screens::v2_data::{int, read_rows, text};
+use crate::screens::v2_data::{int, read_all_items, read_all_rows, text};
 use crate::screens::walk_reads::WalkReads;
 use crate::sheet::{ActionSheet, RecordBinding, RecordSheet, manifest_actions};
 use crate::state::AppCtx;
@@ -123,6 +123,7 @@ fn page<T: serde::de::DeserializeOwned>(
 pub(crate) async fn load_projects(client: &Client) -> Result<Vec<ProjectOut>, ApiError> {
     let mut projects = Vec::new();
     let mut cursor: Option<String> = None;
+    let mut seen = HashSet::new();
     for _ in 0..50 {
         let path = match cursor.as_deref() {
             Some(cursor) => format!("/api/projects?limit=200&cursor={cursor}"),
@@ -131,7 +132,12 @@ pub(crate) async fn load_projects(client: &Client) -> Result<Vec<ProjectOut>, Ap
         let page = page::<ProjectOut>(client.get(&path).await?, "projects")?;
         projects.extend(page.items);
         match page.next_cursor {
-            Some(next) if !next.is_empty() => cursor = Some(next),
+            Some(next) if !next.is_empty() => {
+                if !seen.insert(next.clone()) {
+                    break;
+                }
+                cursor = Some(next);
+            }
             _ => return Ok(projects),
         }
     }
@@ -144,16 +150,11 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
 
     let mut programmes = Vec::new();
     if ctx.has_action("programmes.list")
-        && let Ok(invocation) = client
-            .invoke(
-                "programmes.list",
-                json!({ "limit": 200 }),
-                InvokeOptions::default(),
-            )
-            .await
-        && let Ok(parsed) = page::<ProgrammeOut>(invocation.output, "programmes")
+        && let Ok(rows) =
+            read_all_items::<ProgrammeOut>(&client, "programmes.list", json!({ "limit": 200 }))
+                .await
     {
-        programmes = parsed.items;
+        programmes = rows;
     }
 
     let mut spend = HashMap::new();
@@ -218,16 +219,11 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
 
     let mut portfolios = Vec::new();
     if ctx.has_action("portfolios.list")
-        && let Ok(invocation) = client
-            .invoke(
-                "portfolios.list",
-                json!({ "limit": 200 }),
-                InvokeOptions::default(),
-            )
-            .await
-        && let Ok(parsed) = page::<PortfolioOut>(invocation.output, "portfolios")
+        && let Ok(rows) =
+            read_all_items::<PortfolioOut>(&client, "portfolios.list", json!({ "limit": 200 }))
+                .await
     {
-        portfolios = parsed.items;
+        portfolios = rows;
     }
 
     // The in-flight set is a server read (#1454 P1): the client never derives it from the
@@ -265,7 +261,7 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
             let client = client.clone();
             let project_id = project.id.clone();
             async move {
-                let rows = read_rows(&client, "wbs.list", json!({ "project_id": project_id }))
+                let rows = read_all_rows(&client, "wbs.list", json!({ "project_id": project_id }))
                     .await
                     .unwrap_or_default();
                 (project_id, rows)
@@ -328,10 +324,26 @@ async fn load_delivery(ctx: AppCtx, id: &str) -> Result<DeliveryDetail, ApiError
             serde_json::from_value::<BoardView>(value)
                 .map_err(|error| ApiError::Network(format!("board: {error}")))?,
         );
-        let value = client
-            .get(&format!("/api/boards/{}/cards?limit=200", board.id))
-            .await?;
-        cards = page::<CardOut>(value, "cards")?.items;
+        let mut cursor: Option<String> = None;
+        let mut seen = HashSet::new();
+        for _ in 0..50 {
+            let path = match cursor.as_deref() {
+                Some(next) => format!("/api/boards/{}/cards?limit=200&cursor={next}", board.id),
+                None => format!("/api/boards/{}/cards?limit=200", board.id),
+            };
+            let value = client.get(&path).await?;
+            let parsed = page::<CardOut>(value, "cards")?;
+            cards.extend(parsed.items);
+            match parsed.next_cursor {
+                Some(next) if !next.is_empty() => {
+                    if !seen.insert(next.clone()) {
+                        break;
+                    }
+                    cursor = Some(next);
+                }
+                _ => break,
+            }
+        }
     }
     Ok(DeliveryDetail {
         project: view.project,
@@ -345,14 +357,8 @@ async fn load_programmes(ctx: AppCtx) -> Result<ProgrammeData, ApiError> {
         return Ok(ProgrammeData::default());
     }
     let client = ctx.client();
-    let invocation = client
-        .invoke(
-            "programmes.list",
-            json!({ "limit": 200 }),
-            InvokeOptions::default(),
-        )
-        .await?;
-    let programmes = page::<ProgrammeOut>(invocation.output, "programmes")?.items;
+    let programmes =
+        read_all_items::<ProgrammeOut>(&client, "programmes.list", json!({ "limit": 200 })).await?;
     let projects = load_projects(&client).await?;
     Ok(ProgrammeData {
         programmes,
@@ -464,7 +470,7 @@ async fn load_dependencies(
             let client = client.clone();
             let project_id = project_id.clone();
             async move {
-                let rows = read_rows(
+                let rows = read_all_rows(
                     &client,
                     "project_dependencies.list",
                     json!({ "project_id": project_id }),
@@ -663,7 +669,7 @@ fn PortfolioBody(
             if programme.is_empty() || !ctx.has_action("cadences.list") {
                 return Ok(Vec::new());
             }
-            read_rows(
+            read_all_rows(
                 &ctx.client(),
                 "cadences.list",
                 json!({ "programme_id": programme }),
@@ -678,7 +684,7 @@ fn PortfolioBody(
             if cadence.is_empty() || !ctx.has_action("cadences.credit_list") {
                 return Ok(Vec::new());
             }
-            read_rows(
+            read_all_rows(
                 &ctx.client(),
                 "cadences.credit_list",
                 json!({ "cadence_id": cadence }),
@@ -1863,7 +1869,7 @@ async fn load_benefits(
         return Ok(Vec::new());
     }
     let client = ctx.client();
-    let benefits = read_rows(
+    let benefits = read_all_rows(
         &client,
         "benefits.list",
         json!({ "programme_id": programme }),
@@ -1928,7 +1934,7 @@ async fn load_programme_read(
     if programme.is_empty() || !ctx.has_action(action) {
         return Ok(Vec::new());
     }
-    read_rows(&ctx.client(), action, json!({ "programme_id": programme })).await
+    read_all_rows(&ctx.client(), action, json!({ "programme_id": programme })).await
 }
 
 /// A string cell, `—` when absent.
@@ -2275,14 +2281,13 @@ async fn load_overview(
         out.metrics = Some(invocation.output);
     }
     if ctx.has_action("approvals.list") {
-        let invocation = client
-            .invoke(
-                "approvals.list",
-                json!({ "status": "pending", "limit": 200 }),
-                InvokeOptions::default(),
-            )
-            .await?;
-        let rows = rows_of(&invocation.output)
+        let rows = read_all_rows(
+            &client,
+            "approvals.list",
+            json!({ "status": "pending", "limit": 200 }),
+        )
+        .await?;
+        let rows = rows
             .into_iter()
             .filter(|row| {
                 row.get("project_id")
@@ -2296,14 +2301,14 @@ async fn load_overview(
     if ctx.has_action("documents.list") {
         match definition_project {
             Some(project) => {
-                let invocation = client
-                    .invoke(
+                out.definition = Some(
+                    read_all_rows(
+                        &client,
                         "documents.list",
                         json!({ "project_id": project, "limit": 100 }),
-                        InvokeOptions::default(),
                     )
-                    .await?;
-                out.definition = Some(rows_of(&invocation.output));
+                    .await?,
+                );
             }
             None => {
                 out.definition_note = Some(
@@ -3158,7 +3163,7 @@ async fn load_registers(
     project_ids: Vec<String>,
 ) -> Result<Vec<Value>, ApiError> {
     let client = ctx.client();
-    let mut rows = read_rows(
+    let mut rows = read_all_rows(
         &client,
         "registers.list",
         json!({ "programme_id": programme_id }),
@@ -3167,7 +3172,7 @@ async fn load_registers(
     let reads = project_ids.into_iter().map(|id| {
         let client = client.clone();
         async move {
-            read_rows(&client, "registers.list", json!({ "project_id": id }))
+            read_all_rows(&client, "registers.list", json!({ "project_id": id }))
                 .await
                 .unwrap_or_default()
         }
@@ -3290,14 +3295,6 @@ fn ProgrammeRegisters(programme_id: String, projects: Vec<ProjectOut>) -> impl I
 }
 
 // ── small value helpers ───────────────────────────────────────────────────────────────────
-
-/// A page's rows, whether the action wraps them in `items` or returns a bare array.
-fn rows_of(value: &Value) -> Vec<Value> {
-    match value.get("items").and_then(Value::as_array) {
-        Some(items) => items.clone(),
-        None => value.as_array().cloned().unwrap_or_default(),
-    }
-}
 
 /// A scalar cell: a number, a string or a boolean; `—` for null and absence.
 fn scalar(value: &Value, key: &str) -> String {

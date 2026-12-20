@@ -1,9 +1,11 @@
-//! Prompt & process audit — the audit reports and never edits.
+//! Prompt & process audit — the audit reports; a person decides and applies.
 //!
 //! Three rules the screen keeps visible rather than hiding:
 //!
 //! - **A finding is an input, not a report.** Accepting one records a decision on the finding;
-//!   applying a rewrite stays an ordinary process edit a person makes elsewhere.
+//!   a process rewrite stays an ordinary process edit a person makes elsewhere, while an
+//!   accepted recipe finding is applied explicitly with `prompt_findings.apply`, which creates
+//!   the recipe's next `draft` version and never activates it.
 //! - **A high-confidence finding blocks publish until acknowledged.** The footer derives the
 //!   same predicate `processes.publish` applies (`pending` + `high`), so the two never disagree.
 //! - **The `actions` surface is declared, not auditable.** `ActionSpec` carries no authored
@@ -24,6 +26,7 @@ use crate::models::{
     ProcessSummary, PromptAudit, PromptAuditDetail, PromptCheck, PromptFinding, TenantView,
     UsageReport,
 };
+use crate::screens::v2_data::read_all_rows;
 use crate::screens::walk_reads::WalkReads;
 use crate::state::AppCtx;
 
@@ -107,18 +110,11 @@ fn load(
             None
         };
         let processes = if ctx.has_action("processes.list") {
-            let page: Page<ProcessSummary> = parse(
-                client
-                    .invoke(
-                        "processes.list",
-                        json!({"limit": 50}),
-                        InvokeOptions::default(),
-                    )
-                    .await?
-                    .output,
-                "processes",
-            )?;
-            page.items
+            read_all_rows(&client, "processes.list", json!({"limit": 200}))
+                .await?
+                .into_iter()
+                .map(|row| parse::<ProcessSummary>(row, "process"))
+                .collect::<Result<Vec<_>, _>>()?
         } else {
             Vec::new()
         };
@@ -238,6 +234,7 @@ fn AuditBody(
     let ctx = expect_context::<AppCtx>();
     let notice = RwSignal::new(Option::<String>::None);
     let run_open = RwSignal::new(false);
+    let can_apply = ctx.has_action("prompt_findings.apply");
 
     let shown_id = data.detail.as_ref().map(|detail| detail.audit.id.clone());
     let findings = data
@@ -292,6 +289,14 @@ fn AuditBody(
                             let id = finding.id.clone();
                             let accept_id = id.clone();
                             let reject_id = id.clone();
+                            let apply_id = id.clone();
+                            let can_apply_here = can_apply
+                                && finding.status == "accepted"
+                                && finding.prompt_key.is_some()
+                                && matches!(
+                                    finding.action.as_str(),
+                                    "rewrite" | "add" | "remove"
+                                );
                             view! {
                                 <div class=tone>
                                     <div class="fh">
@@ -334,6 +339,20 @@ fn AuditBody(
                                                 <span class="pill muted">{finding.status.clone()}</span>
                                                 {finding.decided_at.map(|at| view! {
                                                     <span class="muted">{format!("decided {}", age(Some(at)))}</span>
+                                                })}
+                                                {finding.applied_at.map(|at| view! {
+                                                    <span class="muted">{format!("applied {}", age(Some(at)))}</span>
+                                                })}
+                                                {finding.applied_prompt_id.clone().map(|prompt_id| view! {
+                                                    <span class="muted mono" style="font-size:10.5px">
+                                                        {format!("draft {prompt_id}")}
+                                                    </span>
+                                                })}
+                                                {can_apply_here.then(move || view! {
+                                                    <button
+                                                        class="btn pri small"
+                                                        on:click=move |_| apply_finding(ctx, refresh, notice, apply_id.clone())
+                                                    >"Apply to recipe"</button>
                                                 })}
                                             }.into_any()
                                         }}
@@ -446,7 +465,7 @@ fn AuditBody(
                 })}
 
                 <p class="hint adv blk" style="margin-top:12px">
-                    "prompt_audits.start · prompt_audits.get · prompt_audits.check · prompt_findings.decide · tenants.update_settings (If-Match)"
+                    "prompt_audits.list · prompt_audits.get · prompt_audits.start · prompt_audits.check · prompt_findings.decide · prompt_findings.apply · tenants.get · processes.list · inference_usage.report · tenants.update_settings (If-Match)"
                 </p>
             </div>
         </div>
@@ -473,6 +492,69 @@ fn decide(
             Err(error) => notice.set(Some(error.to_string())),
         }
     });
+}
+
+fn apply_finding(
+    ctx: AppCtx,
+    refresh: Callback<()>,
+    notice: RwSignal<Option<String>>,
+    finding_id: String,
+) {
+    leptos::task::spawn_local(async move {
+        let outcome = ctx
+            .invoke(
+                "prompt_findings.apply",
+                json!({"finding_id": finding_id.clone()}),
+                InvokeOptions::default(),
+            )
+            .await;
+        match outcome {
+            Ok(invocation) => {
+                announce_applied(notice, invocation.output);
+                refresh.run(());
+            }
+            Err(ApiError::Conflict(detail)) if detail.contains("prompt_finding.stale") => {
+                let confirmed = web_sys::window()
+                    .and_then(|window| {
+                        window
+                            .confirm_with_message(&format!(
+                                "{detail}\n\nApply the rewrite to the section at its recorded position anyway?"
+                            ))
+                            .ok()
+                    })
+                    .unwrap_or(false);
+                if !confirmed {
+                    notice.set(Some(format!("Apply cancelled: {detail}")));
+                    return;
+                }
+                match ctx
+                    .invoke(
+                        "prompt_findings.apply",
+                        json!({"finding_id": finding_id, "allow_stale": true}),
+                        InvokeOptions::default(),
+                    )
+                    .await
+                {
+                    Ok(invocation) => {
+                        announce_applied(notice, invocation.output);
+                        refresh.run(());
+                    }
+                    Err(error) => notice.set(Some(error.to_string())),
+                }
+            }
+            Err(error) => notice.set(Some(error.to_string())),
+        }
+    });
+}
+
+fn announce_applied(notice: RwSignal<Option<String>>, output: Value) {
+    let prompt_id = serde_json::from_value::<PromptFinding>(output)
+        .ok()
+        .and_then(|finding| finding.applied_prompt_id);
+    notice.set(Some(match prompt_id {
+        Some(id) => format!("finding applied to draft {id}."),
+        None => "finding applied.".to_owned(),
+    }));
 }
 
 fn sorted_findings(findings: &[PromptFinding]) -> Vec<PromptFinding> {

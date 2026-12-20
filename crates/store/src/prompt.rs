@@ -34,6 +34,10 @@ pub struct PromptRecord {
     pub definition: PromptDefinition,
     /// `active` or `retired`.
     pub status: String,
+    /// The version that replaced this retired row, set only when a successor activated over it.
+    pub superseded_by: Option<Uuid>,
+    /// Why this version was retired, recorded when a successor superseded it.
+    pub deprecation_note: Option<String>,
 }
 
 /// A catalogue read failure.
@@ -53,6 +57,9 @@ pub enum PromptStoreError {
     /// The selector a caller supplied is not a valid selection config.
     #[error(transparent)]
     Selector(#[from] SelectorError),
+    /// A recipe must carry at least one section.
+    #[error("a recipe needs at least one section")]
+    NoSections,
     /// A budget does not fit the stored `int` (the domain's `u32` ceiling is wider than the SQL
     /// column). A stored value below zero is also outside the domain's range.
     #[error("prompt budget {value} is outside the supported range")]
@@ -104,8 +111,19 @@ pub async fn get_prompt_tx(
     key: &str,
     version: i32,
 ) -> Result<Option<PromptRecord>, PromptStoreError> {
-    let row: Option<(Uuid, String, i32, String, String, Option<i32>)> = sqlx::query_as(
-        "SELECT id, key, version, status, title, budget_chars FROM prompt
+    #[allow(clippy::type_complexity)]
+    let row: Option<(
+        Uuid,
+        String,
+        i32,
+        String,
+        String,
+        Option<i32>,
+        Option<Uuid>,
+        Option<String>,
+    )> = sqlx::query_as(
+        "SELECT id, key, version, status, title, budget_chars, superseded_by, deprecation_note
+           FROM prompt
           WHERE tenant_id = $1 AND key = $2 AND version = $3",
     )
     .bind(tenant.as_uuid())
@@ -113,7 +131,9 @@ pub async fn get_prompt_tx(
     .bind(version)
     .fetch_optional(&mut *conn)
     .await?;
-    let Some((id, key, version, status, title, budget_chars)) = row else {
+    let Some((id, key, version, status, title, budget_chars, superseded_by, deprecation_note)) =
+        row
+    else {
         return Ok(None);
     };
 
@@ -156,6 +176,8 @@ pub async fn get_prompt_tx(
             budget_chars: prompt_budget,
         },
         status,
+        superseded_by,
+        deprecation_note,
     }))
 }
 
@@ -1055,11 +1077,18 @@ fn stored_budget(value: u32) -> Result<i32, PromptStoreError> {
     })
 }
 
-/// Validate a new recipe before any row is written: every budget fits the stored `int`, each
-/// selector parses for its source kind (and a non-knowledge/memory section carries none), and a
-/// recipe has at most one `memory` and one `knowledge` section — the compiler reads only the
-/// first of each kind, so a duplicate would silently collapse.
+/// Validate a new recipe before any row is written: a recipe has at least one section, every
+/// budget fits the stored `int`, each selector parses for its source kind (and a
+/// non-knowledge/memory section carries none), and a recipe has at most one `memory` and one
+/// `knowledge` section — the compiler reads only the first of each kind, so a duplicate would
+/// silently collapse.
+///
+/// This is the canonical selector validation: every selector error names the 0-based section
+/// index it came from so the action layer can report `sections[<index>].selector`.
 fn validate_new_prompt(prompt: &NewPrompt) -> Result<(), PromptStoreError> {
+    if prompt.sections.is_empty() {
+        return Err(PromptStoreError::NoSections);
+    }
     if let Some(budget) = prompt.budget_chars {
         stored_budget(budget)?;
     }
@@ -1071,7 +1100,8 @@ fn validate_new_prompt(prompt: &NewPrompt) -> Result<(), PromptStoreError> {
         }
         match section.source {
             PromptSource::Memory => {
-                MemorySelector::parse(&section.selector)?;
+                MemorySelector::parse(&section.selector)
+                    .map_err(|error| error.at_section(index))?;
                 if std::mem::replace(&mut memory_seen, true) {
                     return Err(PromptStoreError::DuplicateSection {
                         kind: "memory",
@@ -1080,7 +1110,8 @@ fn validate_new_prompt(prompt: &NewPrompt) -> Result<(), PromptStoreError> {
                 }
             }
             PromptSource::Knowledge => {
-                KnowledgeSelector::parse(&section.selector)?;
+                KnowledgeSelector::parse(&section.selector)
+                    .map_err(|error| error.at_section(index))?;
                 if std::mem::replace(&mut knowledge_seen, true) {
                     return Err(PromptStoreError::DuplicateSection {
                         kind: "knowledge",
@@ -1094,9 +1125,8 @@ fn validate_new_prompt(prompt: &NewPrompt) -> Result<(), PromptStoreError> {
                 .is_some_and(|object| object.is_empty()) =>
             {
                 return Err(PromptStoreError::Selector(SelectorError {
-                    message: format!(
-                        "sections[{index}].selector: only knowledge and memory sections have a selector"
-                    ),
+                    message: "only knowledge and memory sections have a selector".to_owned(),
+                    section_index: Some(index),
                 }));
             }
             _ => {}
@@ -1230,11 +1260,15 @@ struct PromptSummaryRow {
 }
 
 /// One page of catalogue rows, newest version first within a key.
+///
+/// Keyset pagination over `(key ASC, version DESC)`: `cursor` is the `(key, version)` of the last
+/// row on the previous page, and every row at or before it in that order is skipped.
 pub async fn list_prompts_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     key: Option<&str>,
     status: Option<&str>,
+    cursor: Option<(&str, i32)>,
     limit: i64,
 ) -> Result<Vec<PromptSummary>, PromptStoreError> {
     let rows: Vec<PromptSummaryRow> = sqlx::query_as(
@@ -1243,12 +1277,15 @@ pub async fn list_prompts_tx(
           WHERE tenant_id = $1
             AND ($2::text IS NULL OR key = $2)
             AND ($3::text IS NULL OR status = $3)
+            AND ($4::text IS NULL OR key > $4 OR (key = $4 AND version < $5))
           ORDER BY key, version DESC
-          LIMIT $4",
+          LIMIT $6",
     )
     .bind(tenant.as_uuid())
     .bind(key)
     .bind(status)
+    .bind(cursor.map(|cursor| cursor.0))
+    .bind(cursor.map(|cursor| cursor.1).unwrap_or(0))
     .bind(limit)
     .fetch_all(&mut *conn)
     .await?;
@@ -1269,13 +1306,20 @@ pub async fn list_prompts_tx(
 ///
 /// The target row is locked first, and `uq_prompt_active` is the final authority: two
 /// activations of the same version race to `AlreadyActive`, and two different versions cannot
-/// leave the key with two active rows.
+/// leave the key with two active rows. The retired prior active row records the target's id as
+/// `superseded_by` and `deprecation_note` (trimmed; blank is treated as absent). Activating a
+/// previously retired target clears its own `superseded_by` and `deprecation_note` so stale
+/// lineage does not survive re-activation.
 pub async fn activate_prompt_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     key: &str,
     version: i32,
+    deprecation_note: Option<&str>,
 ) -> Result<PromptRecord, PromptStoreError> {
+    let deprecation_note = deprecation_note
+        .map(str::trim)
+        .filter(|note| !note.is_empty());
     lock_prompt_key(&mut *conn, tenant, key).await?;
     // Tenant-scoped read (predicate + RLS) loads the target row; its id is the lineage written
     // onto the version this activation retires. The FK check itself bypasses RLS, so the
@@ -1299,19 +1343,29 @@ pub async fn activate_prompt_tx(
         _ => return Err(PromptStoreError::Conflict),
     }
     sqlx::query(
-        "UPDATE prompt SET status = 'retired', updated_at = now(), superseded_by = $4
+        "UPDATE prompt
+            SET status = 'retired',
+                updated_at = now(),
+                superseded_by = $4,
+                deprecation_note = $5
           WHERE tenant_id = $1 AND key = $2 AND status = 'active' AND version <> $3",
     )
     .bind(tenant.as_uuid())
     .bind(key)
     .bind(version)
     .bind(target_id)
+    .bind(deprecation_note)
     .execute(&mut *conn)
     .await?;
-    // Re-activating a previously retired version clears its stale `superseded_by`: leaving it
-    // would point the now-active version at the version it just retired, a two-row cycle.
+    // Re-activating a previously retired version clears its stale `superseded_by` and
+    // `deprecation_note`: leaving them would point the now-active version at the version it just
+    // retired (a two-row cycle) and keep the old retirement reason on an active row.
     sqlx::query(
-        "UPDATE prompt SET status = 'active', updated_at = now(), superseded_by = NULL
+        "UPDATE prompt
+            SET status = 'active',
+                updated_at = now(),
+                superseded_by = NULL,
+                deprecation_note = NULL
           WHERE tenant_id = $1 AND key = $2 AND version = $3",
     )
     .bind(tenant.as_uuid())

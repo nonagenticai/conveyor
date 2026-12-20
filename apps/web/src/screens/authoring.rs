@@ -27,7 +27,7 @@ use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int, short_id};
-use crate::screens::v2_data::{int, read_rows, text};
+use crate::screens::v2_data::{int, read_all_rows, text};
 use crate::state::AppCtx;
 
 /// The gate `authoring.review` reads a decision from (`crates/store/src/authoring.rs`).
@@ -129,22 +129,22 @@ async fn load(ctx: AppCtx) -> Result<Data, ApiError> {
     let client = ctx.client();
     let mut data = Data::default();
     if ctx.has_action("authoring.intakes") {
-        data.intakes = read_rows(&client, "authoring.intakes", json!({ "limit": 200 })).await?;
+        data.intakes = read_all_rows(&client, "authoring.intakes", json!({ "limit": 200 })).await?;
         data.intakes_readable = true;
     }
     if ctx.has_action("authoring.assets") {
-        data.assets = read_rows(&client, "authoring.assets", json!({ "limit": 200 })).await?;
+        data.assets = read_all_rows(&client, "authoring.assets", json!({ "limit": 200 })).await?;
     }
     if ctx.has_action("approvals.list") {
-        // The page fields are flattened into the input (`PageIn`); the nested `{"page": …}` shape
-        // older screens use is ignored and silently defaults to 50 rows.
-        let pending = read_rows(
+        // The page fields are flattened into the input (`PageIn`); every page is read so the
+        // pending and approved queues are not silently capped at one page.
+        let pending = read_all_rows(
             &client,
             "approvals.list",
             json!({ "status": "pending", "limit": 200 }),
         )
         .await?;
-        let approved = read_rows(
+        let approved = read_all_rows(
             &client,
             "approvals.list",
             json!({ "status": "approved", "limit": 200 }),
@@ -674,7 +674,7 @@ fn catalogue_panel(
     let total = data.assets.len();
 
     // The intake choices the form can offer: every id the catalogue names, plus the one just
-    // recorded. The read is the page, so the form's choice list is the page's ids.
+    // recorded. The read follows every page, so the choice list names every asset's intake.
     let mut intake_ids: Vec<String> = intakes(&data.assets)
         .into_iter()
         .map(|intake| intake.id)
@@ -807,7 +807,7 @@ fn catalogue_panel(
     view! {
         <div style="margin-top:12px">
             <div class="tiles">
-                <Tile label="Assets".to_owned() value=fmt_int(total as i64) detail="in the returned page".to_owned()/>
+                <Tile label="Assets".to_owned() value=fmt_int(total as i64) detail="in the tenant".to_owned()/>
                 <Tile label="Drafts".to_owned() value=fmt_int(drafts as i64) detail="awaiting the review gate".to_owned()/>
                 <Tile label="Reviewed".to_owned() value=fmt_int(reviewed as i64) detail="released name a gate".to_owned()/>
                 <Tile label="Published".to_owned() value=fmt_int(published as i64) detail="the tenant's live catalogue".to_owned()/>

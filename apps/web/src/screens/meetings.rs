@@ -13,6 +13,7 @@ use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, Client, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill, short_id};
+use crate::screens::v2_data::read_all_items;
 use crate::sheet::{ActionSheet, RecordBinding, RecordSheet, manifest_actions};
 use crate::sse::{Frame, StreamState, Subscription, subscribe_reported};
 use crate::state::AppCtx;
@@ -321,13 +322,7 @@ pub fn MeetingsScreen() -> impl IntoView {
         let _ = refresh.get();
         let client = ctx.client();
         async move {
-            parse::<Page<MeetingRow>>(
-                client
-                    .invoke("meetings.list", json!({}), InvokeOptions::default())
-                    .await?
-                    .output,
-                "meetings",
-            )
+            read_all_items::<MeetingRow>(&client, "meetings.list", json!({"limit": 200})).await
         }
     });
     let retry = Callback::new(move |_| rows.refetch());
@@ -518,12 +513,12 @@ pub fn MeetingsScreen() -> impl IntoView {
             <Suspense fallback=move || view! { <p class="muted">"Reading…"</p> }>
                 {move || rows.get().map(|result| match result {
                     Err(error) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                    Ok(page) if page.items.is_empty() => view! {
+                    Ok(meetings) if meetings.is_empty() => view! {
                         <Empty message="No meeting in this tenant yet. One is scheduled from its type through meetings.schedule.".to_owned()/>
                     }.into_any(),
-                    Ok(page) => view! {
+                    Ok(meetings) => view! {
                         <ul class="list">
-                            {page.items.into_iter().map(|meeting| {
+                            {meetings.into_iter().map(|meeting| {
                                 let href = format!("/meetings/{}", meeting.id);
                                 let meta = format!(
                                     "{} · {} · {}",

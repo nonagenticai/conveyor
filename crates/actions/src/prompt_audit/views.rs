@@ -149,17 +149,20 @@ pub struct FindingView {
     /// SHA-256 of the section template, for a `recipe:` finding.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub section_sha256: Option<String>,
-    /// `open | accepted | rejected | applied`.
+    /// `open | accepted | rejected | applied`. An applied process finding was carried by an
+    /// ordinary `processes.update`; an applied recipe finding was applied by
+    /// `prompt_findings.apply` into a new draft recipe version.
     pub status: String,
     /// The person who decided.
     pub decided_by: Option<Uuid>,
     /// When they decided.
     pub decided_at: Option<DateTime<Utc>>,
-    /// The person who applied the finding to its recipe.
+    /// The person who applied the finding to its surface (a process edit for a process finding,
+    /// or `prompt_findings.apply` for a recipe finding).
     pub applied_by: Option<Uuid>,
     /// When it was applied.
     pub applied_at: Option<DateTime<Utc>>,
-    /// The draft prompt version the application created.
+    /// The draft recipe version `prompt_findings.apply` created for a recipe finding.
     pub applied_prompt_id: Option<Uuid>,
     /// Creation time.
     pub created_at: DateTime<Utc>,
@@ -187,7 +190,9 @@ pub struct PromptFindingListIn {
 pub struct PromptFindingDecideIn {
     /// The finding to decide.
     pub finding_id: Uuid,
-    /// `accept | reject`.
+    /// `accept | reject`. Accepting does not apply the finding: a process finding is then applied
+    /// by an ordinary `processes.update`, and a recipe finding by `prompt_findings.apply`, which
+    /// writes a new draft recipe version.
     pub decision: String,
 }
 

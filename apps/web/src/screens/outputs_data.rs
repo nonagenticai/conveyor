@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, Client, InvokeOptions};
 use crate::models::{ProgrammeOut, ProjectOut};
 use crate::screens::v2::load_projects;
+use crate::screens::v2_data::read_all_items;
 
 /// The most pages one stream follows before it reports a truncation.
 pub const MAX_PAGES: usize = 5;
@@ -511,16 +512,10 @@ pub async fn load_register(
     };
 
     if caps.programmes {
-        let programmes = client.invoke(
-            "programmes.list",
-            json!({ "limit": 200 }),
-            InvokeOptions::default(),
-        );
-        if let Ok(invocation) = programmes.await
-            && let Ok(page) =
-                serde_json::from_value::<crate::api::Page<ProgrammeOut>>(invocation.output)
+        if let Ok(programmes) =
+            read_all_items::<ProgrammeOut>(client, "programmes.list", json!({ "limit": 200 })).await
         {
-            register.programmes = page.items;
+            register.programmes = programmes;
         }
     }
 

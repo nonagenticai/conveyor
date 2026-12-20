@@ -20,7 +20,7 @@ use wasm_bindgen::JsCast;
 use crate::api::{ApiError, Client, InvokeOptions};
 use crate::components::{Empty, ErrorPanel};
 use crate::screens::v2::NotYetLive;
-use crate::screens::v2_data::{read_rows, rows, text};
+use crate::screens::v2_data::{read_all_rows, rows, text};
 use crate::state::AppCtx;
 
 // ── shared helpers ───────────────────────────────────────────────────────────────────────
@@ -75,7 +75,7 @@ struct ScopeOptions {
 async fn load_scopes(ctx: AppCtx) -> Result<ScopeOptions, ApiError> {
     let client = ctx.client();
     let programmes = if ctx.has_action("programmes.list") {
-        read_rows(&client, "programmes.list", json!({ "limit": 200 })).await?
+        read_all_rows(&client, "programmes.list", json!({ "limit": 200 })).await?
     } else {
         Vec::new()
     };
@@ -133,7 +133,7 @@ async fn authority_rows(
     position_id: &str,
 ) -> Result<Vec<Value>, ApiError> {
     if ctx.has_action("authority.list") {
-        read_rows(
+        read_all_rows(
             client,
             "authority.list",
             json!({ "position_id": position_id }),
@@ -211,7 +211,7 @@ pub fn OrgChartScreen() -> impl IntoView {
             if project.is_empty() || !ctx.has_action("wbs.list") {
                 Ok(Vec::new())
             } else {
-                read_rows(&ctx.client(), "wbs.list", json!({ "project_id": project })).await
+                read_all_rows(&ctx.client(), "wbs.list", json!({ "project_id": project })).await
             }
         }
     });
@@ -504,12 +504,12 @@ async fn load_raci(ctx: AppCtx) -> Result<RaciData, ApiError> {
         .await?
         .output;
     let assignments = if ctx.has_action("raci.list") {
-        read_rows(&client, "raci.list", json!({})).await?
+        read_all_rows(&client, "raci.list", json!({})).await?
     } else {
         Vec::new()
     };
     let seats = if ctx.has_action("positions.list") {
-        read_rows(&client, "positions.list", json!({})).await?
+        read_all_rows(&client, "positions.list", json!({})).await?
     } else {
         Vec::new()
     };
@@ -813,7 +813,7 @@ async fn load_seat(ctx: AppCtx, id: String) -> Result<SeatData, ApiError> {
         .await?
         .output;
     let authorities = if ctx.has_action("authority.list") {
-        read_rows(&client, "authority.list", json!({ "position_id": id })).await?
+        read_all_rows(&client, "authority.list", json!({ "position_id": id })).await?
     } else {
         Vec::new()
     };
@@ -1102,7 +1102,7 @@ fn SeatQueues(#[prop(into)] position_id: String) -> impl IntoView {
             if !ctx.has_action("queues.position") {
                 return Ok(Vec::new());
             }
-            read_rows(&client, "queues.position", json!({ "position_id": id })).await
+            read_all_rows(&client, "queues.position", json!({ "position_id": id })).await
         }
     });
     let working_id = position_id.clone();
@@ -1115,7 +1115,7 @@ fn SeatQueues(#[prop(into)] position_id: String) -> impl IntoView {
             if !ctx.has_action("queues.working_set") {
                 return Ok(Vec::new());
             }
-            read_rows(&client, "queues.working_set", json!({ "position_id": id })).await
+            read_all_rows(&client, "queues.working_set", json!({ "position_id": id })).await
         }
     });
     let team = LocalResource::new(move || {
@@ -1128,7 +1128,7 @@ fn SeatQueues(#[prop(into)] position_id: String) -> impl IntoView {
             if !ctx.has_action("queues.team") {
                 return Ok(Vec::new());
             }
-            read_rows(
+            read_all_rows(
                 &client,
                 "queues.team",
                 json!({ "team_root_id": id, "include_vacant": vacant }),

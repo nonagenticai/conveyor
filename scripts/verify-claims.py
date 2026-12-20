@@ -2132,6 +2132,22 @@ RESOLVE = {    ("architecture.artifacts_get", "id"): ("architecture.artifacts_li
     ("programmes.get", "id"): ("programmes.list", {}, "id"),
     ("project_requests.get", "id"): ("project_requests.list", {}, "id"),
     ("prompt_audits.get", "id"): ("prompt_audits.list", {}, "id"),
+    # prompt_recipes.get with no version reads the key's active version, so its key comes from an
+    # active list row; prompt_recipes.diff compares two existing versions of one key, so both
+    # versions come from that key's own list page (newest version first, and any status is
+    # readable). Both fields use the same discovered version, which the handler accepts.
+    ("prompt_recipes.get", "key"): ("prompt_recipes.list", {"status": "active"}, "key"),
+    ("prompt_recipes.diff", "key"): ("prompt_recipes.list", {}, "key"),
+    ("prompt_recipes.diff", "from_version"): (
+        "prompt_recipes.list",
+        {"key": "$key"},
+        "version",
+    ),
+    ("prompt_recipes.diff", "to_version"): (
+        "prompt_recipes.list",
+        {"key": "$key"},
+        "version",
+    ),
     ("repositories.get", "id"): ("repositories.list", {}, "id"),
     ("requirements.compare", "id"): ("requirements.list", {}, "id"),
     ("requirements.get", "id"): ("requirements.list", {}, "id"),

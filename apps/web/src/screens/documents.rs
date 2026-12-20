@@ -16,8 +16,9 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
-use crate::api::{ApiError, InvokeOptions, Page};
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill};
+use crate::screens::v2_data::read_all_items;
 use crate::sheet::{ActionSheet, RecordBinding, manifest_actions};
 use crate::state::AppCtx;
 
@@ -146,12 +147,7 @@ pub fn DocumentsScreen() -> impl IntoView {
             if !requested.is_empty() {
                 input["publish_requested"] = json!(requested == "true");
             }
-            let invocation = client
-                .invoke("documents.list", input, InvokeOptions::default())
-                .await?;
-            let page: Page<DocumentRow> = serde_json::from_value(invocation.output)
-                .map_err(|error| ApiError::Network(format!("documents: {error}")))?;
-            Ok(page.items)
+            read_all_items::<DocumentRow>(&client, "documents.list", input).await
         }
     });
     let retry = Callback::new(move |_| list.refetch());

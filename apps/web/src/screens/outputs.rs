@@ -23,6 +23,7 @@ use crate::screens::outputs_data::{
     Caps, CoverageState, IdName, OutputKind, OutputRow, Register, Scope, SourceState, TreeNode,
     TreeNodeKind, coverage, coverage_counts, expected_categories, load_register, matrix, tree,
 };
+use crate::screens::v2_data::read_all_rows;
 use crate::screens::work_package::WorkPackagePanel;
 use crate::sheet::{ActionSheet, RecordBinding};
 use crate::state::AppCtx;
@@ -1298,14 +1299,8 @@ fn ModelDetail(row: OutputRow) -> impl IntoView {
                 .await?
                 .output;
             let views = if ctx.has_action("model_views.list") {
-                client
-                    .invoke(
-                        "model_views.list",
-                        json!({ "model_id": model_id }),
-                        options(),
-                    )
+                read_all_rows(&client, "model_views.list", json!({ "model_id": model_id }))
                     .await
-                    .map(|invocation| items(&invocation.output))
                     .unwrap_or_default()
             } else {
                 Vec::new()
@@ -1690,15 +1685,13 @@ fn ReviewTab(
         let reviews = ctx.has_action("review.inbox");
         async move {
             let requests = if documents {
-                client
-                    .invoke(
-                        "documents.list",
-                        json!({ "publish_requested": true, "limit": 200 }),
-                        options(),
-                    )
-                    .await
-                    .map(|invocation| items(&invocation.output))
-                    .unwrap_or_default()
+                read_all_rows(
+                    &client,
+                    "documents.list",
+                    json!({ "publish_requested": true, "limit": 200 }),
+                )
+                .await
+                .unwrap_or_default()
             } else {
                 Vec::new()
             };

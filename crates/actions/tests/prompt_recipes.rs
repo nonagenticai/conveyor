@@ -1171,3 +1171,328 @@ async fn a_duplicate_memory_or_knowledge_section_is_refused() {
         );
     }
 }
+
+// ── Unit 5: list keyset pagination, lineage note on activation ─────────────────────────────
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn list_pages_by_keyset_and_returns_a_cursor_only_when_more_rows_exist() {
+    let (pg, running, seeded) = fixture().await;
+    // Clear the fixture's built-in prompts for this tenant so the keyset fixture below is the
+    // whole catalogue: the seeded keys (agent, copilot_system, prompt_audit) would otherwise
+    // precede and interleave with the list_* keys. prompt_section cascades on prompt delete.
+    sqlx::query("DELETE FROM prompt WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("clear the seeded prompt catalogue");
+    // key ASC, version DESC: [list_alpha@2, list_alpha@1, list_beta@1, list_gamma@1].
+    create(&running, budget_recipe("list_alpha", None)).await;
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "list_alpha", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    create(&running, budget_recipe("list_alpha", None)).await;
+    create(&running, budget_recipe("list_beta", None)).await;
+    create(&running, budget_recipe("list_gamma", None)).await;
+
+    let pairs = |page: &Value| {
+        page["items"]
+            .as_array()
+            .expect("items")
+            .iter()
+            .map(|item| {
+                (
+                    text(item, "key"),
+                    item["version"].as_i64().expect("version"),
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.list",
+            TOKEN,
+            json!({"limit": 2}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let first = output(&body);
+    assert_eq!(
+        pairs(first),
+        vec![("list_alpha".to_owned(), 2), ("list_alpha".to_owned(), 1)]
+    );
+    let cursor = text(first, "next_cursor");
+
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.list",
+            TOKEN,
+            json!({"limit": 2, "cursor": cursor}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let second = output(&body);
+    assert_eq!(
+        pairs(second),
+        vec![("list_beta".to_owned(), 1), ("list_gamma".to_owned(), 1)]
+    );
+    assert!(
+        second.get("next_cursor").is_none(),
+        "the last page carries no cursor: {second}"
+    );
+
+    // Filters stay consistent with the keyset order.
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.list",
+            TOKEN,
+            json!({"key": "list_alpha"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        pairs(output(&body)),
+        vec![("list_alpha".to_owned(), 2), ("list_alpha".to_owned(), 1)]
+    );
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.list",
+            TOKEN,
+            json!({"key": "list_alpha", "status": "draft"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        pairs(output(&body)),
+        vec![("list_alpha".to_owned(), 2)],
+        "the status filter applies with the key filter"
+    );
+
+    // A malformed cursor is a typed 422 invalid_input on the cursor field.
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.list",
+            TOKEN,
+            json!({"cursor": "not-a-cursor"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        body["type"]
+            .as_str()
+            .is_some_and(|kind| kind.ends_with("invalid-input")),
+        "{body}"
+    );
+    assert!(
+        body["errors"].as_array().is_some_and(|rows| rows
+            .iter()
+            .any(|row| row["field"] == "cursor" && row["code"] == "invalid_cursor")),
+        "{body}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn activation_records_deprecation_note_and_superseded_by_and_clears_on_reactivation() {
+    let (pg, running, seeded) = fixture().await;
+    let key = "noted_recipe";
+    create(&running, budget_recipe(key, None)).await;
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": key, "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    create(&running, budget_recipe(key, None)).await;
+
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({
+                "key": key,
+                "version": 2,
+                "deprecation_note": "  replaced by the v2 layout  "
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let active = output(&body);
+    assert_eq!(text(active, "status"), "active");
+    assert!(
+        active.get("superseded_by").is_none(),
+        "the active row carries no successor: {active}"
+    );
+    assert!(
+        active.get("deprecation_note").is_none(),
+        "the active row carries no note: {active}"
+    );
+
+    let v1_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM prompt
+          WHERE tenant_id = $1 AND key = $2 AND version = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(key)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("v1 id");
+    let v2_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM prompt
+          WHERE tenant_id = $1 AND key = $2 AND version = 2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(key)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("v2 id");
+
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.get",
+            TOKEN,
+            json!({"key": key, "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let retired = output(&body);
+    assert_eq!(text(retired, "status"), "retired");
+    assert_eq!(
+        retired["superseded_by"],
+        json!(v2_id.to_string()),
+        "{retired}"
+    );
+    assert_eq!(
+        retired["deprecation_note"], "replaced by the v2 layout",
+        "{retired}"
+    );
+
+    // Re-activating the retired v1 clears its stale lineage and note, and records the lineage on
+    // the version it retires (v2), which had no note passed.
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": key, "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let reactivated = output(&body);
+    assert_eq!(text(reactivated, "status"), "active");
+    assert!(reactivated.get("superseded_by").is_none(), "{reactivated}");
+    assert!(
+        reactivated.get("deprecation_note").is_none(),
+        "reactivation clears the stale deprecation note: {reactivated}"
+    );
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.get",
+            TOKEN,
+            json!({"key": key, "version": 2}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let v2_retired = output(&body);
+    assert_eq!(text(v2_retired, "status"), "retired");
+    assert_eq!(
+        v2_retired["superseded_by"],
+        json!(v1_id.to_string()),
+        "{v2_retired}"
+    );
+    assert!(v2_retired.get("deprecation_note").is_none(), "{v2_retired}");
+
+    // A standalone retire records neither field.
+    let standalone = "standalone_note_recipe";
+    create(&running, budget_recipe(standalone, None)).await;
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": standalone, "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.retire",
+            TOKEN,
+            json!({"key": standalone, "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let retired = output(&body);
+    assert_eq!(text(retired, "status"), "retired");
+    assert!(retired.get("superseded_by").is_none(), "{retired}");
+    assert!(retired.get("deprecation_note").is_none(), "{retired}");
+    let stored: (Option<Uuid>, Option<String>) = sqlx::query_as(
+        "SELECT superseded_by, deprecation_note FROM prompt
+          WHERE tenant_id = $1 AND key = $2 AND version = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(standalone)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read standalone lineage columns");
+    assert_eq!(stored, (None, None));
+}
+
+/// The documented effect waiver for `prompt_recipes.discard`.
+///
+/// The handler hard-deletes a draft row, but it is declared `effect = "write"` with no approval
+/// target until the recipe surface has a destructive approval/evidence flow (see the action's
+/// doc comment in `crates/actions/src/prompt/recipes.rs`). If the action is ever classified
+/// `destructive`, remove this waiver, add its sample input to `destructive_gate.rs`, and update
+/// the console discard and the tests that invoke it directly.
+#[test]
+fn discard_stays_a_write_under_a_documented_waiver() {
+    let spec = conveyor_actions::registry()
+        .get("prompt_recipes.discard")
+        .expect("prompt_recipes.discard is registered");
+    assert_eq!(spec.effect, conveyor_actions::Effect::Write);
+    assert!(spec.approval_target.is_none());
+}

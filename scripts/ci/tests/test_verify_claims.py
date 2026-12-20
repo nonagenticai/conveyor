@@ -1886,6 +1886,110 @@ class ReadProof(unittest.TestCase):
         self.assertEqual(value, "00000000-0000-0000-0000-000000000002")
         self.assertEqual(calls, [("capabilities.get", "capability_id")])
 
+    def test_prompt_recipe_discovery_resolves_key_and_versions(self) -> None:
+        module = load_verify_claims()
+        requests: list[tuple[str, dict]] = []
+        rows: list[dict] = [
+            {"key": "agent", "version": 3, "status": "draft"},
+            {"key": "agent", "version": 2, "status": "retired"},
+        ]
+
+        def fake_http(method, url, token, body=None, timeout=15, tenant=None, headers=False):
+            action = url.split("/api/actions/", 1)[1].split("/", 1)[0]
+            requests.append((action, body))
+            if action != "prompt_recipes.list":
+                raise AssertionError(f"unexpected discovery call to {action}")
+            wanted = (body or {}).get("input", {})
+            if wanted.get("status") == "active":
+                items = [row for row in rows if row["status"] == "active"]
+            elif wanted.get("key"):
+                items = [row for row in rows if row["key"] == wanted["key"]]
+            else:
+                items = list(rows)
+            document = {
+                "output": {"items": items, "next_cursor": None},
+                "request_id": "r",
+                "duration_ms": 1,
+            }
+            return 200, json.dumps(document).encode()
+
+        original = module.http
+        module.http = fake_http
+        try:
+            get_schema = {
+                "type": "object",
+                "required": ["key"],
+                "properties": {
+                    "key": {"type": "string"},
+                    "version": {"type": "integer"},
+                },
+            }
+            rows = [{"key": "agent", "version": 3, "status": "draft"}]
+            # No active row: get without a version would 404, so the discovery names the gap.
+            value, missing = module.synth_input(
+                get_schema,
+                get_schema,
+                "prompt_recipes.get",
+                {},
+                module.make_resolver("token", "https://example.test", "tenant"),
+            )
+            self.assertEqual(value, {})
+            self.assertTrue(
+                missing.startswith("input fixture absent (key)"), missing
+            )
+
+            requests.clear()
+            rows = [{"key": "agent", "version": 3, "status": "active"}]
+            value, missing = module.synth_input(
+                get_schema,
+                get_schema,
+                "prompt_recipes.get",
+                {},
+                module.make_resolver("token", "https://example.test", "tenant"),
+            )
+            self.assertEqual((value, missing), ({"key": "agent"}, ""))
+            # The get discovery asks the list for an active row (an absent version reads active).
+            self.assertEqual(
+                requests, [("prompt_recipes.list", {"input": {"status": "active"}})]
+            )
+
+            requests.clear()
+            rows = [
+                {"key": "agent", "version": 3, "status": "draft"},
+                {"key": "agent", "version": 2, "status": "retired"},
+            ]
+            diff_schema = {
+                "type": "object",
+                "required": ["key", "from_version", "to_version"],
+                "properties": {
+                    "key": {"type": "string"},
+                    "from_version": {"type": "integer"},
+                    "to_version": {"type": "integer"},
+                },
+            }
+            value, missing = module.synth_input(
+                diff_schema,
+                diff_schema,
+                "prompt_recipes.diff",
+                {},
+                module.make_resolver("token", "https://example.test", "tenant"),
+            )
+            self.assertEqual(missing, "")
+            self.assertEqual(
+                value, {"key": "agent", "from_version": 3, "to_version": 3}
+            )
+            # The key comes from the catalogue, and the keyed page yields the version used for
+            # both sides of the diff (same-version diff is accepted by the handler).
+            self.assertEqual(
+                requests,
+                [
+                    ("prompt_recipes.list", {"input": {}}),
+                    ("prompt_recipes.list", {"input": {"key": "agent"}}),
+                ],
+            )
+        finally:
+            module.http = original
+
     # @verify=READ.5
     def test_a_conforming_response_is_proven(self) -> None:
         rows = self.proven_actions()

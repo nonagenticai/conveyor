@@ -17,10 +17,10 @@ use std::collections::BTreeMap;
 use leptos::prelude::*;
 use serde_json::{Value, json};
 
-use crate::api::{ApiError, InvokeOptions, Page};
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned, age, short_id};
 use crate::models::ApprovalOut;
-use crate::screens::v2_data::rows;
+use crate::screens::v2_data::{read_all_items, read_all_rows};
 use crate::screens::walk_reads::WalkReads;
 use crate::state::AppCtx;
 
@@ -37,30 +37,21 @@ struct ApprovalsData {
     decision_docs: Vec<Value>,
 }
 
-fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
-    serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
-}
-
 fn load(ctx: AppCtx) -> LocalResource<Result<ApprovalsData, ApiError>> {
     LocalResource::new(move || async move {
         // Re-read on a tenant switch like every other screen.
         let _tenant = ctx.tenant.get();
         let client = ctx.client();
-        let page: Page<ApprovalOut> = parse(
-            client
-                .invoke(
-                    "approvals.list",
-                    json!({"status": "pending", "limit": 100}),
-                    InvokeOptions::default(),
-                )
-                .await?
-                .output,
-            "approvals",
-        )?;
+        let approvals: Vec<ApprovalOut> = read_all_items::<ApprovalOut>(
+            &client,
+            "approvals.list",
+            json!({"status": "pending", "limit": 100}),
+        )
+        .await?;
         // One policy read per distinct action, not per row. An action with no policy row
         // answers the strict default; a refused read is the same default, never a waiver.
         let mut policies = BTreeMap::new();
-        for row in &page.items {
+        for row in &approvals {
             if policies.contains_key(&row.gate) {
                 continue;
             }
@@ -70,15 +61,14 @@ fn load(ctx: AppCtx) -> LocalResource<Result<ApprovalsData, ApiError>> {
         let me = ctx.me.get().map(|me| me.principal.id).unwrap_or_default();
         let mut decision_docs = Vec::new();
         if ctx.has_action("documents.list") && ctx.has_action("approvals.decide") {
-            if let Ok(invocation) = client
-                .invoke(
-                    "documents.list",
-                    json!({"category": "decision", "limit": 100}),
-                    InvokeOptions::default(),
-                )
-                .await
+            if let Ok(documents) = read_all_rows(
+                &client,
+                "documents.list",
+                json!({"category": "decision", "limit": 100}),
+            )
+            .await
             {
-                decision_docs = rows(&invocation.output)
+                decision_docs = documents
                     .into_iter()
                     .filter(|document| {
                         document.get("status").and_then(Value::as_str) == Some("active")
@@ -91,7 +81,7 @@ fn load(ctx: AppCtx) -> LocalResource<Result<ApprovalsData, ApiError>> {
             }
         }
         Ok(ApprovalsData {
-            rows: page.items,
+            rows: approvals,
             policies,
             me,
             can_write_policies: ctx.has_action("approval_policies.set"),

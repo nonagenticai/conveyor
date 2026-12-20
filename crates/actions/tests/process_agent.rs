@@ -21,6 +21,9 @@ use uuid::Uuid;
 const TOKEN: &str = "dev:alice";
 const PROCESS_KEY: &str = "dev-agent-step";
 
+/// Serialises the tests that bind the process-global inference URL to their own stub.
+static ENV_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
@@ -162,8 +165,26 @@ async fn bind_capability(
 }
 
 /// A one-step process whose step is an `agent` step bound to `agent_id` (created, not yet
-/// published — the capability is bound in between, as the seed binds it).
-async fn created_process(running: &support::Running, sop: &str, agent_id: &str) -> String {
+/// published — the capability is bound in between, as the seed binds it). `context_budget`, when
+/// set, rides the step input template.
+async fn created_process(
+    running: &support::Running,
+    sop: &str,
+    agent_id: &str,
+    context_budget: Option<Value>,
+) -> String {
+    let mut input_template = json!({
+        "model": "test-model",
+        // The bound agent supplies the system prompt (`agent@1`); the step input carries only
+        // the turn it adds.
+        "messages": [
+            {"role": "user", "content": "go"}
+        ],
+        "max_turns": 4
+    });
+    if let Some(budget) = context_budget {
+        input_template["context_budget"] = budget;
+    }
     let (status, body) = running
         .invoke(
             "processes.create",
@@ -176,15 +197,7 @@ async fn created_process(running: &support::Running, sop: &str, agent_id: &str) 
                     "action": "agent.run",
                     "process_agent_id": agent_id,
                     "procedure_id": sop,
-                    "input_template": {
-                        "model": "test-model",
-                        // The bound agent supplies the system prompt (`agent@1`); the step input
-                        // carries only the turn it adds.
-                        "messages": [
-                            {"role": "user", "content": "go"}
-                        ],
-                        "max_turns": 4
-                    }
+                    "input_template": input_template
                 }]
             }),
             None,
@@ -303,6 +316,7 @@ async fn execute(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_process_step_naming_agent_run_drives_the_loop_and_a_replay_is_a_noop() {
+    let _guard = ENV_LOCK.lock().await;
     let (pg, running, seeded) = fixture().await;
     let (base, calls) = stub_router().await;
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
@@ -310,7 +324,7 @@ async fn a_process_step_naming_agent_run_drives_the_loop_and_a_replay_is_a_noop(
     let card = create_card(&running, &board, &lane).await;
     let sop = support::publish_sop(&running, "process-agent-sop").await;
     let (agent, capability) = seed_executor(&pg, &seeded).await;
-    let process = created_process(&running, &sop, &agent.to_string()).await;
+    let process = created_process(&running, &sop, &agent.to_string(), None).await;
     bind_capability(&pg, &seeded, &process, capability).await;
     publish_process(&running, &process).await;
     let run = start(&running, &card).await;
@@ -389,4 +403,167 @@ async fn a_process_step_naming_agent_run_drives_the_loop_and_a_replay_is_a_noop(
     .await
     .expect("invocation count");
     assert_eq!(after, 3, "the replay writes nothing");
+}
+
+/// The compiled prompt plus tool overhead exceeds `context_budget.max_prompt_chars`: the step is
+/// refused with `agent.context_budget_exceeded` (naming both numbers) before any model call or
+/// manifest row exists.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn context_budget_exceeded_refuses_before_manifest_write() {
+    let _guard = ENV_LOCK.lock().await;
+    let (pg, running, seeded) = fixture().await;
+    let (base, calls) = stub_router().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let sop = support::publish_sop(&running, "process-agent-budget-sop").await;
+    let (agent, capability) = seed_executor(&pg, &seeded).await;
+    let process = created_process(
+        &running,
+        &sop,
+        &agent.to_string(),
+        Some(json!({"max_prompt_chars": 1, "max_tool_result_chars": 1})),
+    )
+    .await;
+    bind_capability(&pg, &seeded, &process, capability).await;
+    publish_process(&running, &process).await;
+    let run = start(&running, &card).await;
+    let run_id = Uuid::parse_str(&run).expect("run id");
+
+    let outcome = conveyor_actions::process::step::execute_step(
+        &pg.runtime,
+        seeded.tenant,
+        "conveyor",
+        run_id,
+        1,
+        1,
+    )
+    .await;
+    assert!(
+        outcome.is_ok(),
+        "a typed refusal is recorded on the step, not returned as a retryable job failure: {outcome:?}"
+    );
+
+    let (status, error): (String, Option<String>) = sqlx::query_as(
+        "SELECT status, error FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("step row");
+    assert_eq!(status, "failed");
+    let error = error.expect("a failed step carries its error");
+    assert!(
+        error.contains("agent.context_budget_exceeded"),
+        "the refusal names its code: {error}"
+    );
+    assert!(
+        error.contains("context_budget.max_prompt_chars of 1 chars"),
+        "the refusal names the configured budget: {error}"
+    );
+    assert_eq!(calls.load(Ordering::SeqCst), 0, "no model call is made");
+    let manifests: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_context_manifest WHERE tenant_id = $1 AND run_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("manifest count");
+    assert_eq!(manifests, 0, "no orphan run_context_manifest row");
+    let manifest_calls: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_context_call c
+           JOIN run_context_manifest m
+             ON m.id = c.manifest_id AND m.tenant_id = c.tenant_id
+          WHERE m.tenant_id = $1 AND m.run_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("manifest call count");
+    assert_eq!(manifest_calls, 0, "no orphan run_context_call row");
+}
+
+/// An invalid context budget cap (`max_tool_result_chars = 0`) is refused before the prompt is
+/// compiled or the manifest is written, with the loop's own cap error and no orphan manifest.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn invalid_context_budget_cap_refuses_before_manifest_write() {
+    let _guard = ENV_LOCK.lock().await;
+    let (pg, running, seeded) = fixture().await;
+    let (base, calls) = stub_router().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let sop = support::publish_sop(&running, "process-agent-invalid-cap-sop").await;
+    let (agent, capability) = seed_executor(&pg, &seeded).await;
+    let process = created_process(
+        &running,
+        &sop,
+        &agent.to_string(),
+        Some(json!({"max_tool_result_chars": 0})),
+    )
+    .await;
+    bind_capability(&pg, &seeded, &process, capability).await;
+    publish_process(&running, &process).await;
+    let run = start(&running, &card).await;
+    let run_id = Uuid::parse_str(&run).expect("run id");
+
+    let outcome = conveyor_actions::process::step::execute_step(
+        &pg.runtime,
+        seeded.tenant,
+        "conveyor",
+        run_id,
+        1,
+        1,
+    )
+    .await;
+    assert!(
+        outcome.is_ok(),
+        "a typed config refusal is recorded on the step, not a retryable job failure: {outcome:?}"
+    );
+
+    let (status, error): (String, Option<String>) = sqlx::query_as(
+        "SELECT status, error FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("step row");
+    assert_eq!(status, "failed");
+    let error = error.expect("a failed step carries its error");
+    assert!(
+        error.contains("agent.cap_invalid"),
+        "the refusal is the loop's cap error: {error}"
+    );
+    assert!(
+        error.contains("context_budget.max_tool_result_chars"),
+        "the refusal names the invalid cap: {error}"
+    );
+    assert_eq!(calls.load(Ordering::SeqCst), 0, "no model call is made");
+    let manifests: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_context_manifest WHERE tenant_id = $1 AND run_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("manifest count");
+    assert_eq!(manifests, 0, "no orphan run_context_manifest row");
+    let manifest_calls: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run_context_call c
+           JOIN run_context_manifest m
+             ON m.id = c.manifest_id AND m.tenant_id = c.tenant_id
+          WHERE m.tenant_id = $1 AND m.run_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("manifest call count");
+    assert_eq!(manifest_calls, 0, "no orphan run_context_call row");
 }

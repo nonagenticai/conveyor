@@ -14,7 +14,7 @@ use serde_json::json;
 
 use crate::components::{Empty, ErrorPanel, Planned};
 use crate::screens::models::Diagram;
-use crate::screens::v2_data::{int, read_rows, text};
+use crate::screens::v2_data::{int, read_all_rows, text};
 use crate::state::AppCtx;
 
 /// The UI half of the map: every destination this shell serves, its route and the action family
@@ -73,7 +73,7 @@ pub fn SystemArchitectureScreen() -> impl IntoView {
             if !ctx.has_action("models.list") {
                 return Ok(Vec::new());
             }
-            read_rows(&client, "models.list", json!({ "limit": 100 })).await
+            read_all_rows(&client, "models.list", json!({ "limit": 100 })).await
         }
     });
 
@@ -104,7 +104,7 @@ pub fn SystemArchitectureScreen() -> impl IntoView {
             if !ctx.has_action("model_views.list") {
                 return Ok(Vec::new());
             }
-            read_rows(
+            read_all_rows(
                 &client,
                 "model_views.list",
                 json!({ "model_id": model, "limit": 100 }),

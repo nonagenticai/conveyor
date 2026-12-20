@@ -155,12 +155,24 @@ test("one page: the board index reads its projects without per-project detail re
     if (/^\/api\/projects\/[^/]+$/.test(path)) detailRequests.push(path);
   });
 
+  const listReady = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      new URL(response.url()).pathname === "/api/projects" &&
+      new URL(response.url()).searchParams.get("include") === "boards",
+  );
   await page.goto("/boards");
+  await listReady;
   await expect(page.locator(".project").first()).toBeVisible();
   // The boards come with the page; a project with none would still render, so assert one.
   await expect(page.locator(".project .board-link").first()).toBeVisible();
-  // Let any trailing detail reads (if the screen still made them) land.
-  await page.waitForTimeout(500);
+  // The index's other boot read (the project-type picker) has also resolved, so the initial
+  // render is complete rather than mid-load. A screen that read project details would have
+  // issued them from this render; settle one rendering frame before asserting none was made.
+  await expect(page.getByLabel("Project type")).toBeEnabled();
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+  );
   expect(detailRequests).toEqual([]);
 });
 
@@ -515,6 +527,32 @@ test("a refetch during a drag does not replace the card and the drop still moves
 }) => {
   const title = `e2e drag refetch ${Date.now()}`;
   const fixture = await createBoardCard(request, title);
+  const boardTopic = `board:${fixture.boardId}`;
+
+  // Force the board event deterministically: hold the board subscription's first response
+  // until the drag is in flight, then deliver one `card.created` frame. Without the deferral
+  // the board's SSE handler refetches at once and rebuilds the card node.
+  let releaseFrame!: () => void;
+  const frameGate = new Promise<void>((resolve) => {
+    releaseFrame = resolve;
+  });
+  let boardStreams = 0;
+  await page.route("**/api/events*", async (route) => {
+    const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
+    if (!topics.includes(boardTopic)) return route.fallback();
+    boardStreams += 1;
+    if (boardStreams === 1) {
+      await frameGate;
+      return route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body:
+          "id: 7\nevent: card.created\n" +
+          `data: ${JSON.stringify({ board_id: fixture.boardId })}\n\n`,
+      });
+    }
+    return route.fallback();
+  });
 
   await page.goto(`/board/${fixture.boardId}`);
   const card = page.locator(".card", { hasText: title });
@@ -524,17 +562,22 @@ test("a refetch during a drag does not replace the card and the drop still moves
   await card.evaluate((element) => element.setAttribute("data-drag-probe", "kept"));
   await card.dispatchEvent("dragstart");
 
-  // A second card's creation emits `card.created`; the board's SSE handler would refetch. The
-  // fix defers that refetch while the gesture is in flight. Give the event a generous window to
-  // land: without the fix the refetch is a fast same-origin GET and rebuilds the node well
-  // inside it.
-  await invoke(request, "cards.create", {
-    board_id: fixture.boardId,
-    list_id: fixture.intake.id,
-    name: `${title} second`,
-    card_type_code: "bug",
-  });
-  await page.waitForTimeout(1500);
+  // The finite scripted body ends and `sse.rs` reconnects after its 1 s backoff carrying the
+  // frame's id as `Last-Event-ID`; that reconnect request is the observable proof that the
+  // client read the frame and ran the board's handler while the gesture was in flight.
+  const reconnected = page.waitForRequest(
+    (candidate) => {
+      const url = new URL(candidate.url());
+      return (
+        url.pathname === "/api/events" &&
+        (url.searchParams.get("topics") ?? "").includes(boardTopic) &&
+        candidate.headers()["last-event-id"] === "7"
+      );
+    },
+    { timeout: 15_000 },
+  );
+  releaseFrame();
+  await reconnected;
 
   // The dragged node survived the board event; without the deferral it is rebuilt and the
   // marker is gone. This is the deterministic form of the pointer-drag flake measured
@@ -575,9 +618,24 @@ test("a cancelled drag posts nothing and clears the signal", async ({ page, requ
   });
 
   await card.dispatchEvent("dragstart");
+  // `dragend` clears the drag signal and refetches the board; the refetch's cards read is the
+  // deterministic barrier that the cancelled gesture was handled. The drop is dispatched
+  // before awaiting it so the drop runs against the cleared signal.
+  const refetched = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      new URL(response.url()).pathname === `/api/boards/${fixture.boardId}/cards`,
+    { timeout: 15_000 },
+  );
   await card.dispatchEvent("dragend");
   await page.locator(".lane", { hasText: "Active" }).dispatchEvent("drop");
-  await page.waitForTimeout(600);
+  const afterRefetch = await refetched;
+  await afterRefetch.finished();
+  // One page task turn for any work spawned by the drop handler before asserting it sent no
+  // `cards.move`: the refetch has already settled and nothing may be in flight.
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+  );
   expect(moves, "a cancelled drag posts no cards.move").toEqual([]);
 
   // The card is still in its intake lane.

@@ -820,6 +820,10 @@ async fn tier3_review(
                     prompt_ref: None,
                     prompt_version: None,
                     prompt_sha256: None,
+                    // An audit call: it reviews an eval, it does not execute a prompt under
+                    // audit. `spend_slot` prices it in the report's judge slot, and the
+                    // prompt-audit cadence excludes every `call_role = 'audit'` row (the same
+                    // predicate as migration 0219's partial index).
                     call_role: Some("audit".to_owned()),
                     correlation_id: Some(review_ref),
                     benchmark_case_id: None,

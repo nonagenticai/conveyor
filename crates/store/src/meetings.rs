@@ -59,7 +59,7 @@ const MEETING_COLUMNS: &str = "m.id, m.card_id, m.convener_kind, m.convener_id,
     t.key AS meeting_type_key, t.name AS meeting_type_name, t.decision_rule,
     EXTRACT(EPOCH FROM t.decision_window)::bigint AS decision_window_seconds,
     m.cadence_slot, m.opens_at, m.decision_window_end, m.closed_at, m.status, m.version,
-    c.name AS card_name,
+    m.created_at, c.name AS card_name,
     (m.status = 'closed' AND NOT EXISTS (
         SELECT 1 FROM meeting_agenda_item i
          WHERE i.tenant_id = m.tenant_id AND i.meeting_id = m.id
@@ -113,6 +113,7 @@ pub struct MeetingRecord {
     pub closed_at: Option<DateTime<Utc>>,
     pub status: String,
     pub version: i64,
+    pub created_at: DateTime<Utc>,
     pub card_name: String,
     /// A closed forum whose instances produced no decision: eligible for retirement (P10).
     pub retirement_candidate: bool,
@@ -1537,10 +1538,16 @@ pub async fn get_meeting_tx(
         .map_err(MeetingStoreError::from)
 }
 
+/// One page of meetings, newest `(COALESCE(opens_at, created_at), id)` first.
+///
+/// The cursor is the `(sort timestamp, id)` pair the last page returned; `id` is the stable
+/// tiebreaker. `limit` is passed through unclamped: the action clamps the page size and asks
+/// for one extra row (`limit + 1`) to decide whether a next page exists.
 pub async fn list_meetings_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     status: Option<&str>,
+    cursor: Option<(DateTime<Utc>, Uuid)>,
     limit: i64,
 ) -> Result<Vec<MeetingRecord>> {
     let sql = format!(
@@ -1549,13 +1556,17 @@ pub async fn list_meetings_tx(
            JOIN meeting_type t ON t.id = m.meeting_type_id AND t.tenant_id = m.tenant_id
            JOIN card c ON c.id = m.card_id AND c.tenant_id = m.tenant_id
           WHERE m.tenant_id = $1 AND ($2::text IS NULL OR m.status = $2)
+            AND ($3::timestamptz IS NULL
+                 OR (COALESCE(m.opens_at, m.created_at), m.id) < ($3::timestamptz, $4::uuid))
           ORDER BY COALESCE(m.opens_at, m.created_at) DESC, m.id DESC
-          LIMIT $3"
+          LIMIT $5"
     );
     sqlx::query_as::<_, MeetingRecord>(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(status)
-        .bind(limit.clamp(1, 100))
+        .bind(cursor.map(|(at, _)| at))
+        .bind(cursor.map(|(_, id)| id))
+        .bind(limit)
         .fetch_all(&mut *conn)
         .await
         .map_err(MeetingStoreError::from)

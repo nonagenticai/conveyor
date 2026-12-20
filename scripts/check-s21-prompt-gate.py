@@ -202,13 +202,33 @@ def defined_tests(source: str) -> set[str]:
     return set(re.findall(r"(?m)^\s*(?:async\s+)?fn\s+(\w+)\s*\(", source))
 
 
+def declares_required_process_section(text: str) -> bool:
+    """The recipe declares position 2 as the required `process` section.
+
+    Accepts both representations the seed has carried: the legacy tuple literal
+    `(2, "process", true, "")` and the current `PromptSeedSection { ... }` struct literal.
+    """
+    if re.search(r'\(2,\s*"process",\s*true,\s*""\)', text):
+        return True
+    for match in re.finditer(r"PromptSeedSection\s*\{(.*?)\}", text, re.S):
+        fields = match.group(1)
+        if (
+            re.search(r"\bposition:\s*2\b", fields)
+            and re.search(r'\bsource_kind:\s*"process"', fields)
+            and re.search(r"\brequired:\s*true\b", fields)
+            and re.search(r'\btemplate:\s*""', fields)
+        ):
+            return True
+    return False
+
+
 def source_requires_process_problems() -> list[str]:
     """The seeded agent@1 recipe requires `process` and the compiler refuses by name."""
     problems: list[str] = []
     seed = ROOT / "crates" / "store" / "src" / "seed.rs"
     if not seed.is_file():
         problems.append("crates/store/src/seed.rs is missing")
-    elif not re.search(r'\(2,\s*"process",\s*true,\s*""\)', read_text(seed)):
+    elif not declares_required_process_section(read_text(seed)):
         problems.append("the seeded agent@1 recipe does not declare its process section required")
     domain = ROOT / "crates" / "domain" / "src" / "prompt.rs"
     if not domain.is_file():

@@ -233,10 +233,23 @@ export async function submitUntil(
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     if (await settled()) return;
     await act();
-    const deadline = Date.now() + perAttemptMs;
-    while (Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      if (await settled()) return;
+    let settledError: unknown;
+    const check = async (): Promise<boolean> => {
+      try {
+        return await settled();
+      } catch (error) {
+        settledError = error;
+        throw error;
+      }
+    };
+    try {
+      // Poll the server read through Playwright's own clock instead of a fixed 250 ms sleep.
+      await expect.poll(check, { timeout: perAttemptMs }).toBe(true);
+      return;
+    } catch {
+      // A timed-out attempt is re-driven; an error from the read itself is the caller's own
+      // failure and must not be hidden by another attempt.
+      if (settledError !== undefined) throw settledError;
     }
   }
 }

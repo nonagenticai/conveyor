@@ -18,9 +18,9 @@ use leptos_router::hooks::use_params_map;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::api::{ApiError, InvokeOptions, Page};
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, short_id};
-use crate::screens::v2_data::{int, rows, text};
+use crate::screens::v2_data::{int, read_all_items, read_all_rows, rows, text};
 use crate::state::AppCtx;
 
 // The closed vocabularies the panel input validates. The server is still the authority: a
@@ -540,19 +540,9 @@ pub fn Storyboards() -> impl IntoView {
         let client = ctx.client();
         async move {
             if !ctx.has_action("storyboards.list") {
-                return Ok(Page {
-                    items: Vec::new(),
-                    next_cursor: None,
-                });
+                return Ok(Vec::<BoardRow>::new());
             }
-            let invocation = client
-                .invoke(
-                    "storyboards.list",
-                    json!({ "page": { "limit": 200 } }),
-                    InvokeOptions::default(),
-                )
-                .await?;
-            parse::<Page<BoardRow>>(invocation.output, "storyboards")
+            read_all_items::<BoardRow>(&client, "storyboards.list", json!({ "limit": 200 })).await
         }
     });
     let refresh = Callback::new(move |_| data.refetch());
@@ -587,13 +577,12 @@ pub fn Storyboards() -> impl IntoView {
                     {move || match data.get() {
                         None => view! { <p class="muted">"Reading the boards…"</p> }.into_any(),
                         Some(Err(error)) => view! { <ErrorPanel error=error on_retry=refresh/> }.into_any(),
-                        Some(Ok(page)) => {
+                        Some(Ok(items)) => {
                             // Own every cell before building the view: the review route carries a
                             // version id (`storyboards.get {id}`), so a row links to the live
                             // draft (or the approved version), never the key. The table is its
                             // own component so no rendered node borrows the read.
-                            let rows: Vec<BoardRowCells> = page
-                                .items
+                            let rows: Vec<BoardRowCells> = items
                                 .iter()
                                 .map(|row| {
                                     let href = row
@@ -1437,14 +1426,7 @@ fn FeedbackPanel(notice: RwSignal<Option<String>>) -> impl IntoView {
             if !ctx.has_action("evals.list") {
                 return Ok(Vec::new());
             }
-            let invocation = client
-                .invoke(
-                    "evals.list",
-                    json!({ "limit": 50 }),
-                    InvokeOptions::default(),
-                )
-                .await?;
-            Ok::<Vec<Value>, ApiError>(rows(&invocation.output))
+            read_all_rows(&client, "evals.list", json!({ "limit": 50 })).await
         }
     });
 

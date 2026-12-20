@@ -2,22 +2,24 @@
 //!
 //! A recipe version is immutable and its lifecycle is the gate: `create` always lands a
 //! `draft`, `activate` retires the key's current active row and activates the target in one
-//! transaction, and `retire` stops new runs pinning the version without deleting its history.
-//! The screen therefore offers exactly those three transitions on the selected version and
-//! shows the status the server reports; it never edits a version in place, because the server
-//! has no such action.
+//! transaction (a retired version can be reactivated), `retire` stops new runs pinning the
+//! version without deleting its history, and `discard` deletes a draft and nothing else. The
+//! screen offers those transitions on the selected version, compares versions with `diff`, and
+//! shows the measured budget and cache behaviour reported by `prompt_budgets.report`; it never
+//! edits a version in place, because the server has no such action.
 //!
 //! Every mutation is audited by the ordinary `action_invocation` row, so the screen shows the
-//! ordinary trail and adds none of its own. The version list is capped by the action's page
-//! envelope; when a cursor is outstanding the panel says so rather than implying a total.
+//! ordinary trail and adds none of its own. The version list follows the action's cursor to the
+//! end, so the catalogue is complete rather than a single page.
 
 use leptos::prelude::*;
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
-use crate::api::{ApiError, InvokeOptions, Page};
-use crate::components::{Empty, ErrorPanel, Planned, StatusPill, age, short_id};
-use crate::models::{PromptRecipe, PromptRecipeSummary};
+use crate::api::{ApiError, InvokeOptions};
+use crate::components::{Empty, ErrorPanel, Planned, StatusPill, age, fmt_pct, short_id};
+use crate::models::{PromptBudgetRow, PromptBudgetsReport, PromptRecipe, PromptRecipeSummary};
+use crate::screens::v2_data::read_all_rows;
 use crate::state::AppCtx;
 
 /// The section source kinds the action's schema accepts (`crates/actions/src/prompt/recipes.rs`).
@@ -35,11 +37,8 @@ const SOURCE_KINDS: [(&str, &str); 7] = [
 const STATUSES: [&str; 3] = ["draft", "active", "retired"];
 
 /// `prompt_recipes.diff` — one section's state in a compared version.
-#[allow(dead_code)]
 #[derive(Clone, Debug, serde::Deserialize)]
 struct PromptSectionSnapshotView {
-    #[serde(default)]
-    position: i32,
     #[serde(default)]
     source_kind: String,
     #[serde(default)]
@@ -53,7 +52,6 @@ struct PromptSectionSnapshotView {
 }
 
 /// One line of a template diff.
-#[allow(dead_code)]
 #[derive(Clone, Debug, serde::Deserialize)]
 struct PromptLineDiffView {
     #[serde(default)]
@@ -63,7 +61,6 @@ struct PromptLineDiffView {
 }
 
 /// `prompt_recipes.diff` — one matched section position.
-#[allow(dead_code)]
 #[derive(Clone, Debug, serde::Deserialize)]
 struct PromptSectionDiffView {
     #[serde(default)]
@@ -81,7 +78,6 @@ struct PromptSectionDiffView {
 }
 
 /// The `prompt_recipes.diff` answer.
-#[allow(dead_code)]
 #[derive(Clone, Debug, serde::Deserialize)]
 struct PromptDiffView {
     #[serde(default)]
@@ -108,10 +104,113 @@ fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, 
     serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
 }
 
+fn yes_no(value: bool) -> String {
+    if value {
+        "yes".to_owned()
+    } else {
+        "no".to_owned()
+    }
+}
+
+fn optional_budget(value: Option<u32>) -> String {
+    value
+        .map(|budget| budget.to_string())
+        .unwrap_or_else(|| "—".to_owned())
+}
+
+fn template_text(template: &str) -> String {
+    if template.is_empty() {
+        "—".to_owned()
+    } else {
+        template.to_owned()
+    }
+}
+
+fn selector_text(selector: &Value) -> String {
+    if selector.is_null() || selector.as_object().is_some_and(|object| object.is_empty()) {
+        "—".to_owned()
+    } else {
+        selector.to_string()
+    }
+}
+
+/// The before/after values of a compared section that differ, so a non-template change is
+/// visible beside the template line diff.
+fn snapshot_field_changes(
+    before: Option<&PromptSectionSnapshotView>,
+    after: Option<&PromptSectionSnapshotView>,
+) -> Vec<(&'static str, String, String)> {
+    let mut changes = Vec::new();
+    match (before, after) {
+        (None, None) => {}
+        (Some(before), None) => {
+            changes.push(("source_kind", before.source_kind.clone(), "—".to_owned()));
+            changes.push(("required", yes_no(before.required), "—".to_owned()));
+            changes.push(("selector", selector_text(&before.selector), "—".to_owned()));
+            changes.push((
+                "budget_chars",
+                optional_budget(before.budget_chars),
+                "—".to_owned(),
+            ));
+            changes.push(("template", template_text(&before.template), "—".to_owned()));
+        }
+        (None, Some(after)) => {
+            changes.push(("source_kind", "—".to_owned(), after.source_kind.clone()));
+            changes.push(("required", "—".to_owned(), yes_no(after.required)));
+            changes.push(("selector", "—".to_owned(), selector_text(&after.selector)));
+            changes.push((
+                "budget_chars",
+                "—".to_owned(),
+                optional_budget(after.budget_chars),
+            ));
+            changes.push(("template", "—".to_owned(), template_text(&after.template)));
+        }
+        (Some(before), Some(after)) => {
+            if before.source_kind != after.source_kind {
+                changes.push((
+                    "source_kind",
+                    before.source_kind.clone(),
+                    after.source_kind.clone(),
+                ));
+            }
+            if before.required != after.required {
+                changes.push(("required", yes_no(before.required), yes_no(after.required)));
+            }
+            if before.selector != after.selector {
+                changes.push((
+                    "selector",
+                    selector_text(&before.selector),
+                    selector_text(&after.selector),
+                ));
+            }
+            if before.budget_chars != after.budget_chars {
+                changes.push((
+                    "budget_chars",
+                    optional_budget(before.budget_chars),
+                    optional_budget(after.budget_chars),
+                ));
+            }
+            if before.template != after.template {
+                changes.push((
+                    "template",
+                    template_text(&before.template),
+                    template_text(&after.template),
+                ));
+            }
+        }
+    }
+    changes
+}
+
+fn option_count(value: Option<i64>) -> String {
+    value
+        .map(|count| count.to_string())
+        .unwrap_or_else(|| "—".to_owned())
+}
+
 #[derive(Clone, Debug)]
 struct RecipeData {
     rows: Vec<PromptRecipeSummary>,
-    next_cursor: Option<String>,
     detail: Option<PromptRecipe>,
 }
 
@@ -125,21 +224,15 @@ fn load(
         let chosen = selected.get();
         let client = ctx.client();
 
-        let page: Page<PromptRecipeSummary> = parse(
-            client
-                .invoke(
-                    "prompt_recipes.list",
-                    json!({"limit": 50}),
-                    InvokeOptions::default(),
-                )
+        let rows: Vec<PromptRecipeSummary> =
+            read_all_rows(&client, "prompt_recipes.list", json!({"limit": 200}))
                 .await?
-                .output,
-            "prompt recipes",
-        )?;
-        // The newest row drives the detail until the operator picks another; a freshly created
+                .into_iter()
+                .map(|row| parse::<PromptRecipeSummary>(row, "prompt recipe"))
+                .collect::<Result<Vec<_>, _>>()?;
+        // The first row drives the detail until the operator picks another; a freshly created
         // draft is worth showing, but not worth hiding the catalogue behind.
-        let target =
-            chosen.or_else(|| page.items.first().map(|row| (row.key.clone(), row.version)));
+        let target = chosen.or_else(|| rows.first().map(|row| (row.key.clone(), row.version)));
         let detail = match target {
             Some((key, version)) => Some(parse::<PromptRecipe>(
                 client
@@ -154,11 +247,7 @@ fn load(
             )?),
             None => None,
         };
-        Ok(RecipeData {
-            next_cursor: page.next_cursor,
-            rows: page.items,
-            detail,
-        })
+        Ok(RecipeData { rows, detail })
     })
 }
 
@@ -234,7 +323,6 @@ fn RecipeBody(
     notice: RwSignal<Option<String>>,
 ) -> impl IntoView {
     let rows = data.rows.clone();
-    let has_more = data.next_cursor.is_some();
     let shown = data
         .detail
         .as_ref()
@@ -269,7 +357,7 @@ fn RecipeBody(
                         </div>
                     }.into_any(),
                     Some(detail) => view! {
-                        <RecipeDetail detail=detail versions=detail_versions.clone() refresh=refresh notice=notice/>
+                        <RecipeDetail detail=detail versions=detail_versions.clone() refresh=refresh notice=notice selected=selected/>
                     }.into_any(),
                 }}
             </div>
@@ -311,14 +399,11 @@ fn RecipeBody(
                                     }).collect_view()}
                                 </tbody>
                             </table>
-                            {has_more.then(|| view! {
-                                <p class="muted">"Newest 50 shown — older versions exist."</p>
-                            })}
                         }.into_any()
                     }}
                 </section>
                 <p class="hint adv blk" style="margin-top:12px">
-                    "prompt_recipes.create · prompt_recipes.get · prompt_recipes.list · prompt_recipes.activate · prompt_recipes.retire"
+                    "prompt_recipes.create · prompt_recipes.get · prompt_recipes.list · prompt_recipes.activate · prompt_recipes.retire · prompt_recipes.discard · prompt_recipes.diff · prompt_budgets.report"
                 </p>
             </div>
         </div>
@@ -331,15 +416,39 @@ fn RecipeDetail(
     versions: Vec<i32>,
     refresh: Callback<()>,
     notice: RwSignal<Option<String>>,
+    selected: RwSignal<Option<(String, i32)>>,
 ) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let key = detail.key.clone();
     let version = detail.version;
     let status = detail.status.clone();
-    let can_activate = status != "active" && status != "retired";
+    // A draft may be activated or discarded; a retired version may be reactivated.
+    let can_activate = status != "active";
     let can_retire = status != "retired";
+    let can_discard = status == "draft";
+    let has_budget_report = ctx.has_action("prompt_budgets.report");
+    let lineage = {
+        let mut parts = Vec::new();
+        if let Some(note) = detail
+            .deprecation_note
+            .as_deref()
+            .map(str::trim)
+            .filter(|note| !note.is_empty())
+        {
+            parts.push(format!("Deprecation note: {note}"));
+        }
+        if let Some(successor) = detail
+            .superseded_by
+            .as_deref()
+            .filter(|value| !value.is_empty())
+        {
+            parts.push(format!("Superseded by {successor}"));
+        }
+        parts.join(" · ")
+    };
     let activate_key = key.clone();
     let retire_key = key.clone();
+    let discard_key = key.clone();
     let compare_key = key.clone();
     let other_versions: Vec<i32> = versions
         .into_iter()
@@ -438,6 +547,32 @@ fn RecipeDetail(
             }
         });
     };
+    let discard = move |_| {
+        let ctx = ctx;
+        let key = discard_key.clone();
+        let refresh = refresh;
+        let notice = notice;
+        let selected = selected;
+        leptos::task::spawn_local(async move {
+            match ctx
+                .invoke(
+                    "prompt_recipes.discard",
+                    json!({"key": key.clone(), "version": version}),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(_) => {
+                    if selected.get_untracked() == Some((key, version)) {
+                        selected.set(None);
+                    }
+                    notice.set(Some(format!("v{version} discarded.")));
+                    refresh.run(());
+                }
+                Err(error) => notice.set(Some(error.to_string())),
+            }
+        });
+    };
     let compare = move |_| {
         let ctx = ctx;
         let key = compare_key.clone();
@@ -510,6 +645,9 @@ fn RecipeDetail(
                     {can_retire.then(|| view! {
                         <button class="btn small" on:click=retire>"Retire"</button>
                     })}
+                    {can_discard.then(|| view! {
+                        <button class="btn small danger" on:click=discard>"Discard draft"</button>
+                    })}
                 </span>
             </div>
             <p class="muted" style="font-size:11.5px">
@@ -525,6 +663,9 @@ fn RecipeDetail(
                     },
                 )}
             </p>
+            {(!lineage.is_empty()).then(move || view! {
+                <p class="muted" style="font-size:11.5px">{lineage}</p>
+            })}
             {move || diff.get().map(|outcome| match outcome {
                 Err(error) => view! {
                     <div class="callout bad" role="status"><p>{error.to_string()}</p></div>
@@ -564,6 +705,8 @@ fn RecipeDetail(
                                 "changed" => "changed",
                                 _ => "unchanged",
                             };
+                            let field_changes =
+                                snapshot_field_changes(section.before.as_ref(), section.after.as_ref());
                             view! {
                                 <div class=tone style="margin-top:6px">
                                     <div class="fh">
@@ -577,6 +720,15 @@ fn RecipeDetail(
                                             }}
                                         </span>
                                     </div>
+                                    {(!field_changes.is_empty()).then(move || view! {
+                                        <div style="margin-top:4px">
+                                            {field_changes.into_iter().map(|(field, before, after)| view! {
+                                                <div class="muted" style="white-space:pre-wrap;font-size:11px;font-family:monospace">
+                                                    {format!("{field}: {before} → {after}")}
+                                                </div>
+                                            }).collect_view()}
+                                        </div>
+                                    })}
                                     {section.template_diff.iter().map(|line| {
                                         let (prefix, class) = match line.op.as_str() {
                                             "removed" => ("- ", "del"),
@@ -628,9 +780,107 @@ fn RecipeDetail(
                 {format!("version {}", short_id(Some(&format!("{key}:{version}"))))}
             </p>
             <p class="hint adv blk" style="margin-top:8px">
-                "prompt_recipes.create · prompt_recipes.get · prompt_recipes.list · prompt_recipes.activate · prompt_recipes.retire · prompt_recipes.discard · prompt_recipes.diff"
+                "prompt_recipes.create · prompt_recipes.get · prompt_recipes.list · prompt_recipes.activate · prompt_recipes.retire · prompt_recipes.discard · prompt_recipes.diff · prompt_budgets.report"
             </p>
         </section>
+        {has_budget_report.then(|| view! {
+            <MeasuredBudgetPanel recipe_key=key.clone() version=version/>
+        })}
+    }
+}
+
+/// The measured prompt budget and cache record for one recipe version, when the action is in
+/// the role's manifest. An empty report is said plainly rather than drawn as zeros.
+#[component]
+fn MeasuredBudgetPanel(recipe_key: String, version: i32) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let prompt_ref = format!("{recipe_key}@{version}");
+    let report = LocalResource::new(move || {
+        let ctx = ctx;
+        let _tenant = ctx.tenant.get();
+        let prompt_ref = prompt_ref.clone();
+        async move {
+            let client = ctx.client();
+            let output = client
+                .invoke(
+                    "prompt_budgets.report",
+                    json!({"prompt_ref": prompt_ref}),
+                    InvokeOptions::default(),
+                )
+                .await?
+                .output;
+            parse::<PromptBudgetsReport>(output, "prompt budgets")
+        }
+    });
+
+    view! {
+        <section class="panel" style="margin-top:12px">
+            <div class="ph">
+                <span>"Measured budget"</span>
+                <span class="muted">{format!("{recipe_key}@{version}")}</span>
+            </div>
+            {move || match report.get() {
+                None => view! { <p class="muted">"Reading the measured budget…"</p> }.into_any(),
+                Some(Err(error)) => view! {
+                    <div class="callout bad" role="status"><p>{error.to_string()}</p></div>
+                }.into_any(),
+                Some(Ok(report)) if report.rows.is_empty() => view! {
+                    <p class="muted">"No compiled calls recorded for this version yet."</p>
+                }.into_any(),
+                Some(Ok(report)) => view! {
+                    <table class="wtbl">
+                        <thead><tr>
+                            <th>"Identity"</th>
+                            <th class="n">"Ceiling"</th>
+                            <th class="n">"Rendered"</th>
+                            <th class="n">"First-turn tokens"</th>
+                            <th class="n">"Turns"</th>
+                            <th class="n">"Cache ratio"</th>
+                            <th class="n">"Calls"</th>
+                            <th>"Miscalibrated sections"</th>
+                        </tr></thead>
+                        <tbody>
+                            {report.rows.into_iter().map(budget_row_view).collect_view()}
+                        </tbody>
+                    </table>
+                }.into_any(),
+            }}
+        </section>
+    }
+}
+
+fn budget_row_view(row: PromptBudgetRow) -> impl IntoView {
+    let miscalibrated = if row.miscalibrated_sections.is_empty() {
+        "calibrated".to_owned()
+    } else {
+        row.miscalibrated_sections
+            .iter()
+            .map(|section| {
+                format!(
+                    "{}: {} rendered > {} budget",
+                    section.source_kind, section.rendered_chars, section.budget_chars
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("; ")
+    };
+    let identity = format!(
+        "{} · v{} · {}",
+        row.prompt_ref,
+        row.prompt_version,
+        short_id(Some(&row.prompt_sha256))
+    );
+    view! {
+        <tr>
+            <td class="mono">{identity}</td>
+            <td class="n">{option_count(row.budget_ceiling_chars)}</td>
+            <td class="n">{option_count(row.rendered_chars)}</td>
+            <td class="n">{option_count(row.first_turn_prompt_tokens)}</td>
+            <td class="n">{row.turn_count}</td>
+            <td class="n">{fmt_pct(row.cache_ratio)}</td>
+            <td class="n">{row.calls}</td>
+            <td class="mono">{miscalibrated}</td>
+        </tr>
     }
 }
 

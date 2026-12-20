@@ -8,7 +8,7 @@
   "rows": [
     {
       "evidence": [
-        "apps/web/src/status.rs:647"
+        "apps/web/src/status.rs:648"
       ],
       "id": "andon-cord",
       "note": "",
@@ -19,7 +19,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/status.rs:58"
+        "apps/web/src/status.rs:59"
       ],
       "id": "building-directory",
       "note": "",
@@ -30,7 +30,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/app.rs:393"
+        "apps/web/src/app.rs:965"
       ],
       "id": "game-link",
       "note": "",
@@ -41,7 +41,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/status.rs:317"
+        "apps/web/src/status.rs:318"
       ],
       "id": "queues",
       "note": "",
@@ -74,7 +74,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/architecture.rs:211",
+        "apps/web/src/screens/architecture.rs:212",
         "apps/web/e2e/adm.spec.ts",
         "18 action literal(s) in apps/web/src/screens/architecture.rs"
       ],
@@ -87,7 +87,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/agents.rs:86",
+        "apps/web/src/screens/agents.rs:81",
         "apps/web/e2e/agents.spec.ts",
         "2 action literal(s) in apps/web/src/screens/agents.rs"
       ],
@@ -126,7 +126,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/plan.rs:124",
+        "apps/web/src/screens/plan.rs:125",
         "apps/web/e2e/acceptance.spec.ts",
         "12 action literal(s) in apps/web/src/screens/plan.rs"
       ],
@@ -139,7 +139,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/validation.rs:208",
+        "apps/web/src/screens/validation.rs:203",
         "apps/web/e2e/validation.spec.ts",
         "1 action literal(s) in apps/web/src/screens/validation.rs"
       ],
@@ -152,7 +152,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/v2.rs:517",
+        "apps/web/src/screens/v2.rs:523",
         "apps/web/e2e/portfolio-read.spec.ts",
         "40 action literal(s) in apps/web/src/screens/v2.rs"
       ],
@@ -165,7 +165,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/documents.rs:97",
+        "apps/web/src/screens/documents.rs:98",
         "apps/web/e2e/documents.spec.ts",
         "14 action literal(s) in apps/web/src/screens/documents.rs"
       ],
@@ -178,7 +178,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/execution.rs:61",
+        "apps/web/src/screens/execution.rs:75",
         "apps/web/e2e/execution.spec.ts",
         "3 action literal(s) in apps/web/src/screens/execution.rs"
       ],
@@ -191,7 +191,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/governance.rs:4229",
+        "apps/web/src/screens/governance.rs:4226",
         "apps/web/e2e/governance.spec.ts",
         "35 action literal(s) in apps/web/src/screens/governance.rs"
       ],
@@ -204,7 +204,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/improve.rs:381",
+        "apps/web/src/screens/improve.rs:382",
         "apps/web/e2e/acceptance.spec.ts",
         "22 action literal(s) in apps/web/src/screens/improve.rs"
       ],
@@ -217,7 +217,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/improve.rs:381",
+        "apps/web/src/screens/improve.rs:382",
         "apps/web/e2e/acceptance.spec.ts",
         "22 action literal(s) in apps/web/src/screens/improve.rs"
       ],
@@ -230,7 +230,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/jobs.rs:219",
+        "apps/web/src/screens/jobs.rs:215",
         "apps/web/e2e/jobs.spec.ts",
         "10 action literal(s) in apps/web/src/screens/jobs.rs"
       ],
@@ -243,7 +243,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/jobs.rs:219",
+        "apps/web/src/screens/jobs.rs:215",
         "apps/web/e2e/jobs.spec.ts",
         "10 action literal(s) in apps/web/src/screens/jobs.rs"
       ],
@@ -256,7 +256,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/knowledge.rs:957",
+        "apps/web/src/screens/knowledge.rs:964",
         "apps/web/e2e/knowledge.spec.ts",
         "10 action literal(s) in apps/web/src/screens/knowledge.rs"
       ],
@@ -269,9 +269,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/meetings.rs:166",
+        "apps/web/src/screens/meetings.rs:240",
         "apps/web/e2e/meetings.spec.ts",
-        "12 action literal(s) in apps/web/src/screens/meetings.rs"
+        "17 action literal(s) in apps/web/src/screens/meetings.rs"
       ],
       "id": "meetings",
       "note": "",
@@ -308,7 +308,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/organisation.rs:247",
+        "apps/web/src/screens/organisation.rs:239",
         "apps/web/e2e/organisation.spec.ts",
         "18 action literal(s) in apps/web/src/screens/organisation.rs"
       ],
@@ -321,8 +321,8 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/outputs.rs:197",
-        "apps/web/e2e/outputs.spec.ts",
+        "apps/web/src/screens/outputs.rs:198",
+        "apps/web/e2e/intake.spec.ts",
         "19 action literal(s) in apps/web/src/screens/outputs.rs"
       ],
       "id": "outputs",
@@ -334,7 +334,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/today.rs:125",
+        "apps/web/src/screens/today.rs:112",
         "apps/web/e2e/action-sheet.spec.ts",
         "6 action literal(s) in apps/web/src/screens/today.rs"
       ],
@@ -347,7 +347,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/plan.rs:124",
+        "apps/web/src/screens/plan.rs:125",
         "apps/web/e2e/acceptance.spec.ts",
         "12 action literal(s) in apps/web/src/screens/plan.rs"
       ],
@@ -360,7 +360,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/v2.rs:517",
+        "apps/web/src/screens/v2.rs:523",
         "apps/web/e2e/portfolio-read.spec.ts",
         "40 action literal(s) in apps/web/src/screens/v2.rs"
       ],
@@ -373,7 +373,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/procedures.rs:239",
+        "apps/web/src/screens/procedures.rs:240",
         "apps/web/e2e/knowledge.spec.ts",
         "14 action literal(s) in apps/web/src/screens/procedures.rs"
       ],
@@ -386,7 +386,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/v2.rs:1821",
+        "apps/web/src/screens/v2.rs:1827",
         "apps/web/e2e/acceptance.spec.ts",
         "40 action literal(s) in apps/web/src/screens/v2.rs"
       ],
@@ -425,7 +425,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/risks.rs:436",
+        "apps/web/src/screens/risks.rs:431",
         "apps/web/e2e/risks.spec.ts",
         "8 action literal(s) in apps/web/src/screens/risks.rs"
       ],
@@ -438,7 +438,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/documents.rs:97",
+        "apps/web/src/screens/documents.rs:98",
         "apps/web/e2e/documents.spec.ts",
         "14 action literal(s) in apps/web/src/screens/documents.rs"
       ],
@@ -451,7 +451,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/tools.rs:271",
+        "apps/web/src/screens/tools.rs:317",
         "apps/web/e2e/tools.spec.ts",
         "21 action literal(s) in apps/web/src/screens/tools.rs"
       ],
@@ -464,7 +464,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/tools.rs:271",
+        "apps/web/src/screens/tools.rs:317",
         "apps/web/e2e/tools.spec.ts",
         "21 action literal(s) in apps/web/src/screens/tools.rs"
       ],
@@ -477,7 +477,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/validation.rs:208",
+        "apps/web/src/screens/validation.rs:203",
         "apps/web/e2e/validation.spec.ts",
         "1 action literal(s) in apps/web/src/screens/validation.rs"
       ],
@@ -538,7 +538,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/knowledge.rs:957",
+        "apps/web/src/screens/knowledge.rs:964",
         "apps/web/e2e/knowledge.spec.ts"
       ],
       "id": "effective-configuration",
@@ -550,7 +550,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/evals.rs:312",
+        "apps/web/src/screens/evals.rs:314",
         "apps/web/e2e/eval-report.spec.ts"
       ],
       "id": "evaluation",
@@ -562,7 +562,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/knowledge.rs:957",
+        "apps/web/src/screens/knowledge.rs:964",
         "apps/web/e2e/knowledge.spec.ts"
       ],
       "id": "explain-context",
@@ -574,7 +574,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/knowledge.rs:957",
+        "apps/web/src/screens/knowledge.rs:964",
         "apps/web/e2e/acceptance.spec.ts"
       ],
       "id": "memory",
@@ -586,8 +586,8 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/approvals.rs:108",
-        "apps/web/e2e/approvals.spec.ts"
+        "apps/web/src/screens/approvals.rs:98",
+        "apps/web/e2e/approval-surfaces.spec.ts"
       ],
       "id": "review-release",
       "note": "all reads served",
@@ -598,7 +598,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/knowledge.rs:957",
+        "apps/web/src/screens/knowledge.rs:964",
         "apps/web/e2e/knowledge.spec.ts"
       ],
       "id": "sources-retrieval",
@@ -610,7 +610,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/knowledge.rs:979"
+        "apps/web/src/screens/knowledge.rs:986"
       ],
       "id": "workbench-shell",
       "note": "",

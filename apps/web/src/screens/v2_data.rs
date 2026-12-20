@@ -3,15 +3,19 @@
 //! An action output is either a bare array or a `{items: [...]}` page. The screens read both
 //! through one pair of helpers, so a list and a page cannot drift into two renderers.
 
+use std::collections::HashSet;
+
 use serde_json::Value;
 
 use crate::api::{ApiError, Client, InvokeOptions};
 
-/// The rows of an action output: `{items: [...]}` (a page) or a bare array.
+/// The rows of an action output: `{items: [...]}` (a page), `{rows: [...]}` (a report envelope)
+/// or a bare array.
 pub fn rows(value: &Value) -> Vec<Value> {
     value
         .get("items")
         .and_then(Value::as_array)
+        .or_else(|| value.get("rows").and_then(Value::as_array))
         .or_else(|| value.as_array())
         .cloned()
         .unwrap_or_default()
@@ -49,7 +53,8 @@ const READ_ALL_MAX_PAGES: usize = 50;
 
 /// Every page of one list action, following `next_cursor` so a screen never silently truncates
 /// at the 200-row page ceiling (SPEC_V2 §10.5.5). A caller that wants a single page uses
-/// [`read_rows`]. The cursor travels as the flattened `cursor` input field (`PageIn`).
+/// [`read_rows`]. The cursor travels as the flattened `cursor` input field (`PageIn`). A
+/// repeated cursor stops the walk instead of looping on a broken page envelope.
 pub async fn read_all_rows(
     client: &Client,
     name: &str,
@@ -57,11 +62,15 @@ pub async fn read_all_rows(
 ) -> Result<Vec<Value>, ApiError> {
     let mut all = Vec::new();
     let mut cursor: Option<String> = None;
+    let mut seen = HashSet::new();
     let mut body = input;
     for _ in 0..READ_ALL_MAX_PAGES {
         match cursor.as_deref() {
-            Some(cursor) if !cursor.is_empty() => {
-                body["cursor"] = Value::String(cursor.to_owned());
+            Some(next) if !next.is_empty() => {
+                if !seen.insert(next.to_owned()) {
+                    break;
+                }
+                body["cursor"] = Value::String(next.to_owned());
             }
             _ => {
                 if let Some(object) = body.as_object_mut() {
@@ -73,6 +82,54 @@ pub async fn read_all_rows(
             .invoke(name, body.clone(), InvokeOptions::default())
             .await?;
         all.extend(rows(&invocation.output));
+        cursor = invocation
+            .output
+            .get("next_cursor")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        if cursor.as_deref().is_none_or(str::is_empty) {
+            break;
+        }
+    }
+    Ok(all)
+}
+
+/// Every page of one list action, parsed into `T` row by row. Same bounded cursor walk and
+/// repeated-cursor guard as [`read_all_rows`]; for screens whose typed row deserializer already
+/// exists. Envelopes that do not carry `items` (or a bare array) are not handled — use
+/// [`read_all_rows`] for those.
+pub async fn read_all_items<T: serde::de::DeserializeOwned>(
+    client: &Client,
+    name: &str,
+    input: Value,
+) -> Result<Vec<T>, ApiError> {
+    let mut all = Vec::new();
+    let mut cursor: Option<String> = None;
+    let mut seen = HashSet::new();
+    let mut body = input;
+    for _ in 0..READ_ALL_MAX_PAGES {
+        match cursor.as_deref() {
+            Some(next) if !next.is_empty() => {
+                if !seen.insert(next.to_owned()) {
+                    break;
+                }
+                body["cursor"] = Value::String(next.to_owned());
+            }
+            _ => {
+                if let Some(object) = body.as_object_mut() {
+                    object.remove("cursor");
+                }
+            }
+        }
+        let invocation = client
+            .invoke(name, body.clone(), InvokeOptions::default())
+            .await?;
+        for row in rows(&invocation.output) {
+            all.push(
+                serde_json::from_value(row)
+                    .map_err(|error| ApiError::Network(format!("{name}: {error}")))?,
+            );
+        }
         cursor = invocation
             .output
             .get("next_cursor")

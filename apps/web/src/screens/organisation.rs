@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int};
-use crate::screens::v2_data::{count, int, read_rows, text};
+use crate::screens::v2_data::{count, int, read_all_rows, text};
 use crate::sheet::{ActionSheet, RecordBinding};
 use crate::state::AppCtx;
 
@@ -74,38 +74,30 @@ async fn load(ctx: AppCtx) -> Result<OrgData, ApiError> {
     let client = ctx.client();
     let mut data = OrgData::default();
     if ctx.has_action("industries.list") {
-        data.industries = read_rows(&client, "industries.list", json!({})).await?;
+        data.industries = read_all_rows(&client, "industries.list", json!({})).await?;
     }
     if ctx.has_action("departments.list") {
-        data.departments = read_rows(&client, "departments.list", json!({})).await?;
+        data.departments = read_all_rows(&client, "departments.list", json!({})).await?;
     }
     if ctx.has_action("job_catalogue.list") {
-        data.jobs = read_rows(&client, "job_catalogue.list", json!({})).await?;
+        data.jobs = read_all_rows(&client, "job_catalogue.list", json!({})).await?;
     }
     if ctx.has_action("approval_policies.list") {
-        data.approval_policies = read_rows(&client, "approval_policies.list", json!({})).await?;
+        data.approval_policies =
+            read_all_rows(&client, "approval_policies.list", json!({})).await?;
     }
     if ctx.has_action("decision_policies.list") {
-        data.decision_policies = read_rows(
-            &client,
-            "decision_policies.list",
-            json!({ "page": { "limit": 50 } }),
-        )
-        .await?;
+        data.decision_policies =
+            read_all_rows(&client, "decision_policies.list", json!({})).await?;
     }
     if ctx.has_action("refinements.list") {
-        data.refinements = read_rows(
-            &client,
-            "refinements.list",
-            json!({ "page": { "limit": 50 } }),
-        )
-        .await?;
+        data.refinements = read_all_rows(&client, "refinements.list", json!({})).await?;
     }
     if ctx.has_action("laya_configs.list") {
-        data.laya_configs = read_rows(&client, "laya_configs.list", json!({})).await?;
+        data.laya_configs = read_all_rows(&client, "laya_configs.list", json!({})).await?;
     }
     if ctx.has_action("ladder.list") {
-        data.ladder = read_rows(&client, "ladder.list", json!({ "page": { "limit": 50 } })).await?;
+        data.ladder = read_all_rows(&client, "ladder.list", json!({})).await?;
     }
     if ctx.has_action("job_authorities.get") {
         // One read returns the effective table for all five §6.7 meta-role columns; the queried
@@ -122,7 +114,7 @@ async fn load(ctx: AppCtx) -> Result<OrgData, ApiError> {
         }
     }
     if ctx.has_action("authority.list") {
-        data.authority_rows = read_rows(&client, "authority.list", json!({})).await?;
+        data.authority_rows = read_all_rows(&client, "authority.list", json!({})).await?;
     }
     Ok(data)
 }

@@ -23,7 +23,7 @@ use serde_json::Value;
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill};
-use crate::screens::v2_data::{read_rows, text};
+use crate::screens::v2_data::{read_all_rows, text};
 use crate::state::AppCtx;
 
 /// The seven achievements of the source transformation chain, in the studio's order. Each is
@@ -81,7 +81,7 @@ pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
             if !ctx.has_action("capabilities.list") {
                 return Ok(Vec::new());
             }
-            read_rows(
+            read_all_rows(
                 &client,
                 "capabilities.list",
                 serde_json::json!({ "limit": 100 }),
@@ -98,7 +98,7 @@ pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
             if !ctx.has_action("authoring.assets") {
                 return Ok(Vec::new());
             }
-            read_rows(&client, "authoring.assets", serde_json::json!({})).await
+            read_all_rows(&client, "authoring.assets", serde_json::json!({})).await
         }
     });
 
@@ -113,7 +113,7 @@ pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
             if !enabled {
                 return Ok(Vec::new());
             }
-            read_rows(&client, "sources.list", serde_json::json!({})).await
+            read_all_rows(&client, "sources.list", serde_json::json!({})).await
         }
     });
 

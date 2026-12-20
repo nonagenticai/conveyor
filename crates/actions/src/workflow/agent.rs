@@ -1253,6 +1253,34 @@ async fn resolve_bound(
     };
     let effective_budget = context_budget.unwrap_or_default();
 
+    // Validate the full effective caps BEFORE compiling the prompt or writing the context
+    // manifest. `Agent::start` refuses the same values, but it runs in `drive` after the manifest
+    // transaction has committed, so an invalid cap would leave an orphan
+    // run_context_manifest/run_context_call row for a step that never invokes a model. Reuse the
+    // loop's own `caps()` validation so the error code and message match the driver exactly.
+    let caps_check = AgentConfig {
+        model: effective_model.clone(),
+        messages: Vec::new(),
+        tools: Vec::new(),
+        broker_tools: BTreeMap::new(),
+        broker_schemas: BTreeMap::new(),
+        max_turns: Some(max_turns),
+        max_tool_calls,
+        timeout_ms: Some(timeout_ms),
+        capability_agent_id: Some(agent_id),
+        prompt_ref: effective_prompt.clone(),
+        prompt_version: None,
+        prompt_sha256: None,
+        run_id: Some(run_id),
+        run_step_id,
+        benchmark_case_id: None,
+        depth: Some(0),
+        context_budget,
+    };
+    if let Err(error) = caps_check.caps() {
+        return Err(typed(error));
+    }
+
     // The resolved path has exactly one source for the system message: the catalogue (SPEC D27).
     // A caller-supplied one here would make the compiled prompt and the input two truths, so it
     // is refused rather than silently preferred either way.

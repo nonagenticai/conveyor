@@ -10,9 +10,10 @@ use leptos::prelude::*;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::api::{ApiError, InvokeOptions, Page};
+use crate::api::{ApiError, Client, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, age, short_id};
 use crate::records::RecordsPanel;
+use crate::screens::v2_data::read_all_items;
 use crate::screens::walk_reads::WalkReads;
 use crate::sheet::ActionSheet;
 use crate::state::AppCtx;
@@ -237,6 +238,49 @@ fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, 
     serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
 }
 
+/// Every page of the live leases, keeping the build identity from the first page.
+async fn load_leases(client: &Client) -> Result<WorkersLeasesView, ApiError> {
+    let mut items = Vec::new();
+    let mut build: Option<BuildView> = None;
+    let mut cursor: Option<String> = None;
+    let mut seen = std::collections::HashSet::new();
+    for _ in 0..50 {
+        let mut input = json!({ "limit": 50 });
+        if let Some(next) = cursor.as_deref() {
+            if !next.is_empty() {
+                if !seen.insert(next.to_owned()) {
+                    break;
+                }
+                input["cursor"] = json!(next);
+            }
+        }
+        let invocation = client
+            .invoke("workers.leases", input, InvokeOptions::default())
+            .await?;
+        let next = invocation
+            .output
+            .get("next_cursor")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let page: WorkersLeasesView = parse(invocation.output, "leases")?;
+        if build.is_none() {
+            build = Some(page.build);
+        }
+        items.extend(page.items);
+        cursor = next;
+        if cursor.as_deref().is_none_or(str::is_empty) {
+            break;
+        }
+    }
+    Ok(WorkersLeasesView {
+        items,
+        build: build.unwrap_or(BuildView {
+            git_sha: None,
+            build_time: None,
+        }),
+    })
+}
+
 /// The time left on a live lease, compactly. A lease in the read is in the future by definition.
 fn lease_remaining(at: DateTime<Utc>) -> String {
     let seconds = (at - Utc::now()).num_seconds().max(0);
@@ -287,16 +331,13 @@ fn load(
                     if let Some(status) = job_filter {
                         input["status"] = json!(status);
                     }
-                    let page: Page<JobView> = parse(
-                        client
-                            .invoke("jobs.list", input, InvokeOptions::default())
-                            .await?
-                            .output,
-                        "jobs",
-                    )?;
-                    Ok(TabData::Jobs(page.items))
+                    let items: Vec<JobView> =
+                        read_all_items::<JobView>(&client, "jobs.list", input).await?;
+                    Ok(TabData::Jobs(items))
                 }
                 Tab::Audit => {
+                    // The latest page only: the audit log is append-only, so walking every page
+                    // on a tab switch would read the whole history for a recent-activity view.
                     let page: Page<AuditView> = parse(
                         client
                             .invoke("audit.list", json!({"limit": 50}), InvokeOptions::default())
@@ -325,15 +366,7 @@ fn load(
                         "workers",
                     )?;
                     let leases = if has_leases {
-                        Some(
-                            match client
-                                .invoke("workers.leases", json!({}), InvokeOptions::default())
-                                .await
-                            {
-                                Ok(invocation) => parse(invocation.output, "leases"),
-                                Err(error) => Err(error),
-                            },
-                        )
+                        Some(load_leases(&client).await)
                     } else {
                         None
                     };
@@ -646,6 +679,9 @@ fn AdminBody(
                     </div>
                 }.into_any()
             }}
+            <p class="muted">
+                "Latest 50 audit events (one page, newest first). The Audit screen pages through the full log."
+            </p>
         }.into_any(),
         TabData::Licence(licence) => view! {
             <section class="panel">
