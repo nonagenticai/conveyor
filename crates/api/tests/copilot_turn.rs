@@ -1,7 +1,7 @@
 //! S10 §7 (f): an unavailable router fails the turn, records the failure, and runs **no** tool.
 //!
 //! An unconfigured service is the deterministic form of "the breaker is open": the engine refuses
-//! with `503 action-service-unconfigured` before any HTTP call, which is the same refusal a broken
+//! with `503 unconfigured` before any HTTP call, which is the same refusal a broken
 //! breaker produces (`crates/actions/src/invoke.rs:296-302,759-776`).
 
 mod copilot;
@@ -12,8 +12,15 @@ async fn an_unavailable_router_fails_the_turn_and_runs_no_tool() {
     let seeded = copilot::support::seed(&pg, "dev-a", "alice", "Alice").await;
     let model = copilot::Model::start().await;
     let running = copilot::boot(&pg, &model).await;
-    // The service is now unconfigured: the action refuses before it dials.
-    copilot::support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", "");
+    // The service is now unconfigured: the tenant's row is removed, so the action refuses
+    // before it dials.
+    sqlx::query(
+        "DELETE FROM tenant_service_endpoint WHERE tenant_id = $1 AND service = 'llm_medium'",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("remove the tenant llm_medium row");
 
     let conversation = copilot::conversation(&running, "dev:alice").await;
     let (status, body) = copilot::turn(

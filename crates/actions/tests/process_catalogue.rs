@@ -362,9 +362,11 @@ async fn the_shipped_catalogue_runs_a_process_end_to_end() {
     assert_eq!(unresolved_steps, 0, "every agent step resolves");
 
     let inference = inference_stub().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &inference.base, None)
+        .await;
     let laya = laya_stub().await;
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya.base, None)
+        .await;
     seal_laya_token(&pg, &seeded).await;
 
     let (_project, board, intake) = project_board_intake(&running).await;

@@ -92,7 +92,8 @@ impl Fixture {
         let pg = support::Pg::fresh().await;
         let seeded = support::seed(&pg, slug, "alice", "Alice").await;
         let router = Router::start().await;
-        support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router.base);
+        support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router.base, None)
+            .await;
         support::set_env(support::STUB_ENV, &router.base);
         let run_id = seed_run(&pg, seeded.tenant).await;
         seed_echo_tool(&pg, seeded.tenant, run_id).await;

@@ -19,7 +19,6 @@ const TOKEN: &str = "dev:alice";
 const PROCESS_KEY: &str = "dev-agent-judge";
 
 /// The base URL the external invoker reads for the `laya` service.
-const LAYA_URL_ENV: &str = "CONVEYOR_EXTERNAL_LAYA_URL";
 
 /// `CONVEYOR_EXTERNAL_LAYA_URL` is process-wide; this binary has one test, which holds the lock
 /// for its whole body.
@@ -381,12 +380,13 @@ async fn an_agent_step_reruns_a_judge_reject_with_the_reason() {
     let _env = LAYA_ENV.lock().await;
     let (pg, running, seeded) = fixture().await;
     let (router, bodies) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let laya = LayaStub::start(json!({
         "answers": {"accept": {"score": 0.1, "reason": "does not meet the criteria"}}
     }))
     .await;
-    support::set_env(LAYA_URL_ENV, &laya.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya.base, None)
+        .await;
     seal_laya_token(&pg, &seeded).await;
 
     let card = board_card_and_lane(&running).await;

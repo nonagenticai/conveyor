@@ -2004,6 +2004,12 @@ async fn external_answer(
         }
     }
 
+    // A model call without one of the compose prompts above: the gateway requires a chat
+    // completion document (`choices`), so answer one rather than the path echo.
+    if uri.path() == "/api/chat/completions" && !user_turn.is_empty() {
+        return openai_answer("the stub's chat answer");
+    }
+
     axum::Json(serde_json::json!({
         "stub": true,
         "path": uri.path(),
@@ -2361,6 +2367,10 @@ pub async fn register_service_endpoint(
     destination: &str,
     settings: Option<Value>,
 ) {
+    // Model calls go through the destination guard (`probe::guarded_client`); a loopback stub
+    // row is reachable only under the test-only hatch. The refusal tests that assert the guard
+    // unset it explicitly.
+    set_env("CONVEYOR_PROBE_ALLOW_LOOPBACK", "1");
     sqlx::query(
         "ALTER TABLE tenant_service_endpoint
          DROP CONSTRAINT IF EXISTS tenant_service_endpoint_url_shape",

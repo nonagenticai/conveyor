@@ -2172,9 +2172,11 @@ async fn the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy() {
         .expect("apply the shipped catalogue");
     let running = support::Running::start(&pg).await;
     let inference = inference_stub().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &inference.base, None)
+        .await;
     let laya = laya_stub().await;
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya.base, None)
+        .await;
     seal_laya_token(&pg, &seeded).await;
 
     // Only the interrupted card's process is a stand-in: the coach, kata and ask processes are
@@ -2255,9 +2257,11 @@ async fn the_interrupt_carries_the_interrupted_card() {
         .expect("apply the shipped catalogue");
     let running = support::Running::start(&pg).await;
     let inference = inference_stub().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &inference.base, None)
+        .await;
     let laya = laya_stub().await;
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya.base, None)
+        .await;
     seal_laya_token(&pg, &seeded).await;
 
     // Only the interrupted card's process is a stand-in; the coach process is the shipped one.
@@ -2362,9 +2366,11 @@ async fn the_judge_request_carries_the_triage_the_agent_step_committed() {
         .expect("apply the shipped catalogue");
     let running = support::Running::start(&pg).await;
     let inference = inference_stub().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &inference.base, None)
+        .await;
     let (laya, recorded) = laya_stub_recording().await;
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya.base, None)
+        .await;
     seal_laya_token(&pg, &seeded).await;
 
     // The shipped coach SOPs are checker-judged (#1609). This test proves the laya judge-evidence

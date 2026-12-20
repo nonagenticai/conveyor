@@ -206,7 +206,7 @@ async fn a_workflow_node_records_attempt_role_without_a_synthetic_prompt_ref() {
         .expect("the catalogue seed (projects.create needs the board template)");
     let running = support::Running::start(&pg).await;
     let base = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
 
     let (status, body) = running
         .invoke(
@@ -316,7 +316,7 @@ async fn a_process_step_records_attempt_role_without_a_synthetic_prompt_ref() {
         .expect("the catalogue seed");
     let running = support::Running::start(&pg).await;
     let base = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
 
     let card = board_lane_card(&running).await;
     let sop = support::publish_sop(&running, "prompt-identity-step").await;

@@ -131,7 +131,7 @@ async fn an_svg_render_stores_a_document() {
         .to_owned();
 
     let (base, hits, uploaded) = stub_svg_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_UNLIMITED_SVG_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "unlimited_svg", &base, None).await;
 
     let outcome = invoke(
         &pg.runtime,
@@ -207,10 +207,10 @@ async fn a_render_without_an_endpoint_refuses() {
     let document = created["output"]["id"].as_str().expect("id").to_owned();
 
     let (base, hits, _) = stub_svg_host().await;
-    // A reachable stub, but the action is pointed nowhere: the engine must refuse rather than
+    // A reachable stub, but the tenant has no registration: the engine must refuse rather than
     // guess the host the stub is running on.
     let _ = base;
-    support::set_env("CONVEYOR_EXTERNAL_UNLIMITED_SVG_URL", "");
+    support::unset_env("CONVEYOR_EXTERNAL_UNLIMITED_SVG_URL");
 
     let error = invoke(
         &pg.runtime,

@@ -489,7 +489,7 @@ async fn narration_subtitles_and_marks_align() {
     let running = support::Running::start(&pg).await;
     seal_licence_token(&pg, &seeded).await;
     let (speech, speech_hits) = stub_speech_host(3.0).await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &speech);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &speech, None).await;
 
     let clip_id = create_document(&running, "recorded clip", "video/mp4", &tiny_mp4()).await;
     let audio_id = create_document(

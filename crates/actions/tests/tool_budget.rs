@@ -104,7 +104,8 @@ impl Fixture {
         let router = Router::start().await;
         // The spend tool's handler is the real `completions.create`, whose ledger row is what
         // prices the call; the read tool proves the budget gate is spend-only.
-        support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router.base);
+        support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router.base, None)
+            .await;
         support::set_env(support::STUB_ENV, &router.base);
         let run_id = seed_run(&pg, seeded.tenant).await;
         seed_spend_tool(&pg, seeded.tenant, run_id).await;

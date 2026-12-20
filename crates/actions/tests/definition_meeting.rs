@@ -759,7 +759,7 @@ async fn definition_meeting_flows_from_request_to_promoted_project() {
     // ── stub executor contributes ───────────────────────────────────────────────────────
     let _guard = STUB_ENV.lock().await;
     let router = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     for run_id in &run_ids {
         conveyor_actions::executor::execute_run(&f.pg.runtime, f.seeded.tenant, APP_KEY, *run_id)
             .await

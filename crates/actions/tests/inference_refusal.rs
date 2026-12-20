@@ -422,7 +422,7 @@ async fn a_401_entitlement_refusal_leaves_one_classified_row_and_no_body() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, hits) = stub_refusing(401).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
         &pg,
@@ -474,7 +474,7 @@ async fn a_502_and_an_unreachable_endpoint_record_outage_rows_without_failing_th
 
     // 1) The provider answers 502: an outage, so the run stays retryable.
     let (router, hits) = stub_refusing(502).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
         &pg,
@@ -511,7 +511,14 @@ async fn a_502_and_an_unreachable_endpoint_record_outage_rows_without_failing_th
     conveyor_store::seed::catalogue(&pg.owner)
         .await
         .expect("the catalogue seed");
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", "http://127.0.0.1:1");
+    support::register_service_endpoint(
+        &pg,
+        second.tenant,
+        "llm_medium",
+        "http://127.0.0.1:1",
+        None,
+    )
+    .await;
     let (capability, agent) = seed_agent(&pg, &second, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
         &pg,
@@ -553,7 +560,7 @@ async fn a_429_throttle_stays_retryable_and_records_an_outage() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
     let (router, hits) = stub_refusing(429).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
     let (job, release) = seed_job(
         &pg,
@@ -614,7 +621,7 @@ async fn a_client_side_timeout_records_a_timeout_outage_row() {
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
 
     let request = conveyor_actions::InvokeRequest {
         credential_alias: None,

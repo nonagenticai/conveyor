@@ -93,8 +93,18 @@ struct Stub {
 }
 
 static STUB: OnceLock<Arc<Stub>> = OnceLock::new();
+static STUB_BASE: OnceLock<String> = OnceLock::new();
 
-/// Start the router stub once per process and point the engine at it.
+/// The shared router stub's base URL, starting it on first use.
+fn stub_base() -> &'static str {
+    let _ = stub();
+    STUB_BASE
+        .get()
+        .expect("the stub's base is set when it starts")
+        .as_str()
+}
+
+/// Start the router stub once per process; tenants register their `llm_medium` row at it.
 fn stub() -> &'static Arc<Stub> {
     STUB.get_or_init(|| {
         let stub = Arc::new(Stub::default());
@@ -123,10 +133,10 @@ fn stub() -> &'static Arc<Stub> {
             });
         });
         let base = address.recv().expect("the stub's address");
+        let _ = STUB_BASE.set(base.clone());
         // SAFETY: set once before the first invocation in this binary; the engine reads it per
         // call and nothing here changes it again.
         unsafe {
-            std::env::set_var("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
             std::env::set_var("BENCHMARK_SOURCE_BASE", &base);
         }
         stub
@@ -311,6 +321,7 @@ async fn fixture_with_files(db: &common::TestDb, problem: &str, files: Vec<Strin
             .await
             .expect("tenant");
     let tenant = TenantId::from_uuid(tenant_id).expect("non-nil tenant");
+    common::register_service_endpoint(db, tenant_id, "llm_medium", stub_base()).await;
 
     // An agent invocation acts as a real principal (CONTRACT §17): the loop resolves the tenant's
     // first active admin, so the fixture must have one.
@@ -1344,6 +1355,7 @@ async fn process_fixture(db: &common::TestDb, problem: &str, agent_status: &str)
             .await
             .expect("tenant");
     let tenant = TenantId::from_uuid(tenant_id).expect("non-nil tenant");
+    common::register_service_endpoint(db, tenant_id, "llm_medium", stub_base()).await;
     let actor: Uuid = sqlx::query_scalar(
         "INSERT INTO app_user (display_name) VALUES ('benchmark actor') RETURNING id",
     )

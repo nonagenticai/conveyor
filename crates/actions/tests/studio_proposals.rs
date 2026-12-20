@@ -25,8 +25,6 @@ use conveyor_store::document::NewDocument;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-const INFERENCE_ENV: &str = "CONVEYOR_EXTERNAL_INFERENCE_URL";
-
 struct Fixture {
     pg: support::Pg,
     alice: support::Seeded,
@@ -411,7 +409,8 @@ async fn decide(
 async fn m5v5_an_accepted_proposal_is_a_normal_revision_and_a_rejection_writes_none() {
     let fx = fixture().await;
     let stub = Stub::start().await;
-    support::set_env(INFERENCE_ENV, &stub.base);
+    support::register_service_endpoint(&fx.pg, fx.alice.tenant, "llm_medium", &stub.base, None)
+        .await;
 
     let timeline_id = project(&fx).await;
     let hash = "a".repeat(64);
@@ -751,6 +750,4 @@ async fn m5v5_an_accepted_proposal_is_a_normal_revision_and_a_rejection_writes_n
         hits,
         "a refused proposal never reaches the model"
     );
-
-    support::unset_env(INFERENCE_ENV);
 }

@@ -1249,7 +1249,7 @@ async fn a_job_binding_whose_executor_differs_from_the_process_is_refused() {
 async fn a_job_bindings_pinned_agent_is_the_agent_that_dispatches() {
     let (pg, running, seeded) = fixture().await;
     let (base, bodies) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let sop = support::publish_sop(&running, "process-binding-dispatch-sop").await;
     let (board, lane) = board_and_lane(&running).await;
 

@@ -19,7 +19,6 @@ use support::work_package::*;
 use uuid::Uuid;
 
 const APP_KEY: &str = "conveyor-test";
-const LAYA_URL_ENV: &str = "CONVEYOR_EXTERNAL_LAYA_URL";
 
 struct Wp {
     pg: support::Pg,
@@ -56,7 +55,14 @@ async fn configure_card_done_laya(wp: &Wp, score: f64) -> support::LayaStub {
         "answers": {"decision": {"score": score}}
     }))
     .await;
-    support::set_env(LAYA_URL_ENV, &stub.base);
+    support::register_service_endpoint(
+        &wp.pg,
+        wp.seeded.tenant,
+        "decision_model",
+        &stub.base,
+        None,
+    )
+    .await;
     let policy = call(
         &wp.pg,
         &wp.seeded,

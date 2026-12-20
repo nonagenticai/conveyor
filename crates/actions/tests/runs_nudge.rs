@@ -396,7 +396,7 @@ async fn a_nudge_pauses_at_the_boundary_injects_and_resumes() {
     let (pg, anchor, running) = fixture().await;
     let stub = Stub::new(true);
     let base = stub.serve().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, anchor.seeded.tenant, "llm_medium", &base, None).await;
 
     let (board_id, lane_id) = board_and_lane(&running).await;
     let card = create_card(&running, &board_id, &lane_id).await;
@@ -554,7 +554,7 @@ async fn a_stop_is_observed_at_the_boundary_before_the_next_call() {
     let (pg, anchor, running) = fixture().await;
     let stub = Stub::new(false);
     let base = stub.serve().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, anchor.seeded.tenant, "llm_medium", &base, None).await;
 
     let (board_id, lane_id) = board_and_lane(&running).await;
     let card = create_card(&running, &board_id, &lane_id).await;

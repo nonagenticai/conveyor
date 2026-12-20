@@ -94,11 +94,8 @@ impl Stub {
         }
     }
 
-    /// Point every service the produce family calls at this one stub.
-    fn configure(&self) {
-        support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &self.base);
-        support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &self.base);
-    }
+    /// The stub was started; the fixture registers its canonical service rows separately.
+    fn configure(&self) {}
 
     fn calls(&self) -> Vec<String> {
         self.state.calls.lock().expect("calls").clone()
@@ -240,6 +237,13 @@ impl Fixture {
         self.running
             .invoke(action, TOKEN, input, None, None, None)
             .await
+    }
+
+    /// Point the tenant's canonical `llm_medium` and `tts` rows at the test stub.
+    async fn register_services(&self, base: &str) {
+        support::register_service_endpoint(&self.pg, self.seeded.tenant, "llm_medium", base, None)
+            .await;
+        support::register_service_endpoint(&self.pg, self.seeded.tenant, "tts", base, None).await;
     }
 
     /// Seal one tenant secret the actions under test open.
@@ -528,6 +532,7 @@ async fn the_authoring_procedure_runs_brief_script_storyboard() {
     let fixture = Fixture::new().await;
     let stub = Stub::start(COMPLETE_BRIEF).await;
     stub.configure();
+    fixture.register_services(&stub.base).await;
     fixture
         .publish_process(&composed_procedure("merqi.produce.authoring"))
         .await;
@@ -599,7 +604,14 @@ async fn a_qc_fail_verdict_fails_the_run() {
         "answers": {"accept": {"choice": "reject", "reason": "the rendered media is below the floor"}}
     }))
     .await;
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya.base);
+    support::register_service_endpoint(
+        &fixture.pg,
+        fixture.seeded.tenant,
+        "decision_model",
+        &laya.base,
+        None,
+    )
+    .await;
 
     fixture
         .publish_process(&composed_procedure("merqi.produce.final_critique_gate"))
@@ -672,6 +684,7 @@ async fn the_growth_bundle_stage_stores_its_snippet_document() {
     let fixture = Fixture::new().await;
     let stub = Stub::start(COMPLETE_BRIEF).await;
     stub.configure();
+    fixture.register_services(&stub.base).await;
     fixture
         .publish_process(&composed_procedure("merqi.produce.growth_bundle"))
         .await;
@@ -778,6 +791,7 @@ async fn the_narrative_row_calls_produce_speech() {
     fixture.seal("licence.token", b"test-licence-token").await;
     let stub = Stub::start(COMPLETE_BRIEF).await;
     stub.configure();
+    fixture.register_services(&stub.base).await;
     fixture
         .publish_process(&composed_procedure("merqi.process.narrative"))
         .await;

@@ -922,9 +922,11 @@ impl Harness {
             CodingStub::start(JOB_ID, "analyze", replies, artifact_status, artifact_body).await;
         support::set_env("CONVEYOR_EXTERNAL_CODING_URL", coding.base());
         let (inference, inference_seen) = inference_stub(REPORT).await;
-        support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);
+        support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &inference.base, None)
+            .await;
         let (laya, laya_seen) = laya_stub().await;
-        support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya.base);
+        support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya.base, None)
+            .await;
         seal_laya_token(&pg, &seeded).await;
 
         let (_project, board, active) = project_board_active(&running).await;

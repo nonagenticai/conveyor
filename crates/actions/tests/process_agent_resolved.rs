@@ -170,7 +170,7 @@ async fn a_second_step_reads_the_first_steps_output() {
     let _guard = STUBS.lock().await;
     let (pg, running, seeded) = fixture().await;
     let (base, bodies) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let (_project, _board, card) = board_lane_card(&running).await;
     let agent_id = seed_executor(&pg, &seeded).await;
     let sop = support::publish_sop(&running, "process-agent-resolved-two").await;
@@ -422,7 +422,7 @@ async fn a_process_step_resolves_its_executor_and_compiles_the_prompt_from_the_r
     let _guard = STUBS.lock().await;
     let (pg, running, seeded) = fixture().await;
     let (base, bodies) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let (_project, _board, card) = board_lane_card(&running).await;
     let agent_id = seed_executor(&pg, &seeded).await;
     let sop = support::publish_sop(&running, "process-agent-resolved-sop").await;
@@ -675,8 +675,8 @@ async fn the_judge_state_carries_the_step_request() {
     let (pg, running, seeded) = fixture().await;
     let (base, _bodies) = stub_router().await;
     let (laya, laya_bodies) = stub_laya_recording().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&pg, &seeded).await;
     let (_project, _board, card) = board_lane_card(&running).await;
     let agent_id = seed_executor(&pg, &seeded).await;

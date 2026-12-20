@@ -23,7 +23,6 @@ use uuid::Uuid;
 const TOKEN: &str = "dev:alice";
 
 /// The base URL the external invoker reads for the `laya` service.
-const LAYA_URL_ENV: &str = "CONVEYOR_EXTERNAL_LAYA_URL";
 
 /// `CONVEYOR_EXTERNAL_LAYA_URL` is process-wide and each laya test needs its own stub, so the
 /// laya tests hold this lock for their whole body.
@@ -375,7 +374,8 @@ async fn every_checker_laya_and_eval_verdict_writes_one_decision_row_linked_to_i
         "answers": {"accept": {"score": 0.9, "reason": "meets the criteria"}}
     }))
     .await;
-    support::set_env(LAYA_URL_ENV, &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
+        .await;
     seal_laya_token(&pg, &seeded).await;
 
     let (board, lane) = board_and_lane(&pg, &seeded).await;
@@ -505,7 +505,8 @@ async fn a_rejudged_step_writes_one_decision_not_two() {
     let (pg, running, seeded) = fixture().await;
     // Configured service, no `laya.token`: the call fails closed with a 503 — an outage.
     let outage = support::Stub::start().await;
-    support::set_env(LAYA_URL_ENV, &outage.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &outage.base, None)
+        .await;
 
     let (board, lane) = board_and_lane(&pg, &seeded).await;
     let card = create_card(&running, &board, &lane).await;
@@ -535,7 +536,8 @@ async fn a_rejudged_step_writes_one_decision_not_two() {
         "answers": {"accept": {"score": 0.9, "reason": "meets the criteria"}}
     }))
     .await;
-    support::set_env(LAYA_URL_ENV, &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
+        .await;
     seal_laya_token(&pg, &seeded).await;
     execute(&pg, &seeded, &run, 1, 1).await;
 

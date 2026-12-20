@@ -105,7 +105,7 @@ async fn project_start_agent_step_passes_the_spend_budget_gate() {
     conveyor_actions::board::matrix::clear_cache_for(seeded.tenant);
     let running = support::Running::start(&pg).await;
     let (base, calls) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
 
     // The project is created before the start process exists, so its start is pending.
     let (status, created) = running
