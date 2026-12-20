@@ -1907,20 +1907,21 @@ async fn the_authoring_pipeline_is_a_seeded_procedure_that_generates_payloads() 
         }),
     )
     .await;
-    // The step's input carries only the intake and requester; no payload was supplied.
+    run_authoring_step(&pg, seeded.tenant, run_id).await;
+    // The step's resolved input carries only the intake and requester; no payload was supplied.
+    // `run_step.input` is persisted at claim, so it is read after the step ran.
     let (action, input): (String, Value) =
         sqlx::query_as("SELECT action, input FROM run_step WHERE run_id = $1 AND position = 1")
             .bind(run_id)
             .fetch_one(&pg.super_pool)
             .await
-            .expect("the queued drafting step");
+            .expect("the drafting step");
     assert_eq!(action, "authoring.draft_catalogue");
     assert!(
         input.get("payload").is_none(),
         "the caller supplies no payload: {input}"
     );
     assert_eq!(input["intake_id"], json!(intake_id.to_string()), "{input}");
-    run_authoring_step(&pg, seeded.tenant, run_id).await;
     let output = run_step_output(&pg, run_id).await;
     let drafts = output["drafts"]
         .as_array()
