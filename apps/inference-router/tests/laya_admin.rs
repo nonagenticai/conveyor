@@ -1,0 +1,566 @@
+//! The Laya policy admin API (conveyor#3199): authenticated role matrix, optimistic versioning,
+//! actor audit, cache invalidation through `policy_epoch`, and bounded aggregate summaries.
+
+mod common;
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::body::Body;
+use axum::http::{Method, Request, StatusCode};
+use conveyor_auth::jwks::{FetchFuture, JwksSource};
+use conveyor_inference_router::admin_auth::AdminVerifier;
+use conveyor_inference_router::catalog::Catalog;
+use conveyor_inference_router::config::Config;
+use conveyor_inference_router::laya::TrafficClass;
+use conveyor_inference_router::laya_policy::{LayaPolicyCache, PolicyMode};
+use conveyor_inference_router::routing::RouterService;
+use conveyor_inference_router::state::{AppDeps, AppState};
+use jsonwebtoken::jwk::JwkSet;
+use jsonwebtoken::{Algorithm, EncodingKey, Header};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use tower::ServiceExt;
+
+const ISSUER: &str = "https://auth.example.test/realms/portal";
+const SA_URL: &str = "https://auth.example.test/realms/portal/certs";
+const USER_URL: &str = "https://portal.example.test/realms/portal/certs";
+const SA_KID: &str = "sa-kid";
+const USER_KID: &str = "user-kid";
+const SA_AZP: &str = "portal-bff-admin";
+const FIXTURE: &str = include_str!("fixtures/admin-test-key.jwks.json");
+const DER: &[u8] = include_bytes!("fixtures/admin-test-key.der");
+
+const TENANT_A: &str = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+const TENANT_B: &str = "1b4e28ba-2fa1-41d2-883f-0016d3cca427";
+
+const CATALOG: &str = "providers:
+  - name: pgx-local
+    enabled: true
+    customer_eligible: true
+    protocol: openai
+    endpoint: http://127.0.0.1:9/v1
+    model: local-llm
+default_chain: [pgx-local]
+";
+
+struct SlotJwks;
+
+impl JwksSource for SlotJwks {
+    fn fetch<'a>(&'a self, url: &'a str) -> FetchFuture<'a> {
+        let kid = if url == SA_URL { SA_KID } else { USER_KID };
+        Box::pin(async move {
+            let mut set: JwkSet = serde_json::from_str(FIXTURE).expect("fixture JWKS");
+            for key in &mut set.keys {
+                key.common.key_id = Some(kid.to_owned());
+            }
+            Ok(set)
+        })
+    }
+}
+
+fn config() -> Config {
+    Config::from_lookup(|key| match key {
+        "INFERENCE_ROUTER_KEYCLOAK_JWKS_URL" => Some(SA_URL.to_owned()),
+        "INFERENCE_ROUTER_PORTAL_JWKS_URL" => Some(USER_URL.to_owned()),
+        "INFERENCE_ROUTER_ADMIN_AZP_ALLOWLIST" => Some(SA_AZP.to_owned()),
+        "INFERENCE_ROUTER_ADMIN_JWT_ISSUERS" => Some(ISSUER.to_owned()),
+        "INFERENCE_ROUTER_POLICY_MODE" => Some("on".to_owned()),
+        _ => None,
+    })
+    .expect("config")
+}
+
+fn state(pool: PgPool) -> AppState {
+    let config = config();
+    let catalog = Catalog::from_yaml(CATALOG).expect("catalog");
+    let router = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
+    let admin = Arc::new(AdminVerifier::from_config(&config, Arc::new(SlotJwks)));
+    let deps = AppDeps {
+        ledger: Some(pool),
+        ..AppDeps::default()
+    };
+    AppState::with_admin(config, router, deps, admin)
+}
+
+fn encode(kid: &str, claims: &Value) -> String {
+    let mut header = Header::new(Algorithm::RS256);
+    header.kid = Some(kid.to_owned());
+    jsonwebtoken::encode(&header, claims, &EncodingKey::from_rsa_der(DER)).expect("sign")
+}
+
+fn admin_headers(roles: &[&str], tenant: Option<&str>) -> Vec<(&'static str, String)> {
+    admin_headers_for_sa(SA_AZP, roles, tenant)
+}
+
+fn admin_headers_for_sa(
+    azp: &str,
+    roles: &[&str],
+    tenant: Option<&str>,
+) -> Vec<(&'static str, String)> {
+    let sa = encode(
+        SA_KID,
+        &json!({"azp": azp, "sub": "sa-subject", "iss": ISSUER, "exp": 4102444800u64}),
+    );
+    let mut user = json!({
+        "realm_access": {"roles": roles},
+        "sub": "human-subject",
+        "iss": ISSUER,
+        "exp": 4102444800u64
+    });
+    if let Some(tenant) = tenant {
+        user["tenant_id"] = json!(tenant);
+    }
+    let user = encode(USER_KID, &user);
+    vec![
+        ("authorization", format!("Bearer {sa}")),
+        ("x-forwarded-user-authorization", format!("Bearer {user}")),
+    ]
+}
+
+async fn send(
+    state: AppState,
+    method: Method,
+    path: &str,
+    headers: &[(&'static str, String)],
+    body: Option<Value>,
+) -> (StatusCode, Value) {
+    let mut builder = Request::builder().method(method).uri(path);
+    for (name, value) in headers {
+        builder = builder.header(*name, value);
+    }
+    let body = match body {
+        Some(value) => {
+            builder = builder.header("content-type", "application/json");
+            Body::from(value.to_string())
+        }
+        None => Body::empty(),
+    };
+    let response = conveyor_inference_router::router::router(state)
+        .oneshot(builder.body(body).expect("request"))
+        .await
+        .expect("router answers");
+    let status = response.status();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("body");
+    let body = if bytes.is_empty() {
+        Value::Null
+    } else {
+        serde_json::from_slice(&bytes).expect("JSON body")
+    };
+    (status, body)
+}
+
+fn policy_body(expected_version: i64, mode: &str) -> Value {
+    json!({
+        "expected_version": expected_version,
+        "mode": mode,
+        "enabled": mode == "enforce",
+        "small_safe_min_probability": 0.70,
+        "corroborating_min_probability": 0.70,
+        "min_margin": 0.10,
+        "holdout_percent": 2.0,
+        "quality_floor": 0.80,
+        "max_routed_share_percent": 100.0,
+        "min_net_saving_ms": 0.0,
+        "allow_truncated": false,
+        "max_prompt_tokens": 32768,
+        "max_completion_tokens": 4096,
+        "max_laya_latency_ms": 1500,
+        "note": "first-wave canary conservative preset"
+    })
+}
+
+async fn migrated() -> common::TestDb {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    db
+}
+
+#[tokio::test]
+async fn admin_policy_api_enforces_roles_and_lists_with_history() {
+    let db = migrated().await;
+    let state = state(db.pool.clone());
+    let super_admin = admin_headers(&["super_admin"], None);
+    let tenant_admin = admin_headers(&["tenant_admin"], Some(TENANT_A));
+    let put_path = format!("/api/admin/tenants/{TENANT_A}/laya-policies/tool_free_short");
+
+    // Unauthenticated and non-allowlisted service-account calls are refused before any query.
+    let (status, _) = send(
+        state.clone(),
+        Method::GET,
+        "/api/admin/laya-policies",
+        &[],
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let wrong_sa = admin_headers_for_sa("some-other-client", &["super_admin"], None);
+    let (status, _) = send(
+        state.clone(),
+        Method::GET,
+        "/api/admin/laya-policies",
+        &wrong_sa,
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    // super_admin creates the row; history records the actor.
+    let (status, created) = send(
+        state.clone(),
+        Method::PUT,
+        &put_path,
+        &super_admin,
+        Some(policy_body(0, "enforce")),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{created}");
+    assert_eq!(created["version"], 1);
+
+    // super_admin sees the cross-tenant list and the history.
+    let (status, list) = send(
+        state.clone(),
+        Method::GET,
+        "/api/admin/laya-policies",
+        &super_admin,
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let policies = list["policies"].as_array().expect("policies array");
+    assert_eq!(policies.len(), 1);
+    assert_eq!(policies[0]["tenant_id"], TENANT_A);
+    assert_eq!(policies[0]["mode"], "enforce");
+    assert_eq!(policies[0]["max_prompt_tokens"], 32768);
+
+    let history_path = format!("{put_path}/history");
+    let (status, history) = send(
+        state.clone(),
+        Method::GET,
+        &history_path,
+        &super_admin,
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let rows = history["history"].as_array().expect("history array");
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["actor_kind"], "super_admin");
+    assert!(
+        rows[0]["actor_ref_hash"]
+            .as_str()
+            .is_some_and(|hash| hash.len() == 64)
+    );
+
+    // tenant_admin reads its own tenant, cannot read another tenant, and cannot write.
+    let own_path = format!("/api/admin/tenants/{TENANT_A}/laya-policies");
+    let (status, own) = send(state.clone(), Method::GET, &own_path, &tenant_admin, None).await;
+    assert_eq!(status, StatusCode::OK, "{own}");
+    assert_eq!(own["policies"].as_array().map(Vec::len), Some(1));
+
+    let other_path = format!("/api/admin/tenants/{TENANT_B}/laya-policies");
+    let (status, _) = send(state.clone(), Method::GET, &other_path, &tenant_admin, None).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    let (status, _) = send(
+        state.clone(),
+        Method::PUT,
+        &put_path,
+        &tenant_admin,
+        Some(policy_body(1, "off")),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    // tenant_admin cannot see the cross-tenant list.
+    let (status, _) = send(
+        state.clone(),
+        Method::GET,
+        "/api/admin/laya-policies",
+        &tenant_admin,
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn admin_policy_put_is_versioned_audited_and_invalidates_cache() {
+    let db = migrated().await;
+    let state = state(db.pool.clone());
+    let super_admin = admin_headers(&["super_admin"], None);
+    let tenant = uuid::Uuid::parse_str(TENANT_A).expect("tenant uuid");
+    let path = format!("/api/admin/tenants/{TENANT_A}/laya-policies/tool_bearing");
+
+    let epoch_before: i64 = sqlx::query_scalar("SELECT epoch FROM policy_epoch WHERE id = 1")
+        .fetch_one(&db.pool)
+        .await
+        .expect("epoch");
+    assert!(state.deps().laya_policy.is_empty());
+
+    let (status, created) = send(
+        state.clone(),
+        Method::PUT,
+        &path,
+        &super_admin,
+        Some(policy_body(0, "enforce")),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{created}");
+    assert_eq!(created["version"], 1);
+    assert_eq!(created["mode"], "enforce");
+    assert!(
+        state
+            .deps()
+            .laya_policy
+            .get(tenant, TrafficClass::ToolBearing)
+            .is_some()
+    );
+
+    let epoch_after: i64 = sqlx::query_scalar("SELECT epoch FROM policy_epoch WHERE id = 1")
+        .fetch_one(&db.pool)
+        .await
+        .expect("epoch");
+    assert_eq!(epoch_after, epoch_before + 1);
+
+    let history = conveyor_inference_router::laya_policy::load_policy_history(
+        &db.pool,
+        tenant,
+        TrafficClass::ToolBearing,
+    )
+    .await
+    .expect("history");
+    assert_eq!(history.len(), 1);
+    assert_eq!(history[0]["actor_kind"], "super_admin");
+    assert!(history[0]["actor_ref_hash"].as_str().is_some());
+
+    // A stale expected_version answers 409 and leaves the stored row untouched.
+    let (status, conflict) = send(
+        state.clone(),
+        Method::PUT,
+        &path,
+        &super_admin,
+        Some(policy_body(0, "off")),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{conflict}");
+    assert_eq!(conflict["current_version"], 1);
+    let stored = state
+        .deps()
+        .laya_policy
+        .get(tenant, TrafficClass::ToolBearing)
+        .expect("cached policy");
+    assert_eq!(stored.version, 1);
+    assert_eq!(stored.mode, PolicyMode::Enforce);
+
+    // The next PUT with the current version writes version 2 and refreshes the cache.
+    let (status, rolled_back) = send(
+        state.clone(),
+        Method::PUT,
+        &path,
+        &super_admin,
+        Some(policy_body(1, "off")),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{rolled_back}");
+    assert_eq!(rolled_back["version"], 2);
+    let stored = state
+        .deps()
+        .laya_policy
+        .get(tenant, TrafficClass::ToolBearing)
+        .expect("cached policy");
+    assert_eq!(stored.version, 2);
+    assert_eq!(stored.mode, PolicyMode::Off);
+    assert!(!stored.enabled);
+
+    // A fresh cache (another replica) sees both rows on the next load_all_policies refresh.
+    let fresh = LayaPolicyCache::new();
+    let loaded = conveyor_inference_router::laya_policy::load_all_policies(&db.pool)
+        .await
+        .expect("reload");
+    fresh.replace_all(loaded);
+    assert_eq!(
+        fresh
+            .get(tenant, TrafficClass::ToolBearing)
+            .map(|p| p.version),
+        Some(2)
+    );
+
+    // Unknown fields and out-of-range thresholds are refused with 422.
+    let mut bad = policy_body(2, "enforce");
+    bad["min_margin"] = json!(1.5);
+    let (status, _) = send(state.clone(), Method::PUT, &path, &super_admin, Some(bad)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let mut unknown = policy_body(2, "enforce");
+    unknown["typo_field"] = json!(true);
+    let (status, _) = send(
+        state.clone(),
+        Method::PUT,
+        &path,
+        &super_admin,
+        Some(unknown),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+async fn insert_shadow(
+    pool: &PgPool,
+    tenant: &str,
+    sha_seed: u64,
+    created_offset_hours: i64,
+    small_choice: &str,
+    error: Option<&str>,
+) {
+    let sha = format!("{sha_seed:0>64}");
+    sqlx::query(
+        "INSERT INTO inference_laya_shadow (
+            tenant_id, request_sha256, traffic_class, rubric_version, prompt_version,
+            laya_model, laya_answer, small_safe_choice, corroborating_choice,
+            small_safe_probability, corroborating_probability, laya_latency_ms,
+            called_laya, laya_error, state_text, created_at
+         ) VALUES (
+            $1::uuid, $2, 'tool_free_short', 'small_safe_corroborated_v1', 'laya_state_v2',
+            'laya-english-0.6.0', '{}'::jsonb, $3, 'no_external_or_tools',
+            0.9, 0.8, 250, true, $4, 'private-state-text',
+            now() - make_interval(hours => $5)
+         )",
+    )
+    .bind(tenant)
+    .bind(sha)
+    .bind(small_choice)
+    .bind(error)
+    .bind(created_offset_hours as i32)
+    .execute(pool)
+    .await
+    .expect("shadow insert");
+}
+
+#[tokio::test]
+async fn admin_laya_summaries_are_aggregate_and_time_bounded() {
+    let db = migrated().await;
+    let state = state(db.pool.clone());
+    let super_admin = admin_headers(&["super_admin"], None);
+    let tenant_admin = admin_headers(&["tenant_admin"], Some(TENANT_A));
+
+    insert_shadow(&db.pool, TENANT_A, 1, 0, "small", None).await;
+    insert_shadow(&db.pool, TENANT_A, 2, 1, "not_small", Some("timeout")).await;
+    insert_shadow(&db.pool, TENANT_A, 3, 48, "small", None).await; // outside 24 h
+    insert_shadow(&db.pool, TENANT_B, 4, 0, "small", None).await;
+
+    for (seed, tenant, arm, score, offset) in [
+        (11u64, TENANT_A, "candidate", Some(0.9f64), 0i64),
+        (12, TENANT_A, "control", Some(0.8), 0),
+        (13, TENANT_A, "candidate", Some(0.1), 48),
+        (14, TENANT_B, "candidate", None, 0),
+    ] {
+        sqlx::query(
+            "INSERT INTO inference_quality_sample (
+                tenant_id, traffic_class, request_sha256, arm, provider, model,
+                response_text, judge_score, latency_ms, created_at
+             ) VALUES (
+                $1::uuid, 'tool_free_short', $2, $3, 'pgx-local', 'local-llm',
+                'private-response-text', $4, 400, now() - make_interval(hours => $5)
+             )",
+        )
+        .bind(tenant)
+        .bind(format!("{seed:0>64}"))
+        .bind(arm)
+        .bind(score)
+        .bind(offset as i32)
+        .execute(&db.pool)
+        .await
+        .expect("quality insert");
+    }
+
+    // super_admin: 24 h window spans both tenants (3 shadow rows; 3 quality samples).
+    let (status, calibration) = send(
+        state.clone(),
+        Method::GET,
+        "/api/admin/laya/calibration",
+        &super_admin,
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{calibration}");
+    let groups = calibration["groups"].as_array().expect("groups");
+    let observations: i64 = groups
+        .iter()
+        .map(|group| group["observations"].as_i64().unwrap_or(0))
+        .sum();
+    assert_eq!(observations, 3);
+    assert_eq!(calibration["tenant_id"], Value::Null);
+    assert!(!calibration.to_string().contains("private-state-text"));
+    assert!(!calibration.to_string().contains("state_text"));
+
+    let (status, quality) = send(
+        state.clone(),
+        Method::GET,
+        "/api/admin/laya/quality",
+        &super_admin,
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{quality}");
+    let samples: i64 = quality["groups"]
+        .as_array()
+        .expect("groups")
+        .iter()
+        .map(|group| group["samples"].as_i64().unwrap_or(0))
+        .sum();
+    assert_eq!(samples, 3);
+    assert!(!quality.to_string().contains("private-response-text"));
+    assert!(!quality.to_string().contains("response_text"));
+
+    // tenant_admin is scoped to its own tenant: the old row and TENANT_B are excluded.
+    let (status, own_calibration) = send(
+        state.clone(),
+        Method::GET,
+        "/api/admin/laya/calibration",
+        &tenant_admin,
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{own_calibration}");
+    let own_observations: i64 = own_calibration["groups"]
+        .as_array()
+        .expect("groups")
+        .iter()
+        .map(|group| group["observations"].as_i64().unwrap_or(0))
+        .sum();
+    assert_eq!(own_observations, 2);
+    assert_eq!(own_calibration["tenant_id"], TENANT_A);
+
+    let (status, own_quality) = send(
+        state.clone(),
+        Method::GET,
+        "/api/admin/laya/quality",
+        &tenant_admin,
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{own_quality}");
+    let own_samples: i64 = own_quality["groups"]
+        .as_array()
+        .expect("groups")
+        .iter()
+        .map(|group| group["samples"].as_i64().unwrap_or(0))
+        .sum();
+    assert_eq!(own_samples, 2);
+
+    // The fixed window is reported so callers know the bound.
+    assert_eq!(calibration["hours"], 24);
+    assert_eq!(quality["hours"], 24);
+}
+
+#[test]
+fn contract_lock_matches_the_admin_routes() {
+    let served = serde_json::to_value(conveyor_inference_router::router::openapi())
+        .expect("OpenAPI serialises");
+    conveyor_inference_router::contract::check(&served, conveyor_inference_router::router::ROUTES)
+        .expect("served contract matches the lock");
+}

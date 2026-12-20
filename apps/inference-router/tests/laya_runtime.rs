@@ -1672,3 +1672,112 @@ async fn per_class_guards_exclude_outliers_and_keep_normal_route() {
     );
     assert_eq!(sample["outcome_flags"]["laya_decision"], "stay_normal");
 }
+
+#[test]
+fn tool_bearing_requests_use_the_tool_rubric_and_version() {
+    use conveyor_inference_router::laya::{
+        CORROBORATING_QUESTION_ID, RUBRIC_VERSION, SMALL_SAFE_QUESTION_ID, TOOL_RUBRIC_VERSION,
+        parse_answer, request_body, request_body_for, rubric_version,
+    };
+
+    let plain = request_body("jev-latest", "rewrite this sentence");
+    let tool = request_body_for("jev-latest", "look up order 42", TrafficClass::ToolBearing);
+    let plain_small = plain["questions"][SMALL_SAFE_QUESTION_ID]["instructions"]
+        .as_str()
+        .unwrap_or_default();
+    let tool_small = tool["questions"][SMALL_SAFE_QUESTION_ID]["instructions"]
+        .as_str()
+        .unwrap_or_default();
+    let plain_corr = plain["questions"][CORROBORATING_QUESTION_ID]["instructions"]
+        .as_str()
+        .unwrap_or_default();
+    let tool_corr = tool["questions"][CORROBORATING_QUESTION_ID]["instructions"]
+        .as_str()
+        .unwrap_or_default();
+    assert_ne!(tool_small, plain_small);
+    assert_ne!(tool_corr, plain_corr);
+    assert!(tool_small.to_lowercase().contains("declared tools"));
+    assert!(
+        tool["questions"][SMALL_SAFE_QUESTION_ID]["criteria"]["small"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("declared tools")
+    );
+    // Same question ids and choice keys keep the stored columns and gate unchanged.
+    assert!(tool["questions"][SMALL_SAFE_QUESTION_ID]["criteria"]["not_small"].is_string());
+    assert!(
+        tool["questions"][CORROBORATING_QUESTION_ID]["criteria"]["needs_external_or_tools"]
+            .is_string()
+    );
+
+    assert_eq!(
+        rubric_version(TrafficClass::ToolBearing),
+        TOOL_RUBRIC_VERSION
+    );
+    assert_eq!(rubric_version(TrafficClass::ToolFreeShort), RUBRIC_VERSION);
+    assert_eq!(rubric_version(TrafficClass::ToolFreeLong), RUBRIC_VERSION);
+
+    let answer = json!({
+        "answers": {
+            SMALL_SAFE_QUESTION_ID: {"type": "choice", "probabilities": {"small": 0.82, "not_small": 0.18}},
+            CORROBORATING_QUESTION_ID: {"type": "choice", "probabilities": {"no_external_or_tools": 0.77, "needs_external_or_tools": 0.23}}
+        },
+        "model": "laya-english-0.6.0"
+    });
+    let parsed = parse_answer(&answer).expect("tool answer parses");
+    assert!(parsed.agrees_small());
+
+    // The state renders the raw declared tool definitions the tool rubric judges.
+    let tool_request: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "local-llm",
+        "messages": [{"role": "user", "content": "look up order 42"}],
+        "tools": [{
+            "type": "function",
+            "function": {
+                "name": "lookup_order",
+                "description": "Fetch one order by id",
+                "parameters": {"type": "object", "properties": {"id": {"type": "string"}}}
+            }
+        }]
+    }))
+    .expect("tool request");
+    assert_eq!(
+        conveyor_inference_router::laya::traffic_class(&tool_request, 512),
+        TrafficClass::ToolBearing
+    );
+    let state = conveyor_inference_router::laya::build_state(&tool_request, 16384, 4096)
+        .expect("tool state");
+    assert!(state.text.contains("lookup_order"));
+    assert!(state.text.contains("Fetch one order by id"));
+}
+
+#[test]
+fn state_budget_keeps_4096_tokens_and_reports_truncation() {
+    use conveyor_inference_router::laya::build_state;
+
+    let config = test_config(&[]);
+    assert_eq!(config.laya_max_state_chars, 16384);
+    assert_eq!(config.laya_max_state_tokens, 4096);
+
+    let inside = chat_body(&"x".repeat(12_000), None);
+    let inside_state = build_state(
+        &request_for(&inside),
+        config.laya_max_state_chars,
+        config.laya_max_state_tokens,
+    )
+    .expect("inside state");
+    assert!(!inside_state.truncated);
+    assert_eq!(inside_state.dropped_tokens, 0);
+    assert_eq!(inside_state.tokens, 3000);
+
+    let over = chat_body(&"y".repeat(24_000), None);
+    let over_state = build_state(
+        &request_for(&over),
+        config.laya_max_state_chars,
+        config.laya_max_state_tokens,
+    )
+    .expect("over state");
+    assert!(over_state.truncated);
+    assert!(over_state.dropped_tokens > 0);
+    assert_eq!(over_state.chars, 16384);
+}
