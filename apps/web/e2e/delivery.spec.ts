@@ -174,9 +174,13 @@ test("the work-package spec renders, edits and refuses an unevidenced done", asy
     await page
       .getByLabel(`${criterion} evidence`)
       .fill(
-        criterion === "Valuable"
-          ? "the story's so-that names the benefit"
-          : `${criterion}: named in the issue's Definition of Ready`,
+        criterion === "Independent"
+          ? "unblocked: no open blocked-by; named in the issue's Definition of Ready"
+          : criterion === "Valuable"
+            ? "the story's so-that names the benefit"
+            : criterion === "Estimable"
+              ? "baseline and every file named in the issue's Definition of Ready"
+              : `${criterion}: named in the issue's Definition of Ready`,
       );
   }
   await page.getByRole("button", { name: "Save" }).click();

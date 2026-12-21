@@ -1103,7 +1103,7 @@ async fn t10p2_2_benefit_profiles_are_six_group_gated_and_register_linked() {
         .await;
     assert_eq!(status, 409, "{refused}");
     assert_eq!(
-        refused["errors"][0]["code"], "benefit_profile_approval_required",
+        refused["type"], "benefit_profile_approval_required",
         "{refused}"
     );
 
@@ -1132,7 +1132,7 @@ async fn t10p2_2_benefit_profiles_are_six_group_gated_and_register_linked() {
         .await;
     assert_eq!(status, 409, "{refused}");
     assert_eq!(
-        refused["errors"][0]["code"], "benefit_profile_approval_required",
+        refused["type"], "benefit_profile_approval_required",
         "{refused}"
     );
 
