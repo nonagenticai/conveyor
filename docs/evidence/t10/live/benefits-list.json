@@ -1,0 +1,755 @@
+{
+  "items": [
+    {
+      "baseline": {
+        "evidence": {
+          "instrument": "A1's wiring report and gate (scripts/ci/tests/agent_wiring.sh, the first tool grant and the live drill)",
+          "note": "the wiring gate and the first tool grant landed on main at 4a59bee790 (#1921/#1956); no baseline of seams is recorded yet",
+          "reference": "B12",
+          "value": 0
+        },
+        "measured_at": "2026-12-16T00:00:00+00:00",
+        "method": "A1's wiring report and gate (scripts/ci/tests/agent_wiring.sh, the first tool grant and the live drill)",
+        "unit": "recorded wiring report seams",
+        "value": 0.0
+      },
+      "benefit_owner_job_id": "01a249bc-6d3f-7707-a61b-beddb74e0faf",
+      "capabilities": [
+        "the /mcp surface and action registry",
+        "the agent wiring gate (scripts/ci/tests/agent_wiring.sh)",
+        "the first tool grant on the agent layer's durable wiring (#1921)"
+      ],
+      "category": "programme benefit",
+      "change_ref": null,
+      "cost": "the existing /mcp surface, action registry and agent wiring gate",
+      "description": "One governed integration boundary for the agent platform and its product application",
+      "financial_value": "",
+      "id": "01a27f47-48ff-7731-8531-75c4fb1eac5c",
+      "kpis": [
+        "bound roles named by the wiring report",
+        "surfaces declared in SPEC_V2 section 0.3 reconciled against the served registry",
+        "unserved models or zero-authority rows refused"
+      ],
+      "measurement_method": "A1's wiring report and gate: one repo-level check plus a live drill that names each bound role and refuses an unserved model or zero authority rows, reconciled against the surfaces SPEC_V2 section 0.3 declares.",
+      "objectives": [
+        {
+          "objective": "the agent platform and its product application reach conveyor only through the /mcp surface and the action registry; a live wiring check names each bound role and refuses an unserved model or zero authority rows"
+        }
+      ],
+      "observable_outcome": "a live wiring check names each bound role and refuses an unserved model or zero authority rows, reconciled against the surfaces SPEC_V2 section 0.3 declares",
+      "operational_area": "programme benefit",
+      "owner_job_id": "01a249bc-6d3f-7707-a61b-beddb74e0faf",
+      "preconditions": [
+        "a bound role with its tool grant",
+        "the served registry reconciled against SPEC_V2 section 0.3"
+      ],
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "project_id": "01a27f47-3fd4-78c2-bd0c-0ed18c679408",
+      "reference": "B12",
+      "register_item_id": "01a29796-084e-7bf3-b078-2eda2d93ace0",
+      "retired_reason": "",
+      "risks": [
+        "a second integration boundary would evade the one governed surface"
+      ],
+      "status": "draft",
+      "target": "the agent platform and its product application reach conveyor only through the /mcp surface and the action registry; a live wiring check names each bound role and refuses an unserved model or zero authority rows",
+      "version": 5
+    },
+    {
+      "baseline": {
+        "evidence": {
+          "instrument": "C1's standing loop over benchmark_runs, evals, kata measurements and metrics at a pinned metric_threshold version",
+          "note": "the instruments exist on main (metrics, kata, evals, benchmark_runs) and the C1 plan is docs/plans/maturity/C1-measurement-and-improvement.md; no standing process-performance baseline per configuration subject is recorded yet",
+          "reference": "B11",
+          "value": 0
+        },
+        "measured_at": "2026-12-16T00:00:00+00:00",
+        "method": "C1's standing loop over benchmark_runs, evals, kata measurements and metrics at a pinned metric_threshold version",
+        "unit": "standing configuration baselines",
+        "value": 0.0
+      },
+      "benefit_owner_job_id": "01a249bc-6d3f-7707-a61b-beddb74e0faf",
+      "capabilities": [
+        "metrics read models and metric_threshold versioning",
+        "kata measurements at a pinned instrument version",
+        "evals and benchmark_runs with a variant baseline"
+      ],
+      "category": "programme benefit",
+      "change_ref": null,
+      "cost": "the standing loop on the existing instruments (metrics, kata, evals, benchmark_runs)",
+      "description": "Configuration improvement measured before adoption",
+      "financial_value": "",
+      "id": "01a27f47-48cc-7737-a4fd-3c90e580de5d",
+      "kpis": [
+        "standing process-performance baselines recorded per configuration subject",
+        "configuration adoptions decided with before/after evidence",
+        "configuration changes refused for naming no instrument"
+      ],
+      "measurement_method": "C1's standing loop reads a process-performance baseline per configuration subject from the existing instruments (a promoted benchmark_run, an eval_run with variant baseline, a kata measurement at a pinned instrument version, and metrics at a pinned metric_threshold version); adoption is compared as a before/after pair.",
+      "objectives": [
+        {
+          "objective": "a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence; a change without an instrument is refused"
+        }
+      ],
+      "observable_outcome": "configuration changes are adopted only with a recorded before/after comparison from a pinned instrument, and a change without an instrument is refused",
+      "operational_area": "programme benefit",
+      "owner_job_id": "01a249bc-6d3f-7707-a61b-beddb74e0faf",
+      "preconditions": [
+        "a named instrument, held-out case and noise band for the configuration change",
+        "the C1 standing loop (docs/plans/maturity/C1-measurement-and-improvement.md)"
+      ],
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "project_id": "01a27f47-3da5-794e-afe2-10fe9d88ae9e",
+      "reference": "B11",
+      "register_item_id": "01a29795-f8c4-726a-afa2-f25dddfb9a55",
+      "retired_reason": "",
+      "risks": [
+        "an adoption without a before/after pair would be indistinguishable from a guess"
+      ],
+      "status": "draft",
+      "target": "a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence; a change without an instrument is refused",
+      "version": 5
+    },
+    {
+      "baseline": {
+        "evidence": {
+          "instrument": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+          "note": "no production run is metered yet; media (23) and studio (24) action families are served on main, the campaign handoff family is partly on main",
+          "reference": "B10",
+          "value": 0
+        },
+        "measured_at": "2026-12-16T00:00:00+00:00",
+        "method": "run_usage.cost_usd, inference_usage.report and billing.rollup over production runs",
+        "unit": "metered production runs (M1 BL-04)",
+        "value": 0.0
+      },
+      "benefit_owner_job_id": "01a249bc-6d3f-7707-a61b-beddb74e0faf",
+      "capabilities": [
+        "media and studio production actions",
+        "campaign, lead and sales handoff actions",
+        "billing.rollup and run_usage cost records"
+      ],
+      "category": "programme benefit",
+      "change_ref": null,
+      "cost": "media and studio production actions on the existing action engine; campaign assets as conveyor documents",
+      "description": "Content production (text, stills, audio) usable in campaigns",
+      "financial_value": "",
+      "id": "01a27f47-4899-7328-aeee-80f416ff1699",
+      "kpis": [
+        "text, still and audio production actions registered and metered",
+        "campaign assets landed as conveyor documents",
+        "cost per produced asset (M1 BL-04) recorded against the programme budget"
+      ],
+      "measurement_method": "M1 BL-04 cost per produced asset: the sum of run_usage.cost_usd per produced deliverable over one calendar month of production runs, cross-checked from inference_usage.report and billing.rollup; the per-programme budget is the ceiling.",
+      "objectives": [
+        {
+          "objective": "text, still and audio production resolve to registered, metered actions and a campaign's assets land as conveyor documents with their cost recorded"
+        }
+      ],
+      "observable_outcome": "text, still and audio production each resolve to a registered, metered action, and a campaign's assets land as conveyor documents with cost recorded against the programme budget",
+      "operational_area": "programme benefit",
+      "owner_job_id": "01a249bc-6d3f-7707-a61b-beddb74e0faf",
+      "preconditions": [
+        "a registered production action per medium (text, still, audio)",
+        "a campaign whose brief becomes a conveyor document"
+      ],
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "project_id": "01a27f47-2d6d-7559-8c0e-9a1de884cc11",
+      "reference": "B10",
+      "register_item_id": "01a29795-e7c1-7930-8697-74743629297a",
+      "retired_reason": "",
+      "risks": [
+        "an unmetered production run leaves the BL-04 cost per produced asset unmeasured"
+      ],
+      "status": "draft",
+      "target": "text, still and audio production each resolve to a registered, metered action, and a campaign's assets land as conveyor documents with their cost recorded against the programme budget",
+      "version": 5
+    },
+    {
+      "baseline": {
+        "evidence": {
+          "instrument": "site.inventory_list and the W1 publish records (site.plan|publish|publish_page) in the live record",
+          "note": "the governed publish seam and site inventory merged on main at 55fa01c448 (#2707); zero page specs are recorded through the governed path at 2026-12-16",
+          "reference": "B9",
+          "value": 0
+        },
+        "measured_at": "2026-12-16T00:00:00+00:00",
+        "method": "site.inventory_list and the W1 publish records (site.plan|publish|publish_page) in the live record",
+        "unit": "page specs published through the governed path",
+        "value": 0.0
+      },
+      "benefit_owner_job_id": "01a249bc-6d3f-7707-a61b-beddb74e0faf",
+      "capabilities": [
+        "the site inventory and page spec (W1, #2707)",
+        "the governed publish seam site.plan|publish|publish_page"
+      ],
+      "category": "programme benefit",
+      "change_ref": null,
+      "cost": "one page spec and publish on the existing site action family (site.inventory_list, site.plan, site.publish, site.publish_page)",
+      "description": "Website content authored and published through one governed path",
+      "financial_value": "",
+      "id": "01a27f47-4863-7268-b892-d3468bebd96b",
+      "kpis": [
+        "page specs reviewed and published through the governed path",
+        "content changes versioned and gated",
+        "republishes accepted by the shared harness without a harness change"
+      ],
+      "measurement_method": "W1's page-spec, review-gate and publish records: page specs authored, content changes versioned and gated, and publishes accepted by the shared harness; the site inventory names every product application and its domain.",
+      "objectives": [
+        {
+          "objective": "a tenant brief becomes a reviewed, versioned page spec that publishes into the shared website harness"
+        }
+      ],
+      "observable_outcome": "the site inventory names every product application and its domain; a content change is versioned and gated and a republish needs no harness change",
+      "operational_area": "programme benefit",
+      "owner_job_id": "01a249bc-6d3f-7707-a61b-beddb74e0faf",
+      "preconditions": [
+        "a tenant brief",
+        "the reviewed page-spec gate"
+      ],
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "project_id": "01a27f47-3b78-7a46-9da9-814f1e15f66a",
+      "reference": "B9",
+      "register_item_id": "01a29795-d36a-78ef-ad10-17d2c042134f",
+      "retired_reason": "",
+      "risks": [
+        "a republish that needs a harness change would disprove the governed path"
+      ],
+      "status": "draft",
+      "target": "a tenant brief becomes a reviewed, versioned page spec that publishes into the shared website harness; a content change is versioned and gated and a republish needs no harness change",
+      "version": 5
+    },
+    {
+      "baseline": {
+        "evidence": {
+          "note": "the plan's pre-transition reading, recorded before the T12 live run",
+          "source": "docs/plans/T12/evidence.md"
+        },
+        "measured_at": "2026-12-04T18:00:00+00:00",
+        "method": "the T12 plan's pre-transition reading; source docs/plans/T12/evidence.md",
+        "unit": "hours",
+        "value": 10.0
+      },
+      "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "capabilities": [
+        "governed delivery loop",
+        "operations incident lifecycle"
+      ],
+      "category": "programme benefit",
+      "change_ref": null,
+      "cost": "the T12 loop's operating cost: one incident lifecycle and its lesson promotion per failed deploy",
+      "description": "The loop's operational improvement: from a failed deploy to a resolved incident with a promoted lesson",
+      "financial_value": "",
+      "id": "01a24254-95b3-7965-a84b-7db46e35d455",
+      "kpis": [
+        "the loop's cycle time (detected_at to resolved_at)"
+      ],
+      "measurement_method": "the incident card's detected_at to resolved_at (the loop's cycle time); the 10.0 h baseline is the T12 plan's pre-transition reading (docs/plans/T12/evidence.md), the post is measured from the live incident card",
+      "objectives": [
+        "one governed loop from deploy failure to resolution"
+      ],
+      "observable_outcome": "the loop's deploy-failure-to-resolution cycle time falls",
+      "operational_area": "operations",
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "preconditions": [
+        "the deploy-failure and incident lifecycle actions keep running at the T12 cadence"
+      ],
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "project_id": null,
+      "reference": "B-LOOP",
+      "register_item_id": "01a29795-a76a-7584-b1b9-afb82570befa",
+      "retired_reason": "",
+      "risks": [
+        "a loop that resolves incidents without promoting the lesson would break the improvement claim"
+      ],
+      "status": "realized",
+      "target": {
+        "unit": "hours",
+        "value": 15.0
+      },
+      "version": 4
+    },
+    {
+      "baseline": {
+        "evidence": {
+          "baseline_date": "2026-11-27",
+          "git_sha": "10e6531582ac698f304aec99b81ec0157caff9b8",
+          "reference": "docs/evidence/walk-coverage.json",
+          "routes_absent": 2,
+          "routes_registered": 54,
+          "routes_total": 56,
+          "routes_verified": 0
+        },
+        "measured_at": "2026-11-27T00:00:00+00:00",
+        "method": "scripts/build-walk-coverage.py --check and the committed record at 2026-11-27 (git_sha 10e6531): routes_total 56, registered 54, verified 0, routes_absent 2",
+        "unit": "destinations with a passing spec",
+        "value": 0.0
+      },
+      "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "capabilities": [
+        "the existing action registry",
+        "the walk client at game.nonagentic.ai",
+        "the parity instrument"
+      ],
+      "category": "programme benefit",
+      "change_ref": null,
+      "cost": "one client build (GEMBA-WALK) on the existing image and service",
+      "description": "Enabling benefit: the Gemba Walk proves the action contract is UI-independent, so a future UI change is a client change and never a backend change.",
+      "financial_value": "",
+      "id": "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+      "kpis": [
+        "walk destinations with a passing spec (target 52)",
+        "no new table, action, event, port or read model added for the second client"
+      ],
+      "measurement_method": "scripts/build-walk-coverage.py --check at the P6 gate",
+      "objectives": [
+        "O1 One model, one store \u2014 the second client reaches the same registry with no backend change"
+      ],
+      "observable_outcome": "A second client reaches the measured P6 parity gate without adding a table, action, event, port or read model.",
+      "operational_area": "the conveyor programme",
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "preconditions": [
+        "the owner signs the primacy decision at P6",
+        "the walk coverage record is green"
+      ],
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+      "reference": "B8",
+      "register_item_id": "01a23d2a-0a50-7de2-9e2e-aa04ff11da33",
+      "retired_reason": "",
+      "risks": [
+        "a client that needs a new backend affordance would disprove UI-independence"
+      ],
+      "status": "realized",
+      "target": {
+        "unit": "destinations with a passing spec",
+        "value": 52
+      },
+      "version": 7
+    },
+    {
+      "baseline": {
+        "evidence": {
+          "excluded_meeting": "01a20c8a-33ac-7f2a-b02f-0d2165ef05d5",
+          "excluded_reason": "T19 live-gate drill, closed 2026-11-24: 1 attendee, 0 positions; it does not qualify as a cross-department decision meeting",
+          "other_meetings_before_2026-11-25": 1,
+          "qualifying_meetings": 0
+        },
+        "measured_at": "2026-11-24T23:59:59+00:00",
+        "method": "count of qualifying meetings before the T19F forum bindings went live; the only meeting at 2026-11-24 was T19's live-gate drill (01a20c8a-33ac-7f2a-b02f-0d2165ef05d5: 1 attendee, 0 positions), so the qualifying count is 0",
+        "unit": "meetings with a position per required department",
+        "value": 0.0
+      },
+      "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "capabilities": [
+        "the T19 decision forum (meetings, positions, seated decisions)",
+        "approval decisions carrying via.surface=meeting"
+      ],
+      "category": "programme benefit",
+      "change_ref": null,
+      "cost": {
+        "realization": "the T19 decision-forum tables and the meeting cadence on the existing action engine"
+      },
+      "description": "Deliberated cross-department decisions",
+      "financial_value": "",
+      "id": "01a20c80-c0c3-7788-9cc2-bb18a102a2f7",
+      "kpis": [
+        {
+          "name": "meetings with a position per required department",
+          "value": 0
+        },
+        {
+          "name": "quorum-miss rate",
+          "value": 0
+        },
+        {
+          "name": "commitment slippage",
+          "value": 0
+        }
+      ],
+      "measurement_method": "Read-time aggregates over meeting, meeting_agenda_item, meeting_attendance, meeting_position, approval_decision and project_dependency; a metric reads rows and writes nothing.",
+      "objectives": [
+        {
+          "objective": "every cross-department decision carries a meeting record with a position per required department"
+        }
+      ],
+      "observable_outcome": "every tranche-4 cross-department decision carries a meeting record with a position per required department; quorum-miss and commitment slippage are reported at the review",
+      "operational_area": "BCM",
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "preconditions": [
+        "a convened meeting with the required department seats",
+        "an approved forum policy version"
+      ],
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "reference": "B7",
+      "register_item_id": "01a22409-5c0e-7fad-b0ec-1a8bbb4c06e5",
+      "retired_reason": "",
+      "risks": [
+        {
+          "risk": "a meeting held without a required department is a quorum miss, not a decision"
+        }
+      ],
+      "status": "active",
+      "target": "every tranche-4 cross-department decision has a meeting record with a position per required department; quorum-miss and commitment slippage are reported at the review",
+      "version": 8
+    },
+    {
+      "baseline": {
+        "definition": "check-registers at /tmp/conveyor-526-reg-snap",
+        "evidence": {
+          "detail": {
+            "register_findings": 28,
+            "snapshot": "/tmp/conveyor-w1-526-snap"
+          },
+          "instrument": "coverage.json vs seed/programme.json vs the published checklist at the W1 snapshot",
+          "reference": "B6",
+          "value": 28.0
+        },
+        "measured_at": "2026-11-22T20:00:00+00:00",
+        "method": "coverage.json vs seed/programme.json vs the published checklist at the W1 snapshot",
+        "unit": "open register/coverage findings",
+        "value": 28.0
+      },
+      "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "capabilities": [
+        "the plan spine (T1)",
+        "the programme definition (P0)"
+      ],
+      "category": "delivery",
+      "change_ref": "01a2220d-aa02-74a5-b9e2-03098fa0bdfb",
+      "cost": {
+        "realization": "no new spend; the existing programme roles and records"
+      },
+      "description": "Predictable delivery",
+      "financial_value": "",
+      "id": "01a1e9df-27b8-7827-ae4e-6d48ca5904e8",
+      "kpis": [
+        {
+          "name": "open register findings",
+          "value": 28.0
+        }
+      ],
+      "measurement_method": "coverage.json and seed/programme.json regenerated and checked in CI; the P0 checklist counts the published set.",
+      "objectives": [
+        {
+          "objective": "the seed, coverage and published checklist agree"
+        }
+      ],
+      "observable_outcome": "The programme plan's tranches, projects and expected outputs agree with the measured coverage and the published checklist.",
+      "operational_area": "the conveyor programme",
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "preconditions": [
+        "the register and coverage instruments keep running in CI"
+      ],
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "reference": "B6",
+      "register_item_id": "01a2275e-5288-7707-bb31-cf70e19bc416",
+      "retired_reason": "",
+      "risks": [
+        {
+          "risk": "R2"
+        }
+      ],
+      "status": "active",
+      "target": "the seed, coverage and published checklist agree at every tranche review",
+      "version": 8
+    },
+    {
+      "baseline": {
+        "definition": "one ownership matrix home at 2026-11-22",
+        "evidence": {
+          "detail": {
+            "gate": "T0 manifest",
+            "stores": 1
+          },
+          "instrument": "the ownership matrix's one home",
+          "reference": "B5",
+          "value": 1.0
+        },
+        "measured_at": "2026-11-22T20:00:00+00:00",
+        "method": "the ownership matrix's one home",
+        "unit": "model stores",
+        "value": 1.0
+      },
+      "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "capabilities": [
+        "the T0 model and contracts"
+      ],
+      "category": "architecture",
+      "change_ref": "01a2220d-0f67-74ae-868d-e7a0600612c4",
+      "cost": {
+        "realization": "no new spend; the existing programme roles and records"
+      },
+      "description": "One model",
+      "financial_value": "",
+      "id": "01a1e9df-1e42-7199-87e1-23c577c62f8e",
+      "kpis": [
+        {
+          "name": "model stores",
+          "value": 1.0
+        }
+      ],
+      "measurement_method": "The T0 gate test and the absorption inventory; a second store is a defect.",
+      "objectives": [
+        {
+          "objective": "the T0 gate refuses a second store"
+        }
+      ],
+      "observable_outcome": "A concept has one table and one action registry; no concept has two stores.",
+      "operational_area": "the conveyor programme",
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "preconditions": [
+        "the T0 ownership matrix remains the single home for the model"
+      ],
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+      "reference": "B5",
+      "register_item_id": "01a2275f-018d-753d-9c08-a7a534309758",
+      "retired_reason": "",
+      "risks": [
+        {
+          "risk": "R8"
+        }
+      ],
+      "status": "realized",
+      "target": "the T0 gate exists and refuses a second store; the registry has one home",
+      "version": 9
+    },
+    {
+      "baseline": {
+        "definition": "no outside author in the merged PRs at 2026-11-22",
+        "evidence": {
+          "detail": {
+            "outside_authors": 0,
+            "repo": "nonagenticai/conveyor"
+          },
+          "instrument": "merged PR authors outside the org",
+          "reference": "B4",
+          "value": 0.0
+        },
+        "measured_at": "2026-11-22T20:00:00+00:00",
+        "method": "merged PR authors outside the org",
+        "unit": "outside contributions",
+        "value": 0.0
+      },
+      "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "capabilities": [
+        "the public design site",
+        "the contribution path"
+      ],
+      "category": "collaboration",
+      "change_ref": "01a2220c-e221-75a7-afc0-45ae72069f12",
+      "cost": {
+        "realization": "no new spend; the existing programme roles and records"
+      },
+      "description": "Public collaboration",
+      "financial_value": "",
+      "id": "01a1e9df-1592-79a5-839e-037d8fe4251b",
+      "kpis": [
+        {
+          "name": "outside contributions",
+          "value": 0.0
+        }
+      ],
+      "measurement_method": "The GitHub issue registry and merged PR authors; the publications are recorded on the programme issues.",
+      "objectives": [
+        {
+          "objective": "at least one outside contribution changes a published output"
+        }
+      ],
+      "observable_outcome": "An outside reader can read every published output, and an outside issue or PR changes the design.",
+      "operational_area": "the conveyor programme",
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "preconditions": [
+        "the contribution path stays open to outside authors"
+      ],
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+      "reference": "B4",
+      "register_item_id": "01a22792-7b0a-7566-a013-0be528e1624a",
+      "retired_reason": "",
+      "risks": [
+        {
+          "risk": "R9"
+        }
+      ],
+      "status": "active",
+      "target": "at least one outside contribution changes a published output; every output is reachable",
+      "version": 8
+    },
+    {
+      "baseline": {
+        "evidence": {
+          "detail": {
+            "T6": "absent at the head; the baseline is the honest zero"
+          },
+          "instrument": "T6 development project runs reaching live verification",
+          "reference": "B3",
+          "value": 0.0
+        },
+        "measured_at": "2026-11-22T20:00:00+00:00",
+        "method": "T6 development project runs reaching live verification",
+        "unit": "self-development runs",
+        "value": 0.0
+      },
+      "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "capabilities": [
+        "Development project (T6) on the PM job (T3) and the plan spine (T1)"
+      ],
+      "category": "programme benefit",
+      "change_ref": null,
+      "cost": "T6's tranche-11 build plus the CI budget",
+      "description": "Self-development",
+      "financial_value": "",
+      "id": "01a1e9df-0c4b-7807-b35c-5810ec418d45",
+      "kpis": [
+        "a development run reaches live verification with a recorded rollback"
+      ],
+      "measurement_method": "The development project's run, CI and deploy records; the lane and PR are the evidence.",
+      "objectives": [
+        "O5 The conveyor develops and operates itself under its own gates"
+      ],
+      "observable_outcome": "A development project runs lane -> PR -> CI -> merge -> deploy -> live verify, with rollback, through the conveyor.",
+      "operational_area": "the conveyor programme",
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "preconditions": [
+        "CI runners and the deploy path"
+      ],
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+      "reference": "B3",
+      "register_item_id": "01a22ba6-0aaa-73a8-80fc-018ca39451e1",
+      "retired_reason": "",
+      "risks": [
+        "the CI queue or a flaky gate makes the loop unusable"
+      ],
+      "status": "realized",
+      "target": "one self-development run reaches live verification on evidence; a second is repeatable",
+      "version": 3
+    },
+    {
+      "baseline": {
+        "definition": "18 tool_call rows at 2026-11-22",
+        "evidence": {
+          "detail": {
+            "tool_calls": 18
+          },
+          "instrument": "count tool_call rows",
+          "reference": "B2",
+          "value": 18.0
+        },
+        "measured_at": "2026-11-22T20:00:00+00:00",
+        "method": "count tool_call rows",
+        "unit": "tool_call rows",
+        "value": 18.0
+      },
+      "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "capabilities": [
+        "the tool platform",
+        "the tool_call ledger"
+      ],
+      "category": "platform",
+      "change_ref": "01a2220c-b650-7ef8-a879-b0c3d3193115",
+      "cost": {
+        "realization": "no new spend; the existing programme roles and records"
+      },
+      "description": "Less bespoke tooling",
+      "financial_value": "",
+      "id": "01a1e9df-0308-7fdc-8492-32db1e582a2d",
+      "kpis": [
+        {
+          "name": "tool_call rows",
+          "value": 18.0
+        }
+      ],
+      "measurement_method": "The tool_call ledger's per-toolkit counts, read at the tranche review; retirement is a decision.",
+      "objectives": [
+        {
+          "objective": "every service a job uses is a toolkit"
+        }
+      ],
+      "observable_outcome": "Every cluster service a job may call is a versioned, bound, audited toolkit with a ledger.",
+      "operational_area": "the conveyor programme",
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "preconditions": [
+        "every tool call keeps going through the one governed path"
+      ],
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+      "reference": "B2",
+      "register_item_id": "01a22225-e6bd-7f8a-bcb9-6f08d31782ec",
+      "retired_reason": "",
+      "risks": [
+        {
+          "risk": "R4"
+        }
+      ],
+      "status": "active",
+      "target": "every service a job uses is a toolkit; a toolkit with no calls in a cycle is retired or justified",
+      "version": 8
+    },
+    {
+      "baseline": {
+        "definition": "105 approval_decision / 662 run at 2026-11-22",
+        "evidence": {
+          "detail": {
+            "approval_decisions": 105,
+            "runs": 662
+          },
+          "instrument": "count approval_decision / count run",
+          "reference": "B1",
+          "value": 0.15861
+        },
+        "measured_at": "2026-11-22T20:00:00+00:00",
+        "method": "count approval_decision / count run",
+        "unit": "decisions per run",
+        "value": 0.15861
+      },
+      "benefit_owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "capabilities": [
+        "the approval and decision ledger"
+      ],
+      "category": "governance",
+      "change_ref": "01a2220d-aa02-74a5-b9e2-03098fa0bdfb",
+      "cost": {
+        "realization": "the approval path already exists"
+      },
+      "description": "Auditable decisions",
+      "financial_value": "",
+      "id": "01a1e9de-4e4f-757e-a8c8-bf3522e5adcf",
+      "kpis": [
+        {
+          "name": "decisions per run",
+          "value": 0.15861
+        }
+      ],
+      "measurement_method": "Count decision rows per run from the action ledger.",
+      "objectives": [
+        {
+          "objective": "every choice has a decision row"
+        }
+      ],
+      "observable_outcome": "every choice has a decision row, and every decision is traceable to a policy and a person",
+      "operational_area": "the conveyor programme",
+      "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1",
+      "preconditions": [
+        "the approval and decision ledger keeps running at the tr3 cadence"
+      ],
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "project_id": null,
+      "reference": "B1",
+      "register_item_id": "01a29795-bcc7-7b24-9c4c-2aa3511594c3",
+      "retired_reason": "",
+      "risks": [
+        {
+          "risk": "R7"
+        }
+      ],
+      "status": "realized",
+      "target": "every choice has a decision row",
+      "version": 11
+    }
+  ]
+}
