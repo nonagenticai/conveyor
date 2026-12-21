@@ -827,6 +827,12 @@ pub struct DossierMergeIn {
     /// The title of the stored merged dossier.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<String>,
+    /// The pinned vocabulary fetched before the research child, when supplied. Its
+    /// `sources_metadata` tells the merge whether a source id is a captured secondary source
+    /// (including a retired book id), so a conveyor repository-path claim set cannot be
+    /// attributed to it without a claim from the captured secondary source.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vocabulary: Option<conveyor_blog::Vocabulary>,
 }
 
 /// One conflict, as the action returns it.
@@ -1313,6 +1319,26 @@ async fn blog_dossier_merge(
                 if url.is_none() {
                     url = document_url;
                 }
+                // SOURCE-MAP: a conveyor code path is not a source; a repository blob/raw URL
+                // is an artefact, never the captured published secondary source for a source id.
+                let repository_capture = document_url
+                    .as_deref()
+                    .is_some_and(conveyor_blog::is_repository_document_url)
+                    || url
+                        .as_deref()
+                        .is_some_and(conveyor_blog::is_repository_document_url)
+                    || url
+                        .as_deref()
+                        .is_some_and(|value| repo_path_locator(value).is_some());
+                if repository_capture {
+                    return Err(bad(
+                        "source_capture_invalid",
+                        format!(
+                            "research source '{}' names repository document capture {url:?}; a conveyor repository path is an artefact (kind repo_path), not a captured published secondary source — capture the published secondary source for the source id instead",
+                            reference.source_id
+                        ),
+                    ));
+                }
                 (url, Some(document_id.to_string()))
             }
         };
@@ -1342,6 +1368,46 @@ async fn blog_dossier_merge(
                     reference.source_id, reference.kind
                 ),
             ));
+        }
+
+        // When the pinned vocabulary is supplied it is the registry authority: a source id must
+        // exist in sources.toml, and a source the registry marks `secondary` (every retired book
+        // id, a summary/review/framework site) must carry at least one claim drawn from its
+        // captured published secondary source, not only conveyor repository-path claims.
+        if let Some(vocabulary) = input.vocabulary.as_ref() {
+            if !vocabulary.sources.contains(&reference.source_id)
+                && !vocabulary
+                    .sources_metadata
+                    .contains_key(&reference.source_id)
+            {
+                return Err(bad(
+                    "source_id_invalid",
+                    format!(
+                        "research source '{}' is not a source id in docs/blog/sources.toml",
+                        reference.source_id
+                    ),
+                ));
+            }
+            let registry_secondary = vocabulary
+                .sources_metadata
+                .get(&reference.source_id)
+                .and_then(|metadata| metadata.kind.as_ref())
+                .and_then(serde_json::Value::as_str)
+                == Some("secondary");
+            if registry_secondary
+                && !reference
+                    .claims
+                    .iter()
+                    .any(|claim| repo_path_locator(&claim.locator).is_none())
+            {
+                return Err(bad(
+                    "source_misattributed",
+                    format!(
+                        "research source '{}' has only conveyor repository-path claims; a secondary or book source needs at least one claim from its captured published secondary source (a section heading or capture URL locator), not a conveyor repository document",
+                        reference.source_id
+                    ),
+                ));
+            }
         }
 
         let mut claims = Vec::with_capacity(reference.claims.len());
@@ -1619,6 +1685,26 @@ fn merged_rows(dossier: &Dossier) -> Result<MergedRows, ActionError> {
 
     let mut artefacts = Vec::with_capacity(dossier.artefact.len());
     for artefact in &dossier.artefact {
+        let kind = artefact.kind.as_deref().map(str::trim).unwrap_or("");
+        if !conveyor_blog::ARTEFACT_KINDS.contains(&kind) {
+            return Err(bad(
+                "artefact_kind_invalid",
+                format!(
+                    "artefact '{}' carries kind {kind:?}; §5 accepts one of {}",
+                    artefact.reference,
+                    conveyor_blog::ARTEFACT_KINDS.join(", ")
+                ),
+            ));
+        }
+        if artefact.reference.trim().is_empty() {
+            return Err(bad(
+                "artefact_reference_missing",
+                format!(
+                    "artefact for claim '{}' has no ref; §5 requires a repo path, pull request, migration, metric or deployment",
+                    artefact.claim
+                ),
+            ));
+        }
         let observed_date =
             NaiveDate::parse_from_str(&artefact.date, "%Y-%m-%d").map_err(|_| {
                 bad(
@@ -1629,9 +1715,26 @@ fn merged_rows(dossier: &Dossier) -> Result<MergedRows, ActionError> {
                     ),
                 )
             })?;
+        let resolved_claim = claims
+            .iter()
+            .find(|claim| {
+                claim.stable_id == artefact.claim
+                    || conveyor_blog::normalize(&claim.claim_text)
+                        == conveyor_blog::normalize(&artefact.claim)
+            })
+            .map(|claim| claim.stable_id.clone());
+        let Some(claim_stable_id) = resolved_claim else {
+            return Err(bad(
+                "artefact_claim_unresolved",
+                format!(
+                    "artefact names claim {:?}, which the merged dossier does not carry as a stable id or claim text",
+                    artefact.claim
+                ),
+            ));
+        };
         artefacts.push(NewArtefact {
-            claim_stable_id: artefact.claim.clone(),
-            kind: artefact.kind.clone().unwrap_or_default(),
+            claim_stable_id,
+            kind: kind.to_owned(),
             reference: artefact.reference.clone(),
             observed_date,
             note: artefact.note.clone(),
@@ -4790,12 +4893,13 @@ async fn normalize_research_captures_tx(
             "document_id".to_owned(),
             Value::String(document.id.to_string()),
         );
+        let stored_url = capture_document_url(&document);
         if let Some(supplied) = capture_object.get("url").and_then(Value::as_str)
-            && let Some(stored) = capture_document_url(&document)
-            && supplied.trim() != stored.as_str()
+            && let Some(stored) = stored_url.as_deref()
+            && supplied.trim() != stored
         {
-            if capture_url_matches(supplied, &stored) {
-                capture_object.insert("url".to_owned(), Value::String(stored));
+            if capture_url_matches(supplied, stored) {
+                capture_object.insert("url".to_owned(), Value::String(stored.to_owned()));
             } else {
                 return Err(bad(
                     "capture_url_mismatch",
@@ -4805,6 +4909,26 @@ async fn normalize_research_captures_tx(
                     ),
                 ));
             }
+        }
+        let final_url = capture_object
+            .get("url")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .or_else(|| stored_url.clone());
+        if stored_url
+            .as_deref()
+            .is_some_and(conveyor_blog::is_repository_document_url)
+            || final_url
+                .as_deref()
+                .is_some_and(conveyor_blog::is_repository_document_url)
+        {
+            return Err(bad(
+                "source_capture_invalid",
+                format!(
+                    "research source '{source_id}' names repository document capture {:?}; a conveyor repository path is an artefact (kind repo_path), not a captured published secondary source",
+                    final_url.as_deref().or(stored_url.as_deref()).unwrap_or("")
+                ),
+            ));
         }
     }
     Ok(research)

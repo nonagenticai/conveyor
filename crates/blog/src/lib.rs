@@ -97,6 +97,74 @@ pub enum BlogError {
     Render(#[from] toml::ser::Error),
 }
 
+/// The file extensions a conveyor repository path locator may carry.
+const REPO_LOCATOR_EXTENSIONS: [&str; 25] = [
+    "md", "markdown", "rs", "toml", "yaml", "yml", "json", "ts", "tsx", "js", "jsx", "py", "sql",
+    "sh", "html", "htm", "css", "bpmn", "mmd", "csv", "txt", "png", "svg", "lock", "pdf",
+];
+
+/// Whether `text` is a captured repository-document URL (a GitHub blob or raw file URL).
+///
+/// A repository file is a conveyor artefact path, never a captured published secondary source
+/// (SOURCE-MAP: "a conveyor code path is not a source"). A source capture whose URL is a
+/// repository document is refused by the research/merge/publish gates.
+pub fn is_repository_document_url(url: &str) -> bool {
+    let lowered = url.trim().to_ascii_lowercase();
+    let without_suffix = lowered.split(['?', '#']).next().unwrap_or(&lowered);
+    let Some(rest) = without_suffix
+        .strip_prefix("https://")
+        .or_else(|| without_suffix.strip_prefix("http://"))
+    else {
+        return false;
+    };
+    let segments: Vec<&str> = rest.split('/').filter(|part| !part.is_empty()).collect();
+    if segments.first() == Some(&"raw.githubusercontent.com") {
+        return segments.len() >= 5;
+    }
+    segments.first() == Some(&"github.com")
+        && segments.get(3) == Some(&"blob")
+        && segments.len() >= 6
+}
+
+/// Whether `text` names a conveyor repository path (for example
+/// `docs/design/GEMBA-WALK-PRESENCE.md §1 Presence`) rather than a section heading or URL of a
+/// captured external source. A repository path is an artefact locator, not a citation section.
+pub fn is_repository_locator(text: &str) -> bool {
+    for raw in text.split_whitespace() {
+        let token = raw.trim_matches(|character: char| {
+            matches!(
+                character,
+                '`' | '"' | '\'' | '(' | ')' | '[' | ']' | '{' | '}' | ',' | ';' | '.'
+            )
+        });
+        if token.is_empty() {
+            continue;
+        }
+        let lower = token.to_ascii_lowercase();
+        if lower.starts_with("http://")
+            || lower.starts_with("https://")
+            || lower.starts_with("www.")
+            || lower.starts_with("doi:")
+            || lower.starts_with("10.")
+        {
+            continue;
+        }
+        let path = token
+            .split(['#', ':'])
+            .next()
+            .unwrap_or(token)
+            .trim_end_matches('.');
+        let Some((stem, extension)) = path.rsplit_once('.') else {
+            continue;
+        };
+        let extension = extension.to_ascii_lowercase();
+        if !stem.is_empty() && REPO_LOCATOR_EXTENSIONS.contains(&extension.as_str()) {
+            return true;
+        }
+    }
+    false
+}
+
 /// The sha256 of `bytes`, lowercase hex.
 pub fn sha256_hex(bytes: &[u8]) -> String {
     let digest = Sha256::digest(bytes);

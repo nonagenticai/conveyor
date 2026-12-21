@@ -729,3 +729,191 @@ async fn document_capture_derives_url_for_the_ledger() {
         Some(ext_url)
     );
 }
+
+/// `@verify=B023SRC.4` — a stored repository-document capture URL is refused as a source
+/// capture at both `blog.dossier_merge` and `blog.research_compose`, naming the stable code and
+/// storing no dossier.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn repository_document_capture_refused_for_source() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let blob_url =
+        "https://github.com/nonagenticai/conveyor/blob/main/docs/design/GEMBA-WALK-PRESENCE.md";
+    let doc_id = capture_document_with_external_ref(&pg, &seeded, blob_url).await;
+    let before = dossier_count(&pg, seeded.tenant_id).await;
+    let repo_claim = "Presence is a computed read projected from live run and lease state.";
+    let mut merge_input = input(vec![reference(
+        "imai-gemba-kaizen",
+        "secondary",
+        json!({"document_id": doc_id, "url": blob_url}),
+        vec![claim(
+            repo_claim,
+            "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence",
+        )],
+    )]);
+    merge_input["research"][0]["artefacts"] = json!([{
+        "claim": repo_claim,
+        "kind": "repo_path",
+        "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+        "date": "2026-12-02",
+    }]);
+    assert_eq!(
+        refused(&pg, &seeded, merge_input).await,
+        "source_capture_invalid",
+        "a repository blob URL cannot be a source capture"
+    );
+    assert_eq!(
+        dossier_count(&pg, seeded.tenant_id).await,
+        before,
+        "a refused merge stores no dossier document"
+    );
+
+    // The same refusal applies at `blog.research_compose` capture normalization.
+    let raw_url = "https://raw.githubusercontent.com/nonagenticai/conveyor/main/docs/design/GEMBA-WALK-PRESENCE.md";
+    let raw_doc_id = capture_document_with_external_ref(&pg, &seeded, raw_url).await;
+    let research_output = json!({
+        "source_id": "imai-gemba-kaizen",
+        "kind": "secondary",
+        "capture": {"document_id": raw_doc_id, "url": raw_url},
+        "claims": [{"text": repo_claim, "locator": "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence"}],
+        "artefacts": [{
+            "claim": repo_claim,
+            "kind": "repo_path",
+            "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+            "date": "2026-12-02",
+        }],
+    });
+    let compose_input = json!({
+        "items": [{"output": research_output.to_string()}],
+        "plan": [{
+            "id": "research-1",
+            "question": "RQ-8:supports",
+            "source_ids": ["imai-gemba-kaizen"],
+            "artefact_ids": ["nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence"],
+            "sources": "imai-gemba-kaizen",
+            "artefacts": "nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence",
+        }],
+        "sources": ["imai-gemba-kaizen"],
+    });
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.research_compose", seeded.user_id, compose_input),
+    )
+    .await;
+    let error = outcome.expect_err("repository-document capture refuses at compose");
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(error.code, "source_capture_invalid", "{error:?}");
+}
+
+/// `@verify=B023SRC.5` — with the pinned vocabulary marking `imai-gemba-kaizen` secondary, a
+/// reference carrying only conveyor repo-path claims is refused `source_misattributed`, while a
+/// captured lean.org secondary source with a section-heading claim plus a repo_path artefact and
+/// date merges with the artefact carrying the claim stable id, kind, ref and valid date.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn secondary_source_requires_captured_source_claim() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let lean_url = "https://www.lean.org/lexicon-terms/visual-management/";
+    let lean_doc = capture_document_with_external_ref(&pg, &seeded, lean_url).await;
+    let repo_claim =
+        "Presence reports working:true only for a running run with an unexpired lease.";
+    let mut loaded = homepage_vocabulary();
+    loaded
+        .sources_metadata
+        .get_mut("imai-gemba-kaizen")
+        .expect("fixture source metadata")
+        .kind = Some(json!("secondary"));
+    let vocabulary = serde_json::to_value(loaded).expect("vocabulary JSON");
+
+    let mut repo_only = reference(
+        "imai-gemba-kaizen",
+        "secondary",
+        json!({"document_id": lean_doc, "url": lean_url}),
+        vec![claim(
+            repo_claim,
+            "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence",
+        )],
+    );
+    repo_only["artefacts"] = json!([{
+        "claim": repo_claim,
+        "kind": "repo_path",
+        "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+        "date": "2026-12-02",
+    }]);
+    let mut refused_input = input(vec![repo_only]);
+    refused_input["vocabulary"] = vocabulary.clone();
+    assert_eq!(
+        refused(&pg, &seeded, refused_input).await,
+        "source_misattributed",
+        "a secondary/book source with only repository-path claims is misattributed"
+    );
+    assert_eq!(
+        dossier_count(&pg, seeded.tenant_id).await,
+        0,
+        "no dossier is stored for a misattributed source"
+    );
+
+    let external_claim_text = "The Lean Enterprise Institute lexicon defines visual management as the placement in plain view of tools, parts, production activities and indicators of production performance.";
+    let mut accepted = reference(
+        "imai-gemba-kaizen",
+        "secondary",
+        json!({"document_id": lean_doc, "url": lean_url}),
+        vec![
+            claim(external_claim_text, "Visual Management definition"),
+            claim(repo_claim, "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence"),
+        ],
+    );
+    accepted["artefacts"] = json!([{
+        "claim": repo_claim,
+        "kind": "repo_path",
+        "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+        "date": "2026-12-02",
+    }]);
+    let mut accepted_input = input(vec![accepted.clone()]);
+    accepted_input["vocabulary"] = vocabulary.clone();
+    let body = merged(&pg, &seeded, accepted_input).await;
+    let toml = dossier_toml(&body);
+    let dossier = conveyor_blog::model::Dossier::parse_toml(toml).expect("merged dossier parses");
+    let source = dossier.source.first().expect("one source");
+    assert_eq!(source.id, "imai-gemba-kaizen");
+    assert_eq!(source.kind.as_deref(), Some("secondary"));
+    assert_eq!(source.url.as_deref(), Some(lean_url));
+    let stable = source
+        .claim
+        .iter()
+        .find(|entry| entry.text == repo_claim)
+        .and_then(|entry| entry.stable_id.clone())
+        .expect("the repo-path claim has a stable id");
+    assert!(
+        stable.starts_with('c') && stable.len() == 13,
+        "stable id shape: {stable}"
+    );
+    let artefact = dossier.artefact.first().expect("one artefact");
+    assert_eq!(artefact.claim, stable, "artefact names the claim stable id");
+    assert_eq!(artefact.kind.as_deref(), Some("repo_path"));
+    assert_eq!(artefact.reference, "docs/design/GEMBA-WALK-PRESENCE.md");
+    assert_eq!(artefact.date, "2026-12-02");
+    assert!(
+        chrono::NaiveDate::parse_from_str(&artefact.date, "%Y-%m-%d").is_ok(),
+        "the artefact date is a valid ISO date"
+    );
+
+    let mut bad_date = accepted.clone();
+    bad_date["artefacts"][0]["date"] = json!("2026-13-40");
+    let mut bad_date_input = input(vec![bad_date]);
+    bad_date_input["vocabulary"] = vocabulary.clone();
+    assert_eq!(
+        refused(&pg, &seeded, bad_date_input).await,
+        "artefact_date_invalid"
+    );
+    let mut bad_kind = accepted.clone();
+    bad_kind["artefacts"][0]["kind"] = json!("hash");
+    let mut bad_kind_input = input(vec![bad_kind]);
+    bad_kind_input["vocabulary"] = vocabulary;
+    assert_eq!(
+        refused(&pg, &seeded, bad_kind_input).await,
+        "artefact_kind_invalid"
+    );
+}

@@ -36,10 +36,14 @@ schemas to the researcher and does not implement them.
 ## Target design
 
 - New builtin action `blog.research_plan`: input `{brief, questions, sources, artefacts,
-  max_items}`; output `{items, count}`. Each item is `{item_id, question, candidate_source_ids,
-  candidate_artefact_ids}`. The partition uses a stable sort by question order then source id, and
-  returns at most eight items; identical input called twice returns byte-identical items with no
-  clock or map-order input. A brief that cannot be grouped into eight items without dropping a
+  max_items}`; output `{items, count}`. Each item is `{id, question, source_ids, artefact_ids,
+  sources, artefacts}`: `source_ids` carries only brief `sources` ids (a repository path, URL or
+  artefact is never a candidate source id), `artefact_ids` carries only brief `artefacts`, and the
+  scalar fields render the two lists for the prompt. `compose_research_with_plan` maps only a
+  candidate source id or the loop item id to the item's single brief source id; an artefact or
+  repository-path source_id refuses `invalid_research_item`. The partition uses a stable sort by
+  question order then id, and returns at most eight items; identical input called twice returns
+  byte-identical items with no clock or map-order input. A brief that cannot be grouped into eight items without dropping a
   question returns `NEEDS-SPLIT {questions}` naming the unplaced ones.
 - New workflow `blog.research`: action node `research_plan` → loop `items` (`items =
   {{steps.research_plan.output.items}}`, `max_iterations = 8`) → body node `researcher`, one
