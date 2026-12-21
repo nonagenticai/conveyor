@@ -227,9 +227,12 @@ elif sid == "OPSP2.2":
         "a_production_rollback_restores_the_prior_digest_and_observes_200" in mapped,
         "the T6 gate does not map the production rollback test",
     )
-    rollback = function_body(text("crates/actions/src/development.rs"), "development_projects_rollback")
+    dev_source = text("crates/actions/src/development.rs")
+    rollback = function_body(dev_source, "development_projects_rollback")
+    health_wait = function_body(dev_source, "await_restored_health")
     require(
-        "probe_live_check" in rollback and "health_observed" in rollback,
+        ("probe_live_check" in rollback or "probe_live_check" in health_wait)
+        and "health_observed" in rollback,
         "development_projects.rollback does not observe /health at the restored digest",
     )
     require(

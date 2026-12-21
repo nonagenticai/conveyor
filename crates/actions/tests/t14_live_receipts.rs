@@ -483,10 +483,10 @@ fn every_internal_published_toolkit_carries_a_serve_route_receipt() {
                             .pointer("/input/run_id")
                             .and_then(serde_json::Value::as_str)
                             .is_some_and(|id| !id.is_empty());
-                        run && manifest
-                            .tools
-                            .iter()
-                            .any(|candidate| tool == Some(candidate.action.as_str()))
+                        run && manifest.tools.iter().any(|candidate| {
+                            let canonical = format!("{}.{}", manifest.key, candidate.key);
+                            tool == Some(canonical.as_str())
+                        })
                     });
             serve_route && envelope && request
         });
@@ -505,7 +505,8 @@ fn every_internal_published_toolkit_carries_a_serve_route_receipt() {
     );
 }
 
-/// #2312 P1.2 — the recorded `ops` receipt is the serve route's own `ops.k8s_pods` answer.
+/// #2312 P1.2 — the recorded `ops` receipt is the serve route's own `ops.pods` tool answer
+/// (the broker dispatches it to the `ops.k8s_pods` action).
 ///
 /// The receipt is not a hand-written claim: it carries the engine's `request_id` and
 /// `duration_ms`, and its output is the pods answer the served `tools.call` returned for the
@@ -573,8 +574,8 @@ fn the_recorded_ops_receipt_is_the_serve_routes_own_answer() {
         input
             .pointer("/input/tool")
             .and_then(serde_json::Value::as_str),
-        Some("ops.k8s_pods"),
-        "the recorded request did not call ops.k8s_pods: {input}"
+        Some("ops.pods"),
+        "the recorded request did not call the ops.pods tool: {input}"
     );
     assert_eq!(
         input

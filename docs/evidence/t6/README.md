@@ -15,6 +15,13 @@ The acceptance tests are
 they use a protocol-level Kubernetes API fixture and a real HTTP `/health` probe, and call
 neither `GitHubStub` nor `ops_rollback_stub`.
 
+`development_projects.rollback` waits (bounded, polling `/health`) for the restored ReplicaSet to
+serve the prior digest: the cluster patch is asynchronous, so an immediate single probe observes
+the rolled-back pod or a dropped tunnel rather than the restored release. OPSP2.2 may be
+exercised on its own disposable workload, so the receipt's `rollback.deployed_digest` is required
+to be a real digest distinct from `rollback.restored_digest` and not necessarily equal to the
+OPSP2.1 `deploy.digest`.
+
 ## Committed receipt — `docs/evidence/t6/production-deploy-rollback.json`
 
 `scripts/check-t6-dev-gate.py` content-verifies this receipt and

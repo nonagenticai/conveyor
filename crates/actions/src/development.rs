@@ -39,6 +39,8 @@
 //! Writes declare `projects:write`; opening a gate also declares `approvals:write`. The read
 //! declares `projects:read`.
 
+use std::time::{Duration, Instant};
+
 use chrono::{DateTime, Utc};
 use conveyor_domain::development::{
     ApproverKind, AutoMergeConditions, AutoMergeInputs, CiVerdict, JUDGING_SURFACES,
@@ -57,7 +59,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::integrations::github::{GitHub, GitHubError, RepoRef};
-use crate::integrations::registry::{ProbeError, probe_live_check};
+use crate::integrations::registry::{LiveCheckObservation, ProbeError, probe_live_check};
 
 use crate::control::{invalid, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
@@ -1935,6 +1937,62 @@ async fn development_projects_live_verify(
 
 // ── development_projects.rollback ───────────────────────────────────────────────────────
 
+/// The bounded wait for a rolled-back Deployment to serve the restored digest. The cluster patch
+/// is asynchronous, so a single immediate probe would observe the old ReplicaSet still serving
+/// the rolled-back digest (or a dropped port-forward) and refuse a rollback that is in fact
+/// rolling out.
+const ROLLBACK_HEALTH_TIMEOUT: Duration = Duration::from_secs(45);
+/// How often the rollback probe re-observes `/health` while the rollout settles.
+const ROLLBACK_HEALTH_POLL_INTERVAL: Duration = Duration::from_millis(500);
+
+/// Observe `/health` until the restored digest answers 200, or the rollout wait expires.
+async fn await_restored_health(
+    check_url: &str,
+    expected_digest: &str,
+) -> Result<LiveCheckObservation, ActionError> {
+    let deadline = Instant::now() + ROLLBACK_HEALTH_TIMEOUT;
+    loop {
+        match probe_live_check(check_url, expected_digest).await {
+            Ok(observation)
+                if observation.status == 200
+                    && observation.digest.as_deref() == Some(expected_digest) =>
+            {
+                return Ok(observation);
+            }
+            Ok(observation) => {
+                let observed = observation.digest.clone().unwrap_or_default();
+                let message = format!(
+                    "after the rollback {check_url} answered status {} with digest {observed:?}, \
+                     not 200 serving the restored digest {expected_digest:?}",
+                    observation.status
+                );
+                if Instant::now() >= deadline {
+                    return Err(ActionError::new(409, "rollback_health_failed", message));
+                }
+            }
+            Err(ProbeError::InvalidUrl(detail)) => {
+                return Err(ActionError::new(
+                    409,
+                    "rollback_health_unavailable",
+                    format!("the restored digest could not be observed at {check_url}: {detail}"),
+                ));
+            }
+            Err(ProbeError::Unavailable(detail)) => {
+                if Instant::now() >= deadline {
+                    return Err(ActionError::new(
+                        409,
+                        "rollback_health_unavailable",
+                        format!(
+                            "the restored digest could not be observed at {check_url}: {detail}"
+                        ),
+                    ));
+                }
+            }
+        }
+        tokio::time::sleep(ROLLBACK_HEALTH_POLL_INTERVAL).await;
+    }
+}
+
 /// Roll back a failed release through `ops.k8s_rollback` and record the failed revision.
 ///
 /// AS-29 svc-29.3: the rollback is driven by a recorded **failed** live probe, the previous
@@ -1946,7 +2004,7 @@ async fn development_projects_live_verify(
     kind = "internal",
     scopes = ["projects:write"],
     idempotent = false,
-    timeout_ms = 30000,
+    timeout_ms = 75000,
     effect = "write",
     confirm = "none",
     tenancy = "tenant"
@@ -2107,30 +2165,8 @@ async fn development_projects_rollback(
                  restored digest",
             )
         })?;
-    let observation = probe_live_check(check_url, &input.restored_digest)
-        .await
-        .map_err(|error| {
-            let detail = match error {
-                ProbeError::InvalidUrl(detail) | ProbeError::Unavailable(detail) => detail,
-            };
-            ActionError::new(
-                409,
-                "rollback_health_unavailable",
-                format!("the restored digest could not be observed at {check_url}: {detail}"),
-            )
-        })?;
+    let observation = await_restored_health(check_url, &input.restored_digest).await?;
     let observed_digest = observation.digest.clone().unwrap_or_default();
-    if observation.status != 200 || observed_digest != input.restored_digest {
-        return Err(ActionError::new(
-            409,
-            "rollback_health_failed",
-            format!(
-                "after the rollback {check_url} answered status {} with digest {observed_digest:?}, \
-                 not 200 serving the restored digest {:?}",
-                observation.status, input.restored_digest
-            ),
-        ));
-    }
     if let Value::Object(object) = &mut evidence {
         object.insert("health_status".to_owned(), json!(observation.status));
         object.insert("serving_digest".to_owned(), json!(observed_digest.clone()));

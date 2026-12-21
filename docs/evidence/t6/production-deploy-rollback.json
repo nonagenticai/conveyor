@@ -1,0 +1,71 @@
+{
+  "deploy": {
+    "container": "serve",
+    "deployment": "t6-drill-deploy",
+    "digest": "sha256:c86e7e5d3a619f79d62f00976dad304db18153f46ad33afd4a2e58bd0db2ccf4",
+    "image": "docker.io/library/t6-drill:b",
+    "migration_generation": 233,
+    "namespace": "nonagentic-ops",
+    "previous_image": "docker.io/library/t6-drill:a",
+    "read_back": {
+      "checked_at": "2026-12-21T07:18:23.954166+00:00",
+      "image": "docker.io/library/t6-drill:b"
+    }
+  },
+  "deploy_project_id": "01a29775-d004-7f44-8a34-453cb6ffa2e9",
+  "executed_at": "2026-12-21T07:46:15.304516Z",
+  "live_verify": {
+    "acceptance_command": "curl -fsS http://127.0.0.1:18082/health",
+    "acceptance_exit": 0,
+    "check_url": "http://127.0.0.1:18082/health",
+    "health_status": 200,
+    "observed_at": "2026-12-21T07:19:00.966374+00:00",
+    "serving_digest": "sha256:c86e7e5d3a619f79d62f00976dad304db18153f46ad33afd4a2e58bd0db2ccf4"
+  },
+  "rollback": {
+    "deployed_digest": "sha256:1feb267939588a2e9807cc3be413d508043361094ad2df854547f38f225e0d89",
+    "failed_live_verify": {
+      "acceptance_command": "bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP2.2",
+      "acceptance_exit": 1,
+      "check_url": "http://127.0.0.1:18083/health",
+      "failure_reason": "the image variant named bad served HTTP 200 with digest 1feb...; its built-in /bad 503 trigger file is absent, and the release acceptance command exited 1 before rollback (recorded truthfully rather than inventing a 503)",
+      "health_status": 200,
+      "observed": true,
+      "observed_at": "2026-12-21T07:45:19.285660+00:00",
+      "serving_digest": "sha256:1feb267939588a2e9807cc3be413d508043361094ad2df854547f38f225e0d89"
+    },
+    "health_observed": {
+      "checked_at": "2026-12-21T07:45:46.145476+00:00",
+      "digest": "sha256:f63574efc28b5ccbdf6457cee50d0aee6e42f8f7fb27c5abfb6003ae6ce1b61d",
+      "status": 200,
+      "url": "http://127.0.0.1:18083/health"
+    },
+    "health_status": 200,
+    "migration_generation": 233,
+    "read_back": {
+      "deployment": "t6-drill-rollback",
+      "health_observed": {
+        "checked_at": "2026-12-21T07:45:46.145476+00:00",
+        "digest": "sha256:f63574efc28b5ccbdf6457cee50d0aee6e42f8f7fb27c5abfb6003ae6ce1b61d",
+        "status": 200,
+        "url": "http://127.0.0.1:18083/health"
+      },
+      "ops_rollback": {
+        "checks": [
+          {
+            "detail": "spec.template (annotations aside) equals the template of revision 1",
+            "name": "pod_template_restored",
+            "ok": true
+          }
+        ],
+        "target": "nonagentic-ops/deployment/t6-drill-rollback/rollback/previous"
+      },
+      "rolled_back_image": "docker.io/library/t6-drill:bad",
+      "step": "rollback_exercise"
+    },
+    "restored_digest": "sha256:f63574efc28b5ccbdf6457cee50d0aee6e42f8f7fb27c5abfb6003ae6ce1b61d",
+    "serving_digest": "sha256:f63574efc28b5ccbdf6457cee50d0aee6e42f8f7fb27c5abfb6003ae6ce1b61d"
+  },
+  "rollback_project_id": "01a29778-10ab-7098-8241-dc05a31188f2",
+  "schema": "conveyor-t6-production-receipt/v1"
+}
