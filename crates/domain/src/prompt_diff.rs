@@ -51,7 +51,8 @@ pub struct SectionDiff {
     pub before: Option<SectionSnapshot>,
     /// The section in the right-hand (to) version, when present.
     pub after: Option<SectionSnapshot>,
-    /// The LCS line diff of the two templates; empty when the templates are equal.
+    /// The LCS line diff of the two templates; empty when their lines are equal (a single
+    /// trailing newline is not a line change).
     pub template_diff: Vec<LineDiff>,
 }
 

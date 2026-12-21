@@ -875,10 +875,11 @@ audit clears `v1-p77-1`, `v1-p77-2` and `v1-w1a-2`; the receipts are
   `validation.rs`, `org_chart.rs`) and `/api/boards/{id}/cards` (`plan.rs`, via
   `get_all_pages`), plus `/api/copilot/conversations` / `turns` (`chat.rs` via `next_before` /
   `next_seq`).
-- **Prompt reads awaiting a live probe** — `prompt_recipes.discard` and
-  `prompt_findings.apply` are write-class and bound to CI write-run evidence;
-  `prompt_budgets.report`, `prompt_recipes.diff` and the 404-fixture `prompt_recipes.get`
-  remain `UNPROVEN` in the claims ledger until the live probe sweep runs.
+- **Prompt probes awaiting evidence** — `prompt_recipes.discard` and
+  `prompt_findings.apply` are write-class and carry branch tests in `write-bindings.json`,
+  but no write-run probe is recorded; `prompt_budgets.report`, `prompt_recipes.diff` and the
+  404-fixture `prompt_recipes.get` also have no probe recorded. All five remain `UNPROVEN` in
+  the claims ledger until the live and write-run probes run.
 
 ## Gate
 
