@@ -7,20 +7,23 @@
 # Reads committed files only: no network, no clock, no database, no cargo compile.
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
-# @verify=RCDAP.1 PR-ARCH-09 (RCDA decision cycle) and PR-ARCH-10 (architecture runway) are
-#                  authored in docs/plans/procedures/architecture-and-pm-procedures.md with steps,
-#                  gates, outputs, failure branches, unique Gherkin @verify tags, consistent
+# @verify=RCDAP.1 draft authored (local, checked): PR-ARCH-09 (RCDA decision cycle) and PR-ARCH-10
+#                  (architecture runway) are authored in
+#                  docs/plans/procedures/architecture-and-pm-procedures.md with steps, gates,
+#                  outputs, failure branches, unique Gherkin @verify tags, consistent
 #                  catalogue/totals and resolving action names; the prepared publication evidence
 #                  names the governed T17 route, the human review gate and the publish actions and
-#                  stays pending (nothing published in the tenant); rcda-practice.md is updated
-#                  without losing the RCDA phrase checks.
+#                  stays pending. published-in-tenant (human review gate, live-pending) is NOT
+#                  satisfied: no procedure row is published and no procedures.publish call occurred.
 # @verify=RCDAP.2 the architecture-runway instruments exist (0145 architecture enabler_kind, 0148
 #                  NFR columns/checks, runway/features/trace actions, trace_link END_TYPES and
 #                  end_table admitting feature and architecture_artifact); the integration test
-#                  crates/actions/tests/architecture_runway.rs exercises the enabler, the
-#                  measurable NFR, the feature -> architecture_artifact trace round-trip and the
-#                  refusal cases; the prepared runway evidence is pending, cites a recorded
-#                  concern, carries exact payloads and does not claim a live backlog or receipt.
+#                  crates/actions/tests/architecture_runway.rs is instrument proof (ephemeral
+#                  Postgres, local) exercising the enabler, the measurable NFR, the
+#                  feature -> architecture_artifact trace round-trip and the refusal cases; the
+#                  prepared runway evidence is pending, cites a recorded concern, carries exact
+#                  payloads and does not claim a live backlog or receipt; no tenant row was
+#                  created and the tenant backlog read-back is live-pending.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -244,11 +247,18 @@ if publication:
         "PR-ARCH-09",
         "PR-ARCH-10",
         "pending",
+        "live-pending",
+        "draft authored (local, checked)",
+        "published-in-tenant (human review gate, live-pending)",
     ):
-        if needle not in publication:
+        if needle not in publication.lower() and needle not in publication:
             errors.append(f"rcda-procedures-publication-prepared.md is missing {needle!r}")
     if "no procedure row" not in low and "nothing is published" not in low:
         errors.append("rcda-procedures-publication-prepared.md does not state that no procedure row is published")
+    if "no `procedures.publish` call occurred" not in low:
+        errors.append("rcda-procedures-publication-prepared.md does not state that no procedures.publish call occurred")
+    if "human review gate" not in low or "publish step" not in low:
+        errors.append("rcda-procedures-publication-prepared.md does not keep the human review gate and publish step pending")
     for claim in ("has been published", "is now published", "was published", "status: published", "already published"):
         if claim in low:
             errors.append(f"rcda-procedures-publication-prepared.md claims a published state: {claim!r}")
@@ -303,9 +313,16 @@ if errors:
         print("FAIL:", error)
     sys.exit(1)
 print(
-    "ok: RCDAP.1 PR-ARCH-09/10 drafted with consistent catalogue/totals/tags and resolving actions, "
-    "publication evidence prepared and pending with the T17 route and human review gate, "
-    "rcda-practice.md updated with its RCDA phrase checks intact"
+    "ok: RCDAP.1 draft authored (local, checked): PR-ARCH-09/10 drafts with consistent "
+    "catalogue/totals/tags and resolving actions; prepared publication evidence names the T17 "
+    "route and human review gate and stays pending; rcda-practice.md updated with its RCDA "
+    "phrase checks intact"
+)
+print(
+    "live-pending: published-in-tenant (human review gate, live-pending): PR-ARCH-09 and "
+    "PR-ARCH-10 publication through authoring.review / procedures.review_source and "
+    "procedures.publish is pending; no procedure row published and no procedures.publish call "
+    "occurred"
 )
 PY
   then fail=1; fi
@@ -496,9 +513,14 @@ if evidence:
         errors.append("rcda-runway-backlog-prepared.md has no reviewer")
     for needle in (
         "pending",
+        "live-pending",
         "not recorded live",
         "live calls pending",
         "no live receipt",
+        "no tenant row was created",
+        "instrument proof",
+        "tenant backlog read-back",
+        "ephemeral postgres",
         "duplicate-group-20261210T194219Z.json",
         "01a1f2ca-fdf6-7698-b685-e1e94dd454be",
         "01a1f2c2-3e8c-730f-906d-cd2baf65722a",
@@ -579,10 +601,12 @@ if errors:
         print("FAIL:", error)
     sys.exit(1)
 print(
-    "ok: RCDAP.2 architecture-runway instruments present, integration test exercises the enabler/NFR/"
-    "trace round-trip and refusals, prepared runway evidence is pending with exact payloads and no "
-    "live claim"
+    "ok: RCDAP.2 architecture-runway instruments present; integration test "
+    "crates/actions/tests/architecture_runway.rs is instrument proof (ephemeral Postgres, local) "
+    "exercising the enabler/NFR/trace round-trip and refusals; prepared runway evidence is "
+    "pending with exact payloads, no tenant row created and no live claim"
 )
+print("live-pending: tenant backlog read-back")
 PY
   then fail=1; fi
 }

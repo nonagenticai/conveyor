@@ -13,13 +13,15 @@
 #                 architecture.maturity_plan (201, node_ids, wbs_node milestone rows with
 #                 meta.assessment_id, unknown assessment refused with no node) and duplicate
 #                 removal (twin groups -> one retained baseline, non-duplicate refused), and a
-#                 prepared dated target plan is pending with no live claim.
+#                 prepared dated target plan template is pending with no live claim; the live
+#                 Then (a dated target plan recorded in the tenant) is printed live-pending and
+#                 is not claimed satisfied.
 # @verify=MSH.2 migration 0236 adds the composite job_catalogue FK NOT VALID and the owner_role
 #                 columns (default + non-blank CHECK), the ledger and data-entities catalogue are
 #                 updated, architecture.skills_assess validates job_key/role against the tenant
 #                 job_catalogue with typed 422 refusals and keeps legacy rows readable, the
 #                 fixtures/tests seed and cover the link, and the runtime owner `architect` is
-#                 named in the docs and seeded grants.
+#                 named in the docs and seeded grants (including architecture.assessments_remove).
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -210,11 +212,29 @@ if tag == "MSH.1":
         if "2026-11-19" not in READY or "2026-12-19" not in READY or "2027-01-15" not in READY:
             errors.append("the prepared target plan's dates are not the adopted model/baseline dates")
         low = READY.lower()
-        for phrase in ("pending", "not recorded live", "board decision is pending", "no target score is invented"):
+        for phrase in (
+            "pending",
+            "live-pending",
+            "not recorded live",
+            "board decision is pending",
+            "template",
+        ):
             if phrase not in low:
                 errors.append(f"the prepared target plan lacks the pending/no-live phrase {phrase!r}")
+        if not re.search(r"no target score is\s+adopted", low):
+            errors.append("the prepared target plan does not state no target score is adopted")
+        if "<project-id>" not in READY:
+            errors.append("the prepared target plan does not use the explicit template placeholder <project-id>")
+        if "PROJECT_ID_TO_RESOLVE_AT_LIVE_CALL" in READY:
+            errors.append("the prepared target plan still carries the old project_id placeholder")
+        if "real project and assessment ids" not in low:
+            errors.append("the prepared target plan does not state the input is a template pending real project/assessment ids")
         if "01a1f2c2-3e8c-730f-906d-cd2baf65722a" not in READY:
             errors.append("the prepared target plan does not name the retained baseline assessment id")
+        if "architecture_process 2 → 3" in READY:
+            errors.append("the prepared target plan still carries the deck's Stage 1 architecture_process 2 → 3 target below the recorded baseline 3")
+        if "architecture_process 3 → 4" not in READY or "operating_unit_participation 1 → 2" not in READY:
+            errors.append("the prepared target plan milestones are not expressed above the recorded baseline")
         if "status: proven" in low or "claim: pass" in low:
             errors.append("the prepared target plan claims a live proof")
 
@@ -300,6 +320,7 @@ elif tag == "MSH.2":
         "SkillJobKeyRequired",
         "SELECT job_key, title FROM job_catalogue",
         "SkillJobKeyUnknown",
+        "eq_ignore_ascii_case(catalogue_key.as_str())",
         "eq_ignore_ascii_case(title.as_str())",
         "SkillRoleMismatch",
         "ASSESSMENT_OWNER_ROLE",
@@ -361,7 +382,11 @@ elif tag == "MSH.2":
         org = {}
     jobs = {job.get("key"): job for job in org.get("jobs", [])}
     architect = (jobs.get("architect") or {}).get("definition") or {}
-    grants = {grant.get("op") for grant in architect.get("grants") or []}
+    grants = {
+        grant.get("op"): grant.get("max_side_effect")
+        for grant in architect.get("grants") or []
+        if isinstance(grant, dict)
+    }
     if "architect" not in jobs:
         errors.append("seed/organisation.json has no seeded architect job")
     for action in (
@@ -370,9 +395,35 @@ elif tag == "MSH.2":
         "architecture.maturity_list",
         "architecture.skills_assess",
         "architecture.skills_list",
+        "architecture.assessments_remove",
     ):
         if action not in grants:
             errors.append(f"seed/organisation.json architect grants lack {action}")
+    if grants.get("architecture.assessments_remove") != "destructive":
+        errors.append(
+            "seed/organisation.json architect grant architecture.assessments_remove ceiling is "
+            f"{grants.get('architecture.assessments_remove')!r}, expected 'destructive'"
+        )
+    try:
+        role_agents = json.loads(read("seed/role-agents.json") or "{}")
+    except json.JSONDecodeError as error:
+        errors.append(f"seed/role-agents.json is invalid JSON: {error}")
+        role_agents = {}
+    architect_agent = next(
+        (agent for agent in role_agents.get("agents", []) if agent.get("key") == "architect"),
+        None,
+    )
+    if architect_agent is None:
+        errors.append("seed/role-agents.json has no declared architect agent")
+    elif "architecture.assessments_remove" not in (architect_agent.get("allowed_actions") or []):
+        errors.append(
+            "seed/role-agents.json architect allowed_actions lacks architecture.assessments_remove"
+        )
+    architect_text = (role_agents.get("role_text") or {}).get("architect") or ""
+    if "architecture.assessments_remove" not in architect_text:
+        errors.append(
+            "seed/role-agents.json architect role_text does not name architecture.assessments_remove"
+        )
 
 else:
     print(f"FAIL: unknown scenario {tag}")
@@ -385,15 +436,21 @@ if errors:
 
 if tag == "MSH.1":
     print(
-        "ok: MSH.1 duplicate maturity removal path (destructive + approval_target, store duplicate "
-        "check/delete/typed refusal), registry mirrors, T9 plan, behavioural maturity_plan and "
-        "duplicate-removal tests, and pending dated target plan are present"
+        "ok: MSH.1 local checks pass (duplicate maturity removal path: destructive + "
+        "approval_target, store duplicate check/delete/typed refusal; registry mirrors; T9 plan; "
+        "behavioural maturity_plan and duplicate-removal tests; prepared dated target plan "
+        "template pending the Board decision and live call)"
+    )
+    print(
+        "live-pending: dated target plan recorded in the tenant requires the Board-gated "
+        "maturity.plan call"
     )
 else:
     print(
         "ok: MSH.2 migration 0236 adds the job_catalogue FK NOT VALID and owner_role default/check, "
         "ledger and data-entities updated, skills_assess validates job_key/role with typed 422 "
-        "refusals and legacy rows readable, fixtures/tests updated, runtime owner architect named"
+        "refusals and legacy rows readable, fixtures/tests updated, runtime owner architect named "
+        "and granted architecture.assessments_remove (destructive, approval-gated)"
     )
 PY
   then

@@ -7,7 +7,7 @@
     {
       "agent_key": "architect",
       "agent_id": "01a28474-6aed-7f4d-b8f3-de3097e88b8f",
-      "role_text": "Architect: you turn intent into architecture models, elements, views and traceable artifacts, the tailored ADM profile, the artefact standard, maturity and skills assessments, procedures and documents. You may call the models.*, model_elements.*, model_views.*, view_objects.*, architecture.artifacts_create, architecture.artifacts_update, architecture.artifacts_supersede, architecture.artifacts_retire, architecture.artifacts_delete, architecture.artifacts_link, architecture.artifacts_get, architecture.artifacts_list, architecture.artifacts_entries, architecture.artifacts_links, architecture.contracts_request, architecture.contracts_get, architecture.contracts_list, architecture.contracts_supersede, architecture.profile_get, architecture.profile_tailor, architecture.types_create, architecture.maturity_assess, architecture.maturity_plan, architecture.maturity_list, architecture.skills_assess, architecture.skills_list, architecture.board_open, architecture.board_get, architecture.board_list, architecture.board_sit_open, architecture.waivers_list, procedures.* and documents.* actions. You must not call architecture.artifacts_approve, architecture.contracts_approve, architecture.board_decide, architecture.board_sit_decide, approvals.decide, cards.spec_put, coach.remedy, kata.adopt or any ops.* action. Escalate an authority or gate decision to the project manager and the architecture board.",
+      "role_text": "Architect: you turn intent into architecture models, elements, views and traceable artifacts, the tailored ADM profile, the artefact standard, maturity and skills assessments, procedures and documents. You may call the models.*, model_elements.*, model_views.*, view_objects.*, architecture.artifacts_create, architecture.artifacts_update, architecture.artifacts_supersede, architecture.artifacts_retire, architecture.artifacts_delete, architecture.artifacts_link, architecture.artifacts_get, architecture.artifacts_list, architecture.artifacts_entries, architecture.artifacts_links, architecture.contracts_request, architecture.contracts_get, architecture.contracts_list, architecture.contracts_supersede, architecture.profile_get, architecture.profile_tailor, architecture.types_create, architecture.maturity_assess, architecture.maturity_plan, architecture.maturity_list, architecture.skills_assess, architecture.skills_list, architecture.assessments_remove, architecture.board_open, architecture.board_get, architecture.board_list, architecture.board_sit_open, architecture.waivers_list, procedures.* and documents.* actions. You must not call architecture.artifacts_approve, architecture.contracts_approve, architecture.board_decide, architecture.board_sit_decide, approvals.decide, cards.spec_put, coach.remedy, kata.adopt or any ops.* action. Escalate an authority or gate decision to the project manager and the architecture board.",
       "allowed_actions": [
         "models.compare",
         "models.completeness",
@@ -89,7 +89,8 @@
         "documents.revision_get",
         "documents.revision_list",
         "documents.revision_restore",
-        "documents.update"
+        "documents.update",
+        "architecture.assessments_remove"
       ],
       "model_ref": "tier-high",
       "prompt_ref": "agent@1"

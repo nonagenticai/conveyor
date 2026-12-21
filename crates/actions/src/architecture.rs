@@ -3602,7 +3602,10 @@ async fn architecture_skills_assess(
     .map_err(|error| arch_error(error, ctx.action))?;
     Ok(HandlerOutput::created(SkillsOut {
         assessment_id: assessment_id.to_string(),
-        role: input.role,
+        role: rows
+            .first()
+            .map(|row| row.role.clone())
+            .unwrap_or_else(|| input.role.trim().to_owned()),
         job_key: rows
             .first()
             .map(|row| row.job_key.clone())

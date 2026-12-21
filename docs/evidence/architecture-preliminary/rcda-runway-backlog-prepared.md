@@ -7,17 +7,20 @@ reviewer: Board
 review_date: 2027-01-15
 category: evidence
 related_project: T9, T16, T17
-rationale: prepared input for a live architecture-runway enabler backlog over enabler_kind, nonfunctional_requirement and trace_link, grounded in the recorded ART.16 duplicate maturity group concern; status pending — not recorded live, live calls pending, no live receipt claimed.
+rationale: prepared input for a live architecture-runway enabler backlog over enabler_kind, nonfunctional_requirement and trace_link, grounded in the recorded ART.16 duplicate maturity group concern; status pending — not recorded live, live calls pending, no live receipt claimed, no tenant row was created and the tenant backlog read-back is live-pending.
 ---
 
 # Architecture runway backlog — prepared input (pending)
 
-**Status: pending — not recorded live; live calls pending; no live receipt claimed.** This file
-prepares one architecture-runway enabler for the recorded ART.16 duplicate maturity assessment
-group concern, using the built `enabler_kind`, `nonfunctional_requirement` and `trace_link`
-instruments. It records the exact action payloads and the read-back steps; it records no live
-`feature` row, no live `nonfunctional_requirement` row, no live `architecture_artifact` row and
-no live `trace_link` row in the tenant. The completion table below stays pending.
+**Status: pending (live-pending) — not recorded live; live calls pending; no live receipt
+claimed; no tenant row was created.** This file prepares one architecture-runway enabler for the
+recorded ART.16 duplicate maturity assessment group concern, using the built `enabler_kind`,
+`nonfunctional_requirement` and `trace_link` instruments. It records the exact action payloads and
+the read-back steps; it records no live `feature` row, no live `nonfunctional_requirement` row,
+no live `architecture_artifact` row and no live `trace_link` row in the tenant. The integration
+test `crates/actions/tests/architecture_runway.rs` is **instrument proof** against an ephemeral
+Postgres, not a tenant read-back; the issue's live Then ("reads back live") is **live-pending**.
+The completion table below stays pending.
 
 | Field | Value |
 |---|---|
@@ -27,7 +30,7 @@ no live `trace_link` row in the tenant. The completion table below stays pending
 | Requirement | measurable `nonfunctional_requirement` scoped to the enabler feature (`quality_attribute: functional_suitability`, non-blank `target` and `measurement`) |
 | Trace | `trace_link` from the enabler `feature` to the typed `architecture_artifact` it builds (`kind: traces`) |
 | Actions | `features.create`, `architecture.artifacts_create`, `nonfunctional_requirements.create`, `trace_links.create`, read back with `features.get`, `nonfunctional_requirements.list`, `trace_links.list` |
-| Local proof | `bash scripts/ci/tests/rcda_procedure_publication.sh RCDAP.2` (static: committed files only) and `crates/actions/tests/architecture_runway.rs` |
+| Local proof | `bash scripts/ci/tests/rcda_procedure_publication.sh RCDAP.2` (static: committed files only; prints the live-pending line) and `crates/actions/tests/architecture_runway.rs` (instrument proof on ephemeral Postgres, not a tenant read-back) |
 | Trigger | conveyor#3155 Part P2 (RCDAP.2); `docs/plans/architecture/preliminary/rcda-practice.md` §3–§4 |
 
 ## 1. Recorded concern (not invented)
@@ -39,9 +42,9 @@ The ART.16 receipt `docs/evidence/t9-live/duplicate-group-20261210T194219Z.json`
 `business_linkage` 2, `architecture_communication` 2, `architecture_governance` 2,
 `investment_strategy` 2, `operating_unit_participation` 1). `docs/evidence/t9-live/README.md`
 records the ART.16 removal path present in code with the live removal pending; the prepared
-dated target plan `docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md` is
-pending. This runway enabler responds to that recorded concern; it invents no concern beyond the
-recorded tenant reads.
+dated target plan template `docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md`
+is pending (live-pending). This runway enabler responds to that recorded concern; it invents no
+concern beyond the recorded tenant reads.
 
 ## 2. Exact action payloads (prepared, not executed)
 
@@ -153,19 +156,22 @@ features:
 
 ## 4. Status and what is not claimed
 
-- **Pending — not recorded live.** No live `feature` row, `nonfunctional_requirement` row,
-  `architecture_artifact` row or `trace_link` row exists for this enabler in the tenant; no live
-  call ran for this file; live calls pending.
+- **Pending (live-pending) — no tenant row was created.** No tenant row was created by this
+  evidence: no live `feature` row, `nonfunctional_requirement` row, `architecture_artifact` row
+  or `trace_link` row exists for this enabler in the tenant; no live call ran for this file;
+  live calls pending. The tenant backlog read-back is live-pending.
 - **No live receipt claimed.** No write-run receipt, response id or tenant row id is recorded in
   this file; the completion table below stays pending until the governed live act runs.
 - **Not a callable claim.** `features.create`, `features.get`, `features.list`,
   `architecture.artifacts_create`, `nonfunctional_requirements.create`,
   `nonfunctional_requirements.list`, `trace_links.create` and `trace_links.list` resolve in
   `docs/design/data/actions.json`; preparation is not a claim that any call ran.
-- **Local proof is static only.** `bash scripts/ci/tests/rcda_procedure_publication.sh RCDAP.2`
-  checks the instruments, the integration test and this prepared evidence from committed files;
-  `crates/actions/tests/architecture_runway.rs` exercises the same chain against an ephemeral
-  Postgres in CI. Neither is a live tenant receipt.
+- **Local proof is instrument proof, not a live tenant receipt.** `bash
+  scripts/ci/tests/rcda_procedure_publication.sh RCDAP.2` is a static check of the instruments,
+  the integration test and this prepared evidence from committed files;
+  `crates/actions/tests/architecture_runway.rs` is **instrument proof** exercising the enabler,
+  NFR and trace round-trip against an ephemeral Postgres in CI. Neither is a live tenant receipt
+  and no tenant row was created.
 - **Completion row (to fill on the live act).**
 
   | Step | Row id | Read-back | Response | Status |

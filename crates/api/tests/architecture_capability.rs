@@ -339,10 +339,11 @@ async fn a_skills_assessment_names_its_role() {
         .iter()
         .map(|key| json!({ "key": key, "score": 4 }))
         .collect();
+    // The stored and echoed role is trimmed (no whitespace echo in the output).
     let out = arch::created(
         &f.running,
         "architecture.skills_assess",
-        json!({ "role": "Architect", "job_key": "architect", "scores": all }),
+        json!({ "role": "  Architect  ", "job_key": "architect", "scores": all }),
         None,
     )
     .await;
@@ -409,6 +410,63 @@ async fn a_skills_assessment_links_its_role_and_job_key_to_the_catalogue() {
         "{refused}"
     );
 
+    // The job_key and title comparisons are case-insensitive and the response/stored role is
+    // trimmed. Seed a second catalogue position whose job_key and title differ in shape.
+    arch::seed_job(
+        &f.pg,
+        f.seeded.tenant_id,
+        "solution_architect",
+        "Solution architect",
+    )
+    .await;
+    // Role equals the catalogue job_key ignoring case.
+    let by_job_key = arch::created(
+        &f.running,
+        "architecture.skills_assess",
+        json!({
+            "role": "SOLUTION_ARCHITECT",
+            "job_key": "solution_architect",
+            "scores": all,
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(by_job_key["role"], "SOLUTION_ARCHITECT", "{by_job_key}");
+    assert_eq!(by_job_key["job_key"], "solution_architect", "{by_job_key}");
+
+    // Role equals the catalogue title ignoring case; whitespace is trimmed in the output and
+    // the stored row.
+    let by_title = arch::created(
+        &f.running,
+        "architecture.skills_assess",
+        json!({
+            "role": "  solution architect  ",
+            "job_key": "solution_architect",
+            "scores": all,
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(by_title["role"], "solution architect", "{by_title}");
+    assert_eq!(by_title["job_key"], "solution_architect", "{by_title}");
+    let stored_group = Uuid::parse_str(
+        by_title["assessment_id"]
+            .as_str()
+            .expect("the skills assessment id"),
+    )
+    .expect("a uuid");
+    let stored_role: String = sqlx::query_scalar(
+        "SELECT role FROM architecture_skill_assessment
+          WHERE tenant_id = $1 AND assessment_id = $2
+          ORDER BY category LIMIT 1",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(stored_group)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("read the stored trimmed role");
+    assert_eq!(stored_role, "solution architect");
+
     // A legacy free-text role row (recorded before the link) remains readable and carries the
     // owner_role default `architect` without a backfill.
     let legacy_group = Uuid::now_v7();
@@ -443,6 +501,7 @@ async fn a_skills_assessment_links_its_role_and_job_key_to_the_catalogue() {
         None,
     )
     .await;
+    assert_eq!(out["role"], "Architect", "{out}");
     assert_eq!(out["job_key"], "architect", "{out}");
     assert_eq!(out["owner_role"], "architect", "{out}");
 }

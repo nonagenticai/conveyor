@@ -4763,8 +4763,9 @@ pub async fn assess_maturity_tx(
 /// Record all seven skills categories for one role.
 ///
 /// The role and job key must resolve to a `job_catalogue` position in the caller's tenant: the
-/// job key is required, the position must exist, and the role must equal its `job_key` or its
-/// title (case-insensitive). A mismatch is refused before any row is written (#3154 P2).
+/// job key is required (trimmed), the position must exist, and the trimmed role must equal its
+/// `job_key` or its title (both case-insensitively). A mismatch is refused before any row is
+/// written (#3154 P2). The stored role is the trimmed value.
 pub async fn assess_skills_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -4795,7 +4796,9 @@ pub async fn assess_skills_tx(
         ));
     };
     let role = role.trim();
-    if role != catalogue_key.as_str() && !role.eq_ignore_ascii_case(title.as_str()) {
+    if !role.eq_ignore_ascii_case(catalogue_key.as_str())
+        && !role.eq_ignore_ascii_case(title.as_str())
+    {
         return Err(ArchitectureStoreError::Illegal(
             ArchitectureRule::SkillRoleMismatch {
                 role: role.to_owned(),

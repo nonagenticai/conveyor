@@ -190,6 +190,7 @@
           {"op": "architecture.maturity_list", "max_side_effect": "read"},
           {"op": "architecture.skills_assess", "max_side_effect": "write"},
           {"op": "architecture.skills_list", "max_side_effect": "read"},
+          {"op": "architecture.assessments_remove", "max_side_effect": "destructive"},
           {"op": "architecture.board_open", "max_side_effect": "write"},
           {"op": "architecture.board_get", "max_side_effect": "read"},
           {"op": "architecture.board_list", "max_side_effect": "read"},
