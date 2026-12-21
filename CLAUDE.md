@@ -17,11 +17,12 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
   CI budget is **2 full runs per issue**: the PR's full CI and its merge, plus at most one fix run
   after a red; preflight dispatches are the compile loop and are not counted.
 - Work in `.worktrees/issue-<n>`; never commit in this shared root checkout.
-- Install the checked-in git hooks once per clone: `python3 scripts/install-hooks.sh` sets
-  `core.hooksPath=.githooks`. `.githooks/pre-commit` runs `scripts/ci/early-gate.sh` (~2–3 s
-  offline static checks: shell/Python syntax, actionlint when installed, the merge_proven,
-  commit_msg_signoff and board fixtures), `.githooks/commit-msg` enforces the `Signed-off-by:`
-  trailer, and `.githooks/pre-push` chains the shared pre-push hook. A push to `issue/**`,
+- Install the checked-in git hooks once per clone: `bash scripts/install-hooks.sh` sets
+  `core.hooksPath=.githooks`. `.githooks/pre-commit` runs `scripts/ci/early-gate.sh` (offline
+  static checks that take several seconds; the wall time varies with machine load — shell/Python
+  syntax, actionlint when installed, the merge_proven, commit_msg_signoff and board fixtures),
+  `.githooks/commit-msg` enforces the `Signed-off-by:` trailer, and `.githooks/pre-push` chains
+  the shared pre-push hook. A push to `issue/**`,
   `lane/**` or `slice/**` automatically runs `preflight.yml` — the free compile/lint loop (no
   required status); the PR suite (`ci-public.yml`) runs on `pull_request`, `merge_group` and
   `push: main` only.
