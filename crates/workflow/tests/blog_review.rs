@@ -753,7 +753,12 @@ fn review_inputs(initial: &ArticleSections) -> Value {
         "beat_slices": beat_slices,
         "writer_run": "run-authoring-1",
         "sections": initial,
-        "contract": {},
+        "contract": {
+            "sources": "msp-5",
+            "evidence": "measured",
+            "rqs": "RQ-1:supports",
+            "published": "2026-12-09"
+        },
         "questions": [
             {"question": "Why two layers?", "answer": "They are visible in the queue."},
             {"question": "What breaks it?", "answer": "An unbounded producer."},
@@ -849,6 +854,7 @@ fn sentence_map(sentence: &str, state: ClaimState) -> serde_json::Value {
                 id: Some("c000000000001".to_owned()),
                 text: "Presence is projected from live run and lease state.".to_owned(),
                 date: Some("2026-12-19".to_owned()),
+                note: None,
             }],
             reason: None,
         }],
@@ -1315,6 +1321,7 @@ fn split_plan_still_refuses_without_fixer() {
                 id: Some(format!("c{index:012}")),
                 text: "An artefact row.".to_owned(),
                 date: Some("2026-12-19".to_owned()),
+                note: None,
             }],
             reason: None,
         })

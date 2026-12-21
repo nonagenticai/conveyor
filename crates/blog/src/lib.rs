@@ -32,6 +32,7 @@
 //! the built-output rows ([`index_check::index_check`]) and the L2 verdict / fixer-scope /
 //! bounded-recheck contract ([`review`]).
 
+pub mod capture_status;
 pub mod context;
 pub mod contract;
 pub mod export;
@@ -54,6 +55,10 @@ pub mod index_check;
 pub mod render;
 pub mod review;
 
+pub use capture_status::{
+    CAPTURE_DATE_KEY, CAPTURE_STATUS_KEY, CaptureMetadata, annotate_note, apply_to_dossier,
+    is_unbuilt_status, parse_capture_metadata,
+};
 pub use check::{CheckEvidence, CheckInput, CheckReport, check, dossier_ledger_path};
 pub use claim_map::{
     Candidate, ClaimMapError, ClaimMapInput, ClaimMapResult, ClaimState, DatedArtefact,

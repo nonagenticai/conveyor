@@ -66,20 +66,32 @@ mechanical defect never reaches an agent and an editorial verdict never moves ru
 authority and any disagreement is a checker defect, not a spec defect. It emits findings with
 `slug`, `rule`, `level` and `message`, and never a tone or argument verdict.
 
-**L2 — judgement, fresh `blog-editor` run.** Rows 3, 6 and 12 are judged by an editor agent that
-was not the writer's run. Each verdict is one of `PASS | FAIL | UNVERIFIABLE` and must carry the
-quoted evidence it judged (the transfer sentence, the evidence-bearing sentence, the first 40
-words). A verdict without a quote is refused. The editor, verifier and fixer prompts
-(`crates/workflow/src/blog_review.rs, EDITOR_SYSTEM, VERIFIER_SYSTEM, FIXER_SYSTEM` and the seeded
-`blog.review` nodes) require one JSON-only object with no prose or code fences: `EditorVerdict`
-(`row`, `verdict`, `quote`, `reason`), the verifier verdict (`sentence`, `verdict`, `reason`,
-`artefact`) and `FixerRequest` (`failing_beat`, `replacement`, `slice_claim_ids`).
+**L2 — judgement, fresh `blog-editor` run.** Rows 3, 6 and 12 plus `status_fidelity` (row 5: no
+design/planned/unbuilt material presented as built or working, and dates follow the source
+capture metadata rather than the observation date) and `process_leak` (row 32: no process diary
+or internal machinery vocabulary) are judged by an editor agent that was not the writer's run.
+Each verdict is one of `PASS | FAIL | UNVERIFIABLE` and must carry the quoted evidence it judged
+(the transfer sentence, the evidence-bearing sentence, the first 40 words, or the leaking /
+misstated sentence); `review_target` locates the quote in the authored beat and falls back to the
+row's structural beat. A verdict without a quote is refused. The editor, verifier and fixer
+prompts (`crates/workflow/src/blog_review.rs, EDITOR_SYSTEM, VERIFIER_SYSTEM, FIXER_SYSTEM` and
+the seeded `blog.review` nodes) require one JSON-only object with no prose or code fences:
+`EditorVerdict` (`row`, `verdict`, `quote`, `reason`), the verifier verdict (`sentence`,
+`verdict`, `reason`, `artefact`) and `FixerRequest` (`failing_beat`, `replacement`,
+`slice_claim_ids`). The editor user prompt carries the manifest `sources`, `evidence`, `rqs` and
+`published` fields and the dossier capture metadata; the editor fails row `evidence` when
+`evidence: hypothesis` coexists with an RQ `supports` or `refutes` stance.
 
 **Row 5 — join, then verify.** `blog.claim_map` splits the body into sentences, classifies the
 conveyor assertions, and joins each to dossier claims and their artefacts. A resolved sentence
 names a claim id and a dated artefact. Each unresolved sentence is handed to a fresh
-`blog-fact-verifier` run with the exact sentence and the candidate dossier rows. A sentence whose
-only candidate is an **open** question is a failed assertion, not a pass.
+`blog-fact-verifier` run with the exact sentence and the candidate dossier rows (including each
+candidate artefact's `note`, which may carry `capture_status` and `capture_date`). A sentence whose
+only candidate is an **open** question is a failed assertion, not a pass. Deterministic guards
+fail a sentence carrying process commentary (`process_leak`), presenting design/planned/unbuilt
+material as built (`unbuilt_as_built`), or calling the observation date the document date
+(`observation_date_as_document_date`); like a failed verifier verdict, the failure routes the
+containing beat to the bounded fixer and is re-verified on the next attempt.
 
 **Correction.** `blog-fixer` receives only the failing sections and `blog.dossier_slice` of the
 claims those sections depend on; it may change those sections only. After each fix, the seeded
@@ -141,7 +153,8 @@ as `ActionSpec`s. All are read-only; none writes the article.
 | `blog.index_check` | dist tree, sitemap, feed, tracked assets | findings for rows 10, 13, 14, 16 |
 
 Agents (workflow nodes, not actions):
-- `blog-editor` — L2 rows 3, 6, 12; fresh run, quoted-evidence verdict.
+- `blog-editor` — L2 rows 3, 6, 12, `status_fidelity` and `process_leak`; fresh run,
+  quoted-evidence verdict.
 - `blog-fact-verifier` — row 5 unresolved sentences, with exact sentence and candidates.
 - `blog-fixer` — failing sections only, from `blog.dossier_slice`.
 

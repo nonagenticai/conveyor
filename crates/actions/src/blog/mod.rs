@@ -543,7 +543,59 @@ async fn read_merged_dossier(
     let document = Dossier::parse_toml(&text)
         .map_err(|error| bad("dossier_invalid_toml", error.to_string()))?;
     let meta = document.meta.clone();
-    Ok(dossier_from_rows(meta, &rows, &document))
+    let dossier = dossier_from_rows(meta, &rows, &document);
+    enrich_capture_metadata(&mut *tx, ctx, dossier).await
+}
+
+/// Attach each source capture document's own status/date metadata (`Status: design, 2026-12-02`)
+/// to the dossier artefacts that rest on it.
+///
+/// The stored capture document the source names is the authority; a missing or body-less capture
+/// is skipped rather than refused so older dossiers still read. A source whose metadata is
+/// already recorded in the artefact note is idempotently rewritten to the same canonical note.
+async fn enrich_capture_metadata(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    mut dossier: Dossier,
+) -> Result<Dossier, ActionError> {
+    let mut metadata_by_source: BTreeMap<String, conveyor_blog::CaptureMetadata> = BTreeMap::new();
+    let mut seen_documents: BTreeMap<String, conveyor_blog::CaptureMetadata> = BTreeMap::new();
+    for source in &dossier.source {
+        let Some(document_id) = source
+            .document_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|id| !id.is_empty())
+        else {
+            continue;
+        };
+        if let Some(metadata) = seen_documents.get(document_id) {
+            if !metadata.is_empty() {
+                metadata_by_source.insert(source.id.clone(), metadata.clone());
+            }
+            continue;
+        }
+        let Ok(id) = Uuid::parse_str(document_id) else {
+            continue;
+        };
+        let document = get_document_tx(&mut *tx, ctx.tenant, id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "read a source capture document for status metadata");
+                ActionError::internal()
+            })?;
+        let metadata = document
+            .as_ref()
+            .and_then(|document| document.body.as_deref())
+            .map(conveyor_blog::parse_capture_metadata)
+            .unwrap_or_default();
+        if !metadata.is_empty() {
+            metadata_by_source.insert(source.id.clone(), metadata.clone());
+        }
+        seen_documents.insert(document_id.to_owned(), metadata);
+    }
+    conveyor_blog::apply_to_dossier(&mut dossier, &metadata_by_source);
+    Ok(dossier)
 }
 
 /// Rebuild the pure [`Dossier`] the evidence rows record.
@@ -784,6 +836,10 @@ pub struct ArtefactIn {
     pub reference: String,
     /// The observation date, ISO `YYYY-MM-DD`.
     pub date: String,
+    /// Optional note carried into the dossier artefact; capture status/date metadata is merged
+    /// deterministically from the stored capture document body.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
 
 /// A typed research reference, built from a `research.*` result rather than hand-written TOML.
@@ -1265,7 +1321,7 @@ async fn blog_dossier_merge(
                 ),
             ));
         }
-        let (url, document_id) = match reference.capture.as_ref() {
+        let (url, document_id, capture_metadata) = match reference.capture.as_ref() {
             None => {
                 return Err(bad(
                     "source_uncaptured",
@@ -1313,7 +1369,12 @@ async fn blog_dossier_merge(
                 if url.is_none() {
                     url = document_url;
                 }
-                (url, Some(document_id.to_string()))
+                let metadata = captured
+                    .body
+                    .as_deref()
+                    .map(conveyor_blog::parse_capture_metadata)
+                    .unwrap_or_default();
+                (url, Some(document_id.to_string()), metadata)
             }
         };
 
@@ -1463,7 +1524,7 @@ async fn blog_dossier_merge(
                 kind: Some(artefact.kind.clone()),
                 reference: artefact.reference.clone(),
                 date: artefact.date.clone(),
-                note: None,
+                note: conveyor_blog::annotate_note(artefact.note.as_deref(), &capture_metadata),
             });
         }
 
@@ -1517,7 +1578,8 @@ async fn blog_dossier_merge(
             }
         }
     }
-    let merged = merge(&dossiers);
+    let mut merged = merge(&dossiers);
+    merged.dossier = enrich_capture_metadata(&mut *tx, &ctx, merged.dossier).await?;
     let toml = merged
         .dossier
         .to_toml()
@@ -3884,7 +3946,12 @@ fn derive_review_target(
             "the editor returned unverifiable; no beat can be derived and no fixer runs".to_owned(),
         )),
         conveyor_blog::Verdict::Fail => {
-            let beat = verdict.row.structural_beat().to_owned();
+            // The editor quotes the exact sentence it judged; locate that quote in the authored
+            // beats first (a leak or status failure can sit in any beat), then fall back to the
+            // row's fixed structural beat.
+            let beat = conveyor_blog::beat_for_text(sections, &verdict.quote)
+                .filter(|beat| sections.beats.contains_key(beat))
+                .unwrap_or_else(|| verdict.row.structural_beat().to_owned());
             if !sections.beats.contains_key(&beat) {
                 return Err(bad(
                     "review_target_underivable",

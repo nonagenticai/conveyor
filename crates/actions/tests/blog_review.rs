@@ -1031,3 +1031,78 @@ async fn review_target_handles_sparse_optional_slices() {
         "{missing_core:?}"
     );
 }
+
+/// `@verify=B023INT.5` — the editor's status/date and process-leak rows carry their checklist ids,
+/// and `blog.review_target` locates the quoted leak sentence in the beat that actually carries it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_rows_include_status_and_process_leak() {
+    assert_eq!(conveyor_blog::Row::StatusFidelity.checklist_row(), "C5");
+    assert_eq!(conveyor_blog::Row::ProcessLeak.checklist_row(), "C32");
+
+    let fixture = fixture().await;
+    let mechanism_slice_body =
+        "[meta]\nslug = \"integrity\"\ntitle = \"slice mechanism\"\n\n[[source]]\nid = \"s\"\n";
+    let created = call(
+        &fixture,
+        "documents.compose",
+        json!({"title": "slice mechanism", "body": mechanism_slice_body}),
+    )
+    .await
+    .expect("the slice document is stored");
+    let mechanism_slice = created.body["output"]["id"]
+        .as_str()
+        .expect("document id")
+        .to_owned();
+
+    let mut beats = std::collections::BTreeMap::new();
+    beats.insert(
+        "claim".to_owned(),
+        "Conveyor makes work visible.".to_owned(),
+    );
+    beats.insert(
+        "mechanism".to_owned(),
+        "The mechanism works as designed. The open question remains unverified due to document truncation."
+            .to_owned(),
+    );
+    beats.insert(
+        "evidence".to_owned(),
+        "The evidence is architectural.".to_owned(),
+    );
+    let sections = conveyor_blog::ArticleSections {
+        order: vec![
+            "claim".to_owned(),
+            "mechanism".to_owned(),
+            "evidence".to_owned(),
+        ],
+        beats,
+    };
+    let mut beat_slices = std::collections::BTreeMap::new();
+    beat_slices.insert("mechanism".to_owned(), mechanism_slice);
+
+    let target = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "process_leak",
+                "verdict": "fail",
+                "quote": "The open question remains unverified due to document truncation.",
+                "reason": "process commentary in the prose"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": {"slug": "integrity", "ok": true, "findings": [], "evidence": {"words": 10, "sections": [], "first_40_words": "first", "beats_present": [], "claim": "a claim", "generated": false}},
+            "sections": sections,
+            "beat_slices": beat_slices,
+            "dossier_toml": null
+        }),
+    )
+    .await
+    .expect("the process-leak target derives");
+    assert_eq!(target.status, 200, "{}", target.body);
+    assert_eq!(target.body["output"]["beat"], json!("mechanism"));
+    assert_eq!(target.body["output"]["source"], json!("editor_row"));
+    assert_eq!(
+        target.body["output"]["evidence"],
+        json!("The open question remains unverified due to document truncation.")
+    );
+}

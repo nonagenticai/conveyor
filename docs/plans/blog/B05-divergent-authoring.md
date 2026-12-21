@@ -78,6 +78,17 @@ writer invocation when a local model echoes the article slug as `slot` or the sl
 `framing`, refusing a seed count mismatch (`core_plan_mismatch`) or a core naming another planned
 seed (`core_identity_conflict`) without weakening the boundary/falsifier validation.
 
+The authoring prompts also carry the publication-integrity contract (B-023 validator audit):
+a dossier slice's `[[artefact]]` note records `capture_status` and `capture_date` extracted
+deterministically from the stored capture body (`Status: design, 2026-12-02`), and the artefact
+`date` is only the observation date. Design, planned, proposed, draft or unbuilt material must be
+attributed to the design or proposal and never stated as built, working, live, implemented,
+deployed or "works as designed". The prompts forbid process commentary (truncation, extraction,
+word count, internal spec identifiers or paths, dossier/checker/agent/beat/skill, what was
+read/fetched) and require the manifest `evidence` level to be coherent with the brief `rqs`
+stances (`hypothesis` with `supports`/`refutes` is refused at review). The seeded catalogue
+mirrors the Rust prompts.
+
 ### Node chain
 
 All nodes are procedure nodes around a single `agent.run` or a single deterministic tool, matching
