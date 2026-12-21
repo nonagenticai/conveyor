@@ -1552,6 +1552,24 @@ pub async fn precheck(
             ),
         ));
     }
+    // T13 (#3133): the 28 coding_jobs.*, coding_workspaces.* and coding_github.call actions are
+    // the broker's declared External destinations. A direct HTTP/MCP caller, or any caller with
+    // a run usage context invoking outside `tools.call`, is refused here with the same typed
+    // code before any scope check, backend request or ledger row. The broker dispatches them
+    // with Authority::Internal under the run's binding and records the one `tool_call` row.
+    if crate::integrations::external::is_coding_destination(spec.name.as_ref())
+        && !matches!(request.authority, Authority::Internal)
+    {
+        return Err(ActionError::new(
+            403,
+            "internal_action",
+            format!(
+                "{} is a coding destination dispatched through tools.call under a run's binding; \
+                 it is not directly callable",
+                spec.name
+            ),
+        ));
+    }
     // The authority, not the credential's role, decides what a machine may call (S06d).
     // `actor_kind` is derived by each transport from the authenticated principal's
     // `app_user.kind`, so it cannot be self-asserted by an input document; the role lane
@@ -2656,6 +2674,21 @@ async fn invoke_imported(
     request: InvokeRequest,
 ) -> Result<InvokeOutcome, ActionError> {
     let action = crate::resolve::get(pool, tenant, &request.action).await?;
+    // T13 (#3133): an imported row may never reopen a direct path to a coding destination; the
+    // broker alone reaches them (`Authority::Internal`).
+    if crate::integrations::external::is_coding_destination(action.name.as_ref())
+        && !matches!(request.authority, Authority::Internal)
+    {
+        return Err(ActionError::new(
+            403,
+            "internal_action",
+            format!(
+                "{} is a coding destination dispatched through tools.call under a run's binding; \
+                 it is not directly callable",
+                action.name
+            ),
+        ));
+    }
     // #2377: the imported (external) path bypasses `precheck`, so it carries the same two gates:
     // a run that names a capability may invoke only covered actions, and a halted tenant refuses
     // every effect above `read`. Both run before the input is parsed and before the destination.

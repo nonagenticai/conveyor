@@ -10,6 +10,7 @@
 
 mod support;
 
+use base64::Engine as _;
 use bytes::Bytes;
 use conveyor_actions::storage::{JobStorage, TENANT_PREFIX};
 use conveyor_domain::TenantId;
@@ -1299,8 +1300,21 @@ async fn a_job_round_trips_a_tenant_prefixed_object() {
     // `Pg::fresh` puts the suite on the in-memory object store when no endpoint is configured.
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::seal_tenant_secret(
+        &pg,
+        seeded.tenant,
+        "minio.profile",
+        r#"{"backend":"memory"}"#,
+    )
+    .await;
     let (project_id, run_id) = seed_run(&pg, seeded.tenant).await;
-    let storage = JobStorage::from_env().expect("the test store is configured");
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the sealed profile read");
+    let storage = JobStorage::open_for_tenant(&mut tx, seeded.tenant)
+        .await
+        .expect("the tenant's sealed MinIO profile opens the adapter");
+    let _ = tx.rollback().await;
 
     let bytes = Bytes::from_static(b"the job's artefact, one tenant only");
     let stored = storage
@@ -1363,6 +1377,181 @@ async fn a_job_round_trips_a_tenant_prefixed_object() {
     // The adapter builds every key itself; a caller cannot escape the prefix with a name.
     let escaped = storage.key(seeded.tenant_id, None, None, "../another-tenant/secret");
     assert!(escaped.is_err(), "a traversal name is refused");
+}
+
+/// T13 P3.1 — the job storage actions resolve the tenant's sealed MinIO credential profile and
+/// round-trip its objects; the sealed key/endpoint never appears in a response or prompt.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_job_storage_uses_the_tenants_sealed_minio_profile() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    // A sealed profile with sentinel credentials on the isolated in-memory backend: the adapter
+    // opens it through the secret store; the action responses must never echo its values.
+    support::seal_tenant_secret(
+        &pg,
+        seeded.tenant,
+        "minio.profile",
+        &json!({
+            "backend": "memory",
+            "endpoint": "http://127.0.0.1:1",
+            "access_key": "AKIA-SEALED-PROFILE-SENTINEL",
+            "secret_key": "sealed-profile-secret-sentinel",
+            "bucket": "sealed-profile-bucket",
+        })
+        .to_string(),
+    )
+    .await;
+
+    let running = support::Running::start(&pg).await;
+    let body = base64::engine::general_purpose::STANDARD.encode(b"sealed profile round trip");
+    let (status, stored) = running
+        .invoke(
+            "storage.put",
+            "dev:alice",
+            json!({"name": "sealed-round-trip.txt", "body_base64": &body}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "the sealed profile stores: {stored}");
+    assert!(
+        stored["output"]["key"]
+            .as_str()
+            .is_some_and(|key| key.starts_with(&format!("tenant/{}/", seeded.tenant.as_uuid()))),
+        "the key is tenant-prefixed: {stored}"
+    );
+    let (status, read) = running
+        .invoke(
+            "storage.get",
+            "dev:alice",
+            json!({"name": "sealed-round-trip.txt"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "the sealed profile reads: {read}");
+    assert_eq!(read["output"]["body_base64"].as_str(), Some(body.as_str()));
+    for sentinel in [
+        "AKIA-SEALED-PROFILE-SENTINEL",
+        "sealed-profile-secret-sentinel",
+        "sealed-profile-bucket",
+        "CONVEYOR_S3_",
+    ] {
+        assert!(
+            !stored.to_string().contains(sentinel) && !read.to_string().contains(sentinel),
+            "an S3 profile value leaked into the action response: {sentinel}"
+        );
+    }
+    running.shutdown().await;
+}
+
+/// T13 P3.1 — an absent or unreadable sealed MinIO profile answers `503 storage_unavailable`
+/// with no process-env credential fallback.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_absent_or_unreadable_minio_profile_is_storage_unavailable() {
+    let _serial = SERIAL.lock().await;
+    // Sentinel process-env credentials must never be used as a fallback.
+    support::set_env("CONVEYOR_S3_ENDPOINT", "http://127.0.0.1:1");
+    support::set_env("CONVEYOR_S3_ACCESS_KEY", "AKIA-ENV-FALLBACK-SENTINEL");
+    support::set_env("CONVEYOR_S3_SECRET_KEY", "env-fallback-secret-sentinel");
+    support::set_env("CONVEYOR_S3_BUCKET", "env-fallback-bucket");
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let body = base64::engine::general_purpose::STANDARD.encode(b"unavailable profile");
+
+    // No sealed profile in the tenant.
+    let (status, refused) = running
+        .invoke(
+            "storage.put",
+            "dev:alice",
+            json!({"name": "missing-profile.txt", "body_base64": &body}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 503,
+        "an absent profile is storage_unavailable: {refused}"
+    );
+    assert_eq!(refused["type"], "storage_unavailable", "{refused}");
+    let text = refused.to_string();
+    for sentinel in [
+        "AKIA-ENV-FALLBACK-SENTINEL",
+        "env-fallback-secret-sentinel",
+        "http://127.0.0.1:1",
+    ] {
+        assert!(
+            !text.contains(sentinel),
+            "the refusal must not expose or fall back to env credentials: {text}"
+        );
+    }
+    let (status, refused) = running
+        .invoke(
+            "storage.get",
+            "dev:alice",
+            json!({"name": "missing-profile.txt"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 503, "an absent profile refuses reads: {refused}");
+    assert_eq!(refused["type"], "storage_unavailable", "{refused}");
+
+    // An unreadable profile (not valid JSON) is equally unavailable.
+    support::seal_tenant_secret(&pg, seeded.tenant, "minio.profile", "not-json").await;
+    let (status, refused) = running
+        .invoke(
+            "storage.put",
+            "dev:alice",
+            json!({"name": "unreadable-profile.txt", "body_base64": &body}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 503,
+        "an unreadable profile is storage_unavailable: {refused}"
+    );
+    assert_eq!(refused["type"], "storage_unavailable", "{refused}");
+
+    // A profile whose ciphertext cannot be opened is equally unavailable.
+    {
+        let mut tx = begin_scoped(&pg.owner, seeded.tenant)
+            .await
+            .expect("scope the ciphertext write");
+        sqlx::query(
+            "UPDATE secret SET ciphertext = $2 WHERE tenant_id = $1 AND name = 'minio.profile'",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .bind(vec![0u8; 64])
+        .execute(&mut *tx)
+        .await
+        .expect("corrupt the sealed profile ciphertext");
+        tx.commit().await.expect("commit");
+    }
+    let (status, refused) = running
+        .invoke(
+            "storage.get",
+            "dev:alice",
+            json!({"name": "unreadable-profile.txt"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 503,
+        "a ciphertext that cannot be opened is storage_unavailable: {refused}"
+    );
+    assert_eq!(refused["type"], "storage_unavailable", "{refused}");
+    running.shutdown().await;
 }
 
 // ── v1-w4a-2 — write verification (SPEC_V2 §11.3) ───────────────────────────────────────

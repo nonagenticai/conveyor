@@ -881,7 +881,8 @@ pub async fn release_snapshot_for_binding(
     Ok(snapshot)
 }
 
-/// One row of the zero-use report (§11.9): a published tool version and its calls in a window.
+/// One row of the per-tool usage report (§11.9): a published tool version and its metrics in a
+/// window, computed from the `tool_call` ledger (never from a process counter).
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct ToolUsageRow {
     /// The toolkit key.
@@ -892,26 +893,53 @@ pub struct ToolUsageRow {
     pub owner: String,
     /// The pinned version the calls were made against.
     pub toolkit_version: i64,
-    /// Calls inside the window.
+    /// In-window non-refused calls.
     pub calls: i64,
-    /// The newest call inside the window, when there is one.
+    /// The newest in-window call, when there is one.
     pub last_call_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// In-window calls whose status is `ok`.
+    pub ok_calls: i64,
+    /// The 95th-percentile latency (nearest-rank, milliseconds) of the in-window calls; `None`
+    /// when there are no calls.
+    pub p95_latency_ms: Option<f64>,
+    /// The sum of `tool_call.cost` over the in-window calls (0 when there are none).
+    pub total_cost: f64,
+    /// `error_class` counts over the in-window calls (empty when there are none).
+    pub error_classes: std::collections::BTreeMap<String, i64>,
 }
 
-/// Every published tool version with its call count since `since`, zero-use rows included.
+/// One tool's error-class count in the window.
+#[derive(Clone, Debug, sqlx::FromRow)]
+struct ToolErrorClassRow {
+    toolkit_key: String,
+    tool_key: String,
+    toolkit_version: i64,
+    error_class: String,
+    calls: i64,
+}
+
+/// Every published tool version with its in-window ledger metrics, zero-use rows included.
+///
+/// Only non-refused calls inside the window count: a refused call never reached a destination,
+/// so it contributes to no count, latency, error class or cost.
 pub async fn usage_since(
     conn: &mut PgConnection,
     tenant: TenantId,
     since: chrono::DateTime<chrono::Utc>,
 ) -> Result<Vec<ToolUsageRow>, ToolStoreError> {
-    let rows: Vec<ToolUsageRow> = sqlx::query_as(
+    let mut rows: Vec<ToolUsageRow> = sqlx::query_as(
         "SELECT k.key AS toolkit_key, t.key AS tool_key, k.owner, k.toolkit_version,
                 count(c.id)::bigint AS calls,
-                max(c.created_at) AS last_call_at
+                max(c.created_at) AS last_call_at,
+                count(c.id) FILTER (WHERE c.status = 'ok')::bigint AS ok_calls,
+                (percentile_disc(0.95) WITHIN GROUP (ORDER BY c.latency_ms)
+                    FILTER (WHERE c.id IS NOT NULL))::float8 AS p95_latency_ms,
+                COALESCE(sum(c.cost), 0)::float8 AS total_cost
            FROM tool t
            JOIN toolkit k ON k.id = t.toolkit_id AND k.tenant_id = t.tenant_id
            LEFT JOIN tool_call c
-                  ON c.tool_id = t.id AND c.tenant_id = t.tenant_id AND c.created_at >= $2
+                  ON c.tool_id = t.id AND c.tenant_id = t.tenant_id
+                 AND c.created_at >= $2 AND c.created_at <= now()
                  AND c.status <> 'refused'
           WHERE t.tenant_id = $1 AND t.status = 'published' AND k.status = 'published'
           GROUP BY k.key, t.key, k.owner, k.toolkit_version, t.id
@@ -919,8 +947,35 @@ pub async fn usage_since(
     )
     .bind(tenant.as_uuid())
     .bind(since)
-    .fetch_all(conn)
+    .fetch_all(&mut *conn)
     .await?;
+    let classes: Vec<ToolErrorClassRow> = sqlx::query_as(
+        "SELECT k.key AS toolkit_key, t.key AS tool_key, k.toolkit_version,
+                c.error_class AS error_class, count(*)::bigint AS calls
+           FROM tool_call c
+           JOIN tool t ON t.id = c.tool_id AND t.tenant_id = c.tenant_id
+           JOIN toolkit k ON k.id = t.toolkit_id AND k.tenant_id = t.tenant_id
+          WHERE c.tenant_id = $1 AND c.created_at >= $2 AND c.created_at <= now()
+            AND c.status <> 'refused' AND c.error_class IS NOT NULL
+            AND t.status = 'published' AND k.status = 'published'
+          GROUP BY k.key, t.key, k.toolkit_version, c.error_class
+          ORDER BY k.key, t.key, k.toolkit_version, c.error_class",
+    )
+    .bind(tenant.as_uuid())
+    .bind(since)
+    .fetch_all(&mut *conn)
+    .await?;
+    for row in &mut rows {
+        for class in &classes {
+            if class.toolkit_key == row.toolkit_key
+                && class.tool_key == row.tool_key
+                && class.toolkit_version == row.toolkit_version
+            {
+                row.error_classes
+                    .insert(class.error_class.clone(), class.calls);
+            }
+        }
+    }
     Ok(rows)
 }
 

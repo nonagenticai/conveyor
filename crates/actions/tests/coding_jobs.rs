@@ -212,6 +212,97 @@ async fn seed_run(
     run_id
 }
 
+/// Publish the seeded toolkits and grant the run a write binding for the coding toolkit. T13
+/// P2: the coding_* destinations are reachable only through `tools.call` under such a binding.
+async fn bind_coding(running: &support::Running, run_id: Uuid) {
+    let (status, published) = running
+        .invoke("toolkits.publish", "dev:alice", json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "publish the toolkits: {published}");
+    let (status, binding) = running
+        .invoke(
+            "tool_bindings.create",
+            "dev:alice",
+            json!({
+                "run_id": run_id,
+                "toolkit_key": "coding",
+                "effect_ceiling": "write",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "bind the coding toolkit to the run: {binding}");
+}
+
+/// @verify=T13P2.1 — every coding_jobs.*, coding_workspaces.* and coding_github.call action
+/// stays a declared External destination but refuses a direct HTTP or MCP invocation with
+/// `403 internal_action` before any backend request or ledger row.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_coding_external_action_refuses_a_direct_call() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = CodingStub::start(json!({"ok": true})).await;
+    support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
+
+    let actions: Vec<(String, String)> = conveyor_actions::registry::registry()
+        .iter()
+        .filter(|spec| {
+            conveyor_actions::integrations::external::is_coding_destination(spec.name.as_ref())
+        })
+        .map(|spec| (spec.name.to_string(), spec.mcp_name()))
+        .collect();
+    assert_eq!(
+        actions.len(),
+        28,
+        "the 28 coding External actions are the broker-only set: {actions:?}"
+    );
+
+    let running = support::Running::start(&pg).await;
+    let mut mcp = support::Mcp::connect(&running, "dev:alice").await;
+    for (name, mcp_name) in &actions {
+        let (status, response) = running
+            .invoke(name, "dev:alice", json!({}), None, None, None)
+            .await;
+        assert_eq!(status, 403, "{name} over HTTP: {response}");
+        assert_eq!(response["type"], "internal_action", "{name}: {response}");
+
+        let result = mcp.call(mcp_name, json!({}), None).await;
+        assert_eq!(
+            result["isError"],
+            json!(true),
+            "{name} over MCP is refused: {result}"
+        );
+        assert!(
+            result.to_string().contains("internal_action"),
+            "{name} names internal_action over MCP: {result}"
+        );
+    }
+    assert_eq!(
+        stub.calls().await.len(),
+        0,
+        "no direct refusal reached the coding backend"
+    );
+    let ledger_rows: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM tool_call WHERE tenant_id = $1")
+            .bind(seeded.tenant.as_uuid())
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the tool_call rows");
+    assert_eq!(ledger_rows, 0, "no direct refusal wrote a tool_call row");
+    let invocations: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM action_invocation WHERE tenant_id = $1")
+            .bind(seeded.tenant.as_uuid())
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the action_invocation rows");
+    assert_eq!(invocations, 0, "no direct refusal wrote an invocation row");
+    running.shutdown().await;
+    stub.stop();
+}
+
 // @verify=EXT.PATH.3 — the coding-jobs stub routes its declared /api/jobs path explicitly
 // (an undeclared path is 404) and the test asserts the path reached on the wire.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -224,14 +315,20 @@ async fn a_coding_job_carries_the_callers_tenant_and_verbatim_body() {
     support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
 
     let running = support::Running::start(&pg).await;
+    let run_id = seed_run(&pg, &seeded, None).await;
+    bind_coding(&running, run_id).await;
     let body = coding_job_body();
     let (status, response) = running
         .invoke(
-            "coding_jobs.create",
+            "tools.call",
             "dev:alice",
-            body.clone(),
+            json!({
+                "run_id": run_id,
+                "tool": "coding.jobs_create",
+                "input": body.clone(),
+            }),
             None,
-            None,
+            Some("coding-job-carries-1"),
             None,
         )
         .await;
@@ -387,8 +484,8 @@ async fn a_granted_agent_reaches_coding_through_the_broker() {
     stub.stop();
 }
 
-/// @verify=CG-2.1 — a coding job created from a run's usage context is recorded on the run's
-/// `external_ref`, without bumping the run's version.
+/// @verify=CG-2.1 — a coding job created from a run's usage context through the broker is
+/// recorded on the run's `external_ref`, without bumping the run's version.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_coding_job_created_from_a_run_is_recorded_on_the_run() {
     let _serial = SERIAL.lock().await;
@@ -398,16 +495,42 @@ async fn a_coding_job_created_from_a_run_is_recorded_on_the_run() {
     support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
 
     let run_id = seed_run(&pg, &seeded, None).await;
-    let outcome = invoke(
-        &pg.runtime,
-        registry(),
-        seeded.tenant,
-        coding_request(coding_job_body(), seeded.user_id, Some(usage_for(run_id))),
+    let running = support::Running::start(&pg).await;
+    bind_coding(&running, run_id).await;
+    let (status, body) = running
+        .invoke(
+            "tools.call",
+            "dev:alice",
+            json!({
+                "run_id": run_id,
+                "tool": "coding.jobs_create",
+                "input": coding_job_body(),
+            }),
+            None,
+            Some("coding-job-run-ref-1"),
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "the bound coding job call: {body}");
+    assert_eq!(body["output"], json!({"id": "job-42"}), "{body}");
+    let rows: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT tool_key, toolkit_key, status FROM tool_call
+          WHERE tenant_id = $1 AND run_id = $2",
     )
+    .bind(seeded.tenant.as_uuid())
+    .bind(run_id)
+    .fetch_all(&pg.super_pool)
     .await
-    .expect("the coding job call");
-    assert_eq!(outcome.status, 200, "{}", outcome.body);
-    assert_eq!(outcome.body["output"], json!({"id": "job-42"}));
+    .expect("read the tool_call ledger");
+    assert_eq!(
+        rows,
+        vec![(
+            "coding.jobs_create".to_owned(),
+            "coding".to_owned(),
+            "ok".to_owned()
+        )],
+        "one call is one ledger row on the run"
+    );
 
     let (external_ref, version): (Option<String>, i64) =
         sqlx::query_as("SELECT external_ref, version FROM run WHERE tenant_id = $1 AND id = $2")
@@ -421,11 +544,13 @@ async fn a_coding_job_created_from_a_run_is_recorded_on_the_run() {
         version, 1,
         "recording the ref does not bump the run's version"
     );
+    running.shutdown().await;
     stub.stop();
 }
 
-/// @verify=CG-2.2 — a call outside a run and a failed call from a run leave every run's
-/// `external_ref` untouched.
+/// @verify=CG-2.2 — a direct call outside `tools.call` (including one carrying a run usage
+/// context) is refused `403 internal_action`, and a failed broker call from a run leaves every
+/// run's `external_ref` untouched.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn external_ref_is_untouched_without_a_run_or_on_failure() {
     let _serial = SERIAL.lock().await;
@@ -436,27 +561,42 @@ async fn external_ref_is_untouched_without_a_run_or_on_failure() {
 
     let run_id = seed_run(&pg, &seeded, None).await;
 
-    // A call outside a run: no usage context, so even a successful job id writes nothing.
-    let outcome = invoke(
-        &pg.runtime,
-        registry(),
-        seeded.tenant,
-        coding_request(coding_job_body(), seeded.user_id, None),
-    )
-    .await
-    .expect("the call outside a run");
-    assert_eq!(outcome.status, 200, "{}", outcome.body);
-
-    // A call from the run whose destination fails.
-    stub.fail();
-    let failed = invoke(
+    // A call outside `tools.call` with a run usage context: refused before any destination or
+    // ledger row, so no job id can be written.
+    let refused = invoke(
         &pg.runtime,
         registry(),
         seeded.tenant,
         coding_request(coding_job_body(), seeded.user_id, Some(usage_for(run_id))),
     )
-    .await;
-    assert!(failed.is_err(), "the failing destination fails the action");
+    .await
+    .expect_err("a direct run-context coding call is refused");
+    assert_eq!(refused.status, 403, "{}", refused.detail);
+    assert_eq!(refused.code, "internal_action");
+    assert_eq!(stub.calls().await.len(), 0, "the refusal made zero calls");
+
+    // A broker call from the run whose destination fails.
+    let running = support::Running::start(&pg).await;
+    bind_coding(&running, run_id).await;
+    stub.fail();
+    let (status, failed) = running
+        .invoke(
+            "tools.call",
+            "dev:alice",
+            json!({
+                "run_id": run_id,
+                "tool": "coding.jobs_create",
+                "input": coding_job_body(),
+            }),
+            None,
+            Some("coding-job-failing-1"),
+            None,
+        )
+        .await;
+    assert!(
+        status >= 400,
+        "the failing destination fails the call: {failed}"
+    );
 
     let refs: Vec<Option<String>> =
         sqlx::query_scalar("SELECT external_ref FROM run WHERE tenant_id = $1")
@@ -465,6 +605,7 @@ async fn external_ref_is_untouched_without_a_run_or_on_failure() {
             .await
             .expect("the run rows");
     assert_eq!(refs, vec![None], "no run was written by either call");
+    running.shutdown().await;
     stub.stop();
 }
 
@@ -798,6 +939,8 @@ async fn an_analyze_duplication_job_is_submitted_verbatim() {
     support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
 
     let running = support::Running::start(&pg).await;
+    let run_id = seed_run(&pg, &seeded, None).await;
+    bind_coding(&running, run_id).await;
     let body = json!({
         "kind": "analyze",
         "input": {
@@ -817,11 +960,15 @@ async fn an_analyze_duplication_job_is_submitted_verbatim() {
     });
     let (status, response) = running
         .invoke(
-            "coding_jobs.create",
+            "tools.call",
             "dev:alice",
-            body.clone(),
+            json!({
+                "run_id": run_id,
+                "tool": "coding.jobs_create",
+                "input": body.clone(),
+            }),
             None,
-            None,
+            Some("analyze-dup-4"),
             None,
         )
         .await;
@@ -1001,12 +1148,18 @@ async fn a_job_artifact_read_is_submitted_verbatim() {
     support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
 
     let running = support::Running::start(&pg).await;
+    let run_id = seed_run(&pg, &seeded, None).await;
+    bind_coding(&running, run_id).await;
     let body = json!({"id": "job-dup-5", "kind": "duplication_report"});
     let (status, response) = running
         .invoke(
-            "coding_jobs.artifacts",
+            "tools.call",
             "dev:alice",
-            body.clone(),
+            json!({
+                "run_id": run_id,
+                "tool": "coding.jobs_artifacts",
+                "input": body.clone(),
+            }),
             None,
             None,
             None,

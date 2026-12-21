@@ -8967,9 +8967,10 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             404,
         ),
         // ── the job-storage path and the tool-grant writer ────────────────────────────────
-        // `storage.put` is a real round trip on the in-memory backend (`CONVEYOR_S3_BACKEND`,
-        // set before the server starts); `storage.get` samples the typed miss, because the
-        // sweep's samples do not share rows. The binding writer and `tools.resume|retire`
+        // `storage.put` resolves the tenant's sealed MinIO profile for the in-memory backend
+        // (`{"backend":"memory"}`, sealed in the fixture) and round-trips; `storage.get` samples
+        // the typed miss, because the sweep's samples do not share rows. The binding writer and
+        // `tools.resume|retire`
         // sample their typed refusals here: their happy paths are `tool_platform.rs`'s
         // fixture, and the transport invariant is that HTTP and MCP answer the same body.
         expecting(
@@ -11334,6 +11335,7 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     support::set_env("CONVEYOR_STRATA_INGEST_URL", &stub.base);
     // `storage.put` round-trips on object_store's in-memory backend; nothing leaves the process.
     support::set_env("CONVEYOR_S3_BACKEND", "memory");
+    support::seal_minio_profile(&pg, seeded.tenant).await;
     let running = support::Running::start(&pg).await;
     let mut mcp = support::Mcp::connect(&running, "dev:alice").await;
     // S06c: a task-capable action answers with a task, which rmcp refuses to a client that did

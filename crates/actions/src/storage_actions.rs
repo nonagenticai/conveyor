@@ -3,7 +3,8 @@
 //! `v1-p1110-1`).
 //!
 //! `JobStorage` already enforces the contract: the key starts `tenant/<tenant>/`, the write is
-//! size-capped, the read is hash-checkable and the configured store asks for SSE. What was
+//! size-capped, the read is hash-checkable, every sealed write requests SSE-S3 and the adapter
+//! opens the tenant's sealed MinIO credential profile (never a process-env credential). What was
 //! missing is a live call path — no action, tool or toolkit called the adapter, so a run could
 //! not persist bytes. These two actions are that path. The tenant comes from the session, never
 //! from the input, so a cross-tenant key cannot be expressed; the caller names only a project or
@@ -18,10 +19,15 @@ use uuid::Uuid;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::storage::{JobStorage, StorageError, sha256_hex};
 
-fn storage() -> Result<JobStorage, ActionError> {
-    // The open refuses with `StorageError::Unavailable` when no endpoint is configured; the
-    // action maps it to `503 storage_unavailable` and never constructs a fallback (v1-p1110-1).
-    JobStorage::open().map_err(map_error)
+async fn storage(
+    conn: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+) -> Result<JobStorage, ActionError> {
+    // The tenant's sealed MinIO credential profile is the only configuration source; an absent
+    // or unreadable profile maps to `503 storage_unavailable` with no process-env fallback.
+    JobStorage::open_for_tenant(conn, tenant)
+        .await
+        .map_err(map_error)
 }
 
 fn map_error(error: StorageError) -> ActionError {
@@ -29,7 +35,7 @@ fn map_error(error: StorageError) -> ActionError {
         StorageError::Unavailable => ActionError::new(
             503,
             "storage_unavailable",
-            "object storage is not configured on this service",
+            "object storage is not configured on this service: no readable sealed MinIO credential profile for this tenant",
         ),
         StorageError::InvalidName(name) => ActionError::new(
             422,
@@ -117,10 +123,11 @@ pub struct ReadObjectOut {
     tenancy = "tenant"
 )]
 async fn storage_put(
-    _tx: &mut PgConnection,
+    tx: &mut PgConnection,
     ctx: HandlerCtx,
     input: StoragePutIn,
 ) -> Result<StoredObjectOut, ActionError> {
+    let storage = storage(&mut *tx, ctx.tenant).await?;
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(&input.body_base64)
         .map_err(|error| {
@@ -130,7 +137,6 @@ async fn storage_put(
                 format!("body_base64 is not valid base64: {error}"),
             )
         })?;
-    let storage = storage()?;
     let stored = storage
         .put(
             ctx.tenant.as_uuid(),
@@ -160,11 +166,11 @@ async fn storage_put(
     tenancy = "tenant"
 )]
 async fn storage_get(
-    _tx: &mut PgConnection,
+    tx: &mut PgConnection,
     ctx: HandlerCtx,
     input: StorageGetIn,
 ) -> Result<ReadObjectOut, ActionError> {
-    let storage = storage()?;
+    let storage = storage(&mut *tx, ctx.tenant).await?;
     let bytes = storage
         .get(
             ctx.tenant.as_uuid(),

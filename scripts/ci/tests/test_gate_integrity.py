@@ -137,14 +137,9 @@ class IgnoredMappedTests(unittest.TestCase):
             self.assertFalse(any("live case" in problem for problem in problems), problems)
 
     def test_real_gates_refuse_their_ignored_mapped_tests(self) -> None:
+        # T13's wire tests are un-ignored by #3133 so its gate is green; the T13 negative
+        # fixture (a mapped test re-marked #[ignore] refused by name) lives in test_audit_t13.py.
         expected = {
-            "T13": (
-                ROOT / "scripts" / "check-t13-tool-platform-gate.py",
-                (
-                    "crates/actions/tests/tool_job_storage.rs::a_job_storage_round_trip_survives_a_new_process",
-                    "crates/actions/tests/s3_wire.rs::the_job_storage_adapter_round_trips_under_the_tenant_prefix",
-                ),
-            ),
             "S16": (
                 ROOT / "scripts" / "check-s16-ledger-gate.py",
                 (

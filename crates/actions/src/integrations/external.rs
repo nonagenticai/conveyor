@@ -1270,6 +1270,20 @@ const fn spec(target: Target) -> ActionSpec {
     }
 }
 
+/// The coding externals that are reachable only through the `tools.call` broker (SPEC_V2 §11.3,
+/// §12 T13; #3133): all 28 `coding_jobs.*`, `coding_workspaces.*` and `coding_github.call`
+/// actions. They stay declared `ActionKind::External` destinations so the broker can dispatch
+/// them under a run's binding (one `tool_call` row per call), while a direct HTTP/MCP caller, an
+/// engine lane outside the broker, or a caller carrying a run usage context is refused
+/// `403 internal_action` before any backend request or ledger row. `coding_capabilities.get` is
+/// the read-only static capability document and stays directly callable (out of this rule's
+/// scope, issue #3133 open question 3).
+pub fn is_coding_destination(action: &str) -> bool {
+    action.starts_with("coding_jobs.")
+        || action.starts_with("coding_workspaces.")
+        || action == "coding_github.call"
+}
+
 // The V1 displays that named a Python destination — `workers.list`, `providers.list`,
 // `graphs.list`, `artifacts.list`, `billing.summary` — are no longer externals (issue #450):
 // the worker inventory is `crate::workers` over the durable queue and the host registry
