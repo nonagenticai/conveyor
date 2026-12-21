@@ -99,9 +99,13 @@ shape is `.github/ISSUE_TEMPLATE/unit.md`; the rules are:
 - **Programme context.** Every unit created on or after 2026-11-18 carries a `## Programme`
   section: the `Tranche` it is authorised under, the `Brief` that governs it, the
   `ADM phase/plateau` where it changes the architecture, and the `Benefits` its output is mapped
-  to. A field names a live row/document or the issue that creates it (`pending #N`). The rule is
+  to. A field names a live row/document or the issue that creates it (`pending #N`). A placeholder
+  `—` — even with a trailing annotation (`— (no architecture change)`) — is not a value for units
+  created on or after **2026-12-22** (conveyor#3285): a field the unit genuinely does not carry
+  declares `none` with its reason (`none (no architecture change)`). The rule is
   **forward-only**: an issue created before the change gains the section at its next claim, in the
-  same edit as the `## Claim` block, and an existing body is never made unready retroactively.
+  same edit as the `## Claim` block, an issue created before 2026-12-22 keeps the placeholder
+  reading it was authored under, and an existing body is never made unready retroactively.
   Because the buildout is delivered under MSP and TOGAF, not merely documented by them, the
   end-of-tranche review reads these fields from the issue ledger.
 - **References.** Every spec/plan/audit/code/test reference is a path that resolves at the ref it
@@ -156,7 +160,9 @@ on/after 2026-12-15) · a `produced:`/`live:` scenario names an open `acceptance
 and a declared `test:web` gate is open (issues created on/after 2026-12-16) · no two scenarios share an `@verify` id · the DoR names the six INVEST criteria with the
 unit's own evidence (issues created on/after 2026-11-28) · dependencies complete, typed and cited ·
 `Blocker: #N` present iff `status:blocked` · programme fields present and resolvable (issues
-created on/after 2026-11-18) · one-PR scope, file-disjoint or sequenced · scope corrections
+created on/after 2026-11-18) · a Programme row carrying a placeholder `—`, annotated or not, is
+empty for units created on/after 2026-12-22 — an honest `none (reason)` is a value · one-PR scope,
+file-disjoint or sequenced · scope corrections
 applied.
 
 **Definition of done** — the merge gate: an acceptance-criteria table with one row per scenario,
