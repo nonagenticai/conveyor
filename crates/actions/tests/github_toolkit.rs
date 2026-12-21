@@ -176,8 +176,8 @@ fn the_github_toolkit_seed_binds_all_37_gateway_ops() {
     assert_eq!(github.auth_adapter, "none");
     assert!(github.destination.is_none());
     assert_eq!(
-        github.status, "draft",
-        "draft until the coding gateway deploys and a dated live probe/call receipt exists"
+        github.status, "published",
+        "published after the 2026-12-21 dated live probe and one live read receipt (conveyor#3178)"
     );
     let keys: Vec<&str> = github.tools.iter().map(|tool| tool.key.as_str()).collect();
     assert_eq!(keys, OPS, "one tool per gateway op, in declaration order");

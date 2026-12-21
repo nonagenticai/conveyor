@@ -172,8 +172,8 @@ async fn seeded() -> common::TestDb {
             .expect("app_issuer");
     }
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-         VALUES ($1, 'tenant-a', now(), 'owner-a', 'local_allowed')",
+        "INSERT INTO tenants (id, name, created_at, owner_key)
+         VALUES ($1, 'tenant-a', now(), 'owner-a')",
     )
     .bind(TENANT_A)
     .execute(&db.pool)
@@ -189,7 +189,6 @@ struct OfferingSeed<'a> {
     code: &'a str,
     name: &'a str,
     created_at: &'a str,
-    byo_mode: &'a str,
     markup_pct: Option<f64>,
     access_price_usd: Option<f64>,
     included_allowance_usd: Option<f64>,
@@ -200,15 +199,14 @@ struct OfferingSeed<'a> {
 async fn seed(db: &common::TestDb, seed: OfferingSeed<'_>) {
     sqlx::query(
         "INSERT INTO offering
-             (id, app_id, code, name, byo_mode, markup_pct, access_price_usd,
+             (id, app_id, code, name, markup_pct, access_price_usd,
               included_allowance_usd, access_cadence, notes, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6::float8, $7::float8, $8::float8, $9, $10, $11, $11)",
+         VALUES ($1, $2, $3, $4, $5::float8, $6::float8, $7::float8, $8, $9, $10, $10)",
     )
     .bind(seed.id)
     .bind(seed.app)
     .bind(seed.code)
     .bind(seed.name)
-    .bind(seed.byo_mode)
     .bind(seed.markup_pct)
     .bind(seed.access_price_usd)
     .bind(seed.included_allowance_usd)
@@ -239,7 +237,6 @@ fn assert_offering_shape(value: &Value) {
             "access_price_usd",
             "app_id",
             "app_key",
-            "byo_mode",
             "code",
             "created_at",
             "id",
@@ -268,7 +265,6 @@ const FULL_CREATE: fn() -> Value = || {
         "app_key": "alpha",
         "code": "free-high-markup",
         "name": "Free high markup",
-        "byo_mode": "local_allowed",
         "markup_pct": 12.5,
         "surcharge_input_per_1m_usd": 0.4,
         "surcharge_output_per_1m_usd": 1.6,
@@ -294,7 +290,7 @@ async fn create_upserts_and_returns_the_exact_response_shape() {
     assert_eq!(first["app_key"], "alpha");
     assert_eq!(first["code"], "free-high-markup");
     assert_eq!(first["name"], "Free high markup");
-    assert_eq!(first["byo_mode"], "local_allowed");
+    assert!(first.get("byo_mode").is_none(), "{first}");
     assert_eq!(first["markup_pct"], json!(12.5));
     assert_eq!(first["surcharge_input_per_1m_usd"], json!(0.4));
     assert_eq!(first["surcharge_output_per_1m_usd"], json!(1.6));
@@ -306,8 +302,8 @@ async fn create_upserts_and_returns_the_exact_response_shape() {
     assert_eq!(first["included_allowance_usd"], json!(5.0));
     assert_eq!(first["notes"], "seed");
 
-    // The upsert: name/byo_mode/cadence/per-request are written, an omitted usage field KEEPS its
-    // value, and the two access money fields plus notes are CLEARED (the reference's unconditional
+    // The upsert: name/cadence/per-request are written, an omitted usage field KEEPS its value,
+    // and the two access money fields plus notes are CLEARED (the reference's unconditional
     // setattr on those four).
     let (status, second) = post(
         app.clone(),
@@ -316,7 +312,6 @@ async fn create_upserts_and_returns_the_exact_response_shape() {
             "app_key": "alpha",
             "code": "free-high-markup",
             "name": "Renamed",
-            "byo_mode": "byo_required",
             "surcharge_per_request_usd": 0.5,
             "access_cadence": "monthly",
             "notes": null
@@ -327,7 +322,7 @@ async fn create_upserts_and_returns_the_exact_response_shape() {
     assert_eq!(second["id"], first["id"], "the upsert keeps the row");
     assert_eq!(second["created_at"], first["created_at"]);
     assert_eq!(second["name"], "Renamed");
-    assert_eq!(second["byo_mode"], "byo_required");
+    assert!(second.get("byo_mode").is_none(), "{second}");
     assert_eq!(second["access_cadence"], "monthly");
     assert_eq!(second["markup_pct"], json!(12.5), "omitted usage is kept");
     assert_eq!(second["surcharge_input_per_1m_usd"], json!(0.4));
@@ -388,16 +383,21 @@ fn app_state_route(db: &common::TestDb, caller: User) -> Router {
 async fn create_validates_like_pydantic_and_the_dal() {
     let db = seeded().await;
 
-    // The DAL checks byo_mode BEFORE resolving the app: an unknown app is 422 here, not 404.
+    // The DAL checks access_cadence BEFORE resolving the app: an unknown app is 422 here, not 404.
     let mut body = FULL_CREATE();
     body["app_key"] = json!("ghost");
-    body["byo_mode"] = json!("chaos");
+    body["access_cadence"] = json!("weekly");
     let (status, payload) = post(app_state_route(&db, admin("owner-a")), "/offerings", body).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(
         payload,
-        json!({"detail": "invalid byo_mode: 'chaos'"}),
-        "a DAL-authored refusal is a STRING detail"
+        json!({"detail": [{
+            "type": "literal_error",
+            "loc": ["body", "access_cadence"],
+            "msg": "Input should be 'monthly' or 'one_time'",
+            "input": "weekly",
+            "ctx": {"expected": "'monthly' or 'one_time'"}
+        }]})
     );
 
     let mut body = FULL_CREATE();
@@ -525,7 +525,6 @@ async fn get_returns_the_row_or_404() {
             code: "free",
             name: "Free",
             created_at: CREATED,
-            byo_mode: "local_allowed",
             markup_pct: Some(12.5),
             access_price_usd: None,
             included_allowance_usd: None,
@@ -550,7 +549,6 @@ async fn get_returns_the_row_or_404() {
             "app_key": "alpha",
             "code": "free",
             "name": "Free",
-            "byo_mode": "local_allowed",
             "markup_pct": 12.5,
             "surcharge_input_per_1m_usd": null,
             "surcharge_output_per_1m_usd": null,
@@ -589,7 +587,6 @@ async fn list_is_oldest_first_and_filters_to_one_app() {
                 code,
                 name: code,
                 created_at,
-                byo_mode: "platform_only",
                 markup_pct: None,
                 access_price_usd: None,
                 included_allowance_usd: None,
@@ -643,7 +640,6 @@ async fn delete_is_idempotent_and_leaves_tenant_postures_alone() {
                 code,
                 name: code,
                 created_at: CREATED,
-                byo_mode: "local_allowed",
                 markup_pct: None,
                 access_price_usd: None,
                 included_allowance_usd: None,
@@ -657,8 +653,8 @@ async fn delete_is_idempotent_and_leaves_tenant_postures_alone() {
     // refuse nor clear it.
     sqlx::query(
         "INSERT INTO tenant_app_byo_mode
-             (tenant_id, app_id, byo_mode, created_at, updated_at, offering_code)
-         VALUES ($1, $2, 'local_allowed', now(), now(), 'free')",
+             (tenant_id, app_id, created_at, updated_at, offering_code)
+         VALUES ($1, $2, now(), now(), 'free')",
     )
     .bind(TENANT_A)
     .bind(APP_ALPHA)
@@ -712,7 +708,6 @@ async fn delete_requires_license_admin_and_app_ownership() {
             code: "free",
             name: "Free",
             created_at: CREATED,
-            byo_mode: "local_allowed",
             markup_pct: None,
             access_price_usd: None,
             included_allowance_usd: None,

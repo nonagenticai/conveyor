@@ -107,8 +107,8 @@ async fn seed_base(pool: &PgPool) -> Seed {
         .await
         .expect("tenant_owner");
     sqlx::query(
-        "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-         VALUES ($1, 'tenant-metrics', now(), 'owner-m', 'local_allowed')",
+        "INSERT INTO tenants (id, name, created_at, owner_key)
+         VALUES ($1, 'tenant-metrics', now(), 'owner-m')",
     )
     .bind(tenant)
     .execute(pool)
@@ -700,8 +700,8 @@ async fn tenant_families() {
         let pool = db.pool.clone();
         async move {
             sqlx::query(
-                "INSERT INTO tenants (id, name, created_at, owner_key, byo_mode)
-                 VALUES ($1, $2, now(), 'owner-m', 'local_allowed')",
+                "INSERT INTO tenants (id, name, created_at, owner_key)
+                 VALUES ($1, $2, now(), 'owner-m')",
             )
             .bind(id)
             .bind(name)

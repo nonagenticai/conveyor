@@ -627,7 +627,7 @@ async fn a_completed_bound_run_writes_its_answer_back_once() {
 
     let _guard = STUB_ENV.lock().await;
     let router = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&fx.pg, fx.tenant, "llm_medium", &router, None).await;
 
     // ── the linked run completes: one assistant answer turn + one outbox event ──────────────
     conveyor_actions::executor::execute_run(&fx.pg.runtime, fx.tenant, "conveyor", run_id)
@@ -768,7 +768,7 @@ async fn a_failed_bound_run_writes_its_failure_back_to_the_asking_conversation()
 
     let _guard = STUB_ENV.lock().await;
     let router = refusing_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::register_service_endpoint(&fx.pg, fx.tenant, "llm_medium", &router, None).await;
 
     conveyor_actions::executor::execute_run(&fx.pg.runtime, fx.tenant, "conveyor", run_id)
         .await
@@ -951,8 +951,8 @@ async fn a_parked_run_writes_one_notice_and_the_resumed_answer_lands_after_appro
     let _guard = STUB_ENV.lock().await;
     let router = stub_router().await;
     let laya = stub_laya(0.1).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&fx.pg, fx.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&fx.pg, fx.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&fx).await;
     seed_handover_policy(&fx).await;
 
@@ -1086,8 +1086,8 @@ async fn a_rejected_escalation_writes_one_failure_answer_to_the_asking_conversat
     let _guard = STUB_ENV.lock().await;
     let router = stub_router().await;
     let laya = stub_laya(0.1).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&fx.pg, fx.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&fx.pg, fx.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&fx).await;
     seed_handover_policy(&fx).await;
     let (conversation_id, card_id, run_id, approval_id) = park_ask_run(&fx).await;
@@ -1182,8 +1182,8 @@ async fn a_cancelled_escalation_voids_its_gate_and_writes_one_failure_answer() {
     let _guard = STUB_ENV.lock().await;
     let router = stub_router().await;
     let laya = stub_laya(0.1).await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
-    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    support::register_service_endpoint(&fx.pg, fx.tenant, "llm_medium", &router, None).await;
+    support::register_service_endpoint(&fx.pg, fx.tenant, "decision_model", &laya, None).await;
     seal_laya_token(&fx).await;
     seed_handover_policy(&fx).await;
     let (conversation_id, card_id, run_id, approval_id) = park_ask_run(&fx).await;

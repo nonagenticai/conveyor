@@ -698,6 +698,8 @@ mod register_msp_depth;
 mod registry;
 #[path = "release_layers.rs"]
 mod release_layers;
+#[path = "repository_scope.rs"]
+mod repository_scope;
 #[path = "research_evidence.rs"]
 mod research_evidence;
 #[path = "research_tools.rs"]
@@ -756,6 +758,8 @@ mod service_endpoint_engine;
 mod service_endpoint_probe;
 #[path = "service_endpoint_registration.rs"]
 mod service_endpoint_registration;
+#[path = "service_endpoint_registry_v2.rs"]
+mod service_endpoint_registry_v2;
 #[path = "sheets.rs"]
 mod sheets;
 #[path = "site_actions.rs"]
@@ -822,6 +826,8 @@ mod studio_render;
 mod studio_timeline;
 #[path = "t14_live_receipts.rs"]
 mod t14_live_receipts;
+#[path = "tenant_services_gaps.rs"]
+mod tenant_services_gaps;
 #[path = "test_decision_kinds.rs"]
 mod test_decision_kinds;
 #[path = "timeout.rs"]
@@ -878,6 +884,8 @@ mod tool_store;
 mod tool_timeout_class;
 #[path = "tool_v1_migration.rs"]
 mod tool_v1_migration;
+#[path = "toolkit_bindings.rs"]
+mod toolkit_bindings;
 #[path = "toolkit_catalogue.rs"]
 mod toolkit_catalogue;
 #[path = "toolkit_publish_live.rs"]

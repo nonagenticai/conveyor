@@ -140,7 +140,7 @@ async fn published_agent_workflow(running: &support::Running) -> String {
 async fn an_agent_node_runs_the_capped_loop_and_traces_every_call() {
     let (pg, seeded, running) = fixture().await;
     let (base, calls) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let workflow_id = published_agent_workflow(&running).await;
 
     let (status, created) = running

@@ -136,10 +136,11 @@ async fn the_worker_drains_an_accepted_turn_to_terminal() {
     .expect("enqueue the drain job");
 
     let (base, stub) = completion_stub();
+    common::register_service_endpoint(&db, tenant_id, "llm_medium", &base).await;
     let _worker = common::WorkerChild::spawn_with_env(
         env!("CARGO_BIN_EXE_conveyor"),
         &db,
-        &[("CONVEYOR_EXTERNAL_INFERENCE_URL", base.as_str())],
+        &[("CONVEYOR_PROBE_ALLOW_LOOPBACK", "1")],
     );
 
     common::wait_for(

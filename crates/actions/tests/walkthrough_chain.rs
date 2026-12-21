@@ -528,7 +528,7 @@ async fn narration_is_muxed_into_the_video() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     seal_licence_token(&pg, &seeded).await;
     let (speech, speech_hits) = stub_speech_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &speech);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &speech, None).await;
 
     let worker = spawn_worker(&pg, seeded.tenant_id, Stub::Succeeds);
     let outcome = conveyor_actions::invoke(
@@ -675,7 +675,7 @@ async fn a_failed_narration_is_typed() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     seal_licence_token(&pg, &seeded).await;
     let (speech, speech_hits) = stub_failing_speech_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &speech);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &speech, None).await;
 
     let worker = spawn_worker(&pg, seeded.tenant_id, Stub::Succeeds);
     let error = conveyor_actions::invoke(
@@ -1351,7 +1351,7 @@ async fn supplied_audio_document_is_muxed() {
     // A speech stub that would answer 200 if the narration leg wrongly synthesised, plus the
     // licence credential so a stray synthesis would succeed and show up as a hit.
     let (speech, speech_hits) = stub_speech_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &speech);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &speech, None).await;
     seal_licence_token(&pg, &seeded).await;
 
     // Narration validation: exactly one of text and audio_document.

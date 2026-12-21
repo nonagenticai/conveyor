@@ -2,8 +2,8 @@
 //! tests assert on.
 //!
 //! Shared by `eval_runner`, `eval_runner_properties` and `eval_jobs` — three binaries, because
-//! `CONVEYOR_EXTERNAL_INFERENCE_URL` is process-global and read on every call, so a test that
-//! pointed it at a second stub would race every test beside it.
+//! the shared router stub is one per process; the fixture registers the tenant's `llm_medium`
+//! row against it so every driver test points at the same stub.
 //!
 //! ⛔ The stub owns a **thread**, not a `tokio::spawn`. `#[tokio::test]` drops its runtime when
 //! the test ends, so a server spawned inside the first test is dead for the second, and the
@@ -60,13 +60,7 @@ pub fn stub_base() -> &'static str {
                 axum::serve(listener, app).await.expect("serve the stub");
             });
         });
-        let base = addr.recv().expect("the stub's address");
-        // SAFETY: set before the first invocation in this binary; the engine reads it per call
-        // and nothing here changes it again.
-        unsafe {
-            std::env::set_var("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
-        }
-        base
+        addr.recv().expect("the stub's address")
     })
 }
 
@@ -317,6 +311,7 @@ pub async fn fixture_with(db: &TestDb, cases: &[&str], metrics: &[MetricSpec]) -
     .await
     .expect("insert run");
     tx.commit().await.expect("commit the fixture");
+    crate::common::register_service_endpoint(db, tenant_id, "llm_medium", stub_base()).await;
 
     Fixture {
         tenant,

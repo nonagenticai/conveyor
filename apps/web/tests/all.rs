@@ -1,4 +1,8 @@
 //! Merged integration-test binary: every direct tests/*.rs file is a module (issue #1893).
 
+#[path = "decks_client.rs"]
+mod decks_client;
 #[path = "jobs_start.rs"]
 mod jobs_start;
+#[path = "services_ui.rs"]
+mod services_ui;

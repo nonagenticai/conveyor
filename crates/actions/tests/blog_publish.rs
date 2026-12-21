@@ -613,6 +613,13 @@ const REGISTER_BASE: &str = "# Research questions\n\n\
     articles: —\n";
 const ARTICLE_WITH_RQS: &str = "<!--build\n\
     rqs: RQ-1:supports\n\
+    evidence: measured\n\
+    -->\n\
+    <main><section class=\"block\" id=\"evidence\"><p>A bounded queue sets the pace of the line.</p></section></main>";
+
+const ARTICLE_WITH_HYPOTHESIS_RQ: &str = "<!--build\n\
+    rqs: RQ-1:supports\n\
+    evidence: hypothesis\n\
     -->\n\
     <main><section class=\"block\" id=\"evidence\"><p>A bounded queue sets the pace of the line.</p></section></main>";
 
@@ -748,19 +755,75 @@ async fn register_edit_travels_with_the_article() {
         REGISTER_BASE.as_bytes(),
         &edit,
         "supports",
+        "measured",
     )
     .expect("the edit applies");
     let second = conveyor_actions::blog::publish::apply_register_edit(
         REGISTER_BASE.as_bytes(),
         &edit,
         "supports",
+        "measured",
     )
     .expect("the edit applies identically");
     assert_eq!(first, second, "the applied bytes are deterministic");
     assert_eq!(String::from_utf8(first.clone()).expect("utf-8"), expected);
-    let repeat = conveyor_actions::blog::publish::apply_register_edit(&first, &edit, "supports")
-        .expect("a repeat listing is a no-op");
+    let repeat =
+        conveyor_actions::blog::publish::apply_register_edit(&first, &edit, "supports", "measured")
+            .expect("a repeat listing is a no-op");
     assert_eq!(repeat, first, "the repeat edit is a no-op");
+}
+
+/// @verify=BLOGRQ.3 — a hypothesis article publishes through `blog.publish` with its register
+/// status unchanged: the article is appended with its stance and the RQ status stays open.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn hypothesis_article_publishes_without_moving_rq_status() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    github.add_base_file(REGISTER_PATH, REGISTER_BASE.as_bytes());
+
+    let mut plan = plan_with_article(&pg, &seeded, repository_id, ARTICLE_WITH_HYPOTHESIS_RQ).await;
+    add_register_entry(&mut plan, "RQ-1", SLUG);
+    let outcome = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, plan),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "hypothesis publish refused: {} — {} errors={:?}",
+            error.code, error.detail, error.errors
+        )
+    });
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    let expected = REGISTER_BASE.replacen(
+        "articles: —\n",
+        &format!("articles: `{SLUG}` (supports)\n"),
+        1,
+    );
+    let applied = github
+        .created_file_bytes(REGISTER_PATH)
+        .expect("the register file reaches the created tree");
+    let text = String::from_utf8(applied).expect("utf-8");
+    assert_eq!(
+        text, expected,
+        "status stays open and the article listing is appended"
+    );
+    assert_eq!(
+        text.matches("status: open\n").count(),
+        2,
+        "both RQ statuses stay open: {text}"
+    );
+    assert_eq!(
+        github.count("POST", "/pulls"),
+        1,
+        "the publish opened one PR"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1088,6 +1151,7 @@ async fn verify_requires_a_merge_sha() {
 
 const ARTICLE_WITH_TWO_RQS: &str = "<!--build\n\
     rqs: RQ-1:supports, RQ-2:context\n\
+    evidence: measured\n\
     -->\n\
     <main><section class=\"block\" id=\"evidence\"><p>A bounded queue sets the pace of the line.</p></section></main>";
 

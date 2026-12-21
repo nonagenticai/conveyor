@@ -24,7 +24,6 @@ use uuid::Uuid;
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 const WEBSCRAPER_URL: &str = "CONVEYOR_EXTERNAL_WEBSCRAPER_URL";
-const INFERENCE_URL: &str = "CONVEYOR_EXTERNAL_INFERENCE_URL";
 
 const TARGET: &str = "https://example.test/";
 const SITEMAP: &str = "https://sitemap.example.test/sitemap.xml";
@@ -233,7 +232,8 @@ impl Fixture {
         let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
         let stub = Stub::start().await;
         support::set_env(WEBSCRAPER_URL, &stub.base);
-        support::set_env(INFERENCE_URL, &stub.base);
+        support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &stub.base, None)
+            .await;
         let running = support::Running::start(&pg).await;
         Fixture {
             pg,

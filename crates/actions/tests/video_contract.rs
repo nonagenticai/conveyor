@@ -228,7 +228,24 @@ impl Fixture {
         let pg = support::Pg::fresh().await;
         let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
         let stub = Stub::start(mode).await;
-        support::set_env(VIDEO_URL, &stub.base);
+        // The canonical tenant row is the only destination; the deployment environment has no
+        // leg for video_gen.
+        sqlx::query(
+            "INSERT INTO tenant_service_endpoint
+                (tenant_id, service, destination_url, api_format)
+             VALUES ($1, 'video_gen', $2, '/v1/videos')
+             ON CONFLICT (tenant_id, service) DO UPDATE
+                SET destination_url = excluded.destination_url,
+                    provider = NULL,
+                    api_format = excluded.api_format,
+                    model = NULL",
+        )
+        .bind(seeded.tenant_id)
+        .bind(&stub.base)
+        .execute(&pg.super_pool)
+        .await
+        .expect("register the video_gen destination row");
+        support::unset_env(VIDEO_URL);
         // The happy path uses the default budget at a fast test cadence; the timeout test
         // lowers the budget itself.
         support::unset_env(POLL_BUDGET);

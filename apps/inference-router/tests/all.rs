@@ -8,6 +8,8 @@ mod admin_policy;
 mod budget_breaker;
 #[path = "byo_loopback_hatch.rs"]
 mod byo_loopback_hatch;
+#[path = "byo_mode_removed.rs"]
+mod byo_mode_removed;
 #[path = "byo_providers.rs"]
 mod byo_providers;
 #[path = "capability_scheduling.rs"]
@@ -32,6 +34,8 @@ mod laya_admin;
 mod laya_policy;
 #[path = "laya_residual.rs"]
 mod laya_residual;
+#[path = "laya_rubric.rs"]
+mod laya_rubric;
 #[path = "laya_runtime.rs"]
 mod laya_runtime;
 #[path = "laya_runtime_defects.rs"]

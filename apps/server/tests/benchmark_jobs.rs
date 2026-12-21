@@ -879,12 +879,12 @@ async fn the_producer_runs_the_case_session_and_the_workspace_diff_excludes_the_
         std::env::set_var("SANDBOX_NAMESPACE", "swe-bench");
         std::env::set_var("RUNNER_API_URL", &api);
         std::env::set_var("RUNNER_TOKEN", "test-token");
-        std::env::set_var("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference_url);
         std::env::set_var("CONVEYOR_S3_BACKEND", "memory");
     }
 
     let db = common::TestDb::fresh().await;
     let tenant = session_tenant(&db, "bench-session").await;
+    common::register_service_endpoint(&db, tenant.as_uuid(), "llm_medium", &inference_url).await;
     let mut tx = store::begin_scoped(&db.runtime, tenant)
         .await
         .expect("scoped");

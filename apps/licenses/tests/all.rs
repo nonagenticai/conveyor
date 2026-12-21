@@ -68,8 +68,6 @@ mod retire_fr;
 mod revoke;
 #[path = "seed_apps.rs"]
 mod seed_apps;
-#[path = "tenant_byo.rs"]
-mod tenant_byo;
 #[path = "tenant_erase.rs"]
 mod tenant_erase;
 #[path = "tenant_offerings.rs"]

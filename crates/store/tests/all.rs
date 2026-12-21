@@ -34,6 +34,8 @@ mod claim_race;
 mod coach_remedy;
 #[path = "collaboration_graph.rs"]
 mod collaboration_graph;
+#[path = "content_procedures_seed.rs"]
+mod content_procedures_seed;
 #[path = "context_manifest_race.rs"]
 mod context_manifest_race;
 #[path = "demo_gate.rs"]
