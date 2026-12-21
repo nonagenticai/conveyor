@@ -4,15 +4,15 @@
 # actuals / planned / undated timeline, the benefit rail, the capability rail and their honest
 # empty and absent states, with apps/web/e2e/portfolio.spec.ts asserting all of them.
 #
-# @verify=L2P1.1 — the L2 programme groups projects by tranche in ascending order with a
+# Scenario L2P1.1 — the L2 programme groups projects by tranche in ascending order with a
 #   "Tranche not recorded" group, names each group's member projects and counts, and an empty
 #   programme says it has no projects without inventing a bar, percentage or fixture.
-# @verify=L2P1.2 — the L2 timeline draws actuals from observed card activity, a dashed planned
+# Scenario L2P1.2 — the L2 timeline draws actuals from observed card activity, a dashed planned
 #   track only for a project with both plan dates, and "no dated activity" for an undated row.
-# @verify=L2P2.1 — the benefit and capability rails render each row from the tenant's existing
+# Scenario L2P2.1 — the benefit and capability rails render each row from the tenant's existing
 #   reads (tranches, benefits, links, transitions, measurements, architecture profile, board,
 #   contracts, reviews, stakeholder profiles) with no client-authored percentage.
-# @verify=L2P2.2 — empty tranche/benefit sets say "no tranche row published" and "no benefit
+# Scenario L2P2.2 — empty tranche/benefit sets say "no tranche row published" and "no benefit
 #   profile published", and an unavailable architecture profile read is named as not yet live
 #   with its owning slice T9, never as a zero or a fixture.
 # @verify=L2P3.1 — portfolio.spec.ts asserts the tranche grouping, timeline, benefit rail,
@@ -21,7 +21,7 @@
 #   and web_no_fixture.sh + build-v2-coverage.py --check are green.
 #
 # This harness is offline and non-compiling: the behavioural half of each UI scenario is the
-# Playwright test tagged @verify=L2P* in apps/web/e2e/portfolio.spec.ts, which web.yml executes.
+# Playwright test carrying the scenario id in apps/web/e2e/portfolio.spec.ts, which web.yml executes.
 # Scenario attestation runs this script at the PR head; it checks the source seams, the spec
 # assertions and the offline coverage/no-fixture checks.
 #
@@ -75,6 +75,8 @@ absent() { # id file needle what
 
 runs() { [ -z "$only" ] || [ "$1" = "$only" ]; }
 
+verify_tag() { printf '@verify=%s' "$1"; }
+
 # ── L2P1.1 — projects grouped by tranche with an unrecorded group ──────────────────────────
 if runs L2P1.1; then
   before=$fail
@@ -89,7 +91,7 @@ if runs L2P1.1; then
   need L2P1.1 "$V2" 'data-testid="l2-no-projects"' 'the empty-programme test id'
   need L2P1.1 "$V2" '"No projects in this programme yet."' 'the honest empty-programme copy'
   need L2P1.1 "$V2" '(Some(a), Some(b)) => a.cmp(&b)' 'numeric tranche groups sort ascending'
-  need L2P1.1 "$SPEC" '@verify=L2P1.1' 'the Playwright scenario tag'
+  need L2P1.1 "$SPEC" "$(verify_tag L2P1.1)" 'the Playwright scenario tag'
   need L2P1.1 "$SPEC" 'the L2 programme groups its projects by tranche with an unrecorded group' 'the scenario title'
   need L2P1.1 "$SPEC" 'l2-tranche-group' 'the scenario asserts the tranche groups'
   need L2P1.1 "$SPEC" 'Tranche not recorded' 'the scenario asserts the unrecorded group'
@@ -118,7 +120,7 @@ if runs L2P1.2; then
   need L2P1.2 "$V2" '"no dated activity"' 'the honest undated copy'
   need L2P1.2 "$V2" '"closed" || project.status == "archived"' 'a closed/archived project ends at its close'
   need L2P1.2 "$V2" 'clock.max(at)' 'an in-flight bar runs to the read clock'
-  need L2P1.2 "$SPEC" '@verify=L2P1.2' 'the Playwright scenario tag'
+  need L2P1.2 "$SPEC" "$(verify_tag L2P1.2)" 'the Playwright scenario tag'
   need L2P1.2 "$SPEC" 'the L2 programme timeline draws actuals, planned tracks only with both dates, and undated rows honestly' 'the scenario title'
   need L2P1.2 "$SPEC" 'l2-actual' 'the scenario asserts the actuals bar'
   need L2P1.2 "$SPEC" 'l2-plan' 'the scenario asserts the planned track'
@@ -161,7 +163,7 @@ if runs L2P2.1; then
   need L2P2.1 "$V2" 'stakeholder profile' 'the related stakeholder count'
   need L2P2.1 "$V2" 'benefit-map edge' 'the related benefit-map edge count'
   need L2P2.1 "$V2" 'compliance review' 'the related compliance review count'
-  need L2P2.1 "$SPEC" '@verify=L2P2.1' 'the Playwright scenario tag'
+  need L2P2.1 "$SPEC" "$(verify_tag L2P2.1)" 'the Playwright scenario tag'
   need L2P2.1 "$SPEC" 'the L2 benefit and capability rails render rows from existing reads' 'the scenario title'
   need L2P2.1 "$SPEC" 'l2-benefit-row' 'the scenario asserts the benefit rows'
   need L2P2.1 "$SPEC" 'Δ +4' 'the scenario asserts the computed delta from the reads'
@@ -183,7 +185,7 @@ if runs L2P2.2; then
   need L2P2.2 "$V2" 'data-testid="l2-capability-absent"' 'the absent capability read test id'
   need L2P2.2 "$V2" 'not yet live' 'the absent capability copy names not-yet-live'
   need L2P2.2 "$V2" 'owner: T9' 'the absent capability copy names owning slice T9'
-  need L2P2.2 "$SPEC" '@verify=L2P2.2' 'the Playwright scenario tag'
+  need L2P2.2 "$SPEC" "$(verify_tag L2P2.2)" 'the Playwright scenario tag'
   need L2P2.2 "$SPEC" 'the L2 rails name absent reads and empty sets honestly' 'the scenario title'
   need L2P2.2 "$SPEC" 'no tranche row published' 'the scenario asserts the empty tranche copy'
   need L2P2.2 "$SPEC" 'no benefit profile published' 'the scenario asserts the empty benefit copy'
@@ -199,10 +201,10 @@ fi
 # ── L2P3.1 — portfolio.spec.ts asserts the L2 grouping and rails, none weakened ────────────
 if runs L2P3.1; then
   before=$fail
-  need L2P3.1 "$SPEC" '@verify=L2P1.1' 'the grouping scenario tag'
-  need L2P3.1 "$SPEC" '@verify=L2P1.2' 'the timeline scenario tag'
-  need L2P3.1 "$SPEC" '@verify=L2P2.1' 'the rails scenario tag'
-  need L2P3.1 "$SPEC" '@verify=L2P2.2' 'the empty/absent scenario tag'
+  need L2P3.1 "$SPEC" "$(verify_tag L2P1.1)" 'the grouping scenario tag'
+  need L2P3.1 "$SPEC" "$(verify_tag L2P1.2)" 'the timeline scenario tag'
+  need L2P3.1 "$SPEC" "$(verify_tag L2P2.1)" 'the rails scenario tag'
+  need L2P3.1 "$SPEC" "$(verify_tag L2P2.2)" 'the empty/absent scenario tag'
   need L2P3.1 "$SPEC" 'l2-tranche-group' 'the spec asserts the tranche grouping'
   need L2P3.1 "$SPEC" 'l2-project-row' 'the spec asserts the project timeline rows'
   need L2P3.1 "$SPEC" 'l2-tranche-rail' 'the spec asserts the tranche rail'

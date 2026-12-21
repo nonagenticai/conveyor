@@ -1828,7 +1828,7 @@ fn l2_value_text(value: &Value) -> String {
         Value::Array(items) => items
             .iter()
             .map(l2_value_text)
-            .filter(|item| item != "—")
+            .filter(|item| item.as_str() != "—")
             .collect::<Vec<_>>()
             .join(", "),
     }

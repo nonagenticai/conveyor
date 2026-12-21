@@ -973,12 +973,13 @@ test("@verify=L2P2.1 the L2 benefit and capability rails render rows from existi
     capabilities: ["delivery"],
     operational_area: "delivery",
   });
-  await invoke(request, "benefits.transition_upsert", {
+  // The transition claims a post reading only after the post measurement exists after the
+  // enactment (store rule: post_measurement_after_tx), so record the reading between the two.
+  const transition = await invoke<{ version: number }>(request, "benefits.transition_upsert", {
     benefit_id: benefit.id,
     baseline_measured_at: "2026-11-01T00:00:00Z",
     enacted_at: "2026-11-02T00:00:00Z",
-    post_measured_at: "2026-12-01T00:00:00Z",
-    evidence: { baseline_value: 14, post_value: 18 },
+    evidence: { source: "e2e" },
   });
   await invoke(request, "benefits.measure", {
     benefit_id: benefit.id,
@@ -990,6 +991,16 @@ test("@verify=L2P2.1 the L2 benefit and capability rails render rows from existi
     method: "weekly log",
     evidence: { source: "e2e" },
   });
+  await invoke(
+    request,
+    "benefits.transition_upsert",
+    {
+      benefit_id: benefit.id,
+      post_measured_at: "2026-12-02T00:00:00Z",
+      evidence: { baseline_value: 14, post_value: 18 },
+    },
+    transition.version,
+  );
 
   await invoke(request, "architecture.profile_tailor", {
     key: `l2_profile_${tag}`,
