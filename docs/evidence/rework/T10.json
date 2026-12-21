@@ -124,10 +124,10 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: std-togaf-compliance-review-t10:T10",
+      "detail": "no open standard artefact package for this project",
       "id": "T10-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
@@ -233,19 +233,16 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T10-artefact-standard' did not pass",
+      "detail": "gate discharged by executable checks: T10-project, T10-baseline, T10-charter, T10-contract, T10-review, T10-waivers, T10-pi-cadence, T10-pi-plan, T10-pi-objectives, T10-wsjf, T10-demo-credits, T10-lessons, T10-product, T10-artefact-standard, T10-rework, T10-cadence-gate, T10-live-governance",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "T10-artefact-standard (P1): 1 mandatory artefact package(s) open: std-togaf-compliance-review-t10:T10",
-    "gate (P0): the gate check 'T10-artefact-standard' did not pass"
-  ],
+  "failures": [],
   "gate": "PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized",
-  "generated_at": "2026-12-21T08:30:35.173886+00:00",
+  "generated_at": "2026-12-21T08:45:36.707315+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T10.toml",
   "name": "SAFe cadence and MSP tranches",
@@ -256,6 +253,6 @@
     "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

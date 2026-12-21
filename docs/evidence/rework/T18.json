@@ -137,10 +137,10 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: std-togaf-compliance-review-t18:T18",
+      "detail": "no open standard artefact package for this project",
       "id": "T18-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
@@ -155,19 +155,16 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T18-artefact-standard' did not pass",
+      "detail": "gate discharged by executable checks: T18-project, T18-baseline, T18-contract, T18-review, T18-waivers, T18-pi-cadence, T18-pi-plan, T18-pi-objectives, T18-wsjf, T18-demo-credits, T18-lessons, T18-product, T18-coverage, T18-capability, T18-artefact-standard, T18-rework",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "T18-artefact-standard (P1): 1 mandatory artefact package(s) open: std-togaf-compliance-review-t18:T18",
-    "gate (P0): the gate check 'T18-artefact-standard' did not pass"
-  ],
+  "failures": [],
   "gate": "a signed-in tenant drives portfolio \u2192 programme \u2192 project \u2192 work package, organisation \u2192 release \u2192 binding, procedures intake \u2192 publish, tools call \u2192 ledger, improve \u2192 kata \u2192 adoption, operations incident \u2192 postmortem, and the ADM phase rail from the app; every destination's spec asserts empty, error, happy and one refusal; the V2 coverage record reports exists only from a real route and a present spec; no production screen renders a fixture",
-  "generated_at": "2026-12-21T08:35:49.936845+00:00",
+  "generated_at": "2026-12-21T08:45:48.333316+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T18.toml",
   "name": "The real V2 UI",
@@ -178,6 +175,6 @@
     "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

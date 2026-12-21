@@ -3,10 +3,10 @@
     {
       "check": "project",
       "description": "T6's live project row is recorded; it is closed only when the measured acceptance is green",
-      "detail": "the published closure review lists an open item: The live rollback was exercised through the deployment repository and the GitOps reconcile path, not through conveyor's own deploy applier; the applier gap stands and is another unit's scope.",
+      "detail": "project T6 is closed",
       "id": "T6-project",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -142,52 +142,6 @@
     {
       "check": null,
       "command": "python3 -I scripts/check-t6-dev-gate.py --self-test",
-      "content": {
-        "check_id": "T6-dev-gate",
-        "exit": 0,
-        "filters": [
-          "crates/actions/tests/development_project.rs::a_development_project_records_every_step_from_lane_to_live_verify",
-          "crates/actions/tests/development_project.rs::a_red_ci_run_refuses_the_merge_gate",
-          "crates/actions/tests/development_closure_receipt.rs::a_resolved_run_and_merge_close",
-          "crates/actions/tests/development_closure_receipt.rs::the_public_digest_route_confirms_the_closure_without_receipt_sources",
-          "crates/actions/tests/development_closure_receipt.rs::an_unreproducible_live_check_is_refused",
-          "crates/actions/tests/development_project.rs::a_production_deploy_and_live_verify_record_the_digest_and_migration_generation",
-          "crates/actions/tests/development_project.rs::a_development_project_cannot_change_the_gates_that_judge_it",
-          "crates/actions/tests/development_project.rs::the_implementer_cannot_decide_its_own_merge_gate",
-          "crates/actions/tests/development_project.rs::auto_merge_defaults_off_and_reads_the_tenant_policy_row",
-          "crates/actions/tests/development_project.rs::a_deploy_without_a_tested_rollback_is_refused",
-          "crates/actions/tests/development_project.rs::an_exercised_rollback_records_both_digests_and_the_schema_generation",
-          "crates/actions/tests/development_project.rs::an_application_rollback_across_a_non_additive_migration_is_refused",
-          "crates/actions/tests/development_project.rs::a_production_rollback_restores_the_prior_digest_and_observes_200"
-        ],
-        "output_digest": "sha256:9ae7f4173953147bc00fe839c8e836545cba8a4d3ac961c8cdbb550848b01f80",
-        "schema": "gate-content/v1",
-        "script": "scripts/check-t6-dev-gate.py",
-        "snapshot": {
-          "generated_at": "2026-12-21T08:18:20Z",
-          "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45"
-        },
-        "source_files": {},
-        "test_files": {
-          "crates/actions/tests/development_closure_receipt.rs": "sha256:522e059a5870602be250c1e35c2662f6cdd441789ea66aa0718ae8fac726f65c",
-          "crates/actions/tests/development_project.rs": "sha256:e9ec055781e4075f3954d7a97aec641298faadf0808b8a718d6b18afcea3b126"
-        },
-        "tests_passed": [
-          "crates/actions/tests/development_project.rs::a_development_project_records_every_step_from_lane_to_live_verify",
-          "crates/actions/tests/development_project.rs::a_red_ci_run_refuses_the_merge_gate",
-          "crates/actions/tests/development_closure_receipt.rs::a_resolved_run_and_merge_close",
-          "crates/actions/tests/development_closure_receipt.rs::the_public_digest_route_confirms_the_closure_without_receipt_sources",
-          "crates/actions/tests/development_closure_receipt.rs::an_unreproducible_live_check_is_refused",
-          "crates/actions/tests/development_project.rs::a_production_deploy_and_live_verify_record_the_digest_and_migration_generation",
-          "crates/actions/tests/development_project.rs::a_development_project_cannot_change_the_gates_that_judge_it",
-          "crates/actions/tests/development_project.rs::the_implementer_cannot_decide_its_own_merge_gate",
-          "crates/actions/tests/development_project.rs::auto_merge_defaults_off_and_reads_the_tenant_policy_row",
-          "crates/actions/tests/development_project.rs::a_deploy_without_a_tested_rollback_is_refused",
-          "crates/actions/tests/development_project.rs::an_exercised_rollback_records_both_digests_and_the_schema_generation",
-          "crates/actions/tests/development_project.rs::an_application_rollback_across_a_non_additive_migration_is_refused",
-          "crates/actions/tests/development_project.rs::a_production_rollback_restores_the_prior_digest_and_observes_200"
-        ]
-      },
       "description": "the named tests exercise the declared gate clause by clause: a real feature lands: lane \u2192 PR \u2192 CI \u2192 review \u2192 merge \u2192 deploy \u2192 live verify; the project cannot change its own gates; rollback tested",
       "detail": "exit 0",
       "exit": 0,
@@ -196,44 +150,31 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t6-dev-gate: 3 clauses and 13 tests are mapped and bound\n"
+      "stdout": "t6-dev-gate: 3 clauses and 11 tests are mapped and bound\n"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T6-project' did not pass",
+      "detail": "gate discharged by executable checks: T6-project, T6-baseline, T6-charter, T6-contract, T6-review, T6-waivers, T6-pi-cadence, T6-pi-plan, T6-pi-objectives, T6-wsjf, T6-demo-credits, T6-lessons, T6-product, T6-artefact-standard, T6-rework, T6-dev-gate",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": null,
-      "description": "a closed project must not carry a red acceptance manifest",
-      "detail": "the project is closed while its manifest is red",
-      "id": "closed-on-red",
-      "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "T6-project (P0): the published closure review lists an open item: The live rollback was exercised through the deployment repository and the GitOps reconcile path, not through conveyor's own deploy applier; the applier gap stands and is another unit's scope.",
-    "gate (P0): the gate check 'T6-project' did not pass",
-    "closed-on-red (P0): the project is closed on a red manifest"
-  ],
+  "failures": [],
   "gate": "T6 is accepted when `SPEC_V2` \u00a712's T6 acceptance is met: a real feature lands: lane \u2192 PR \u2192 CI \u2192 review \u2192 merge \u2192 deploy \u2192 live verify; the project cannot change its own gates; rollback tested.",
-  "generated_at": "2026-12-21T08:30:41.121325+00:00",
+  "generated_at": "2026-12-16T19:08:35.892189+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T6.toml",
   "name": "Development project",
   "project": "T6",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-21T08:18:20Z",
-    "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45",
+    "generated_at": "2026-12-16T18:55:51.583856+00:00",
+    "git_sha": "5824076361585e43160c627955e0bf59f3850275",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }

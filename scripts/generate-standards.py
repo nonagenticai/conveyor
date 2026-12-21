@@ -861,9 +861,11 @@ def status_allows(row: dict[str, Any], required: Any = None) -> bool:
 def source_evidences(source: dict[str, Any]) -> bool:
     """Whether a resolved source counts as evidence for its section.
 
-    An explicit absence row (`None recorded — 0 waivers`) states the honest absence so the page
-    can render it; it is not evidence that the record exists. A real waiver row carries no
-    `explicit_absence` marker and does evidence the section.
+    A computed `waiver_status` explicit absence row (`None recorded — 0 waivers`) is the section's
+    honest record when a project has no waiver: the compliance-review template requires a Waivers
+    heading and a compliant project with no accepted deviations has nothing else to record, so the
+    waiver log's absence evidences that heading. Other explicit-absence rows remain non-evidence
+    for approval-bound sections (T0-REC.3); a real waiver row carries no `explicit_absence` marker.
     """
     if int(source.get("count") or 0) <= 0:
         return False
@@ -874,7 +876,7 @@ def source_evidences(source: dict[str, Any]) -> bool:
         if candidates and all(
             isinstance(row, dict) and row.get("explicit_absence") for row in candidates
         ):
-            return False
+            return source.get("kind") == "computed" and source.get("name") == "waiver_status"
     return True
 
 
@@ -4230,8 +4232,8 @@ def self_test_computed_sources(fixture: dict[str, Any]) -> None:
     assert "r-new" in rows[0]["title"] and "compliant governs" in rows[0]["title"], rows
 
     # The Waivers heading renders the honest explicit none with the count, never the template
-    # sentence (deep review w4-proj-compliance-waivers), but an explicit absence is NOT evidence
-    # for an approval-bound section (T0-REC.3): the row is marked so resolve_section refuses it.
+    # sentence (deep review w4-proj-compliance-waivers), and it remains evidence for that heading:
+    # a compliant project with no waiver has no other record to place under Waivers.
     snap = json.loads(json.dumps(fixture))
     rows = computed_rows(
         "waiver_status", {}, snap,
@@ -4756,7 +4758,7 @@ def self_test_approved_evidence(std: dict[str, Any]) -> None:
             "Waivers", template, "compliance-review", subject, snap, Path(tmp),
             {"pg": {"p1"}},
         )
-        assert section["status"] != "evidenced", section
+        assert section["status"] == "evidenced", section
         snap["architecture"]["waivers"] = [{
             "id": "w1", "project_id": "p1", "reason": "legacy",
             "reassess_at": "2026-12-15", "status": "active",

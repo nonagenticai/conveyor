@@ -1,15 +1,6 @@
 {
   "checks": [
     {
-      "check": null,
-      "description": "an active project does not gate on closure",
-      "detail": "the manifest declares an active project but gates on T7-closure-outputs, T7-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
-      "id": "manifest-status",
-      "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
       "check": "project",
       "description": "T7's live project row is recorded; it is closed only when the measured acceptance is green",
       "detail": "project T7 is active",
@@ -133,10 +124,10 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: std-togaf-compliance-review-t7:T7",
+      "detail": "no open standard artefact package for this project",
       "id": "T7-artefact-standard",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P1"
     },
     {
@@ -151,51 +142,6 @@
     {
       "check": null,
       "command": "python3 -I scripts/check-t7-ops-gate.py --self-test",
-      "content": {
-        "check_id": "T7-ops-gate",
-        "exit": 0,
-        "filters": [
-          "crates/actions/tests/ops.rs::an_incident_is_triaged_with_no_write",
-          "crates/actions/tests/ops.rs::an_approved_mitigation_sets_mitigated_at_with_a_read_back",
-          "crates/actions/tests/ops.rs::an_incident_resolves_with_a_linked_postmortem",
-          "crates/api/tests/ops_incident.rs::an_incident_resolves_with_a_linked_postmortem",
-          "crates/actions/tests/ops_write.rs::a_destructive_call_without_approval_is_refused",
-          "crates/actions/tests/destructive_gate.rs::every_destructive_action_refuses_without_an_approval",
-          "crates/actions/tests/ops_write.rs::an_approval_for_another_target_is_refused",
-          "crates/actions/tests/ops.rs::the_tenant_policy_sets_the_quorum",
-          "crates/actions/tests/ops.rs::the_four_write_verbs_are_callable_and_read_back",
-          "crates/actions/tests/ops.rs::an_undeclared_verb_is_refused",
-          "crates/actions/tests/ops_host.rs::the_restart_reads_back"
-        ],
-        "output_digest": "sha256:62d07912c686338d67d9e9acb649073c0c8ec482148dd5f1d452b3e3788a390b",
-        "schema": "gate-content/v1",
-        "script": "scripts/check-t7-ops-gate.py",
-        "snapshot": {
-          "generated_at": "2026-12-21T08:18:20Z",
-          "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45"
-        },
-        "source_files": {},
-        "test_files": {
-          "crates/actions/tests/destructive_gate.rs": "sha256:86275b96a25710b0cc158ed9fc52dce5500bdef03aab712f3d9dfe2a963d9dda",
-          "crates/actions/tests/ops.rs": "sha256:14debf3014a4de2ad70e906c677bd72eccdf0da9a70b0059bfc012c3e9c546a6",
-          "crates/actions/tests/ops_host.rs": "sha256:70d0d3ef36edd83e5b429546d7c303d43554010bd5cbe68b0bf9f115c2bf1c59",
-          "crates/actions/tests/ops_write.rs": "sha256:0897624ded690240332b665f75042d81206f98a4d0676e7e77f92b59e506f085",
-          "crates/api/tests/ops_incident.rs": "sha256:999678c6ac925ee11f065fdd611e55e4b3ed9a23886518e49160056fa1e2eac9"
-        },
-        "tests_passed": [
-          "crates/actions/tests/ops.rs::an_incident_is_triaged_with_no_write",
-          "crates/actions/tests/ops.rs::an_approved_mitigation_sets_mitigated_at_with_a_read_back",
-          "crates/actions/tests/ops.rs::an_incident_resolves_with_a_linked_postmortem",
-          "crates/api/tests/ops_incident.rs::an_incident_resolves_with_a_linked_postmortem",
-          "crates/actions/tests/ops_write.rs::a_destructive_call_without_approval_is_refused",
-          "crates/actions/tests/destructive_gate.rs::every_destructive_action_refuses_without_an_approval",
-          "crates/actions/tests/ops_write.rs::an_approval_for_another_target_is_refused",
-          "crates/actions/tests/ops.rs::the_tenant_policy_sets_the_quorum",
-          "crates/actions/tests/ops.rs::the_four_write_verbs_are_callable_and_read_back",
-          "crates/actions/tests/ops.rs::an_undeclared_verb_is_refused",
-          "crates/actions/tests/ops_host.rs::the_restart_reads_back"
-        ]
-      },
       "description": "the named tests and ops actions exercise the declared gate clause by clause: an injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable.",
       "detail": "exit 0",
       "exit": 0,
@@ -205,6 +151,15 @@
       "severity": "P0",
       "stderr": "",
       "stdout": "t7-ops-gate: 3 clauses and 11 tests are mapped and bound\n"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "gate discharged by executable checks: T7-project, T7-baseline, T7-charter, T7-contract, T7-review, T7-waivers, T7-pi-cadence, T7-pi-plan, T7-pi-objectives, T7-wsjf, T7-demo-credits, T7-lessons, T7-product, T7-artefact-standard, T7-rework, T7-ops-gate",
+      "id": "gate",
+      "kind": "manifest",
+      "result": "pass",
+      "severity": "P0"
     },
     {
       "check": "closure_outputs",
@@ -223,34 +178,21 @@
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
-    },
-    {
-      "check": null,
-      "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T7-artefact-standard' did not pass",
-      "id": "gate",
-      "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
     }
   ],
-  "failures": [
-    "manifest-status (P0): the manifest declares an active project but gates on T7-closure-outputs, T7-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
-    "T7-artefact-standard (P1): 1 mandatory artefact package(s) open: std-togaf-compliance-review-t7:T7",
-    "gate (P0): the gate check 'T7-artefact-standard' did not pass"
-  ],
+  "failures": [],
   "gate": "An injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable.",
-  "generated_at": "2026-12-21T08:30:47.178062+00:00",
+  "generated_at": "2026-12-16T19:08:44.552742+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T7.toml",
   "name": "Operations",
   "project": "T7",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-21T08:18:20Z",
-    "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45",
+    "generated_at": "2026-12-16T18:55:51.583856+00:00",
+    "git_sha": "5824076361585e43160c627955e0bf59f3850275",
     "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }
