@@ -104,10 +104,27 @@ The actors, the product applications and the external systems are drawn together
 
 ## 4. Business layer — capability map
 
-Five capability domains deliver the envelope (`docs/SPEC_V2.md` §0.2). Every domain is a
-registered project; the live status is the coverage record, never this table.
+The authoritative capability catalogue is the `capability` aggregate: **22 defined**
+(`C-01…C-22`), **21 active in the database** (`C-01…C-10`, `C-12…C-22`), with **`C-11` DEFERRED**
+until M3 opens (`docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md`
+§3). It is grouped into seven **L1 capability domains**, seeded as per-tenant platform defaults that
+tenants may relabel and extend:
 
-| Domain | What the tenant gets | Projects |
+| L1 default capability domain | Capabilities (L2) |
+|---|---|
+| `strategy_architecture` | C-18, C-02, C-19, C-20 |
+| `programme_benefits` | C-01, C-21 |
+| `organisation_governance` | C-05, C-06 |
+| `delivery_operations` | C-03, C-04, C-09 |
+| `market_content` | C-10…C-15 |
+| `measurement_data` | C-07, C-16, C-22 |
+| `platform_tools` | C-08, C-17 |
+
+The five `docs/SPEC_V2.md` §0.2 items below are **programme delivery areas** (project groupings),
+not capability domains. Every delivery area is a registered project group; the live status is the
+coverage record, never this table.
+
+| Delivery area | What the tenant gets | Projects |
 |---|---|---|
 | **Organisational management** | the model itself: positions, releases, bindings, decision ladder, forums, RACI | T0–T4, T7–T12, T19, T19F, T20 |
 | **Software delivery** | development projects, the coding estate, tool authoring and BYO | T6, T13–T17 |

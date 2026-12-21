@@ -105,7 +105,7 @@ named `to create` path. They are not ABSENT — the family exists.
 | AS-02 | Programme, tranche and cadence | `programmes.*`, `tranches.*`, `programme_config.*`, `cadences.*` | T1, T10 | `services/AS-02-programme-tranche-cadence.md` |
 | AS-03 | WBS, baseline, register and dependency | `wbs.*`, `baselines.*`, `registers.*`, `project_dependencies.*` | T1 | `services/AS-03-wbs-baseline-register.md` |
 | AS-04 | Benefits | `benefits.*` | T1, T10 | `services/AS-04-benefits.md` |
-| AS-05 | Capability register | `capabilities.*`, `business_capabilities.*` | T1, T16 | `services/AS-05-capability-register.md` |
+| AS-05 | Capability register | `capabilities.*`, `capability_domains.*` | T1, T16 | `services/AS-05-capability-register.md` |
 | AS-07 | Models, elements and views | `models.*`, `model_elements.*`, `model_relationships.*`, `model_views.*`, `view_objects.*`, `view_connections.*` | T9 | `services/AS-07-models-and-views.md` |
 | AS-09 | Delivery project record | `development_projects.*` | T6 | `services/AS-09-delivery-project-record.md` |
 | AS-11 | Run | `runs.*` | T0 | `services/AS-11-run.md` |

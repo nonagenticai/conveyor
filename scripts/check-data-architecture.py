@@ -109,7 +109,7 @@ CONTEXT_RULES: list[tuple[str, str]] = [
      r"^run_nudge$|^process|^workflow$|^task|^conversation|^interaction_dispatch$", "work"),
     (r"^portfolio$|^programme|^project$|^project_|^development_|^wbs_node$|^work_package_spec$|"
      r"^stakeholder_profile$|^lesson$|^proof$|^proof_policy$|^repository$|^record_|"
-     r"^value_stream$|^team$|^tranche_team$|^business_capability$|^epic$|^feature$|"
+     r"^value_stream$|^team$|^tranche_team$|^capability$|^epic$|^feature$|"
      r"^pi_objective$|^pi_risk$|^pi_confidence_vote$|^strategic_theme$|^value_stream_budget$|"
      r"^nonfunctional_requirement$",
      "delivery"),

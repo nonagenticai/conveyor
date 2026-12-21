@@ -119,7 +119,7 @@ the two services that have no family yet.
 
 | BS | Target application services | Action families |
 |---|---|---|
-| BS-01 | AS-01 Portfolio; AS-02 Programme/tranche; AS-03 WBS/baseline/register; AS-04 Benefits; AS-05 Capability register | `portfolios.*`, `portfolio.in_flight`; `programmes.*`, `tranches.*`, `programme_config.*`, `cadences.*`; `wbs.*`, `baselines.*`, `registers.*`, `project_dependencies.*`; `benefits.*`; `capabilities.*`, `business_capabilities.*` |
+| BS-01 | AS-01 Portfolio; AS-02 Programme/tranche; AS-03 WBS/baseline/register; AS-04 Benefits; AS-05 Capability register | `portfolios.*`, `portfolio.in_flight`; `programmes.*`, `tranches.*`, `programme_config.*`, `cadences.*`; `wbs.*`, `baselines.*`, `registers.*`, `project_dependencies.*`; `benefits.*`; `capabilities.*`, `capability_domains.*` |
 | BS-02 | AS-06 Architecture repository/ADM; AS-07 Models/elements/views | `architecture.*`; `models.*`, `model_elements.*`, `model_relationships.*`, `model_views.*`, `view_objects.*`, `view_connections.*` |
 | BS-03 | AS-08 Project lifecycle/PM; AS-09 Delivery project record | `projects.*`, `pm.*`; `development_projects.*` |
 | BS-04 | AS-10 Board/card; AS-11 Run; AS-12 Approval; AS-13 Proof/evidence | `cards.*`, `boards.*`; `runs.*`; `approvals.*`, `approval_policies.*`; `proofs.*` |
@@ -202,7 +202,7 @@ aggregates and closes G-07/G-08 by recording the served family per aggregate, no
 | Decision forums | `meeting_type`, `meeting`, `meeting_agenda_item`, `meeting_attendance`, `meeting_position` | conveyor |
 | Positions / authority | `position`, `position_authority`, `position_delegation`, `raci_assignment`, `collaboration_request`, `message_thread` | conveyor |
 | Decision ledger | `decision`, `decision_option`, `decision_policy`, `decision_policy_refinement`, `laya_inference_config` | conveyor |
-| Procedure / capability | `procedure`, `procedure_step`, `capability`, `business_capability` | conveyor |
+| Procedure / capability | `procedure`, `procedure_step`, `capability` | conveyor |
 | Memory | `lesson` | conveyor |
 | Tool estate (§11.8) | `tool`, `toolkit`, `tool_binding`, `tool_call` | conveyor |
 | Documents and bytes | `document` + one MinIO object | conveyor |

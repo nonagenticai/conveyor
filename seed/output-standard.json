@@ -75,7 +75,7 @@
         "level": "portfolio",
         "status": "implemented",
         "implementation": {
-          "table": "business_capability"
+          "table": "capability"
         }
       },
       {

@@ -201,7 +201,7 @@ Only names the spec registers are used; no table is invented here.
 | Decision forums | `meeting_type`, `meeting`, `meeting_agenda_item`, `meeting_attendance`, `meeting_position` | §6.8, §10.3 |
 | Positions / authority | `position`, `position_authority`, `position_delegation`, `raci_assignment`, `collaboration_request`, `message_thread` | §4.7, §10.3 |
 | Decision ledger | `decision`, `decision_option`, `decision_policy`, `decision_policy_refinement`, `laya_inference_config` | §7, §10.3 |
-| Procedure / capability | `procedure`, `procedure_step`, `capability`, `business_capability` | §5.6, §10.3–§10.4; `docs/plans/architecture/capability-model.md` §3.3 |
+| Procedure / capability | `procedure`, `procedure_step`, `capability` | §5.6, §10.3–§10.4; `docs/plans/architecture/capability-model.md` §3.3 |
 | Memory | `lesson` | §9.1, §10.3 |
 | Tool estate | `tool`, `toolkit`, `tool_binding`, `tool_call` | §11.8 |
 | Documents and bytes | `document` + one MinIO object | §10.1, §11.10 |

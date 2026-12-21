@@ -213,4 +213,16 @@ fn pinned_standards_and_claims_resolve() {
             "the concept map omits required concept {required}"
         );
     }
+
+    // C-U0 (0187 merge): the SAFe business-capability concept resolves to the one `capability`
+    // aggregate, not the retired `business_capability` rollback table.
+    let business_capability = concepts
+        .iter()
+        .find(|concept| concept["key"].as_str() == Some("business_capability"))
+        .expect("the concept map carries business_capability");
+    assert_eq!(
+        business_capability["implementation"]["table"].as_str(),
+        Some("capability"),
+        "the business capability concept must resolve to the merged `capability` aggregate"
+    );
 }

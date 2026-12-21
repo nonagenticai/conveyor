@@ -66,10 +66,28 @@ decision ledger; neither is a side channel.
 
 ### 0.2 Capability domains and the projects that deliver them
 
-Every domain is a registered project in `seed/programme.json`; its live status is the coverage record
-(`docs/design/data/coverage.json`), never this table.
+The authoritative capability catalogue is the `capability` aggregate: **22 capabilities
+`C-01…C-22` defined, 21 active in the database** (`C-01…C-10`, `C-12…C-22`), with **`C-11`
+DEFERRED** until M3 opens (C-U0;
+`docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md`
+§3). They are grouped into seven **L1 capability domains**, seeded as per-tenant platform defaults
+that tenants may relabel and extend:
 
-| Domain | What the tenant gets | Projects |
+| L1 default capability domain | Capabilities (L2) |
+|---|---|
+| `strategy_architecture` | C-18, C-02, C-19, C-20 |
+| `programme_benefits` | C-01, C-21 |
+| `organisation_governance` | C-05, C-06 |
+| `delivery_operations` | C-03, C-04, C-09 |
+| `market_content` | C-10…C-15 |
+| `measurement_data` | C-07, C-16, C-22 |
+| `platform_tools` | C-08, C-17 |
+
+The five items below are **programme delivery areas** (project groupings), not capability domains.
+Every delivery area is a registered project grouping in `seed/programme.json`; its live status is
+the coverage record (`docs/design/data/coverage.json`), never this table.
+
+| Delivery area | What the tenant gets | Projects |
 |---|---|---|
 | **Organisational management** | the model itself: positions, releases, bindings, decision ladder, forums, RACI | T0–T4, T7–T12, T19, T19F, T20 |
 | **Software delivery** | development projects, the coding estate, tool authoring and BYO | T6, T13–T17 |
@@ -1668,17 +1686,19 @@ output standard's `standards` map resolves to a migration table or a registered 
 | Backlog refinement | a scheduled job that re-scores WSJF and flags stale items |
 | Epic → Feature → Enabler → Story | `epic` is a portfolio-scoped row with a horizon, a lean business case and a funding state; `feature` is tranche-scoped (the ART) and team-bound, with an enabler kind; a `card` is the story and links to its feature |
 | Architectural runway (NFRs) | a `nonfunctional_requirement` row carries an ISO/IEC 25010 quality attribute, a measurable target and its measurement, scoped to **exactly one** programme, project or enabler `feature`; an enabler traces to the `architecture_artifact` rows it builds through `trace_link` |
-| Business capability | `business_capability` is the capability catalogue; it is distinct from the AI-agent `capability` aggregate (see the note below) |
+| Business capability | the `capability` aggregate is the one capability definition: the business capability catalogue (portfolio, parent, domain, owner) and the AI-agent capability usage (action coverage, executor, autonomy and readiness) are two usages of the same row (see the note below) |
 | System demo | a cadence event requiring each completed deliverable to exhibit its evidence; no demo, no credit |
 | Inspect & adapt | a retro card producing lessons and kata candidates; owned by the coach |
 | Lean governance | gates at value boundaries (phase/increment), enumerated in a `gate_kind` vocabulary, not per card |
 | Release on demand | a cadence kind `release` plus the recorded release evidence; conveyor records releases, it does not deploy estates |
 | Large Solution | **excluded** — solution trains, solution intent and supplier coordination are out of scope for a single-value-stream programme (§8.6) |
 
-**Two capabilities, two tables.** `capability` is the **AI-agent** aggregate
-(`migrations/0020_capability.sql`: model and prompt references); the SAFe/TOGAF business capability
-is `business_capability`. The table comment on `capability` says so, so an audit that reads
-`capability` for portfolio capability sees the collision instead of a false pass.
+**One capability definition, two usages.** `capability` (`migrations/0020_capability.sql`, merged in
+`migrations/0187_capability_merge.sql`) is the one capability aggregate. One row carries both
+usages: the business capability catalogue (portfolio, parent, domain, owner) — `C-01…C-22`, 22
+defined, 21 active in the database, `C-11` DEFERRED, in seven seeded default domains — and the
+AI-agent capability usage (action coverage, `capability_agent`, readiness on `process_runs.start`).
+There is no second capability table.
 
 Each event in the table is a **meeting instance** (§6.8) of a tenant `meeting_type`: PI planning's items resolve the
 plan approval and the capacity commitments, the system demo's items exhibit evidence, and inspect & adapt's items
@@ -2760,7 +2780,7 @@ decision forum.
 | **D76** | **The escalation path is computed, not described** | An escalation resolves to the lowest ancestor in the chain holding the decision class, or refuses `409 no_authority_in_chain`. `charter.escalation path` becomes advisory; the chain is authoritative. This replaces §6.6 rule 6's hardcoded order (owner, 2026-11-30) |
 | **D77** | **The sole-holder waiver** | A tenant with exactly one active human member may record `self_approval = allowed` on a governance gate; that human may then decide the gate, and the decision records `sole_holder_waiver: true` in `via`. The waiver is inert the moment a second human joins; the quorum and §11.4's destructive-ops floor are untouched (owner, 2026-12-01) |
 | **D78** | **The owner's 2026-12-02 core mechanics** | The owner re-scopes five mechanics (2026-12-02; the measured backlog is `docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md`, U1–U16). **Portfolios:** a tenant runs one or more first-class portfolios; each holds programmes and solo projects; a programme holds projects; a project belongs to exactly one portfolio, through its programme or directly as a solo project (`portfolio_id` on `programme` and `project`; a solo project has `portfolio_id` and no `programme_id`); the in-flight set is a read over the portfolio's members. **Presence and live run interaction:** a tenant presence read and stream, stop via `runs.cancel`, and a `runs.nudge` that pauses the executor at the next step/tool boundary, injects the steering message and resumes; agent-to-agent messaging uses the collaboration layer. **Andon:** global per tenant today, with a `scope_kind`/`scope_id` model that is tenant-configurable for future floor, group, agent, portfolio, programme, project and work-package scopes. **Full stack:** kata target surfaces extend to the application, cluster and host; operations monitors the whole stack the conveyor runs on, including its deployed dependencies, with two-tier access (platform operators see the estate; tenant operations seats see a redacted health summary plus their own app and runs). **Collaboration:** the §6.6/§6.8 mechanics stand; the structured requests, message threads and three queues are completed in U14. The detail is designed in U2, U3, U8, U11, U14 and U15; this decision records the requirement, not a built state. **Supersedes D49 in part** and amends the andon scope and kata surface lists (owner, 2026-12-02) |
-| **D79** | **SAFe 6.0 as the conformance target, with the Large Solution level excluded** | V2 pins the output standard's framework families to editions — **SAFe 6.0**, TOGAF 10, MSP 5th edition, PMBOK Guide 7th edition, SPEC V2 and 03-DELIVERY — and makes the SAFe claim machine-checked at three levels. **L1 rows:** every SAFe concept in §8.2 is a typed row (value stream, tranche-as-ART, team membership, epic/feature/enabler/story, PI objectives, ROAM risks, confidence votes, strategic themes, value-stream budgets, business capability, non-functional requirements and the architectural runway) or an explicit exclusion. **L2 gates:** every value-boundary gate is an enumerated `gate_kind` with its boundary, and an unknown gate auto-registers as boundary `other` rather than bypassing the vocabulary. **L3 measures:** the output standard's `standards` block declares each template's edition and a concept→implementation map; `framework_targets.rs` refuses an `implemented` claim that does not resolve to a migration table or a registered action, and asserts the required concept set is complete. The **Large Solution** level (solution trains, solution intent, supplier coordination) is excluded as correct scoping for a single-value-stream programme, and the exclusion is stated in §8.2, §8.6 and the concept map. The AI-agent `capability` aggregate keeps its name; the business capability is `business_capability`, with a table comment naming the collision. (proposed 2026-12-05, from the SAFe 6.0 conformance review; the programme tranche is the ART and a tranche is a topic/area grouping of projects — owner model, 2026-12-05) |
+| **D79** | **SAFe 6.0 as the conformance target, with the Large Solution level excluded** | V2 pins the output standard's framework families to editions — **SAFe 6.0**, TOGAF 10, MSP 5th edition, PMBOK Guide 7th edition, SPEC V2 and 03-DELIVERY — and makes the SAFe claim machine-checked at three levels. **L1 rows:** every SAFe concept in §8.2 is a typed row (value stream, tranche-as-ART, team membership, epic/feature/enabler/story, PI objectives, ROAM risks, confidence votes, strategic themes, value-stream budgets, business capability, non-functional requirements and the architectural runway) or an explicit exclusion. **L2 gates:** every value-boundary gate is an enumerated `gate_kind` with its boundary, and an unknown gate auto-registers as boundary `other` rather than bypassing the vocabulary. **L3 measures:** the output standard's `standards` block declares each template's edition and a concept→implementation map; `framework_targets.rs` refuses an `implemented` claim that does not resolve to a migration table or a registered action, and asserts the required concept set is complete. The **Large Solution** level (solution trains, solution intent, supplier coordination) is excluded as correct scoping for a single-value-stream programme, and the exclusion is stated in §8.2, §8.6 and the concept map. The AI-agent `capability` aggregate keeps its name; `capability` is the one definition with two usages — the business capability catalogue (22 defined, 21 active, `C-11` DEFERRED, seven seeded default domains) and the AI-agent run capability — and there is no second capability table. (proposed 2026-12-05, from the SAFe 6.0 conformance review; the programme tranche is the ART and a tranche is a topic/area grouping of projects — owner model, 2026-12-05) |
 
 | **D80** | **The scope envelope** | The conveyor is **one multi-agent framework** that carries the whole outcome chain — strategy, tactical programme and architecture management, operational project execution, operational work-package completion — and applies MSP/TOGAF/SAFe/PMP the way a human organisation does, for its own estate and for the product applications its tenants own (§0.1–§0.2). A capability is in scope when it is a registered project with a plan and an owner; the coverage record, not this decision, states whether it is built (owner, 2026-12-13) |
 | **D81** | **The agent platform is a separate consumer** | The agent platform stays a **separate product and an MCP consumer** of the conveyor; it also powers the raisemytickets.com conversation. Conveyor absorbs none of its runtime, holds no runtime dependency on it and keeps no second decision store; **D59 stands**. Reaffirmed against the reading that "include the agent platform" meant runtime absorption (owner, 2026-12-13) |
