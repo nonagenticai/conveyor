@@ -705,21 +705,20 @@ pub struct BuiltState {
 }
 
 /// Per-class character budgets for the classifier state. The newest user message and the
-/// bounded conversation/tool header are capped separately and the total stays within 4096
-/// characters, below the checkpoint's 8192-token window even under one-character-per-token
-/// worst-case tokenisation.
+/// tool-name section are capped; conversation context has no fixed cap and receives whatever
+/// budget remains. The total stays within 4096 characters, below the checkpoint's 8192-token
+/// window even under one-character-per-token worst-case tokenisation.
 const STATE_TOTAL_CHARS: usize = 4096;
 const TOOL_BEARING_CURRENT_CHARS: usize = 2304;
-const TOOL_BEARING_CONTEXT_CHARS: usize = 1024;
 const TOOL_BEARING_TOOLS_CHARS: usize = 768;
-const TOOL_FREE_SHORT_CURRENT_CHARS: usize = 2304;
+const TOOL_FREE_SHORT_CURRENT_CHARS: usize = 3072;
 const TOOL_FREE_LONG_CURRENT_CHARS: usize = 3072;
-const TOOL_FREE_LONG_CONTEXT_CHARS: usize = 1024;
 
 /// Bounded conversation context and tool declarations for the classifier under the per-class
 /// `laya_state_v3` budgets. Tool-bearing requests render only the declared tool count and names
 /// (never descriptions or JSON parameter schemas); the current user message keeps both ends on
-/// overflow. `truncated` is set only when decisive text or tool names are actually cut, never for
+/// overflow. Context is sized dynamically from the remaining budget so a fitting state is kept
+/// whole. `truncated` is set only when decisive text or tool names are actually cut, never for
 /// the intentional omission of tool parameter schemas. `None` when no user text exists.
 pub fn build_state_for(
     request: &ChatCompletionRequest,
@@ -761,27 +760,23 @@ pub fn build_state_for(
     let tools_len = tools.chars().count();
     let current_len = current.chars().count();
 
-    // Apply the per-class caps BEFORE any total-budget early return: a state that fits the
-    // 4096-char ceiling can still exceed the tools, context or current-message budget, and that
-    // cut must be reflected in `text`, `truncated` and `dropped_tokens` exactly like a total-budget
-    // cut.
-    let (context_cap, tools_cap, current_cap) = match traffic_class {
-        TrafficClass::ToolBearing => (
-            context_len.min(TOOL_BEARING_CONTEXT_CHARS),
-            tools_len.min(TOOL_BEARING_TOOLS_CHARS),
-            current_len.min(TOOL_BEARING_CURRENT_CHARS),
-        ),
-        TrafficClass::ToolFreeShort => (
-            context_len.min(TOOL_FREE_LONG_CONTEXT_CHARS),
-            0,
-            current_len.min(TOOL_FREE_SHORT_CURRENT_CHARS),
-        ),
-        TrafficClass::ToolFreeLong => (
-            context_len.min(TOOL_FREE_LONG_CONTEXT_CHARS),
-            0,
-            current_len.min(TOOL_FREE_LONG_CURRENT_CHARS),
-        ),
+    // Per-class caps: the current user message and (for tool-bearing) the tools names are
+    // bounded; conversation context takes whatever budget remains, up to its full length. A
+    // state that fits within the per-class caps and the total budget is kept whole.
+    let current_cap = match traffic_class {
+        TrafficClass::ToolBearing => TOOL_BEARING_CURRENT_CHARS,
+        TrafficClass::ToolFreeShort => TOOL_FREE_SHORT_CURRENT_CHARS,
+        TrafficClass::ToolFreeLong => TOOL_FREE_LONG_CURRENT_CHARS,
     };
+    let tools_cap = match traffic_class {
+        TrafficClass::ToolBearing => TOOL_BEARING_TOOLS_CHARS,
+        TrafficClass::ToolFreeShort | TrafficClass::ToolFreeLong => 0,
+    };
+    let desired_current = current_len.min(current_cap);
+    let desired_tools = tools_len.min(tools_cap);
+    let desired_total = desired_current
+        .saturating_add(desired_tools)
+        .saturating_add(context_len);
 
     let present = [&context, &tools]
         .iter()
@@ -790,29 +785,26 @@ pub fn build_state_for(
         + 1;
     let separators = present.saturating_sub(1);
     let available = budget.saturating_sub(separators);
-    let (context_budget, tools_budget, current_budget) = match traffic_class {
-        TrafficClass::ToolBearing => {
-            if context_cap + tools_cap + current_cap <= available {
-                (context_cap, tools_cap, current_cap)
-            } else {
-                let tools_budget = tools_cap.min(available / 4);
-                let remaining = available.saturating_sub(tools_budget);
-                let context_budget = context_cap.min(remaining);
-                let remaining = remaining.saturating_sub(context_budget);
-                let current_budget = current_cap.min(remaining);
-                (context_budget, tools_budget, current_budget)
-            }
-        }
-        TrafficClass::ToolFreeShort | TrafficClass::ToolFreeLong => {
-            if context_cap + current_cap <= available {
-                (context_cap, 0, current_cap)
-            } else {
-                let context_budget = context_cap.min((available / 2).max(available.min(1)));
-                let remaining = available.saturating_sub(context_budget);
-                let current_budget = current_cap.min(remaining);
-                (context_budget, 0, current_budget)
-            }
-        }
+    let (context_budget, tools_budget, current_budget) = if desired_total <= available {
+        // Everything within the per-class caps fits: keep the whole context and current message
+        // (and tools names up to their cap) with no unnecessary truncation.
+        (context_len, desired_tools, desired_current)
+    } else if available >= desired_current {
+        // Keep the latest user message up to its cap, then tool names up to their cap, and give
+        // the remaining budget to context up to its full length.
+        let remaining = available - desired_current;
+        let tools_budget = desired_tools.min(remaining);
+        let remaining = remaining - tools_budget;
+        let context_budget = context_len.min(remaining);
+        (context_budget, tools_budget, desired_current)
+    } else {
+        // The budget is smaller than the current-message cap itself. Split the available
+        // characters so the state still carries some context; tool names take at most a quarter.
+        let tools_budget = desired_tools.min(available / 4);
+        let remaining = available - tools_budget;
+        let context_budget = context_len.min(remaining / 2);
+        let current_budget = current_len.min(remaining - context_budget);
+        (context_budget, tools_budget, current_budget)
     };
     let kept_context = head_tail(&context, context_budget);
     let kept_tools = head_tail(&tools, tools_budget);
