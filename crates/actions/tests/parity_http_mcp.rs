@@ -11332,6 +11332,10 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     // S10's video submit/poll transport resolve from these rows, never from the environment.
     support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &stub.base, None).await;
     support::register_service_endpoint(&pg, seeded.tenant, "video_gen", &stub.base, None).await;
+    // #3209 v2: the video transport requires the tenant's sealed `video_gen.token`; the sample
+    // exercises the submit -> poll -> result transport against the stub, so seal the credential.
+    support::seal_tenant_secret(&pg, seeded.tenant, "video_gen.token", "parity-video-credential")
+        .await;
     // `documents.ingest` pushes to `strata_ingest`; the same stub answers its 202 with one queued job.
     support::set_env("CONVEYOR_STRATA_INGEST_URL", &stub.base);
     // `storage.put` round-trips on object_store's in-memory backend; nothing leaves the process.

@@ -386,7 +386,7 @@ fn validate_base_url(
         },
         detail,
     };
-    let parsed = reqwest::Url::parse(raw).map_err(|error| invalid(error.to_string()))?;
+    let parsed = url::Url::parse(raw).map_err(|error| invalid(error.to_string()))?;
     if !matches!(parsed.scheme(), "http" | "https") {
         return Err(invalid(format!(
             "unsupported scheme {:?}; expected http or https",
