@@ -406,7 +406,9 @@ gate.
 
 - Commit freely on the issue branch (commits are free). A push to `issue/**`, `lane/**` or
   `slice/**` automatically runs `preflight.yml` — the GitHub-hosted compile/lint loop (free, no
-  required status, no test suite). The PR suite (`ci-public.yml`) triggers only on `pull_request`,
+  required status; after fmt + clippy it runs the diff-scoped affected Rust tests via
+  `scripts/ci/preflight-affected-tests.sh` with Postgres 19 and Redis, and docs/scripts-only
+  diffs exit 0 without compiling). The PR suite (`ci-public.yml`) triggers only on `pull_request`,
   `merge_group` and `push: main`, so a branch push runs no PR CI; pushing to "see CI" (the PR
   suite) is banned. The compile verdict arrives from the preflight triggered by the push you make
   anyway.
@@ -594,7 +596,9 @@ gh pr create --base main --head issue/N-<slug> \
   by design, accepted by the `merge_proven.py` proof since #2844/#2846 (#2844 closed); the #2803
   service-image PR path gate is live (landed, U3). No local Rust compilation: `preflight.yml`
   (automatic on a push to `issue/**`, `lane/**`, `slice/**`, or `gh workflow run preflight.yml
-  --ref <branch>`) is the compile/lint verdict and writes no required status.
+  --ref <branch>`) is the compile/lint verdict, writes no required status, and runs conveyor's
+  diff-scoped affected tests after lint through `scripts/ci/preflight-affected-tests.sh`
+  (Postgres 19 + Redis provided by the reusable workflow; docs/scripts-only diffs skip).
 - **Landed CI units U1–U6 (live):** #2804 U1 `checks-early`; #2844/#2846 U2 designed
   merge-group skip accepted by `merge_proven.py` (#2844 closed); #2803 U3 service-image PR path
   gate; #2805 U4 affected-package shard selection; #2852 U5 web/walk proven-push skip and

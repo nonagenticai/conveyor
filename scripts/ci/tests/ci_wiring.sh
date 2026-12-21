@@ -40,6 +40,7 @@ fail=0
 # #2636: checks-fast runs this script, so the design-pack-publish main-only guard fixture is
 # wired into CI through it (ci-public.yml job bodies are owned by #2635).
 bash scripts/ci/tests/design_pack_publish_guard.sh || fail=1
+bash scripts/ci/tests/preflight_affected_tests.sh || fail=1
 grep -q 'python3 -I scripts/check-skills.py --check' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run check-skills in a CI step"; fail=1; }
 grep -q 'python3 -I .claude/hooks/tests/test-guards.py' .github/workflows/ci-public.yml \
