@@ -1,0 +1,46 @@
+{
+  "action": "architecture.reviews_record",
+  "http_status": 201,
+  "response": {
+    "duration_ms": 519,
+    "output": {
+      "contract_id": "01a25037-799b-7738-b75e-5edf39723a09",
+      "evidence": {
+        "acceptance_suites": "docs/evidence/t20/closure/acceptance-suites.json",
+        "ci_runs": [
+          "48882598377@ec45089f26a8976f44f360115423396183dba640",
+          "48889346712@d567247f98adae7d9b282a0ebefd52afb3f56445"
+        ],
+        "closure_contract_approval": "01a25037-8777-773d-b932-125570701595",
+        "closure_review": "docs/plans/T20/closure-review.md",
+        "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+        "delivery_contract": "01a25037-799b-7738-b75e-5edf39723a09",
+        "evidence": "docs/plans/T20/evidence.md",
+        "head_sha": "2aaaf2dd37a1053a04ed87af047cb2b6f2887920",
+        "live_postgres_readback": "docs/evidence/t20/closure/live-postgres-readback.md",
+        "manifest": "acceptance/programme/T20.toml",
+        "open_items": [
+          "#3191",
+          "#3192",
+          "#3193"
+        ],
+        "outputs_readback": "docs/evidence/t20/closure/documents-list.json",
+        "outputs_snapshot": "docs/evidence/t20/closure/outputs-snapshot-t20.json",
+        "pack_author_distinct_from_reviewer": "reviewed_by 01a1e8a7-8b23-76a9-9114-aafb95f7a545 (conveyor-approver) != requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "playwright_receipt": "docs/evidence/t20/closure/playwright-run.json",
+        "playwright_run": "t20-web-3142-20261221T055359Z",
+        "snapshot_git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+        "u2_http_refusal": "docs/evidence/t20/closure/u2-http-refusal.json"
+      },
+      "findings": "This Phase-G compliance review records the level consistent for the T20 delivery contract 01a25037-799b-7738-b75e-5edf39723a09 (live, phase f, version 2, approved by architecture_board approval 01a25037-8777-773d-b932-125570701595 from conveyor-approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545, distinct from the requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc) under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b, recorded by an actor distinct from the requester and the pack author (issue #3142). Measured at delivery head 2aaaf2dd37a1053a04ed87af047cb2b6f2887920 on 2026-12-21. Commitment 1 \u2014 migrations 0119, 0121 and 0122 are applied forward-only on the live primary (ledger _sqlx_migrations success = t; tables position, position_authority, position_delegation, raci_assignment, collaboration_request, message_thread exist with FORCE RLS; message carries from_position_id, to_position_id, thread_id and intent) \u2014 MET (docs/evidence/t20/closure/live-postgres-readback.md). Commitment 2 \u2014 the resolver reads position grant or live delegation to meta-role default to compiled scope to refuse and a grant withholds, never adds; U2's 409 authority_escalation_denied was proved through HTTP on the head app (POST /api/actions/authority.grant/invocations, request 01a2972a-efb9-70c2-8fb0-d9ce65578a8c, no authority row written) and the escalation group passes in CI runs 48882598377@ec45089f26 and 48889346712@d567247f98 \u2014 MET (docs/evidence/t20/closure/u2-http-refusal.json). Commitment 3 \u2014 the four charts render from one graph and a second A / R-alone / dual-control are separate refusal scenarios; the chart-projections, one-accountable and sole-holder groups pass against the same CI runs and the four apps/web U5 Playwright specs pass 22/22 at the head in executed run t20-web-3142-20261221T055359Z \u2014 MET for the apps/web destinations; the walk's Organisation routes remain NOT-RUN with reason #3191 (follow-up). Commitment 4 \u2014 the three queues, the note that never decides and the 409 position_vacant refusal are recorded in U4's tests (passing in the merge-group run 48889346712@d567247f98, 7523/7523) and shown by the positions.spec.ts run \u2014 MET. Commitment 5 \u2014 a benefit resolves to its accountable seat through the RACI A or the change chain's approve class; the benefit-accountable-seat group passes against the CI runs and the per-clause record docs/plans/T20/evidence.md carries executed commands, run ids and results per unit \u2014 MET for the resolution; U6's tranche-review copy of T12's re-run is NOT-RUN with reason #3193 (follow-up), and the benefit remains unmeasured by design. All 17 expected_outputs and the project-dossier and two architecture-artifact-instance documents (20 published live outputs) were read back from the live record with gate, commit and owner provenance; the declared closure-review output T20-A17 is published in this session. The level is consistent rather than compliant because two unit gates remain open on recorded follow-ups \u2014 the walk's Organisation routes not yet proved (#3191) and U6's tranche-review copy not yet recorded (#3193) \u2014 together with the plan/seed/model-manifest record reconciliation (#3192); no waiver is proposed, accepted or implied.",
+      "id": "01a29732-2df8-740a-9f70-e2a3e495ee71",
+      "level": "consistent",
+      "outcome": null,
+      "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
+      "reviewed_at": "2026-12-21T06:02:57.569354Z",
+      "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "version": 1
+    },
+    "request_id": "08df4360-a970-45cd-8c77-914e5cbf4be0"
+  }
+}
