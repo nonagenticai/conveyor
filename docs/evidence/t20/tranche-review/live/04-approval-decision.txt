@@ -1,0 +1,27 @@
+decide-gates: decided 01a29783-daca-7f58-8443-c2f6a30c669a: approved
+{
+  "decision": "approve",
+  "dry_run": false,
+  "failed": [],
+  "generated_at": "2026-12-21T07:32:56+00:00",
+  "items": [
+    {
+      "approval_id": "01a29783-daca-7f58-8443-c2f6a30c669a",
+      "approver": "conveyor-approver",
+      "decided_at": "2026-12-21T07:33:35+00:00",
+      "decision": "approve",
+      "document_id": "01a29783-8ccc-722c-acdf-0780c3a02efe",
+      "http_status": 200,
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "source_id": "01a29783-8ccc-722c-acdf-0780c3a02efe",
+      "state": "approved",
+      "status": "approved",
+      "target": "document/01a29783-8ccc-722c-acdf-0780c3a02efe"
+    }
+  ],
+  "population": 1,
+  "schema": "decisions/v1",
+  "skipped": [],
+  "tenant": "nonagentic"
+}
+decide-gates: 1 decided, 0 skipped, 0 failed

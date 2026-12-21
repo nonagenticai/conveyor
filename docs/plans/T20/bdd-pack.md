@@ -559,7 +559,7 @@ Feature: Registration and the acceptance
 |---|---|
 | T20-U6.1 | existing seed test (exact name to confirm) extended with T20's row assertions; `seed/programme.json` validation (to create the assertions) |
 | T20-U6.2 | to create — seed test plus a byte-hash compare of `seed/programme.json` around a T20 action run |
-| T20-U6.3 | to create — the T12 acceptance re-run (exact instrument to name at delivery), recorded in the tranche review |
+| T20-U6.3 | recorded — tranche-review copy `docs/evidence/t20/tranche-review/tranche-review-copy.md`, receipt `t12-rerun-receipt.json` (live `tranche-review` document `01a29783-8ccc-722c-acdf-0780c3a02efe`, published 2026-12-21T07:33:40Z; T12 re-run `architecture_and_benefits_acceptance` + `architecture_and_benefits_acceptance_one_human` both passed in CI run `50740124212` at `ae6c9ae6f5`; live half not exercised — owner ruling 2026-11-24; B7 remains unmeasured); `bash scripts/ci/tests/t20_tranche_review_copy.sh T20TRC.1` |
 | T20-U6.4 | `python3 scripts/model-artefacts.py --check --project t20`, gated on the live row and `--inventory` naming T20 (to record at delivery) |
 
 ### Definition of ready (INVEST)
@@ -579,7 +579,7 @@ Feature: Registration and the acceptance
 |---|---|---|
 | Seed row registered (`T20-U6.1`) | `bash scripts/ci/tests/t20_model_source.sh`; `cargo-guard.py test -p conveyor-store --test seed_programme seed_programme_is_idempotent` (existing checks) | to record at delivery |
 | Seed unchanged by T20's actions (`T20-U6.2`) | `cargo-guard.py test -p conveyor-store --test seed_programme the_frozen_seed_matches_the_live_rows_and_a_unit_never_rewrites_it` (existing test) | to record at delivery |
-| T12 re-run names the accountable seat (`T20-U6.3`) | `cargo-guard.py test -p conveyor-server --test organisation_loop architecture_and_benefits_acceptance` (existing test); the tranche-review copy to record | to record at delivery |
+| T12 re-run names the accountable seat (`T20-U6.3`) | T12 re-run tests `architecture_and_benefits_acceptance` and `architecture_and_benefits_acceptance_one_human` both passed in CI run `50740124212` at `ae6c9ae6f5`; tranche-review copy `docs/evidence/t20/tranche-review/tranche-review-copy.md`, receipt `t12-rerun-receipt.json` (live `tranche-review` document `01a29783-8ccc-722c-acdf-0780c3a02efe`, published 2026-12-21T07:33:40Z; T12 re-run `architecture_and_benefits_acceptance` + `architecture_and_benefits_acceptance_one_human` both passed in CI run `50740124212` at `ae6c9ae6f5`; live half not exercised — owner ruling 2026-11-24; B7 remains unmeasured) | recorded |
 | Model-source check (`T20-U6.4`) | `python3 scripts/model-artefacts.py --check --project t20` (existing check; the typed rows and manifest to create, result to record) | to record at delivery |
 
 ## U7 — The sole-holder rule and the accountable-seat read
