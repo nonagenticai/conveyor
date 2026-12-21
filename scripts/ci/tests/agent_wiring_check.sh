@@ -1,3 +1,5 @@
+# @verify=DFLIVE-1.2 — a pending_live grant is allowed only while its published internal toolkit
+# carries a dated serve-route receipt (conveyor#3286; the self-test's receipt-deleted fixture).
 # @verify=CNB-P2.1 — every repo-touching process agent declares tools.call and a coding grant.
 # @verify=CNB-P2.2 — process prose names implemented coding checks only.
 # @verify=CNB-P3.1 — published toolkit/grants resolve the extended tools (live, deployment-gated).
