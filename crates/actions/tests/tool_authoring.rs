@@ -120,6 +120,115 @@ impl Fixture {
         (project_id, run_id)
     }
 
+    /// A live authoring-job grant binding whose ceiling is `ceiling` — the binding every
+    /// `tools.publish` call must name. It pins a synthetic published toolkit row, so a test can
+    /// seed a grant without first publishing one through the gate.
+    async fn grant(&self, ceiling: &str) -> Uuid {
+        let (_project, run_id) = self.run().await;
+        let mut tx = store::begin_scoped(&self.pg.owner, self.tenant)
+            .await
+            .expect("scoped tx");
+        let key = format!("grant_{}", Uuid::now_v7().simple());
+        let toolkit_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, auth_adapter,
+                                  owner, status, meta)
+             VALUES ($1, $2, 1, 'Authoring grant', $2, 'none', 'tenant', 'published',
+                     '{\"catalog\":\"tenant\"}'::jsonb)
+             RETURNING id",
+        )
+        .bind(self.tenant_id)
+        .bind(&key)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the grant toolkit");
+        let binding_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO tool_binding (tenant_id, run_id, toolkit_id, effect_ceiling)
+             VALUES ($1, $2, $3, $4) RETURNING id",
+        )
+        .bind(self.tenant_id)
+        .bind(run_id)
+        .bind(toolkit_id)
+        .bind(ceiling)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the grant binding");
+        tx.commit().await.expect("commit the grant");
+        binding_id
+    }
+
+    /// Record a passing `tool_authoring.test` replay for every operation of the draft (one
+    /// recorded result per operation, bound to the draft's current content hash).
+    async fn record_passing_replays(&self, draft_id: &str) {
+        let (status, validated) = self
+            .invoke(
+                "tool_authoring.validate",
+                "dev:alice",
+                json!({"draft_id": draft_id}),
+            )
+            .await;
+        assert_eq!(status, 200, "validate: {validated}");
+        for operation in validated["operations"]
+            .as_array()
+            .expect("the validation reports the draft's operations")
+        {
+            let key = operation["key"].as_str().expect("operation key");
+            let (status, tested) = self
+                .invoke(
+                    "tool_authoring.test",
+                    "dev:alice",
+                    json!({
+                        "draft_id": draft_id,
+                        "replay": {
+                            "operation": key,
+                            "response": {"status": 200}
+                        }
+                    }),
+                )
+                .await;
+            assert_eq!(status, 200, "record the replay for {key}: {tested}");
+            assert_eq!(
+                tested["passed"], true,
+                "the replay for {key} passes: {tested}"
+            );
+        }
+    }
+
+    /// The draft's stored `governed_asset.meta`.
+    async fn draft_meta(&self, draft_id: &str) -> Value {
+        let mut tx = store::begin_scoped(&self.pg.owner, self.tenant)
+            .await
+            .expect("scoped tx");
+        let meta: Value = sqlx::query_scalar(
+            "SELECT meta FROM governed_asset
+              WHERE tenant_id = $1 AND kind = 'tool_draft' AND id = $2",
+        )
+        .bind(self.tenant_id)
+        .bind(Uuid::parse_str(draft_id).expect("draft id"))
+        .fetch_one(&mut *tx)
+        .await
+        .expect("read the draft meta");
+        tx.commit().await.expect("commit");
+        meta
+    }
+
+    /// How many `tools.publish` approval rows this draft opened.
+    async fn gate_count(&self, draft_id: &str) -> i64 {
+        let mut tx = store::begin_scoped(&self.pg.owner, self.tenant)
+            .await
+            .expect("scoped tx");
+        let count: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM approval
+              WHERE tenant_id = $1 AND gate = 'tools.publish' AND meta ->> 'draft_id' = $2",
+        )
+        .bind(self.tenant_id)
+        .bind(draft_id)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("count the publication gates");
+        tx.commit().await.expect("commit");
+        count
+    }
+
     /// Bind one published toolkit version to a run, optionally narrowed to a tool subset.
     async fn bind(
         &self,
@@ -266,8 +375,14 @@ impl Fixture {
             validated["valid"], true,
             "the draft must validate: {validated}"
         );
+        self.record_passing_replays(draft_id).await;
+        let binding_id = self.grant("destructive").await;
         let (status, pending) = self
-            .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
+            .invoke(
+                "tools.publish",
+                "dev:alice",
+                json!({"draft_id": draft_id, "binding_id": binding_id}),
+            )
             .await;
         assert_eq!(status, 200, "publish: {pending}");
         let approval_id = pending["approval_id"].as_str().expect("the gate");
@@ -283,7 +398,11 @@ impl Fixture {
             .invoke(
                 "tools.publish",
                 "dev:alice",
-                json!({"draft_id": draft_id, "approval_id": approval_id}),
+                json!({
+                    "draft_id": draft_id,
+                    "approval_id": approval_id,
+                    "binding_id": binding_id
+                }),
             )
             .await;
         assert_eq!(status, 200, "publish after approval: {published}");
@@ -350,8 +469,13 @@ async fn a_tool_generated_from_a_spec_is_published_and_called() {
     // One immutable version: an unchanged draft publishes nothing, and a second published
     // version cannot appear under the same draft.
     let draft_id = published["draft_id"].as_str().expect("draft id");
+    let unchanged_binding = fixture.grant("read").await;
     let (status, again) = fixture
-        .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
+        .invoke(
+            "tools.publish",
+            "dev:alice",
+            json!({"draft_id": draft_id, "binding_id": unchanged_binding}),
+        )
         .await;
     assert_eq!(status, 200, "{again}");
     assert_eq!(again["outcome"], "unchanged", "{again}");
@@ -639,9 +763,15 @@ async fn publication_waits_for_a_human_by_default() {
         .await;
     assert_eq!(status, 201, "{imported}");
     let draft_id = imported["draft_id"].as_str().expect("draft id");
+    fixture.record_passing_replays(draft_id).await;
+    let binding_id = fixture.grant("write").await;
 
     let (status, pending) = fixture
-        .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
+        .invoke(
+            "tools.publish",
+            "dev:alice",
+            json!({"draft_id": draft_id, "binding_id": binding_id}),
+        )
         .await;
     assert_eq!(status, 200, "{pending}");
     assert_eq!(pending["outcome"], "pending_approval", "{pending}");
@@ -679,7 +809,11 @@ async fn publication_waits_for_a_human_by_default() {
         .invoke(
             "tools.publish",
             "dev:alice",
-            json!({"draft_id": draft_id, "approval_id": approval_id}),
+            json!({
+                "draft_id": draft_id,
+                "approval_id": approval_id,
+                "binding_id": binding_id
+            }),
         )
         .await;
     assert_eq!(status, 200, "{published}");
@@ -724,11 +858,14 @@ async fn a_tenant_policy_changes_the_publication_gate_without_a_code_change() {
         )
         .await;
     assert_eq!(status, 201, "{imported}");
+    let auto_draft = imported["draft_id"].as_str().expect("draft id");
+    fixture.record_passing_replays(auto_draft).await;
+    let auto_binding = fixture.grant("write").await;
     let (status, published) = fixture
         .invoke(
             "tools.publish",
             "dev:alice",
-            json!({"draft_id": imported["draft_id"]}),
+            json!({"draft_id": auto_draft, "binding_id": auto_binding}),
         )
         .await;
     assert_eq!(status, 200, "{published}");
@@ -779,8 +916,14 @@ async fn a_tenant_policy_changes_the_publication_gate_without_a_code_change() {
         .await;
     assert_eq!(status, 201, "{imported}");
     let draft_id = imported["draft_id"].as_str().expect("draft id");
+    fixture.record_passing_replays(draft_id).await;
+    let binding_id = fixture.grant("write").await;
     let (status, pending) = fixture
-        .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
+        .invoke(
+            "tools.publish",
+            "dev:alice",
+            json!({"draft_id": draft_id, "binding_id": binding_id}),
+        )
         .await;
     assert_eq!(status, 200, "{pending}");
     assert_eq!(pending["required_decisions"], 2, "{pending}");
@@ -803,7 +946,11 @@ async fn a_tenant_policy_changes_the_publication_gate_without_a_code_change() {
         .invoke(
             "tools.publish",
             "dev:alice",
-            json!({"draft_id": draft_id, "approval_id": approval_id}),
+            json!({
+                "draft_id": draft_id,
+                "approval_id": approval_id,
+                "binding_id": binding_id
+            }),
         )
         .await;
     assert_eq!(status, 200, "{published}");
@@ -834,11 +981,14 @@ async fn the_tools_publish_policy_row_is_the_gate_the_action_reads() {
         )
         .await;
     assert_eq!(status, 201, "{imported}");
+    let default_draft = imported["draft_id"].as_str().expect("draft id");
+    fixture.record_passing_replays(default_draft).await;
+    let default_binding = fixture.grant("write").await;
     let (status, pending) = fixture
         .invoke(
             "tools.publish",
             "dev:alice",
-            json!({"draft_id": imported["draft_id"]}),
+            json!({"draft_id": default_draft, "binding_id": default_binding}),
         )
         .await;
     assert_eq!(status, 200, "{pending}");
@@ -873,11 +1023,14 @@ async fn the_tools_publish_policy_row_is_the_gate_the_action_reads() {
         )
         .await;
     assert_eq!(status, 201, "{imported}");
+    let waived_draft = imported["draft_id"].as_str().expect("draft id");
+    fixture.record_passing_replays(waived_draft).await;
+    let waived_binding = fixture.grant("write").await;
     let (status, published) = fixture
         .invoke(
             "tools.publish",
             "dev:alice",
-            json!({"draft_id": imported["draft_id"]}),
+            json!({"draft_id": waived_draft, "binding_id": waived_binding}),
         )
         .await;
     assert_eq!(status, 200, "{published}");
@@ -937,8 +1090,14 @@ async fn a_destructive_tool_needs_a_named_approver() {
         })
         .await;
 
+    fixture.record_passing_replays(draft_id).await;
+    let binding_id = fixture.grant("destructive").await;
     let (status, refused) = fixture
-        .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
+        .invoke(
+            "tools.publish",
+            "dev:alice",
+            json!({"draft_id": draft_id, "binding_id": binding_id}),
+        )
         .await;
     assert_eq!(status, 422, "{refused}");
     assert_eq!(refused["type"], "approver_required", "{refused}");
@@ -990,9 +1149,15 @@ async fn a_published_tool_carries_its_idempotency_and_output_schema() {
         )
         .await;
     assert_eq!(status, 200, "{reviewed}");
+    fixture.record_passing_replays(draft_id).await;
+    let binding_id = fixture.grant("destructive").await;
 
     let (status, pending) = fixture
-        .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
+        .invoke(
+            "tools.publish",
+            "dev:alice",
+            json!({"draft_id": draft_id, "binding_id": binding_id}),
+        )
         .await;
     assert_eq!(status, 200, "{pending}");
     let approval_id = pending["approval_id"].as_str().expect("the gate");
@@ -1008,7 +1173,11 @@ async fn a_published_tool_carries_its_idempotency_and_output_schema() {
         .invoke(
             "tools.publish",
             "dev:alice",
-            json!({"draft_id": draft_id, "approval_id": approval_id}),
+            json!({
+                "draft_id": draft_id,
+                "approval_id": approval_id,
+                "binding_id": binding_id
+            }),
         )
         .await;
     assert_eq!(status, 200, "{published}");
@@ -1037,6 +1206,9 @@ async fn a_published_tool_carries_its_idempotency_and_output_schema() {
     );
 }
 
+/// PUBP2.2 — the authoring job cannot widen its own effect ceiling, and omitting `binding_id`
+/// cannot skip the check (§11.6 final sentence).
+// @verify=PUBP2.2
 #[tokio::test]
 async fn the_publishing_job_cannot_widen_its_own_effect_ceiling() {
     let fixture = Fixture::new().await;
@@ -1067,15 +1239,10 @@ async fn the_publishing_job_cannot_widen_its_own_effect_ceiling() {
         )
         .await;
     assert_eq!(status, 200);
+    fixture.record_passing_replays(draft_id).await;
 
-    // A published read toolkit exists so a binding has a toolkit to pin; the grant is what the
-    // publishing job holds.
-    fixture
-        .publish_approved("authoring", widgets_document("authoringOp"), &stub.base)
-        .await;
-    let (_project, run_id) = fixture.run().await;
-    let binding_id = fixture.bind(run_id, "authoring", Vec::new(), "write").await;
-
+    // The authoring job's grant carries ceiling write; publishing a destructive tool exceeds it.
+    let binding_id = fixture.grant("write").await;
     let (status, refused) = fixture
         .invoke(
             "tools.publish",
@@ -1090,13 +1257,374 @@ async fn the_publishing_job_cannot_widen_its_own_effect_ceiling() {
     assert_eq!(refused["type"], "effect_ceiling", "{refused}");
     assert_eq!(fixture.toolkit_rows("widen").await, 0, "no version written");
 
+    // Omitting binding_id cannot skip the ceiling check: the call is refused before any gate.
+    let (status, refused) = fixture
+        .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
+        .await;
+    assert_eq!(
+        status, 422,
+        "omitting binding_id is refused, not skipped: {refused}"
+    );
+    assert_eq!(refused["type"], "binding_required", "{refused}");
+    assert_eq!(fixture.toolkit_rows("widen").await, 0, "no version written");
+    assert_eq!(
+        fixture.gate_count(draft_id).await,
+        0,
+        "no approval gate opened"
+    );
+
     // The same draft publishes once the job's grant is not the narrower one: the ceiling, not
     // the draft, was the refusal.
+    let wide_binding = fixture.grant("destructive").await;
     let (status, pending) = fixture
-        .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
+        .invoke(
+            "tools.publish",
+            "dev:alice",
+            json!({"draft_id": draft_id, "binding_id": wide_binding}),
+        )
         .await;
     assert_eq!(status, 200, "{pending}");
     assert_eq!(pending["outcome"], "pending_approval", "{pending}");
+}
+
+/// PUBP1.1 — publication refuses a draft with no passing recorded replay (§11.5 item 1).
+#[tokio::test]
+async fn publication_refuses_a_draft_with_no_passing_recorded_replay() {
+    let fixture = Fixture::new().await;
+    let stub = Stub::start().await;
+
+    let (status, imported) = fixture
+        .invoke(
+            "toolkits.import_openapi",
+            "dev:alice",
+            json!({
+                "key": "untested",
+                "title": "Untested",
+                "document": widgets_document("untestedOp"),
+                "base_url": &stub.base,
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "{imported}");
+    let draft_id = imported["draft_id"].as_str().expect("draft id");
+    let binding_id = fixture.grant("write").await;
+
+    let (status, refused) = fixture
+        .invoke(
+            "tools.publish",
+            "dev:alice",
+            json!({"draft_id": draft_id, "binding_id": binding_id}),
+        )
+        .await;
+    assert_eq!(status, 422, "an untested draft cannot publish: {refused}");
+    assert_eq!(refused["type"], "contract_test_required", "{refused}");
+    assert_eq!(
+        fixture.toolkit_rows("untested").await,
+        0,
+        "no version written"
+    );
+    assert_eq!(
+        fixture.gate_count(draft_id).await,
+        0,
+        "no approval gate opened"
+    );
+    assert_eq!(stub.hits(), 0, "no destination call");
+}
+
+/// PUBP1.2 — a failing replay is recorded and refuses publication; a passing replay is persisted
+/// at the draft's content hash and admits publication, and a content change invalidates it.
+#[tokio::test]
+async fn a_failing_replay_is_recorded_and_a_passing_replay_admits_publication() {
+    let fixture = Fixture::new().await;
+    let stub = Stub::start().await;
+
+    let (status, imported) = fixture
+        .invoke(
+            "toolkits.import_openapi",
+            "dev:alice",
+            json!({
+                "key": "replayed",
+                "title": "Replayed",
+                "document": widgets_document("createWidget"),
+                "base_url": &stub.base,
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "{imported}");
+    let draft_id = imported["draft_id"].as_str().expect("draft id");
+    let binding_id = fixture.grant("write").await;
+
+    // A failing recorded replay is persisted on the draft and publication is still refused.
+    let (status, tested) = fixture
+        .invoke(
+            "tool_authoring.test",
+            "dev:alice",
+            json!({
+                "draft_id": draft_id,
+                "replay": {
+                    "operation": "createwidget",
+                    "request": {"name": "a widget"},
+                    "response": {"status": 500, "body": {"id": "w1"}}
+                }
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "{tested}");
+    assert_eq!(tested["passed"], false, "a 500 replay fails: {tested}");
+    let meta = fixture.draft_meta(draft_id).await;
+    let content_hash = meta["contract_tests"]["content_hash"]
+        .as_str()
+        .expect("the recorded content hash")
+        .to_owned();
+    assert_eq!(
+        meta["contract_tests"]["operations"]["createwidget"]["passed"], false,
+        "the failing result is recorded: {meta}"
+    );
+    assert_eq!(
+        meta["contract_tests"]["operations"]["createwidget"]["content_hash"].as_str(),
+        Some(content_hash.as_str()),
+        "the result is bound to the draft's content hash: {meta}"
+    );
+    let (status, refused) = fixture
+        .invoke(
+            "tools.publish",
+            "dev:alice",
+            json!({"draft_id": draft_id, "binding_id": binding_id}),
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "a failing recorded replay cannot publish: {refused}"
+    );
+    assert_eq!(refused["type"], "contract_test_failed", "{refused}");
+    assert_eq!(
+        fixture.toolkit_rows("replayed").await,
+        0,
+        "no version written"
+    );
+    assert_eq!(
+        fixture.gate_count(draft_id).await,
+        0,
+        "no approval gate opened"
+    );
+
+    // A passing replay for the operation is persisted at the same content hash and admits the
+    // publication gate.
+    let (status, tested) = fixture
+        .invoke(
+            "tool_authoring.test",
+            "dev:alice",
+            json!({
+                "draft_id": draft_id,
+                "replay": {
+                    "operation": "createwidget",
+                    "request": {"name": "a widget"},
+                    "response": {"status": 201, "body": {"id": "widget-1"}}
+                }
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "{tested}");
+    assert_eq!(tested["passed"], true, "{tested}");
+    let meta = fixture.draft_meta(draft_id).await;
+    assert_eq!(
+        meta["contract_tests"]["content_hash"].as_str(),
+        Some(content_hash.as_str()),
+        "the passing result carries the same content hash: {meta}"
+    );
+    assert_eq!(
+        meta["contract_tests"]["operations"]["createwidget"]["passed"], true,
+        "the passing result is recorded: {meta}"
+    );
+    let (status, pending) = fixture
+        .invoke(
+            "tools.publish",
+            "dev:alice",
+            json!({"draft_id": draft_id, "binding_id": binding_id}),
+        )
+        .await;
+    assert_eq!(
+        status, 200,
+        "a passing recorded replay admits publication: {pending}"
+    );
+    assert_eq!(pending["outcome"], "pending_approval", "{pending}");
+    assert_eq!(
+        fixture.gate_count(draft_id).await,
+        1,
+        "the publication gate is opened"
+    );
+
+    // A content change invalidates prior results: the changed draft must be re-tested.
+    let mut changed = widgets_document("createWidget");
+    changed["paths"]["/widgets"]["post"]["x-effect"] = json!("write");
+    changed["paths"]["/widgets"]["post"]["x-idempotency"] = json!("required");
+    let (status, reimported) = fixture
+        .invoke(
+            "toolkits.import_openapi",
+            "dev:alice",
+            json!({
+                "key": "replayed",
+                "title": "Replayed",
+                "document": changed,
+                "base_url": &stub.base,
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "{reimported}");
+    let (status, refused) = fixture
+        .invoke(
+            "tools.publish",
+            "dev:alice",
+            json!({"draft_id": draft_id, "binding_id": binding_id}),
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "changed draft content invalidates the recorded replay: {refused}"
+    );
+    assert_eq!(refused["type"], "contract_test_required", "{refused}");
+    assert_eq!(
+        fixture.toolkit_rows("replayed").await,
+        0,
+        "no version written"
+    );
+}
+
+/// The recorded replay must cover every operation of the draft, not only one of them.
+#[tokio::test]
+async fn publication_requires_a_passing_replay_for_every_operation() {
+    let fixture = Fixture::new().await;
+    let stub = Stub::start().await;
+
+    let document = json!({
+        "openapi": "3.1.0",
+        "info": {"title": "two operations", "version": "1.0.0"},
+        "paths": {
+            "/widgets": {
+                "get": {
+                    "operationId": "listWidgets",
+                    "responses": {"200": {"description": "the widgets"}}
+                }
+            },
+            "/widgets/{id}": {
+                "get": {
+                    "operationId": "getWidget",
+                    "responses": {"200": {"description": "one widget"}}
+                }
+            }
+        }
+    });
+    let (status, imported) = fixture
+        .invoke(
+            "toolkits.import_openapi",
+            "dev:alice",
+            json!({
+                "key": "two_ops",
+                "title": "Two operations",
+                "document": document,
+                "base_url": &stub.base,
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "{imported}");
+    let draft_id = imported["draft_id"].as_str().expect("draft id");
+    let binding_id = fixture.grant("write").await;
+
+    // Only one operation has a passing replay: publication is refused and names the other.
+    let (status, tested) = fixture
+        .invoke(
+            "tool_authoring.test",
+            "dev:alice",
+            json!({
+                "draft_id": draft_id,
+                "replay": {
+                    "operation": "listwidgets",
+                    "request": {},
+                    "response": {"status": 200}
+                }
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "{tested}");
+    assert_eq!(tested["passed"], true, "{tested}");
+    let (status, refused) = fixture
+        .invoke(
+            "tools.publish",
+            "dev:alice",
+            json!({"draft_id": draft_id, "binding_id": binding_id}),
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "every operation needs a passing replay: {refused}"
+    );
+    assert_eq!(refused["type"], "contract_test_required", "{refused}");
+    assert!(
+        refused["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("getwidget"),
+        "the refusal names the untested operation: {refused}"
+    );
+    assert_eq!(
+        fixture.toolkit_rows("two_ops").await,
+        0,
+        "no version written"
+    );
+}
+
+/// PUBP2.1 — omitting `binding_id` cannot skip the effect-ceiling check (§11.6).
+#[tokio::test]
+async fn publishing_without_a_binding_is_refused_without_a_version_or_gate() {
+    let fixture = Fixture::new().await;
+    let stub = Stub::start().await;
+
+    let mut document = widgets_document("writeOp");
+    document["paths"]["/widgets"]["post"]["x-effect"] = json!("write");
+    document["paths"]["/widgets"]["post"]["x-idempotency"] = json!("required");
+    let (status, imported) = fixture
+        .invoke(
+            "toolkits.import_openapi",
+            "dev:alice",
+            json!({
+                "key": "unbound",
+                "title": "Unbound",
+                "document": document,
+                "base_url": &stub.base,
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "{imported}");
+    let draft_id = imported["draft_id"].as_str().expect("draft id");
+    let (status, validated) = fixture
+        .invoke(
+            "tool_authoring.validate",
+            "dev:alice",
+            json!({"draft_id": draft_id}),
+        )
+        .await;
+    assert_eq!(status, 200, "{validated}");
+    assert_eq!(validated["valid"], true, "{validated}");
+    assert_eq!(validated["max_effect"], "write", "{validated}");
+
+    let (status, refused) = fixture
+        .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
+        .await;
+    assert_eq!(
+        status, 422,
+        "publishing without a binding is refused: {refused}"
+    );
+    assert_eq!(refused["type"], "binding_required", "{refused}");
+    assert_eq!(
+        fixture.toolkit_rows("unbound").await,
+        0,
+        "no version written"
+    );
+    assert_eq!(
+        fixture.gate_count(draft_id).await,
+        0,
+        "no approval gate opened"
+    );
 }
 
 #[tokio::test]

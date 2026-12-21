@@ -1,0 +1,164 @@
+{
+  "checks": [
+    {
+      "check": "project",
+      "description": "C1's live project row is recorded with the measured snapshot status (active); it closes only when the measured acceptance is green",
+      "detail": "project C1 is active",
+      "id": "C1-project",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/maturity/C1-measurement-and-improvement.md\")\nassert p.is_file(), \"missing C1 plan\"\nt = p.read_text(encoding=\"utf-8\")\nfor needle in (\"## 10. Acceptance\", \"C1-D1\", \"C1-D2\", \"C1-D3\", \"C1-D4\"):\n    assert needle in t, \"C1 plan lacks \" + repr(needle)\nprint(\"C1-plan: the C1 plan carries its four deliverables and acceptance section\")\n'",
+      "description": "docs/plans/maturity/C1-measurement-and-improvement.md carries the four CMMI-5 loop deliverables and the acceptance section",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "C1-plan",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "C1-plan: the C1 plan carries its four deliverables and acceptance section\n"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport json, pathlib\nacts = set(json.loads(pathlib.Path(\"docs/design/data/actions.json\").read_text(encoding=\"utf-8\"))[\"actions\"])\nmigrations = \"\\n\".join(p.read_text(encoding=\"utf-8\", errors=\"ignore\") for p in sorted(pathlib.Path(\"migrations\").glob(\"*.sql\")))\nmissing = []\nif not any(a.startswith(\"improvements.\") for a in acts):\n    missing.append(\"no improvements.* baseline action in the registry\")\nif \"improvement_baseline\" not in migrations:\n    missing.append(\"no improvement_baseline row in the migrations\")\nassert not missing, \"C1-D1 acceptance unmet: \" + \"; \".join(missing)\nprint(\"C1-baseline-model: a standing process-performance baseline exists\")\n'",
+      "description": "a standing process-performance baseline exists for the configuration subjects: an improvements.* baseline action and the improvement_baseline row named by C1-D1",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 10, in <module>\n    assert not missing, \"C1-D1 acceptance unmet: \" + \"; \".join(missing)\n           ^^^^^^^^^^^\nAssertionError: C1-D1 acceptance unmet: no improvements.* baseline action in the registry; no improvement_baseline row in the migrations",
+      "exit": 1,
+      "id": "C1-baseline-model",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 10, in <module>\n    assert not missing, \"C1-D1 acceptance unmet: \" + \"; \".join(missing)\n           ^^^^^^^^^^^\nAssertionError: C1-D1 acceptance unmet: no improvements.* baseline action in the registry; no improvement_baseline row in the migrations\n",
+      "stdout": ""
+    },
+    {
+      "check": "project_baseline",
+      "description": "the scope baseline is approved; the close gate reads the approved row",
+      "detail": "no project baseline",
+      "id": "C1-baseline",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "contract",
+      "description": "a live board-approved delivery contract exists",
+      "detail": "no live board-approved delivery contract",
+      "id": "C1-contract",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "review",
+      "description": "the Phase-G review cites a published standing delegation",
+      "detail": "no Phase-G compliance review for the project's live contract",
+      "id": "C1-review",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "waivers",
+      "description": "no active waiver is expired or owned by its reviewer",
+      "detail": "0 active waiver(s), all dated and distinct from the reviewer",
+      "id": "C1-waivers",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "pi_cadence",
+      "description": "the project's PI has a cadence row and a backlog-refinement row",
+      "detail": "no PI cadence row for tranche-15",
+      "id": "C1-pi-cadence",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "wsjf",
+      "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a27f48-9afb-7f9d-a5f3-bf908a874be4: every value input is zero",
+      "id": "C1-wsjf",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "demo_credits",
+      "description": "every accepted deliverable has a demo credit carrying its evidence",
+      "detail": "no accepted deliverable to demo",
+      "id": "C1-demo-credits",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "product_findings",
+      "description": "no open P0 product finding remains for the project",
+      "detail": "no open P0 package for this project",
+      "id": "C1-product",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "artefact_standard",
+      "description": "every mandatory standard artefact this project owns is evidenced",
+      "detail": "4 mandatory artefact package(s) open: unpublished_declared_output:C1, mandatory_artefacts:C1, project_class_outputs:C1, project_decision_record:C1",
+      "id": "C1-artefact-standard",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P1"
+    },
+    {
+      "check": "rework_resolution",
+      "description": "no unresolved P0/P1 rework package remains for the project",
+      "detail": "2 unresolved P0/P1 package(s): unpublished_declared_output:C1 (P1), mandatory_artefacts:C1 (P1)",
+      "id": "C1-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "the gate check 'C1-baseline-model' did not pass; the gate check 'C1-baseline' did not pass; the gate check 'C1-contract' did not pass; the gate check 'C1-review' did not pass; the gate check 'C1-pi-cadence' did not pass; the gate check 'C1-wsjf' did not pass; the gate check 'C1-demo-credits' did not pass; the gate check 'C1-artefact-standard' did not pass; the gate check 'C1-rework' did not pass",
+      "id": "gate",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    }
+  ],
+  "failures": [
+    "C1-baseline-model (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 10, in <module>\n    assert not missing, \"C1-D1 acceptance unmet: \" + \"; \".join(missing)\n           ^^^^^^^^^^^\nAssertionError: C1-D1 acceptance unmet: no improvements.* baseline action in the registry; no improvement_baseline row in the migrations",
+    "C1-baseline (P0): no project baseline",
+    "C1-contract (P0): no live board-approved delivery contract",
+    "C1-review (P0): no Phase-G compliance review for the project's live contract",
+    "C1-pi-cadence (P0): no PI cadence row for tranche-15",
+    "C1-wsjf (P0): WBS nodes without WSJF inputs: 01a27f48-9afb-7f9d-a5f3-bf908a874be4: every value input is zero",
+    "C1-demo-credits (P0): no accepted deliverable to demo",
+    "C1-artefact-standard (P1): 4 mandatory artefact package(s) open: unpublished_declared_output:C1, mandatory_artefacts:C1, project_class_outputs:C1, project_decision_record:C1",
+    "C1-rework (P0): 2 unresolved P0/P1 package(s): unpublished_declared_output:C1 (P1), mandatory_artefacts:C1 (P1)",
+    "gate (P0): the gate check 'C1-baseline-model' did not pass; the gate check 'C1-baseline' did not pass; the gate check 'C1-contract' did not pass; the gate check 'C1-review' did not pass; the gate check 'C1-pi-cadence' did not pass; the gate check 'C1-wsjf' did not pass; the gate check 'C1-demo-credits' did not pass; the gate check 'C1-artefact-standard' did not pass; the gate check 'C1-rework' did not pass"
+  ],
+  "gate": "a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence",
+  "generated_at": "2026-12-20T17:33:36.188453+00:00",
+  "kind": "all",
+  "manifest": "acceptance/programme/C1.toml",
+  "name": "Measurement and improvement (the CMMI-5 loop)",
+  "project": "C1",
+  "schema": "project-acceptance/v1",
+  "snapshot": {
+    "generated_at": "2026-12-20T12:31:54.326933+00:00",
+    "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+    "path": "docs/design/data"
+  },
+  "verdict": "red",
+  "warnings": []
+}
