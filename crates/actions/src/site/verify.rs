@@ -26,8 +26,6 @@ const TIMEOUT_SECS: u64 = 20;
 const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
 /// The sentinel a refused address carries out of the resolver.
 const REFUSAL: &str = "a destination may not target";
-/// The test-only escape hatch for the loopback stub; a deployed process never sets it.
-const LOOPBACK_ENV: &str = "CONVEYOR_PROBE_ALLOW_LOOPBACK";
 
 fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
     ActionError::invalid_input(vec![FieldError {
@@ -161,7 +159,7 @@ fn address_refusal(address: IpAddr) -> Option<&'static str> {
 
 /// The test-only opening of loopback, mirroring the service-endpoint probe.
 fn loopback_allowed() -> bool {
-    std::env::var(LOOPBACK_ENV).is_ok_and(|value| value == "1")
+    crate::service_endpoint::destination::loopback_hatch_enabled()
 }
 
 /// The connect-time half of [`address_refusal`]: re-resolve and refuse per address, so a

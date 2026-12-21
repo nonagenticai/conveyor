@@ -132,10 +132,10 @@ jobs:
       APP_ENV: development
       CONVEYOR_DEV_AUTH: "1"
       BIND_ADDR: 127.0.0.1:8930
-      CONVEYOR_EXTERNAL_INFERENCE_URL: http://127.0.0.1:8940
-      # #2679: the work-package card_done gate evaluates its laya rung when the gate opens.
-      # The suite starts apps/web/e2e/laya-stub.mjs as the local Laya double.
-      CONVEYOR_EXTERNAL_LAYA_URL: http://127.0.0.1:8941
+      # The e2e specs seed each tenant's canonical `llm_medium` / `decision_model` service rows
+      # and sealed tokens into the e2e database; the provider doubles are the external services
+      # apps/web/e2e/model-stub.mjs (8940) and laya-stub.mjs (8941). No CONVEYOR_EXTERNAL_*_URL
+      # default is consulted for model services.
       # #1480: the close path resolves a CI run and a merge ancestry against GitHub. The local
       # suite starts `apps/web/e2e/github-stub.mjs`; the token is a stub value, never a secret.
       GITHUB_READ_TOKEN: test-github-read-token
