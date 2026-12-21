@@ -281,7 +281,8 @@ fn committed_serve_route_receipt_is_accepted_for_the_published_toolkit() {
     assert!(!run_id.is_empty(), "run id: {request}");
     assert!(
         toolkit.tools.iter().any(|candidate| {
-            tool == candidate.action || tool == format!("media_production.{}", candidate.key)
+            tool == candidate.action.as_str()
+                || tool == format!("media_production.{}", candidate.key).as_str()
         }),
         "the receipt's tool {tool:?} is one of the toolkit's tools"
     );

@@ -391,8 +391,9 @@ fn every_internal_published_toolkit_carries_a_serve_route_receipt() {
                             .is_some_and(|id| !id.is_empty());
                         run && manifest.tools.iter().any(|candidate| {
                             tool.is_some_and(|name| {
-                                name == candidate.action
-                                    || name == format!("{}.{}", manifest.key, candidate.key)
+                                name == candidate.action.as_str()
+                                    || name
+                                        == format!("{}.{}", manifest.key, candidate.key).as_str()
                             })
                         })
                     });
