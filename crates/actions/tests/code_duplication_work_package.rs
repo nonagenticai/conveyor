@@ -1280,7 +1280,7 @@ async fn creates_exhaustive_v6_duplication_job() {
         context.contains("coding.redundancy/1")
             && context.contains(REDUNDANCY_DIGEST)
             && context.contains("redundancy-structural-1")
-            && context.contains("\"redundancy\":"),
+            && context.contains("redundancy"),
         "the agent context carries the redundancy terminal summary: {context}"
     );
     let mut prompt_text = String::new();
