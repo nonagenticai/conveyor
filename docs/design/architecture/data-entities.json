@@ -8989,6 +8989,120 @@
       "definition": "Name of the owning aggregate table released by a published authoring asset.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "github_branch_fact",
+      "definition": "The GitHub channel's branch fact: one synced branch and its head commit SHA per registered repository.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "head_sha",
+      "definition": "The commit SHA a branch head, pull request head or check run refers to.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "synced_at",
+      "definition": "When a GitHub channel fact row was last synced from GitHub.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "github_check_run_fact",
+      "definition": "The GitHub channel's check-run fact: one synced GitHub check run per registered repository, keyed by its GitHub id and commit SHA.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "github_id",
+      "definition": "GitHub's numeric identifier of an issue, pull request or check run.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "conclusion",
+      "definition": "The completed conclusion of a GitHub check run.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "pull_number",
+      "definition": "The pull request number a GitHub check run or merge fact belongs to.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "github_fact_history",
+      "definition": "The GitHub channel's append-only fact history: the previous and current snapshot of every changed GitHub fact.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "fact_kind",
+      "definition": "The kind of a GitHub channel fact row (`issue`, `branch`, `pull_request`, `check_run` or `merge`).",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "fact_key",
+      "definition": "The key of a GitHub channel fact within its repository.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "previous",
+      "definition": "The previous snapshot of a changed GitHub fact.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "current",
+      "definition": "The current snapshot of a changed GitHub fact.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "github_issue_fact",
+      "definition": "The GitHub channel's issue fact: one synced GitHub issue per registered repository.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "html_url",
+      "definition": "The GitHub web URL for an issue or pull request.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "github_merge_fact",
+      "definition": "The GitHub channel's merge fact: one synced merged pull request and its merge commit SHA per registered repository.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "github_pull_request_fact",
+      "definition": "The GitHub channel's pull-request fact: one synced pull request per registered repository.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "head_ref",
+      "definition": "The pull request's head branch name.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "merged",
+      "definition": "Whether a pull request has been merged.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "merge_commit_sha",
+      "definition": "GitHub's merge commit SHA of a merged pull request.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
     }
   ],
   "external_stores": [
@@ -33617,6 +33731,923 @@
           "owner": "conveyor-platform-data-owner",
           "classification": "internal",
           "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "github_branch_fact",
+      "context": "delivery",
+      "created_in": "0235_github_channel.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The GitHub channel's branch fact: one synced branch and its head commit SHA per registered repository.",
+      "glossary_term": "github_branch_fact",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "repository",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the github branch fact row.",
+          "glossary_term": "id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "unique (tenant_id, repository_id, name)"
+          ],
+          "definition": "Tenant that owns the github branch fact row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "repository_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references repository(id)",
+            "unique (tenant_id, repository_id, name)"
+          ],
+          "definition": "Identifier of the referenced `repository` row associated with the github branch fact row.",
+          "glossary_term": "repository_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(name) <> '')",
+            "unique (tenant_id, repository_id, name)"
+          ],
+          "definition": "The branch name.",
+          "glossary_term": "name",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "head_sha",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (head_sha ~ '^[0-9a-f]{7,64}$')"
+          ],
+          "definition": "The commit SHA the branch head points at.",
+          "glossary_term": "head_sha",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "synced_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When this github branch fact row was last synced from GitHub.",
+          "glossary_term": "synced_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "github_check_run_fact",
+      "context": "delivery",
+      "created_in": "0235_github_channel.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The GitHub channel's check-run fact: one synced GitHub check run per registered repository, keyed by its GitHub id and commit SHA.",
+      "glossary_term": "github_check_run_fact",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "repository",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the github check run fact row.",
+          "glossary_term": "id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "unique (tenant_id, repository_id, github_id)"
+          ],
+          "definition": "Tenant that owns the github check run fact row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "repository_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references repository(id)",
+            "unique (tenant_id, repository_id, github_id)"
+          ],
+          "definition": "Identifier of the referenced `repository` row associated with the github check run fact row.",
+          "glossary_term": "repository_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "github_id",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "unique (tenant_id, repository_id, github_id)"
+          ],
+          "definition": "GitHub's numeric check-run id.",
+          "glossary_term": "github_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "head_sha",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (head_sha ~ '^[0-9a-f]{7,64}$')"
+          ],
+          "definition": "The commit SHA the check ran on.",
+          "glossary_term": "head_sha",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(name) <> '')"
+          ],
+          "definition": "The check's name.",
+          "glossary_term": "name",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (status IN ('queued', 'in_progress', 'completed', 'waiting', 'requested', 'pending'))"
+          ],
+          "definition": "The check's status (`queued`, `in_progress` or `completed`).",
+          "glossary_term": "status",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "conclusion",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The check's conclusion, when completed.",
+          "glossary_term": "conclusion",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "pull_number",
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "The pull request number the check belongs to, when GitHub names one.",
+          "glossary_term": "pull_number",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "synced_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When this github check run fact row was last synced from GitHub.",
+          "glossary_term": "synced_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "github_fact_history",
+      "context": "delivery",
+      "created_in": "0235_github_channel.sql",
+      "tenancy": "force",
+      "lifecycle_class": "append-only",
+      "definition": "The GitHub channel's append-only fact history: the previous and current snapshot of every changed GitHub fact.",
+      "glossary_term": "github_fact_history",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "confidential",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "repository",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the github fact history row.",
+          "glossary_term": "id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [],
+          "definition": "Tenant that owns the github fact history row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "repository_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references repository(id)"
+          ],
+          "definition": "Identifier of the referenced `repository` row associated with the github fact history row.",
+          "glossary_term": "repository_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "fact_kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (fact_kind IN ('issue', 'branch', 'pull_request', 'check_run', 'merge'))"
+          ],
+          "definition": "The fact kind (`issue`, `branch`, `pull_request`, `check_run` or `merge`).",
+          "glossary_term": "fact_kind",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "fact_key",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(fact_key) <> '')"
+          ],
+          "definition": "The fact's key within the repository (number, branch name, GitHub id or merge SHA).",
+          "glossary_term": "fact_key",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "previous",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(previous) = 'object')"
+          ],
+          "definition": "The previous snapshot of the changed fact.",
+          "glossary_term": "previous",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "current",
+          "type": "jsonb",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (jsonb_typeof(current) = 'object')"
+          ],
+          "definition": "The current snapshot of the changed fact.",
+          "glossary_term": "current",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "confidential",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "recorded_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the change was recorded.",
+          "glossary_term": "recorded_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "github_issue_fact",
+      "context": "delivery",
+      "created_in": "0235_github_channel.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The GitHub channel's issue fact: one synced GitHub issue per registered repository.",
+      "glossary_term": "github_issue_fact",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "repository",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the github issue fact row.",
+          "glossary_term": "id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "unique (tenant_id, repository_id, github_id)",
+            "unique (tenant_id, repository_id, number)"
+          ],
+          "definition": "Tenant that owns the github issue fact row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "repository_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references repository(id)",
+            "unique (tenant_id, repository_id, github_id)",
+            "unique (tenant_id, repository_id, number)"
+          ],
+          "definition": "Identifier of the referenced `repository` row associated with the github issue fact row.",
+          "glossary_term": "repository_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "github_id",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "unique (tenant_id, repository_id, github_id)"
+          ],
+          "definition": "GitHub's numeric issue id.",
+          "glossary_term": "github_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "number",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (number > 0)",
+            "unique (tenant_id, repository_id, number)"
+          ],
+          "definition": "The issue number within the repository.",
+          "glossary_term": "number",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "The GitHub issue title.",
+          "glossary_term": "title",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (state IN ('open', 'closed'))"
+          ],
+          "definition": "The GitHub issue state (`open` or `closed`).",
+          "glossary_term": "state",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "html_url",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "The GitHub issue's browser URL.",
+          "glossary_term": "html_url",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "synced_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When this github issue fact row was last synced from GitHub.",
+          "glossary_term": "synced_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "github_merge_fact",
+      "context": "delivery",
+      "created_in": "0235_github_channel.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The GitHub channel's merge fact: one synced merged pull request and its merge commit SHA per registered repository.",
+      "glossary_term": "github_merge_fact",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "repository",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the github merge fact row.",
+          "glossary_term": "id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "unique (tenant_id, repository_id, merge_sha)"
+          ],
+          "definition": "Tenant that owns the github merge fact row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "repository_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references repository(id)",
+            "unique (tenant_id, repository_id, merge_sha)"
+          ],
+          "definition": "Identifier of the referenced `repository` row associated with the github merge fact row.",
+          "glossary_term": "repository_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "pull_number",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (pull_number > 0)"
+          ],
+          "definition": "The merged pull request's number.",
+          "glossary_term": "pull_number",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "merge_sha",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (merge_sha ~ '^[0-9a-f]{40}$')",
+            "unique (tenant_id, repository_id, merge_sha)"
+          ],
+          "definition": "The merge commit SHA the pull request merged as.",
+          "glossary_term": "merge_sha",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "head_sha",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (head_sha ~ '^[0-9a-f]{7,64}$')"
+          ],
+          "definition": "The merged pull request's head commit SHA.",
+          "glossary_term": "head_sha",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "base_ref",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "The base branch the pull request merged into.",
+          "glossary_term": "base_ref",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "merged_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "When the pull request was merged.",
+          "glossary_term": "merged_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "synced_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When this github merge fact row was last synced from GitHub.",
+          "glossary_term": "synced_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "github_pull_request_fact",
+      "context": "delivery",
+      "created_in": "0235_github_channel.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The GitHub channel's pull-request fact: one synced pull request per registered repository.",
+      "glossary_term": "github_pull_request_fact",
+      "owner": "conveyor-delivery-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "repository",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the github pull request fact row.",
+          "glossary_term": "id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "unique (tenant_id, repository_id, github_id)",
+            "unique (tenant_id, repository_id, number)"
+          ],
+          "definition": "Tenant that owns the github pull request fact row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "repository_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references repository(id)",
+            "unique (tenant_id, repository_id, github_id)",
+            "unique (tenant_id, repository_id, number)"
+          ],
+          "definition": "Identifier of the referenced `repository` row associated with the github pull request fact row.",
+          "glossary_term": "repository_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "github_id",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "unique (tenant_id, repository_id, github_id)"
+          ],
+          "definition": "GitHub's numeric pull request id.",
+          "glossary_term": "github_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "number",
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (number > 0)",
+            "unique (tenant_id, repository_id, number)"
+          ],
+          "definition": "The pull request number within the repository.",
+          "glossary_term": "number",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "The GitHub pull request title.",
+          "glossary_term": "title",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "body",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "The GitHub pull request body, including its closing issue reference.",
+          "glossary_term": "body",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "The GitHub pull request state (`open` or `closed`).",
+          "glossary_term": "state",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "head_ref",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "The pull request's head branch name.",
+          "glossary_term": "head_ref",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "head_sha",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (head_sha ~ '^[0-9a-f]{7,64}$')"
+          ],
+          "definition": "The pull request's head commit SHA.",
+          "glossary_term": "head_sha",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "base_ref",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "The pull request's base branch name.",
+          "glossary_term": "base_ref",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "merged",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "constraints": [
+            "check: (NOT merged OR merged_at IS NOT NULL)"
+          ],
+          "definition": "Whether the pull request has been merged.",
+          "glossary_term": "merged",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "merged_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (NOT merged OR merged_at IS NOT NULL)"
+          ],
+          "definition": "When the pull request was merged, when it was merged.",
+          "glossary_term": "merged_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "merge_commit_sha",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "GitHub's merge commit SHA, when the pull request was merged.",
+          "glossary_term": "merge_commit_sha",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "html_url",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "The GitHub pull request's browser URL.",
+          "glossary_term": "html_url",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "synced_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When this github pull request fact row was last synced from GitHub.",
+          "glossary_term": "synced_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
         }
       ]
     },

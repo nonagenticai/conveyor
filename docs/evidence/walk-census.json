@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-20",
-    "git_sha": "840579c5556990f2d0f236703ba60a3d1560d47d",
+    "date": "2026-12-21",
+    "git_sha": "b0c9c07811532880f0d28a24a2dee200836fa66e",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 79,
-    "actions": 1191,
-    "attrs": 1076,
+    "actions": 1193,
+    "attrs": 1078,
     "manual": 115
   },
   "provenance": {
     "app_sha256": "e7cd927ff4fb67e6a280beedccafddc6e001ed7c95ac6dbac0f596573ccb6b19",
-    "actions_sha256": "999474c96c73b37fb86cbf5c7c29eb3f61c74dfd1b9bf5cacc9309a7bc977104",
-    "actions_json_sha256": "8ac14e098f571b7fa996bc72d11ef98a446567240a4fabcca467ad863e0ce347",
+    "actions_sha256": "5dafb3d214f52b7826f9c39834eda9b3476a86d9b44e3ecf1593de38bad48efc",
+    "actions_json_sha256": "e5b2ef151dd19a17fde2949b9199ccc203dd7130cf7d22be4c33a9fff1dfa760",
     "scope_map_entries": 84
   },
   "routes": [
@@ -6632,6 +6632,21 @@
       "status": "absent"
     },
     {
+      "name": "development_projects.github_state",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "projects:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "development_projects.list",
       "source": "attr",
       "kind": "internal",
@@ -6702,6 +6717,21 @@
       "tenancy": "tenant",
       "idempotent": false,
       "timeout_ms": 30000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "development_projects.sync_github",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 120000,
       "scopes": [
         "projects:write"
       ],

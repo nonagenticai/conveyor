@@ -1,4 +1,4 @@
--- 0234_github_channel.sql — T6: the GitHub channel (SPEC_V2 §9.1, §12 row T6; conveyor#3177).
+-- 0235_github_channel.sql — T6: the GitHub channel (SPEC_V2 §9.1, §12 row T6; conveyor#3177).
 --
 -- Forward only: never edited after this slice closes (CONTRACT §2).
 --

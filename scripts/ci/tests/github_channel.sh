@@ -100,7 +100,7 @@ def fail_if_errors() -> None:
 dev = read("crates/actions/src/development.rs")
 github = read("crates/actions/src/integrations/github.rs")
 store_mod = read("crates/store/src/github_channel.rs")
-migration = read("migrations/0234_github_channel.sql")
+migration = read("migrations/0235_github_channel.sql")
 rust_test = read("crates/actions/tests/github_channel.rs")
 migrate_rs = read("crates/store/src/migrate.rs")
 
@@ -117,11 +117,11 @@ if sid == "GHCHP1.1":
         need(github, method, "crates/actions/src/integrations/github.rs")
     for table in ("github_issue_fact", "github_branch_fact", "github_pull_request_fact",
                   "github_check_run_fact", "github_merge_fact"):
-        need(migration, f"CREATE TABLE {table} (", "migrations/0234_github_channel.sql")
+        need(migration, f"CREATE TABLE {table} (", "migrations/0235_github_channel.sql")
         need(migration, f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY;",
-             "migrations/0234_github_channel.sql")
+             "migrations/0235_github_channel.sql")
         need(migration, f"ALTER TABLE {table} FORCE ROW LEVEL SECURITY;",
-             "migrations/0234_github_channel.sql")
+             "migrations/0235_github_channel.sql")
     for key in (
         "UNIQUE (tenant_id, repository_id, number)",
         "UNIQUE (tenant_id, repository_id, name)",
@@ -130,8 +130,8 @@ if sid == "GHCHP1.1":
         "merge_sha ~ '^[0-9a-f]{40}$'",
         "head_sha ~ '^[0-9a-f]{7,64}$'",
     ):
-        need(migration, key, "migrations/0234_github_channel.sql")
-    need(migrate_rs, '(234, "github channel".to_owned())', "crates/store/src/migrate.rs")
+        need(migration, key, "migrations/0235_github_channel.sql")
+    need(migrate_rs, '(235, "github channel".to_owned())', "crates/store/src/migrate.rs")
     need(store_mod, "pub async fn sync_facts_tx(", "crates/store/src/github_channel.rs")
     for table in ("github_issue_fact", "github_branch_fact", "github_pull_request_fact",
                   "github_check_run_fact", "github_merge_fact"):
@@ -168,15 +168,15 @@ if sid == "GHCHP1.1":
             errors.append(f"served-spec.lock.json is missing {key}")
 
 elif sid == "GHCHP1.2":
-    need(migration, "CREATE TABLE github_fact_history (", "migrations/0234_github_channel.sql")
+    need(migration, "CREATE TABLE github_fact_history (", "migrations/0235_github_channel.sql")
     need(migration, "ALTER TABLE github_fact_history ENABLE ROW LEVEL SECURITY;",
-         "migrations/0234_github_channel.sql")
+         "migrations/0235_github_channel.sql")
     need(migration, "ALTER TABLE github_fact_history FORCE ROW LEVEL SECURITY;",
-         "migrations/0234_github_channel.sql")
+         "migrations/0235_github_channel.sql")
     for needle in ("previous      jsonb NOT NULL", "current       jsonb NOT NULL",
                    "fact_kind     text NOT NULL",
                    "CHECK (fact_kind IN ('issue', 'branch', 'pull_request', 'check_run', 'merge'))"):
-        need(migration, needle, "migrations/0234_github_channel.sql")
+        need(migration, needle, "migrations/0235_github_channel.sql")
     need(store_mod, "INSERT INTO github_fact_history", "crates/store/src/github_channel.rs")
     need(store_mod, "Some(old) if old == *fact => Ok(WriteOutcome {",
          "crates/store/src/github_channel.rs")
@@ -266,7 +266,7 @@ elif sid == "GHCHP2.2":
     need(handler, "synced_head != Some(ci_head)", "record_step merge head check")
     need(store_mod, "pub async fn merge_by_sha_tx(", "crates/store/src/github_channel.rs")
     need(migration, "CONSTRAINT github_merge_fact_merge_sha_key UNIQUE (tenant_id, repository_id, merge_sha)",
-         "migrations/0234_github_channel.sql")
+         "migrations/0235_github_channel.sql")
     need(rust_test, "async fn ghchp2_2_merge_step_accepted_only_for_synced_merge_sha",
          "crates/actions/tests/github_channel.rs")
     for needle in (
