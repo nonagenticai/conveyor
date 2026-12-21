@@ -1,0 +1,52 @@
+I have enough evidence from the sources I've already read. Let me now synthesize my findings. The question RQ-8 asks about "supports" in relation to visual management. Based on the candidate sources:
+
+1. **Lean.org** defines visual management as a Lean concept for making work status visible at a glance.
+2. **GEMBA-WALK-PRESENCE.md §1** describes presence as "a computed read, never a stored heartbeat" — projecting live run/lease state for the tenant, making work status visible.
+3. **GEMBA-WALK-PRESENCE.md §2** describes the stream as publishing presence events on SSE, enabling real-time visual display of work status.
+4. **SPEC_V2.md §4.7** about "computed queues" — while I couldn't read this specific section due to file truncation, the pattern is consistent: queues are computed (not stored) for visual display, supporting visual management principles.
+
+The conveyor system supports visual management by computing presence and queue states from live data (runs, leases) rather than storing them, making work status visible at a glance through the Gemba Walk HUD and SSE streams.
+
+Now I'll select the most appropriate source_id. The question is about what "supports" visual management. The GEMBA-WALK-PRESENCE.md document most directly addresses this with its §1 and §2 sections. I'll use that as my primary source.
+
+```json
+{
+  "source_id": "nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §1 Presence, nonagenticai/conveyor docs/design/GEMBA-WALK-PRESENCE.md §2 The stream",
+  "kind": "secondary",
+  "capture": {
+    "document_id": "382e24d9-4f7c-56f2-aa68-e06b36ad6248",
+    "url": "https://raw.githubusercontent.com/nonagenticai/conveyor/main/docs/design/GEMBA-WALK-PRESENCE.md"
+  },
+  "claims": [
+    {
+      "text": "Presence is a computed read projected from live run and lease state, never a stored heartbeat, making work status visible at a glance for the tenant.",
+      "locator": "docs/design/GEMBA-WALK-PRESENCE.md §1 Presence"
+    },
+    {
+      "text": "The presence stream publishes tenant-wide events on every run transition (queued, started, finished, cancelled) via SSE, enabling real-time visual display of work status without polling.",
+      "locator": "docs/design/GEMBA-WALK-PRESENCE.md §2 The stream"
+    },
+    {
+      "text": "Visual management is a Lean principle for making work status visible at a glance to support immediate understanding and action.",
+      "locator": "https://www.lean.org/lexicon-terms/visual-management/"
+    }
+  ],
+  "artefacts": [
+    {
+      "claim": "Presence is a computed read projected from live run and lease state, never a stored heartbeat, making work status visible at a glance for the tenant.",
+      "kind": "repo_path",
+      "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+      "date": "2026-12-19"
+    },
+    {
+      "claim": "The presence stream publishes tenant-wide events on every run transition (queued, started, finished, cancelled) via SSE, enabling real-time visual display of work status without polling.",
+      "kind": "repo_path",
+      "ref": "docs/design/GEMBA-WALK-PRESENCE.md",
+      "date": "2026-12-19"
+    }
+  ],
+  "open_questions": [
+    "SPEC_V2.md §4.7 computed queues section could not be fully read due to file truncation (312K chars); the specific content of that section regarding computed queues and their relationship to visual management remains unverified."
+  ]
+}
+```
