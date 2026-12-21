@@ -193,7 +193,7 @@ pre-existing unrelated red `coding_live_presence.sh` on untouched `coding_jobs.r
 | WP-6 | #3137 | **done locally** (`8531239383`, `4681886cda`, `4ec072183e`) | see log above; Rust compile/runtime pending preflight; live acts prepared only |
 | WP-7 | #3150 | **done locally** (`37bc6cce63`, `6654702889`) | see log above; Rust compile/runtime pending preflight |
 | WP-4 | #3115/#3116/#3121 verification | baseline PASS | re-run after later merges if touched |
-| WP-8 | #3151 (+#3111 BA1.1–BA1.2) | **done locally** (session 6, `3d04145e01`) | see log below; live validate/publish/traceability/RACI live-pending |
+| WP-8 | #3151 (+#3111 BA1.1–BA1.2) | **done locally** (session 6, `3d04145e01`, `8221cfb4fd`, `97c6977cbd`) | audit round 2 PASS-WITH-FINDINGS; live validate/publish/traceability/RACI live-pending; BA1.3 → WP-14 |
 | WP-9…WP-15 | #3159, #3160, #3161, #3162, #3163, #3164(+#3111), #3165 | pending | model chain, order per `NEXT-SESSION.md` |
 | P3 | #3182, #3183, #3185, #3067; #3184/#3186 needs-human | pending | GAP-01…GAP-14 folded into WP-3/WP-8, source-grounded only |
 | M-A | tenant A strategy + brand content (merqi M8) | pending | local content + harness; live authoring + person approval are owner acts |
@@ -337,3 +337,36 @@ unit contract) — a unit contract must be authored before any of them is claime
 - **NOT THIS LANE**: blog fixes; #2441/#2417.
 - **OPEN / BLOCKED**: #3184 PR (gate-affected at `66e94bc1ea` running; open PR when green);
   preflight `3cc49cbe36`; live clauses of WP-1/WP-2/WP-8 (validate/publish/traceability/RACI).
+
+### WP-8 audit round 2 (2026-12-21, session 7) — closed
+
+- `validator-deep` round 1 on `9cf4071672..3d04145e01`: **FAIL** — BA1.1 "C-U9/C-U6 include
+  the Business-layer elements" unmet (Phase B model unchanged, br-39/br-40 not elements, no
+  capability × stage matrix in JSON, harness did not assert the destination) + minors
+  (element `meta.source`, relationship triple equality, brittle exact pins, catalogue↔model
+  identity, conditional anchor check, "WP-8a" jargon).
+- `8221cfb4fd` closes them: `business_hld.archimate.json` 164/318/5 (br-39/br-40
+  business_role elements + 4 source-stated edges), `business_layer_raci.json` gains
+  `capability_stage_matrix` (21 active rows, C-11 absent, ST-14 excluded), programme model
+  `meta.business_layer` split reference, both harnesses hardened with negative fixtures,
+  package docs/checkers/MANIFEST rebuilt. `97c6977cbd` fixes the three round-2 nits
+  (token-boundary section citations, split-model floor 164).
+- Round 2 `validator-deep` on `9cf4071672..8221cfb4fd`: **PASS-WITH-FINDINGS** (all seven
+  round-1 findings fixed; only 3 nits — 2 fixed in `97c6977cbd`, the third (`:674` fixture
+  traceback) does not reproduce; `ba11_errors` handles a missing `capability_stage_matrix`
+  key cleanly).
+- Verification at `97c6977cbd` (local static only): `arch_programme_model_core.sh`
+  CU9.1–3 = 0/0/0; `business_layer_extension.sh` BA1.1–2 = 0/0; `early-gate.sh` = 0;
+  `check-principles.py --root .` = 0; `check_package.py` = 0; `check_model.py` = 0;
+  `check_business_model.py` = 0; `check_kpi_heatmap_view.py` = 0; `model-artefacts.py
+  --check --project CONVEYOR-STRATEGY` = 0; `adm_phase_coverage.sh` ADMC.1–3 = 0;
+  `arch_kpi_heatmap_view.sh` KPI.1–3 = 0; `arch_capability_reconcile.sh` CU0.1–5 = 0;
+  `out_catalogue_edges.sh` OUTG.1–3 = 0; `table_c_artefacts.sh` TABC.1–4 = 0;
+  `plateau_profile_extension.sh` PLAT.1–2 = 0; `check-data-architecture.py` = 0;
+  `check-migration-ledger.py` (234) = 0; `check-registry-invariants.py` = 0;
+  `check-skills.py` = 0; `cargo fmt --check` = 0; `git diff --check` = 0.
+- Live-pending (never claimed): `models.validate`/`models.publish`/`content_hash`,
+  `models.traceability`, live `programme_id` anchor (C-U4 #3159), tenant attribution at
+  runtime, live `raci_assignment` rows, Rust compile/runtime (preflight; no local compile).
+- **Next: WP-9 — #3159 C-U4** join anchors (next free migration 0239), strict
+  `campaign.create`, `campaign.get|list`, `arch_strategy_join.sh` CU4.1–CU4.8.
