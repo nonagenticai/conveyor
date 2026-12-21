@@ -1032,8 +1032,9 @@ async fn review_target_handles_sparse_optional_slices() {
     );
 }
 
-/// `@verify=B023INT.5` — the editor's status/date and process-leak rows carry their checklist ids,
-/// and `blog.review_target` locates the quoted leak sentence in the beat that actually carries it.
+/// The editor's status/date and process-leak rows carry their checklist ids, and
+/// `blog.review_target` locates the quoted leak sentence in the beat that actually carries it
+/// (supporting evidence for B023INT.5; the contract-binding test is in conveyor-workflow).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn review_rows_include_status_and_process_leak() {
     assert_eq!(conveyor_blog::Row::StatusFidelity.checklist_row(), "C5");
