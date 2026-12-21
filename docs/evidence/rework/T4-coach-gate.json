@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T4",
   "gate": "coach",
-  "commit": "6cc6f47fced2f115a9ebe57f3996bf385a15efc3",
+  "commit": "e07d86a746b8c10431ad68f69275e072df31a7ec",
   "commands": [
     [
       "cargo",
@@ -10,20 +10,20 @@
       "-p",
       "conveyor-actions",
       "--test",
-      "coach",
+      "integration",
       "--",
-      "an_interruption_yields_one_coach_card_one_triage_and_one_remedy",
-      "the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy",
-      "a_duplicate_remedy_is_refused",
-      "a_repeat_signature_escalates_instead_of_a_second_card",
-      "an_escalated_signature_is_not_retried",
-      "a_failed_coach_run_never_opens_a_coach_card",
-      "a_nested_coach_run_is_refused",
-      "a_coach_card_cannot_be_created_through_the_public_path",
-      "the_coach_chain_settles_at_one_card",
-      "a_systemic_class_opens_one_measured_kata",
-      "a_systemic_class_without_a_pinned_instrument_escalates",
-      "a_transient_class_opens_no_kata",
+      "coach::an_interruption_yields_one_coach_card_one_triage_and_one_remedy",
+      "coach::the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy",
+      "coach::a_duplicate_remedy_is_refused",
+      "coach::a_repeat_signature_escalates_instead_of_a_second_card",
+      "coach::an_escalated_signature_is_not_retried",
+      "coach::a_failed_coach_run_never_opens_a_coach_card",
+      "coach::a_nested_coach_run_is_refused",
+      "coach::a_coach_card_cannot_be_created_through_the_public_path",
+      "coach::the_coach_chain_settles_at_one_card",
+      "coach::a_systemic_class_opens_one_measured_kata",
+      "coach::a_systemic_class_without_a_pinned_instrument_escalates",
+      "coach::a_transient_class_opens_no_kata",
       "--exact"
     ]
   ],
@@ -57,7 +57,7 @@
     "a_transient_class_opens_no_kata"
   ],
   "test_files": {
-    "crates/actions/tests/coach.rs": "sha256:3e7c5bd383a3efa8c8fd0cef2e690f3e0ada02145853b0e2b36b495169f4cb01",
+    "crates/actions/tests/coach.rs": "sha256:9b48df782ee5a5c7e270bc25efc8b8466c3226a6209932caa9eea58baf30bc6e",
     "crates/actions/tests/support/mod.rs": "sha256:ff683c087df5b9c3e310d87dc8aaa2e40ae43face8c8be2717de3ea04090d045"
   },
   "source_files": {
@@ -70,6 +70,6 @@
     "crates/store/src/coach.rs": "sha256:d907e4e7decfa4e57466b2673388d36793e36315a0086b63322cbc5e4f3bd732",
     "crates/store/src/kata.rs": "sha256:15058c87361bae41e971e4a8eb8401485ae234d2793081064077ff4e6927b4be"
   },
-  "output_digest": "sha256:d294d1b2b704d56b57e3376d4253c52073a3e1f4e7023e2d73aff50203cbe907",
-  "ran_at": "2026-12-19T22:21:48.991682+00:00"
+  "output_digest": "sha256:a523ddd6aa1548020b18295c6fdc591c7dba7480e3a8f049923de184b7dd1d0e",
+  "ran_at": "2026-12-21T00:33:21.031551+00:00"
 }

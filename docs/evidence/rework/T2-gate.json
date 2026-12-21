@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T2",
   "gate": "decision-ladder",
-  "commit": "6cc6f47fced2f115a9ebe57f3996bf385a15efc3",
+  "commit": "e07d86a746b8c10431ad68f69275e072df31a7ec",
   "commands": [
     [
       "cargo",
@@ -10,19 +10,19 @@
       "-p",
       "conveyor-actions",
       "--test",
-      "decision_ladder",
+      "integration",
       "--",
-      "a_rule_a_laya_and_a_human_decision_share_one_audit_shape",
-      "a_laya_decision_derives_its_fields_latency_and_provenance_from_the_response",
-      "a_refinement_changes_a_threshold_without_a_code_change",
-      "a_refinement_cannot_publish_without_its_gate",
-      "a_refinement_gate_for_another_policy_cannot_authorise_this_one",
-      "a_human_approved_refinement_gate_publishes",
-      "every_decision_pins_the_refinement_and_laya_config_versions",
-      "a_decision_pins_the_option_set_version_it_read",
-      "a_refinement_whose_base_changed_is_refused",
-      "a_policy_refinement_whose_base_changed_is_refused",
-      "a_generated_draft_cannot_transition_a_card",
+      "decision_ladder::a_rule_a_laya_and_a_human_decision_share_one_audit_shape",
+      "decision_ladder::a_laya_decision_derives_its_fields_latency_and_provenance_from_the_response",
+      "decision_ladder::a_refinement_changes_a_threshold_without_a_code_change",
+      "decision_ladder::a_refinement_cannot_publish_without_its_gate",
+      "decision_ladder::a_refinement_gate_for_another_policy_cannot_authorise_this_one",
+      "decision_ladder::a_human_approved_refinement_gate_publishes",
+      "decision_ladder::every_decision_pins_the_refinement_and_laya_config_versions",
+      "decision_ladder::a_decision_pins_the_option_set_version_it_read",
+      "decision_ladder::a_refinement_whose_base_changed_is_refused",
+      "decision_ladder::a_policy_refinement_whose_base_changed_is_refused",
+      "decision_ladder::a_generated_draft_cannot_transition_a_card",
       "--exact"
     ],
     [
@@ -31,9 +31,9 @@
       "-p",
       "conveyor-actions",
       "--test",
-      "refinement_gate",
+      "integration",
       "--",
-      "refinements_publish_requires_a_decision",
+      "refinement_gate::refinements_publish_requires_a_decision",
       "--exact"
     ],
     [
@@ -42,11 +42,11 @@
       "-p",
       "conveyor-actions",
       "--test",
-      "ladder_human_gate",
+      "integration",
       "--",
-      "only_a_human_draft_apply_decision_can_gate_a_draft",
-      "a_human_draft_apply_decision_and_approval_applies_the_draft",
-      "a_pending_approval_cannot_gate_a_draft",
+      "ladder_human_gate::only_a_human_draft_apply_decision_can_gate_a_draft",
+      "ladder_human_gate::a_human_draft_apply_decision_and_approval_applies_the_draft",
+      "ladder_human_gate::a_pending_approval_cannot_gate_a_draft",
       "--exact"
     ],
     [
@@ -55,12 +55,12 @@
       "-p",
       "conveyor-actions",
       "--test",
-      "documents_compose_gate",
+      "integration",
       "--",
-      "a_model_context_compose_cannot_attach_a_card",
-      "a_model_draft_without_the_flag_is_recognised",
-      "a_declared_generated_draft_cannot_attach_a_card",
-      "a_person_authored_output_may_attach",
+      "documents_compose_gate::a_model_context_compose_cannot_attach_a_card",
+      "documents_compose_gate::a_model_draft_without_the_flag_is_recognised",
+      "documents_compose_gate::a_declared_generated_draft_cannot_attach_a_card",
+      "documents_compose_gate::a_person_authored_output_may_attach",
       "--exact"
     ]
   ],
@@ -108,10 +108,10 @@
     "crates/actions/tests/documents_compose_gate.rs::a_person_authored_output_may_attach"
   ],
   "test_files": {
-    "crates/actions/tests/decision_ladder.rs": "sha256:b47cb4785b85a9c82b1d7399de9d6d22e0e3061408b788ff1be2f9473e9fd97a",
-    "crates/actions/tests/documents_compose_gate.rs": "sha256:7b0fbfd17e746f46ebbc10887c2fd028b646b1faf514a3ca5bf590de47305fae",
-    "crates/actions/tests/ladder_human_gate.rs": "sha256:483710bbc70aba3d708b535131a686f0c48de9d24f4cfadfc950a4f2466b0dfb",
-    "crates/actions/tests/refinement_gate.rs": "sha256:009a19f75d07eea3c217e3b45d73517cafc9fe8fd5bb6c63d3f09ba5eb00ba0a",
+    "crates/actions/tests/decision_ladder.rs": "sha256:e4d46ae7caa24cf05ce8ccede5dfba845d20fdfff65ca5dfe78e4b2f1cc5f03c",
+    "crates/actions/tests/documents_compose_gate.rs": "sha256:972de3907a0d60e9ba2ee78b8b55f17982d1f302db2f9bb67deccd79ed8f183e",
+    "crates/actions/tests/ladder_human_gate.rs": "sha256:fcf4ee068750ee38e868d8503c61a035986d21a970946d2cde9a706d78b1f531",
+    "crates/actions/tests/refinement_gate.rs": "sha256:4d6437af7cd2a6942977ea927cb3eb5c087b3801a6b91274b39063103d51c632",
     "crates/actions/tests/support/mod.rs": "sha256:ff683c087df5b9c3e310d87dc8aaa2e40ae43face8c8be2717de3ea04090d045"
   },
   "source_files": {
@@ -124,6 +124,6 @@
     "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
     "crates/store/src/ladder.rs": "sha256:1231b5f6e5de6f20bcf92567da90ac320c07cb21c01bcfe14e44a2b627671eaf"
   },
-  "output_digest": "sha256:040e32550ec88516a79871ed8601bf3d860a4960469cd0c69e3dbc2801db80ed",
-  "ran_at": "2026-12-19T22:21:11.052030+00:00"
+  "output_digest": "sha256:85ce86b84c226f92702e0bd149f2b3ca3f9da9311039021d5da15cd88a92f2ff",
+  "ran_at": "2026-12-21T00:34:11.292138+00:00"
 }

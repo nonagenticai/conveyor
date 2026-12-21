@@ -75,6 +75,7 @@ TEST_FILES: tuple[str, ...] = (TEST_REL, SUPPORT_FILE)
 EVIDENCE = ROOT / "docs" / "evidence" / "rework" / "T4-coach-gate.json"
 PACKAGE = "conveyor-actions"
 TARGET = "coach"
+INTEGRATION_TARGET = "integration"
 
 
 def _load_evidence_lib():
@@ -292,15 +293,17 @@ def run(evidence_path: Path = EVIDENCE) -> int:
     """Run exactly the named tests and write the content-bound evidence."""
     if self_test() != 0:
         return 1
+    # Issue #1893 merged the per-file integration binaries into one `integration` target per
+    # crate; the file stem stays the module prefix of every test name.
     command = [
         "cargo",
         "test",
         "-p",
         PACKAGE,
         "--test",
-        TARGET,
+        INTEGRATION_TARGET,
         "--",
-        *TESTS,
+        *(f"{TARGET}::{name}" for name in TESTS),
         "--exact",
     ]
     try:
@@ -317,7 +320,10 @@ def run(evidence_path: Path = EVIDENCE) -> int:
     passed = [
         name
         for name in TESTS
-        if re.search(rf"(?m)^test {re.escape(name)} \.\.\. ok$", completed.stdout)
+        if re.search(
+            rf"(?m)^test {re.escape(TARGET)}::{re.escape(name)} \.\.\. ok$",
+            completed.stdout,
+        )
     ]
     evidence = {
         "schema": evidence_lib.SCHEMA,
