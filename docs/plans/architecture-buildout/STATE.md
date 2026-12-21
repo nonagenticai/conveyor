@@ -376,3 +376,50 @@ unit contract) — a unit contract must be authored before any of them is claime
   runtime, live `raci_assignment` rows, Rust compile/runtime (preflight; no local compile).
 - **Next: WP-9 — #3159 C-U4** join anchors (next free migration 0239), strict
   `campaign.create`, `campaign.get|list`, `arch_strategy_join.sh` CU4.1–CU4.8.
+
+### WP-9 — #3159 C-U4 strategy/architecture join anchors (done locally 2026-12-21, session 8)
+
+Base: merged `origin/main` `15557e2f08` into the lane (`62dfb4b408`). Implementation by a
+`general-purpose` agent with `bdd-delivery` / `solution-architect` / `programme-architect`;
+audit by `validator-deep` (read-only).
+
+| Slice | Commit | Summary |
+|---|---|---|
+| WP-9 | `55e8c4f817` | `migrations/0239_strategy_architecture_join.sql` (expand-only: `UNIQUE (tenant_id, id)` on programme/project/portfolio, nullable anchors + tenant-composite FKs/CHECKs/partial indexes on `model`/`strategy_set`/`campaign`, composite `model_project_fk`, no backfill/RLS change/new table) + `crates/store/src/migrate.rs`; 7 data-catalogue columns in `data-entities.json`/`data-architecture.md` (+ er-canonical.mmd, architecture.js); `strategy.set_create`/`set_get` optional `programme_id`/`portfolio_id` anchors returned, foreign-tenant/dual refused no-row; strict `campaign.create` (`strategy_set_id`, `course_of_action_element_id`, `programme_id`, `project_id`) validating tenant-owned anchored set, published `course_of_action` element in the model's frozen revision, tenant programme/project, writing `campaign → model_element` `realises` trace link atomically; NEW `campaign.get`/`campaign.list` with joins + derived lead counts (no stored columns); registry mirrors (`actions.json`, registry.rs, parity_http_mcp.rs, api lib); tests `strategy_join.rs`, `campaign_join.rs`, updated `campaign_lead.rs`; harness `arch_strategy_join.sh` CU4.1–CU4.8 |
+| Audit fixes | `8654d233c7` | `validator-deep` round 1 **FAIL** → fixed: `campaign_join.rs` stored-count assertion no longer trips on `accountable_seat` (exact names/suffixes); `qualified` count reads the authoritative latest `lead_qualification` row (`band='qualified'`, `ORDER BY created_at DESC, id DESC LIMIT 1`) not intake JSON, with proof test; CoA join LATERAL filters `e.kind='course_of_action'` and published-revision `content->'elements'` membership (later goal edge cannot shadow), with tests; harness CU4.7 hardened with negative fixtures |
+| Audit nit | `9d006b6263` | `cu47_errors` asserts the latest-qualification `LIMIT 1` + ordering; two-qualification latest-wins test added |
+
+- `validator-deep` round 2 (over `55e8c4f817..8654d233c7`): **PASS-WITH-FINDINGS** — all
+  round-1 findings fixed; remaining medium was this STATE entry; nit (LIMIT 1 needle/test)
+  closed in `9d006b6263`.
+- Verification (local static at `9d006b6263`): `arch_strategy_join.sh` CU4.1–CU4.8 = 0 each;
+  `early-gate.sh` = 0; `check-migration-ledger.py --check` = 0 (235 migrations);
+  `check-data-architecture.py --check` = 0 (302 tables/3747 columns); `check-registry-invariants.py
+  --root . --check` = 0 (1200 actions); `check-principles.py` = 0; `check-skills.py --check` = 0;
+  `cargo fmt --all -- --check` = 0; `git diff --check` = 0; `db_not_seed_refactor.sh` DBT.2/DBT.4 =
+  0/0; `arch_trace_ends.sh` CU2.1–6 = 0.
+- Accepted notes: the `db-truth-remainder-prepared.md` renumber note (highest 0239 / next free
+  0240) is **required** by `db_not_seed_refactor.sh` DBT.2 (lines ~131/133), not an
+  out-of-scope edit.
+- Deferred / live-pending (never claimed): Rust compile/clippy and runtime tests
+  (`strategy_join`, `campaign_join`, `campaign_lead`) pending `preflight.yml`;
+  `served-spec.lock.json` refresh pending (new/changed action schemas need the built binary;
+  `ci-public.yml` served-spec-lock check reds until the artifact is committed);
+  `proof/classification/probe-results.json` svc-31.2 digests pending witness run;
+  live DB migration execution; `er-canonical.*.svg` not re-rendered (mmdc/Chrome).
+- Follow-up recorded: `model.programme_id`/`portfolio_id` columns have no action reader/writer
+  yet (out of #3159's P1–P4 contract) — the `models.*` anchor surface is **C-U6 (#3164)**
+  ownership (WP-14).
+- **Next: WP-10 — #3160 C-U5** `benefits.trace` read and `benefit_link` text-ref resolution
+  (`arch_benefits_trace.sh` CU5.1–CU5.5).
+
+### Handoff (session 8)
+
+- **DONE (local commits only on `lane/architecture-buildout`, 6 ahead of origin/lane, not pushed):
+  `15557e2f08`→`9d006b6263`** — origin/main merge (`62dfb4b408`), WP-9 #3159 C-U4
+  (`55e8c4f817`, `8654d233c7`, `9d006b6263`).
+- **NEXT (this lane)**: WP-10 — #3160 C-U5 `benefits.trace` + `benefit_link` resolution.
+- **NOT THIS LANE**: blog fixes; #2441/#2417; #3184 PR (its own worktree).
+- **OPEN / BLOCKED**: push + preflight compile/runtime tests; `served-spec.lock.json` refresh;
+  PR creation (one lane PR per owner direction); all live acts (migration execution, approvals,
+  tenant-A authoring).
