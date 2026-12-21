@@ -81,12 +81,10 @@ async fn one_real_call_through_the_router_writes_one_ledger_row_with_a_served_mo
         ),
     };
     let router = live_router_url();
-    // Set before any client is constructed: the action resolves its base URL from the process
-    // environment, and the engine appends `/api/chat/completions`.
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
 
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
 
     // The engine opens the tenant's sealed secret and sends it as the bearer, so the tenant is
     // configured exactly as a real BYO tenant would be.

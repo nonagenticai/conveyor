@@ -172,7 +172,6 @@ pub async fn active(
         subject_keycloak_sub: None,
         subject_actor_sub: None,
         subject_kind: None,
-        byo_mode: None,
         app: Some(picked.app.clone()),
         plan: Some(picked.plan.clone()),
         status: Some(picked.status.clone()),

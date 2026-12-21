@@ -91,8 +91,14 @@ async fn knowledge_query(
         .unwrap_or(retrieval::DEFAULT_TOP_K)
         .clamp(1, retrieval::MAX_TOP_K);
 
-    let targets =
-        retrieval::resolve_targets_tx(&mut *tx, ctx.tenant, input.capability_id, action).await?;
+    let targets = retrieval::resolve_targets_tx_with_actor(
+        &mut *tx,
+        ctx.tenant,
+        input.capability_id,
+        action,
+        Some(ctx.actor_id),
+    )
+    .await?;
     // AS-41 svc-41.2: a capability with no published pack binding is refused and no query
     // reaches the knowledge service (and no retrieval row is written).
     if targets.packs.is_empty() {

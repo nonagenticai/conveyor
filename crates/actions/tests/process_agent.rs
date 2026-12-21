@@ -305,7 +305,7 @@ async fn execute(
 async fn a_process_step_naming_agent_run_drives_the_loop_and_a_replay_is_a_noop() {
     let (pg, running, seeded) = fixture().await;
     let (base, calls) = stub_router().await;
-    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
     let (board, lane) = board_and_lane(&running).await;
     let card = create_card(&running, &board, &lane).await;
     let sop = support::publish_sop(&running, "process-agent-sop").await;
