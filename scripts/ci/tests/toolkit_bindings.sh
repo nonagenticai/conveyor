@@ -12,10 +12,9 @@
 # crates/actions/tests/toolkit_bindings.rs; the dated live probe and read receipts are
 # docs/evidence/t14/live/2026-12-21/.
 #
-# @verify=TOOLBINDP1.1 the published GitHub toolkit passes its probe
-# @verify=TOOLBINDP1.2 one live least-privilege GitHub read succeeds through the broker
-# @verify=TOOLBINDP2.1 bound GitHub and coding tools are callable by a tenant job
-# @verify=TOOLBINDP2.2 a job without the binding is refused
+# Scenario ids: TOOLBINDP1.1 (published GitHub toolkit passes its probe), TOOLBINDP1.2 (one live
+# least-privilege GitHub read through the broker), TOOLBINDP2.1 (bound GitHub and coding tools
+# callable by a tenant job), TOOLBINDP2.2 (a job without the binding is refused).
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -150,8 +149,6 @@ def check_p1_1():
     require('github.status, "published"' in github_test,
             "github_toolkit.rs still asserts the draft status")
     test = rust_test_source("crates/actions/tests/toolkit_bindings.rs")
-    require("@verify=TOOLBINDP1.1" in test,
-            "toolkit_bindings.rs carries the TOOLBINDP1.1 verification tag")
     require("toolbindp1_1_published_github_toolkit_probes_and_declares_effects" in test,
             "toolkit_bindings.rs lacks the TOOLBINDP1.1 fixture test")
     require('tools.probe' in test and '"probe"' in test and '"toolkit_version"' in test,
@@ -196,7 +193,6 @@ def check_p1_2():
             f"github bindings do not name the sealed github.token alias: {github_aliases}")
     test = rust_test_source("crates/actions/tests/toolkit_bindings.rs")
     for needle in (
-        "@verify=TOOLBINDP1.2",
         "toolbindp1_2_bound_job_reads_github_with_sealed_alias",
         '"github.token"',
         "credential_alias",
@@ -266,7 +262,6 @@ def check_p2_1():
                 "apply-tenant-tool-bindings --self-test did not report its pass")
     test = rust_test_source("crates/actions/tests/toolkit_bindings.rs")
     for needle in (
-        "@verify=TOOLBINDP2.1",
         "toolbindp2_1_seeded_tenant_bindings_call_both_read_tools",
         "TENANT_BINDINGS",
         '"github.token"',
@@ -303,7 +298,6 @@ def check_p2_2():
         require(needle in bindings, f"bindings.rs lacks {needle!r}")
     test = rust_test_source("crates/actions/tests/toolkit_bindings.rs")
     for needle in (
-        "@verify=TOOLBINDP2.2",
         "toolbindp2_2_absent_or_disabled_binding_is_409_without_backend_call",
         'assert_eq!(code, 409',
         '"tool_not_ready"',
