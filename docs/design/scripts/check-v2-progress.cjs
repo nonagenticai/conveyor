@@ -299,8 +299,12 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
       measurements: document.querySelectorAll('[data-progress="measurement-row"]').length,
       loop: document.querySelector('[data-progress="realisation-row"][data-ref="B-LOOP"]')?.innerText || "",
       b4: document.querySelector('[data-progress="realisation-row"][data-ref="B4"]')?.innerText || "",
-      loopClass: document.querySelector('[data-progress="realisation-row"][data-ref="B-LOOP"] .badge')?.className || "",
-      transitionedClass: document.querySelector('[data-progress="realisation-row"][data-ref="B1"] .badge')?.className || "",
+      rowClasses: Object.fromEntries(
+        [...document.querySelectorAll('[data-progress="realisation-row"]')].map((row) => [
+          row.getAttribute("data-ref"),
+          row.querySelector(".badge")?.className || "",
+        ]),
+      ),
     }));
     check(
       realState.rows === mspData.benefit_realisation.length,
@@ -315,9 +319,19 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
       "a realised benefit shows its latest post, delta and unit (B-LOOP)",
     );
     check(/not measured/.test(realState.b4), "a benefit without a post reading reads not measured (B4)");
+    const isRealisedState = (state) =>
+      ["realised", "realized"].includes(String(state || "").toLowerCase());
+    const realisedRefs = mspData.benefit_realisation
+      .filter((row) => isRealisedState(row.state))
+      .map((row) => row.reference);
+    const nonRealisedRefs = mspData.benefit_realisation
+      .filter((row) => !isRealisedState(row.state))
+      .map((row) => row.reference);
     check(
-      /green/.test(realState.loopClass) && !/green/.test(realState.transitionedClass),
-      "realised is green while transitioned is not shown as realised",
+      nonRealisedRefs.length > 0 &&
+        realisedRefs.every((ref) => /green/.test(realState.rowClasses[ref] || "")) &&
+        nonRealisedRefs.every((ref) => !/green/.test(realState.rowClasses[ref] || "")),
+      "realised rows are green while non-realised rows are not shown as realised",
     );
 
     // 3. Tranches: truthful tones, authorised_at, project counts, reconciliation flags.
