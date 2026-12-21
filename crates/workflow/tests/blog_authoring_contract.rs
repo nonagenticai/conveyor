@@ -185,7 +185,7 @@ fn authoring_prompts_carry_slice_text_and_citation_contract() {
     assert_resolved_contract(&seeded, "seed");
 }
 
-/// `@verify=B023C.3` — the writer and synthesiser prompts require every `[[source]]` id in the
+/// `@verify=B023CIT.3` — the writer and synthesiser prompts require every `[[source]]` id in the
 /// slices to be cited as a proper marker, with the live `§2 The stream` locator example, in both
 /// the Rust builder and the seeded catalogue after template resolution.
 #[test]

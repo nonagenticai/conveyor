@@ -1,4 +1,4 @@
-//! `@verify=B023C.1` — the live B-023 review citation pair: a manifest listing the book source
+//! `@verify=B023CIT.1` — the live B-023 review citation pair: a manifest listing the book source
 //! `imai-gemba-kaizen` with a dossier claim captured from a secondary document (`§2 The stream`)
 //! fails `sources.declared_not_cited` while the body carries only `{{claim:…}}` markers, and
 //! passes when the article renders `{{cite:imai-gemba-kaizen, §2 The stream}}` or the recorded
@@ -134,7 +134,7 @@ fn render_live(evidence: &str) -> String {
     render(&contract, &draft).expect("the live citation fixture renders")
 }
 
-/// `@verify=B023C.1`
+/// `@verify=B023CIT.1`
 #[test]
 fn listed_book_source_citation_parity() {
     // The live rendered article with no cite span (only the internal claim marker) fails parity

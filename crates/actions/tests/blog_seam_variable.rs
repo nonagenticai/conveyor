@@ -2789,7 +2789,7 @@ async fn authoring_replay_is_byte_identical() {
     );
 }
 
-/// `@verify=B023C.4` — the live B-023 citation scenario: a pass editor verdict with a
+/// `@verify=B023CIT.4` — the live B-023 citation scenario: a pass editor verdict with a
 /// `sources.declared_not_cited` check finding enters the fixer, the failing finding and slice
 /// reach the fixer, and a replacement adding `{{cite:imai-gemba-kaizen, §2 The stream}}` passes
 /// the real checker and renders the exact cite span.
@@ -2940,7 +2940,7 @@ async fn seeded_review_live_citation_fix_resolves_the_declared_source_check() {
     );
 }
 
-/// `@verify=B023C.5` — the live B-023 citation scenario without a fixer citation repair: three
+/// `@verify=B023CIT.5` — the live B-023 citation scenario without a fixer citation repair: three
 /// bounded attempts keep the pass editor verdict and the citation finding, recheck3 returns
 /// Terminal naming pass and the finding, and terminal_refuse3 fails with `review_terminal_pass`
 /// without rendering a failed article.
@@ -3050,4 +3050,101 @@ async fn seeded_review_live_citation_omission_terminates_review_terminal_pass() 
     );
     let last = run.rows.last().expect("rows exist");
     assert_eq!(last.node_id, "terminal_refuse3");
+}
+
+/// `@verify=B023CIT.6` — the editor's row-evidence fail on an uncited declared source also
+/// drives the repair: the reason names the missing source id, `blog.review_target` selects the
+/// editor_row evidence target, and the fixer's citation rule adds the marker so the real checker
+/// passes and the re-check is Passed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_review_editor_row_citation_finding_repairs_and_passes() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-seeded-review-live-editor", "alice", "Alice").await;
+    let editor_citation_fail = editor_verdict(
+        "evidence",
+        "fail",
+        "The stream publishes presence events on every run transition.",
+        "missing citation for imai-gemba-kaizen",
+    );
+    let run = drive_seeded_review_variant(
+        &pg,
+        &seeded,
+        live_review_sections(),
+        editor_citation_fail,
+        [editor_pass(), editor_pass(), editor_pass()],
+        Some(1),
+        SeededReviewVariant::live(),
+    )
+    .await;
+
+    assert_eq!(run.status, RunStatus::Succeeded, "{:?}", run.emitted);
+    assert!(run.refusal.is_none(), "{:?}", run.refusal);
+    for ran in [
+        "target1",
+        "fix1",
+        "apply1",
+        "check1",
+        "recheck1",
+        "render_final1",
+    ] {
+        assert!(
+            run.emitted.contains(&ran.to_string()),
+            "the editor-row citation repair runs {ran}: {:?}",
+            run.emitted
+        );
+    }
+    let target1 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "target1")
+        .expect("target1 ran");
+    assert_eq!(target1.output["beat"], json!("evidence"));
+    assert_eq!(target1.output["source"], json!("editor_row"));
+    assert_eq!(
+        target1.output["evidence"],
+        json!("The stream publishes presence events on every run transition.")
+    );
+    assert!(
+        target1.output["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("missing citation for imai-gemba-kaizen")),
+        "the target carries the editor's missing-source reason: {}",
+        target1.output
+    );
+
+    let fix1_system = run.fix_inputs["fix1"]["messages"][0]["content"]
+        .as_str()
+        .expect("fix1 system prompt");
+    let fix1_user = run.fix_inputs["fix1"]["messages"][1]["content"]
+        .as_str()
+        .expect("fix1 user prompt");
+    assert!(
+        fix1_system.contains("Failure source `editor_row` whose Failing beat is `evidence`"),
+        "fix1 carries the editor_row citation trigger: {fix1_system}"
+    );
+    assert!(
+        fix1_user.contains("Failure source: editor_row")
+            && fix1_user.contains("missing citation for imai-gemba-kaizen"),
+        "fix1 receives the editor row, quote and missing-source reason: {fix1_user}"
+    );
+
+    let check1 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "check1")
+        .expect("check1 ran");
+    assert_eq!(check1.output["ok"], json!(true), "{}", check1.output);
+    let recheck1 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "recheck1")
+        .expect("recheck1 ran");
+    assert_eq!(recheck1.output["decision"], json!("Passed"));
+    let final_html = run.render_outputs["render_final1"]["html"]
+        .as_str()
+        .expect("the terminal render html");
+    assert!(
+        final_html.contains("<span class=\"cite\">(imai-gemba-kaizen, §2 The stream)</span>"),
+        "the terminal render carries the exact citation span: {final_html}"
+    );
 }

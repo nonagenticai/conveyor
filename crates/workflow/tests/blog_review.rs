@@ -1378,7 +1378,7 @@ fn split_plan_still_refuses_without_fixer() {
     );
 }
 
-/// `@verify=B023C.2` — the review editor and fixer prompts carry the citation rule and the
+/// `@verify=B023CIT.2` — the review editor and fixer prompts carry the citation rule and the
 /// template-escaped marker contract, and the seeded `blog.review` definition mirrors the Rust
 /// builder for every editor and fixer node.
 #[test]
@@ -1388,6 +1388,7 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
         "MUST appear as a proper citation in the article body",
         "A \\{{claim:...}} marker is NOT a citation",
         "return verdict `fail`, row `evidence` (row 6)",
+        "name the uncited source id in `reason`",
     ] {
         assert!(
             EDITOR_SYSTEM.contains(marker),
@@ -1397,11 +1398,15 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
     for marker in [
         "CITATION FIX RULE",
         "sources.declared_not_cited",
+        "Failure source `editor_row` whose Failing beat is `evidence` and whose Reason names a declared source with no citation",
         "you MUST put a proper citation marker for that exact source id in the `replacement` text",
         "docs/design/GEMBA-WALK-PRESENCE.md §2 The stream",
         "write \\{{cite:imai-gemba-kaizen, §2 The stream}}",
         "A \\{{claim:...}} marker is NOT a citation",
-        "Before returning, check that each `[[source]]` id in the Dossier slice appears at least once as a \\{{cite:...}} marker in the replacement.",
+        "For a missing-citation finding, before returning check that the exact source id named by the Failing evidence or Reason appears at least once as a \\{{cite:...}} marker in the replacement.",
+        "A loose-citation finding (rule `sources.citation_outside_span`",
+        "An undeclared-citation finding (rule `sources.cited_not_declared`",
+        "is NOT fixed by adding a marker: the fixer cannot edit the manifest `sources:` line",
     ] {
         assert!(
             FIXER_SYSTEM.contains(marker),
@@ -1437,7 +1442,7 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
             .expect("editor user content");
         assert!(
             user.contains("Declared sources: {{run.inputs.contract.sources}}.")
-                && user.contains("return fail on row evidence"),
+                && user.contains("return fail on row evidence, quote the sentence where its citation belongs, and name the missing source id in `reason`"),
             "{id} user prompt gives the declared sources and the citation fail rule: {user}"
         );
     }
