@@ -143,6 +143,7 @@ struct RecordedEvalSlot {
 ///
 /// The same prompt identity (`prompt_ref`, `prompt_version`, `prompt_sha256`) is idempotent
 /// success returning the existing call row id; any difference is a typed conflict.
+#[allow(clippy::result_large_err)]
 fn resolve_recorded_eval_slot(
     existing: RecordedEvalSlot,
     manifest_id: Uuid,
@@ -336,6 +337,7 @@ pub async fn anchor_exists_tx(
 /// `prompt_version`, `prompt_sha256`) returns the existing call row id without inserting a
 /// second call. The same slot with a different prompt identity is
 /// [`ContextManifestError::EvalSlotConflict`].
+#[allow(clippy::result_large_err)]
 pub async fn record_anchor_call_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -537,6 +539,7 @@ pub async fn record_anchor_call_tx(
 }
 
 /// Record one compiled call against a run, creating the run's parent manifest when needed.
+#[allow(clippy::result_large_err)]
 pub async fn record_call_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
