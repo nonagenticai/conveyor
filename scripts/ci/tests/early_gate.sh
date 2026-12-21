@@ -80,7 +80,7 @@ SH
   cat >"$dir/scripts/ci/ok.py" <<'PY'
 print("ok")
 PY
-  for fx in merge_proven commit_msg_signoff board; do
+  for fx in merge_proven commit_msg_signoff board install_hooks; do
     cat >"$dir/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail

@@ -60,7 +60,7 @@ print("ok")
 PY
   }
   write_clean_fixtures() {
-    for fx in merge_proven commit_msg_signoff board; do
+    for fx in merge_proven commit_msg_signoff board install_hooks; do
       cat >"$tmp/scripts/ci/tests/$fx.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -303,6 +303,7 @@ check_fixture() {
 check_fixture merge_proven scripts/ci/tests/merge_proven.sh
 check_fixture commit_msg_signoff scripts/ci/tests/commit_msg_signoff.sh
 check_fixture board scripts/ci/tests/board.sh
+check_fixture install_hooks scripts/ci/tests/install_hooks.sh
 
 if [ "$fail" -eq 0 ]; then
   printf 'early-gate: OK\n'
