@@ -332,10 +332,16 @@ from S17's eight actions landing mid-run (count assertions + its parity samples)
 and a real `completions.create`; a fixture cannot prove the live seam) and the two prune schedule
 rows (`store/src/schedule.rs` was S17's).
 
-**Deferred contract migration (2026-12-20):** `inference_call.prompt_ref` has no DB-level
-pin-shape CHECK (`<key>@<version>`). Every current writer records a pinned ref and `call_role`
-names the role (migration `0219`), but an old unpinned row is still schema-valid; a CHECK (and any
-backfill of historical rows) is a separate expand/contract migration, deliberately not folded
-into the prompt-management work. The claims ledger still lists the prompt read probes that have
-not run against a live tenant (`prompt_budgets.report`, `prompt_recipes.diff`, the 404-only
-`prompt_recipes.get` fixture); their verdicts stay `UNPROVEN` until the live probe sweep runs.
+**Pin-shape CHECK migration (2026-12-21):** migration `0235_inference_call_prompt_ref_shape.sql`
+adds `inference_call_prompt_ref_shape` as a `NOT VALID` CHECK: new and updated rows accept `NULL`
+(no compiled prompt) or a pinned `<key>@<version>` ref, while legacy unpinned labels remain valid
+only on historical rows with `call_role IS NULL` (`prompt_audit`, `copilot_system`, `eval_judge`
+and the synthetic `eval:`/`process:`/`workflow:` labels the cost reader still reads). Any row with
+`call_role` set must carry a pinned ref; an old unpinned row is still schema-valid until the
+staged contract step validates the historical rows, backfills only where `prompt_version` makes
+the pin unambiguous, and drops the legacy branch. Every current writer records a pinned ref and
+`call_role` names the role (migration `0219`). The prompt read claims are `PROVEN` from live
+probes (`prompt_budgets.report`, `prompt_recipes.get`, `prompt_recipes.diff` — the last against
+the scratch tenant beside an active v1); `prompt_findings.apply` and the now-destructive
+`prompt_recipes.discard` are bound to branch tests and carry their write-run receipts (the
+destructive reclassification re-records on the next green write-run CI).
