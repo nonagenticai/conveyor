@@ -178,9 +178,7 @@ def _evaluate_merge_queue(merge_queue: dict | None, head_sha: str) -> tuple[list
         reasons.append(f"checks-merge finished {merge_job['conclusion']!r} in {mq_origin}")
     label, expected, _marker, plan_reasons = parse_plan(merge_queue["jobs"])
     reasons.extend(plan_reasons)
-    all_skipped = bool(mq_shards) and all(
-        shard["conclusion"] == "skipped" for shard in mq_shards
-    )
+    all_skipped = bool(mq_shards) and all(shard["conclusion"] == "skipped" for shard in mq_shards)
     # A generated-only merge-queue run skips `checks-shard` before matrix expansion, so GitHub
     # reports ONE unnumbered `checks-shard` job instead of the planned numbered shards (older
     # runs carried the four numbered jobs skipped). Waive the missing planned shards only for
