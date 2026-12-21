@@ -7,7 +7,8 @@ description: Use when deciding what CI runs for a conveyor change, reading the t
 
 The authority is `docs/plans/03-DELIVERY.md` § "CI budget" and § "Work and gate";
 `.github/workflows/ci-public.yml` and `.github/workflows/preflight.yml` are the live triggers.
-This card describes what is live on 2026-12-17: U1–U6 are landed and there is no live sweep.
+This card describes what is live on 2026-12-21: U1–U6 are landed, the #3281 latency fast paths
+are live, and there is no live sweep.
 
 ## Tiered CI (`ci-public.yml`)
 
@@ -15,15 +16,18 @@ This card describes what is live on 2026-12-17: U1–U6 are landed and there is 
 
 | Job | Trigger | What it is |
 |---|---|---|
-| `classify` | every run | path classifier on `ubuntu-latest` with the pinned toolchain and a visible fail-closed fallback: `docs_only`, `generated_only`, `design_needed`, `lean_needed`, `image_needed`, `game_touch`, `service_matrix`, the fail-closed shard plan (`shard_plan`, `shard_of`, `shard_matrix`, `shard_plan_matrix`, `shard_packages`), and on push to `main` `merge_proven` |
+| `classify` | every run | path classifier on `ubuntu-latest` with the pinned toolchain and a visible fail-closed fallback: `docs_only`, `generated_only`, `design_needed`, `surfaces_needed`, `lean_needed`, `image_needed`, `game_touch`, `service_matrix`, the fail-closed shard plan (`shard_plan`, `shard_of`, `shard_matrix`, `shard_plan_matrix`, `shard_packages`), and on push to `main` `merge_proven`. On `merge_group` it classifies `docs_only` from the real queued diff (base-branch merge-base..`MQ_HEAD`, adding `docs/evidence/*` to the docs-only/generated-only paths); a docs-only queue entry emits the `shard-plan (docs-only)` plan (`shard_plan=docs-only`, `shard_of=4`) and skips `shard-plan`; an unreadable diff, unowned path or CI path keeps the full plan |
+| `shard-plan` | every non-push run except a docs-only `merge_group` | emits the `shard-plan (<full\|affected:N\|docs-only>)` marker and validates the plan; a docs-only queue entry still reports the skipped marker from its matrix |
 | `checks-early` | same events as `checks-fast` (`pull_request`, `merge_group`, unproven `push`; skipped on the docs-only/generated-only paths and on a proven push to `main`) | cheap fast-fail gate (#2804, U1): `cargo fmt` and the six offline shard/gate fixtures (including #2805 U4 affected selection) on `ubuntu-latest` with the pinned toolchain; gates `checks-shard` and `checks-merge` |
-| `checks-fast` | `pull_request` and `merge_group` (skipped on the generated-only path and on a proven push to `main`) | always-on static gate: clippy, doctests, audit, contract fixtures, `check-skills.py`, the guard tests |
-| `checks-shard` | `pull_request` and `merge_group` | package-partitioned shard legs via `scripts/ci/shard_packages.py`, sized by classify's fail-closed affected plan (`affected:N` legs or `full` four); each builds and runs only its assigned package/target group; needs `checks-early` and the `shard-plan (<full\|affected:N>)` marker job |
-| `checks-merge` | `merge_group` only | thin aggregate over the planned `checks-shard` legs for the queued tree; names a failed `checks-early` and a bad/missing plan marker |
-| `checks` | `pull_request`, `merge_group` and `push: main` (with `always()`) | the required aggregate naming the verdict of the early/fast gates, shards/merge aggregate, policy, contract and attestation |
+| `checks-fast` | `pull_request` and `merge_group` (skipped on the docs-only/generated-only paths and on a proven push to `main`) | always-on static gate: clippy, audit, contract fixtures, `check-skills.py`, the guard tests |
+| `checks-shard` | `pull_request` and `merge_group` (skipped on docs-only/generated-only runs) | runtime-balanced package/target shards via `scripts/ci/shard_packages.py` (measured nextest weights from run 50806429469, measured max/min 1.02), sized by classify's fail-closed affected plan (`affected:N` legs or `full` four); each builds and runs only its assigned package/target group; needs `checks-early` and the validated plan marker |
+| `checks-doc` | `pull_request` and `merge_group` (skipped on docs-only/generated-only runs) | workspace doctests `cargo test --doc --locked` in their own job, taking doctests out of the shard legs; required by `checks-merge` and `checks` |
+| `checks-merge` | `merge_group` only | thin aggregate over the planned `checks-shard` legs and `checks-doc` for the queued tree; accepts a docs-only skip only with the valid `shard-plan (docs-only)` marker, and names a failed `checks-early` and a bad/missing/unowned/CI-path plan marker |
+| `checks` | `pull_request`, `merge_group` and `push: main` (with `always()`) | the required aggregate naming the verdict of the early/fast gates, shards/doctests/merge aggregate, policy, contract and attestation; a docs-only `merge_group` reports without shards only with the valid docs-only marker |
 | `policy` | all events (skipped by design on a proven push to `main`) | one job carrying lint, `dco` (step `id: dco`), evidence-ratchet and delivery-governance; `dco` reaches the required `checks` context through `policy`, not as a standalone required context |
-| `design-precheck`, `design-pack` | path-gated on `design_needed` | fast subset and full design data/pack checks |
-| `web` (`web-gate`), `walk` (`walk-gate`) | path-gated sibling workflows | separate merge_group/PR verdicts; `web-gate` and `walk-gate` are required contexts; both suites are skipped on a proven push to `main` and the gate cites the same-SHA proof (#2852, U5) |
+| `design-precheck`, `design-data`, `design-surfaces`, `design-pack` | path-gated on `design_needed`; `design-surfaces` also requires `surfaces_needed` | fast subset; then parallel `design-data (1..3)` partitions of the DATA list (73/73/73) and the independently path-gated browser `design-surfaces`; the required `design-pack` context is the aggregator needing all four, and fails if a needed sub-job is not green |
+| `web` (`web-gate`), `walk` (`walk-gate`) | path-gated sibling workflows | one always-reporting gate job per workflow now folds classify (and walk census) with the suite; the gate outputs (`ui`/`walk`, `merge_proven`) and required context names are preserved; both suites skip on a proven push to `main` and the gate cites the same-SHA proof (#2852, U5) |
+| `board.yml`, `delivery.yml`, `queue-alarm.yml` | non-required workflows | their `pull_request` triggers carry `paths:` filters; required-context workflows are never path-filtered so a required job always reports |
 | `lean-model` | path-gated on `lean_needed` | advisory |
 | `pr-contract`, `scenario-attest` | `pull_request` | body contract and per-scenario execution proof; skipped on `merge_group` |
 | `image`, `service-image` | built on `main` and (path-gated) on a PR | **skipped at job level on `merge_group` by design**; their required contexts report skipped. The proof accepts the designed skip since #2844/#2846 (#2844 closed); the service-image PR path gate (#2803, U3) is live |
@@ -33,6 +37,19 @@ skip accepted by `merge_proven.py` (#2844 closed); #2803 U3 service-image PR pat
 affected-package shard selection; #2852 U5 web/walk proven-push skip and whole-stack web queue
 classify; #2917 U6 ruleset reconcile. U3–U6 landed via PR #2919 (`dc12a5d7ec`), U1 and U2
 earlier. `checks-early`, the affected shard plan and the #2803 gate are live.
+
+## Hosted slots and rust-cache (#3281)
+
+`web-gate` and `walk-gate` each run classification, census and the conditional suite inside the
+one required job (outputs and artifacts preserved). `board.yml`, `delivery.yml` and
+`queue-alarm.yml` filter their `pull_request` triggers with `paths:`; no workflow owning a
+required context carries a `paths:` filter under `pull_request` or `merge_group`.
+
+The checks jobs keep the main/merge-group cache on `shared-key: checks` (saved on `main` or
+`merge_group`) and add a same-repo-only PR-scoped step on `shared-key: checks-pr-<n>`
+(`save-if` requires `github.event.pull_request.head.repo.full_name == github.repository`). Forks
+never save; a PR save writes its own key and can never overwrite or evict the main `checks` entry;
+PR shards restore it from the shared `checks` key.
 
 ## The CI budget
 
@@ -46,7 +63,7 @@ loop; it writes no required status and runs no tests), or `gh workflow run prefl
 <branch>`. Read one bounded conclusion (≤10 min). `~/.claude/scripts/cargo-guard.py` is
 interactive-only on m4 and never a gate route. `scripts/ci/gate-affected.sh` stays the repo's
 diff-scoped pre-PR gate. Install the checked-in hooks once per clone with
-`python3 scripts/install-hooks.sh` (`.githooks/pre-commit` -> `scripts/ci/early-gate.sh`, ~2–3 s
+`bash scripts/install-hooks.sh` (`.githooks/pre-commit` -> `scripts/ci/early-gate.sh`, ~2–3 s
 offline static checks).
 
 ## Proven-push skip (#2684)

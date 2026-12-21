@@ -122,6 +122,7 @@ def job_condition(job: str, *, require_if: bool = True) -> tuple[str | None, int
 
 
 shard_condition, shard_end = job_condition("checks-shard")
+checks_doc_condition, checks_doc_end = job_condition("checks-doc")
 merge_condition, _merge_end = job_condition("checks-merge")
 checks_fast_condition, _ = job_condition("checks-fast")
 checks_early_condition, _ = job_condition("checks-early")
@@ -141,7 +142,7 @@ merge_start = next(
 )
 merge_block = lines[merge_start:_merge_end]
 merge_text = "\n".join(merge_block)
-if "needs: [classify, policy, checks-shard, checks-early, shard-plan]" not in merge_text:
+if "needs: [classify, policy, checks-shard, checks-doc, checks-early, shard-plan]" not in merge_text:
     fail("checks-merge does not depend on checks-shard, checks-early and shard-plan")
 if "gate-affected.sh" in merge_text or "nextest" in merge_text or "cargo " in merge_text:
     fail("checks-merge still carries a compile/gate step; it must be a thin aggregate")
@@ -192,13 +193,36 @@ if "needs.shard-plan.result == 'success'" not in (shard_condition or ""):
     fail("checks-shard does not require the shard-plan marker job to succeed")
 if "needs.design-pack.result" in shard_condition:
     fail("checks-shard still waits on the full design-pack")
-exemptions = [
-    f"line {shard_start + 1 + offset}: {line.strip()}"
-    for offset, line in enumerate(lines[shard_start:shard_end])
-    if line.strip().startswith("if:") and "pull_request" in line
-]
+exemptions = []
+_shard_slice = lines[shard_start:shard_end]
+for _offset, _line in enumerate(_shard_slice):
+    if not (_line.strip().startswith("if:") and "pull_request" in _line):
+        continue
+    # The PR-scoped rust-cache restore/save step legitimately names the pull_request context
+    # to keep same-repo PR saves in a PR-scoped key; it never skips the test suite.
+    _ctx = "".join(_shard_slice[max(0, _offset - 3):_offset])
+    if "rust-cache PR scope" in _ctx:
+        continue
+    exemptions.append(f"line {shard_start + 1 + _offset}: {_line.strip()}")
 if exemptions:
     fail("a checks-shard `if:` still exempts pull_request: " + "; ".join(exemptions))
+
+# CI-LATENCY.5: doctests live in their own checks-doc job, not inside checks-shard (shard 1).
+doc_start = next(i for i, line in enumerate(lines) if line.strip() == "checks-doc:")
+doc_text = "\n".join(lines[doc_start:checks_doc_end])
+if "run: cargo test --doc --locked" not in doc_text:
+    fail("checks-doc does not run the workspace doctests")
+if "postgres:19" not in doc_text or "redis:8.10.1-alpine" not in doc_text:
+    fail("checks-doc does not start Postgres 19 and Redis")
+if "cargo test --doc" in shard_text:
+    fail("checks-shard still carries a doctest step")
+if not re.search(r"needs: \[[^\]]*checks-doc", "\n".join(lines[merge_start:_merge_end])):
+    fail("checks-merge does not depend on checks-doc")
+# The required aggregate context needs checks-doc too.
+checks_start = next(i for i, line in enumerate(lines) if line.strip() == "checks:")
+checks_block_text = "\n".join(lines[checks_start:])
+if not re.search(r"^    needs: \[[^\]]*checks-doc", checks_block_text, re.M):
+    fail("checks does not depend on checks-doc")
 
 # The aggregate step, by its exact name, dedented by the block's own indentation.
 names = [
@@ -226,6 +250,7 @@ if not block:
     json.dumps(
         {
             "checks-shard": shard_condition,
+            "checks-doc": checks_doc_condition,
             "checks-merge": merge_condition,
             "checks-fast": checks_fast_condition,
             "checks-early": checks_early_condition,
@@ -452,6 +477,14 @@ CASES = [
     ("checks-early", "a generated-only pull request skips checks-early", False, "false", "true", "pull_request", False),
     ("checks-early", "a generated-only merge_group skips checks-early", False, "false", "true", "merge_group", False),
     ("checks-early", "a private repository skips checks-early", True, "false", "false", "pull_request", False),
+    # CI-LATENCY.5: checks-doc selects the same code events as checks-shard and skips fast paths.
+    ("checks-doc", "a code pull request selects checks-doc", False, "false", "false", "pull_request", True),
+    ("checks-doc", "a code merge_group selects checks-doc", False, "false", "false", "merge_group", True),
+    ("checks-doc", "a docs-only pull request skips checks-doc", False, "true", "false", "pull_request", False),
+    ("checks-doc", "a docs-only merge_group skips checks-doc", False, "true", "false", "merge_group", False),
+    ("checks-doc", "a generated-only merge_group skips checks-doc", False, "false", "true", "merge_group", False),
+    ("checks-doc", "a push skips checks-doc", False, "false", "false", "push", False),
+    ("checks-doc", "a private repository skips checks-doc", True, "false", "false", "pull_request", False),
     # #2804: a failed checks-early skips the shards; a skipped early is tolerated and a
     # generated-only diff still skips the shards legitimately.
     (
@@ -567,6 +600,7 @@ CASES = [
 ]
 conditions = {
     "checks-shard": shard_condition,
+    "checks-doc": checks_doc_condition,
     "checks-merge": merge_condition,
     "checks-fast": checks_fast_condition,
     "checks-early": checks_early_condition,
@@ -843,7 +877,8 @@ run_case() {
 BASE=(
   EARLY_RESULT=success
   FAST_RESULT=success
-  SHARD_RESULT=skipped
+  DOCS_ONLY=false DOC_RESULT=success SHARD_RESULT=skipped
+  DOC_RESULT=success
   SCENARIO_RESULT=success
   TOUCH_RESULT=skipped
   CHECKS_MERGE_RESULT=skipped
@@ -979,7 +1014,7 @@ run_case 0 "a PR with an affected plan marker is green" "" \
   "${BASE[@]}" SHARD_RESULT=success SHARD_PLAN=affected:2 SHARD_OF=2
 run_case 0 "a merge_group with an affected plan marker is green" "merge queue" \
   "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped \
-  SHARD_RESULT=success SHARD_PLAN=affected:2 SHARD_OF=2
+  DOCS_ONLY=false DOC_RESULT=success SHARD_RESULT=success SHARD_PLAN=affected:2 SHARD_OF=2
 run_case 1 "a PR whose shard-plan marker failed is red and named" "shard-plan" \
   "${BASE[@]}" SHARD_RESULT=success SHARD_PLAN_RESULT=failure
 run_case 1 "a PR with an unknown shard plan is red and named" "unknown shard plan" \
@@ -993,37 +1028,72 @@ run_case 1 "a docs-only PR with a failed shard-plan is red and named" "shard-pla
 run_case 1 "a generated-only PR with a failed shard-plan is red and named" "shard-plan" \
   "${BASE[@]}" GENERATED_ONLY=true SHARD_RESULT=skipped SHARD_PLAN_RESULT=failure
 
+# CI-LATENCY.1 / CI-LATENCY.5: docs-only merge_group and checks-doc on the required aggregate.
+run_case 0 "a docs-only merge_group with valid docs-only marker and skipped shards/docs is green" "docs-only merge queue" \
+  "${BASE[@]}" EVENT_NAME=merge_group DOCS_ONLY=true CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped \
+  SHARD_RESULT=skipped DOC_RESULT=skipped FAST_RESULT=skipped EARLY_RESULT=skipped \
+  SHARD_PLAN=docs-only SHARD_PLAN_RESULT=skipped SHARD_OF=4 SCENARIO_RESULT=skipped
+run_case 1 "a docs-only merge_group with a failed checks-doc is red and named" "checks-doc" \
+  "${BASE[@]}" EVENT_NAME=merge_group DOCS_ONLY=true CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped \
+  SHARD_RESULT=skipped DOC_RESULT=failure FAST_RESULT=skipped EARLY_RESULT=skipped \
+  SHARD_PLAN=docs-only SHARD_PLAN_RESULT=skipped SHARD_OF=4 SCENARIO_RESULT=skipped
+run_case 1 "a docs-only merge_group with a failed checks-merge is red and named" "checks-merge" \
+  "${BASE[@]}" EVENT_NAME=merge_group DOCS_ONLY=true CHECKS_MERGE_RESULT=failure PR_CONTRACT_RESULT=skipped \
+  SHARD_RESULT=skipped DOC_RESULT=skipped FAST_RESULT=skipped EARLY_RESULT=skipped \
+  SHARD_PLAN=docs-only SHARD_PLAN_RESULT=skipped SHARD_OF=4 SCENARIO_RESULT=skipped
+run_case 1 "a docs-only merge_group without the docs-only marker is red" "shard-plan" \
+  "${BASE[@]}" EVENT_NAME=merge_group DOCS_ONLY=true CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped \
+  SHARD_RESULT=skipped DOC_RESULT=skipped FAST_RESULT=skipped EARLY_RESULT=skipped \
+  SHARD_PLAN=full SHARD_PLAN_RESULT=skipped SHARD_OF=4 SCENARIO_RESULT=skipped
+run_case 1 "a merge_group code run with a failed checks-doc is red and named" "checks-doc" \
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped \
+  SHARD_RESULT=success DOC_RESULT=failure SHARD_PLAN=full SHARD_PLAN_RESULT=success SHARD_OF=4
+run_case 1 "a PR code run with a failed checks-doc is red and named" "checks-doc" \
+  "${BASE[@]}" SHARD_RESULT=success DOC_RESULT=failure
+run_case 0 "a push with checks-doc skipped is green" "push: checks-shard skipped" \
+  "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped DOC_RESULT=skipped
+
 # #2575: the queue's thin aggregate requires the planned package-partitioned shards to pass.
 # #2635 CI-COST.4: the four matrix legs (full plan) run on the merged tree and their aggregate,
 # `checks-merge`, is red unless all succeeded; #2805 allows an affected plan's planned count.
 run_script_case "$tmp/merge_aggregate.sh" 0 "a merge_group whose shards passed is green" "" \
-  SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+  DOCS_ONLY=false DOC_RESULT=success SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group whose shards failed is red" "checks-shard" \
-  SHARD_RESULT=failure EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+  DOCS_ONLY=false DOC_RESULT=success SHARD_RESULT=failure EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group whose shards were skipped is red" "checks-shard" \
-  SHARD_RESULT=skipped EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+  DOCS_ONLY=false DOC_RESULT=success SHARD_RESULT=skipped EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 0 "a generated-only merge_group passes with skipped shards" "" \
-  SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=true SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+  DOCS_ONLY=false DOC_RESULT=success SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=true SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 1 "a generated-only merge_group with a failed shard-plan is red" "shard-plan" \
-  SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=true SHARD_PLAN_RESULT=failure SHARD_PLAN=full SHARD_OF=4
+  DOCS_ONLY=false DOC_RESULT=success SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=true SHARD_PLAN_RESULT=failure SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 0 "an affected merge_group plan is green" "" \
-  SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=affected:2 SHARD_OF=2
+  DOCS_ONLY=false DOC_RESULT=success SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=affected:2 SHARD_OF=2
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group with a failed shard-plan is red" "shard-plan" \
-  SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=failure SHARD_PLAN=full SHARD_OF=4
+  DOCS_ONLY=false DOC_RESULT=success SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=failure SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group with an unknown shard plan is red" "unknown shard plan" \
-  SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=affected:9 SHARD_OF=4
+  DOCS_ONLY=false DOC_RESULT=success SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=affected:9 SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group full plan with the wrong count is red" "full shard plan" \
-  SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=2
+  DOCS_ONLY=false DOC_RESULT=success SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=2
 # #2804: the queue aggregate names a failed checks-early; a generated-only queue run with
 # checks-early skipped stays green.
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group whose checks-early failed is red and named" \
   "checks-early finished 'failure'" \
-  SHARD_RESULT=skipped EARLY_RESULT=failure GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+  DOCS_ONLY=false DOC_RESULT=success SHARD_RESULT=skipped EARLY_RESULT=failure GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group whose checks-early was cancelled is red and named" \
   "checks-early" \
-  SHARD_RESULT=skipped EARLY_RESULT=cancelled GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+  DOCS_ONLY=false DOC_RESULT=success SHARD_RESULT=skipped EARLY_RESULT=cancelled GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 0 "a generated-only merge_group with checks-early skipped is green" "" \
-  SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=true SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+  DOCS_ONLY=false DOC_RESULT=success SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=true SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+run_script_case "$tmp/merge_aggregate.sh" 0 "a docs-only merge_group passes with docs-only marker and skipped shard/doc" "" \
+  DOCS_ONLY=true DOC_RESULT=skipped SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=false SHARD_PLAN_RESULT=skipped SHARD_PLAN=docs-only SHARD_OF=4
+run_script_case "$tmp/merge_aggregate.sh" 1 "a docs-only merge_group with a failed checks-doc is red" "checks-doc" \
+  DOCS_ONLY=true DOC_RESULT=failure SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=false SHARD_PLAN_RESULT=skipped SHARD_PLAN=docs-only SHARD_OF=4
+run_script_case "$tmp/merge_aggregate.sh" 1 "a docs-only merge_group without the docs-only marker is red" "shard-plan" \
+  DOCS_ONLY=true DOC_RESULT=skipped SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=false SHARD_PLAN_RESULT=skipped SHARD_PLAN=full SHARD_OF=4
+run_script_case "$tmp/merge_aggregate.sh" 1 "a docs-only marker on a non-docs-only diff is red" "non-docs-only" \
+  DOCS_ONLY=false DOC_RESULT=skipped SHARD_RESULT=skipped EARLY_RESULT=skipped GENERATED_ONLY=false SHARD_PLAN_RESULT=skipped SHARD_PLAN=docs-only SHARD_OF=4
+run_script_case "$tmp/merge_aggregate.sh" 1 "a code merge_group with a failed checks-doc is red" "checks-doc" \
+  DOCS_ONLY=false DOC_RESULT=failure SHARD_RESULT=success EARLY_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
 
 # ── CI-COST.2: each shard leg passes only its assigned package and test-target arguments ─────
 if python3 - "$WF" <<'PY'
@@ -1423,5 +1493,7 @@ if [ "$fail" -eq 0 ]; then
   echo "ok: ci-flow.early-format.3 a failed checks-early skips checks-shard and a generated-only diff still skips shards legitimately"
   echo "ok: ci-flow.early-format.4 checks-merge names a failed checks-early; a generated-only queue run with early skipped stays green"
   echo "ok: ci-flow.early-format.5 checks names a failed checks-early and tolerates its legitimate skip"
+  echo "ok: CI-LATENCY.5 doctests run in checks-doc with Postgres/Redis; checks-shard has no doctest step; checks-merge and checks require it"
+  echo "ok: CI-LATENCY.1 docs-only merge_group skips shards and doctests with the valid docs-only marker while every required context reports"
 fi
 echo "ci_shard_contract: passed"

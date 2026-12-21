@@ -40,6 +40,12 @@ name: delivery
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
+    # Slot-freeing path filter for a NON-required workflow: the hourly sweep, every push to
+    # main and the scheduled cron still clear review requests across all open PRs; the
+    # per-PR event only needs to run for changes to CODEOWNERS/the delivery workflow itself.
+    paths:
+      - ".github/workflows/delivery.yml"
+      - ".github/CODEOWNERS"
   push:
     branches: [main]
   schedule:

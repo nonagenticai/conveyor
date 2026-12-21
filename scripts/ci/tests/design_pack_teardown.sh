@@ -118,8 +118,8 @@ chk "the teardown kills the detached browser survivor" \
 
 # dp-teardown.3: the wiring. The LAST step of the design-pack job always runs the teardown.
 wf=.github/workflows/ci-public.yml
-job="$(awk '/^  design-pack:$/ {on=1; next} on && /^  [a-z][a-z0-9-]*:$/ {exit} on' "$wf")"
-chk "the design-pack job was found" "$([ -n "$job" ] && echo yes)" "yes"
+job="$(awk '/^  design-surfaces:$/ {on=1; next} on && /^  [a-z][a-z0-9-]*:$/ {exit} on' "$wf")"
+chk "the design-surfaces job was found" "$([ -n "$job" ] && echo yes)" "yes"
 chk "the job's last step is the teardown" \
   "$(printf '%s\n' "$job" | grep -E '^      - name:' | tail -1)" \
   "      - name: kill a surviving surface checker and its detached browser"

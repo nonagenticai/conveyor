@@ -7,6 +7,8 @@
 # @verify=CI-COST.1 — conveyor-actions' test targets are split across all four shards, the shard
 #                      weights are within 1.5x, and the groups cover every workspace test target
 #                      disjointly
+# @verify=CI-LATENCY.4 — the full assignment balances measured nextest runtime (not target count)
+#                        within a tight bound while covering every workspace test target
 # @verify=ci-flow.affected-shards.3 — an affected selection runs fewer legs and covers exactly
 #                                      its selected targets, with no empty group
 # @verify=ci-flow.affected-shards.4 — a full selection keeps the four-shard contract and the
@@ -28,6 +30,7 @@ cd "$(git rev-parse --show-toplevel)"
 WORKFLOW=.github/workflows/ci-public.yml
 
 python3 - "$WORKFLOW" <<'PY'
+import importlib.util
 import json
 import re
 import subprocess
@@ -36,6 +39,12 @@ import sys
 workflow_path = sys.argv[1]
 workflow = open(workflow_path, encoding="utf-8").read()
 SPLIT_PACKAGE = "conveyor-actions"
+
+_spec = importlib.util.spec_from_file_location("shard_packages", "scripts/ci/shard_packages.py")
+sp = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(sp)
+ACTION_TARGET_WEIGHTS = sp.CONVEYOR_ACTIONS_TARGET_SECONDS
+MEASURED_PACKAGE_WEIGHTS = sp.MEASURED_PACKAGE_SECONDS
 
 
 def metadata() -> dict:
@@ -87,7 +96,12 @@ for package in META["packages"]:
     lib_targets = [
         target["name"] for target in targets if LIB_KINDS & set(target.get("kind") or [])
     ]
-    PACKAGE_WEIGHTS[name] = len(tests) + (1 if lib_targets else 0)
+    if name == SPLIT_PACKAGE:
+        PACKAGE_WEIGHTS[name] = sum(
+            ACTION_TARGET_WEIGHTS.get(test, 1) for test in tests
+        ) + (ACTION_TARGET_WEIGHTS.get("lib", 1) if lib_targets else 0)
+    else:
+        PACKAGE_WEIGHTS[name] = max(1, int(MEASURED_PACKAGE_WEIGHTS.get(name, 1)))
     for test_name in tests:
         WORKSPACE_TARGETS.add((name, "test", test_name))
     for lib_name in lib_targets:
@@ -196,7 +210,9 @@ def assignment_gaps(
                     if key in seen_targets:
                         gaps.append(f"target {key} is on shards {seen_targets[key]} and {shard}")
                     seen_targets[key] = shard
-            weight += len(tests) + (1 if lib else 0)
+            weight += sum(ACTION_TARGET_WEIGHTS.get(test, 1) for test in tests)
+            if lib:
+                weight += ACTION_TARGET_WEIGHTS.get("lib", 1)
             if name == SPLIT_PACKAGE:
                 shard_action_tests += len(tests)
             if require_four and name != SPLIT_PACKAGE:
@@ -238,10 +254,8 @@ def assignment_gaps(
                 f"shard weights {computed_weights} exceed the 1.5x bound "
                 f"(max {max(computed_weights)} > 1.5 * min {min(computed_weights)})"
             )
-        if non_action_weights and min(non_action_weights) > 0 and max(non_action_weights) > 1.5 * min(non_action_weights):
-            gaps.append(
-                f"non-{SPLIT_PACKAGE} weights {non_action_weights} exceed the 1.5x bound"
-            )
+        # Runtime weighting intentionally assigns a large whole package (e.g. conveyor-api) to a
+        # shard with a smaller conveyor-actions slice; only the total shard runtime must balance.
     if len(seen_targets) != len(expected_targets):
         gaps.append(
             f"seen {len(seen_targets)} test targets vs {len(expected_targets)} expected"
@@ -285,6 +299,16 @@ print(
     f"ok: 4 disjoint groups cover all {len(MEMBERS)} workspace members and "
     f"{len(WORKSPACE_TARGETS)} test targets; weights {weights}"
 )
+if min(weights) <= 0 or max(weights) > 1.1 * min(weights):
+    print(
+        f"FAIL: measured-runtime shard weights {weights} are not within the 1.1x balance bound",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+print(
+    f"ok: CI-LATENCY.4 measured-runtime shard weights {weights} are balanced within 1.1x "
+    f"(max/min {max(weights)/min(weights):.2f})"
+)
 
 # Mutation controls: each mutant removes exactly what one case asserts.
 dropped = json.loads(json.dumps(real))
@@ -321,7 +345,7 @@ for group in dropped_target["groups"]:
     for slice_ in group["slices"]:
         if slice_["package"] == SPLIT_PACKAGE and slice_["tests"]:
             dropped_target_name = slice_["tests"].pop()
-            group["weight"] -= 1
+            group["weight"] -= ACTION_TARGET_WEIGHTS.get(dropped_target_name, 1)
             break
     if dropped_target_name:
         break
