@@ -306,7 +306,9 @@ pub struct RevisionDiffOut {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct TraceLinkCreateIn {
     /// One of the store's end types: `governed_asset | card | project | document | feature |
-    /// architecture_artifact | run | step | artefact | evidence`.
+    /// architecture_artifact | run | step | artefact | evidence | model_element |
+    /// benefit_profile | programme | capability | value_stream | nonfunctional_requirement |
+    /// strategy_set | campaign`.
     pub from_type: String,
     /// The id in that end's table.
     pub from_id: Uuid,
@@ -317,6 +319,9 @@ pub struct TraceLinkCreateIn {
     /// `traces | realises | derives | satisfies | conflicts`; `traces` when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
+    /// Optional JSON object carrying citation detail, stored unchanged (`{}` when absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
 }
 
 /// `trace_links.list` — either end may be the filter, so one action serves both directions.
@@ -357,6 +362,8 @@ pub struct TraceLinkOut {
     pub to_id: String,
     /// The edge's meaning.
     pub kind: String,
+    /// The edge's citation metadata; `{}` when none.
+    pub meta: Value,
     /// When the edge was written.
     pub created_at: DateTime<Utc>,
 }

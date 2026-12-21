@@ -2457,6 +2457,12 @@ def tranche_review_at(snapshot: dict[str, Any], tranche: Any) -> str | None:
         if not isinstance(row, dict) or row.get("number") != tranche:
             continue
         stamp = row.get("review_at") or row.get("authorised_at")
+        if not stamp and str(row.get("state") or "") == "planned":
+            # A planned tranche may be recorded before its review date is set (tranche 17 was
+            # created 2026-12-20 with neither date). Its recorded creation date is the only
+            # date the plan carries, so a scheduled artefact stays dated instead of refusing
+            # the whole pack; a recorded review_at or authorised_at always wins.
+            stamp = row.get("created_at")
         if stamp:
             return str(stamp)[:10]
     return None
@@ -2658,6 +2664,10 @@ def build_instances(
     for project in programme_doc.get("projects") or []:
         programme_projects.setdefault(str(project.get("programme_id")), set()).add(str(project.get("id")))
     project_keys = {str(project.get("key")) for project in programme_doc.get("projects") or []}
+    project_status = {
+        str(project.get("key")): str(project.get("status") or "")
+        for project in programme_doc.get("projects") or []
+    }
     class_by_key = class_map(std, snapshot)
     through_tranche = int((std.get("scope") or {}).get("through_tranche", 8))
     instances: list[dict[str, Any]] = []
@@ -2761,6 +2771,17 @@ def build_instances(
                     tranche_review_at(snapshot, (subject.get("meta") or {}).get("tranche"))
                     if state == "scheduled" else None
                 )
+                # A draft project whose tranche carries no recorded review or authorisation
+                # date is not yet in the delivery schedule: its artefacts are excluded (not
+                # due, no finding) rather than refused as an undated scheduled absence. An
+                # active or closed project in the same tranche still refuses through
+                # check_scheduled_dates — #1492 keeps an authorised absence dated.
+                if (
+                    state == "scheduled"
+                    and scheduled_for is None
+                    and project_status.get(str(subject.get("project_key") or "")) == "draft"
+                ):
+                    state = "excluded"
                 instances.append({
                     "id": identifier,
                     "standard": str(template["standard"]),
@@ -4614,6 +4635,11 @@ def self_test_due_set_and_status(outputs: Path, std: dict[str, Any]) -> None:
         {"id": "p4", "key": "ARCH", "programme_id": "pg1", "status": "closed",
          "meta": {"track": "v2", "tranche": 1, "measured_status": "archived",
                   "expected_outputs": [], "closure_outputs": []}},
+        # A draft project in a tranche with no recorded review/authorisation date: not yet
+        # scheduled; its artefacts are excluded, not an undated scheduled refusal.
+        {"id": "p5", "key": "DRAFT10", "programme_id": "pg1", "status": "draft",
+         "meta": {"track": "v2", "tranche": 10, "measured_status": "proposed",
+                  "expected_outputs": [], "closure_outputs": []}},
     ])
     # A brief that exists but carries none of the required headings: the artefact is partial.
     fixture["artefacts"]["documents"].append({
@@ -4667,6 +4693,17 @@ def self_test_due_set_and_status(outputs: Path, std: dict[str, Any]) -> None:
     )
     assert not any(row["subject"]["key"] == "ARCH" for row in rows), (
         "an archived project has no live artefacts"
+    )
+    draft_rows = [row for row in rows if row["subject"]["key"] == "DRAFT10"]
+    assert draft_rows and all(row["due_state"] == "excluded" for row in draft_rows), (
+        "a draft project in an undated tranche is excluded, not scheduled"
+    )
+    assert all(row.get("scheduled_for") is None for row in draft_rows), (
+        "an excluded artefact names no scheduled date"
+    )
+    draft_ids = {row["id"] for row in draft_rows}
+    assert not any(finding["id"] in draft_ids for finding in findings["findings"]), (
+        "an excluded artefact must produce no finding"
     )
     # The E-H artefact stays on the architecture track: a v2 delivery project is not instanced.
     assert not any(row["category"] == "gap-analysis" and row["subject"]["key"] == "T1"

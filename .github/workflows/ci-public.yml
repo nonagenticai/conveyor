@@ -1037,14 +1037,27 @@ jobs:
             mkdir -p "$base_wt/docs/design/docs"
             cp -R docs/design/docs/. "$base_wt/docs/design/docs/"
             git -C "$base_wt" checkout -- docs/design/data/actions.json docs/design/data/issues.json
-            (
+            if ! (
               cd "$base_wt" || exit 1
               PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh >/dev/null
-              git add -f docs/design/data/standards.js
-              git -c user.name="evidence ratchet base" \
-                  -c user.email="ratchet-base@nonagenticai.invalid" \
-                  commit -q --no-verify -m "evidence ratchet base: scorecard from base source and current snapshot"
-            )
+            ); then
+              # The base generator may not read a record state the current snapshot carries
+              # (measured 2026-12-20: five draft projects in the undated tranche 17 crashed
+              # the base generate-standards on scheduled phases). Rebuild the base scorecard
+              # with HEAD's generate-standards.py over the base source so both sides are
+              # measured on one snapshot; a real growth check still compares the trees.
+              echo "evidence-ratchet: base source cannot generate the scorecard from the current snapshot; retrying with HEAD's generate-standards.py over base source" >&2
+              rm -f "$base_wt/docs/design/data/standards.js"
+              cp scripts/generate-standards.py "$base_wt/scripts/generate-standards.py"
+              (
+                cd "$base_wt" || exit 1
+                PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh >/dev/null
+              )
+            fi
+            git -C "$base_wt" add -f docs/design/data/standards.js
+            git -C "$base_wt" -c user.name="evidence ratchet base" \
+                -c user.email="ratchet-base@nonagenticai.invalid" \
+                commit -q --no-verify -m "evidence ratchet base: scorecard from base source and current snapshot"
             BASE="$(git -C "$base_wt" rev-parse HEAD)"
             git worktree remove --force "$base_wt"
             rm -rf "$base_tmp"

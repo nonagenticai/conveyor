@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use std::sync::{Mutex, RwLock};
 use std::time::{Duration, Instant};
 
+use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
@@ -477,15 +478,10 @@ pub fn derive_policy(
         return chosen;
     }
 
-    let mut unchanged = base;
-    unchanged.mode = PolicyMode::Off;
-    unchanged.enabled = false;
-    unchanged.version = version;
-    unchanged.evidence = json!({
-        "backoff": true,
-        "reason": "no_candidate_clears_quality_floor",
-    });
-    unchanged
+    // No candidate clears the floor (for example only disagreeing judged samples). With no
+    // eligible judged evidence there is no basis to change an audited policy: preserve the
+    // previous policy exactly, never auto-disable it.
+    base
 }
 
 fn policy_from_row(row: &sqlx::postgres::PgRow) -> Result<LayaPolicy, sqlx::Error> {
@@ -564,9 +560,183 @@ pub async fn load_all_policies(pool: &PgPool) -> Result<Vec<LayaPolicy>, sqlx::E
     Ok(policies)
 }
 
-/// Store a new policy version and its history row in one transaction.
-pub async fn store_policy(pool: &PgPool, policy: &LayaPolicy) -> Result<(), sqlx::Error> {
-    let mut tx = pool.begin().await?;
+/// The actor recorded on a Laya policy history row: the background updater or an admin call.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PolicyActor {
+    pub kind: String,
+    pub ref_hash: Option<String>,
+}
+
+impl PolicyActor {
+    pub fn updater() -> Self {
+        Self {
+            kind: "policy_updater".to_owned(),
+            ref_hash: None,
+        }
+    }
+
+    pub fn admin(kind: &str, ref_hash: &str) -> Self {
+        Self {
+            kind: kind.to_owned(),
+            ref_hash: Some(ref_hash.to_owned()),
+        }
+    }
+}
+
+/// A validated admin policy update with the optimistic-concurrency precondition.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PolicyUpdate {
+    pub mode: PolicyMode,
+    pub enabled: bool,
+    pub small_safe_min_probability: f64,
+    pub corroborating_min_probability: f64,
+    pub min_margin: f64,
+    pub holdout_percent: f64,
+    pub quality_floor: f64,
+    pub max_routed_share_percent: f64,
+    pub min_net_saving_ms: f64,
+    pub allow_truncated: bool,
+    pub max_prompt_tokens: Option<i64>,
+    pub max_completion_tokens: Option<i64>,
+    pub max_laya_latency_ms: Option<i64>,
+    pub expected_version: i64,
+    pub note: Option<String>,
+}
+
+/// The bounded errors an admin policy write can return.
+#[derive(Debug)]
+pub enum PolicyWriteError {
+    /// The stored version does not match `expected_version`; carries the current version (0 when
+    /// no row exists yet).
+    Conflict {
+        current: i64,
+    },
+    Database(sqlx::Error),
+}
+
+impl From<sqlx::Error> for PolicyWriteError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Database(error)
+    }
+}
+
+pub fn policy_json(policy: &LayaPolicy, updated_at: Option<DateTime<Utc>>) -> Value {
+    json!({
+        "tenant_id": policy.tenant_id,
+        "traffic_class": policy.traffic_class.as_str(),
+        "mode": policy.mode.as_str(),
+        "enabled": policy.enabled,
+        "small_safe_min_probability": policy.small_safe_min_probability,
+        "corroborating_min_probability": policy.corroborating_min_probability,
+        "min_margin": policy.min_margin,
+        "holdout_percent": policy.holdout_percent,
+        "quality_floor": policy.quality_floor,
+        "max_routed_share_percent": policy.max_routed_share_percent,
+        "min_net_saving_ms": policy.min_net_saving_ms,
+        "allow_truncated": policy.allow_truncated,
+        "max_prompt_tokens": policy.max_prompt_tokens,
+        "max_completion_tokens": policy.max_completion_tokens,
+        "max_laya_latency_ms": policy.max_laya_latency_ms,
+        "version": policy.version,
+        "evidence": policy.evidence,
+        "updated_at": updated_at,
+    })
+}
+
+/// List policy rows with `updated_at`, optionally scoped to one tenant.
+pub async fn list_policy_rows(
+    pool: &PgPool,
+    tenant: Option<Uuid>,
+) -> Result<Vec<Value>, sqlx::Error> {
+    let sql = match tenant {
+        Some(_) => "SELECT tenant_id, traffic_class, mode, enabled,
+                           small_safe_min_probability, corroborating_min_probability, min_margin,
+                           holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
+                           allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+                           version, evidence, updated_at
+                      FROM inference_laya_policy
+                     WHERE tenant_id = $1
+                     ORDER BY tenant_id, traffic_class",
+        None => "SELECT tenant_id, traffic_class, mode, enabled,
+                        small_safe_min_probability, corroborating_min_probability, min_margin,
+                        holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
+                        allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+                        version, evidence, updated_at
+                   FROM inference_laya_policy
+                  ORDER BY tenant_id, traffic_class",
+    };
+    let mut query = sqlx::query(sql);
+    if let Some(tenant) = tenant {
+        query = query.bind(tenant);
+    }
+    let rows = query.fetch_all(pool).await?;
+    let mut out = Vec::with_capacity(rows.len());
+    for row in &rows {
+        let policy = policy_from_row(row)?;
+        let updated_at: DateTime<Utc> = row.try_get("updated_at")?;
+        out.push(policy_json(&policy, Some(updated_at)));
+    }
+    Ok(out)
+}
+
+/// The recorded history versions for one tenant and traffic class, newest first.
+pub async fn load_policy_history(
+    pool: &PgPool,
+    tenant_id: Uuid,
+    traffic_class: TrafficClass,
+) -> Result<Vec<Value>, sqlx::Error> {
+    let rows = sqlx::query(
+        "SELECT version, mode, enabled,
+                small_safe_min_probability, corroborating_min_probability, min_margin,
+                holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
+                allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
+                evidence, actor_kind, actor_ref_hash, recorded_at
+           FROM inference_laya_policy_history
+          WHERE tenant_id = $1 AND traffic_class = $2
+          ORDER BY version DESC
+          LIMIT 100",
+    )
+    .bind(tenant_id)
+    .bind(traffic_class.as_str())
+    .fetch_all(pool)
+    .await?;
+    let mut out = Vec::with_capacity(rows.len());
+    for row in &rows {
+        let mode: String = row.try_get("mode")?;
+        let mode_label = PolicyMode::parse(&mode)
+            .map(PolicyMode::as_str)
+            .unwrap_or(mode.as_str())
+            .to_owned();
+        let recorded_at: DateTime<Utc> = row.try_get("recorded_at")?;
+        out.push(json!({
+            "version": row.try_get::<i64, _>("version")?,
+            "mode": mode_label,
+            "enabled": row.try_get::<bool, _>("enabled")?,
+            "small_safe_min_probability": row.try_get::<f64, _>("small_safe_min_probability")?,
+            "corroborating_min_probability": row.try_get::<f64, _>("corroborating_min_probability")?,
+            "min_margin": row.try_get::<f64, _>("min_margin")?,
+            "holdout_percent": row.try_get::<f64, _>("holdout_percent")?,
+            "quality_floor": row.try_get::<f64, _>("quality_floor")?,
+            "max_routed_share_percent": row.try_get::<f64, _>("max_routed_share_percent")?,
+            "min_net_saving_ms": row.try_get::<f64, _>("min_net_saving_ms")?,
+            "allow_truncated": row.try_get::<bool, _>("allow_truncated")?,
+            "max_prompt_tokens": row.try_get::<Option<i64>, _>("max_prompt_tokens")?,
+            "max_completion_tokens": row.try_get::<Option<i64>, _>("max_completion_tokens")?,
+            "max_laya_latency_ms": row.try_get::<Option<i64>, _>("max_laya_latency_ms")?,
+            "evidence": row.try_get::<Value, _>("evidence")?,
+            "actor_kind": row.try_get::<String, _>("actor_kind")?,
+            "actor_ref_hash": row.try_get::<Option<String>, _>("actor_ref_hash")?,
+            "recorded_at": recorded_at,
+        }));
+    }
+    Ok(out)
+}
+
+async fn upsert_policy_rows(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    policy: &LayaPolicy,
+    actor: &PolicyActor,
+) -> Result<(), sqlx::Error> {
     sqlx::query(
         "INSERT INTO inference_laya_policy (
             tenant_id, traffic_class, mode, enabled,
@@ -610,7 +780,7 @@ pub async fn store_policy(pool: &PgPool, policy: &LayaPolicy) -> Result<(), sqlx
     .bind(policy.max_laya_latency_ms)
     .bind(policy.version)
     .bind(&policy.evidence)
-    .execute(&mut *tx)
+    .execute(&mut **tx)
     .await?;
     sqlx::query(
         "INSERT INTO inference_laya_policy_history (
@@ -618,8 +788,8 @@ pub async fn store_policy(pool: &PgPool, policy: &LayaPolicy) -> Result<(), sqlx
             small_safe_min_probability, corroborating_min_probability, min_margin,
             holdout_percent, quality_floor, max_routed_share_percent, min_net_saving_ms,
             allow_truncated, max_prompt_tokens, max_completion_tokens, max_laya_latency_ms,
-            evidence
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+            evidence, actor_kind, actor_ref_hash
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
          ON CONFLICT (tenant_id, traffic_class, version) DO NOTHING",
     )
     .bind(policy.tenant_id)
@@ -639,8 +809,63 @@ pub async fn store_policy(pool: &PgPool, policy: &LayaPolicy) -> Result<(), sqlx
     .bind(policy.max_completion_tokens)
     .bind(policy.max_laya_latency_ms)
     .bind(&policy.evidence)
-    .execute(&mut *tx)
+    .bind(&actor.kind)
+    .bind(&actor.ref_hash)
+    .execute(&mut **tx)
     .await?;
+    // Every policy write moves the epoch so replicas refresh their cached policies promptly.
+    sqlx::query("UPDATE policy_epoch SET epoch = epoch + 1 WHERE id = 1")
+        .execute(&mut **tx)
+        .await?;
+    Ok(())
+}
+
+/// Serialize every writer of one `(tenant, traffic_class)` policy row for the rest of the
+/// transaction. Uses a Postgres transaction-scoped advisory lock so a missing row (concurrent
+/// create) is serialized too, unlike `SELECT ... FOR UPDATE` on a row that does not exist yet.
+async fn lock_policy_key(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    tenant_id: Uuid,
+    traffic_class: TrafficClass,
+) -> Result<(), sqlx::Error> {
+    let key = format!("laya_policy:{tenant_id}:{}", traffic_class.as_str());
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(key)
+        .execute(&mut **tx)
+        .await?;
+    Ok(())
+}
+
+/// Store a new policy version and its history row in one transaction (updater path).
+pub async fn store_policy(pool: &PgPool, policy: &LayaPolicy) -> Result<(), sqlx::Error> {
+    store_policy_with_actor(pool, policy, &PolicyActor::updater()).await
+}
+
+/// Store a new policy version and its history row with the acting principal recorded. A stale
+/// write whose version is not newer than the stored row is skipped (`Ok(())`) so a background
+/// updater that derived its version before an admin PUT cannot overwrite the newer admin row
+/// or diverge from the audited history.
+pub async fn store_policy_with_actor(
+    pool: &PgPool,
+    policy: &LayaPolicy,
+    actor: &PolicyActor,
+) -> Result<(), sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    lock_policy_key(&mut tx, policy.tenant_id, policy.traffic_class).await?;
+    let current: Option<i64> = sqlx::query_scalar(
+        "SELECT version
+           FROM inference_laya_policy
+          WHERE tenant_id = $1 AND traffic_class = $2",
+    )
+    .bind(policy.tenant_id)
+    .bind(policy.traffic_class.as_str())
+    .fetch_optional(&mut *tx)
+    .await?;
+    if current.is_some_and(|version| version >= policy.version) {
+        tx.rollback().await?;
+        return Ok(());
+    }
+    upsert_policy_rows(&mut tx, policy, actor).await?;
     tx.commit().await?;
     crate::metrics::set_laya_policy(
         policy.traffic_class.as_str(),
@@ -649,6 +874,68 @@ pub async fn store_policy(pool: &PgPool, policy: &LayaPolicy) -> Result<(), sqlx
         policy.corroborating_min_probability,
     );
     Ok(())
+}
+
+/// Admin write: optimistically version a policy update, store it with its actor and bump
+/// `policy_epoch` so every replica refreshes its cache on its next poll.
+pub async fn admin_put_policy(
+    pool: &PgPool,
+    tenant_id: Uuid,
+    traffic_class: TrafficClass,
+    update: &PolicyUpdate,
+    actor: &PolicyActor,
+) -> Result<LayaPolicy, PolicyWriteError> {
+    let mut tx = pool.begin().await?;
+    lock_policy_key(&mut tx, tenant_id, traffic_class).await?;
+    let current: Option<i64> = sqlx::query_scalar(
+        "SELECT version
+           FROM inference_laya_policy
+          WHERE tenant_id = $1 AND traffic_class = $2
+            FOR UPDATE",
+    )
+    .bind(tenant_id)
+    .bind(traffic_class.as_str())
+    .fetch_optional(&mut *tx)
+    .await?;
+    let current_version = current.unwrap_or(0);
+    if update.expected_version != current_version {
+        return Err(PolicyWriteError::Conflict {
+            current: current_version,
+        });
+    }
+    let evidence = json!({
+        "source": "admin",
+        "note": update.note,
+        "previous_version": current,
+    });
+    let policy = LayaPolicy {
+        tenant_id,
+        traffic_class,
+        mode: update.mode,
+        enabled: update.enabled,
+        small_safe_min_probability: update.small_safe_min_probability,
+        corroborating_min_probability: update.corroborating_min_probability,
+        min_margin: update.min_margin,
+        holdout_percent: update.holdout_percent,
+        quality_floor: update.quality_floor,
+        max_routed_share_percent: update.max_routed_share_percent,
+        min_net_saving_ms: update.min_net_saving_ms,
+        allow_truncated: update.allow_truncated,
+        max_prompt_tokens: update.max_prompt_tokens,
+        max_completion_tokens: update.max_completion_tokens,
+        max_laya_latency_ms: update.max_laya_latency_ms,
+        version: current_version + 1,
+        evidence,
+    };
+    upsert_policy_rows(&mut tx, &policy, actor).await?;
+    tx.commit().await?;
+    crate::metrics::set_laya_policy(
+        policy.traffic_class.as_str(),
+        policy.version,
+        policy.small_safe_min_probability,
+        policy.corroborating_min_probability,
+    );
+    Ok(policy)
 }
 
 /// The Laya circuit breaker: closed until consecutive failures cross the threshold, then open for
