@@ -25,15 +25,16 @@ fn lesson_compiles_a_child_lesson() {
     let audience = "year-7 students";
     let course_id = "course-4b1c";
     let source_script = "A supplied lesson script the script phase polishes.";
+    let brief =
+        format!("Audience: {audience}. Parent course: {course_id}. Source script: {source_script}");
     let record_url = "https://course.example.test/lesson-3";
     let session = "lesson-child-session";
 
     inputs.insert(
         "script".to_owned(),
         json!({
-            "audience": audience,
-            "course_id": course_id,
-            "source_script": source_script,
+            "brief": brief,
+            "target_duration_ms": 480_000,
         }),
     );
     inputs.insert(
@@ -85,7 +86,7 @@ fn lesson_compiles_a_child_lesson() {
         "the script phase carries its authored params as the node template"
     );
     let script_template = script.input_template.as_ref().expect("the script template");
-    for key in ["audience", "course_id", "source_script"] {
+    for key in ["brief", "target_duration_ms"] {
         assert_eq!(
             script_template[key],
             json!(format!("{{{{ run.inputs.phases.script.{key} }}}}")),
@@ -130,14 +131,10 @@ fn lesson_compiles_a_child_lesson() {
     // The engine resolves each template against the caller's input for the phase it names, so the
     // course-child markers and recording settings reach the phase params exactly here.
     let run_inputs = define::run_inputs(&inputs);
-    assert_eq!(run_inputs["phases"]["script"]["audience"], json!(audience));
+    assert_eq!(run_inputs["phases"]["script"]["brief"], json!(brief));
     assert_eq!(
-        run_inputs["phases"]["script"]["course_id"],
-        json!(course_id)
-    );
-    assert_eq!(
-        run_inputs["phases"]["script"]["source_script"],
-        json!(source_script)
+        run_inputs["phases"]["script"]["target_duration_ms"],
+        json!(480_000)
     );
     assert_eq!(run_inputs["phases"]["record"]["url"], json!(record_url));
     assert_eq!(run_inputs["phases"]["record"]["session"], json!(session));

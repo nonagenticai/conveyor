@@ -24,6 +24,8 @@ mod compile_fidelity;
 mod composition;
 #[path = "drawn_text.rs"]
 mod drawn_text;
+#[path = "film_robustness.rs"]
+mod film_robustness;
 #[path = "gherkin_refusals.rs"]
 mod gherkin_refusals;
 #[path = "inspect.rs"]

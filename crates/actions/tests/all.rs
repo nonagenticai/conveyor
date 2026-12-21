@@ -286,6 +286,8 @@ mod decision_ladder;
 mod deck_animate;
 #[path = "deck_animate_stage.rs"]
 mod deck_animate_stage;
+#[path = "deck_output_quality.rs"]
+mod deck_output_quality;
 #[path = "deck_render_base.rs"]
 mod deck_render_base;
 #[path = "deck_theme.rs"]
@@ -618,6 +620,8 @@ mod produce_procedures;
 mod produce_run;
 #[path = "produce_still.rs"]
 mod produce_still;
+#[path = "production_blueprints.rs"]
+mod production_blueprints;
 #[path = "programme_baseline.rs"]
 mod programme_baseline;
 #[path = "programme_bundle_verdict.rs"]
@@ -944,6 +948,8 @@ mod write_path;
 mod youtube;
 #[path = "youtube_live.rs"]
 mod youtube_live;
+#[path = "youtube_media.rs"]
+mod youtube_media;
 #[path = "youtube_publish.rs"]
 mod youtube_publish;
 #[path = "youtube_transport.rs"]

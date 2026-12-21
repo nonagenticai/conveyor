@@ -714,11 +714,16 @@ async fn animate_pages(pg: &support::Pg, seeded: &support::Seeded, input: Value)
 fn assert_theme_page(page: &str) {
     for needle in [
         "#101418",
+        "#1A2026",
+        "#2D3640",
         "#EEEEEE",
         "#8FA3B8",
         "#01689B",
+        "#004F78",
+        "#E5F0F6",
         "rgba(1,104,155,0.32)",
         "font-family:\"IBM Plex Sans\",sans-serif",
+        "border-radius:8px",
     ] {
         assert!(
             page.contains(needle),
@@ -1061,4 +1066,97 @@ async fn theme_profile_matches_standalone_deck() {
 
     worker.abort();
     running.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn animation_metadata_changes_the_plan_and_the_rendered_pages() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let worker = spawn_worker(&pg, seeded.tenant_id, Stub::Succeeds);
+    let animated_deck = json!({
+        "title": "Deck animation",
+        "slides": [
+            {"layout": "title", "title": "Opening", "subtitle": "synthetic"},
+            {"layout": "bullets", "title": "Findings", "bullets": ["one", "two", "three"]},
+        ],
+        "animation": {
+            "animations": {
+                "slide_2": [{
+                    "shape": "body",
+                    "type": "wipe",
+                    "trigger": "on_click",
+                    "duration_ms": 400,
+                    "delay_ms": 100,
+                    "order": 1,
+                    "direction": "left"
+                }]
+            },
+            "transitions": {
+                "slide_2": {"type": "fade", "duration_ms": 500}
+            }
+        }
+    });
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "deck": animated_deck.clone(),
+                "motion": {"style": "editorial", "seed": 7},
+                "slide_durations_ms": [1500, 2500],
+                "assemble": false,
+            }),
+        ),
+    )
+    .await
+    .expect("the animated deck composes");
+    worker.abort();
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+
+    let model: conveyor_deck::Deck = serde_json::from_value(animated_deck).expect("the deck model");
+    let plan =
+        conveyor_motion::plan_deck(&model, conveyor_motion::Style::Editorial, 7, &[1500, 2500])
+            .expect("the animated plan");
+    assert_eq!(
+        outcome.body["output"]["plan_hash"],
+        json!(conveyor_motion::plan_hash(&plan)),
+        "the returned plan hash includes the deck animation"
+    );
+    let plain: conveyor_deck::Deck = serde_json::from_value(deck()).expect("the plain model");
+    let plain_plan =
+        conveyor_motion::plan_deck(&plain, conveyor_motion::Style::Editorial, 7, &[1500, 2500])
+            .expect("the plain plan");
+    assert_ne!(
+        outcome.body["output"]["plan_hash"],
+        json!(conveyor_motion::plan_hash(&plain_plan)),
+        "animation changes the plan identity"
+    );
+
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let pages: Vec<String> = jobs
+        .iter()
+        .filter_map(|(_, _, payload)| payload["params"]["html"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(pages.len(), 2, "{jobs:?}");
+    let bullet_page = &pages[1];
+    assert!(
+        bullet_page.contains("data-role=\"bullet\" data-mark=\"100\""),
+        "{bullet_page}"
+    );
+    assert!(bullet_page.contains("data-dur=\"400\""), "{bullet_page}");
+    assert!(
+        bullet_page.contains("data-effect=\"wipe\""),
+        "{bullet_page}"
+    );
+    assert!(
+        bullet_page.contains("data-direction=\"left\""),
+        "{bullet_page}"
+    );
+    assert!(
+        bullet_page.contains("\"transition\": {\"kind\":\"fade\",\"duration_ms\":500}"),
+        "{bullet_page}"
+    );
 }

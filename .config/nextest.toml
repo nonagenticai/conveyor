@@ -44,8 +44,17 @@ test-group = 'serial-redis-loss'
 [test-groups.serial-browser-cdp]
 max-threads = 1
 
+# Measured 2026-12-19 on the 8 GiB remote gate host: 3 of 6 rounds
+# with 3 concurrent headless Chrome launches and 3 of 3 rounds with 4 hung one launch past the
+# 25 s probe ceiling (8 concurrent: 1 hung), while 2 concurrent passed every round. The
+# `conveyor-media` browser tests and the two `conveyor-actions` tests that launch
+# the media browser therefore share the serial-browser-cdp group. Since #1893 merges every
+# direct tests/*.rs file into the `integration` binary, the integration-test names carry their
+# module path, so the modules main's filter listed as binaries are matched by name here
+# (`browser*` plus `chrome_mock`, `gherkin_refusals`, `inspect`, `media_residuals`,
+# `selector_probe` and `steps_poll`).
 [[profile.default.overrides]]
-filter = 'package(conveyor-media) & test(/browser|gherkin_refusals|steps_poll|selector_probe|inspect/)'
+filter = 'package(conveyor-media) & test(/browser|chrome_mock|gherkin_refusals|inspect|media_residuals|selector_probe|steps_poll/)'
 test-group = 'serial-browser-cdp'
 
 # Chrome is a machine-wide resource, not a package-local one: two `conveyor-actions` modules also

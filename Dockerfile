@@ -239,9 +239,14 @@ ENV CONVEYOR_BUILD_TIME=${BUILD_TIME}
 # second SSH implementation. The key and the pinned known_hosts come from a mounted emptyDir.
 # python3 (#1212): the record worker runs the stdlib-only publish-record/generate-standards
 # pipeline; the binary itself never links Python.
+# ffmpeg (and its ffprobe companion): `media.verify_recording` probes a stored film when no
+# probe_evidence is supplied and `produce.demo_film` measures clip/narration documents.
+# fonts-dejavu-core: the burn-in/caption drawtext filters name DejaVu, which must exist in the
+# runtime image or ffmpeg renders boxes/refuses the font.
 # hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl openssh-client python3 \
+        ffmpeg fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 65532 app \
     && useradd --system --uid 65532 --gid 65532 --home-dir /var/lib/app --create-home app
