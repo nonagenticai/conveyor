@@ -8,6 +8,8 @@ mod agent_provenance;
 mod blog_authoring_contract;
 #[path = "blog_divergent.rs"]
 mod blog_divergent;
+#[path = "blog_divergent_identity.rs"]
+mod blog_divergent_identity;
 #[path = "blog_fanout.rs"]
 mod blog_fanout;
 #[path = "blog_handoff.rs"]

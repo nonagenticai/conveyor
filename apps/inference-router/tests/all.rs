@@ -26,8 +26,12 @@ mod internal_guard;
 mod internal_reads;
 #[path = "laya_abstain.rs"]
 mod laya_abstain;
+#[path = "laya_admin.rs"]
+mod laya_admin;
 #[path = "laya_policy.rs"]
 mod laya_policy;
+#[path = "laya_residual.rs"]
+mod laya_residual;
 #[path = "laya_runtime.rs"]
 mod laya_runtime;
 #[path = "laya_runtime_defects.rs"]

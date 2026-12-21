@@ -235,6 +235,11 @@ async fn policy_updater_body(
             min_net_saving_ms: current.min_net_saving_ms,
         };
         let mut derived = derive_policy(current.tenant_id, current.traffic_class, &evidence);
+        // A preserved policy comes back unchanged (no eligible judged sample): store nothing and
+        // leave the audited row and its guards exactly as written.
+        if derived == current {
+            continue;
+        }
         // Guards are policy columns: preserve the live guard, else seed from the boot default.
         derived.max_prompt_tokens = current
             .max_prompt_tokens
@@ -245,12 +250,15 @@ async fn policy_updater_body(
         derived.max_laya_latency_ms = current
             .max_laya_latency_ms
             .or(config.laya_guard_max_laya_latency_ms);
-        if derived
+        // Only a real quality-floor backoff counts as a breach.
+        let backoff = derived
             .evidence
             .get("backoff")
             .and_then(Value::as_bool)
-            .unwrap_or(false)
-        {
+            .unwrap_or(false);
+        let breach_reason =
+            derived.evidence.get("reason").and_then(Value::as_str) == Some("quality_floor_breach");
+        if backoff && breach_reason {
             crate::metrics::record_laya_quality_floor_breach(derived.traffic_class.as_str());
         }
         if derived.same_routing_as(&current) {
@@ -494,9 +502,53 @@ pub async fn run_retention_once(
     result
 }
 
-/// Spawn the three periodic Laya background loops. Each ticks immediately, then sleeps its
-/// configured interval; each worker has its own holder id and logs errors without exiting.
+/// Reload `cache` whenever `policy_epoch` differs from the last epoch this poller applied
+/// successfully. The first poll always reloads (so a write between the boot preload and the
+/// first tick is not lost), and a failed reload leaves the epoch unrecorded so the next tick
+/// retries instead of dropping the change. Admin writes and updater versions both bump the
+/// epoch, so an arm or rollback reaches every replica within this interval.
+pub fn spawn_laya_policy_epoch_poller(pool: PgPool, cache: Arc<LayaPolicyCache>, every: Duration) {
+    tokio::spawn(async move {
+        let mut last: Option<i64> = None;
+        loop {
+            tokio::time::sleep(every).await;
+            match sqlx::query_scalar::<_, i64>("SELECT epoch FROM policy_epoch WHERE id = 1")
+                .fetch_one(&pool)
+                .await
+            {
+                Ok(epoch) => {
+                    if last != Some(epoch) {
+                        match load_all_policies(&pool).await {
+                            Ok(policies) => {
+                                cache.replace_all(policies);
+                                if last.is_some() {
+                                    tracing::info!(
+                                        epoch,
+                                        "laya policy epoch moved; cache refreshed"
+                                    );
+                                }
+                                last = Some(epoch);
+                            }
+                            Err(error) => {
+                                // Keep `last` unchanged so the next tick retries this epoch.
+                                tracing::warn!(%error, "laya policy cache refresh failed");
+                            }
+                        }
+                    }
+                }
+                Err(error) => tracing::warn!(%error, "laya policy epoch poll failed"),
+            }
+        }
+    });
+}
+
+/// Spawn the three periodic Laya background loops plus the policy epoch poller. Each ticks
+/// immediately, then sleeps its configured interval; each worker has its own holder id and logs
+/// errors without exiting.
 pub fn spawn_laya_workers(pool: PgPool, cache: Arc<LayaPolicyCache>, config: Config) {
+    let poll_every = Duration::from_secs_f64(config.policy_epoch_poll_seconds.max(0.1));
+    spawn_laya_policy_epoch_poller(pool.clone(), Arc::clone(&cache), poll_every);
+
     let updater_pool = pool.clone();
     let updater_cache = Arc::clone(&cache);
     let updater_config = config.clone();

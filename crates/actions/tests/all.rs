@@ -128,6 +128,8 @@ mod benefits_accountability;
 mod blog_capture_contract;
 #[path = "blog_commission.rs"]
 mod blog_commission;
+#[path = "blog_core_identity.rs"]
+mod blog_core_identity;
 #[path = "blog_evidence.rs"]
 mod blog_evidence;
 #[path = "blog_figures.rs"]
