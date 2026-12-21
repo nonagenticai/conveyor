@@ -55,6 +55,12 @@ const FMT = (n) => Number(n).toLocaleString("en-US");
 const tranche0Recon = (mspData.tranche_reconciliation || []).find((row) => row.number === 0) || {};
 const tranche0Projects = tranche0Recon.projects || {};
 const tranche0Counts = `${tranche0Projects.total ?? 0} total · active ${tranche0Projects.active ?? 0} · paused ${tranche0Projects.paused ?? 0} · closed ${tranche0Projects.closed ?? 0}`;
+// The realisation projection's non-realised state is `baselined` on the 2026-12-21 snapshot
+// (the former `transitioned` rows are now measured `realised`); take a baselined row from the
+// data rather than pinning a reference whose state the record moves.
+const baselinedRef =
+  ((mspData.benefit_realisation || []).find((row) => row.state === "baselined") || {}).reference ||
+  "B4";
 const p0 = programme.projects.find((p) => p.key === "P0");
 const p0Docs = artefacts.documents.filter((doc) => doc.project_id === p0.id);
 
@@ -294,14 +300,14 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     ]) {
       check(realText.includes(token), `realisation shows ${JSON.stringify(token)}`);
     }
-    const realState = await page.evaluate(() => ({
+    const realState = await page.evaluate((baselinedRef) => ({
       rows: document.querySelectorAll('[data-progress="realisation-row"]').length,
       measurements: document.querySelectorAll('[data-progress="measurement-row"]').length,
       loop: document.querySelector('[data-progress="realisation-row"][data-ref="B-LOOP"]')?.innerText || "",
       b4: document.querySelector('[data-progress="realisation-row"][data-ref="B4"]')?.innerText || "",
       loopClass: document.querySelector('[data-progress="realisation-row"][data-ref="B-LOOP"] .badge')?.className || "",
-      transitionedClass: document.querySelector('[data-progress="realisation-row"][data-ref="B1"] .badge')?.className || "",
-    }));
+      baselinedClass: document.querySelector(`[data-progress="realisation-row"][data-ref="${baselinedRef}"] .badge`)?.className || "",
+    }), baselinedRef);
     check(
       realState.rows === mspData.benefit_realisation.length,
       `realisation lists every snapshot realisation row (${realState.rows})`,
@@ -316,8 +322,8 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     );
     check(/not measured/.test(realState.b4), "a benefit without a post reading reads not measured (B4)");
     check(
-      /green/.test(realState.loopClass) && !/green/.test(realState.transitionedClass),
-      "realised is green while transitioned is not shown as realised",
+      /green/.test(realState.loopClass) && !/green/.test(realState.baselinedClass),
+      "realised is green while a baselined row is not shown as realised",
     );
 
     // 3. Tranches: truthful tones, authorised_at, project counts, reconciliation flags.
