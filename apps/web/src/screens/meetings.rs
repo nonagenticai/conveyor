@@ -714,10 +714,14 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                     </div>
                 })
             }}
-            <Suspense fallback=move || view! { <p class="muted">"Reading…"</p> }>
-                {move || detail.get().map(|result| match result {
-                    Err(error) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                    Ok(detail) => {
+            // No <Suspense> here: the room refetches on live frames, and in leptos 0.9-rc a
+            // refetch that lands while the first load is settling can strand the boundary on
+            // its fallback forever. Match the resource inline (as ThreadsPanel does) so the
+            // previous row stays visible during a reload and `None` is the only loading state.
+            {move || match detail.get() {
+                None => view! { <p class="muted">"Reading…"</p> }.into_any(),
+                Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                Some(Ok(detail)) => {
                         let meeting = detail.meeting.clone();
                         let id = meeting.id.clone();
                         let scheduled = meeting.status == "scheduled";
@@ -1281,9 +1285,8 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                                 }.into_any()
                             })}
                         }.into_any()
-                    }
-                })}
-            </Suspense>
+                }
+            }}
         </section>
     }
 }
