@@ -19,7 +19,9 @@ Since #2805 the expected shard set comes from the `shard-plan (full|affected:N)`
 (`classify`'s fail-closed plan). Every plan-bound run must carry exactly one marker; a missing or
 unknown marker, a missing planned shard, an extra/unplanned shard, or a duplicate is red. A full
 plan requires all four shards; an affected plan requires exactly `checks-shard (1..N)`. The
-generated-only all-skipped path still passes only with its marker and `checks-merge` green.
+generated-only all-skipped path still passes only with its marker and `checks-merge` green; on
+the queue GitHub may report it as one unnumbered `checks-shard` job skipped before matrix
+expansion (or the four numbered jobs skipped), and only the missing numbered shards are waived.
 
 `flatten_jobs` accepts the jobs API's `{"total_count": N, "jobs": [...]}` page wrapper, a slurped
 list of pages, a bare page and a bare job dict — the first live verdict reded an all-green run
@@ -112,9 +114,19 @@ def parse_plan(jobs) -> tuple[str | None, set[int] | None, dict | None, list[str
 
 
 def _shard_set_reasons(
-    shards: list[dict], label: str | None, expected: set[int] | None, origin: str
+    shards: list[dict],
+    label: str | None,
+    expected: set[int] | None,
+    origin: str,
+    *,
+    allow_missing: bool = False,
 ) -> list[str]:
-    """Reasons the observed shard jobs are not exactly the planned set."""
+    """Reasons the observed shard jobs are not exactly the planned set.
+
+    `allow_missing` waives only the missing planned shards — the generated-only queue path skips
+    `checks-shard` before matrix expansion, so GitHub reports one unnumbered job instead of the
+    planned numbered shards. Duplicate, unplanned and malformed jobs stay red.
+    """
     if expected is None:
         return []
     reasons: list[str] = []
@@ -132,8 +144,9 @@ def _shard_set_reasons(
             seen[number] = name
     missing = sorted(expected - set(seen))
     extra = sorted(set(seen) - expected)
-    for number in missing:
-        reasons.append(f"missing planned checks-shard ({number}) for plan {label} in {origin}")
+    if not allow_missing:
+        for number in missing:
+            reasons.append(f"missing planned checks-shard ({number}) for plan {label} in {origin}")
     for number in extra:
         reasons.append(f"unplanned checks-shard ({number}) for plan {label} in {origin}")
     return reasons
@@ -165,12 +178,27 @@ def _evaluate_merge_queue(merge_queue: dict | None, head_sha: str) -> tuple[list
         reasons.append(f"checks-merge finished {merge_job['conclusion']!r} in {mq_origin}")
     label, expected, _marker, plan_reasons = parse_plan(merge_queue["jobs"])
     reasons.extend(plan_reasons)
-    reasons.extend(_shard_set_reasons(mq_shards, label, expected, mq_origin))
+    all_skipped = bool(mq_shards) and all(shard["conclusion"] == "skipped" for shard in mq_shards)
+    # A generated-only merge-queue run skips `checks-shard` before matrix expansion, so GitHub
+    # reports ONE unnumbered `checks-shard` job instead of the planned numbered shards (older
+    # runs carried the four numbered jobs skipped). Waive the missing planned shards only for
+    # that collapsed shape; partial numbered sets, duplicates, extra/unplanned shards and every
+    # plan-marker or checks-merge refusal stay red.
+    collapsed_generated_only = (
+        all_skipped
+        and len(mq_shards) == 1
+        and str(mq_shards[0].get("name", "")).strip() == "checks-shard"
+    )
+    reasons.extend(
+        _shard_set_reasons(
+            mq_shards, label, expected, mq_origin, allow_missing=collapsed_generated_only
+        )
+    )
     if mq_shards:
         # The generated-only queue path skips all planned shards; checks-merge itself proves the
         # generated-only classification before exiting 0. Otherwise every planned shard must be
         # success. A partial skip stays red.
-        if not all(shard["conclusion"] == "skipped" for shard in mq_shards):
+        if not all_skipped:
             for shard in mq_shards:
                 if shard["conclusion"] != REQUIRED_CONCLUSION:
                     reasons.append(
