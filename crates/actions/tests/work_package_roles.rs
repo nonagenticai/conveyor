@@ -132,21 +132,23 @@ fn six_role_agents_are_declared_with_role_text_capability_model_and_actions() {
             .as_array()
             .unwrap_or_else(|| panic!("{role} declares allowed_actions"));
         assert!(!actions.is_empty(), "{role} declares allowed_actions");
+        let broker_role = matches!(role, "backend_engineer" | "qa_engineer" | "reviewer");
         let mut seen = BTreeSet::new();
         for action in actions {
             let action = action
                 .as_str()
                 .unwrap_or_else(|| panic!("{role} allowed_actions entries are strings"));
-            assert_ne!(
-                action, "tools.call",
-                "{role} does not declare tools.call yet"
-            );
             assert!(seen.insert(action), "{role} lists {action} once");
             assert!(
                 action_registry.get(action).is_some(),
                 "{role} declares unregistered action {action}"
             );
         }
+        assert_eq!(
+            seen.contains("tools.call"),
+            broker_role,
+            "{role} declares tools.call exactly on the toolkit-bound delivery roles"
+        );
 
         assert_eq!(
             dispositions["roles"][role]["disposition"], "bound",
