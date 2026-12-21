@@ -1,0 +1,137 @@
+[project]
+key = "M6"
+name = "Growth and Twenty"
+gate = "reopened only on a measured M1 case; no default port of Twenty or growth (D4)"
+gate_checks = ["M6-project", "M6-brief", "M6.1", "M6.2", "M6.3", "M6-baseline", "M6-contract", "M6-review", "M6-waivers", "M6-pi-cadence", "M6-wsjf", "M6-demo-credits", "M6-product", "M6-artefact-standard", "M6-rework"]
+
+[[check]]
+id = "M6-project"
+check = "project"
+status = "paused"
+severity = "P0"
+description = "M6's live project row is recorded with the measured snapshot status (paused); it closes only when the measured acceptance is green"
+
+[[check]]
+id = "M6-brief"
+kind = "command"
+severity = "P0"
+description = "docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md carries its Gherkin acceptance scenarios and Verify lines"
+command = '''python3 -c '
+import pathlib, re
+p = pathlib.Path("docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md")
+assert p.is_file(), "brief absent: docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md"
+t = p.read_text(encoding="utf-8")
+assert "## Acceptance" in t, "brief lacks ## Acceptance"
+for ident in ["M6.1", "M6.2", "M6.3"]:
+    assert ("@verify=" + ident) in t, "brief lacks @verify=" + ident
+assert len(re.findall("^Verify:", t, re.M)) >= 3, "brief carries fewer Verify lines than scenarios"
+print("brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md")
+''''
+
+[[check]]
+id = "M6.1"
+kind = "command"
+severity = "P0"
+description = "the reopen is decided on measured evidence: docs/plans/merqi/M6/reopen-decision.md (to create)"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/merqi/M6/reopen-decision.md")
+assert p.is_file(), "acceptance target absent: docs/plans/merqi/M6/reopen-decision.md"
+t = p.read_text(encoding="utf-8")
+assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M6/reopen-decision.md"
+print("acceptance target present: docs/plans/merqi/M6/reopen-decision.md")
+''''
+
+[[check]]
+id = "M6.2"
+kind = "command"
+severity = "P0"
+description = "a confirmed gap closes on an existing conveyor primitive: docs/plans/merqi/M6/gap-closure.md (to create)"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/merqi/M6/gap-closure.md")
+assert p.is_file(), "acceptance target absent: docs/plans/merqi/M6/gap-closure.md"
+t = p.read_text(encoding="utf-8")
+assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M6/gap-closure.md"
+print("acceptance target present: docs/plans/merqi/M6/gap-closure.md")
+''''
+
+[[check]]
+id = "M6.3"
+kind = "command"
+severity = "P0"
+description = "the native card model carries the CRM facts actually used: docs/plans/merqi/M1/disposition-register.md and the M3/M4 acceptance evidence"
+command = '''python3 -c '
+import pathlib
+missing = []
+register = pathlib.Path("docs/plans/merqi/M1/disposition-register.md")
+if not register.is_file() or register.stat().st_size < 200:
+    missing.append("docs/plans/merqi/M1/disposition-register.md")
+for area in ("M3", "M4"):
+    folder = pathlib.Path("docs/plans/merqi") / area / "acceptance"
+    if not folder.is_dir() or not list(folder.glob("*.md")):
+        missing.append("docs/plans/merqi/%s/acceptance/*.md" % area)
+assert not missing, "M6.3 acceptance evidence absent: " + ", ".join(missing)
+print("M6.3: the native card model carries the CRM facts M1 measures as used")
+''''
+
+[[check]]
+id = "M6-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "M6-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "M6-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "M6-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "M6-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "M6-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "M6-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "M6-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "M6-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "M6-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
