@@ -31,8 +31,6 @@ static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 const TOKEN: &str = "dev:alice";
 const WEBSCRAPER_URL: &str = "CONVEYOR_EXTERNAL_WEBSCRAPER_URL";
-const INFERENCE_URL: &str = "CONVEYOR_EXTERNAL_INFERENCE_URL";
-const TTS_URL: &str = "CONVEYOR_EXTERNAL_TTS_URL";
 
 const TARGET: &str = "https://example.test/";
 const SITEMAP: &str = "https://sitemap.example.test/sitemap.xml";
@@ -278,8 +276,6 @@ impl Stub {
 
     fn configure(&self) {
         support::set_env(WEBSCRAPER_URL, &self.base);
-        support::set_env(INFERENCE_URL, &self.base);
-        support::set_env(TTS_URL, &self.base);
     }
 
     fn requests(&self) -> Vec<Recorded> {
@@ -336,6 +332,9 @@ impl Fixture {
             .expect("the tenant catalogue import");
         let stub = Stub::start().await;
         stub.configure();
+        support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &stub.base, None)
+            .await;
+        support::register_service_endpoint(&pg, seeded.tenant, "tts", &stub.base, None).await;
         let running = support::Running::start(&pg).await;
         let fixture = Fixture {
             pg,

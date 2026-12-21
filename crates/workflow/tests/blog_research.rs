@@ -1480,3 +1480,81 @@ fn compose_research_validates_capture_shape() {
         );
     }
 }
+
+/// `@verify=B023J.3` — the Rust researcher system/user prompts and the seeded `blog.research`
+/// researcher messages require returning only one JSON object with no prose before or after and
+/// no markdown code fence, and require `source_id` to be exactly one candidate source id, never a
+/// comma-separated list of two or more candidate ids.
+#[test]
+fn researcher_prompt_requires_json_only_and_single_source_id() {
+    let system_markers = [
+        "Choose exactly ONE candidate source id",
+        "never a comma-separated list of two or more candidate ids",
+        "Return ONLY the JSON object with no prose before or after it and no markdown code fence",
+    ];
+    let user_markers = [
+        "Set `source_id` to exactly ONE candidate source id",
+        "never a comma-separated list of two or more candidate ids",
+        "Return ONLY the JSON object with no prose before or after and no markdown code fence",
+    ];
+    for marker in system_markers {
+        assert!(
+            RESEARCHER_SYSTEM.contains(marker),
+            "the Rust researcher system prompt is missing {marker:?}: {RESEARCHER_SYSTEM}"
+        );
+    }
+    for marker in user_markers {
+        assert!(
+            RESEARCHER_USER.contains(marker),
+            "the Rust researcher user prompt is missing {marker:?}: {RESEARCHER_USER}"
+        );
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: Definition,
+    }
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
+    let seeded = envelope
+        .workflows
+        .iter()
+        .find(|spec| spec.key == WORKFLOW_KEY)
+        .expect("blog.research is seeded")
+        .definition
+        .clone();
+    let rust = definition();
+    for (label, workflow) in [("seed", &seeded), ("builder", &rust)] {
+        let input = workflow
+            .node("researcher")
+            .unwrap_or_else(|| panic!("{label} declares the researcher node"))
+            .input_template
+            .as_ref()
+            .unwrap_or_else(|| panic!("{label} researcher input template"));
+        let system = input["messages"][0]["content"]
+            .as_str()
+            .expect("researcher system prompt");
+        let user = input["messages"][1]["content"]
+            .as_str()
+            .expect("researcher user prompt");
+        for marker in system_markers {
+            assert!(
+                system.contains(marker),
+                "{label} researcher system prompt is missing {marker:?}: {system}"
+            );
+        }
+        for marker in user_markers {
+            assert!(
+                user.contains(marker),
+                "{label} researcher user prompt is missing {marker:?}: {user}"
+            );
+        }
+    }
+}
