@@ -21,6 +21,11 @@ function unique(prefix: string): string {
   return `${prefix} ${Date.now()}-${sequence}`;
 }
 
+function uniqueIssueRef(): string {
+  sequence += 1;
+  return `nonagenticai/conveyor#${Date.now()}${sequence}`;
+}
+
 async function principalId(request: APIRequestContext): Promise<string> {
   const me = await getJson<{ principal: { id: string } }>(request, "/api/me");
   return me.principal.id;
@@ -89,7 +94,7 @@ test("@verify=DEVUIP2.1 [four-state][happy] chartering a unit shows its ordered 
   await page.getByTestId("development-title-input").fill(title);
   await page.getByTestId("development-repo").fill(repoSlug);
   await page.getByTestId("development-lane").fill(lane);
-  await page.getByTestId("development-issue-ref").fill("nonagenticai/conveyor#3179");
+  await page.getByTestId("development-issue-ref").fill(uniqueIssueRef());
   await page.getByTestId("development-implementer").fill(implementer);
   await page.getByTestId("development-acceptance").fill("true");
   await page.getByTestId("development-charter").click();
@@ -133,7 +138,7 @@ test("@verify=DEVUIP2.2 [four-state][refusal] the implementer cannot decide its 
     title: unique("e2e gate unit"),
     repo: "nonagenticai/conveyor",
     lane,
-    issue_ref: "nonagenticai/conveyor#3179",
+    issue_ref: uniqueIssueRef(),
     implementer_id: implementer,
     acceptance_command: "true",
   });
