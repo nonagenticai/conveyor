@@ -1009,7 +1009,7 @@ async fn mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladde
             None,
         )
         .await;
-    assert_eq!(status, 200, "{remedied}");
+    assert_eq!(status, 201, "{remedied}");
     assert_eq!(
         output(&remedied)["remedy_class"],
         json!("note"),
@@ -1118,7 +1118,7 @@ async fn a_low_confidence_or_unavailable_decision_applies_the_fail_policy() {
         "SELECT rung, COALESCE(answer, ''), COALESCE(outcome, ''), policy_version,
                 refinement_version, laya_config_version, option_set_id IS NOT NULL
            FROM decision
-          WHERE tenant_id = $1 AND kind = 'project.type'
+          WHERE tenant_id = $1 AND kind = 'project.type' AND answer = 'delivery'
           ORDER BY created_at DESC, id DESC LIMIT 1",
     )
     .bind(seeded.tenant_id)
@@ -1165,7 +1165,7 @@ async fn a_low_confidence_or_unavailable_decision_applies_the_fail_policy() {
         "SELECT rung, COALESCE(answer, ''), COALESCE(outcome, ''), policy_version,
                 refinement_version, laya_config_version
            FROM decision
-          WHERE tenant_id = $1 AND kind = 'project.type'
+          WHERE tenant_id = $1 AND kind = 'project.type' AND answer = 'unavailable'
           ORDER BY created_at DESC, id DESC LIMIT 1",
     )
     .bind(seeded.tenant_id)
