@@ -30,7 +30,7 @@ export async function render(ctx) {
   const body = el("div", { class: "destination" });
   const section = el(
     "section",
-    { class: "destination" },
+    { class: "destination", "data-view-preset": `seat:${id ?? "unknown"}` },
     el("p", { class: "eyebrow", text: "Organisation" }),
     el("h1", { text: "Seat" }),
     el("p", { class: "field-hint", text: id ?? "—" }),
