@@ -119,9 +119,9 @@ Derived from `SPEC_V2.md` §8.1 ("The artefact standard") and the schema
 | Version | `artifact_version` (+ row `version`), incremented only by supersession; an approved artefact is immutable | **yes** — store `update_artifact_tx` / `approve_artifact_tx` (`ApprovedImmutable`) |
 | Author and date | `author_id` set from the acting user, `authored_at = now()` on create | **yes** — `create_artifact_tx` INSERT (`crates/store/src/architecture.rs:1349-1371`) |
 | Reviewer and review date | `reviewer_id`, `reviewed_at = now()` set at approval | **yes** — `approve_artifact_tx` UPDATE (`crates/store/src/architecture.rs:1605-1616`) |
-| Related project / change initiative | `project_id` required by `architecture.artifacts_create` (an artefact must name its project); `change_initiative` column | **project: yes** (action refuses a missing `project_id`); `change_initiative`: **no** (defaults `''`) |
-| Rationale — purpose, stakeholders, scope | `purpose`, `stakeholders`, `scope` columns | **no** — columns default to `''` / `[]` (recorded GAP) |
-| Published document or contract | `document_id` → `document`, `contract_id` → `architecture_contract` | **partly** — required for diagrams; for catalogues/matrices optional (recorded GAP) |
+| Related project / change initiative | `project_id` required by `architecture.artifacts_create` (an artefact must name its project); `change_initiative` column | **project: yes** (action refuses a missing `project_id`); `change_initiative`: **yes** — approval refuses blank at `ensure_artifact_complete_tx` (#3152) |
+| Rationale — purpose, stakeholders, scope | `purpose`, `stakeholders`, `scope` columns | **yes** — approval refuses blank or empty values at `ensure_artifact_complete_tx` (#3152) |
+| Published document or contract | `document_id` → `document`, `contract_id` → `architecture_contract` | **yes** — diagrams require `document_id`; catalogues, principles catalogues and matrices require `document_id` or `contract_id` (#3152) |
 
 ### Type-specific metadata
 
@@ -143,16 +143,14 @@ tests).
 
 The mandatory standard adopted here is **exactly the set the artefact unit enforces at approval**:
 title, type, kind, phase, plateau, status, version, author and date, reviewer and review date,
-project, and the kind-specific fields (catalog/matrix entries; diagram document + viewpoint).
-Anything in SPEC_V2 §8.1 that the unit does **not** enforce today is recorded as a gap rather
-than claimed:
+project, `change_initiative`, `purpose`, `stakeholders`, `scope`, a published document or contract
+for non-diagram kinds, and the kind-specific fields (catalog/matrix entries; diagram document +
+viewpoint).
 
-- `change_initiative` is a column and the related project is enforced, but `change_initiative`
-  is not required.
-- `purpose`, `stakeholders`, `scope` are columns with empty defaults; they are not yet refused
-  when blank.
-- `document_id` / `contract_id` is required for diagrams only; a catalogue or matrix may sit
-  under neither.
-
-Closing these three gaps is a schema/action change beyond this delivery and is left as a
-recorded GAP (it would touch every existing artefact payload and test).
+The three gaps recorded at adoption — `change_initiative` not required, `purpose` /
+`stakeholders` / `scope` not refused when blank, and `document_id` / `contract_id` optional for a
+catalogue or matrix — were closed by #3152 in `crates/store/src/architecture.rs`
+(`ensure_artifact_complete_tx`). Approval refuses blank mandatory metadata naming the missing
+field(s), refuses a non-diagram artefact naming neither `document_id` nor `contract_id`, and keeps
+the diagram document + viewpoint rule (#1090, #3149). No schema migration was needed: the columns
+already exist and the store gate runs at approval.

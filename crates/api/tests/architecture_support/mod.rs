@@ -460,9 +460,10 @@ pub async fn artifact(
     created(running, "architecture.artifacts_create", input, None).await
 }
 
-/// The content `architecture.artifacts_approve` now requires (#1090): a diagram's document and
-/// viewpoint, or a catalog/principles-catalog/matrix's entries. Test fixtures that only exercise
-/// the phase gate use this so their approval is a legitimate artefact, not an empty row.
+/// The metadata and content `architecture.artifacts_approve` requires (#1090, #3152): the four
+/// mandatory metadata fields, a published document for every kind, a diagram's viewpoint, and a
+/// catalog/principles-catalog/matrix's entries. Test fixtures that only exercise the phase gate
+/// use this so their approval is a legitimate artefact, not an empty row.
 pub async fn artifact_extra(
     f: &Fixture,
     project: &str,
@@ -470,11 +471,18 @@ pub async fn artifact_extra(
     kind: &str,
     artifact_type_id: String,
 ) -> Value {
-    let mut extra = json!({ "project_id": project, "artifact_type_id": artifact_type_id });
+    let document = document(&f.pg, f.seeded.tenant_id, Some(project), key).await;
+    let mut extra = json!({
+        "project_id": project,
+        "artifact_type_id": artifact_type_id,
+        "change_initiative": "the architecture programme",
+        "purpose": format!("evidence the {key} artefact"),
+        "stakeholders": ["the architecture board"],
+        "scope": "the delivery programme's architecture repository",
+        "document_id": document,
+    });
     match kind {
         "diagram" => {
-            let document = document(&f.pg, f.seeded.tenant_id, Some(project), key).await;
-            extra["document_id"] = json!(document);
             extra["meta"] = json!({ "viewpoint": "the delivery chain" });
         }
         "catalog" | "principles_catalog" | "matrix" => {

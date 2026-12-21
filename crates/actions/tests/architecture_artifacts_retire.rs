@@ -66,6 +66,16 @@ async fn seed_artifact(
     artifact_type_id: Option<Uuid>,
     title: &str,
 ) -> Uuid {
+    let document: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, title)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(project)
+    .bind(format!("{title} document"))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert the artefact document");
     let mut tx = conveyor_store::begin_scoped(&f.pg.owner, f.seeded.tenant)
         .await
         .expect("scope the artefact seed");
@@ -79,11 +89,11 @@ async fn seed_artifact(
             plateau: "psa".to_owned(),
             artifact_kind: "catalog".to_owned(),
             title: title.to_owned(),
-            change_initiative: None,
-            purpose: Some("retire".to_owned()),
-            stakeholders: None,
-            scope: None,
-            document_id: None,
+            change_initiative: Some("the architecture programme".to_owned()),
+            purpose: Some("retire a legacy artefact".to_owned()),
+            stakeholders: Some(json!(["the architecture board"])),
+            scope: Some("the delivery programme's architecture repository".to_owned()),
+            document_id: Some(document),
             contract_id: None,
             meta: None,
             author_id: Some(f.seeded.user_id),

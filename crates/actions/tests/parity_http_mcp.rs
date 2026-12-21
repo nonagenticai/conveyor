@@ -2538,6 +2538,19 @@ async fn seed_arch_artifact(
     artifact_type_id: Option<Uuid>,
 ) -> Uuid {
     scoped(pg, ctx, async move |conn| {
+        let document: Uuid = sqlx::query_scalar(
+            "INSERT INTO document (tenant_id, project_id, title)
+             VALUES ($1, $2, $3) RETURNING id",
+        )
+        .bind(ctx.tenant.as_uuid())
+        .bind(project)
+        .bind(format!(
+            "Parity artefact document {}",
+            Uuid::now_v7().simple()
+        ))
+        .fetch_one(&mut *conn)
+        .await
+        .expect("insert a parity artefact document");
         let entries = [store::architecture::NewEntry {
             axis_a: "parity".to_owned(),
             axis_b: "value".to_owned(),
@@ -2554,11 +2567,11 @@ async fn seed_arch_artifact(
                 plateau: "psa".to_owned(),
                 artifact_kind: "catalog".to_owned(),
                 title: format!("Parity artefact {}", Uuid::now_v7().simple()),
-                change_initiative: None,
+                change_initiative: Some("the architecture programme".to_owned()),
                 purpose: Some("parity".to_owned()),
-                stakeholders: None,
-                scope: None,
-                document_id: None,
+                stakeholders: Some(json!(["the architecture board"])),
+                scope: Some("the delivery programme's architecture repository".to_owned()),
+                document_id: Some(document),
                 contract_id: None,
                 meta: None,
                 author_id: Some(ctx.alice_user),
@@ -2581,6 +2594,19 @@ async fn seed_arch_approved_artifact(
     artifact_type_id: Option<Uuid>,
 ) -> Uuid {
     scoped(pg, ctx, async move |conn| {
+        let document: Uuid = sqlx::query_scalar(
+            "INSERT INTO document (tenant_id, project_id, title)
+             VALUES ($1, $2, $3) RETURNING id",
+        )
+        .bind(ctx.tenant.as_uuid())
+        .bind(project)
+        .bind(format!(
+            "Parity artefact document {}",
+            Uuid::now_v7().simple()
+        ))
+        .fetch_one(&mut *conn)
+        .await
+        .expect("insert a parity artefact document");
         let entries = [store::architecture::NewEntry {
             axis_a: "parity".to_owned(),
             axis_b: "value".to_owned(),
@@ -2597,11 +2623,11 @@ async fn seed_arch_approved_artifact(
                 plateau: "psa".to_owned(),
                 artifact_kind: "catalog".to_owned(),
                 title: format!("Parity artefact {}", Uuid::now_v7().simple()),
-                change_initiative: None,
+                change_initiative: Some("the architecture programme".to_owned()),
                 purpose: Some("parity".to_owned()),
-                stakeholders: None,
-                scope: None,
-                document_id: None,
+                stakeholders: Some(json!(["the architecture board"])),
+                scope: Some("the delivery programme's architecture repository".to_owned()),
+                document_id: Some(document),
                 contract_id: None,
                 meta: None,
                 author_id: Some(ctx.alice_user),
@@ -2805,22 +2831,18 @@ async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
             .fetch_one(&mut *conn)
             .await
             .expect("read the seeded artifact_type");
-            let document_id: Option<Uuid> = if kind == "diagram" {
-                Some(
-                    sqlx::query_scalar(
-                        "INSERT INTO document (tenant_id, project_id, title)
-                         VALUES ($1, $2, $3) RETURNING id",
-                    )
-                    .bind(ctx.tenant.as_uuid())
-                    .bind(project)
-                    .bind(format!("Parity {key} diagram"))
-                    .fetch_one(&mut *conn)
-                    .await
-                    .expect("insert a parity document"),
+            let document_id: Option<Uuid> = Some(
+                sqlx::query_scalar(
+                    "INSERT INTO document (tenant_id, project_id, title)
+                     VALUES ($1, $2, $3) RETURNING id",
                 )
-            } else {
-                None
-            };
+                .bind(ctx.tenant.as_uuid())
+                .bind(project)
+                .bind(format!("Parity {key} document"))
+                .fetch_one(&mut *conn)
+                .await
+                .expect("insert a parity document"),
+            );
             let meta = (kind == "diagram").then(|| json!({ "viewpoint": "the preliminary gate" }));
             let entries = if matches!(kind, "catalog" | "principles_catalog" | "matrix") {
                 vec![store::architecture::NewEntry {
@@ -2842,10 +2864,10 @@ async fn seed_arch_profile(pg: &support::Pg, ctx: &Ctx, project: Uuid) {
                     plateau: "psa".to_owned(),
                     artifact_kind: kind.to_owned(),
                     title: format!("Parity {key}"),
-                    change_initiative: None,
+                    change_initiative: Some("the architecture programme".to_owned()),
                     purpose: Some("the preliminary gate's fixture".to_owned()),
-                    stakeholders: None,
-                    scope: None,
+                    stakeholders: Some(json!(["the architecture board"])),
+                    scope: Some("the delivery programme's architecture repository".to_owned()),
                     document_id,
                     contract_id: None,
                     meta,

@@ -41,6 +41,10 @@ async fn a_catalog_is_queryable_rows() {
         json!({
             "project_id": project,
             "artifact_type_id": artifact_type_id,
+            "change_initiative": "the architecture programme",
+            "purpose": "catalogue the adopted principles",
+            "stakeholders": ["the architecture board"],
+            "scope": "the delivery programme's architecture repository",
             "document_id": document,
             "entries": entries,
         }),
@@ -83,6 +87,8 @@ async fn an_approved_artefact_is_immutable() {
     let f = arch::fixture().await;
     arch::tailor(&f, json!({}), json!({})).await;
     let project = arch::project(&f.running, "architecture").await;
+    let document =
+        arch::document(&f.pg, f.seeded.tenant_id, Some(&project), "Stakeholder map").await;
     let artifact_type_id = arch::type_id(&f.running, "stakeholder_map").await;
     let created = arch::artifact(
         &f.running,
@@ -93,6 +99,11 @@ async fn an_approved_artefact_is_immutable() {
         json!({
             "project_id": project,
             "artifact_type_id": artifact_type_id,
+            "change_initiative": "the architecture programme",
+            "purpose": "map the stakeholders of the architecture",
+            "stakeholders": ["the architecture board"],
+            "scope": "the delivery programme's architecture repository",
+            "document_id": document,
             "entries": [{ "axis_a": "Sponsor", "axis_b": "Interest", "value": "high" }],
         }),
     )
@@ -355,6 +366,10 @@ async fn a_diagram_without_a_document_is_refused() {
         json!({
             "project_id": project,
             "artifact_type_id": artifact_type_id,
+            "change_initiative": "the architecture programme",
+            "purpose": "show the solution concept",
+            "stakeholders": ["the architecture board"],
+            "scope": "the delivery programme's architecture repository",
             "meta": { "viewpoint": "the delivery chain" },
         }),
     )
@@ -404,6 +419,10 @@ async fn a_diagram_without_a_viewpoint_is_refused() {
         json!({
             "project_id": project,
             "artifact_type_id": artifact_type_id,
+            "change_initiative": "the architecture programme",
+            "purpose": "show the solution concept",
+            "stakeholders": ["the architecture board"],
+            "scope": "the delivery programme's architecture repository",
             "document_id": document,
         }),
     )
@@ -436,6 +455,13 @@ async fn an_empty_catalogue_is_refused() {
     let f = arch::fixture().await;
     arch::tailor(&f, json!({}), json!({})).await;
     let project = arch::project(&f.running, "architecture").await;
+    let document = arch::document(
+        &f.pg,
+        f.seeded.tenant_id,
+        Some(&project),
+        "Data entity catalog",
+    )
+    .await;
     let artifact_type_id = arch::type_id(&f.running, "data_entity_catalog").await;
     let created = arch::artifact(
         &f.running,
@@ -446,6 +472,11 @@ async fn an_empty_catalogue_is_refused() {
         json!({
             "project_id": project,
             "artifact_type_id": artifact_type_id,
+            "change_initiative": "the architecture programme",
+            "purpose": "catalogue the data entities",
+            "stakeholders": ["the architecture board"],
+            "scope": "the delivery programme's architecture repository",
+            "document_id": document,
         }),
     )
     .await;
@@ -494,6 +525,10 @@ async fn a_complete_diagram_is_approved() {
         json!({
             "project_id": project,
             "artifact_type_id": artifact_type_id,
+            "change_initiative": "the architecture programme",
+            "purpose": "show the solution concept",
+            "stakeholders": ["the architecture board"],
+            "scope": "the delivery programme's architecture repository",
             "document_id": document,
             "meta": { "viewpoint": "the delivery chain" },
         }),
@@ -806,5 +841,205 @@ async fn a_duplicate_is_deleted_and_the_superseded_row_retained() {
     assert!(
         !ids.contains(&duplicate_id.as_str()),
         "the duplicate group still exists: {listed}"
+    );
+}
+
+/// #3152 METAENF.1 — approval refuses an artefact whose mandatory metadata is blank, and
+/// approves one carrying all four fields. Every artefact kind is checked for each field.
+#[tokio::test]
+async fn approval_refuses_blank_mandatory_metadata_for_every_kind() {
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let project = arch::project(&f.running, "architecture").await;
+
+    let kinds = [
+        ("catalog", "data_entity_catalog", "c", "hld"),
+        (
+            "principles_catalog",
+            "principles_catalog",
+            "preliminary",
+            "psa",
+        ),
+        ("matrix", "stakeholder_map", "a", "psa"),
+        ("diagram", "solution_concept", "a", "psa"),
+    ];
+    for (kind, key, phase, plateau) in kinds {
+        let artifact_type_id = arch::type_id(&f.running, key).await;
+        for field in ["change_initiative", "purpose", "stakeholders", "scope"] {
+            let mut extra =
+                arch::artifact_extra(&f, &project, key, kind, artifact_type_id.clone()).await;
+            extra[field] = if field == "stakeholders" {
+                json!([])
+            } else {
+                json!("   ")
+            };
+            let created = arch::artifact(&f.running, phase, plateau, kind, key, extra).await;
+            let id = arch::id_of(&created);
+            let etag = format!("\"{}\"", created["version"]);
+            let (status, refused) = arch::call(
+                &f.running,
+                "architecture.artifacts_approve",
+                json!({ "id": id }),
+                Some(&etag),
+            )
+            .await;
+            assert_eq!(
+                status, 409,
+                "a {kind} artefact with blank {field} was approved: {refused}"
+            );
+            assert_eq!(
+                refused["type"], "architecture_artifact_incomplete",
+                "{kind}/{field}: {refused}"
+            );
+            let detail = refused["detail"].as_str().unwrap_or_default();
+            assert!(
+                detail.contains(field),
+                "the refusal for a blank {field} on a {kind} does not name the field: {refused}"
+            );
+        }
+
+        // Carrying all four mandatory metadata fields and the kind content approves.
+        let extra = arch::artifact_extra(&f, &project, key, kind, artifact_type_id).await;
+        let created = arch::artifact(&f.running, phase, plateau, kind, key, extra).await;
+        let approved = arch::approve_artifact(&f.running, &arch::id_of(&created)).await;
+        assert_eq!(
+            approved["status"], "approved",
+            "a complete {kind} artefact was not approved: {approved}"
+        );
+    }
+
+    // Omitted metadata is blank too: the refusal names every absent field.
+    let artifact_type_id = arch::type_id(&f.running, "data_entity_catalog").await;
+    let mut extra = arch::artifact_extra(
+        &f,
+        &project,
+        "data_entity_catalog",
+        "catalog",
+        artifact_type_id,
+    )
+    .await;
+    if let Some(map) = extra.as_object_mut() {
+        for field in ["change_initiative", "purpose", "stakeholders", "scope"] {
+            map.remove(field);
+        }
+    }
+    let created = arch::artifact(
+        &f.running,
+        "c",
+        "hld",
+        "catalog",
+        "data_entity_catalog",
+        extra,
+    )
+    .await;
+    let etag = format!("\"{}\"", created["version"]);
+    let (status, refused) = arch::call(
+        &f.running,
+        "architecture.artifacts_approve",
+        json!({ "id": arch::id_of(&created) }),
+        Some(&etag),
+    )
+    .await;
+    assert_eq!(status, 409, "omitted metadata was approved: {refused}");
+    let detail = refused["detail"].as_str().unwrap_or_default();
+    for field in ["change_initiative", "purpose", "stakeholders", "scope"] {
+        assert!(
+            detail.contains(field),
+            "the refusal for omitted metadata does not name {field}: {refused}"
+        );
+    }
+}
+
+/// #3152 METAENF.2 — approval refuses a non-diagram artefact naming neither a published document
+/// nor a contract, and approves the same artefact document-backed or contract-backed.
+#[tokio::test]
+async fn approval_requires_a_document_or_contract_for_non_diagrams() {
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let project_uuid = Uuid::parse_str(&project).expect("the project id");
+    let contract: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_contract (tenant_id, project_id, kind, phase_code, title)
+         VALUES ($1, $2, 'statement_of_architecture_work', 'preliminary', $3)
+         RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(project_uuid)
+    .bind("Artefact metadata contract")
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert the architecture contract");
+
+    let kinds = [
+        ("catalog", "data_entity_catalog", "c", "hld"),
+        (
+            "principles_catalog",
+            "principles_catalog",
+            "preliminary",
+            "psa",
+        ),
+        ("matrix", "stakeholder_map", "a", "psa"),
+    ];
+    for (kind, key, phase, plateau) in kinds {
+        let artifact_type_id = arch::type_id(&f.running, key).await;
+
+        // Neither document nor contract: refused naming the missing metadata.
+        let mut extra =
+            arch::artifact_extra(&f, &project, key, kind, artifact_type_id.clone()).await;
+        extra["document_id"] = json!(null);
+        let created = arch::artifact(&f.running, phase, plateau, kind, key, extra).await;
+        let etag = format!("\"{}\"", created["version"]);
+        let (status, refused) = arch::call(
+            &f.running,
+            "architecture.artifacts_approve",
+            json!({ "id": arch::id_of(&created) }),
+            Some(&etag),
+        )
+        .await;
+        assert_eq!(
+            status, 409,
+            "a {kind} without document or contract was approved: {refused}"
+        );
+        assert_eq!(
+            refused["type"], "architecture_artifact_incomplete",
+            "{kind}: {refused}"
+        );
+        let detail = refused["detail"].as_str().unwrap_or_default();
+        assert!(
+            detail.contains("document_id") && detail.contains("contract_id"),
+            "the refusal does not name the document-or-contract metadata: {refused}"
+        );
+
+        // Document-backed: approved.
+        let extra = arch::artifact_extra(&f, &project, key, kind, artifact_type_id.clone()).await;
+        let created = arch::artifact(&f.running, phase, plateau, kind, key, extra).await;
+        let approved = arch::approve_artifact(&f.running, &arch::id_of(&created)).await;
+        assert_eq!(
+            approved["status"], "approved",
+            "a document-backed {kind} was not approved: {approved}"
+        );
+
+        // Contract-backed: approved.
+        let mut extra = arch::artifact_extra(&f, &project, key, kind, artifact_type_id).await;
+        extra["document_id"] = json!(null);
+        extra["contract_id"] = json!(contract.to_string());
+        let created = arch::artifact(&f.running, phase, plateau, kind, key, extra).await;
+        let approved = arch::approve_artifact(&f.running, &arch::id_of(&created)).await;
+        assert_eq!(
+            approved["status"], "approved",
+            "a contract-backed {kind} was not approved: {approved}"
+        );
+    }
+
+    // A diagram stays document-backed and approves with its document and viewpoint.
+    let diagram_type = arch::type_id(&f.running, "solution_concept").await;
+    let extra =
+        arch::artifact_extra(&f, &project, "solution_concept", "diagram", diagram_type).await;
+    let created =
+        arch::artifact(&f.running, "a", "psa", "diagram", "solution_concept", extra).await;
+    let approved = arch::approve_artifact(&f.running, &arch::id_of(&created)).await;
+    assert_eq!(
+        approved["status"], "approved",
+        "a document-backed diagram was not approved: {approved}"
     );
 }

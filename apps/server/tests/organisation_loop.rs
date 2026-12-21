@@ -2777,32 +2777,29 @@ async fn approved_artifact(
     kind: &str,
 ) -> Uuid {
     let artifact_type_id = standard_type(h, key).await;
-    // #1090: approval now requires a diagram's document and viewpoint, or a catalog/matrix's
-    // entries. This fixture approves every kind, so it supplies the content each kind requires.
-    let (entries, document_id, meta) = match kind {
-        "diagram" => {
-            let document: Uuid = sqlx::query_scalar(
-                "INSERT INTO document (tenant_id, project_id, title)
-                 VALUES ($1, $2, $3) RETURNING id",
-            )
-            .bind(h.anchor.seeded.tenant_id)
-            .bind(project_id)
-            .bind(format!("{key} diagram"))
-            .fetch_one(&h.pg.super_pool)
-            .await
-            .expect("insert the diagram document");
-            (
-                json!([]),
-                Some(document),
-                json!({ "viewpoint": "the architecture acceptance" }),
-            )
-        }
+    // #1090 / #3152: approval requires the four mandatory metadata fields, a published document
+    // (or contract) for non-diagrams, a diagram's viewpoint, and a catalog/matrix's entries. This
+    // fixture approves every kind, so it supplies the content each kind requires.
+    let document: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, title)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(h.anchor.seeded.tenant_id)
+    .bind(project_id)
+    .bind(format!("{key} document"))
+    .fetch_one(&h.pg.super_pool)
+    .await
+    .expect("insert the artefact document");
+    let (entries, meta) = match kind {
+        "diagram" => (
+            json!([]),
+            json!({ "viewpoint": "the architecture acceptance" }),
+        ),
         "catalog" | "principles_catalog" | "matrix" => (
             json!([{ "axis_a": key, "axis_b": "value", "value": "present" }]),
-            None,
             json!({}),
         ),
-        _ => (json!([]), None, json!({})),
+        _ => (json!([]), json!({})),
     };
     let artifact = created(
         h,
@@ -2815,8 +2812,12 @@ async fn approved_artifact(
             "plateau": plateau,
             "artifact_kind": kind,
             "title": key,
+            "change_initiative": "the architecture programme",
+            "purpose": format!("evidence the {key} artefact"),
+            "stakeholders": ["the architecture board"],
+            "scope": "the delivery programme's architecture repository",
             "entries": entries,
-            "document_id": document_id,
+            "document_id": document,
             "meta": meta,
         }),
     )

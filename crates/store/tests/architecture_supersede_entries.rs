@@ -26,6 +26,7 @@ use uuid::Uuid;
 struct Fixture {
     tenant: TenantId,
     project: Uuid,
+    document: Uuid,
     reviewer: Uuid,
 }
 
@@ -55,6 +56,15 @@ async fn fixture(db: &support::TestDb) -> Fixture {
     .fetch_one(&db.super_pool)
     .await
     .expect("insert the project");
+    let document: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, title)
+         VALUES ($1, $2, 'Superseded catalogue document') RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the catalogue document");
     let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
     architecture::seed_standard_tx(&mut tx, tenant)
         .await
@@ -63,6 +73,7 @@ async fn fixture(db: &support::TestDb) -> Fixture {
     Fixture {
         tenant,
         project,
+        document,
         reviewer,
     }
 }
@@ -86,11 +97,11 @@ fn new_artifact(f: &Fixture, artifact_type_id: Uuid, title: &str) -> NewArtifact
         plateau: "hld".to_owned(),
         artifact_kind: "catalog".to_owned(),
         title: title.to_owned(),
-        change_initiative: None,
-        purpose: None,
-        stakeholders: None,
-        scope: None,
-        document_id: None,
+        change_initiative: Some("the architecture programme".to_owned()),
+        purpose: Some("supersede the catalogue".to_owned()),
+        stakeholders: Some(json!(["the architecture board"])),
+        scope: Some("the delivery programme's architecture repository".to_owned()),
+        document_id: Some(f.document),
         contract_id: None,
         meta: None,
         author_id: Some(f.reviewer),

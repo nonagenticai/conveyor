@@ -59,13 +59,13 @@ pub enum ArchitectureRule {
     /// An approved artefact cannot be edited; supersede it instead.
     #[error("an approved artefact is immutable; supersede it with a new version")]
     ApprovedImmutable,
-    /// An artefact cannot be approved without the content its kind requires.
-    #[error("the {kind} artefact is incomplete: {missing} is required before approval")]
+    /// An artefact cannot be approved without the metadata and content its kind requires.
+    #[error("the {kind} artefact is incomplete: missing {missing}")]
     ArtifactIncomplete {
         /// `catalog`, `matrix`, `diagram` or `principles_catalog`.
         kind: String,
-        /// The missing field.
-        missing: &'static str,
+        /// The missing field(s).
+        missing: String,
     },
     /// A phase is missing a mandatory approved artefact.
     #[error("the phase is missing the mandatory approved artefact {0:?}")]
@@ -1779,23 +1779,57 @@ pub async fn update_artifact_tx(
     Ok(record)
 }
 
-/// Refuse an artefact whose kind requires content it does not carry.
+/// Whether a stored stakeholders value carries no stakeholder at all.
+fn stakeholders_blank(stakeholders: &Value) -> bool {
+    match stakeholders {
+        Value::Null => true,
+        Value::String(text) => text.trim().is_empty(),
+        Value::Array(items) => items.iter().all(stakeholders_blank),
+        Value::Object(map) => map.values().all(stakeholders_blank),
+        _ => false,
+    }
+}
+
+/// Refuse an artefact whose metadata or kind-required content it does not carry.
 ///
-/// A diagram is a document plus a viewpoint (SPEC_V2 §8.1); a catalog, principles catalog or
-/// matrix is its entries. Approval is the gate that makes the row evidence, so an empty row
+/// Every artefact carries the mandatory metadata of `artifact-taxonomy-and-metadata.md` §4:
+/// `change_initiative`, `purpose`, `stakeholders` and `scope`. A diagram is a document plus a
+/// viewpoint (SPEC_V2 §8.1); a catalog, principles catalog or matrix is a published document or
+/// contract plus its entries. Approval is the gate that makes the row evidence, so an empty row
 /// cannot become evidence.
 async fn ensure_artifact_complete_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     record: &ArtifactRecord,
 ) -> Result<(), ArchitectureStoreError> {
+    let mut absent: Vec<&str> = Vec::new();
+    if record.change_initiative.trim().is_empty() {
+        absent.push("change_initiative");
+    }
+    if record.purpose.trim().is_empty() {
+        absent.push("purpose");
+    }
+    if stakeholders_blank(&record.stakeholders) {
+        absent.push("stakeholders");
+    }
+    if record.scope.trim().is_empty() {
+        absent.push("scope");
+    }
+    if !absent.is_empty() {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::ArtifactIncomplete {
+                kind: record.artifact_kind.clone(),
+                missing: absent.join(", "),
+            },
+        ));
+    }
     match record.artifact_kind.as_str() {
         "diagram" => {
             if record.document_id.is_none() {
                 return Err(ArchitectureStoreError::Illegal(
                     ArchitectureRule::ArtifactIncomplete {
                         kind: record.artifact_kind.clone(),
-                        missing: "document_id",
+                        missing: "document_id".to_owned(),
                     },
                 ));
             }
@@ -1809,12 +1843,20 @@ async fn ensure_artifact_complete_tx(
                 return Err(ArchitectureStoreError::Illegal(
                     ArchitectureRule::ArtifactIncomplete {
                         kind: record.artifact_kind.clone(),
-                        missing: "meta.viewpoint",
+                        missing: "meta.viewpoint".to_owned(),
                     },
                 ));
             }
         }
         "catalog" | "principles_catalog" | "matrix" => {
+            if record.document_id.is_none() && record.contract_id.is_none() {
+                return Err(ArchitectureStoreError::Illegal(
+                    ArchitectureRule::ArtifactIncomplete {
+                        kind: record.artifact_kind.clone(),
+                        missing: "document_id or contract_id".to_owned(),
+                    },
+                ));
+            }
             let entries: i64 = sqlx::query_scalar(
                 "SELECT count(*) FROM architecture_artifact_entry
                   WHERE tenant_id = $1 AND artifact_id = $2",
@@ -1827,7 +1869,7 @@ async fn ensure_artifact_complete_tx(
                 return Err(ArchitectureStoreError::Illegal(
                     ArchitectureRule::ArtifactIncomplete {
                         kind: record.artifact_kind.clone(),
-                        missing: "entries",
+                        missing: "entries".to_owned(),
                     },
                 ));
             }
