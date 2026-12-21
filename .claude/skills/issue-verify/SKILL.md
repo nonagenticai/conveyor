@@ -41,6 +41,15 @@ enters this context. Run it inline when the answer is already known to be short.
   collision against `origin/main`, the migration-ledger name check, the stale-rlib retry. It
   **refuses a branch that does not include `origin/main`** (CI checks the merge ref) and runs the
   design-pack data checks CI runs.
+- **Start the gate immediately after merging `origin/main`.** Main moved six times on 2026-12-20;
+  check 1a refuses a branch that no longer includes its tip, so a long run can be refused as soon
+  as the next lane starts. **Checks run cheapest-first and fail fast**: 1a base, 3/3b migrations,
+  design-pack data, check 5 statics, walk coverage, served-spec lock (before clippy; a stale
+  lock is regenerated in place and the refusal stops before the tests), clippy, changed-constant
+  tests, then the affected-package suite. Once any check fails, no later check runs — a stale
+  lock no longer costs the 3h45m test suite (measured 2026-12-20: #3149 failed check 1c after
+  15235 s because it kept going). Check 2 ignores an array-literal growth whose old numbers are
+  still present and runs only the matched test targets, not the reverse-dependency closure.
 - `gate.sh` is the full gate; on m4, `GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh` (or
   `bash scripts/ci/gate-remote-full.sh --host m1`) runs it on m1 over tailnet with host
   PostgreSQL 19 + two Redis instances, bounded concurrency, required betterleaks 1.10.1 and one
