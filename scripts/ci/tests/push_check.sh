@@ -141,4 +141,107 @@ case "$out" in
   *) fail "unmerged/no-range: missing refusal line: $out" ;;
 esac
 
+# --- the recovery path must not dead-end (the hook cites this script) ---------
+# The hook's refusal routes the user here. In a master-default repo the old script
+# resolved no range and named `git fetch origin main`, which fails with
+# "fatal: couldn't find remote ref main" (measured 2026-12-21) — a repair that cannot
+# work in exactly the state it was offered in. It now discovers the recorded default
+# the way the hook does, so the two agree and the verdict names the offending sha.
+run_check_in() { ( cd "$1" && bash "$script" 2>&1 ); }
+
+seed_master="$tmp/seed-master"
+mkdir -p "$seed_master"
+git_in() { git -C "$1" -c user.email=push-check@example.invalid -c user.name='Push Check' "${@:2}"; }
+git_in "$seed_master" init -q -b master
+printf 'base\n' > "$seed_master/file.txt"
+git -C "$seed_master" add file.txt
+git_in "$seed_master" commit -q -m 'base'
+
+mclone="$tmp/clone-master"
+git clone -q "$seed_master" "$mclone"
+git -C "$mclone" checkout -q -b feature
+printf 'wip\n' > "$mclone/wip.txt"
+git -C "$mclone" add wip.txt
+git_in "$mclone" commit -q -m 'wip: unfinished slice'
+master_wip_sha="$(git -C "$mclone" rev-parse HEAD)"
+
+out=''
+rc=0
+if out="$(run_check_in "$mclone")"; then rc=0; else rc=$?; fi
+[ "$rc" -eq 1 ] || fail "master-default wip: expected exit 1, got $rc: $out"
+case "$out" in
+  *"$master_wip_sha"*) ;;
+  *) fail "master-default wip: output does not name sha $master_wip_sha: $out" ;;
+esac
+case "$out" in
+  *'git fetch origin main'*)
+    fail "master-default wip: still offers the unsatisfiable 'git fetch origin main' repair: $out" ;;
+esac
+case "$out" in
+  *"find remote ref"*)
+    fail "master-default wip: output quotes the failing fetch: $out" ;;
+esac
+
+# --- a first push is CHECKED, not waved through and not blocked ---------------
+# An empty remote records no ref at all, so the whole history is the outgoing set.
+# A clean first push is allowed; a `wip:` one is denied and says the set was assumed.
+empty_remote="$tmp/empty.git"
+git init -q --bare "$empty_remote"
+
+first_clean="$tmp/first-clean"
+mkdir -p "$first_clean"
+git_in "$first_clean" init -q -b main
+printf 'a\n' > "$first_clean/file.txt"
+git -C "$first_clean" add file.txt
+git_in "$first_clean" commit -q -m 'feat: first real commit'
+git -C "$first_clean" remote add origin "$empty_remote"
+out=''
+rc=0
+if out="$(run_check_in "$first_clean")"; then rc=0; else rc=$?; fi
+[ "$rc" -eq 0 ] || fail "first push clean: expected exit 0, got $rc: $out"
+case "$out" in
+  *'PUSH OK'*) ;;
+  *) fail "first push clean: missing PUSH OK: $out" ;;
+esac
+
+first_wip="$tmp/first-wip"
+mkdir -p "$first_wip"
+git_in "$first_wip" init -q -b main
+printf 'a\n' > "$first_wip/file.txt"
+git -C "$first_wip" add file.txt
+git_in "$first_wip" commit -q -m 'feat: real work'
+printf 'b\n' > "$first_wip/other.txt"
+git -C "$first_wip" add other.txt
+git_in "$first_wip" commit -q -m 'wip: half done'
+first_wip_sha="$(git -C "$first_wip" rev-parse HEAD)"
+git -C "$first_wip" remote add origin "$empty_remote"
+out=''
+rc=0
+if out="$(run_check_in "$first_wip")"; then rc=0; else rc=$?; fi
+[ "$rc" -eq 1 ] || fail "first push wip: expected exit 1, got $rc: $out"
+case "$out" in
+  *"$first_wip_sha"*) ;;
+  *) fail "first push wip: output does not name sha $first_wip_sha: $out" ;;
+esac
+case "$out" in
+  *'assumed, not measured'*) ;;
+  *) fail "first push wip: missing the assumed-range disclosure: $out" ;;
+esac
+
+# --- no remote at all: refuse, and never tell the user to fetch one -----------
+no_remote="$tmp/no-remote"
+mkdir -p "$no_remote"
+git_in "$no_remote" init -q -b main
+printf 'a\n' > "$no_remote/file.txt"
+git -C "$no_remote" add file.txt
+git_in "$no_remote" commit -q -m 'feat: x'
+out=''
+rc=0
+if out="$(run_check_in "$no_remote")"; then rc=0; else rc=$?; fi
+[ "$rc" -eq 1 ] || fail "no remote: expected exit 1, got $rc: $out"
+case "$out" in
+  *'no git remote'*) ;;
+  *) fail "no remote: missing the no-remote refusal: $out" ;;
+esac
+
 printf 'ok: @verify=push.1 push-check denies wip/fixup subjects and an unmerged index, and allows clean slices and empty claim markers\n'
