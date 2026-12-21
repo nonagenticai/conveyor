@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-297 tables in 13 bounded contexts; 3682 columns; 28 core entities.
+303 tables in 13 bounded contexts; 3740 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -331,6 +331,12 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `development_step` | delivery | force | append-only | 7 | `0068_development_project.sql` |
 | `epic` | delivery | force | mutable | 16 | `0145_safe_work_items.sql` |
 | `feature` | delivery | force | mutable | 14 | `0145_safe_work_items.sql` |
+| `github_branch_fact` | delivery | force | mutable | 6 | `0234_github_channel.sql` |
+| `github_check_run_fact` | delivery | force | mutable | 10 | `0234_github_channel.sql` |
+| `github_fact_history` | delivery | force | append-only | 8 | `0234_github_channel.sql` |
+| `github_issue_fact` | delivery | force | mutable | 9 | `0234_github_channel.sql` |
+| `github_merge_fact` | delivery | force | mutable | 9 | `0234_github_channel.sql` |
+| `github_pull_request_fact` | delivery | force | mutable | 16 | `0234_github_channel.sql` |
 | `lesson` | delivery | force | mutable | 22 | `0056_cadence_tranche.sql` |
 | `nonfunctional_requirement` | delivery | force | mutable | 16 | `0148_safe_runway.sql` |
 | `pi_confidence_vote` | delivery | force | mutable | 9 | `0146_safe_cadence.sql` |

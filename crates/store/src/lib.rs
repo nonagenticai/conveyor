@@ -156,6 +156,9 @@ pub mod master_data;
 // T6 (SPEC_V2 §5.4, §6.4, §9.1, §9.3; issue #80): the development charter, its immutable step
 // evidence and the closure record.
 pub mod development;
+// T6 (conveyor#3177): the GitHub channel's tenant-scoped fact rows — issues, branches, pull
+// requests, check runs, merges and their append-only history.
+pub mod github_channel;
 
 pub mod label;
 // T2 (SPEC_V2 §7): the decision ladder's policies, refinements, laya configs and decisions.

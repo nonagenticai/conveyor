@@ -138,7 +138,10 @@ BEGIN
         'email_send', 'email_suppression', 'lead_capture',
         'book_coaching_conversation', 'book_email_log',
         'strategy_brand_fact', 'lead_qualification', 'lead_handover',
-        'memory_record_exclusion'
+        'memory_record_exclusion',
+        -- T6 (conveyor#3177): the GitHub channel's fact history is the record of every previous
+        -- fact; it is append-only, so an application bug cannot rewrite or erase history.
+        'github_fact_history'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(
