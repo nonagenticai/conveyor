@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./fixture";
+import { LLM_MEDIUM_FIXTURE, seedServiceEndpoint } from "./service-fixtures";
 
 const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
 
@@ -14,9 +15,17 @@ async function asPlatformAdmin(page: Page) {
   ]);
 }
 
-// Requires the API to be started with CONVEYOR_EXTERNAL_INFERENCE_URL pointing at the test
-// provider: `node e2e/model-stub.mjs` on 8940 (see the file's header). The stub is an external
-// provider double; the conversation, turn rows, run and SSE event under test are all real.
+// The provider double is `e2e/model-stub.mjs` on 8940 (see the file's header). The platform
+// tenants' canonical `llm_medium` rows and sealed tokens are seeded into the e2e database (no
+// environment default is consulted); the conversation, turn rows, run and SSE event under test
+// are all real.
+
+test.beforeEach(async ({ request }) => {
+  await seedServiceEndpoint(request, "fr-test", ["kata", "execution"], LLM_MEDIUM_FIXTURE);
+  // The removed env default applied to every tenant; dev-a's own row keeps later specs' worker
+  // and eval runs resolving the same provider double.
+  await seedServiceEndpoint(request, "alice", ["dev-a"], LLM_MEDIUM_FIXTURE);
+});
 
 test("a conversation is created and the copilot answers through the provider", async ({ page }) => {
   await asPlatformAdmin(page);

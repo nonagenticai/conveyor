@@ -234,7 +234,6 @@ jobs:
       CONVEYOR_GAME_OIDC_CLIENT_ID: conveyor-game
       CONVEYOR_GAME_PUBLIC_URL: https://game.nonagentic.ai
       CONVEYOR_S3_BACKEND: memory
-      CONVEYOR_EXTERNAL_INFERENCE_URL: http://127.0.0.1:8940
       # Pulled through mirror.gcr.io (#2449/#2451): Docker Hub's anonymous pull limit is shared
       # across the runner pool's IP and refuses bursts with 429/unauthorized.
       PG_IMAGE: mirror.gcr.io/library/postgres:19

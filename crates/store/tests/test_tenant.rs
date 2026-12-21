@@ -156,8 +156,8 @@ async fn the_test_tenant_fixture_registers_ordinary_db_rows_idempotently() {
     assert_eq!(licence, ("conveyor".to_owned(), "active".to_owned()));
 
     let served = served_aliases().expect("the served alias policy parses");
-    let endpoints: Vec<(String, Option<String>)> = sqlx::query_as(
-        "SELECT service, settings->>'model' FROM tenant_service_endpoint
+    let endpoints: Vec<(String, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT service, provider, api_format, model FROM tenant_service_endpoint
           WHERE tenant_id = $1 ORDER BY service",
     )
     .bind(first.tenant_id)
@@ -167,32 +167,35 @@ async fn the_test_tenant_fixture_registers_ordinary_db_rows_idempotently() {
     assert_eq!(
         endpoints
             .iter()
-            .map(|(service, _)| service.as_str())
+            .map(|(service, ..)| service.as_str())
             .collect::<Vec<_>>(),
-        vec!["inference", "laya"],
-        "both provider endpoints are ordinary rows"
+        vec!["decision_model", "llm_medium"],
+        "both canonical v2 model endpoints are ordinary rows"
     );
-    for (service, model) in &endpoints {
-        if let Some(model) = model.as_deref() {
-            assert!(
-                served.iter().any(|alias| alias == model),
-                "{service} endpoint model {model:?} is a served alias"
-            );
-        }
-    }
-    let inference_model = endpoints
+    let medium = endpoints
         .iter()
-        .find(|(service, _)| service == "inference")
-        .and_then(|(_, model)| model.as_deref())
-        .expect("the inference endpoint names a model ref");
-    assert!(served.iter().any(|alias| alias == inference_model));
+        .find(|(service, ..)| service == "llm_medium")
+        .expect("the llm_medium endpoint is registered");
+    assert_eq!(medium.1.as_deref(), Some("inference_router"));
+    assert_eq!(medium.2.as_deref(), Some("inference_router"));
+    let medium_model = medium
+        .3
+        .as_deref()
+        .expect("the llm_medium endpoint names a model ref");
+    assert!(
+        served.iter().any(|alias| alias == medium_model),
+        "the llm_medium endpoint model {medium_model:?} is a served alias"
+    );
+    let decision = endpoints
+        .iter()
+        .find(|(service, ..)| service == "decision_model")
+        .expect("the decision_model endpoint is registered");
+    assert_eq!(decision.1.as_deref(), Some("systemone"));
+    assert_eq!(decision.2.as_deref(), Some("systemone_jev"));
     assert_eq!(
-        endpoints
-            .iter()
-            .find(|(service, _)| service == "laya")
-            .and_then(|(_, model)| model.clone()),
-        None,
-        "the laya service vocabulary admits no model setting"
+        decision.3.as_deref(),
+        Some("jev-latest"),
+        "the decision_model endpoint names the System-1 default model"
     );
 
     let agents: Vec<(String, String, String)> =
