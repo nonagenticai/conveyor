@@ -8,8 +8,9 @@
 //! Prose handling is deliberately narrow: strip internal `{{claim:<stable-id>}}` markers, escape
 //! `&`, `<`, `>` first, split on blank lines into paragraphs, then substitute `{{cite:<text>}}`
 //! markers in the escaped text with the known-safe `<span class="cite">(<text>)</span>`. Raw HTML
-//! in prose is refused before escaping, so the substitution is the only HTML the renderer ever
-//! injects from authored text.
+//! markup in prose (a standard HTML tag, comment or declaration) is refused before escaping,
+//! while plain angle-bracket prose such as `presence:<tenant>` is escaped like any other text, so
+//! the substitution is the only HTML the renderer ever injects from authored text.
 //!
 //! Figures are spliced by [`render_with_figures`]: a `{{figure:<id>}}` marker in a beat's prose is
 //! replaced by that beat's committed `<figure>` element, whose `markup` is trusted and inserted
@@ -654,12 +655,12 @@ fn validate_prose(contract: &RenderContract, draft: &Draft) -> Result<(), Render
     }
 
     for (label, text) in &texts {
-        if text.contains('<') || text.contains('>') {
+        if let Some(markup) = raw_html_markup(text) {
             return Err(RenderError::new(
                 "raw_html_in_prose",
                 format!(
-                    "{label} prose carries raw HTML; author plain prose and let the renderer \
-                     escape it"
+                    "{label} prose carries raw HTML ({markup}); author plain prose and let the \
+                     renderer escape it"
                 ),
             ));
         }
@@ -824,6 +825,214 @@ fn manifest_fields(contract: &RenderContract) -> Vec<(&'static str, String)> {
 /// marker is never escaped and the injected span is never escaped again.
 fn render_prose(text: &str) -> String {
     substitute_cites(&escape_html(&strip_claim_markers(text)))
+}
+
+/// The standard HTML element names, including the legacy presentational elements and the
+/// HTML-embedded `svg`/`math` roots. A tag naming one of these elements is raw HTML markup;
+/// angle-bracket prose naming anything else (`presence:<tenant>`, `x < 60`, `<https://…>`) is
+/// plain text the renderer escapes.
+const HTML_TAG_NAMES: &[&str] = &[
+    "a",
+    "abbr",
+    "acronym",
+    "address",
+    "applet",
+    "area",
+    "article",
+    "aside",
+    "audio",
+    "b",
+    "base",
+    "basefont",
+    "bdi",
+    "bdo",
+    "bgsound",
+    "big",
+    "blink",
+    "blockquote",
+    "body",
+    "br",
+    "button",
+    "canvas",
+    "caption",
+    "center",
+    "cite",
+    "code",
+    "col",
+    "colgroup",
+    "data",
+    "datalist",
+    "dd",
+    "del",
+    "details",
+    "dfn",
+    "dialog",
+    "dir",
+    "div",
+    "dl",
+    "dt",
+    "em",
+    "embed",
+    "fieldset",
+    "figcaption",
+    "figure",
+    "font",
+    "footer",
+    "form",
+    "frame",
+    "frameset",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "head",
+    "header",
+    "hgroup",
+    "hr",
+    "html",
+    "i",
+    "iframe",
+    "img",
+    "input",
+    "ins",
+    "isindex",
+    "kbd",
+    "keygen",
+    "label",
+    "legend",
+    "li",
+    "link",
+    "listing",
+    "main",
+    "map",
+    "mark",
+    "marquee",
+    "math",
+    "menu",
+    "menuitem",
+    "meta",
+    "meter",
+    "nav",
+    "nobr",
+    "noembed",
+    "noframes",
+    "noscript",
+    "object",
+    "ol",
+    "optgroup",
+    "option",
+    "output",
+    "p",
+    "param",
+    "picture",
+    "plaintext",
+    "pre",
+    "progress",
+    "q",
+    "rb",
+    "rp",
+    "rt",
+    "rtc",
+    "ruby",
+    "s",
+    "samp",
+    "script",
+    "search",
+    "section",
+    "select",
+    "slot",
+    "small",
+    "source",
+    "spacer",
+    "span",
+    "strike",
+    "strong",
+    "style",
+    "sub",
+    "summary",
+    "sup",
+    "svg",
+    "table",
+    "tbody",
+    "td",
+    "template",
+    "textarea",
+    "tfoot",
+    "th",
+    "thead",
+    "time",
+    "title",
+    "tr",
+    "track",
+    "tt",
+    "u",
+    "ul",
+    "var",
+    "video",
+    "wbr",
+    "xmp",
+];
+
+/// The first raw HTML markup in `text`, if any: a start or end tag naming a standard HTML element,
+/// an HTML comment, or a `<!…>` declaration such as `<!DOCTYPE html>`.
+fn raw_html_markup(text: &str) -> Option<&str> {
+    let bytes = text.as_bytes();
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] != b'<' {
+            index += 1;
+            continue;
+        }
+        let start = index;
+        let mut cursor = index + 1;
+        if cursor < bytes.len() && bytes[cursor] == b'!' {
+            let after = &text[cursor + 1..];
+            if after.starts_with("--")
+                || after.starts_with('[')
+                || after
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c.is_ascii_alphabetic())
+            {
+                let end = text[cursor..]
+                    .find('>')
+                    .map(|offset| cursor + offset + 1)
+                    .unwrap_or(cursor + 1);
+                return Some(&text[start..end]);
+            }
+            index += 1;
+            continue;
+        }
+        if cursor < bytes.len() && bytes[cursor] == b'/' {
+            cursor += 1;
+        }
+        let name_start = cursor;
+        while cursor < bytes.len() && bytes[cursor].is_ascii_alphanumeric() {
+            cursor += 1;
+        }
+        if cursor == name_start || !bytes[name_start].is_ascii_alphabetic() {
+            index += 1;
+            continue;
+        }
+        let boundary = cursor < bytes.len()
+            && matches!(bytes[cursor], b' ' | b'\t' | b'\n' | b'\r' | b'/' | b'>');
+        let name = &text[name_start..cursor];
+        if boundary
+            && HTML_TAG_NAMES
+                .iter()
+                .any(|tag| tag.eq_ignore_ascii_case(name))
+        {
+            let end = text[cursor..]
+                .find('>')
+                .map(|offset| cursor + offset + 1)
+                .unwrap_or(cursor);
+            return Some(&text[start..end]);
+        }
+        index += 1;
+    }
+    None
 }
 
 /// Escape the three characters that can open markup. Quotes are left alone; the renderer never

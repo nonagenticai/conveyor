@@ -300,6 +300,65 @@ async fn malformed_drafts_are_refused() {
     );
 }
 
+/// @verify=BRH.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn live_presence_topic_draft_renders() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    // The live child `01a2977a-2597-7c26-bd73-04e9e4fcbc02` synthesise draft: the topic
+    // identifier `presence:<tenant>` appears in the mechanism, evidence and action beats, and the
+    // workflow hands `blog.render` the model's JSON text rather than a parsed object.
+    let mut beats = sections();
+    beats[3] = json!({
+        "id": "mechanism",
+        "text": "Second, the stream publishes one tenant-wide topic presence:<tenant> on every \
+                 run transition (run.queued, run.started, run.finished, run.cancelled) in the same \
+                 transaction that appends the run's own event, making state changes immediately \
+                 visible to all observers {{claim:c8acb1c5357fa}}."
+    });
+    beats[4] = json!({
+        "id": "evidence",
+        "text": "The stream publishes one tenant-wide topic presence:<tenant> on every run \
+                 transition in the same transaction that appends the run's own event, making state \
+                 changes immediately visible to all observers {{claim:c8acb1c5357fa}}."
+    });
+    beats[6] = json!({
+        "id": "action",
+        "text": "The stream publishes one tenant-wide topic presence:<tenant> on every run \
+                 transition in the same transaction that appends the run's own event \
+                 {{claim:c8acb1c5357fa}}, making it a natural audit log for measuring whether \
+                 visibility changes behaviour."
+    });
+    let draft_text = serde_json::to_string(&draft_from(beats)).expect("draft JSON text");
+    let input = json!({"contract": contract("none"), "draft": draft_text});
+
+    let body = rendered(&pg, &seeded, input).await;
+    let output = &body["output"];
+    let html = output["html"].as_str().expect("html");
+    assert!(
+        html.contains("presence:&lt;tenant&gt;"),
+        "the live topic identifier is escaped into the article: {html}"
+    );
+    assert!(
+        !html.contains("presence:<tenant>"),
+        "no unescaped topic identifier reaches the article body"
+    );
+    assert!(
+        !html.contains("{{claim:"),
+        "the live claim markers are stripped"
+    );
+
+    let document_id = output["document_id"].as_str().expect("document id");
+    let (_, _, _, _, stored, _) = stored_fields(&pg, &seeded, document_id).await;
+    assert!(
+        stored
+            .as_deref()
+            .is_some_and(|text| text.contains("presence:&lt;tenant&gt;")),
+        "the stored article document carries the escaped topic identifier"
+    );
+}
+
 /// @verify=R01.5
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn caps_are_refused() {

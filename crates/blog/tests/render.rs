@@ -355,6 +355,86 @@ fn raw_html_in_prose_is_refused() {
     );
 }
 
+/// @verify=BRH.1
+#[test]
+fn plain_angle_bracket_prose_is_escaped_not_refused() {
+    let mut draft = draft();
+    draft.beats[3].prose = "The stream publishes one tenant-wide topic presence:<tenant> on \
+        every run transition. A threshold is 60s < 90s and 90s > 60s; see \
+        <https://example.com/guide> or <ops@example.com>."
+        .to_string();
+    draft.questions[0].answer = "The topic is presence:<tenant>.".to_string();
+
+    let html = render(&contract(), &draft).expect("plain angle-bracket prose renders");
+
+    assert!(
+        html.contains("presence:&lt;tenant&gt;"),
+        "the topic identifier is escaped, not refused: {html}"
+    );
+    assert!(
+        html.contains("60s &lt; 90s"),
+        "the less-than comparison is escaped"
+    );
+    assert!(
+        html.contains("90s &gt; 60s"),
+        "the greater-than comparison is escaped"
+    );
+    assert!(
+        html.contains("&lt;https://example.com/guide&gt;"),
+        "the angle-bracket URL is escaped"
+    );
+    assert!(
+        html.contains("&lt;ops@example.com&gt;"),
+        "the angle-bracket email is escaped"
+    );
+    assert!(
+        !html.contains("presence:<tenant>"),
+        "no unescaped angle-bracket prose reaches the article body"
+    );
+}
+
+/// @verify=BRH.3
+#[test]
+fn genuine_raw_html_markup_is_still_refused() {
+    let samples = [
+        "This carries <b>bold</b> markup.",
+        "This carries <B>bold</B> markup.",
+        "This carries <em>italic</em> markup.",
+        "A <a href=\"https://example.com\">link</a>.",
+        "A <table><tr><td>cell</td></tr></table>.",
+        "A line break <br> here.",
+        "A self-closing break <br/> here.",
+        "A <script>alert(1)</script> payload.",
+        "An <img src=\"x.png\" alt=\"x\"> image.",
+        "A closing </div> tag.",
+        "An HTML comment <!-- hidden --> here.",
+        "A declaration <!DOCTYPE html> here.",
+        "A <span class=\"cite\">(msp-5)</span> span.",
+    ];
+    for sample in samples {
+        let mut with_markup = draft();
+        with_markup.beats[1].prose = sample.to_string();
+        let error = render(&contract(), &with_markup).expect_err(sample);
+        assert_eq!(code(error), "raw_html_in_prose", "{sample}");
+    }
+
+    let mut in_answer = draft();
+    in_answer.questions[0].answer = "An answer carrying <em>markup</em>.".to_string();
+    assert_eq!(
+        code(render(&contract(), &in_answer).unwrap_err()),
+        "raw_html_in_prose"
+    );
+
+    let mut in_claim = contract();
+    in_claim.claim = "A claim carrying <b>markup</b>.".to_string();
+    let mut lede = draft();
+    lede.beats[0].prose = format!("{} It then explains why that matters.", in_claim.claim);
+    assert_eq!(
+        code(render(&in_claim, &lede).unwrap_err()),
+        "raw_html_in_prose"
+    );
+}
+
 #[test]
 fn claim_absent_from_the_lede_is_refused() {
     let mut contract = contract();
