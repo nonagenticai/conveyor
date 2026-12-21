@@ -57,6 +57,16 @@ pub(crate) fn options() -> &'static usvg::Options<'static> {
         for face in FACES {
             options.fontdb_mut().load_font_data(face.to_vec());
         }
+        // Every generic family (`serif`, `sans-serif`, `monospace`, …) resolves to the one
+        // embedded family, and `usvg` appends `Family::Serif` as its fallback for any named
+        // family it cannot find. Without these aliases a theme font such as `Segoe UI` queries
+        // the host-default `Times New Roman`, finds nothing, and drops every glyph on the page.
+        let db = options.fontdb_mut();
+        db.set_serif_family(FAMILY);
+        db.set_sans_serif_family(FAMILY);
+        db.set_cursive_family(FAMILY);
+        db.set_fantasy_family(FAMILY);
+        db.set_monospace_family(FAMILY);
         options
     })
 }
@@ -68,21 +78,25 @@ fn face() -> &'static ttf_parser::Face<'static> {
     })
 }
 
+/// The first character in `text` the regular face cannot draw, if any.
+///
+/// Whitespace control characters (`\n`, `\r`, `\t`) are not drawn and never reported.
+pub fn first_missing_glyph(text: &str) -> Option<char> {
+    let face = face();
+    text.chars().find(|character| {
+        !matches!(character, '\n' | '\r' | '\t') && face.glyph_index(*character).is_none()
+    })
+}
+
 /// Refuse a string containing a character the regular face cannot draw.
 pub(crate) fn ensure_covered(text: &str) -> Result<(), RenderError> {
-    let face = face();
-    for character in text.chars() {
-        if matches!(character, '\n' | '\r' | '\t') {
-            continue;
-        }
-        if face.glyph_index(character).is_none() {
-            return Err(RenderError::MissingGlyph {
-                font: FAMILY,
-                character,
-            });
-        }
+    match first_missing_glyph(text) {
+        Some(character) => Err(RenderError::MissingGlyph {
+            font: FAMILY,
+            character,
+        }),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 /// The advance width of `text` at `size`, in canvas units.
@@ -90,7 +104,22 @@ pub(crate) fn ensure_covered(text: &str) -> Result<(), RenderError> {
 /// Summing real per-glyph advances rather than assuming an average character width is what
 /// makes wrapping stable: the same string always measures the same, and a name that fits does
 /// not overflow its box by a character or two.
-pub(crate) fn advance(text: &str, size: f64) -> f64 {
+/// The advance width of a single `character` at `size`, in canvas units.
+///
+/// A wrapping pass can sum these without allocating a candidate string per character.
+pub fn char_advance(character: char, size: f64) -> f64 {
+    let face = face();
+    let units = f64::from(face.units_per_em());
+    if units <= 0.0 {
+        return 0.0;
+    }
+    face.glyph_index(character)
+        .and_then(|id| face.glyph_hor_advance(id))
+        .map(|advance| f64::from(advance) / units * size)
+        .unwrap_or(0.0)
+}
+
+pub fn advance(text: &str, size: f64) -> f64 {
     let face = face();
     let units = f64::from(face.units_per_em());
     if units <= 0.0 {
@@ -179,6 +208,57 @@ mod tests {
                 Err(RenderError::MissingGlyph { character, .. }) => assert_eq!(character, missing),
                 other => panic!("expected MissingGlyph for {missing:?}, got {other:?}"),
             }
+        }
+    }
+
+    fn laid_out_glyphs(svg: &str) -> usize {
+        fn walk(node: &usvg::Node, glyphs: &mut usize) {
+            match node {
+                usvg::Node::Group(group) => {
+                    for child in group.children() {
+                        walk(child, glyphs);
+                    }
+                }
+                usvg::Node::Text(text) => {
+                    for span in text.layouted() {
+                        *glyphs += span.positioned_glyphs.len();
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        let tree = usvg::Tree::from_str(svg, options()).expect("the SVG parses");
+        let mut glyphs = 0;
+        for node in tree.root().children() {
+            walk(node, &mut glyphs);
+        }
+        glyphs
+    }
+
+    #[test]
+    fn an_unknown_or_generic_family_falls_back_to_the_embedded_face() {
+        // A theme names its own font (`Segoe UI`, `Inter`, …) and the deck SVG emits that name
+        // verbatim. usvg appends `Family::Serif` as its fallback; the database must resolve it
+        // (and every generic family) to the vendored face instead of dropping the text.
+        for family in [
+            "Segoe UI",
+            "Inter",
+            "Helvetica Neue",
+            "sans-serif",
+            "serif",
+            "monospace",
+        ] {
+            let svg = format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" width="240" height="60">
+                    <text x="10" y="40" font-family="{family}" font-size="24">Themed text</text>
+                </svg>"##
+            );
+            let glyphs = laid_out_glyphs(&svg);
+            assert!(
+                glyphs >= "Themedtext".len(),
+                "font-family {family:?} laid out {glyphs} glyphs; the fallback lost the text"
+            );
         }
     }
 
