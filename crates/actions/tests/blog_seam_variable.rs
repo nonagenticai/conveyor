@@ -1271,6 +1271,12 @@ async fn drive_seeded_review_variant(
                                 .await;
                         HostResult::succeeded(output)
                     }
+                    id if id.starts_with("certify_final") => {
+                        let output =
+                            invoke_action(pg, seeded, "blog.review_certify", request.input.clone())
+                                .await;
+                        HostResult::succeeded(output)
+                    }
                     id if id.starts_with("target") => HostResult::succeeded(
                         invoke_action(pg, seeded, "blog.review_target", request.input.clone())
                             .await,
@@ -2818,6 +2824,7 @@ async fn seeded_review_live_citation_fix_resolves_the_declared_source_check() {
         "check1",
         "editor1",
         "recheck1",
+        "certify_final1",
         "render_final1",
     ] {
         assert!(
@@ -2826,6 +2833,32 @@ async fn seeded_review_live_citation_fix_resolves_the_declared_source_check() {
             run.emitted
         );
     }
+    let certify_at = run
+        .emitted
+        .iter()
+        .position(|id| id == "certify_final1")
+        .expect("the passing fix loop certifies its review");
+    let render_at = run
+        .emitted
+        .iter()
+        .position(|id| id == "render_final1")
+        .expect("the terminal render runs");
+    assert!(
+        certify_at < render_at,
+        "certify_final1 runs before render_final1: {:?}",
+        run.emitted
+    );
+    let certify_final_row = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "certify_final1")
+        .expect("the certify_final1 row exists");
+    assert_eq!(
+        certify_final_row.output["accepted"],
+        json!(true),
+        "the final review certifies a passing review: {}",
+        certify_final_row.output
+    );
     let initial_check = run
         .rows
         .iter()
@@ -2966,8 +2999,10 @@ async fn seeded_review_live_citation_omission_terminates_review_terminal_pass() 
         run.emitted
     );
     assert!(
-        !run.emitted.iter().any(|id| id.starts_with("render_final")),
-        "no terminal render runs for the failed article: {:?}",
+        !run.emitted
+            .iter()
+            .any(|id| id.starts_with("render_final") || id.starts_with("certify_final")),
+        "no terminal certify or render runs for the failed article: {:?}",
         run.emitted
     );
     for attempt in 1..=3 {
@@ -3085,6 +3120,7 @@ async fn seeded_review_editor_row_citation_finding_repairs_and_passes() {
         "apply1",
         "check1",
         "recheck1",
+        "certify_final1",
         "render_final1",
     ] {
         assert!(
@@ -3119,13 +3155,19 @@ async fn seeded_review_editor_row_citation_finding_repairs_and_passes() {
         .as_str()
         .expect("fix1 user prompt");
     assert!(
-        fix1_system.contains("Failure source `editor_row` whose Failing beat is `evidence`"),
-        "fix1 carries the editor_row citation trigger: {fix1_system}"
+        fix1_system.contains("CITATION FIX RULE")
+            && fix1_system.contains("sources.declared_not_cited")
+            && fix1_system.contains("sources.cited_not_declared")
+            && fix1_system.contains("sources.citation_outside_span"),
+        "fix1 carries the live v11 citation repair rule: {fix1_system}"
     );
     assert!(
         fix1_user.contains("Failure source: editor_row")
-            && fix1_user.contains("missing citation for imai-gemba-kaizen"),
-        "fix1 receives the editor row, quote and missing-source reason: {fix1_user}"
+            && fix1_user.contains("missing citation for imai-gemba-kaizen")
+            && fix1_user.contains(
+                "your replacement MUST include that source's {{cite:<source-id>, <locator>}} marker"
+            ),
+        "fix1 receives the editor row, quote, missing-source reason and citation repair trigger: {fix1_user}"
     );
 
     let check1 = run

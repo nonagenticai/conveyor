@@ -103,11 +103,17 @@ the call boundary in `crates/actions/src/process/call.rs` (`process.call` starts
    slice, beat 5 from the evidence slice, beat 7 from the audience/action row, then the closing
    `questions` block. When an optional slice (classical, evidence or action) is absent, the
    prompt still requires that beat in the fixed seven-beat order, derived from the merge plan and
-   winning core without inventing a claim marker or citation. Both the argument writer and the
-   synthesiser require every `[[source]]` id named in the slices to appear at least once as a
-   proper `{{cite:<source-id>, § <heading>}}` or `{{cite:<source-id>, <capture URL>}}` marker for
-   a secondary source (or `ch. N, pp. X–Y` for a primary source); a `{{claim:…}}` marker is not a
-   citation, and a path-prefixed slice locator is cited as its `§` heading without the file path.
+   winning core without inventing a claim marker or citation. The writer and synthesiser carry
+   the live v17 grounding and citation rules: every sentence that makes a factual claim about
+   conveyor must be supported by a claim in the slices (prefer omitting a detail to overclaiming);
+   every source id in the manifest contract `sources` must appear at least once as a proper
+   citation marker (`{{cite:<source-id>, § <heading>}}` or `{{cite:<source-id>, <capture URL>}}`
+   for a secondary source, `ch. N, pp. X–Y` for a primary source; never `ch. N` for a secondary
+   source); a file-path locator is converted to its `§ <heading>` form and a citation is never
+   dropped; a citation is attached to the sentence discussing that source's idea; a `{{claim:…}}`
+   marker is not a citation and does not satisfy the rule; an `origins` article meets the
+   commission word target inside the 1400–2200-word band; and prose carries no raw HTML or `<`/`>`
+   characters (the mandatory `PROSE FORMAT RULE` on both prompts).
 6. `shape.guard` — tool `blog.check_shape`. Asserts the seven `<section id>`s in fixed order:
    `claim`, `classical`, `transfer`, `mechanism`, `evidence`, `frontier`, `action`; then a
    `questions` section of 3–5 Q&A pairs, each answer ≤60 words; and that `claim` is verbatim the

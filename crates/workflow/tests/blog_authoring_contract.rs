@@ -6,7 +6,8 @@ use std::path::PathBuf;
 
 use conveyor_domain::template::{StepOutcome, TemplateCtx, resolve};
 use conveyor_workflow::blog::{
-    SYNTHESISER_SYSTEM, WRITER_SYSTEM, WRITER_USER, divergent_authoring_definition,
+    SYNTHESISER_SYSTEM, SYNTHESISER_USER, WRITER_SYSTEM, WRITER_USER,
+    divergent_authoring_definition,
 };
 use conveyor_workflow::definition::Definition;
 use serde_json::json;
@@ -47,7 +48,7 @@ fn template_ctx() -> TemplateCtx {
                     "action": "slice-action"
                 },
                 "claim": "A falsifiable claim.",
-                "contract": {}
+                "contract": {"sources": "msp-5"}
             }
         }),
         steps: vec![StepOutcome {
@@ -185,47 +186,108 @@ fn authoring_prompts_carry_slice_text_and_citation_contract() {
     assert_resolved_contract(&seeded, "seed");
 }
 
-/// `@verify=B023CIT.3` — the writer and synthesiser prompts require every `[[source]]` id in the
-/// slices to be cited as a proper marker, with the live `§2 The stream` locator example, in both
+/// `@verify=B023CIT.3` — the writer and synthesiser prompts carry the live v17 grounding,
+/// manifest-source citation, path-locator conversion, word-band and prose-format rules, in both
 /// the Rust builder and the seeded catalogue after template resolution.
 #[test]
 fn authoring_prompts_require_every_listed_source_cited() {
     for marker in [
-        "Every `[[source]]` id named in the slices MUST appear at least once",
-        "a \\{{claim:...}} marker is NOT a citation",
-        "write \\{{cite:imai-gemba-kaizen, §2 The stream}}",
-        "Copy the locator from the slice without a file path",
+        "GROUNDING RULE: every sentence that makes a factual claim about conveyor must be explicitly supported by a claim in the slices.",
+        "Prefer omitting a detail to overclaiming",
+        "never put a file path inside the citation marker",
+        "if the slice gives `docs/design/GEMBA-WALK-PRESENCE.md §1 Presence`, write \\{{cite:<source-id>, §1 Presence}}",
+        "PROSE FORMAT RULE (mandatory)",
+        "never write ch. N",
+        "never cite a source the slice does not claim",
     ] {
         assert!(
             WRITER_SYSTEM.contains(marker),
             "WRITER_SYSTEM is missing {marker:?}: {WRITER_SYSTEM}"
         );
+    }
+    for marker in [
+        "Every source id listed in the manifest contract `sources` (the front-matter `sources:` line) MUST appear at least once as a proper citation marker in the article prose; a `sources:` list alone is not a citation.",
+        "never copy the file path inside the marker",
+        "from `docs/design/GEMBA-WALK-PRESENCE.md §2 The stream` write \\{{cite:<source-id>, §2 The stream}}",
+        "Attach each citation marker to the sentence or paragraph that discusses that source's idea",
+        "A \\{{claim:...}} marker is NOT a citation and does not satisfy this requirement.",
+        "convert it to the `§ <heading>` form",
+        "never drop a citation marker",
+        "an `origins` article must be 1400–2200 words",
+        "GROUNDING RULE: assert only facts explicitly present in the dossier slices and claims",
+        "PROSE FORMAT RULE (mandatory)",
+    ] {
         assert!(
             SYNTHESISER_SYSTEM.contains(marker),
             "SYNTHESISER_SYSTEM is missing {marker:?}: {SYNTHESISER_SYSTEM}"
         );
     }
+    assert!(
+        WRITER_USER.contains("Before returning, verify that every section text, the boundary and the falsifier contain no raw HTML tag")
+            && WRITER_USER.contains("presence:{tenant}"),
+        "WRITER_USER carries the v17 prose-format verification: {WRITER_USER}"
+    );
+    assert!(
+        SYNTHESISER_USER.contains("Commission series: {{run.inputs.commission.series}}")
+            && SYNTHESISER_USER.contains("Manifest contract sources that MUST each be cited")
+            && SYNTHESISER_USER.contains("origins 1400–2200 words"),
+        "SYNTHESISER_USER carries the v17 manifest source and word-band contract: {SYNTHESISER_USER}"
+    );
 
     let definition = divergent_authoring_definition();
     let assert_resolved = |definition: &Definition, label: &str| {
         let ctx = template_ctx();
-        for node in ["core", "synthesise"] {
-            let (system, _) = resolved_messages(definition, node, &ctx);
-            for marker in [
-                "Every `[[source]]` id named in the slices MUST appear at least once",
-                "a {{claim:...}} marker is NOT a citation",
-                "write {{cite:imai-gemba-kaizen, §2 The stream}}",
-            ] {
-                assert!(
-                    system.contains(marker),
-                    "{label} {node} resolved system is missing {marker:?}: {system}"
-                );
-            }
+        let (core_system, core_user) = resolved_messages(definition, "core", &ctx);
+        for marker in [
+            "GROUNDING RULE",
+            "never put a file path inside the citation marker",
+            "write {{cite:<source-id>, §1 Presence}}",
+            "PROSE FORMAT RULE (mandatory)",
+        ] {
             assert!(
-                !system.contains("\\{{claim:"),
-                "{label} {node} system keeps the template escape: {system}"
+                core_system.contains(marker),
+                "{label} core resolved system is missing {marker:?}: {core_system}"
             );
         }
+        assert!(
+            !core_system.contains("\\{{claim:"),
+            "{label} core system keeps the template escape: {core_system}"
+        );
+        assert!(
+            core_user.contains("CLAIM_SLICE_TEXT")
+                && core_user.contains("FRONTIER_SLICE_TEXT")
+                && core_user.contains("presence:{tenant}"),
+            "{label} core user resolves slice text and prose format: {core_user}"
+        );
+
+        let (synth_system, synth_user) = resolved_messages(definition, "synthesise", &ctx);
+        for marker in [
+            "Every source id listed in the manifest contract `sources`",
+            "A {{claim:...}} marker is NOT a citation and does not satisfy this requirement.",
+            "write {{cite:<source-id>, §2 The stream}}",
+            "convert it to the `§ <heading>` form",
+            "an `origins` article must be 1400–2200 words",
+            "PROSE FORMAT RULE (mandatory)",
+        ] {
+            assert!(
+                synth_system.contains(marker),
+                "{label} synthesise resolved system is missing {marker:?}: {synth_system}"
+            );
+        }
+        assert!(
+            !synth_system.contains("\\{{claim:"),
+            "{label} synthesise system keeps the template escape: {synth_system}"
+        );
+        assert!(
+            synth_user.contains("CLASSICAL_SLICE_TEXT")
+                && synth_user.contains("EVIDENCE_SLICE_TEXT")
+                && synth_user.contains("ACTION_SLICE_TEXT")
+                && synth_user.contains("msp-5")
+                && synth_user.contains("1800")
+                && synth_user.contains("origins 1400–2200 words")
+                && synth_user.contains("with a {{cite:<source-id>, <locator>}} marker"),
+            "{label} synthesise user resolves slice text, declared sources and word band: {synth_user}"
+        );
     };
     assert_resolved(&definition, "builder");
 
@@ -250,4 +312,14 @@ fn authoring_prompts_require_every_listed_source_cited() {
         .definition
         .clone();
     assert_resolved(&seeded, "seed");
+    assert_eq!(
+        seeded.node("core").unwrap().input_template,
+        definition.node("core").unwrap().input_template,
+        "the seeded core matches the builder"
+    );
+    assert_eq!(
+        seeded.node("synthesise").unwrap().input_template,
+        definition.node("synthesise").unwrap().input_template,
+        "the seeded synthesise matches the builder"
+    );
 }

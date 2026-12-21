@@ -18,7 +18,7 @@ use conveyor_workflow::blog_review::{
     EDITOR_SYSTEM, FIXER_SYSTEM, ReviewConvergeIn, ReviewPlanIn, SENTENCE_CAP, VERIFIER_SYSTEM,
     VERIFIER_USER, agent_node_ids, review_converge, review_definition, review_plan,
 };
-use conveyor_workflow::definition::{Definition, NodeKindTag};
+use conveyor_workflow::definition::{Definition, EdgeWhen, NodeKindTag};
 use conveyor_workflow::engine::{Engine, NodeOutcome, RecordedStep, RunStatus};
 use conveyor_workflow::scheduler::{HostResult, Plan, Positions, apply, plan as sched_plan};
 use serde_json::{Value, json};
@@ -1123,6 +1123,9 @@ fn drive_convergence_review(fix_succeeds: bool) -> ConvergenceRun {
                         let decision = state.decision();
                         Ok(json!({"state": state, "decision": decision}))
                     }
+                    id if id.starts_with("certify_final") => {
+                        Ok(json!({"publication_state": "pass", "accepted": true}))
+                    }
                     id if id.starts_with("terminal_refuse")
                         || id.starts_with("split_refuse")
                         || id == "unaccepted_refuse" =>
@@ -1168,6 +1171,7 @@ fn convergence_failure_feeds_the_fixer_and_reverifies() {
         "converge1",
         "editor1",
         "recheck1",
+        "certify_final1",
         "render_final1",
     ] {
         assert!(
@@ -1378,17 +1382,21 @@ fn split_plan_still_refuses_without_fixer() {
     );
 }
 
-/// `@verify=B023CIT.2` — the review editor and fixer prompts carry the citation rule and the
-/// template-escaped marker contract, and the seeded `blog.review` definition mirrors the Rust
-/// builder for every editor and fixer node.
+/// `@verify=B023CIT.2` — the review editor and fixer prompts carry the live v11 citation rule
+/// (manifest declared sources, marker contract, checker locator rule and fail/repair contract),
+/// the seeded `blog.review` mirrors the Rust builder, and `passedN` routes through a
+/// `certify_finalN` (`blog.review_certify`) node before `render_finalN`.
 #[test]
 fn review_prompts_require_declared_source_citation_and_fixer_repair() {
     for marker in [
-        "every source id listed in the front-matter `sources:` line",
-        "MUST appear as a proper citation in the article body",
-        "A \\{{claim:...}} marker is NOT a citation",
-        "return verdict `fail`, row `evidence` (row 6)",
-        "name the uncited source id in `reason`",
+        "Citation rule enforced by the deterministic checker: every source id listed in the manifest contract `sources` field (the front-matter `sources:` line) MUST appear at least once as a proper citation in the article body; a book list in `sources:` is not a citation.",
+        "The declared source ids are given in the user message; only those ids are declared.",
+        "(for a secondary source never write ch. N; for a primary source \\{{cite:<source-id>, ch. N, pp. X–Y}})",
+        "which renders as <span class=\"cite\">(<source-id>, <locator>)</span>",
+        "A \\{{claim:...}} marker is NOT a citation.",
+        "Judge only whether every declared source id appears at least once as such a citation marker anywhere in the article.",
+        "Do not fail a row because a citation attributes a sentence to one source rather than another, and do not require or invent any source id that is not in the declared manifest sources list.",
+        "If a declared source id has no citation marker anywhere, return verdict `fail`, row `evidence` (row 6), quoting the exact sentence where that source's citation belongs",
     ] {
         assert!(
             EDITOR_SYSTEM.contains(marker),
@@ -1396,17 +1404,12 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
         );
     }
     for marker in [
-        "CITATION FIX RULE",
-        "sources.declared_not_cited",
-        "Failure source `editor_row` whose Failing beat is `evidence` and whose Reason names a declared source with no citation",
-        "you MUST put a proper citation marker for that exact source id in the `replacement` text",
-        "docs/design/GEMBA-WALK-PRESENCE.md §2 The stream",
+        "CITATION FIX RULE: when the failing evidence is a citation finding — Failure source is `check_finding` with a message like `lists '<source-id>' in sources: but never cites it (a book list is not a citation)` or rule `sources.declared_not_cited`, `sources.cited_not_declared`, `sources.citation_outside_span`",
+        "you MUST put a proper citation marker for that exact source id in the `replacement` text; do not merely reword prose and never drop the source.",
+        "Do not copy the file path into the marker",
         "write \\{{cite:imai-gemba-kaizen, §2 The stream}}",
-        "A \\{{claim:...}} marker is NOT a citation",
-        "For a missing-citation finding, before returning check that the exact source id named by the Failing evidence or Reason appears at least once as a \\{{cite:...}} marker in the replacement.",
-        "A loose-citation finding (rule `sources.citation_outside_span`",
-        "An undeclared-citation finding (rule `sources.cited_not_declared`",
-        "is NOT fixed by adding a marker: the fixer cannot edit the manifest `sources:` line",
+        "Before returning, check that each [[source]] id in the Dossier slice appears at least once as a \\{{cite:...}} marker in the replacement.",
+        "A \\{{claim:...}} marker is NOT a citation.",
     ] {
         assert!(
             FIXER_SYSTEM.contains(marker),
@@ -1430,35 +1433,119 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
             .expect("system content")
             .to_owned()
     };
-    for id in ["editor", "editor1", "editor2", "editor3"] {
+    let user_of = |id: &str| {
+        definition
+            .node(id)
+            .unwrap_or_else(|| panic!("review node {id}"))
+            .input_template
+            .as_ref()
+            .expect("input template")["messages"][1]["content"]
+            .as_str()
+            .expect("user content")
+            .to_owned()
+    };
+    for (id, body, first40) in [
+        (
+            "editor",
+            "{{run.inputs.body}}",
+            "{{steps.1.output.evidence.first_40_words}}",
+        ),
+        (
+            "editor1",
+            "{{nodes.render1.output.body}}",
+            "{{nodes.check1.output.evidence.first_40_words}}",
+        ),
+        (
+            "editor2",
+            "{{nodes.render2.output.body}}",
+            "{{nodes.check2.output.evidence.first_40_words}}",
+        ),
+        (
+            "editor3",
+            "{{nodes.render3.output.body}}",
+            "{{nodes.check3.output.evidence.first_40_words}}",
+        ),
+    ] {
         assert_eq!(system_of(id), EDITOR_SYSTEM, "{id} carries EDITOR_SYSTEM");
-        let user = definition
-            .node(id)
-            .expect("editor node")
-            .input_template
-            .as_ref()
-            .expect("editor template")["messages"][1]["content"]
-            .as_str()
-            .expect("editor user content");
-        assert!(
-            user.contains("Declared sources: {{run.inputs.contract.sources}}.")
-                && user.contains("return fail on row evidence, quote the sentence where its citation belongs, and name the missing source id in `reason`"),
-            "{id} user prompt gives the declared sources and the citation fail rule: {user}"
+        let user = user_of(id);
+        let expected_prefix = format!(
+            "Article: {body}. First 40 words: {first40}. Apply rows 3, 6 and 12; quote the sentence you judged. Return ONLY the JSON EditorVerdict object (row, verdict, quote, reason), with no prose and no code fences. Declared manifest `sources:` ids: {{{{run.inputs.contract.sources}}}}. Verify every declared source id listed there appears as a citation marker \\{{{{cite:<source-id>, ...}}}} (or rendered <span class=\"cite\">(<source-id>, ...)</span>) in the article; if one is missing, return row `evidence`, verdict fail, quoting where the citation belongs; if all declared ids are cited, do not fail on this rule."
         );
+        assert_eq!(user, expected_prefix, "{id} user prompt matches v11");
     }
-    for id in ["fix1", "fix2", "fix3"] {
+    for (id, target, attempt) in [
+        ("fix1", "target1", 1),
+        ("fix2", "target2", 2),
+        ("fix3", "target3", 3),
+    ] {
         assert_eq!(system_of(id), FIXER_SYSTEM, "{id} carries FIXER_SYSTEM");
-        let user = definition
-            .node(id)
-            .expect("fixer node")
-            .input_template
-            .as_ref()
-            .expect("fixer template")["messages"][1]["content"]
-            .as_str()
-            .expect("fixer user content");
+        let user = user_of(id);
         assert!(
-            user.contains("When the failure is a citation finding, add the required citation marker from the dossier slice to the failing beat"),
-            "{id} user prompt tells the fixer to add the citation marker: {user}"
+            user.starts_with(&format!(
+                "Attempt {attempt}/3. Failing beat: {{{{nodes.{target}.output.beat}}}}. Current beat text: {{{{nodes.{target}.output.beat_text}}}}. Failure source: {{{{nodes.{target}.output.source}}}}. Failing evidence: {{{{nodes.{target}.output.evidence}}}}. Reason: {{{{nodes.{target}.output.reason}}}}. Dossier slice: {{{{nodes.{target}.output.dossier_slice}}}}."
+            )),
+            "{id} user prompt binds attempt {attempt}/{target}: {user}"
+        );
+        for marker in [
+            "If Failure source is check_finding or the Failing evidence names a declared source that is never cited, your replacement MUST include that source's \\{{cite:<source-id>, <locator>}} marker from the Dossier slice (e.g. \\{{cite:imai-gemba-kaizen, §2 The stream}}); rewording prose without a cite marker does not fix the finding.",
+            "Declared manifest `sources:` ids: {{run.inputs.contract.sources}}. Every source declared there must be cited.",
+        ] {
+            assert!(
+                user.contains(marker),
+                "{id} user prompt is missing {marker:?}: {user}"
+            );
+        }
+    }
+
+    // The fix-loop pass must certify its passing review before the terminal render.
+    for n in 1..=3 {
+        let id = format!("certify_final{n}");
+        let node = definition
+            .node(&id)
+            .unwrap_or_else(|| panic!("{id} exists"));
+        assert_eq!(
+            node.action.as_deref(),
+            Some("blog.review_certify"),
+            "{id} is a review certify action"
+        );
+        let template = node.input_template.as_ref().expect("certify_final input");
+        assert_eq!(template["writer_run"], json!("{{run.inputs.writer_run}}"));
+        assert_eq!(template["verifier_run"], json!("{{run.id}}"));
+        assert_eq!(
+            template["verdict"],
+            json!(format!("{{{{nodes.editor{n}.output.output}}}}"))
+        );
+        assert_eq!(
+            template["convergence"],
+            json!(format!("{{{{nodes.converge{n}.output}}}}"))
+        );
+        assert_eq!(
+            template["dossier_toml"],
+            json!("{{run.inputs.dossier_toml}}")
+        );
+        let passed = format!("passed{n}");
+        let render = format!("render_final{n}");
+        assert!(
+            definition.edges.iter().any(|edge| {
+                edge.from == passed && edge.to == id && edge.when == Some(EdgeWhen::True)
+            }),
+            "{passed} routes true to {id}: {:?}",
+            definition.edges
+        );
+        assert!(
+            definition
+                .edges
+                .iter()
+                .any(|edge| edge.from == id && edge.to == render && edge.when.is_none()),
+            "{id} routes to {render}: {:?}",
+            definition.edges
+        );
+        assert!(
+            !definition
+                .edges
+                .iter()
+                .any(|edge| edge.from == passed && edge.to == render),
+            "{passed} never skips certification straight to {render}"
         );
     }
 
@@ -1496,7 +1583,7 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
             .as_str()
             .expect("seeded editor system content");
         assert!(
-            system.contains("A \\{{claim:...}} marker is NOT a citation"),
+            system.contains("A \\{{claim:...}} marker is NOT a citation."),
             "the seeded {id} carries the citation rule: {system}"
         );
     }
@@ -1513,6 +1600,14 @@ fn review_prompts_require_declared_source_citation_and_fixer_repair() {
             system.contains("CITATION FIX RULE")
                 && system.contains("write \\{{cite:imai-gemba-kaizen, §2 The stream}}"),
             "the seeded {id} carries the citation fix rule: {system}"
+        );
+    }
+    for n in 1..=3 {
+        let id = format!("certify_final{n}");
+        assert_eq!(
+            seeded.node(&id).and_then(|node| node.action.as_deref()),
+            Some("blog.review_certify"),
+            "the seeded workflow carries {id}"
         );
     }
 }
