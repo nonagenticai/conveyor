@@ -31,6 +31,7 @@ check_dbt2() {
   if ! python3 -I - <<'PY'
 import json
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path.cwd()
@@ -98,6 +99,60 @@ def code_unique_errors(text):
     return errs
 
 
+def migration_names():
+    return sorted(
+        q.name for q in (ROOT / "migrations").glob("*.sql")
+        if re.match(r"^\d{4}_", q.name)
+    )
+
+
+def migration_numbers():
+    out = []
+    for name in migration_names():
+        m = re.match(r"^(\d{4})_", name)
+        if m:
+            out.append((int(m.group(1)), name))
+    return out
+
+
+def migration_contract_errors(names, remainder_text):
+    errs = []
+    nums = []
+    for name in names:
+        m = re.match(r"^(\d{4})_", name)
+        if m:
+            nums.append((int(m.group(1)), name))
+    if not nums:
+        return ["no numbered migrations found"]
+    max_num, max_name = max(nums)
+    next_free = max_num + 1
+    n = norm(remainder_text).lower()
+    if f"{next_free:04d}" not in n:
+        errs.append(f"remainder does not state the next free migration id {next_free:04d}")
+    if max_name not in n:
+        errs.append(f"remainder does not name the highest migration {max_name}")
+    at_228 = [name for num, name in nums if num == 228]
+    if at_228 != ["0228_tenant_memory_store.sql"]:
+        errs.append(f"0228 migration is {at_228}, expected ['0228_tenant_memory_store.sql']")
+    if "0228_tenant_memory_store.sql" not in n:
+        errs.append("remainder does not name 0228_tenant_memory_store.sql")
+    return errs
+
+
+def git_runs(args):
+    return subprocess.run(["git", *args], cwd=str(ROOT), capture_output=True, text=True)
+
+
+def deletion_hashes():
+    res = git_runs(["log", "--diff-filter=D", "--format=%H", "--", "scripts/build-programme-seed.py"])
+    hashes = [h for h in res.stdout.split() if h]
+    if not hashes:
+        # This worktree is shallow; the deletion record is still reachable via all refs.
+        res = git_runs(["log", "--all", "--diff-filter=D", "--format=%H", "--", "scripts/build-programme-seed.py"])
+        hashes = [h for h in res.stdout.split() if h]
+    return hashes
+
+
 def scan_script_refs(root):
     bad = []
     base = root / "scripts"
@@ -127,6 +182,25 @@ if archive:
         error(problem)
     if "no live" not in archive.lower() and "documentary" not in archive.lower():
         error("archive record does not state that it makes no live DB claim")
+
+# 2b. Dynamic git check: the file is absent at HEAD and the deletion commit is real.
+res = git_runs(["cat-file", "-e", "HEAD:scripts/build-programme-seed.py"])
+if res.returncode == 0:
+    error("scripts/build-programme-seed.py is present in the HEAD tree; it must stay absent (R-16)")
+deleted_hashes = deletion_hashes()
+if not deleted_hashes:
+    error("git log reports no deletion commit for scripts/build-programme-seed.py")
+else:
+    if not any(h.startswith("5a7d02ddd5") for h in deleted_hashes):
+        error(f"git deletion hashes {deleted_hashes[:3]} do not include 5a7d02ddd5")
+    known = next((h for h in deleted_hashes if h.startswith("5a7d02ddd5")), deleted_hashes[0])
+    if git_runs(["cat-file", "-e", f"{known}^{{commit}}"]).returncode != 0:
+        error(f"deletion commit {known} is not in the object store")
+    status = git_runs(["show", "--pretty=format:", "--name-status", known, "--", "scripts/build-programme-seed.py"])
+    if not re.search(r"(?m)^D\s+scripts/build-programme-seed\.py$", status.stdout):
+        error(f"git show {known[:10]} does not record scripts/build-programme-seed.py deleted")
+    if known[:10] not in archive:
+        error(f"archive record does not cite the git deletion commit {known[:10]}")
 
 # 3. No script runs on the retired script or retired build product.
 for bad in scan_script_refs(ROOT):
@@ -202,13 +276,17 @@ if remainder:
         "#3150",
         "#3147",
         "#3159",
-        "0237",
-        "0228",
         "renumbered",
         "r-15",
     ):
         if needle not in n:
             error(f"db-truth remainder record does not carry {needle!r}")
+    for problem in migration_contract_errors(migration_names(), remainder):
+        error(problem)
+    # Negative fixture: a tampered next-free id in the record must fail.
+    bad = re.sub(r"\b\d{4}\b", "9999", remainder)
+    if not migration_contract_errors(migration_names(), bad):
+        error("negative fixture: migration_contract_errors accepted a record without the next free migration id")
 
 # 6. capability.code stays tenant-unique.
 m0020 = read("migrations/0020_capability.sql")
@@ -287,6 +365,8 @@ REGISTER = "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md"
 TRACE = "docs/conveyor-strategy-architecture-2026-12-19/TRACEABILITY.md"
 FRAMEWORK = "docs/conveyor-strategy-architecture-2026-12-19/03-sources/06-framework-application.md"
 EXPECTED = [f"C-{i:02d}" for i in range(1, 23)]
+SOURCE_NAMES = {}
+SOURCE_DOMAINS = {}
 
 errors = []
 
@@ -309,6 +389,8 @@ def norm(text):
 
 def r04_errors(text):
     errs = []
+    source_names = SOURCE_NAMES
+    source_domains = SOURCE_DOMAINS
     n = norm(text).lower()
     if "held — owner approval required" not in text and "held - owner approval required" not in text:
         errs.append("prepared issue body lacks the held — owner approval required marker")
@@ -322,8 +404,15 @@ def r04_errors(text):
         errs.append(f"capability catalogue rows missing: {missing}")
     rows = re.findall(r"^\|\s*(C-\d{2})\s*\|([^\n|]*)\|([^\n|]*)\|([^\n|]*)\|", text, re.M)
     status = {cid: st.strip() for cid, _name, _dom, st in rows}
+    names = {cid: name.strip() for cid, name, _dom, _st in rows}
+    domains = {cid: dom.strip() for cid, _name, dom, _st in rows}
     if len(status) != 22:
         errs.append(f"catalogue table carries {len(status)} C rows, expected 22")
+    for cid in EXPECTED:
+        if source_names and cid in source_names and names.get(cid) != source_names[cid]:
+            errs.append(f"{cid} name {names.get(cid)!r} does not match the catalogue source {source_names[cid]!r}")
+        if source_domains and cid in source_domains and domains.get(cid) != source_domains[cid]:
+            errs.append(f"{cid} domain {domains.get(cid)!r} does not match the catalogue source {source_domains[cid]!r}")
     c11 = status.get("C-11", "")
     if "DEFERRED" not in c11.upper() or "M3" not in text or "R-11" not in text:
         errs.append("C-11 is not marked DEFERRED until M3 per R-11")
@@ -351,15 +440,24 @@ def r04_errors(text):
 
 
 body = read(BODY)
-if body:
-    for problem in r04_errors(body):
-        error(problem)
-
-# The catalogue sources are real and carry every id.
+# Parse the committed catalogue source for names (section 3a) and domains (TRACEABILITY (b)).
 decision = read(SOURCE_DECISION)
 register = read(REGISTER)
 trace = read(TRACE)
 read(FRAMEWORK)
+for cid, name in re.findall(r"^\|\s*\*\*(C-\d{2})\*\*\s*\|\s*\*\*(.+?)\*\*", decision, re.M):
+    SOURCE_NAMES[cid] = name.strip()
+if trace:
+    sec = trace.split("## (b) C-01", 1)[1].split("## ", 1)[0] if "## (b) C-01" in trace else ""
+    for cid, dom in re.findall(r"^\|\s*(C-\d{2})\s*\|\s*([a-z_]+)", sec, re.M):
+        SOURCE_DOMAINS[cid] = dom.strip()
+if len(SOURCE_NAMES) != 22:
+    error(f"parsed {len(SOURCE_NAMES)} capability names from the source decision, expected 22")
+if len(SOURCE_DOMAINS) != 22:
+    error(f"parsed {len(SOURCE_DOMAINS)} capability domains from TRACEABILITY (b), expected 22")
+if body:
+    for problem in r04_errors(body):
+        error(problem)
 if decision:
     for cid in EXPECTED:
         if cid not in decision:
@@ -388,6 +486,18 @@ if not r04_errors(tampered):
 tampered2 = body.replace("held — owner approval required", "").replace("held - owner approval required", "")
 if not r04_errors(tampered2):
     error("negative fixture: r04_errors accepted a body without the held marker")
+if SOURCE_NAMES:
+    first_name = SOURCE_NAMES.get("C-01", "")
+    tampered_name = body.replace(first_name, first_name.replace("Portfolio", "Programme"), 1)
+    if tampered_name != body and not r04_errors(tampered_name):
+        error("negative fixture: r04_errors accepted a tampered capability name")
+    row = next((ln for ln in body.splitlines() if ln.startswith("| C-01 |")), "")
+    if row:
+        cells = row.split("|")
+        bad_row = "|".join(cells[:3] + [cells[3].replace(cells[3].strip(), "platform_tools_tampered")] + cells[4:])
+        tampered_dom = body.replace(row, bad_row, 1)
+        if not r04_errors(tampered_dom):
+            error("negative fixture: r04_errors accepted a tampered capability domain")
 
 if errors:
     for e in errors:

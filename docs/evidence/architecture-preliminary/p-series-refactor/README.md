@@ -27,11 +27,15 @@ database was queried and live DB verification is pending**. **No waiver is grant
   `docs/evidence/record-w4/replay.jsonl` (live-record replay), the committed rework batch
   `statement-of-architecture-work.md` documents, and the rework content/readback files.
 - Derivation: a live compliance review is in scope when its reviewed record (Statement of
-  Architecture Work, contract or artefact document) contains a retired principle citation — the
-  retired SPEC §3 series P1–P11, PF-1 v4 P1–P10, old AP-01–AP-20, data principles DP-1–DP-13, or
-  the design-fixture P-0# forms. The retirements resolve through
+  Architecture Work, contract or artefact document) contains a retired principle citation. The
+  scan covered the retired SPEC §3 series P1–P11 forms (`SPEC_V2 §3 P1–P11`, `§3 Pn`,
+  `§3 principles P1–P11`, `SPEC_V2 §10.x and Pn`, and the bare `P4 conflict exclusion` in the T19
+  contract). A scan of the same committed review records **found no** old `AP-01…AP-20`,
+  `PF-1 v4 P1…P10` or `DP-1…DP-13` citations, so no report needs those namespaces and every
+  report's `stale_namespace` is `spec_v2_s3`. The retirements resolve through
   `docs/architecture/principles/catalogue.v5.json` `crosswalk.spec_v2_s3` and `docs/SPEC_V2.md`
-  §15.1 D100 (PF-1 v5 `AP-01…AP-33`).
+  §15.1 D100 (PF-1 v5 `AP-01…AP-33`). Every cited stale id in the source text is present in the
+  report's `stale_ids` (checked by `scripts/ci/tests/p_series_refactor_reports.sh REF.1`).
 - Finding on the review rows: the live compliance reviews' own `findings` text carries no retired
   principle id; the retired citations are in the reviewed record (Statement of Architecture Work,
   contract or artefact) the review assesses.

@@ -70,7 +70,33 @@ PAT_SECTION3 = re.compile(SECT + r"\s*3\s+P(\d{1,2})\b")
 PAT_WORD_RANGE = re.compile(r"[Pp]rincip\w*\s+" + P_ONE + r"\s*[" + DASH + r"-]\s*" + P_ELEVEN)
 PAT_AND = re.compile(S2 + r"(?:\.md)?\s*" + SECT + r"[0-9.]+\s+and\s+P(\d{1,2})\b")
 PAT_CONFLICT = re.compile("P" + str(4) + r"\s+conflict\s+exclusion")
-PAT_PAREN = re.compile(r"\(P\d{1,2}\)")
+PAT_PAREN = re.compile(r"\(P(\d{1,2})\)")
+PAT_RANGE = re.compile(
+    r"(?:" + S2 + r"(?:\.md)?\s*" + SECT + r"\s*3\s*\(?\s*|" + SECT + r"\s*3\s+[Pp]rincip\w*\s+|[Pp]rincip\w*\s+)"
+    + r"P(\d{1,2})\s*[" + DASH + r"-]\s*P(\d{1,2})"
+)
+OLD_AP = re.compile(r"(?<![-\w])AP-\d{2}\b")
+OLD_DP = re.compile(r"(?<![-\w])DP-\d{1,2}\b")
+OLD_PF = re.compile(r"\bPF" + r"-1\b")
+
+
+def cited_ids_from_text(text):
+    ids = set()
+    for m in PAT_RANGE.finditer(text):
+        a, b = int(m.group(1)), int(m.group(2))
+        if 1 <= a <= b <= 20:
+            ids.update("P" + str(i) for i in range(a, b + 1))
+    for m in PAT_SECTION3.finditer(text):
+        ids.add("P" + str(int(m.group(1))))
+    for m in PAT_AND.finditer(text):
+        ids.add("P" + str(int(m.group(1))))
+    for m in PAT_CONFLICT.finditer(text):
+        ids.add("P" + str(4))
+    for m in PAT_PAREN.finditer(text):
+        n = int(m.group(1))
+        if 1 <= n <= 20:
+            ids.add("P" + str(n))
+    return ids
 
 
 def pattern_hit(text):
@@ -186,6 +212,24 @@ def source_errors(root, src):
     return errs
 
 
+def stale_coverage_errors(report):
+    errs = []
+    expected = set()
+    for src in report.get("sources") or []:
+        rel = src.get("path", "")
+        sp = ROOT / rel
+        if not sp.is_file():
+            continue
+        expected |= cited_ids_from_text(decode(sp.read_text(encoding="utf-8", errors="ignore")))
+    if not expected:
+        errs.append("no cited stale id could be derived from the cited source text")
+        return errs
+    missing = sorted(expected - set(report.get("stale_ids") or []), key=lambda s: int(s[1:]))
+    if missing:
+        errs.append(f"stale_ids {report.get('stale_ids')} do not cover cited ids {missing}")
+    return errs
+
+
 def parse_json_record(path):
     text = path.read_text(encoding="utf-8", errors="ignore")
     if text.lstrip().startswith("{"):
@@ -261,6 +305,8 @@ for report in reports:
     for src in report.get("sources") or []:
         for problem in source_errors(ROOT, src):
             error(f"report {proj}: {problem}")
+    for problem in stale_coverage_errors(report):
+        error(f"report {proj}: {problem}")
     for problem in review_errors(report):
         error(f"report {proj}: {problem}")
     if not (ROOT / report.get("prepared_issue", "")).is_file():
@@ -309,12 +355,43 @@ reported = set(projects)
 if derived != reported:
     error(f"derived review set {sorted(derived)} differs from reported set {sorted(reported)}")
 
+# The committed review records do not cite the other old namespaces (old AP series,
+# PF-1 v4 series, data-principle series); scope the scan honestly.
+review_record_files = set()
+for f in (ROOT / "docs/evidence/rework").glob("*/reissue-review-record*.json"):
+    review_record_files.add(f)
+for f in (ROOT / "docs/evidence/rework/batch").rglob("statement-of-architecture-work.md"):
+    review_record_files.add(f)
+for rel in (
+    "docs/evidence/rework/tranche-0/rework-content-T0.json",
+    "docs/evidence/rework/tranche-0/rework-content-SPEC-V2.json",
+    "docs/evidence/rework/tranche-13/rework-content-T12.json",
+    "docs/evidence/rework/SPEC-V2/post-live-readback.json",
+    "docs/evidence/rework/T0/reissue-live-contracts-before.json",
+    "docs/evidence/rework/T19/reissue-contract-approve.json",
+    "docs/evidence/t19f/acceptance-fix/05-live-review-readback.json",
+):
+    cand = ROOT / rel
+    if cand.is_file():
+        review_record_files.add(cand)
+if REPLAY.is_file():
+    review_record_files.add(REPLAY)
+for f in (ROOT / "docs/evidence/live-contract-reviews/20261204T180500Z").glob("*.txt"):
+    review_record_files.add(f)
+for f in sorted(review_record_files):
+    text = decode(f.read_text(encoding="utf-8", errors="ignore"))
+    for label, pat in (("old AP-##", OLD_AP), ("data principles DP-#", OLD_DP), ("PF-1", OLD_PF)):
+        if pat.search(text):
+            error(f"review record {f.relative_to(ROOT)} cites {label}; broaden the report set and crosswalk namespace mapping")
+
 readme = read(str(README.relative_to(ROOT)))
 if readme:
     low = readme.lower()
     for phrase in ("live db verification is pending", "no waiver is granted", "held", "prepared", "crosswalk"):
         if phrase not in low:
             error(f"README lacks {phrase!r}")
+    if "found no" not in low or "ap-01…ap-20" not in low or "dp-1…dp-13" not in low:
+        error("README does not state that no old AP/DP/PF-1 v4 citations were found in the committed review records")
     if str(len(reports)) not in readme:
         error("README does not state the report count")
 
@@ -329,6 +406,12 @@ if not source_errors(ROOT, {"path": reports[0]["sources"][0]["path"], "citation"
 rtext = (ROOT / reports[0]["report"]).read_text(encoding="utf-8", errors="ignore")
 if not report_text_errors(re.sub(r"no waiver is granted", "", rtext, flags=re.I), reports[0]):
     error("negative fixture: report_text_errors accepted a report with no waiver text")
+probe_cov = json.loads(json.dumps(reports[0]))
+first_sid = probe_cov["stale_ids"][0]
+probe_cov["stale_ids"] = [first_sid]
+probe_cov["replacements"] = {first_sid: spec_map[first_sid]}
+if not stale_coverage_errors(probe_cov):
+    error("negative fixture: stale_coverage_errors accepted a report with an incomplete stale_ids list")
 
 if errors:
     for e in errors:

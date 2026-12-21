@@ -73,7 +73,16 @@
    "docs/evidence/rework/T0/reissue-live-contracts-before.json",
    "docs/evidence/rework/T19/reissue-contract-approve.json"
   ],
-  "derivation": "A live compliance review is in the report set when the committed local record for its project — the reviewed Statement of Architecture Work, contract or artefact document — contains a retired principle citation (SPEC §3 P1–P11, PF-1 v4 P1–P10, old AP-01–AP-20, data principles DP-1–DP-13, design fixture P-0#). The scan is over decoded committed text; each report's sources list the exact path and citation token the harness re-checks. Non-principle P-number uses are excluded (for example T12's §12 P11/P12 delivery-slice part citation; T9's and T20's project-local principle series; S12's 'spec.ts ... parts P2')."
+  "derivation": "A live compliance review is in the report set when the committed local record for its project — the reviewed Statement of Architecture Work, contract or artefact document — contains a retired principle citation. The scan covered the retired SPEC §3 series P1–P11 forms (SPEC_V2 §3 P1–P11, §3 Pn, §3 principles P1–P11, SPEC_V2 §10.x and Pn, and the bare 'P4 conflict exclusion' in the T19 contract). A scan of the same committed review records found no old AP-01…AP-20, PF-1 v4 P1…P10 or DP-1…DP-13 citations, so no report needs those namespaces and every report's stale_namespace is spec_v2_s3. Each report's sources list the exact path and citation token the harness re-checks; every cited stale id in the source text must be present in stale_ids. Non-principle P-number uses are excluded (for example T12's §12 P11/P12 delivery-slice part citation; T9's and T20's project-local principle series; S12's 'spec.ts ... parts P2').",
+  "namespaces_scanned": [
+   "spec_v2_s3"
+  ],
+  "namespaces_absent_in_committed_review_records": [
+   "proposed_v5_ap (old AP-01…AP-20)",
+   "pf1_v4 (PF-1 v4 P1…P10)",
+   "data_principles_dp (DP-1…DP-13)",
+   "design_fixture (P-01…P-06)"
+  ]
  },
  "duplicate_check": {
   "method": "read-only `gh issue list --state open --search` (2026-12-21)",
