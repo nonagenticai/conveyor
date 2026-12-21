@@ -102,6 +102,8 @@ async fn a_live_contract_opens_the_design_gate() {
         None,
     )
     .await;
+    // Phase G also requires the project's live Statement of Intent (#3153 P2).
+    arch::live_contract(&f, &project.to_string(), "statement_of_intent", "g").await;
 
     let (status, out) = route(&f, project).await;
     assert_eq!(status, 201, "{out}");

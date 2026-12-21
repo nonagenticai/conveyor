@@ -24,6 +24,13 @@ family is added; every object below names the existing row, action or receipt it
 drafted governance procedures and the prepared publication evidence as prepared and
 live-pending; no live row, approval or publication is claimed.
 
+**Revision 2026-12-21 (#3153 P2):** §5 and §7 record the contract-to-contract trace link, the
+Phase-G Statement-of-Intent gate (`architecture_soi_missing`) and the SoI Phase-G alignment as
+implemented at the code/static-proof level and live-pending; no live receipt is claimed. The
+prepared live proof is
+[`../../../evidence/governance-baseline/soi-gate-live-proof-prepared.md`](../../../evidence/governance-baseline/soi-gate-live-proof-prepared.md)
+(status pending).
+
 ## 1. Architecture Board charter
 
 **Scope boundary — the TOGAF standard's own evolution.** The Board and this governance baseline
@@ -143,7 +150,7 @@ text existed before this page; the review-calendar schedule is not a stored row.
 |---|---|---|---|---|
 | `statement_of_architecture_work` — Statement of Architecture Work | Phase A | Review in the architecture forum — assignment, scope, responsibilities, acceptance criteria; a live SoAW alone does not open the design gate | `a` | `architecture.contracts_request\|get\|list\|approve\|supersede` |
 | `delivery_contract` — Delivery Contract | After Phase F | Solution design and delivery commitments — the compliance-review subject; opens the design gate | `f` | same |
-| `statement_of_intent` — Statement of Intent | At completion | Usage agreement with the asset owner — intended use and measures of effectiveness | `g` | same |
+| `statement_of_intent` — Statement of Intent | Phase G | Usage agreement with the asset owner — intended use and measures of effectiveness | `g` | same |
 | `request_for_architecture` — Request for Architecture Work | Phase H | Business request with its Lean Canvas, reviewed by the Design Board | `h` | same |
 
 **Chain mechanics (as built).** One live contract per `(tenant, project, kind, phase_code)
@@ -154,10 +161,19 @@ approved contract body is immutable; `architecture.phases_advance` consults
 `h→request_for_architecture`, `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json`).
 All four kinds appear live (`docs/evidence/asset-authoring/programme/20261204T144717Z/`).
 
-**Recorded GAPs.** There is no contract-to-contract edge: the chain is read through the shared
-`project_id`, `supersedes_id` and the artefact's `contract_id`, not a `trace_link`; the Phase-G
-gate enforces the live `delivery_contract` and never checks a `statement_of_intent`; T9 §4.3
-places the SoI "at completion" while the live profile maps it to phase `g`.
+**Contract-chain link and Statement-of-Intent gate (implemented, live-pending).** Contract
+approval (`approve_contract_tx`) writes the four-kind chain as a `trace_link` edge between
+`architecture_contract` ends — the live predecessor to the approved successor, kind `derives`:
+`request_for_architecture` → `statement_of_architecture_work` → `delivery_contract` →
+`statement_of_intent` — tolerating an existing edge so a re-approval never duplicates it. The
+Phase-G gate `assert_phase_g_tx` additionally requires a live `statement_of_intent` contract for
+the project; a missing or unlive SoI refuses with `ArchitectureRule::StatementOfIntentMissing`
+(action error `409 architecture_soi_missing` on `architecture.phases_advance` and
+`pm.route_gate`'s design gate). T9 §4.3 and `docs/SPEC_V2.md` §8.1 align the SoI to Phase G, the
+live profile's `contract_kinds.g = statement_of_intent`. The source tests and the static harness
+(`scripts/ci/tests/governance_followup.sh GOVP.2`) cover the link and the refusal; no live
+receipt of the new gate or link is claimed — the live proof is prepared and pending in
+[`../../../evidence/governance-baseline/soi-gate-live-proof-prepared.md`](../../../evidence/governance-baseline/soi-gate-live-proof-prepared.md).
 
 ## 6. Integration in the governance & compliance capability (#2983)
 
@@ -190,8 +206,11 @@ risk register; no parallel governance or risk store is created.
   and recording the row is an owner/Board act.
 - No live waiver receipt; `waivers_close` and `waivers_renew` UNPROVEN; the review calendar is
   not stored.
-- No contract-to-contract chain edge; the Phase-G gate does not check the SoI; T9 §4.3 and the
-  live profile disagree on the SoI's phase.
+- Contract chain link and SoI gate: implemented in code (P2 — chain `trace_link` edge, live
+  `statement_of_intent` required by `assert_phase_g_tx`, T9 §4.3 and SPEC_V2 aligned to Phase G);
+  live proof is pending in
+  [`../../../evidence/governance-baseline/soi-gate-live-proof-prepared.md`](../../../evidence/governance-baseline/soi-gate-live-proof-prepared.md)
+  (status pending; no live receipt).
 - G-07: 100 of 151 live contracts carry no compliance review (PT-2).
 - The governance procedures for compliance review, waiver and PDCA review calendar, phase
   advance and Board lifecycle are drafted as PR-ARCH-11…PR-ARCH-14 in

@@ -196,6 +196,8 @@ async fn walk_to_phase_g(f: &arch::Fixture) -> String {
     ] {
         approved(f, &project, key, "g", "hld", kind).await;
     }
+    // The Phase-G gate also requires the project's live Statement of Intent (#3153 P2).
+    arch::live_contract(f, &project, "statement_of_intent", "g").await;
     let (status, out) = arch::advance(&f.running, &project, "g").await;
     assert_eq!(status, 200, "advance g: {out}");
     project

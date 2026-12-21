@@ -2783,6 +2783,52 @@ async fn seed_arch_live_contract(pg: &support::Pg, ctx: &Ctx, project: Uuid) -> 
     contract
 }
 
+/// One live Statement of Intent on a project (the Phase-G gate's SoI precondition, #3153 P2).
+async fn seed_arch_live_statement_of_intent(pg: &support::Pg, ctx: &Ctx, project: Uuid) -> Uuid {
+    let contract = scoped(pg, ctx, async move |conn| {
+        store::architecture::request_contract_tx(
+            conn,
+            ctx.tenant,
+            &store::architecture::NewContract {
+                project_id: project,
+                kind: "statement_of_intent".to_owned(),
+                phase_code: "g".to_owned(),
+                title: format!("Parity statement of intent {}", Uuid::now_v7().simple()),
+                purpose: "record the parity statement of intent".to_owned(),
+                scope: "parity statement of intent".to_owned(),
+                review_date: "2027-01-15"
+                    .parse()
+                    .expect("the fixture review date parses"),
+                body: json!({ "enacting_actions": ["architecture.contracts_approve"] }),
+                requested_by: support::reviewer_id(pg).await,
+                supersedes_id: None,
+            },
+        )
+        .await
+        .expect("seed a statement of intent")
+        .id
+    })
+    .await;
+    scoped(pg, ctx, async move |conn| {
+        let record = store::architecture::get_contract_tx(conn, ctx.tenant, contract)
+            .await
+            .expect("read the statement of intent")
+            .expect("the prepared statement of intent exists");
+        store::architecture::approve_contract_tx(
+            conn,
+            ctx.tenant,
+            contract,
+            record.version,
+            ctx.alice_user,
+            None,
+        )
+        .await
+        .expect("approve the statement of intent");
+    })
+    .await;
+    contract
+}
+
 /// One compliance review row on a contract.
 async fn seed_arch_review(pg: &support::Pg, ctx: &Ctx, project: Uuid, contract: Uuid) -> Uuid {
     scoped(pg, ctx, async move |conn| {
@@ -4636,9 +4682,11 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             seed_pm_approved_gate(pg, ctx, project, "charter").await;
             if sample.name == "pm.route_gate" {
                 // T9 (#81): the sample routes the `design` gate, which resolves only against a
-                // live architecture contract AND its Phase-G compliance review.
+                // live architecture contract, its Phase-G compliance review and (#3153 P2) the
+                // project's live Statement of Intent.
                 let contract = seed_arch_live_contract(pg, ctx, project).await;
                 seed_arch_review(pg, ctx, project, contract).await;
+                seed_arch_live_statement_of_intent(pg, ctx, project).await;
             }
             ctx.push(sample.name, project);
         }

@@ -116,6 +116,9 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::DesignContractMissing => {
                     ActionError::new(409, "architecture_contract_missing", detail)
                 }
+                ArchitectureRule::StatementOfIntentMissing => {
+                    ActionError::new(409, "architecture_soi_missing", detail)
+                }
                 ArchitectureRule::PhaseOutOfOrder { .. } => {
                     ActionError::new(409, "architecture_phase_out_of_order", detail)
                 }

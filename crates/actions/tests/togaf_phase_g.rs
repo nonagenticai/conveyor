@@ -249,6 +249,15 @@ async fn phase_g_requires_a_live_contract_a_review_and_a_waiver() {
         None,
     )
     .await;
+    // The reviewed and waived delivery contract is not enough: Phase G also requires the
+    // project's live Statement of Intent (#3153 P2).
+    let (status, refused) = arch::advance(&f.running, &project, "g").await;
+    assert_eq!(
+        status, 409,
+        "G passed without a statement of intent: {refused}"
+    );
+    assert_eq!(refused["type"], "architecture_soi_missing", "{refused}");
+    arch::live_contract(&f, &project, "statement_of_intent", "g").await;
     let (status, out) = arch::advance(&f.running, &project, "g").await;
     assert_eq!(status, 200, "the waived review still blocked G: {out}");
     assert_eq!(out["closed_phase"], "g", "{out}");
@@ -296,8 +305,49 @@ async fn the_design_gate_requires_the_phase_g_review() {
     );
 
     review(&f, &project.to_string(), &contract, "compliant").await;
+    arch::live_contract(&f, &project.to_string(), "statement_of_intent", "g").await;
     let (status, out) = route_design(&f, project).await;
     assert_eq!(status, 201, "the reviewed contract opens design: {out}");
+    assert!(out["approval_id"].is_string(), "{out}");
+}
+
+#[tokio::test]
+async fn the_design_gate_refuses_a_missing_or_unlive_statement_of_intent() {
+    let f = arch::fixture().await;
+    let project = arch::raw_project(&f.pg, f.seeded.tenant_id, "Delivery").await;
+    let contract = arch::live_contract(&f, &project.to_string(), "delivery_contract", "f").await;
+    review(&f, &project.to_string(), &contract, "compliant").await;
+
+    // Missing: the live delivery contract and its review do not open design without an SoI.
+    let (status, refused) = route_design(&f, project).await;
+    assert_eq!(
+        status, 409,
+        "design passed without a statement of intent: {refused}"
+    );
+    assert_eq!(refused["type"], "architecture_soi_missing", "{refused}");
+    assert_eq!(
+        arch::approval_count(&f.pg, project, "design").await,
+        0,
+        "the refused design gate wrote an approval row"
+    );
+
+    // Unlive: a draft Statement of Intent is not a live contract.
+    let draft =
+        arch::request_contract(&f.running, &project.to_string(), "statement_of_intent", "g").await;
+    let (status, refused) = route_design(&f, project).await;
+    assert_eq!(
+        status, 409,
+        "a draft statement of intent opened design: {refused}"
+    );
+    assert_eq!(refused["type"], "architecture_soi_missing", "{refused}");
+
+    // Live: approving the Statement of Intent opens the design gate.
+    arch::approve_contract(&f, &arch::id_of(&draft)).await;
+    let (status, out) = route_design(&f, project).await;
+    assert_eq!(
+        status, 201,
+        "the live statement of intent opens design: {out}"
+    );
     assert!(out["approval_id"].is_string(), "{out}");
 }
 

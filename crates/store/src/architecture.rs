@@ -18,6 +18,7 @@
 //! - a maturity assessment covers all nine dimensions, a skills assessment all seven
 //!   categories, each exactly once.
 
+use crate::trace_link::{NewTraceLink, TraceLinkStoreError, insert_trace_link_if_absent_tx};
 use chrono::{DateTime, NaiveDate, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::architecture as vocab;
@@ -76,6 +77,9 @@ pub enum ArchitectureRule {
     /// The project has no live governing contract at its design gate.
     #[error("the delivery project has no live architecture contract")]
     DesignContractMissing,
+    /// The project has no live Statement of Intent at its Phase-G gate.
+    #[error("the delivery project has no live statement_of_intent contract for Phase G")]
+    StatementOfIntentMissing,
     /// The phase is not the next one.
     #[error("phase {requested:?} cannot follow {current:?}")]
     PhaseOutOfOrder {
@@ -3329,7 +3333,7 @@ pub async fn approve_contract_tx(
           WHERE tenant_id = $1 AND id = $2 AND version = $3 AND status = 'draft'
          RETURNING {CONTRACT_COLUMNS}"
     );
-    sqlx::query_as(AssertSqlSafe(sql))
+    let record: ContractRecord = sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(id)
         .bind(expected)
@@ -3337,7 +3341,63 @@ pub async fn approve_contract_tx(
         .bind(approval_id)
         .fetch_optional(&mut *conn)
         .await?
-        .ok_or(ArchitectureStoreError::Stale("architecture contract"))
+        .ok_or(ArchitectureStoreError::Stale("architecture contract"))?;
+    // The four-kind contract chain is also a trace edge (#3153 P2): when a live predecessor in
+    // the chain exists, approval records `predecessor -> approved contract` deterministically.
+    // The insert tolerates an existing edge so a repeated/replayed approval never duplicates it.
+    if let Some(predecessor_kind) = contract_predecessor_kind(&record.kind) {
+        let predecessor: Option<Uuid> = sqlx::query_scalar(
+            "SELECT id FROM architecture_contract
+              WHERE tenant_id = $1 AND project_id = $2 AND kind = $3 AND status = 'live'
+                AND id <> $4
+              ORDER BY approved_at DESC NULLS LAST, id DESC LIMIT 1",
+        )
+        .bind(tenant.as_uuid())
+        .bind(record.project_id)
+        .bind(predecessor_kind)
+        .bind(record.id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if let Some(predecessor_id) = predecessor {
+            let _ = insert_trace_link_if_absent_tx(
+                &mut *conn,
+                tenant,
+                &NewTraceLink {
+                    from_type: "architecture_contract".to_owned(),
+                    from_id: predecessor_id,
+                    to_type: "architecture_contract".to_owned(),
+                    to_id: record.id,
+                    kind: "derives".to_owned(),
+                    meta: json!({
+                        "chain": "contract",
+                        "from_kind": predecessor_kind,
+                        "to_kind": record.kind.as_str(),
+                    }),
+                },
+            )
+            .await
+            .map_err(|error| match error {
+                TraceLinkStoreError::Database(error) => ArchitectureStoreError::Database(error),
+                _ => ArchitectureStoreError::Conflict {
+                    what: "architecture contract trace link",
+                    why: "the contract chain trace link could not be written",
+                },
+            })?;
+        }
+    }
+    Ok(record)
+}
+
+/// The kind that precedes `kind` in the four-kind contract chain
+/// (`request_for_architecture` -> `statement_of_architecture_work` -> `delivery_contract` ->
+/// `statement_of_intent`); `None` for the first kind and for an unknown kind.
+fn contract_predecessor_kind(kind: &str) -> Option<&'static str> {
+    match kind {
+        "statement_of_architecture_work" => Some("request_for_architecture"),
+        "delivery_contract" => Some("statement_of_architecture_work"),
+        "statement_of_intent" => Some("delivery_contract"),
+        _ => None,
+    }
 }
 
 /// Supersede a live or draft contract.
@@ -4660,6 +4720,25 @@ pub async fn assert_phase_g_tx(
     {
         return Err(ArchitectureStoreError::Illegal(
             ArchitectureRule::ComplianceWaiverMissing,
+        ));
+    }
+    // The adopted profile maps Phase G to `statement_of_intent`; the live contract is required
+    // by the project, kind and status (live rows carry their own phase_code, so that is not the
+    // filter — the chain kind is, as `live_delivery_contract_tx` does for the delivery contract).
+    let has_soi: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM architecture_contract
+             WHERE tenant_id = $1 AND project_id = $2
+               AND kind = 'statement_of_intent' AND status = 'live'
+        )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if !has_soi {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::StatementOfIntentMissing,
         ));
     }
     Ok(contract)

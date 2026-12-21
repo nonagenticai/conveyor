@@ -152,9 +152,13 @@ contract row.
 `architecture_contract` carries four kinds across the ADM: `statement_of_architecture_work`
 (Phase A — assignment, scope, responsibilities, acceptance criteria; distinct from the designs
 produced under it), `delivery_contract` (after F — delivery commitments and the method for assessing
-compliance), `statement_of_intent` (at completion — intended use, ownership, measures of
-effectiveness) and `request_for_architecture` (Phase H — further architecture work). A contract
-change is a new version and re-opens its gate; the approved body is immutable.
+compliance), `statement_of_intent` (Phase G — intended use, ownership, measures of effectiveness;
+the adopted profile maps `g` to `statement_of_intent`) and `request_for_architecture` (Phase H —
+further architecture work). The chain is also a trace chain: approving a contract records a
+`trace_link` edge from its live predecessor in the four-kind order
+(`request_for_architecture` → `statement_of_architecture_work` → `delivery_contract` →
+`statement_of_intent`). A contract change is a new version and re-opens its gate; the approved
+body is immutable.
 
 ### 4.4 Delivery compliance and change management
 
@@ -170,8 +174,10 @@ recorded verdict cannot close the phase. A `request_for_architecture` is the thi
 change review — it opens further architecture work when the current architecture no longer meets its
 purpose.
 
-The delivery design gate resolves only against a live approved contract trace-linked to the delivery
-project; absent, draft or superseded all refuse, and no approval row is written.
+The delivery design gate resolves only against the live delivery contract trace-linked to the
+delivery project and the project's live `statement_of_intent` contract; absent, draft or superseded
+all refuse (`architecture_soi_missing` when the Statement of Intent is absent), and no approval row
+is written.
 
 ## 5. Deliverables
 

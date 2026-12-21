@@ -1086,6 +1086,13 @@ async fn pm_route_gate(
                     "architecture_review_non_conformant",
                     "the Phase-G compliance review is non-conformant; an active waiver is required",
                 ),
+                store::architecture::ArchitectureStoreError::Illegal(
+                    store::architecture::ArchitectureRule::StatementOfIntentMissing,
+                ) => ActionError::new(
+                    409,
+                    "architecture_soi_missing",
+                    "the delivery project has no live statement_of_intent contract for Phase G",
+                ),
                 _ => ActionError::new(
                     409,
                     "architecture_contract_missing",

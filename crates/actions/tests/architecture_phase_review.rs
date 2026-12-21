@@ -192,9 +192,11 @@ async fn walk_to_f(f: &arch::Fixture) -> (String, String) {
     let contract = arch::live_contract(f, &project, "delivery_contract", "f").await;
     let (status, out) = arch::advance(&f.running, &project, "f").await;
     assert_eq!(status, 200, "F: {out}");
-    // G's mandatory artefacts, so the only missing evidence is the review.
+    // G's mandatory artefacts and its live Statement of Intent (#3153 P2), so the only missing
+    // evidence is the review.
     approved(f, &project, "technology_standards", "g", "sd", "catalog").await;
     approved(f, &project, "compliance_review", "g", "hld", "catalog").await;
+    arch::live_contract(f, &project, "statement_of_intent", "g").await;
     (project, contract)
 }
 

@@ -1616,9 +1616,10 @@ the reassessment date. A waiver without an owner and a review date is refused.
 **The contracts are the gate objects.** `architecture_contract` carries four kinds across the ADM: the **Statement of
 Architecture Work** (A — assignment, scope, responsibilities, acceptance criteria; distinct from the designs produced
 under it), the **delivery contract** (after F — delivery commitments and the method for assessing compliance), the
-**statement of intent / business usage agreement** (at completion — intended use, ownership, measures of
-effectiveness), and the **Request for Architecture Work** (H — further architecture work, reviewed by the Design
-Board). A contract change is a new version and re-opens its gate; the approved version's body is immutable.
+**statement of intent / business usage agreement** (Phase G — implementation governance; intended use, ownership,
+measures of effectiveness), and the **Request for Architecture Work** (H — further architecture work, reviewed by
+the Design Board). The Phase-G design gate requires the project's live statement of intent alongside the live delivery
+contract. A contract change is a new version and re-opens its gate; the approved version's body is immutable.
 
 **Maturity and skills are measured, not asserted.** The **architecture maturity** assessment scores nine dimensions
 (architecture process; architecture development; business linkage; senior-management involvement; operating-unit

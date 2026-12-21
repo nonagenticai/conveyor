@@ -157,3 +157,119 @@ async fn contract_with_its_enacting_action_is_approved() {
         "the approved contract lost its declaration: {approved}"
     );
 }
+
+async fn trace_edges_from(f: &arch::Fixture, from: &str) -> Value {
+    arch::ok(
+        &f.running,
+        "trace_links.list",
+        json!({
+            "from_type": "architecture_contract",
+            "from_id": from,
+        }),
+        None,
+    )
+    .await
+}
+
+/// #3153 P2: approving a contract in the four-kind chain records the contract-to-contract
+/// `trace_link` edge from its live predecessor, readable through `trace_links.list`, and an
+/// existing edge is never duplicated.
+#[tokio::test]
+async fn approved_contracts_write_the_four_kind_chain_trace_links() {
+    let f = arch::fixture().await;
+    let project = arch::raw_project(&f.pg, f.seeded.tenant_id, "Contract chain").await;
+    let project_id = project.to_string();
+
+    let request = arch::live_contract(&f, &project_id, "request_for_architecture", "h").await;
+    let saw = arch::live_contract(&f, &project_id, "statement_of_architecture_work", "a").await;
+    let delivery = arch::live_contract(&f, &project_id, "delivery_contract", "f").await;
+    let soi = arch::live_contract(&f, &project_id, "statement_of_intent", "g").await;
+
+    // Each approval links to its live predecessor; the final kind has no successor.
+    let chain = [
+        (
+            request.clone(),
+            saw.clone(),
+            "request_for_architecture",
+            "statement_of_architecture_work",
+        ),
+        (
+            saw.clone(),
+            delivery.clone(),
+            "statement_of_architecture_work",
+            "delivery_contract",
+        ),
+        (
+            delivery.clone(),
+            soi.clone(),
+            "delivery_contract",
+            "statement_of_intent",
+        ),
+    ];
+    for (from_id, to_id, from_kind, to_kind) in &chain {
+        let listed = trace_edges_from(&f, from_id).await;
+        let items = listed["items"].as_array().expect("items");
+        assert_eq!(items.len(), 1, "one chain edge from {from_id}: {listed}");
+        let edge = &items[0];
+        assert_eq!(edge["from_type"], "architecture_contract", "{edge}");
+        assert_eq!(edge["from_id"], from_id.as_str(), "{edge}");
+        assert_eq!(edge["to_type"], "architecture_contract", "{edge}");
+        assert_eq!(edge["to_id"], to_id.as_str(), "{edge}");
+        assert_eq!(edge["kind"], "derives", "{edge}");
+        assert_eq!(edge["meta"]["from_kind"], *from_kind, "{edge}");
+        assert_eq!(edge["meta"]["to_kind"], *to_kind, "{edge}");
+    }
+    let delivery_edges = trace_edges_from(&f, &delivery).await;
+    assert_eq!(
+        delivery_edges["items"][0]["to_id"],
+        soi.as_str(),
+        "the delivery_contract -> statement_of_intent edge is the chain edge: {delivery_edges}"
+    );
+    let soi_edges = trace_edges_from(&f, &soi).await;
+    assert_eq!(
+        soi_edges["items"].as_array().expect("items").len(),
+        0,
+        "statement_of_intent is the chain's last kind: {soi_edges}"
+    );
+
+    // A pre-existing edge is not duplicated when its successor is approved.
+    let replay_project = arch::raw_project(&f.pg, f.seeded.tenant_id, "Chain replay").await;
+    let replay_id = replay_project.to_string();
+    let replay_delivery = arch::live_contract(&f, &replay_id, "delivery_contract", "f").await;
+    let draft = arch::request_contract(&f.running, &replay_id, "statement_of_intent", "g").await;
+    let draft_id = arch::id_of(&draft);
+    arch::created(
+        &f.running,
+        "trace_links.create",
+        json!({
+            "from_type": "architecture_contract",
+            "from_id": replay_delivery,
+            "to_type": "architecture_contract",
+            "to_id": draft_id,
+            "kind": "derives",
+            "meta": {
+                "chain": "contract",
+                "from_kind": "delivery_contract",
+                "to_kind": "statement_of_intent",
+            },
+        }),
+        None,
+    )
+    .await;
+    arch::approve_contract(&f, &draft_id).await;
+    let listed = arch::ok(
+        &f.running,
+        "trace_links.list",
+        json!({
+            "from_type": "architecture_contract",
+            "from_id": replay_delivery,
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(
+        listed["items"].as_array().expect("items").len(),
+        1,
+        "the pre-existing chain edge was duplicated on approval: {listed}"
+    );
+}

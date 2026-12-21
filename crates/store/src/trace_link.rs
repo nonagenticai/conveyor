@@ -32,21 +32,23 @@ use uuid::Uuid;
 /// asset's `kind` distinguishes them); `card` is a work item; `project` is the programme
 /// project a gate's evidence traces to (T3); `document` is a published `document` row, so the
 /// artefact factory's output can be trace-linked to its project (SPEC_V2 §8.5). `feature` is an
-/// ART work item (an enabler is a feature with `enabler_kind` set) and `architecture_artifact`
-/// is the typed artefact it builds (#1595 P9). `run`, `step`, `artefact` and `evidence`
-/// continue that chain past the card (SPEC_V2 §4.5): a `run` is the card's execution, a `step`
-/// is one `run_step`, an `artefact` is one `runner_artefact` row, and `evidence` is one
-/// governed `tool_call` ledger row. `model_element` is a published model element and the
-/// operational ends (`benefit_profile`, `programme`, `capability`, `value_stream`,
-/// `nonfunctional_requirement`, `strategy_set`, `campaign`) are the rows it governs (C-U2).
-/// A new end type is a code change here, never an input.
-pub const END_TYPES: [&str; 18] = [
+/// ART work item (an enabler is a feature with `enabler_kind` set), `architecture_artifact`
+/// is the typed artefact it builds (#1595 P9), and `architecture_contract` is one of the four
+/// TOGAF contract kinds whose chain edges the approval writer records (#3153 P2). `run`, `step`,
+/// `artefact` and `evidence` continue that chain past the card (SPEC_V2 §4.5): a `run` is the
+/// card's execution, a `step` is one `run_step`, an `artefact` is one `runner_artefact` row,
+/// and `evidence` is one governed `tool_call` ledger row. `model_element` is a published model
+/// element and the operational ends (`benefit_profile`, `programme`, `capability`,
+/// `value_stream`, `nonfunctional_requirement`, `strategy_set`, `campaign`) are the rows it
+/// governs (C-U2). A new end type is a code change here, never an input.
+pub const END_TYPES: [&str; 19] = [
     "governed_asset",
     "card",
     "project",
     "document",
     "feature",
     "architecture_artifact",
+    "architecture_contract",
     "run",
     "step",
     "artefact",
@@ -153,9 +155,9 @@ pub enum TraceLinkStoreError {
     /// An end type outside [`END_TYPES`].
     #[error(
         "unknown trace end type {0:?}: expected one of governed_asset, card, project, document, \
-         feature, architecture_artifact, run, step, artefact, evidence, model_element, \
-         benefit_profile, programme, capability, value_stream, nonfunctional_requirement, \
-         strategy_set, campaign"
+         feature, architecture_artifact, architecture_contract, run, step, artefact, evidence, \
+         model_element, benefit_profile, programme, capability, value_stream, \
+         nonfunctional_requirement, strategy_set, campaign"
     )]
     UnknownType(String),
     /// An edge kind outside [`LINK_KINDS`].
@@ -197,6 +199,7 @@ fn end_table(end_type: &str) -> Option<&'static str> {
         "document" => Some("document"),
         "feature" => Some("feature"),
         "architecture_artifact" => Some("architecture_artifact"),
+        "architecture_contract" => Some("architecture_contract"),
         "run" => Some("run"),
         "step" => Some("run_step"),
         "artefact" => Some("runner_artefact"),
@@ -915,11 +918,11 @@ mod tests {
     use super::{END_TYPES, end_table};
 
     #[test]
-    fn end_types_and_end_table_admit_the_eighteen_ends() {
+    fn end_types_and_end_table_admit_the_nineteen_ends() {
         assert_eq!(
             END_TYPES.len(),
-            18,
-            "END_TYPES holds 18 ends: {END_TYPES:?}"
+            19,
+            "END_TYPES holds 19 ends: {END_TYPES:?}"
         );
         for end in END_TYPES {
             assert!(
@@ -928,6 +931,7 @@ mod tests {
             );
         }
         let expected = [
+            ("architecture_contract", "architecture_contract"),
             ("model_element", "model_element"),
             ("benefit_profile", "benefit_profile"),
             ("programme", "programme"),

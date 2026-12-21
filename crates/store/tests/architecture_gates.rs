@@ -224,6 +224,20 @@ async fn live_contract(db: &support::TestDb, f: &Fixture) -> Uuid {
     .expect("insert the live delivery contract")
 }
 
+async fn statement_of_intent(db: &support::TestDb, f: &Fixture, status: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO architecture_contract (tenant_id, project_id, kind, phase_code, title, status)
+         VALUES ($1, $2, 'statement_of_intent', 'g', 'The statement of intent', $3)
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.project)
+    .bind(status)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert a statement of intent")
+}
+
 async fn compliance_review(db: &support::TestDb, f: &Fixture, contract: Uuid, level: &str) -> Uuid {
     sqlx::query_scalar(
         "INSERT INTO architecture_compliance_review
@@ -362,10 +376,34 @@ async fn phase_g_needs_the_contract_the_review_and_a_waiver() {
     );
 
     active_waiver(&db, &f, review).await;
+    let refused = advance(&db, &f, "g", None).await;
+    assert!(
+        matches!(
+            refused,
+            Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::StatementOfIntentMissing
+            ))
+        ),
+        "phase G without a live statement of intent is refused: {refused:?}"
+    );
+
+    // An unlive Statement of Intent does not satisfy the gate; the live one does.
+    statement_of_intent(&db, &f, "draft").await;
+    let refused = advance(&db, &f, "g", None).await;
+    assert!(
+        matches!(
+            refused,
+            Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::StatementOfIntentMissing
+            ))
+        ),
+        "a draft statement of intent does not close phase G: {refused:?}"
+    );
+    statement_of_intent(&db, &f, "live").await;
     let advanced = advance(&db, &f, "g", None).await;
     assert!(
         advanced.is_ok(),
-        "the live contract, the review and the waiver close phase G: {advanced:?}"
+        "the live delivery contract, the review, the waiver and the live SoI close phase G: {advanced:?}"
     );
 }
 

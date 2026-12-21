@@ -12,8 +12,8 @@
 #
 # @verify=CU2.1 an outcome model_element traces to a benefit_profile (`realises`) and
 #                 models.traceability counts one outgoing edge for the element.
-# @verify=CU2.2 END_TYPES holds 18 end types including the eight new ends, and each maps to its
-#                 table through end_table.
+# @verify=CU2.2 END_TYPES holds 19 end types including the eight C-U2 ends and
+#                 architecture_contract (#3153 P2), and each maps to its table through end_table.
 # @verify=CU2.3 a missing or foreign end (404) and an unknown end type (422 naming the allowed
 #                 end types) are refused without writing a trace_link row.
 # @verify=CU2.4 a capability row, a strategy_set and a campaign trace to model elements, and
@@ -96,7 +96,7 @@ new_map = {
     "strategy_set": "strategy_set",
     "campaign": "campaign",
 }
-expected_map = {**legacy_map, **new_map}
+expected_map = {**legacy_map, **new_map, "architecture_contract": "architecture_contract"}
 
 
 def parse_end_types(text):
@@ -183,12 +183,12 @@ if scenario == "CU2.1":
     )
 
 elif scenario == "CU2.2":
-    require(declared_len == 18, f"END_TYPES declares [&str; 18], got {declared_len}")
-    require(len(end_types) == 18, f"END_TYPES lists 18 values, got {len(end_types)}")
+    require(declared_len == 19, f"END_TYPES declares [&str; 19], got {declared_len}")
+    require(len(end_types) == 19, f"END_TYPES lists 19 values, got {len(end_types)}")
     require(len(set(end_types)) == len(end_types), "END_TYPES has no duplicates")
     require(
         set(end_types) == set(expected_map),
-        "END_TYPES is exactly the 18 expected ends: "
+        "END_TYPES is exactly the 19 expected ends: "
         f"missing={sorted(set(expected_map) - set(end_types))}, "
         f"extra={sorted(set(end_types) - set(expected_map))}",
     )
@@ -199,14 +199,14 @@ elif scenario == "CU2.2":
         )
     require(
         set(end_table) == set(expected_map),
-        f"end_table has exactly the 18 arms, got off-list {sorted(set(end_table) - set(expected_map))}",
+        f"end_table has exactly the 19 arms, got off-list {sorted(set(end_table) - set(expected_map))}",
     )
     require(
-        "fn end_types_and_end_table_admit_the_eighteen_ends()" in store_text,
+        "fn end_types_and_end_table_admit_the_nineteen_ends()" in store_text,
         "the store unit test for END_TYPES/end_table is present",
     )
     require(
-        "async fn end_types_admit_the_eighteen_ends_with_their_tables()" in test_text,
+        "async fn end_types_admit_the_nineteen_ends_with_their_tables()" in test_text,
         "the CU2.2 integration test is present",
     )
 
@@ -303,7 +303,7 @@ elif scenario == "CU2.4":
     )
 
 elif scenario == "CU2.5":
-    require(declared_len == 18 and len(end_types) == 18, "END_TYPES holds 18 ends")
+    require(declared_len == 19 and len(end_types) == 19, "END_TYPES holds 19 ends")
     for end, table in legacy_map.items():
         require(end in end_types, f"END_TYPES keeps the legacy end {end}")
         require(
