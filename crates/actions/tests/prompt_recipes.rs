@@ -2,8 +2,9 @@
 //!
 //! A version is created as a `draft`, activated (the previous active version is retired in the
 //! same transaction), or retired. A new run resolves only an active pin. Every mutation is a
-//! `prompts:write` action and leaves its ordinary `action_invocation` audit row; the second
-//! activation of a version refuses, so two racing activations cannot both win.
+//! `prompts:write` action and leaves its ordinary `action_invocation` audit row; `discard` is
+//! destructive and requires an approved gate for its exact `prompt/{key}/{version}` target. The
+//! second activation of a version refuses, so two racing activations cannot both win.
 
 mod support;
 
@@ -1001,16 +1002,16 @@ async fn diff_reports_exactly_the_changed_added_removed_and_unchanged_sections()
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn discard_removes_only_a_draft_and_refuses_active_or_retired() {
-    let (_pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
     create(&running, budget_recipe("discard_recipe", None)).await;
 
     let (status, body) = running
-        .invoke(
+        .invoke_gated(
+            &pg,
+            seeded.tenant,
             "prompt_recipes.discard",
             TOKEN,
             json!({"key": "discard_recipe", "version": 1}),
-            None,
-            None,
             None,
         )
         .await;
@@ -1044,12 +1045,12 @@ async fn discard_removes_only_a_draft_and_refuses_active_or_retired() {
 
     // An active version cannot be discarded.
     let (status, body) = running
-        .invoke(
+        .invoke_gated(
+            &pg,
+            seeded.tenant,
             "prompt_recipes.discard",
             TOKEN,
             json!({"key": "discard_recipe", "version": 1}),
-            None,
-            None,
             None,
         )
         .await;
@@ -1075,12 +1076,12 @@ async fn discard_removes_only_a_draft_and_refuses_active_or_retired() {
         .await;
     assert_eq!(status, 200, "{body}");
     let (status, body) = running
-        .invoke(
+        .invoke_gated(
+            &pg,
+            seeded.tenant,
             "prompt_recipes.discard",
             TOKEN,
             json!({"key": "discard_recipe", "version": 1}),
-            None,
-            None,
             None,
         )
         .await;
@@ -1581,18 +1582,315 @@ async fn activation_records_deprecation_note_and_superseded_by_and_clears_on_rea
     assert_eq!(stored, (None, None));
 }
 
-/// The documented effect waiver for `prompt_recipes.discard`.
-///
-/// The handler hard-deletes a draft row, but it is declared `effect = "write"` with no approval
-/// target until the recipe surface has a destructive approval/evidence flow (see the action's
-/// doc comment in `crates/actions/src/prompt/recipes.rs`). If the action is ever classified
-/// `destructive`, remove this waiver, add its sample input to `destructive_gate.rs`, and update
-/// the console discard and the tests that invoke it directly.
+// ── discard: destructive approval gate (SPEC_V2 §11.4) ─────────────────────────────────────
+
+const REVIEWER: &str = "dev:reviewer";
+const REVIEWER_TWO: &str = "dev:reviewer2";
+
+fn error_code_is(body: &Value, code: &str) -> bool {
+    body["type"].as_str().unwrap_or_default().ends_with(code)
+}
+
+async fn request_discard_gate(
+    running: &support::Running,
+    input: &Value,
+    waiver_reason: Option<&str>,
+) -> (u16, Value) {
+    let mut request = json!({
+        "gate": "prompt_recipes.discard",
+        "kind": "action",
+        "action": "prompt_recipes.discard",
+        "input": input,
+        "proposed_input": input,
+        "description": "test fixture: discard one draft recipe version",
+    });
+    if let Some(reason) = waiver_reason {
+        request["evidence_waiver_reason"] = json!(reason);
+    }
+    running
+        .invoke("approvals.request", TOKEN, request, None, None, None)
+        .await
+}
+
+async fn decide_gate(
+    running: &support::Running,
+    token: &str,
+    approval_id: &str,
+    decision: &str,
+) -> (u16, Value) {
+    running
+        .invoke(
+            "approvals.decide",
+            token,
+            json!({"approval_id": approval_id, "decision": decision}),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+/// `prompt_recipes.discard` is a destructive action with a target over `key`/`version`.
 #[test]
-fn discard_stays_a_write_under_a_documented_waiver() {
+fn discard_is_a_destructive_action_with_a_declared_target() {
     let spec = conveyor_actions::registry()
         .get("prompt_recipes.discard")
         .expect("prompt_recipes.discard is registered");
-    assert_eq!(spec.effect, conveyor_actions::Effect::Write);
-    assert!(spec.approval_target.is_none());
+    assert_eq!(spec.effect, conveyor_actions::Effect::Destructive);
+    let target = spec.approval_target.expect("a declared approval target");
+    assert_eq!(target.name, "target_prompt_recipes_discard");
+    assert_eq!(
+        (target.compute)(&json!({"key": "agent_custom", "version": 3}))
+            .expect("the sample input yields a target"),
+        "prompt/agent_custom/3"
+    );
+    // The version and the key are both part of the identity: another version is another gate.
+    assert_ne!(
+        (target.compute)(&json!({"key": "agent_custom", "version": 4}))
+            .expect("a different version yields a target"),
+        "prompt/agent_custom/3"
+    );
+    assert_ne!(
+        (target.compute)(&json!({"key": "other_recipe", "version": 3}))
+            .expect("a different key yields a target"),
+        "prompt/agent_custom/3"
+    );
+}
+
+/// An unapproved `prompt_recipes.discard` is refused at the engine boundary before the handler.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn discard_requires_an_approved_approval_before_any_handler_runs() {
+    let (pg, running, seeded) = fixture().await;
+    create(&running, budget_recipe("discard_gate", None)).await;
+    let input = json!({"key": "discard_gate", "version": 1});
+
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.discard",
+            TOKEN,
+            input.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 403, "{body}");
+    assert!(error_code_is(&body, "approval_required"), "{body}");
+
+    // The refusal happened at the gate: the draft was not deleted.
+    let (status, body) = running
+        .invoke("prompt_recipes.get", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(
+        status, 200,
+        "the draft survives the refused discard: {body}"
+    );
+
+    // No approval was written by the refused call.
+    let approvals: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval WHERE tenant_id = $1 AND gate = 'prompt_recipes.discard'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count approvals");
+    assert_eq!(approvals, 0);
+}
+
+/// The gate requires evidence (or an audited waiver) and authorises only its exact target.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn discard_gate_requires_evidence_and_binds_the_key_and_version() {
+    let (pg, running, seeded) = fixture().await;
+    create(&running, budget_recipe("discard_target", None)).await;
+    let input = json!({"key": "discard_target", "version": 1});
+
+    // A destructive gate always names typed evidence or an explicit audited waiver reason.
+    let (status, body) = request_discard_gate(&running, &input, None).await;
+    assert_eq!(status, 422, "{body}");
+    assert!(error_code_is(&body, "gate_evidence_missing"), "{body}");
+
+    let reason = "test fixture: the draft is the gate's subject";
+    let (status, body) = request_discard_gate(&running, &input, Some(reason)).await;
+    assert_eq!(status, 200, "{body}");
+    let gate = output(&body);
+    assert_eq!(gate["target"], json!("prompt/discard_target/1"), "{gate}");
+    assert_eq!(gate["gate"], json!("prompt_recipes.discard"), "{gate}");
+    assert_eq!(
+        gate["required_decisions"],
+        json!(1),
+        "the default policy floor is one decision: {gate}"
+    );
+    assert_eq!(
+        gate["requested_by"],
+        json!(seeded.user_id.to_string()),
+        "{gate}"
+    );
+    assert_eq!(gate["requested_by_label"], json!("Alice"), "{gate}");
+    let approval_id = text(gate, "id");
+
+    // The waiver reason and computed target are stored on the row the governance audit reads.
+    let meta: Value =
+        sqlx::query_scalar("SELECT meta FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&approval_id).expect("approval uuid"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read gate meta");
+    assert_eq!(meta["evidence_waiver"], json!(reason), "{meta}");
+    assert_eq!(meta["target"], json!("prompt/discard_target/1"), "{meta}");
+
+    // A distinct approver decides the gate; the requester cannot.
+    let (status, body) = decide_gate(&running, REVIEWER, &approval_id, "approve").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["status"], json!("approved"), "{body}");
+
+    // A gate approved for one version authorises no other version.
+    let approval_uuid = Uuid::parse_str(&approval_id).expect("approval uuid");
+    let (status, body) = running
+        .invoke_approved(
+            "prompt_recipes.discard",
+            TOKEN,
+            json!({"key": "discard_target", "version": 2}),
+            None,
+            approval_uuid,
+        )
+        .await;
+    assert_eq!(status, 403, "{body}");
+    assert!(error_code_is(&body, "approval_wrong_target"), "{body}");
+
+    // Another recipe key is a different object too.
+    let (status, body) = running
+        .invoke_approved(
+            "prompt_recipes.discard",
+            TOKEN,
+            json!({"key": "other_recipe", "version": 1}),
+            None,
+            approval_uuid,
+        )
+        .await;
+    assert_eq!(status, 403, "{body}");
+    assert!(error_code_is(&body, "approval_wrong_target"), "{body}");
+
+    // The draft the gate did not name survives both refusals.
+    let (status, body) = running
+        .invoke("prompt_recipes.get", TOKEN, input.clone(), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    // The call the approval was opened for completes and deletes exactly that draft.
+    let (status, body) = running
+        .invoke_approved("prompt_recipes.discard", TOKEN, input, None, approval_uuid)
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.get",
+            TOKEN,
+            json!({"key": "discard_target", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "the draft is gone: {body}");
+}
+
+/// Self-approval is refused by the store, and a two-decision policy needs two distinct humans.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn discard_gate_refuses_self_approval_and_enforces_two_distinct_approvers() {
+    let (pg, running, _seeded) = fixture().await;
+    create(&running, budget_recipe("discard_dual", None)).await;
+    let input = json!({"key": "discard_dual", "version": 1});
+
+    // Tenant policy: dual control — two distinct human approvals resolve the gate.
+    let (status, body) = running
+        .invoke(
+            "approval_policies.set",
+            TOKEN,
+            json!({
+                "action": "prompt_recipes.discard",
+                "approval": "required",
+                "self_approval": "forbidden",
+                "required_decisions": 2,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["required_decisions"], json!(2), "{body}");
+
+    let (status, body) = request_discard_gate(
+        &running,
+        &input,
+        Some("test fixture: dual-control gate for one draft"),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    let gate = output(&body);
+    assert_eq!(
+        gate["required_decisions"],
+        json!(2),
+        "the policy floor binds the gate: {gate}"
+    );
+    assert_eq!(gate["status"], json!("pending"), "{gate}");
+    assert_eq!(gate["target"], json!("prompt/discard_dual/1"), "{gate}");
+    let approval_id = text(gate, "id");
+
+    // §5.4: the requester cannot decide the gate that judges their own work.
+    let (status, body) = decide_gate(&running, TOKEN, &approval_id, "approve").await;
+    assert_eq!(status, 409, "{body}");
+    assert!(error_code_is(&body, "conflict"), "{body}");
+    assert!(
+        body["detail"].as_str().unwrap_or_default().contains("own"),
+        "the refusal names the self-decision rule: {body}"
+    );
+
+    // One distinct approver is not a quorum of two; the gate stays pending.
+    let (status, body) = decide_gate(&running, REVIEWER, &approval_id, "approve").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["status"], json!("pending"), "{body}");
+    assert_eq!(output(&body)["approvals"], json!(1), "{body}");
+
+    // The same approver cannot satisfy the second slot.
+    let (status, body) = decide_gate(&running, REVIEWER, &approval_id, "approve").await;
+    assert_eq!(status, 409, "{body}");
+    assert!(error_code_is(&body, "conflict"), "{body}");
+
+    // A pending gate authorises nothing, even with one approval recorded.
+    let approval_uuid = Uuid::parse_str(&approval_id).expect("approval uuid");
+    let (status, body) = running
+        .invoke_approved(
+            "prompt_recipes.discard",
+            TOKEN,
+            input.clone(),
+            None,
+            approval_uuid,
+        )
+        .await;
+    assert_eq!(status, 403, "{body}");
+    assert!(error_code_is(&body, "approval_not_approved"), "{body}");
+
+    // The second DISTINCT human resolves the gate.
+    let (status, body) = decide_gate(&running, REVIEWER_TWO, &approval_id, "approve").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["status"], json!("approved"), "{body}");
+    assert_eq!(output(&body)["approvals"], json!(2), "{body}");
+
+    let (status, body) = running
+        .invoke_approved("prompt_recipes.discard", TOKEN, input, None, approval_uuid)
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.get",
+            TOKEN,
+            json!({"key": "discard_dual", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "the draft is gone: {body}");
 }

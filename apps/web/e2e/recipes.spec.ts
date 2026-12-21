@@ -1,6 +1,13 @@
 import { expect, test } from "./fixture";
 
-import { invoke, isDevAuth } from "./helpers";
+import {
+  confirmWithWaiver,
+  decideAsReviewer,
+  invoke,
+  isDevAuth,
+  pendingGateFor,
+  recordGateRequests,
+} from "./helpers";
 
 // A recipe version is immutable and its lifecycle is the gate: `create` lands a draft,
 // `activate` makes new runs pin it, `retire` stops that without deleting history. The three
@@ -60,7 +67,10 @@ test("create_activate_and_retire_a_recipe", async ({ page, request }) => {
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
-test("discard_a_draft_clears_the_selection_and_removes_the_row", async ({ page, request }) => {
+test("discard_a_draft_through_the_destructive_gate_removes_the_row", async ({
+  page,
+  request,
+}) => {
   test.skip(
     !isDevAuth(),
     "the deployed suite does not author tenant content; this is the dev suite's proof",
@@ -69,6 +79,9 @@ test("discard_a_draft_clears_the_selection_and_removes_the_row", async ({ page, 
   const stamp = Date.now();
   const key = `e2e_discard_${stamp}`;
   const since = new Date(Date.now() - 60_000).toISOString();
+  const target = `prompt/${key}/1`;
+  const gates = recordGateRequests(page);
+  const reason = "e2e: discard the draft recipe version";
 
   await page.goto("/recipes");
   await expect(page.getByRole("heading", { name: "Prompt recipes" })).toBeVisible();
@@ -82,12 +95,42 @@ test("discard_a_draft_clears_the_selection_and_removes_the_row", async ({ page, 
   // the detail to show it before acting on its Activate/Discard buttons.
   await expect(page.locator(".mono", { hasText: `${key} v1` })).toBeVisible();
 
+  // Discard is destructive: the button arms the shared evidence dialog, nothing is deleted
+  // before the person confirms, and the gate carries the exact recipe version as its target.
   await page.getByRole("button", { name: "Discard draft" }).click();
+  const dialog = page.getByTestId("evidence-dialog");
+  await expect(dialog).toBeVisible();
+  await confirmWithWaiver(page, reason);
+  await expect(page.locator(".toast")).toContainText("Waiting for approval");
+  await expect.poll(() => gates.length).toBe(1);
+  expect(gates[0].input).toMatchObject({
+    gate: "prompt_recipes.discard",
+    action: "prompt_recipes.discard",
+    input: { key, version: 1 },
+    evidence_waiver_reason: reason,
+  });
+
+  const gate = await pendingGateFor(request, target);
+  expect(gate.gate).toBe("prompt_recipes.discard");
+  // While the gate is pending the draft is still listed: self-approval is refused and a
+  // distinct principal must decide it.
+  await expect(page.locator("table.wtbl tbody tr", { hasText: key })).toHaveCount(1);
+  await decideAsReviewer(request, "approvals.decide", gate.id);
+
+  // The requester's retry spends the approved gate instead of opening a second one.
+  await page.getByRole("button", { name: "Discard draft" }).click();
+  await expect(page.getByTestId("evidence-dialog")).toBeVisible();
+  await confirmWithWaiver(page, reason);
   await expect(page.getByText("v1 discarded.")).toBeVisible();
   await expect(page.locator("table.wtbl tbody tr", { hasText: key })).toHaveCount(0);
   // The discarded version is no longer selected, so the refetch never GETs it.
   await expect(page.locator(".problem")).toHaveCount(0);
 
+  // One gate in total for that object, and the action itself is in the audit trail.
+  const all = await invoke<{ items: { target?: string }[] }>(request, "approvals.list", {
+    limit: 200,
+  });
+  expect(all.items.filter((row) => row.target === target)).toHaveLength(1);
   const audit = await invoke<{ items: { action: string; status: string }[] }>(
     request,
     "audit.list",

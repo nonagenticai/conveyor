@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """#2084 P3 — the scratch-tenant probe for the destructive and spend actions.
 
-Every destructive (41) and spend (10) action this build serves is declared here with the
+Every destructive (42) and spend (10) action this build serves is declared here with the
 fixture that proves it: setup -> approval (request + decide) -> invoke -> read-back -> cleanup,
 run through the operator path against ONE scratch tenant.  The programme tenant is refused
 before any invocation, by name and by slug, and the refusal is proven offline.
@@ -27,7 +27,7 @@ Modes
   --self-test                  offline; no network, no subprocess.  Proves the tenant guard
                                refuses `nonagentic` and every slug that is not the scratch
                                tenant BEFORE a transport is built (WRITE.6), that the fixture
-                               table is the measured 41 + 10 set with exact classes, and that a
+                               table is the measured 42 + 10 set with exact classes, and that a
                                setup -> approval -> invoke -> read-back -> cleanup round trip
                                writes the receipt WRITE.5 requires.  A residual can never be
                                reported as proven.
@@ -86,7 +86,8 @@ DESTRUCTIVE_ACTIONS = frozenset({
     "model_elements.delete", "model_relationships.delete", "model_views.delete",
     "models.delete", "ops.flag_flip", "ops.host_restart_unit", "ops.mitigate",
     "ops.restart", "ops.rollback", "ops.scale", "pm.close",
-    "project_dependencies.delete", "projects.close", "registers.delete",
+    "project_dependencies.delete", "projects.close", "prompt_recipes.discard",
+    "registers.delete",
     "repositories.delete", "repositories.unlink", "secrets.delete", "secrets.rotate",
     "stakeholders.delete", "stakeholders.profile_delete", "task_lists.delete",
     "tasks.delete", "trace_links.delete", "tranches.delete", "view_connections.delete",
@@ -314,7 +315,7 @@ def _benefit_profile_input(programme_index, job_index):
     }
 
 
-# ── the fixture table — 41 destructive + 10 spend ──────────────────────────────────────
+# ── the fixture table — 42 destructive + 10 spend ──────────────────────────────────────
 
 FIXTURES = [
     # ── spine: benefits ─────────────────────────────────────────────────────────────────
@@ -695,6 +696,21 @@ FIXTURES = [
             "whose job_key is the PM job (pm/mod.rs assert_pm) and no served action mints a job "
             "binding, so the call cannot pass its first assertion"
         ),
+    ),
+
+    # ── prompt recipes ────────────────────────────────────────────────────────────────
+    fixture(
+        "prompt_recipes.discard", "destructive",
+        {"key": "probe_discard_${stamp_lower}", "version": 1},
+        setup=[("prompt_recipes.create", {
+            "key": "probe_discard_${stamp_lower}",
+            "title": "scratch probe prompt ${stamp}",
+            "sections": [{"position": 1, "source_kind": "system", "required": True,
+                          "template": "Scratch probe prompt."}],
+        })],
+        read_back={"action": "prompt_recipes.get",
+                   "input": {"key": "probe_discard_${stamp_lower}", "version": 1},
+                   "expect": "absent"},
     ),
 
     # ── governance ────────────────────────────────────────────────────────────────────

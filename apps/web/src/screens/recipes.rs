@@ -8,6 +8,10 @@
 //! shows the measured budget and cache behaviour reported by `prompt_budgets.report`; it never
 //! edits a version in place, because the server has no such action.
 //!
+//! `discard` is destructive, so the screen routes it through the shared `EvidenceDialog` +
+//! `approvals::run_destructive` path: the operator attaches typed evidence or records an audited
+//! waiver, and the call waits on an approved gate for exactly `prompt/{key}/{version}`.
+//!
 //! Every mutation is audited by the ordinary `action_invocation` row, so the screen shows the
 //! ordinary trail and adds none of its own. The version list follows the action's cursor to the
 //! end, so the catalogue is complete rather than a single page.
@@ -17,7 +21,9 @@ use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions};
+use crate::approvals::run_destructive;
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, age, fmt_pct, short_id};
+use crate::evidence::{EvidenceDialog, GateEvidence};
 use crate::models::{PromptBudgetRow, PromptBudgetsReport, PromptRecipe, PromptRecipeSummary};
 use crate::screens::v2_data::read_all_rows;
 use crate::state::AppCtx;
@@ -500,6 +506,8 @@ fn RecipeDetail(
     let retire_key = key.clone();
     let discard_key = key.clone();
     let compare_key = key.clone();
+    let pending_discard = RwSignal::new(false);
+    let discarding = RwSignal::new(false);
     let other_versions: Vec<i32> = versions
         .into_iter()
         .filter(|other| *other != version)
@@ -600,32 +608,6 @@ fn RecipeDetail(
             }
         });
     };
-    let discard = move |_| {
-        let ctx = ctx;
-        let key = discard_key.clone();
-        let refresh = refresh;
-        let notice = notice;
-        let selected = selected;
-        leptos::task::spawn_local(async move {
-            match ctx
-                .invoke(
-                    "prompt_recipes.discard",
-                    json!({"key": key.clone(), "version": version}),
-                    InvokeOptions::default(),
-                )
-                .await
-            {
-                Ok(_) => {
-                    if selected.get_untracked() == Some((key, version)) {
-                        selected.set(None);
-                    }
-                    notice.set(Some(format!("v{version} discarded.")));
-                    refresh.run(());
-                }
-                Err(error) => notice.set(Some(error.to_string())),
-            }
-        });
-    };
     let compare = move |_| {
         let ctx = ctx;
         let key = compare_key.clone();
@@ -706,7 +688,11 @@ fn RecipeDetail(
                         <button class="btn small" on:click=retire>"Retire"</button>
                     })}
                     {can_discard.then(|| view! {
-                        <button class="btn small danger" on:click=discard>"Discard draft"</button>
+                        <button
+                            class="btn small danger"
+                            on:click=move |_| pending_discard.set(true)
+                            disabled=move || discarding.get()
+                        >"Discard draft"</button>
                     })}
                 </span>
             </div>
@@ -843,6 +829,40 @@ fn RecipeDetail(
                 "prompt_recipes.create · prompt_recipes.get · prompt_recipes.list · prompt_recipes.activate · prompt_recipes.retire · prompt_recipes.discard · prompt_recipes.diff · prompt_budgets.report"
             </p>
         </section>
+        {move || pending_discard.get().then(|| {
+            let ctx_now = ctx;
+            let dialog_key = discard_key.clone();
+            view! {
+                <EvidenceDialog
+                    title="Discard the draft".to_owned()
+                    action="prompt_recipes.discard".to_owned()
+                    on_confirm=Callback::new(move |evidence: GateEvidence| {
+                        let ctx = ctx_now;
+                        let key = dialog_key.clone();
+                        pending_discard.set(false);
+                        discarding.set(true);
+                        run_destructive(
+                            ctx,
+                            "prompt_recipes.discard",
+                            json!({"key": key.clone(), "version": version}),
+                            evidence,
+                            InvokeOptions::default(),
+                            move |outcome| {
+                                if outcome.is_done() {
+                                    if selected.get_untracked() == Some((key, version)) {
+                                        selected.set(None);
+                                    }
+                                    notice.set(Some(format!("v{version} discarded.")));
+                                    refresh.run(());
+                                }
+                            },
+                            move || discarding.set(false),
+                        );
+                    })
+                    on_cancel=Callback::new(move |_: ()| pending_discard.set(false))
+                />
+            }
+        })}
         {has_budget_report.then(|| view! {
             <MeasuredBudgetPanel recipe_key=key.clone() version=version/>
         })}

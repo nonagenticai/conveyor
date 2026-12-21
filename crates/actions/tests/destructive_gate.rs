@@ -194,6 +194,10 @@ fn declaring_targets() -> Vec<(&'static str, Value)> {
         ("project_dependencies.delete", json!({ "id": id })),
         ("projects.close", json!({ "id": id })),
         ("projects.deliverable_delete", json!({ "id": id })),
+        (
+            "prompt_recipes.discard",
+            json!({ "key": "target_recipe", "version": 1 }),
+        ),
         ("registers.delete", json!({ "id": id })),
         ("repositories.delete", json!({ "id": id })),
         (

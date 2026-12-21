@@ -7,9 +7,8 @@
 //! current active row and activates the target in one transaction; `retire` stops new runs
 //! pinning a version without deleting its history; `discard` deletes a draft and nothing else.
 //! A run resolves only an `active` row (`crate::prompt::resolve`), so the lifecycle is the gate.
-//! `discard`'s `effect = "write"` classification is a documented waiver on the action (see its
-//! doc comment): gating a draft-only delete behind the destructive approval/evidence flow would
-//! change the recipe surface's workflow, not only this handler.
+//! `discard` is a destructive action: it hard-deletes a `draft` row, so the invoke boundary
+//! requires an approved approval whose target is that exact recipe version (SPEC_V2 §11.4).
 //!
 //! Every mutation is authorized by `prompts:write` and audited by the ordinary
 //! `action_invocation` row; no separate audit table exists. The selector is validated by the
@@ -509,31 +508,23 @@ async fn prompt_recipes_retire(
     Ok(HandlerOutput::ok(prompt_out(&record)))
 }
 
+/// `prompt_recipes.discard`'s approval target: the recipe version the gate authorises, computed
+/// from the input alone. The version is part of the target so an approval for one version can
+/// never authorise deleting another.
+fn target_prompt_recipes_discard(input: &PromptVersionIn) -> Result<String, String> {
+    Ok(format!("prompt/{}/{}", input.key, input.version))
+}
+
 /// Delete a `draft` version. Active and retired versions are refused with `409`.
 ///
-/// # Effect waiver — declared `write`, not `destructive`
-///
-/// The handler hard-deletes a `prompt` row (`discard_prompt_tx`), which `Effect::Destructive`
-/// ("deletes or irreversibly transitions") would normally gate behind an approved approval bound
-/// to an `approval_target`. It is deliberately declared `effect = "write"` with no approval
-/// target:
-///
-/// * only an unpublished `draft` can be deleted — active and retired versions are refused `409
-///   prompt.not_draft`, so catalogue history and every version a run can pin survive, and an
-///   applied finding keeps its row (`applied_prompt_id` is `ON DELETE SET NULL`);
-/// * classifying it `destructive` makes the invoke boundary refuse an unapproved call with `403
-///   approval_required`, and opening a destructive gate requires typed evidence or an explicit
-///   evidence waiver (`approvals.request`); the console's only destructive path is
-///   `approvals::run_destructive` + `GateEvidence`, while the `/recipes` discard button, the API
-///   tests and the recipe e2e suite invoke `prompt_recipes.discard` directly. Adopting the gate
-///   is therefore a user-facing approval workflow change, not a self-contained action edit;
-/// * the action is still authorized by `prompts:write`, tenant-scoped, and audited by its
-///   ordinary `action_invocation` row.
-///
-/// Residual recommendation: when recipe edits gain an approval flow, classify this action
-/// `destructive`, add an `approval_target` over `key`/`version` with a sample in
-/// `crates/actions/tests/destructive_gate.rs`, and route the console discard through
-/// `run_destructive`.
+/// The handler hard-deletes a `prompt` row (`discard_prompt_tx`), so this is a destructive
+/// action (SPEC_V2 §11.4): the invoke boundary requires an approved approval whose `meta.target`
+/// is `prompt/{key}/{version}`. Only a `draft` can be deleted — active and retired versions are
+/// refused `409 prompt.not_draft`, so catalogue history and every version a run can pin survive,
+/// and an applied finding keeps its row (`applied_prompt_id` is `ON DELETE SET NULL`). The gate
+/// itself is the engine's (`enforce_destructive_gate`): policy default `required` /
+/// `forbidden`, evidence or an explicit audited waiver on `approvals.request`, and the
+/// requester's own decision refused by the store.
 #[crate::action(
     name = "prompt_recipes.discard",
     version = 1,
@@ -541,9 +532,10 @@ async fn prompt_recipes_retire(
     scopes = ["prompts:write"],
     idempotent = false,
     timeout_ms = 30000,
-    effect = "write",
+    effect = "destructive",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    approval_target = "target_prompt_recipes_discard",
 )]
 async fn prompt_recipes_discard(
     tx: &mut PgConnection,

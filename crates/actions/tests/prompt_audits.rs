@@ -795,13 +795,14 @@ async fn apply_add_appends_and_remove_deletes_whole_sections() {
 
     // Discard the add draft so the key is free for the remove application; the FK on
     // `applied_prompt_id` is ON DELETE SET NULL, so the applied finding survives the discard.
+    // `discard` is destructive, so the call carries an approved gate for this exact version.
     let (status, body) = running
-        .invoke(
+        .invoke_gated(
+            &pg,
+            seeded.tenant,
             "prompt_recipes.discard",
             TOKEN,
             json!({"key": key, "version": 2}),
-            None,
-            None,
             None,
         )
         .await;
