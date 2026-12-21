@@ -619,8 +619,7 @@ test("@verify=portfolio-tabs-6 the portfolio level draws the Gantt region and na
   await invoke(request, "development_projects.charter", {
     title,
     repo: "nonagenticai/conveyor",
-    lane: `lane/undated-${Date.now()}`,
-    issue_ref: "nonagenticai/conveyor#3141",
+    lane: `lane/undated-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`,
     implementer_id: me.principal.id,
     acceptance_command: "true",
   });
@@ -988,8 +987,7 @@ async function t18UndatedProject(
   await invoke(request, "development_projects.charter", {
     title,
     repo: "nonagenticai/conveyor",
-    lane: `lane/t18-${Date.now()}-${t18Sequence}`,
-    issue_ref: "nonagenticai/conveyor#3141",
+    lane: `lane/t18-${Date.now()}-${++t18Sequence}`,
     implementer_id: me.principal.id,
     acceptance_command: "true",
   });
