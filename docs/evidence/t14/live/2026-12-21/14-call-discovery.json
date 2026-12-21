@@ -1,0 +1,409 @@
+{
+  "results": [
+    {
+      "abstract": "The transfer learning toolkit wraps the codes of 17 transfer learning models and provides integrated interfaces, allowing users to use those models by calling a simple function. It is easy for primary researchers to use this toolkit and to choose proper models for real-world applications. The toolkit is written in Python and distributed under MIT open source license. In this paper, the current state of this toolkit is described and the necessary environment setting and usage are introduced.",
+      "authors": [
+        {
+          "name": "Fuzhen Zhuang"
+        },
+        {
+          "name": "Keyu Duan"
+        },
+        {
+          "name": "Tongjia Guo"
+        },
+        {
+          "name": "Yongchun Zhu"
+        },
+        {
+          "name": "Dongbo Xi"
+        },
+        {
+          "name": "Zhiyuan Qi"
+        },
+        {
+          "name": "Qing He"
+        }
+      ],
+      "external_ids": {
+        "arxiv": "1911.08967"
+      },
+      "id": "arxiv:1911.08967",
+      "sources": [
+        "arxiv"
+      ],
+      "title": "Transfer Learning Toolkit: Primers and Benchmarks",
+      "url": "https://arxiv.org/pdf/1911.08967v1",
+      "year": 2019
+    },
+    {
+      "abstract": "We present GR-NLP-TOOLKIT, an open-source natural language processing (NLP) toolkit developed specifically for modern Greek. The toolkit provides state-of-the-art performance in five core NLP tasks, namely part-of-speech tagging, morphological tagging, dependency parsing, named entity recognition, and Greeklishto-Greek transliteration. The toolkit is based on pre-trained Transformers, it is freely available, and can be easily installed in Python (pip install gr-nlp-toolkit). It is also accessible through a demonstration platform on HuggingFace, along with a publicly available API for non-commercial use. We discuss the functionality provided for each task, the underlying methods, experiments against comparable open-source toolkits, and future possible enhancements. The toolkit is available at: https://github.com/nlpaueb/gr-nlp-toolkit",
+      "authors": [
+        {
+          "name": "Lefteris Loukas"
+        },
+        {
+          "name": "Nikolaos Smyrnioudis"
+        },
+        {
+          "name": "Chrysa Dikonomaki"
+        },
+        {
+          "name": "Spyros Barbakos"
+        },
+        {
+          "name": "Anastasios Toumazatos"
+        },
+        {
+          "name": "John Koutsikakis"
+        },
+        {
+          "name": "Manolis Kyriakakis"
+        },
+        {
+          "name": "Mary Georgiou"
+        },
+        {
+          "name": "Stavros Vassos"
+        },
+        {
+          "name": "John Pavlopoulos"
+        },
+        {
+          "name": "Ion Androutsopoulos"
+        }
+      ],
+      "external_ids": {
+        "arxiv": "2412.08520"
+      },
+      "id": "arxiv:2412.08520",
+      "sources": [
+        "arxiv"
+      ],
+      "title": "GR-NLP-TOOLKIT: An Open-Source NLP Toolkit for Modern Greek",
+      "url": "https://arxiv.org/pdf/2412.08520v1",
+      "year": 2024
+    },
+    {
+      "abstract": "In this paper we describe the conception of a software toolkit designed for the construction, maintenance and collaborative use of a Generative Lexicon. In order to ease its portability and spreading use, this tool was built with free and open source products. We eventually tested the toolkit and showed it filters the adequate form of anaphoric reference to the modifier in endocentric compounds.",
+      "authors": [
+        {
+          "name": "Patrick Henry"
+        },
+        {
+          "name": "Christian Bassac"
+        }
+      ],
+      "external_ids": {
+        "arxiv": "0805.2537"
+      },
+      "id": "arxiv:0805.2537",
+      "sources": [
+        "arxiv"
+      ],
+      "title": "A toolkit for a generative lexicon",
+      "url": "https://arxiv.org/pdf/0805.2537v1",
+      "venue": "Dans A toolkit for a Generative Lexicon - Fourth International Workshop on Generative Approaches to the Lexicon, PARIS : France (2007)",
+      "year": 2008
+    },
+    {
+      "authors": [
+        {
+          "name": "Ad\u00e1n E"
+        },
+        {
+          "name": "Ad\u00e1n A."
+        }
+      ],
+      "citation_count": 0,
+      "external_ids": {
+        "doi": "10.3390/s26237744",
+        "pmid": "43177328"
+      },
+      "id": "doi:10.3390/s26237744",
+      "sources": [
+        "europe_pmc"
+      ],
+      "title": "Intelligent Vision-Based Sensing Systems for Glass Waste.",
+      "venue": "Sensors (Basel)",
+      "year": 2026
+    },
+    {
+      "abstract": "Seed sorting on conveyor belts is a vital part of the modern agriculture industry, allowing for substandard seeds to be identified and ejected before germination. Conventional sorting systems typically rely on air-jet ejection, which can be expensive and limited in both accuracy and flexibility. Ultrasonic phased array transducers offer an alternative solution for seed separation on conveyor belts that addresses many of these issues. These arrays can generate focused beams of sound energy that affect small objects through acoustic radiation forces and offer precise, programmable control. Here we show that by combining phased arrays with a camera detector, seeds can be selectively identified and acoustically ejected based on quality metrics such as size and color. Unlike binary sorting methods, our system allows for variable ejection distances, enabling more nuanced categorization. We validate our approach through extensive experiments in both static and dynamic conditions, demonstrating effective separation not only of sub-standard seeds but also of unwanted debris. This acoustophoretic system is low-cost, adaptable, and capable of advanced functionalities such as mid-air hovering for seed alignment, full levitation for quality inspection or coating, and ejection in a free-fall environment. Our findings suggest a promising direction for next-generation agricultural automation and precision sorting systems.",
+      "authors": [
+        {
+          "name": "Hardwick J"
+        },
+        {
+          "name": "Morgan Z"
+        },
+        {
+          "name": "Hirayama R."
+        }
+      ],
+      "citation_count": 1,
+      "external_ids": {
+        "doi": "10.1038/s41467-025-62006-3",
+        "openalex": "W4412784690",
+        "pmid": "40730796"
+      },
+      "id": "doi:10.1038/s41467-025-62006-3",
+      "sources": [
+        "europe_pmc",
+        "openalex"
+      ],
+      "title": "Acoustophoretic system for seed separation on conveyor belts.",
+      "venue": "Nat Commun",
+      "year": 2025
+    },
+    {
+      "authors": [
+        {
+          "name": "Wang T"
+        },
+        {
+          "name": "Zhang Y"
+        },
+        {
+          "name": "Wang H"
+        },
+        {
+          "name": "Zheng Q"
+        },
+        {
+          "name": "Yang J"
+        },
+        {
+          "name": "Zhang T"
+        },
+        {
+          "name": "Sun G"
+        },
+        {
+          "name": "Liu W"
+        },
+        {
+          "name": "Yin L"
+        },
+        {
+          "name": "He X"
+        },
+        {
+          "name": "You R"
+        },
+        {
+          "name": "Wang C"
+        },
+        {
+          "name": "Liu Z"
+        },
+        {
+          "name": "Liu Z"
+        },
+        {
+          "name": "Wang J"
+        },
+        {
+          "name": "Jin X"
+        },
+        {
+          "name": "He Z."
+        }
+      ],
+      "citation_count": 5,
+      "external_ids": {
+        "doi": "10.1186/s40246-024-00666-w",
+        "pmid": "39390620"
+      },
+      "id": "doi:10.1186/s40246-024-00666-w",
+      "sources": [
+        "europe_pmc"
+      ],
+      "title": "Fast and accurate DNASeq variant calling workflow composed of LUSH toolkit.",
+      "venue": "Hum Genomics",
+      "year": 2024
+    },
+    {
+      "authors": [],
+      "citation_count": 0,
+      "external_ids": {
+        "doi": "10.7554/elife.104182.2.sa2"
+      },
+      "id": "doi:10.7554/elife.104182.2.sa2",
+      "sources": [
+        "crossref"
+      ],
+      "title": "Reviewer #1 (Public review): ImPaqT - A Golden Gate-based Toolkit for Zebrafish Transgenesis",
+      "year": 2026
+    },
+    {
+      "authors": [],
+      "citation_count": 0,
+      "external_ids": {
+        "doi": "10.7554/elife.104182.2.sa1"
+      },
+      "id": "doi:10.7554/elife.104182.2.sa1",
+      "sources": [
+        "crossref"
+      ],
+      "title": "Reviewer #2 (Public review): ImPaqT - A Golden Gate-based Toolkit for Zebrafish Transgenesis",
+      "year": 2026
+    },
+    {
+      "authors": [],
+      "citation_count": 0,
+      "external_ids": {
+        "doi": "10.7554/elife.104182.1.sa1"
+      },
+      "id": "doi:10.7554/elife.104182.1.sa1",
+      "sources": [
+        "crossref"
+      ],
+      "title": "Reviewer #1 (Public review): ImPaqT - A Golden Gate-based Toolkit for Zebrafish Transgenesis",
+      "year": 2025
+    },
+    {
+      "abstract": "The departure terminal\u2019s Abdulrachman Saleh Malang Airport has facilities as an improvement in services for airplane passengers, such as aviobridges, escalators, travelators, elevators, and conveyors. Conveyors are mechanical systems that transfer luggage considerably from one location to another. To facilitate routing procedures, an effective model for conveyor operations must be developed, as well as the maintenance operation. This study aims to determine the consequences of lack of maintenance on the conveyor belt, namely the occurrence of slack in the belt so that it continues to experience abrasions on the sides of the conveyor and tears on the edges of the belt. The tear causes the fibers to unravel so that slip occurs between the belt and the upper idler shaft (carry idler) so that the idler cannot rotate. This causes the conveyor belt to run and malfunction. This research uses a qualitative method of conducting an exploratory study of the conveyor belt using experimental description research by describing and analyzing the existing conditions on the conveyor. The result is that there are belt fibers that cause slippage on the conveyor. Handling that can be done is cutting the fiber belt. The conclusion is that many factors can cause slippage on the conveyor belt, such as too heavy a load, old belt age, and the distance between the collecting belt conveyor and the transfer line conveyor. Maintenance can be done on the equipment to avoid slippage on the conveyor. Conveyor maintenance activities consist of two types, namely unplanned maintenance and planned maintenance. Unplanned maintenance is also called reactive maintenance or emergency maintenance.",
+      "authors": [
+        {
+          "name": "Arka Alrora Harahap"
+        },
+        {
+          "name": "Ni Putu Heni Handayani"
+        }
+      ],
+      "citation_count": 1,
+      "external_ids": {
+        "doi": "10.52989/jaet.v3i2.102",
+        "openalex": "W4382655588"
+      },
+      "id": "doi:10.52989/jaet.v3i2.102",
+      "sources": [
+        "openalex"
+      ],
+      "title": "SLIP HANDLING ON CONVEYORS TO EXTEND THE LIFE OF CONVEYORS AT THE DEPARTURES TERMINAL",
+      "venue": "Journal of Airport Engineering Technology (JAET)",
+      "year": 2023
+    },
+    {
+      "abstract": "Emerging trends in tiny embedded microcontrollers and transceivers provide the impetus for networked embedded automation. To facilitate these investigations, this thesis proposes a compositional approach, called Coupled Conveyors, to realize reconfigurable conveyor systems. A discrete-event simulator for Coupled Conveyors is presented. Coupled Conveyors is based on three building blocks that are called Segment, Turnaround, and Crossover. Each block is regulated by a unique microcontroller that interacts with other microcontrollers, over wireless links, to coordinate operations. Reconfigurable conveyor systems are achieved by embedding the building blocks in a two-dimensional grid. Using the OMNeT++ discrete-event simulation framework, software modules were developed to model and represent the behavior of Segment, Turnaround, and Crossover. These modules were used to compose conveyor systems using the Network Description language in OMNeT++. The conveyor system achieved is reconfigurable because the number of modules in the conveyor system, the speed at which entities move in the system, the number of entities, injection rates, length and type of entities are all parameters that can be changed without requiring any software changes in the simulator. The approach and the simulator were validated by composing conveyor systems for applications such as Inspection and Package Sorting. In the future, the simulator can be extended to improve the fidelity of the dynamics of the electromechanical systems and investigate the computational and communication foundations of networked embedded automation. iii 5.10 Package Sorting Simulation Screenshot . . . . . . . . . . . . . . . . . 5.11 Package Sorter -Entity values per sink. . . . . . . . . . . . . . . . . .",
+      "authors": [
+        {
+          "name": "Nunzio Hayslip"
+        }
+      ],
+      "citation_count": 1,
+      "external_ids": {
+        "openalex": "W2599350200"
+      },
+      "id": "openalex:W2599350200",
+      "sources": [
+        "openalex"
+      ],
+      "title": "A RECONFIGURABLE SIMULATOR FOR COUPLED CONVEYORS",
+      "venue": "OhioLink ETD Center (Ohio Library and Information Network)",
+      "year": 2006
+    },
+    {
+      "abstract": "This paper proposes an efficient management system utilizing a Radio Frequency Identification (RFID) antenna control unit which is moving along with the path of boxes of materials on the conveyor belt by manipulating a motor. The proposed antenna control unit, which is driven by a motor and is located on top of the gate, has an array structure of two antennas with parallel connection. The array structure helps improve the directivity of antenna beam pattern and the readable RFID distance due to its configuration. In the experiments, as the control unit follows moving materials, the reading time has been improved by almost three-fold compared to an RFID system employing conventional fixed antennas. The proposed system also has a recognition rate of over 99% without additional antennas for detecting the sides of a box of materials. The recognition rate meets the conditions recommended by the Electronic Product Code glbal network (EPC)global for commercializing the system, with three antennas at a 20 dBm power of reader and a conveyor belt speed of 3.17 m/s. This will enable a host of new RFID conveyor belt gate systems with increased performance",
+      "authors": [
+        {
+          "name": "Chong Ryol Park"
+        },
+        {
+          "name": "Seung Joon Lee"
+        },
+        {
+          "name": "Ki Hwan Eom"
+        },
+        {
+          "name": "Eom, Ki Hwan"
+        },
+        {
+          "name": "Lee, Seung Joon"
+        },
+        {
+          "name": "Park, Chong Ryol"
+        }
+      ],
+      "citation_count": 0,
+      "external_ids": {
+        "doi": "10.3390/s110909033",
+        "source_ids": {
+          "core": "3997289"
+        }
+      },
+      "id": "doi:10.3390/s110909033",
+      "sources": [
+        "core"
+      ],
+      "title": "The Design of RFID Convey or Belt Gate Systems Using an Antenna Control Unit",
+      "url": "https://core.ac.uk/download/8653228.pdf",
+      "venue": "Multidisciplinary Digital Publishing Institute (MDPI)",
+      "year": 2011
+    },
+    {
+      "abstract": "A conveyor system leads into Castle Gate Mine No. 4",
+      "authors": [
+        {
+          "name": "Peterson, Gary"
+        }
+      ],
+      "citation_count": 0,
+      "external_ids": {
+        "source_ids": {
+          "core": "152268661"
+        }
+      },
+      "id": "core:152268661",
+      "sources": [
+        "core"
+      ],
+      "title": "Conveyor",
+      "url": "",
+      "year": 1975
+    },
+    {
+      "abstract": "This study relates to the review of an important analog electronic function in form of all-pass filter's realization using assorted current conveyor types and their relative performances, which resulted in a novel solution based on a new proposed active element. The study encompasses notable proposals during last the decade or more, and provides a platform for a broader future survey on the topic for enhancing the knowledge penetration amongst the researchers in the specified field. A new active element named EXCCII (Extra-X second generation current conveyor) with buffered output is found in the study along with its use in a new first-order all-pass section, with possible realization using commercially available IC (AD-844) and results",
+      "authors": [
+        {
+          "name": "Sudhanshu Maheshwari"
+        },
+        {
+          "name": "Maheshwari, Sudhanshu"
+        }
+      ],
+      "citation_count": 0,
+      "external_ids": {
+        "doi": "10.1155/2013/429391",
+        "source_ids": {
+          "core": "56656205"
+        }
+      },
+      "id": "doi:10.1155/2013/429391",
+      "sources": [
+        "core"
+      ],
+      "title": "Current Conveyor All-Pass Sections: Brief Review and Novel Solution",
+      "url": "https://core.ac.uk/download/19822025.pdf",
+      "venue": "Wiley",
+      "year": 2013
+    }
+  ],
+  "sources_failed": [
+    "semantic_scholar",
+    "google_books"
+  ],
+  "sources_queried": [
+    "semantic_scholar",
+    "arxiv",
+    "pubmed",
+    "europe_pmc",
+    "crossref",
+    "openalex",
+    "core",
+    "openlibrary",
+    "google_books"
+  ],
+  "total": 14
+}

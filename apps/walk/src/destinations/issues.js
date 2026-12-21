@@ -1,0 +1,98 @@
+// The Issue backlog destination (T18, #3179): the live issue registry read through
+// GET /api/issues, with the committed-file fallback named as stale rather than live.
+
+import { el } from "../dom.js";
+
+/** @param {any} value @returns {any[]} */
+function rows(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+/** @param {any} row @param {string} key */
+function text(row, key) {
+  const value = row?.[key];
+  return typeof value === "string" && value !== "" ? value : "—";
+}
+
+/**
+ * @param {any} ctx
+ * @returns {Promise<{element: HTMLElement, title: string}>}
+ */
+export async function render(ctx) {
+  const section = el(
+    "section",
+    { class: "destination", "data-testid": "walk-issues" },
+    el("p", { class: "eyebrow", text: "Portfolio & plan" }),
+    el("h1", { text: "Issue backlog" }),
+    el("p", {
+      class: "lede",
+      text: "The live issue registry, joined to the tenant's projects and development units.",
+    }),
+  );
+  let registry = {};
+  try {
+    registry = (await ctx.api.request("/api/issues")) || {};
+  } catch (error) {
+    section.append(
+      el(
+        "div",
+        { class: "problem", role: "alert" },
+        el("p", { text: error?.message || String(error) }),
+      ),
+    );
+    return { element: section, title: "Issue backlog" };
+  }
+  const source = typeof registry.source === "string" ? registry.source : "unknown";
+  const stale = Boolean(registry.stale);
+  const banner =
+    source === "file"
+      ? el("p", {
+          class: "problem",
+          role: "alert",
+          text: "Stale: the committed-file fallback is being served, not the live GitHub registry.",
+        })
+      : stale
+        ? el("p", {
+            class: "problem",
+            role: "alert",
+            text: "Stale: the last live registry snapshot is older than its refresh window.",
+          })
+        : el("p", { class: "field-hint", text: `Live registry (source: ${source}).` });
+  section.append(banner);
+  const issues = rows(registry.issues);
+  const panel = el("section", { class: "panel", "data-testid": "walk-issues-panel" });
+  if (issues.length === 0) {
+    panel.append(
+      el(
+        "div",
+        { class: "empty" },
+        el("p", { text: "No issue is reported by the live registry." }),
+      ),
+    );
+  } else {
+    const table = el("table", { class: "table", "data-testid": "walk-issues-table" });
+    table.append(
+      el(
+        "thead",
+        {},
+        el("tr", {}, el("th", { text: "#" }), el("th", { text: "Title" }), el("th", { text: "State" })),
+      ),
+    );
+    const tbody = el("tbody");
+    for (const issue of issues) {
+      tbody.append(
+        el(
+          "tr",
+          {},
+          el("td", { text: `#${text(issue, "number")}` }),
+          el("td", { text: text(issue, "title") }),
+          el("td", { text: text(issue, "state") }),
+        ),
+      );
+    }
+    table.append(tbody);
+    panel.append(table);
+  }
+  section.append(panel);
+  return { element: section, title: "Issue backlog" };
+}
