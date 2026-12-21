@@ -1,0 +1,83 @@
+{
+  "schema": "t20-tranche-review-copy-receipt/v1",
+  "issue": 3193,
+  "project": "T20",
+  "unit": "U6",
+  "tranche": 10,
+  "copy": "docs/evidence/t20/tranche-review/tranche-review-copy.md",
+  "live_document": {
+    "id": "01a29783-8ccc-722c-acdf-0780c3a02efe",
+    "category": "tranche-review",
+    "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+    "unit": "tranche-10",
+    "status": "active",
+    "publishable": true,
+    "published_at": "2026-12-21T07:33:40.948556Z",
+    "version": 1,
+    "publish_gate": "01a29783-daca-7f58-8443-c2f6a30c669a",
+    "approver": "conveyor-approver",
+    "read_back": "docs/evidence/t20/tranche-review/live/document-get.json"
+  },
+  "t12_rerun": {
+    "source_document": "docs/plans/T12/evidence.md",
+    "section": "T20 re-run \u2014 the loop's benefits name their accountable seat",
+    "tests": [
+      {
+        "name": "architecture_and_benefits_acceptance",
+        "target": "apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance",
+        "result": "passed"
+      },
+      {
+        "name": "architecture_and_benefits_acceptance_one_human",
+        "target": "apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance_one_human",
+        "result": "passed"
+      }
+    ],
+    "command": "cargo nextest run --profile ci --no-tests=fail --color never --locked (ci-public.yml checks-shard 3 of 4; nextest 0.9.150)",
+    "run_id": 50740124212,
+    "workflow": "ci",
+    "event": "merge_group",
+    "conclusion": "success",
+    "head_sha": "ae6c9ae6f5c7578a2adb97c3ff9ebd357b03ff42",
+    "job": "checks-shard (3)",
+    "pass_lines": [
+      "PASS [   2.728s] (1137/1453) conveyor-server::organisation_loop architecture_and_benefits_acceptance_one_human",
+      "PASS [   6.933s] (1140/1453) conveyor-server::organisation_loop architecture_and_benefits_acceptance"
+    ],
+    "head_note": "The run executed at head SHA ae6c9ae6f5c7578a2adb97c3ff9ebd357b03ff42, the unit's base origin/main. The delivery unit changes no Rust source, manifest or build input (docs/evidence/, scripts/ci/tests/ and docs/plans/T20/ only), so the tested Rust tree is the delivery tree.",
+    "ci_evidence": "docs/evidence/t20/tranche-review/ci-run-50740124212.json"
+  },
+  "benefits": [
+    {
+      "benefit": "B-LOOP",
+      "accountable_seat": "the programme's accountable seat, held by dev:alice",
+      "resolution": "raci"
+    },
+    {
+      "benefit": "B-LOOP-SOLE",
+      "accountable_seat": "the sole human's change-chain seat",
+      "resolution": "chain",
+      "depth": 0
+    }
+  ],
+  "live_half": "not exercised in this re-run (owner ruling 2026-11-24)",
+  "owner_ruling": "2026-11-24",
+  "benefit_status": "unmeasured (B7 remains unmeasured; no benefit claim)",
+  "t20_membership": {
+    "tranche": 10,
+    "project": "T20",
+    "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
+    "seed": "seed/programme.json",
+    "definition": "seed/programme-definition.json"
+  },
+  "tranche_10": {
+    "id": "01a1e9e1-28de-7da4-a03d-3147cb34a775",
+    "state": "closed",
+    "version": 5,
+    "review_id": "01a22b81-b988-7e56-9e59-663baf15b359",
+    "review_decision": "continue",
+    "review_reviewed_at": "2026-11-30T08:10:51.635984Z",
+    "review_unchanged": true
+  },
+  "manifest_note": "acceptance/programme/T20.toml:91 names apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance in the T20-benefit-accountable-seat row; architecture_and_benefits_acceptance_one_human exists at apps/server/tests/organisation_loop.rs:3499 and was executed in the same CI run (its PASS line is recorded above), but the manifest does not name it at this baseline."
+}
