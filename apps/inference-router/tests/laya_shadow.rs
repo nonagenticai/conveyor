@@ -1346,6 +1346,7 @@ async fn retention_purges_expired_shadow_and_quality_rows_and_keeps_policy_histo
 // ── layagolive.state: laya_state_v3 class budgets and honest accounting ───────────────────────
 
 /// @verify=layagolive.state
+/// @verify=layastate.accounting
 #[tokio::test]
 async fn state_v3_class_budgets_and_honest_accounting() {
     let tools = |count: usize, prefix: &str| -> Vec<Value> {
@@ -1481,10 +1482,10 @@ async fn state_v3_class_budgets_and_honest_accounting() {
         .1;
     assert_eq!(message_part.chars().count(), 2304);
 
-    // Tool-free short: a 3000-char message exceeds the 2304-char cap while still fitting 4096.
+    // Tool-free short: a 3500-char message exceeds the 3072-char cap while still fitting 4096.
     let short_long_message: ChatCompletionRequest = serde_json::from_value(json!({
         "model": "m",
-        "messages": [{"role": "user", "content": format!("SHORT_HEAD{}SHORT_TAIL", "q".repeat(2980))}]
+        "messages": [{"role": "user", "content": format!("SHORT_HEAD{}SHORT_TAIL", "q".repeat(3480))}]
     }))
     .expect("short long-message request");
     let built_short_long = build_state_for(
@@ -1496,13 +1497,13 @@ async fn state_v3_class_budgets_and_honest_accounting() {
     .expect("short long-message state");
     assert!(built_short_long.truncated);
     assert!(built_short_long.dropped_tokens > 0);
-    assert!(built_short_long.chars <= 2304);
+    assert!(built_short_long.chars <= 3072);
     assert!(built_short_long.text.contains("SHORT_HEAD"));
     assert!(built_short_long.text.contains("SHORT_TAIL"));
-    assert_eq!(built_short_long.chars, 2304);
+    assert_eq!(built_short_long.chars, 3072);
     assert_eq!(
         built_short_long.dropped_tokens,
-        (3000 - 2304usize).div_ceil(4)
+        (3500 - 3072usize).div_ceil(4)
     );
 
     // Tool-free long: a 3500-char message exceeds the 3072-char cap while still fitting 4096.
@@ -1525,7 +1526,7 @@ async fn state_v3_class_budgets_and_honest_accounting() {
         (3498 - 3072usize).div_ceil(4)
     );
 
-    // Tool-free context over its 1024-char cap is cut even when context + current <= 4096.
+    // Tool-free context has no fixed 1024-char cap: full context + current <= 4096 stays whole.
     let long_context_short_current: ChatCompletionRequest = serde_json::from_value(json!({
         "model": "m",
         "messages": [
@@ -1542,13 +1543,13 @@ async fn state_v3_class_budgets_and_honest_accounting() {
     )
     .expect("long context state");
     assert!(
-        built_context.truncated,
-        "the 1024-char context cap was bypassed"
+        !built_context.truncated,
+        "a 1500-char context fits the 4096-char budget whole"
     );
-    assert!(built_context.dropped_tokens > 0);
-    assert_eq!(built_context.chars, 1024 + 1 + 2);
-    assert_eq!(built_context.dropped_tokens, (1527 - 1027usize).div_ceil(4));
+    assert_eq!(built_context.dropped_tokens, 0);
+    assert_eq!(built_context.chars, 1527);
     assert!(built_context.text.contains("CTX_HEAD"));
+    assert!(built_context.text.contains("CTX_TAIL"));
     assert!(built_context.text.ends_with("\nhi"));
 
     // Tool-free short is natural (no cuts); tool-free long caps context and latest message.
@@ -1625,4 +1626,256 @@ async fn state_v3_class_budgets_and_honest_accounting() {
     );
     assert_eq!(shadow["state_tokens_dropped"], Value::Null);
     assert_eq!(shadow["truncated"], Value::Bool(true));
+}
+
+// ── layastate: dynamic laya_state_v3 context sizing ─────────────────────────────────────────
+
+/// @verify=layastate.toolfree_fit
+#[test]
+fn state_v3_tool_free_fits_whole_context() {
+    let context = format!("SYSTEM_RULES_START{}SYSTEM_RULES_END", "c".repeat(3000));
+
+    let short: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [
+            {"role": "system", "content": context.clone()},
+            {"role": "user", "content": "summarize this"}
+        ]
+    }))
+    .expect("short request");
+    let expected = format!("system: {context}\nsummarize this");
+    let built =
+        build_state_for(&short, TrafficClass::ToolFreeShort, 16384, 4096).expect("short state");
+    assert!(expected.chars().count() <= 4096);
+    assert_eq!(
+        built.text, expected,
+        "full context and current are preserved"
+    );
+    assert_eq!(built.chars, expected.chars().count());
+    assert_eq!(built.tokens, expected.chars().count().div_ceil(4));
+    assert_eq!(built.dropped_tokens, 0);
+    assert!(!built.truncated);
+    assert!(built.text.contains("SYSTEM_RULES_START"));
+    assert!(built.text.contains("SYSTEM_RULES_END"));
+    assert!(built.text.ends_with("summarize this"));
+
+    // tool_free_long fits whole too when its context + current stay within 4096.
+    let long_current = format!("LONG_CURRENT_HEAD{}LONG_CURRENT_TAIL", "u".repeat(880));
+    let long: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [
+            {"role": "system", "content": context.clone()},
+            {"role": "user", "content": long_current.clone()}
+        ]
+    }))
+    .expect("long request");
+    let expected_long = format!("system: {context}\n{long_current}");
+    assert!(expected_long.chars().count() <= 4096);
+    let built_long =
+        build_state_for(&long, TrafficClass::ToolFreeLong, 16384, 4096).expect("long state");
+    assert_eq!(built_long.text, expected_long);
+    assert_eq!(built_long.chars, expected_long.chars().count());
+    assert_eq!(built_long.dropped_tokens, 0);
+    assert!(!built_long.truncated);
+}
+
+/// @verify=layastate.toolfree_overflow
+#[test]
+fn state_v3_tool_free_truncates_only_on_overflow() {
+    // A 3000-char short user message fits under the 3072-char cap whole: no truncation.
+    let fits = format!("SHORT_HEAD{}SHORT_TAIL", "q".repeat(2980));
+    assert_eq!(fits.chars().count(), 3000);
+    let fit_request: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [{"role": "user", "content": fits.clone()}]
+    }))
+    .expect("fit request");
+    let built_fit =
+        build_state_for(&fit_request, TrafficClass::ToolFreeShort, 16384, 4096).expect("fit state");
+    assert_eq!(built_fit.text, fits);
+    assert_eq!(built_fit.chars, 3000);
+    assert_eq!(built_fit.dropped_tokens, 0);
+    assert!(!built_fit.truncated);
+
+    // A 3500-char short message exceeds the 3072-char cap and is cut honestly.
+    let over = format!("SHORT_HEAD{}SHORT_TAIL", "q".repeat(3480));
+    assert_eq!(over.chars().count(), 3500);
+    let over_request: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [{"role": "user", "content": over.clone()}]
+    }))
+    .expect("over request");
+    let built_over = build_state_for(&over_request, TrafficClass::ToolFreeShort, 16384, 4096)
+        .expect("over state");
+    assert!(built_over.truncated);
+    assert_eq!(built_over.chars, 3072);
+    assert!(built_over.text.contains("SHORT_HEAD"));
+    assert!(built_over.text.contains("SHORT_TAIL"));
+    assert_eq!(built_over.dropped_tokens, (3500 - 3072usize).div_ceil(4));
+
+    // tool_free_long overflow: current keeps its 3072 cap and context gets the remainder.
+    let system = format!("SYSTEM_START{}SYSTEM_END", "s".repeat(3000));
+    let current = format!("CURRENT_HEAD{}CURRENT_TAIL", "z".repeat(5000));
+    let long_request: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [
+            {"role": "system", "content": system.clone()},
+            {"role": "user", "content": current.clone()}
+        ]
+    }))
+    .expect("long request");
+    let full = format!("system: {system}\n{current}");
+    let built_long = build_state_for(&long_request, TrafficClass::ToolFreeLong, 16384, 4096)
+        .expect("long state");
+    assert!(built_long.truncated);
+    assert_eq!(built_long.chars, 4096);
+    assert!(built_long.text.starts_with("system: SYSTEM_START"));
+    assert!(built_long.text.contains("CURRENT_HEAD"));
+    assert!(built_long.text.ends_with("CURRENT_TAIL"));
+    assert_eq!(
+        built_long.dropped_tokens,
+        (full.chars().count() - 4096).div_ceil(4)
+    );
+    let (context_part, current_part) = built_long
+        .text
+        .rsplit_once('\n')
+        .expect("context and current are separated");
+    assert_eq!(current_part.chars().count(), 3072);
+    assert_eq!(context_part.chars().count(), 4096 - 1 - 3072);
+}
+
+/// @verify=layastate.toolbearing_fit
+#[test]
+fn state_v3_tool_bearing_fits_whole_with_context() {
+    let context = format!("SYSTEM_HEAD{}SYSTEM_TAIL", "c".repeat(3000));
+    let request: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [
+            {"role": "system", "content": context.clone()},
+            {"role": "user", "content": "look up the record"}
+        ],
+        "tools": [
+            {
+                "type": "function",
+                "function": {
+                    "name": "lookup",
+                    "description": "Fetch one record description that must never enter ".repeat(20),
+                    "parameters": {"type": "object", "properties": {"id": {"type": "string"}}}
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "fetch",
+                    "description": "Fetch two records description that must never enter ".repeat(20),
+                    "parameters": {"type": "object", "properties": {"id": {"type": "string"}}}
+                }
+            }
+        ]
+    }))
+    .expect("tool-bearing request");
+    let expected = format!("system: {context}\ntools=2: lookup, fetch\nlook up the record");
+    assert!(expected.chars().count() <= 4096);
+    let built = build_state_for(&request, TrafficClass::ToolBearing, 16384, 4096)
+        .expect("tool-bearing state");
+    assert_eq!(built.text, expected);
+    assert!(built.chars <= 4096);
+    assert_eq!(built.dropped_tokens, 0);
+    assert!(!built.truncated, "omitted tool schemas are not truncation");
+    assert!(!built.text.contains("description that must never enter"));
+    assert!(!built.text.contains("parameters"));
+    assert!(!built.text.contains('{'));
+}
+
+/// @verify=layastate.toolbearing_cap
+#[test]
+fn state_v3_tool_bearing_caps_names_and_overflow() {
+    let tools = |count: usize, prefix: &str| -> Vec<Value> {
+        (0..count)
+            .map(|index| {
+                json!({
+                    "type": "function",
+                    "function": {
+                        "name": format!("{prefix}_{index:03}"),
+                        "description": "description that must never enter the classifier state ".repeat(20),
+                        "parameters": {
+                            "type": "object",
+                            "properties": {"id": {"type": "string"}}
+                        }
+                    }
+                })
+            })
+            .collect()
+    };
+
+    // 134 tool names still cap at 768 chars and set truncated with honest dropped tokens.
+    let request_134: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [{"role": "user", "content": "latest question"}],
+        "tools": tools(134, "tool")
+    }))
+    .expect("134-tool request");
+    let built_134 = build_state_for(&request_134, TrafficClass::ToolBearing, 16384, 4096)
+        .expect("134-tool state");
+    let full_134 = format!(
+        "tools=134: {}\nlatest question",
+        (0..134)
+            .map(|index| format!("tool_{index:03}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    assert!(built_134.truncated);
+    assert_eq!(built_134.chars, 768 + 1 + "latest question".len());
+    assert_eq!(
+        built_134.dropped_tokens,
+        (full_134.chars().count() - built_134.chars).div_ceil(4)
+    );
+    assert!(built_134.text.contains("tools=134: tool_000"));
+    assert!(!built_134.text.contains("description that must never enter"));
+    assert!(!built_134.text.contains("parameters"));
+    assert!(!built_134.text.contains('{'));
+
+    // 149 tools with oversize context and current: tools 768, current 2304, context remainder.
+    let system = format!("SYSTEM_HEAD{}", "s".repeat(3000));
+    let current = format!("LATEST_HEAD{}LATEST_TAIL", "z".repeat(5000));
+    let request_149: ChatCompletionRequest = serde_json::from_value(json!({
+        "model": "m",
+        "messages": [
+            {"role": "system", "content": system.clone()},
+            {"role": "user", "content": "earlier"},
+            {"role": "assistant", "content": "noted"},
+            {"role": "user", "content": current.clone()}
+        ],
+        "tools": tools(149, "very_long_tool_name_prefix")
+    }))
+    .expect("149-tool request");
+    let built_149 = build_state_for(&request_149, TrafficClass::ToolBearing, 16384, 4096)
+        .expect("149-tool state");
+    let context = format!("system: {system}\nuser: earlier\nassistant: noted");
+    let tools_149 = format!(
+        "tools=149: {}",
+        (0..149)
+            .map(|index| format!("very_long_tool_name_prefix_{index:03}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    let full_149 = format!("{context}\n{tools_149}\n{current}");
+    assert!(built_149.truncated);
+    assert_eq!(built_149.chars, 4096);
+    assert_eq!(
+        built_149.dropped_tokens,
+        (full_149.chars().count() - 4096).div_ceil(4)
+    );
+    assert!(built_149.text.starts_with("system: SYSTEM_HEAD"));
+    assert!(built_149.text.contains("LATEST_TAIL"));
+    assert!(built_149.text.contains("tools=149: "));
+    assert!(!built_149.text.contains("description that must never enter"));
+    assert!(!built_149.text.contains("parameters"));
+    assert!(!built_149.text.contains('{'));
+    let (context_part, rest) = built_149
+        .text
+        .split_once("\ntools=149: ")
+        .expect("context precedes the tools line");
+    assert_eq!(context_part.chars().count(), 1022);
+    assert_eq!(format!("tools=149: {rest}").chars().count(), 768 + 1 + 2304);
 }
