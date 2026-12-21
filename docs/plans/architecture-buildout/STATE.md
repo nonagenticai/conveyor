@@ -164,6 +164,24 @@ repair/retire, duplicate maturity baseline repair, phase-node backfill via
 `conveyor migrate --reconcile-adm-phases` (all owner/Board acts, live-pending); stale doc comment
 at `crates/store/src/architecture.rs:4659` "named on the call" (cosmetic).
 
+### WP-7 — #3150 C-U0 capability definition reconciliation + framework map (done locally 2026-12-21, session 5)
+
+| Slice | Commit | Summary |
+|---|---|---|
+| WP-7 | `37bc6cce63` | `docs/SPEC_V2.md` §0.2/§8.2/D79 one definition (`capability`), two usages, no `business_capability` catalogue claim; `capability-model.md` projection of live catalogue C-01…C-22 (C-11 DEFERRED, 7 L1 domains); `programme-architecture.md` §4 seven L1 domains as seeded defaults + five §0.2 delivery areas; `current-state.md`/`future-state.md`/`service-catalogue.md` cleaned; `seed/output-standard.json` concept `business_capability` → table `capability`; `framework_targets.rs` assertion; `safe_work_items.rs` comment test (no `business_capability` runtime query); `scripts/check-data-architecture.py` re-point; `crates/actions/src/proof/programme.rs` SPEC_V2_SHA256 re-pin; new `scripts/ci/tests/arch_capability_reconcile.sh` CU0.1–CU0.5 |
+| Audit fixes | `6654702889` | `validator-deep` PASS-WITH-FINDINGS + `validator-fast` PASS: check-data-architecture rules fixed (`capability` inference + legacy `business_capability` delivery override until DU4 #3165) and harness checks real `context_for`; wording fixed to decided target (21 active once C-U1 #3147 lands) and legacy table truth; `capability-resource-map.mmd` (C-01…C-22 across 7 domains) and `capability-envelope.mmd` (7 L1 domains vs 5 delivery areas) regenerated + SVGs + embedded JS copies; harness CU0.2 scoped to catalogue section with base-row negative fixture; SPEC_V2 digest re-pinned to `f307f880…` |
+
+Verification at `6654702889` (local static only): `arch_capability_reconcile.sh` CU0.1–CU0.5 = 0 (5/5);
+`early-gate.sh` = 0; `cargo fmt --all -- --check` = 0; `check-data-architecture.py --check` = 0 (300 tables) and
+`--self-test` = 0; `check-registry-invariants.py --check` = 0; `check-skills.py --check` = 0;
+`check-principles.sh` = 0; `check-output-standard.py` = 0; `bpmn_model_language.sh` (SPEC_V2 digest pin) = 0;
+`out_catalogue_edges.sh` OUTG.1–3 = 0; `db_not_seed_refactor.sh` DBT.2/DBT.4 = 0; `check_package.py` = 0;
+`check-migration-ledger.py --check` = 0; `git diff --check` = 0.
+
+Known deferred / notes: Rust tests edited (`framework_targets.rs`, `safe_work_items.rs`) — compile/runtime
+pending preflight; `business_capability` table remains until DU4 #3165 (no migration/drop here);
+pre-existing unrelated red `coding_live_presence.sh` on untouched `coding_jobs.rs` sha pin.
+
 ## Queue
 
 | WP | Issues | Status | Notes |
@@ -184,16 +202,16 @@ at `crates/store/src/architecture.rs:4659` "named on the call" (cosmetic).
 **Do not touch:** other sessions' worktrees/branches — blog fixes #3248, #3250, #3273, #3274,
 #3275; #2441; #2417.
 
-## Session handoff (2026-12-21, session 4)
+## Session handoff (2026-12-21, session 5)
 
-- **DONE (local commits only):** WP-6 `8531239383`, `4681886cda`, `4ec072183e` (#3137 — ADM phase
-  gate: shared phase gate rule in snapshot and advance, subject-bound board decisions, non-stub
-  board validation, maturity plan milestones, phase-node materialisation + backfill CLI, web/walk
-  callers updated, `t9_adm_phase_gate.sh` ADMP1.1–ADMP3.2; two `validator-deep` rounds, findings
-  fixed, `validator-fast` PASS). **Rust compile/runtime tests remain pending preflight** (no local
-  compile allowed).
-- **NEXT (this lane):** WP-7 — #3150 C-U0 capability reconciliation docs, SPEC §8.2/D79, framework
-  map; create `arch_capability_reconcile.sh` CU0.1–CU0.5.
+- **DONE (local commits only):** WP-7 `37bc6cce63`, `6654702889` (#3150 — C-U0 capability
+  definition reconciliation, SPEC §8.2/D79, framework map re-point, diagrams, `arch_capability_reconcile.sh`
+  CU0.1–CU0.5; `validator-deep` PASS-WITH-FINDINGS then `validator-fast` PASS).
+  Cumulative this window: WP-3 `b304db96a1`/`2d2c394271`, WP-5 `007922bd15`/`888f580c63`,
+  WP-6 `8531239383`/`4681886cda`/`4ec072183e`, WP-7 `37bc6cce63`/`6654702889`, plus ledger commits;
+  all local static gates green; `validator-deep` audits and fixes done for each WP.
+- **NEXT (this lane):** WP-8 — #3151 C-U9 programme Motivation/Strategy model core (COA-01…07,
+  VS/ST, 21 capabilities, AP-01…AP-33) + #3111 BA1.1–BA1.2; `arch_programme_model_core.sh` CU9.1–CU9.3.
 - **NOT THIS LANE:** blog fixes #3248, #3250, #3273, #3274, #3275 (own worktrees); #2441, #2417;
   #3184/#3186 human signatures; #3067 separate closure unit.
 - **BLOCKED / PENDING APPROVAL:** push + `preflight.yml` compile verdict; `served-spec.lock.json`
