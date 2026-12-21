@@ -168,7 +168,6 @@ jobs:
       CONVEYOR_GAME_OIDC_CLIENT_ID: conveyor-game
       CONVEYOR_GAME_PUBLIC_URL: https://game.nonagentic.ai
       CONVEYOR_S3_BACKEND: memory
-      CONVEYOR_EXTERNAL_INFERENCE_URL: http://127.0.0.1:8940
       PG_IMAGE: mirror.gcr.io/library/postgres:19
       REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
       DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e

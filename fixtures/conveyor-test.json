@@ -16,14 +16,18 @@
   "model_refs": ["local-llm", "tier-medium"],
   "service_endpoints": [
     {
-      "service": "inference",
+      "service": "llm_medium",
       "destination_url": "https://inference.test.invalid",
-      "settings": { "model": "local-llm" }
+      "provider": "inference_router",
+      "api_format": "inference_router",
+      "model": "local-llm"
     },
     {
-      "service": "laya",
+      "service": "decision_model",
       "destination_url": "https://laya.test.invalid",
-      "settings": {}
+      "provider": "systemone",
+      "api_format": "systemone_jev",
+      "model": "jev-latest"
     }
   ],
   "capabilities": [

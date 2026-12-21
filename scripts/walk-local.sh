@@ -46,7 +46,6 @@ app_env=(
   -e CONVEYOR_GAME_OIDC_CLIENT_ID=conveyor-game
   -e CONVEYOR_GAME_PUBLIC_URL=https://game.nonagentic.ai
   -e CONVEYOR_S3_BACKEND=memory
-  -e CONVEYOR_EXTERNAL_INFERENCE_URL=http://127.0.0.1:8940
   -e "DATABASE_URL=postgres://conveyor_runtime:conveyor_runtime_dev@host.docker.internal:${PG_PORT}/conveyor_e2e"
   -e "DATABASE_MIGRATE_URL=postgres://conveyor_migrate:conveyor_migrate_dev@host.docker.internal:${PG_PORT}/conveyor_e2e"
   -e "DATABASE_LISTEN_URL=postgres://conveyor_runtime:conveyor_runtime_dev@host.docker.internal:${PG_PORT}/conveyor_e2e"

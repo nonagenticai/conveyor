@@ -15,8 +15,12 @@
 //! The served-model policy is the repository data document `seed/model-aliases.json`. The
 //! fixture's declared `model_refs` and every agent's `model_ref` must be a subset of it, so a
 //! test tenant cannot silently pin an unserved alias.
+//!
+//! Service endpoint entries are canonical v2 registrations (`llm_medium`, `decision_model`, ...)
+//! with `provider`, `api_format` and `model`; the legacy aliases `inference` / `llm` / `laya` are
+//! refused so the fixture cannot drift back to the pre-registry row shape.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use conveyor_domain::TenantId;
@@ -163,6 +167,12 @@ fn default_app_key() -> String {
 struct EndpointSpec {
     service: String,
     destination_url: String,
+    #[serde(default)]
+    provider: Option<String>,
+    #[serde(default)]
+    api_format: Option<String>,
+    #[serde(default)]
+    model: Option<String>,
     #[serde(default)]
     settings: Option<Value>,
 }
@@ -362,6 +372,7 @@ fn validate(fixture: &Fixture) -> Result<(), TestTenantError> {
             )));
         }
     }
+    validate_service_endpoints(&fixture.service_endpoints)?;
     let mut capabilities = HashMap::new();
     for capability in &fixture.capabilities {
         capabilities.insert(capability.code.as_str(), true);
@@ -416,6 +427,62 @@ fn validate(fixture: &Fixture) -> Result<(), TestTenantError> {
                 return Err(TestTenantError::Invalid(format!(
                     "process {:?} step {} names unknown capability {:?}",
                     process.key, step.position, capability
+                )));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_service_endpoints(endpoints: &[EndpointSpec]) -> Result<(), TestTenantError> {
+    let mut seen = HashSet::new();
+    for endpoint in endpoints {
+        let service = endpoint.service.trim();
+        if service.is_empty() || service != endpoint.service.as_str() {
+            return Err(TestTenantError::Invalid(format!(
+                "service_endpoints names {:?}, which is not a service key",
+                endpoint.service
+            )));
+        }
+        let canonical = match service {
+            "inference" | "llm" => "llm_medium",
+            "laya" => "decision_model",
+            other => other,
+        };
+        if canonical != service {
+            return Err(TestTenantError::Invalid(format!(
+                "service_endpoints names legacy alias {:?}; use the canonical v2 key {canonical:?}",
+                endpoint.service
+            )));
+        }
+        if !seen.insert(service) {
+            return Err(TestTenantError::Invalid(format!(
+                "service_endpoints repeats the service key {service:?}"
+            )));
+        }
+        if endpoint.destination_url.trim().is_empty() {
+            return Err(TestTenantError::Invalid(format!(
+                "service_endpoints {service:?} has an empty destination_url"
+            )));
+        }
+        let model_service = matches!(
+            service,
+            "llm_small" | "llm_medium" | "llm_large" | "decision_model"
+        );
+        for (field, value) in [
+            ("provider", endpoint.provider.as_deref()),
+            ("api_format", endpoint.api_format.as_deref()),
+            ("model", endpoint.model.as_deref()),
+        ] {
+            let non_empty = value.is_some_and(|text| !text.trim().is_empty());
+            if value.is_some() && !non_empty {
+                return Err(TestTenantError::Invalid(format!(
+                    "service_endpoints {service:?} has a blank {field}"
+                )));
+            }
+            if model_service && !non_empty {
+                return Err(TestTenantError::Invalid(format!(
+                    "service_endpoints {service:?} requires a non-empty {field}"
                 )));
             }
         }
@@ -608,10 +675,14 @@ pub async fn register_test_tenant(
     for endpoint in &fixture.service_endpoints {
         let inserted = sqlx::query_scalar::<_, Uuid>(
             "INSERT INTO tenant_service_endpoint
-                 (tenant_id, service, destination_url, updated_by, settings)
-             VALUES ($1, $2, $3, $4, $5)
+                 (tenant_id, service, destination_url, provider, api_format, model,
+                  updated_by, settings)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
              ON CONFLICT (tenant_id, service) DO UPDATE
                  SET destination_url = EXCLUDED.destination_url,
+                     provider = EXCLUDED.provider,
+                     api_format = EXCLUDED.api_format,
+                     model = EXCLUDED.model,
                      updated_by = EXCLUDED.updated_by,
                      settings = EXCLUDED.settings
              RETURNING tenant_id",
@@ -619,6 +690,9 @@ pub async fn register_test_tenant(
         .bind(tenant_id)
         .bind(&endpoint.service)
         .bind(&endpoint.destination_url)
+        .bind(&endpoint.provider)
+        .bind(&endpoint.api_format)
+        .bind(&endpoint.model)
         .bind(user_id)
         .bind(&endpoint.settings)
         .fetch_one(&mut *tx)
