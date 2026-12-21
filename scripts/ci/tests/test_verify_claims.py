@@ -1319,13 +1319,24 @@ class WriteProofs(unittest.TestCase):
         # Re-measured 2026-12-17 after #3011 reclassified the live-measured non-read actions
         # (write, destructive, spend, send) and named the previously unowned rows, on the
         # wave-2 consolidation tree (its 20 new governance/compliance/signup write bindings):
-        # Re-measured 2026-12-20 after merging main's memory/prompt/claim repair changes with
-        # #3059's four YouTube write bindings: 561 bindings and 130 residuals reproduce.
+        # Re-measured 2026-12-18 after #3062's live sweep measured governance.dashboard as a
+        # read action proven by the sweep (removed from the write map) and
+        # governance.bodies_update as a write action bound to its execution test (added),
+        # #3061 adds documents.store_artifact, session 9 adds three conversation-surface write
+        # bindings, and the memory-defects lane binds memory.digest_rebuild and
+        # memory.record_expire to their knowledge_read_models tests:
+        # plus prompt_findings.apply/prompt_recipes.discard and memory.digest_rebuild/
+        # memory.record_expire. Re-measured 2026-12-20 after #3143 binds the two new §10.4
+        # actions (approvals.escalate and pm.baseline) to crates/actions/tests/record_actions.rs
+        # and #3138's T17 slice binds its new authoring.draft_catalogue action:
+        # 560 bindings and 130 residuals reproduce.
+        # Re-measured 2026-12-21 after merging main's #3143/#3138 write bindings with #3059's
+        # four YouTube write bindings: 564 bindings and 130 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("561 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("564 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

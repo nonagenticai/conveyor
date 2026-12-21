@@ -438,6 +438,23 @@ gate.
   and a host list (`GATE_FULL_REMOTE=m1,m4 bash scripts/ci/gate.sh`, or `--host m1,m4`) applies the
   same pool selection as the affected gate; the local Docker path stays the default.
 
+- **Gate-affected order and fail-fast (measured 2026-12-20).** `gate-affected.sh` runs its checks
+  cheapest-first and **fails fast**: once a check fails, no later check runs (previously a stale
+  `served-spec.lock.json` on #3149 failed check 1c after 15235 s because the script recorded
+  `failed=1` and still ran check 2b's 3h45m test suite; #3148 passed at 15044 s). Order: 1a base
+  is current → 3/3b migration collision/edited migration → 1b design-pack data list (534–554 s +
+  build on m1) → check 5 statics (fmt, metadata, migration ledger, perf budgets, gate text, skills,
+  guard/CI fixtures, signoff, diff check, docs, private refs, evidence ratchet, registry, claims)
+  → 1d walk coverage → 0b source-root invalidation → 1c served-spec lock (builds
+  conveyor-server and checks the lock **before** clippy; a stale lock is regenerated in place and
+  the gate refuses before the tests) → 1 clippy → 2 changed-constant tests → 2b affected-package
+  tests. Start the gate **immediately after merging `origin/main`**: main moved 6+ times on
+  2026-12-20 and check 1a refuses a branch that no longer includes main's tip, so a 4-hour run
+  started after an older merge is refused at the next lane's check 1a. Check 2 ignores a const
+  defined inside a test file and an old number that is still present in the new const value
+  (e.g. an array literal gaining an element), and runs only the matched test targets
+  (`cargo test -p <pkg> --test <name>` / `--lib`), not the reverse-dependency closure.
+
 | stack | gate |
 |---|---|
 | Rust | `cargo fmt --all -- --check` and `cargo metadata --locked --format-version 1`; the compile/lint verdict is the repo's GitHub preflight (`preflight.yml` runs automatically on a push to `issue/**`, `lane/**`, `slice/**`, or `gh workflow run preflight.yml --ref <branch>`) |
