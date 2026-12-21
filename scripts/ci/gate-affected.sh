@@ -908,6 +908,16 @@ run_package_tests() {
     fi
     cat "$log"; rm -f "$log"; return 1
   fi
+  # #1893: the per-crate integration tests are one binary per crate. Plain `cargo test` runs
+  # every test in that binary inside ONE process, so process-global state from one module leaks
+  # into the next; nextest keeps the per-test process isolation CI relies on (#1744). The gate
+  # host opts in through GATE_LOCAL_NEXTEST once cargo-nextest is installed there.
+  if [ "${GATE_LOCAL_NEXTEST:-0}" = "1" ] && [ -n "${NEXTEST_BIN:-}" ] && [ -x "${NEXTEST_BIN}" ]; then
+    args=(); for p in $pkgs; do args+=(-p "$p"); done
+    echo "route: nextest run -p $pkgs --no-tests=fail --color never --locked"
+    run_guarded nextest run "${args[@]}" --no-tests=fail --color never --locked
+    return $?
+  fi
   args=(); for p in $pkgs; do args+=(-p "$p"); done
   echo "route: test -p $pkgs --lib --tests -- --test-threads=1"
   run_guarded test "${args[@]}" --lib --tests -- --test-threads=1

@@ -300,8 +300,6 @@ mod demo_film_ffmpeg;
 mod design_tokens;
 #[path = "destructive_gate.rs"]
 mod destructive_gate;
-#[path = "detached_handler.rs"]
-mod detached_handler;
 #[path = "dev_family.rs"]
 mod dev_family;
 #[path = "development_closure_receipt.rs"]
@@ -442,8 +440,6 @@ mod inference_live;
 mod inference_refusal;
 #[path = "ingest_diff.rs"]
 mod ingest_diff;
-#[path = "inspection_action.rs"]
-mod inspection_action;
 #[path = "internal_agent_runtime.rs"]
 mod internal_agent_runtime;
 #[path = "job_activation.rs"]

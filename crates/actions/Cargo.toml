@@ -121,3 +121,14 @@ tokio-stream = { workspace = true }
 [[test]]
 name = "integration"
 path = "tests/all.rs"
+
+# These two test files register test-only actions through `inventory`, which collects per final
+# binary; keeping them as their own targets stops their probe actions leaking into every other
+# test of the merged `integration` binary (issue #1893).
+[[test]]
+name = "detached_handler"
+path = "tests/detached_handler.rs"
+
+[[test]]
+name = "inspection_action"
+path = "tests/inspection_action.rs"

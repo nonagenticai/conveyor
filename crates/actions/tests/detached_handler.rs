@@ -9,7 +9,7 @@
 //! `audit_event`, a replay of the key returns the stored output without a second handler call, and
 //! a non-`Internal` authority is refused before the handler.
 
-use crate::support;
+mod support;
 
 use std::borrow::Cow;
 use std::sync::atomic::{AtomicUsize, Ordering};
