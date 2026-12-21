@@ -1063,6 +1063,14 @@ async fn mandatory_decisions_are_made_by_laya_and_recorded_on_the_decision_ladde
         .await
         .expect("seed the kata tenant's policies");
     add_refinement(&pg, anchor.seeded.tenant, "kata.candidate").await;
+    support::register_service_endpoint(
+        &pg,
+        anchor.seeded.tenant,
+        "decision_model",
+        &stub.base,
+        None,
+    )
+    .await;
     seal_laya_token(&pg, anchor.seeded.tenant).await;
     let instrument =
         support::kata::instrument(&pg, &anchor.seeded, &[0.5], &[0.0], &[0.5], &[0.0]).await;
