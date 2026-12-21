@@ -16,12 +16,18 @@ The verdicts pinned here:
     `refs/remotes/<remote>/HEAD`, a hand-added remote falls back to the fetched `main`/
     `master` refs — so `master`-default and `--origin upstream` repos are CHECKED, not
     refused and not waved through;
+  * the remote the push NAMES decides the base, so a branch based on a second remote is
+    not measured against a stale `origin`;
+  * a remote with NO recorded ref at all — a first push — is CHECKED against its whole
+    history, not refused: the ordinary `git remote add origin <empty bare>` + `git push -u
+    origin main` workflow must not be blocked, and the repairs the previous verdict named
+    (`git fetch`, `git remote set-head -a`) both fail in that state;
   * a push whose range genuinely cannot be determined is refused with a distinct
     "cannot verify" verdict that says the gate checked nothing and names a repair that
     exists (never `git fetch origin main` in a repo with no origin);
   * the cannot-verify verdict is not a misleading refusal: it never claims the push
     "carries unfinished commits", because the gate never looked;
-  * PUSH_OVERRIDE still admits, and the named fetch repair really makes the push checkable.
+  * PUSH_OVERRIDE still admits.
 
 ⛔ The command strings below are Python string data (same rule as test-guards.py): never
 move one into a shell command that runs this file.
@@ -35,9 +41,14 @@ outside the temp dir.
 # @verify=pushrange.4 a master-default clone with clean commits is allowed, not refused
 # @verify=pushrange.5 an --origin upstream clone is checked against its own remote's default
 # @verify=pushrange.6 the --origin upstream clone with clean commits is allowed
-# @verify=pushrange.7 a hand-added never-fetched remote refuses and names a satisfiable repair
-# @verify=pushrange.8 the named repair (git fetch) really makes the push checkable
+# @verify=pushrange.7 a never-fetched remote carrying wip is CHECKED, not refused as unknown
+# @verify=pushrange.8 a never-fetched remote with clean commits is allowed on the assumed set
 # @verify=pushrange.9 PUSH_OVERRIDE still admits a refused no-remote push and logs the reason
+# @verify=pushrange.10 an empty remote plus clean commits is a first push and is ALLOWED
+# @verify=pushrange.11 an empty remote carrying wip is denied on the assumed set and says so
+# @verify=pushrange.12 a clone of an empty repo is the same first-push state and is allowed
+# @verify=pushrange.13 a remote with refs but no resolvable default refuses and its fetch repair works
+# @verify=pushrange.14 a branch based on a second remote is not measured against a stale origin
 """
 
 from __future__ import annotations
@@ -234,38 +245,43 @@ def main() -> int:
         )
 
         # ---- pushrange.7/.8: remote added by hand, never fetched --------------------------
-        # A remote exists, so the repair can name it — but nothing is fetched, so no base
-        # resolves. Refuse with the satisfiable repair, then prove the repair works.
+        # Nothing is fetched, so no remote-tracking ref exists for the remote. That is the
+        # same offline state as an empty remote, so it is CHECKED against the whole history
+        # rather than refused as unknown: a wip commit is a real verdict here, and clean
+        # commits are allowed. (The previous verdict refused this state as "cannot verify"
+        # and named `git remote set-head -a`, which exits 1 on any remote whose HEAD does
+        # not name an existing branch.)
         unfetched = tempfile.mkdtemp(prefix="pushrange-unfetched-")
         repos.append(unfetched)
         _init(unfetched, "main")
         _commit(unfetched, "base: first")
-        _commit(unfetched, "wip: half done", fname="wip.txt")
+        wip2_sha = _commit(unfetched, "wip: half done", fname="wip.txt")
         _git(unfetched, "remote", "add", "origin", seed_master)
-        ok, reason = push_guard.decide("git push", unfetched)
+        ok, reason = push_guard.decide("git push -u origin main", unfetched)
         check(
-            "pushrange.7-never-fetched-refuses-with-named-remote",
-            (
-                not ok
-                and "cannot verify" in reason
-                and "git fetch" in reason
-                and "origin" in reason
-                and "carries unfinished commits" not in reason
-            ),
-            f"denied={not ok}",
-        )
-        # The named repair: fetch, and the same push becomes a real check — the wip commit
-        # is now denied as unfinished, on the range refs/remotes/origin/master..HEAD.
-        _git(unfetched, "fetch", "-q", "origin")
-        ok, reason = push_guard.decide("git push", unfetched)
-        check(
-            "pushrange.8-fetch-repair-makes-it-checkable",
+            "pushrange.7-never-fetched-wip-is-checked-not-refused",
             (
                 not ok
                 and "Refused: git push carries unfinished commits" in reason
                 and "wip: half done" in reason
+                and wip2_sha in reason
+                and "assumed, not measured" in reason
             ),
-            f"denied={not ok} reason={reason.splitlines()[0] if reason else ''}",
+            f"denied={not ok} named-sha={wip2_sha in reason}",
+        )
+        # The same state with clean commits: the assumed set carries nothing offending, so
+        # the first push is allowed instead of blocked.
+        unfetched_clean = tempfile.mkdtemp(prefix="pushrange-unfetched-clean-")
+        repos.append(unfetched_clean)
+        _init(unfetched_clean, "main")
+        _commit(unfetched_clean, "base: first")
+        _commit(unfetched_clean, "feat: add the thing", fname="f.txt")
+        _git(unfetched_clean, "remote", "add", "origin", seed_master)
+        ok, reason = push_guard.decide("git push -u origin main", unfetched_clean)
+        check(
+            "pushrange.8-never-fetched-clean-is-allowed",
+            ok and "cannot verify" not in reason,
+            f"allowed={ok} reason={reason}",
         )
 
         # ---- pushrange.9: the override escape still works where the verdict is refusal ----
@@ -294,6 +310,142 @@ def main() -> int:
             and log_lines[0].split("\t", 1)[-1].strip()
             == "pushrange: deliberate explicit-URL push",
             f"allowed={ok} log_lines={len(log_lines)}",
+        )
+
+        # ---- pushrange.10/.11: the empty-remote first push --------------------------------
+        # The state that broke the previous verdict: local commits, a remote added, an
+        # empty bare remote, never pushed. `git fetch origin` fetches nothing and
+        # `git remote set-head -a origin` exits 1 ("Cannot determine remote HEAD"), so
+        # both repairs the refusal named were unsatisfiable and the ordinary first push of
+        # a new project was blocked. Measured 2026-12-21.
+        def _empty_remote(tag: str) -> str:
+            bare = tempfile.mkdtemp(prefix=f"pushrange-empty-{tag}-")
+            repos.append(bare)
+            os.rmdir(bare)
+            _git(os.path.dirname(bare), "init", "-q", "--bare", bare)
+            return bare
+
+        first_push = tempfile.mkdtemp(prefix="pushrange-firstpush-")
+        repos.append(first_push)
+        _init(first_push, "main")
+        _commit(first_push, "base: first")
+        _commit(first_push, "feat: add the thing", fname="f.txt")
+        _git(first_push, "remote", "add", "origin", _empty_remote("clean"))
+        ok, reason = push_guard.decide("git push -u origin main", first_push)
+        check(
+            "pushrange.10-empty-remote-clean-first-push-allowed",
+            ok and "cannot verify" not in reason,
+            f"allowed={ok} reason={reason}",
+        )
+
+        first_push_wip = tempfile.mkdtemp(prefix="pushrange-firstpush-wip-")
+        repos.append(first_push_wip)
+        _init(first_push_wip, "main")
+        _commit(first_push_wip, "base: first")
+        fp_sha = _commit(first_push_wip, "wip: half done", fname="wip.txt")
+        _git(first_push_wip, "remote", "add", "origin", _empty_remote("wip"))
+        ok, reason = push_guard.decide("git push -u origin main", first_push_wip)
+        check(
+            "pushrange.11-empty-remote-wip-denied-and-says-assumed",
+            (
+                not ok
+                and "Refused: git push carries unfinished commits" in reason
+                and fp_sha in reason
+                and "assumed, not measured" in reason
+            ),
+            f"denied={not ok} named-sha={fp_sha in reason}",
+        )
+
+        # ---- pushrange.12: cloning an empty repo lands in the same state ------------------
+        # `git clone` of an empty repository records no remote-tracking ref at all, so the
+        # very next push is the same first push — not a "cannot verify" dead end.
+        cloned_empty_seed = _empty_remote("clone")
+        cloned_empty = tempfile.mkdtemp(prefix="pushrange-cloned-empty-")
+        repos.append(cloned_empty)
+        os.rmdir(cloned_empty)
+        subprocess.run(
+            ["git", "clone", "-q", cloned_empty_seed, cloned_empty],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        _git(cloned_empty, "config", "user.email", "pushrange@example.com")
+        _git(cloned_empty, "config", "user.name", "Pushrange Test")
+        _git(cloned_empty, "config", "commit.gpgsign", "false")
+        _commit(cloned_empty, "feat: first commit in an empty repo", fname="f.txt")
+        ok, reason = push_guard.decide("git push -u origin main", cloned_empty)
+        check(
+            "pushrange.12-clone-of-empty-repo-first-push-allowed",
+            ok and "cannot verify" not in reason,
+            f"allowed={ok} reason={reason}",
+        )
+
+        # ---- pushrange.13: refs recorded, but no default resolvable -----------------------
+        # Genuinely unverifiable: the remote HAS refs, so `git fetch <remote>` is the repair
+        # that works — and it is proven here, not assumed. `git remote set-head -a` is
+        # deliberately NOT recommended by the verdict: it exits 1 whenever the remote's HEAD
+        # does not name an existing branch.
+        nodbase = _clone(seed_master, "nodbase")
+        repos.append(nodbase)
+        _branch(nodbase, "feature")
+        _commit(nodbase, "feat: add the thing", fname="f.txt")
+        _git(nodbase, "update-ref", "-d", "refs/remotes/origin/HEAD")
+        _git(nodbase, "update-ref", "-d", "refs/remotes/origin/master")
+        only_feature = _git(nodbase, "rev-parse", "HEAD")
+        _git(nodbase, "update-ref", "refs/remotes/origin/feature", only_feature)
+        ok, reason = push_guard.decide("git push -u origin feature", nodbase)
+        check(
+            "pushrange.13-refs-but-no-default-cannot-verify",
+            (
+                not ok
+                and "cannot verify" in reason
+                and "git fetch origin" in reason
+                and "carries unfinished commits" not in reason
+            ),
+            f"denied={not ok} reason={reason.splitlines()[0] if reason else ''}",
+        )
+        # The named repair really resolves the default, and the push becomes a real check
+        # rather than a "cannot verify" refusal.
+        _git(nodbase, "fetch", "-q", "origin")
+        ok, reason = push_guard.decide("git push -u origin feature", nodbase)
+        check(
+            "pushrange.13b-fetch-repair-resolves-the-default",
+            ok and "cannot verify" not in reason,
+            f"allowed={ok} reason={reason.splitlines()[0] if reason else ''}",
+        )
+
+        # ---- pushrange.14: a second remote must not be measured against a stale origin ----
+        # `origin` is stale; `upstream` holds a `checkpoint:` commit that is ALREADY
+        # published there. Preferring origin measured the branch against old history and
+        # denied a push to upstream carrying a commit upstream already has.
+        stale_origin = _seed("main", "stale-origin")
+        repos.append(stale_origin)
+        upstream_seed = tempfile.mkdtemp(prefix="pushrange-upstream-seed-")
+        repos.append(upstream_seed)
+        os.rmdir(upstream_seed)
+        subprocess.run(
+            ["git", "clone", "-q", stale_origin, upstream_seed],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        _git(upstream_seed, "config", "user.email", "pushrange@example.com")
+        _git(upstream_seed, "config", "user.name", "Pushrange Test")
+        _git(upstream_seed, "config", "commit.gpgsign", "false")
+        _commit(upstream_seed, "checkpoint: published on upstream", fname="up.txt")
+        two_remotes = _clone(stale_origin, "two-remotes")
+        repos.append(two_remotes)
+        _git(two_remotes, "remote", "add", "upstream", upstream_seed)
+        _git(two_remotes, "fetch", "-q", "upstream")
+        # Branch from the second remote, then drop the upstream it inherits: the state the
+        # resolver must handle is "no @{u}, two remotes, the push names the fresh one".
+        _git(two_remotes, "checkout", "-q", "-b", "mywork", "upstream/main")
+        _git(two_remotes, "branch", "--unset-upstream")
+        ok, reason = push_guard.decide("git push -u upstream mywork", two_remotes)
+        check(
+            "pushrange.14-second-remote-not-measured-against-stale-origin",
+            ok,
+            f"allowed={ok} reason={reason.splitlines()[0] if reason else ''}",
         )
     finally:
         for path in repos:
