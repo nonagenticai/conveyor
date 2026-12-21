@@ -597,12 +597,6 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "prompt_recipes.diff": {
-      "class": "fixture",
-      "reason": "input fixture absent (to_version): prompt_recipes.list returned no row 1",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
     "proofs.get": {
       "class": "fixture",
       "reason": "input fixture absent (id: no discovery is declared for proofs.get)",
