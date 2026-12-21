@@ -8,7 +8,7 @@
 
 use std::path::Path;
 
-use conveyor_deck::{AnimationMetadata, Deck, Slide, to_pdf, to_pngs};
+use conveyor_deck::{AnimationMetadata, Deck, Slide, to_pdf, to_pngs, validate};
 
 fn deck() -> Deck {
     Deck {
@@ -76,6 +76,68 @@ fn a_missing_image_names_its_slide_and_field() {
     assert!(text.contains("slide 1"), "{text}");
     assert!(text.contains("image"), "{text}");
     assert!(text.contains("missing.png"), "{text}");
+}
+
+#[test]
+fn more_than_eight_bullets_and_nine_notes_are_rendered_not_dropped() {
+    let bullets: Vec<String> = (0..10).map(|index| format!("bullet-{index}")).collect();
+    let notes: Vec<String> = (0..10).map(|index| format!("note-{index}")).collect();
+    let deck = Deck {
+        title: "Long".to_string(),
+        slides: vec![
+            Slide::Bullets {
+                title: Some("Ten bullets".to_string()),
+                bullets,
+            },
+            Slide::Notes {
+                title: "Ten notes".to_string(),
+                notes,
+            },
+        ],
+        animation: AnimationMetadata::default(),
+    };
+    validate(&deck, Path::new(".")).expect("ten bullets and ten notes fit the wrapped layout");
+    let svgs = conveyor_deck::svg::slides(&deck, &[None, None]);
+    for index in 0..10 {
+        assert!(svgs[0].contains(&format!("bullet-{index}")), "{}", svgs[0]);
+        assert!(svgs[1].contains(&format!("note-{index}")), "{}", svgs[1]);
+    }
+    let pdf = to_pdf(&deck, Path::new(".")).expect("the deck renders");
+    assert_eq!(page_count(&pdf), 2);
+}
+
+#[test]
+fn long_text_wraps_and_impossible_content_is_refused() {
+    let words: Vec<String> = (0..80).map(|index| format!("token{index:02}")).collect();
+    let long = Deck {
+        title: "Wrapped".to_string(),
+        slides: vec![Slide::Bullets {
+            title: None,
+            bullets: vec![words.join(" ")],
+        }],
+        animation: AnimationMetadata::default(),
+    };
+    validate(&long, Path::new(".")).expect("a long bullet wraps to fit");
+    let svgs = conveyor_deck::svg::slides(&long, &[None]);
+    assert!(svgs[0].matches("<text ").count() > 1, "{}", svgs[0]);
+    for word in &words {
+        assert!(svgs[0].contains(word), "wrapping dropped {word}");
+    }
+
+    let impossible = Deck {
+        title: "Overflow".to_string(),
+        slides: vec![Slide::Bullets {
+            title: None,
+            bullets: (0..400).map(|index| format!("bullet {index}")).collect(),
+        }],
+        animation: AnimationMetadata::default(),
+    };
+    let error = validate(&impossible, Path::new(".")).expect_err("400 bullets cannot fit");
+    assert_eq!(error.code(), "layout_overflow");
+    assert_eq!(
+        to_pdf(&impossible, Path::new(".")).unwrap_err().code(),
+        "layout_overflow"
+    );
 }
 
 #[test]

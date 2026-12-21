@@ -7,10 +7,7 @@
       "id": "promo_analyze",
       "action": "analyse.content",
       "params": {
-        "source_refs": "{{ run.inputs.phases.promo_analyze.source_refs }}",
-        "language": "{{ run.inputs.phases.promo_analyze.language }}",
-        "pacing": "{{ run.inputs.phases.promo_analyze.pacing }}",
-        "opt_in": "{{ run.inputs.phases.promo_analyze.opt_in }}"
+        "document_ids": "{{ run.inputs.phases.promo_analyze.document_ids }}"
       }
     },
     {
@@ -18,31 +15,18 @@
       "action": "produce.brief",
       "params": {
         "topic": "{{ run.inputs.phases.brief.topic }}",
-        "tone": "{{ run.inputs.phases.brief.tone }}",
-        "target_duration_ms": "{{ run.inputs.phases.brief.target_duration_ms }}",
         "audience": "{{ run.inputs.phases.brief.audience }}",
-        "source_refs": "{{ run.inputs.phases.brief.source_refs }}",
-        "language": "{{ run.inputs.phases.brief.language }}",
-        "pacing": "{{ run.inputs.phases.brief.pacing }}",
-        "opt_in": "{{ run.inputs.phases.brief.opt_in }}",
-        "value_proposition": "{{ run.inputs.phases.brief.value_proposition }}",
-        "cta": "{{ run.inputs.phases.brief.cta }}",
-        "link": "{{ run.inputs.phases.brief.link }}",
-        "instructions": "{{ run.inputs.phases.brief.instructions }}"
+        "target_duration_ms": "{{ run.inputs.phases.brief.target_duration_ms }}",
+        "constraints": "{{ run.inputs.phases.brief.constraints }}",
+        "model": "{{ run.inputs.phases.brief.model }}"
       }
     },
     {
       "id": "script",
       "action": "produce.script",
       "params": {
-        "topic": "{{ run.inputs.phases.script.topic }}",
-        "tone": "{{ run.inputs.phases.script.tone }}",
-        "target_duration_ms": "{{ run.inputs.phases.script.target_duration_ms }}",
-        "audience": "{{ run.inputs.phases.script.audience }}",
-        "source_refs": "{{ run.inputs.phases.script.source_refs }}",
-        "language": "{{ run.inputs.phases.script.language }}",
-        "pacing": "{{ run.inputs.phases.script.pacing }}",
-        "opt_in": "{{ run.inputs.phases.script.opt_in }}"
+        "brief": "{{ run.inputs.phases.script.brief }}",
+        "target_duration_ms": "{{ run.inputs.phases.script.target_duration_ms }}"
       }
     },
     {
@@ -60,22 +44,16 @@
       "id": "promo_image_prompts",
       "action": "media.generate_image",
       "params": {
-        "tone": "{{ run.inputs.phases.promo_image_prompts.tone }}",
-        "pacing": "{{ run.inputs.phases.promo_image_prompts.pacing }}",
-        "language": "{{ run.inputs.phases.promo_image_prompts.language }}",
-        "source_refs": "{{ run.inputs.phases.promo_image_prompts.source_refs }}",
-        "opt_in": "{{ run.inputs.phases.promo_image_prompts.opt_in }}"
+        "prompt": "{{ run.inputs.phases.promo_image_prompts.prompt }}",
+        "size": "{{ run.inputs.phases.promo_image_prompts.size }}"
       }
     },
     {
       "id": "promo_visual_director",
       "action": "produce.script",
       "params": {
-        "tone": "{{ run.inputs.phases.promo_visual_director.tone }}",
-        "pacing": "{{ run.inputs.phases.promo_visual_director.pacing }}",
-        "language": "{{ run.inputs.phases.promo_visual_director.language }}",
-        "source_refs": "{{ run.inputs.phases.promo_visual_director.source_refs }}",
-        "opt_in": "{{ run.inputs.phases.promo_visual_director.opt_in }}"
+        "brief": "{{ run.inputs.phases.promo_visual_director.brief }}",
+        "target_duration_ms": "{{ run.inputs.phases.promo_visual_director.target_duration_ms }}"
       },
       "procedure_key": "merqi.promo.promo_visual_director"
     },
@@ -83,11 +61,8 @@
       "id": "promo_footage_direction",
       "action": "produce.script",
       "params": {
-        "tone": "{{ run.inputs.phases.promo_footage_direction.tone }}",
-        "pacing": "{{ run.inputs.phases.promo_footage_direction.pacing }}",
-        "language": "{{ run.inputs.phases.promo_footage_direction.language }}",
-        "source_refs": "{{ run.inputs.phases.promo_footage_direction.source_refs }}",
-        "opt_in": "{{ run.inputs.phases.promo_footage_direction.opt_in }}"
+        "brief": "{{ run.inputs.phases.promo_footage_direction.brief }}",
+        "target_duration_ms": "{{ run.inputs.phases.promo_footage_direction.target_duration_ms }}"
       },
       "procedure_key": "merqi.promo.promo_footage_direction"
     },
@@ -95,11 +70,8 @@
       "id": "promo_sound_director",
       "action": "produce.script",
       "params": {
-        "tone": "{{ run.inputs.phases.promo_sound_director.tone }}",
-        "pacing": "{{ run.inputs.phases.promo_sound_director.pacing }}",
-        "language": "{{ run.inputs.phases.promo_sound_director.language }}",
-        "source_refs": "{{ run.inputs.phases.promo_sound_director.source_refs }}",
-        "opt_in": "{{ run.inputs.phases.promo_sound_director.opt_in }}"
+        "brief": "{{ run.inputs.phases.promo_sound_director.brief }}",
+        "target_duration_ms": "{{ run.inputs.phases.promo_sound_director.target_duration_ms }}"
       },
       "procedure_key": "merqi.promo.promo_sound_director"
     },
@@ -107,11 +79,13 @@
       "id": "promo_motion_brief",
       "action": "media.record_browser",
       "params": {
-        "tone": "{{ run.inputs.phases.promo_motion_brief.tone }}",
-        "pacing": "{{ run.inputs.phases.promo_motion_brief.pacing }}",
-        "language": "{{ run.inputs.phases.promo_motion_brief.language }}",
-        "source_refs": "{{ run.inputs.phases.promo_motion_brief.source_refs }}",
-        "opt_in": "{{ run.inputs.phases.promo_motion_brief.opt_in }}"
+        "url": "{{ run.inputs.phases.promo_motion_brief.url }}",
+        "session": "{{ run.inputs.phases.promo_motion_brief.session }}",
+        "duration_ms": "{{ run.inputs.phases.promo_motion_brief.duration_ms }}",
+        "fps": "{{ run.inputs.phases.promo_motion_brief.fps }}",
+        "width": "{{ run.inputs.phases.promo_motion_brief.width }}",
+        "height": "{{ run.inputs.phases.promo_motion_brief.height }}",
+        "allow_network": true
       }
     },
     {
@@ -122,7 +96,6 @@
         "max_depth": "{{ run.inputs.phases.source_ingest.max_depth }}",
         "follow_links": "{{ run.inputs.phases.source_ingest.follow_links }}",
         "auth_config": "{{ run.inputs.phases.source_ingest.auth_config }}",
-        "allow_network": "{{ run.inputs.phases.source_ingest.allow_network }}",
         "scraper_type": "{{ run.inputs.phases.source_ingest.scraper_type }}"
       }
     },
@@ -173,15 +146,7 @@
         "deck": "{{ run.inputs.phases.slides.deck }}",
         "format": "{{ run.inputs.phases.slides.format }}",
         "base": "{{ run.inputs.phases.slides.base }}",
-        "theme": "{{ run.inputs.phases.slides.theme }}",
-        "aspect": "{{ run.inputs.phases.slides.aspect }}",
-        "presenter_notes": "{{ run.inputs.phases.slides.presenter_notes }}",
-        "captions_policy": "{{ run.inputs.phases.slides.captions_policy }}",
-        "source": "{{ run.inputs.phases.slides.source }}",
-        "title_card": "{{ run.inputs.phases.slides.title_card }}",
-        "ken_burns": "{{ run.inputs.phases.slides.ken_burns }}",
-        "slide_durations_ms": "{{ run.inputs.phases.slides.slide_durations_ms }}",
-        "title_card_duration_ms": "{{ run.inputs.phases.slides.title_card_duration_ms }}"
+        "theme": "{{ run.inputs.phases.slides.theme }}"
       }
     },
     {

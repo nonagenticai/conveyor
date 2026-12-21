@@ -52,6 +52,11 @@ use crate::state::AppState;
 /// The longest progress document a run may post. Progress is a status line, not a data channel.
 pub const MAX_PROGRESS_BYTES: usize = 4 * 1024;
 
+/// The transport body limit for `POST /api/jobs/{id}/outputs/{name}`. It equals the media runner's
+/// `MAX_ARTEFACT_BYTES` (256 MiB), so a real HD film artefact reaches the handler; the declared
+/// `max_bytes` on the instruction remains the per-output rule enforced by [`job_output`].
+pub const MAX_JOB_OUTPUT_BYTES: usize = 256 * 1024 * 1024;
+
 /// A progress body: at most [`MAX_PROGRESS_BYTES`], JSON, whatever the `Content-Type`.
 ///
 /// The pod routes have always taken the bytes as JSON regardless of the header (the tests post
