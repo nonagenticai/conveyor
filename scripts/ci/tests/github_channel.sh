@@ -131,7 +131,7 @@ if sid == "GHCHP1.1":
         "head_sha ~ '^[0-9a-f]{7,64}$'",
     ):
         need(migration, key, "migrations/0236_github_channel.sql")
-    need(migrate_rs, '(235, "github channel".to_owned())', "crates/store/src/migrate.rs")
+    need(migrate_rs, '(236, "github channel".to_owned())', "crates/store/src/migrate.rs")
     need(store_mod, "pub async fn sync_facts_tx(", "crates/store/src/github_channel.rs")
     for table in ("github_issue_fact", "github_branch_fact", "github_pull_request_fact",
                   "github_check_run_fact", "github_merge_fact"):

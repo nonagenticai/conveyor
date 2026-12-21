@@ -160,11 +160,11 @@
     },
     {
       "subject": "github_gateway",
-      "status": "draft",
+      "status": "published",
       "toolkit": "github",
-      "governing_decision": "SPEC_V2 \u00a712 T14 five GitHub gateway; #2679 declares the draft toolkit; #3178 publishes it with dated live receipts",
-      "carried_by": "seed/toolkits/github.json (draft; 37 github.* gateway ops)",
-      "evidence": "seed/toolkits/github.json:8; crates/actions/src/toolkits/manifest.rs:95"
+      "governing_decision": "SPEC_V2 \u00a712 T14 five GitHub gateway; #2679 declares the draft toolkit; #3178 publishes it with dated live probe and call receipts",
+      "carried_by": "seed/toolkits/github.json (published; 37 github.* gateway ops)",
+      "evidence": "seed/toolkits/github.json:8; docs/evidence/t14/live/2026-12-21/01-probe.json; docs/evidence/t14/live/2026-12-21/14-call-github.json; docs/evidence/t14/live-gate.md; crates/actions/tests/t14_live_receipts.rs::the_github_toolkit_is_published_with_its_2026_12_21_receipts"
     },
     {
       "subject": "image_gen",

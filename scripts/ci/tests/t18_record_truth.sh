@@ -429,16 +429,35 @@ def check_rectp2_1():
     # #3188: the capability gate now declares Execution and the #3179 development surfaces and
     # requires the #3141/#3179/#3180 unit harnesses, so it is truthfully red at this head until
     # those units land. The receipt recorded its exit 0 at b154b5e before those gaps were named;
-    # at HEAD it may pass or exit 1 naming those declared gaps, never fail for another reason.
+    # at HEAD it may pass or exit 1 naming only the declared harnesses that are still missing
+    # (the #3179 and #3180 harnesses exist once those units land; #3141 remains a named gap),
+    # never fail for another reason.
     rc, out, err = run_cmd(["python3", "scripts/ci/tests/t18_capability.py"])
     if rc != 0:
         combined = (out or "") + (err or "")
         declared = (
-            "t18_delivery_view.sh",
-            "t18_development_surfaces.sh",
-            "repository_scope.sh",
+            "scripts/ci/tests/t18_delivery_view.sh",
+            "scripts/ci/tests/t18_development_surfaces.sh",
+            "scripts/ci/tests/repository_scope.sh",
         )
-        if rc != 1 or any(name not in combined for name in declared):
+        still_missing = [path for path in declared if not (root / path).is_file()]
+        fail_lines = [
+            line.strip()
+            for line in combined.splitlines()
+            if line.strip().startswith("FAIL")
+        ]
+        harness_only = (
+            bool(fail_lines)
+            and len(fail_lines) == len(still_missing)
+            and all(
+                "harness:" in line and any(path in line for path in declared)
+                for line in fail_lines
+            )
+        )
+        named = all(
+            any(path in line for line in fail_lines) for path in still_missing
+        )
+        if rc != 1 or not still_missing or not harness_only or not named:
             tail = combined.strip().splitlines()
             problems.append(
                 f"`python3 scripts/ci/tests/t18_capability.py` exited {rc} at HEAD"

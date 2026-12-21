@@ -183,31 +183,72 @@ PY
 fi
 
 # ---------------------------------------------------------------- SURFP2.1
+# The merged tree has #3179's development surfaces; this scenario proves the baseline-red
+# direction on a fixture with the §10.5 rows, routes and specs absent (#3188 P2).
 if runs SURFP2.1; then
   if out="$(python3 -I - <<'PY' 2>&1
+import importlib.util
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
-proc = subprocess.run(
-    [sys.executable, "-I", "scripts/ci/tests/t18_capability.py"],
-    capture_output=True,
-    text=True,
-)
+root = Path.cwd()
+
+
+def load(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+testmod = load("test_audit_t18", root / "scripts/ci/tests/test_audit_t18.py")
 errors: list[str] = []
-if proc.returncode == 0:
-    errors.append("t18_capability.py exited 0; missing development surfaces are not gaps")
-fail_lines = [line for line in proc.stdout.splitlines() if line.startswith("FAIL")]
-required = (
-    ("repository-connect", "Repository connect", ("/repositories", "repositories.spec.ts")),
-    ("development-project", "Development project", ("/development", "development.spec.ts")),
-    ("issue-backlog", "Issue backlog", ("/issues", "issues.spec.ts")),
-)
-for label, destination, names in required:
-    if not any(
-        destination in line and "missing" in line and any(name in line for name in names)
-        for line in fail_lines
+with tempfile.TemporaryDirectory() as tmp_name:
+    fixture = Path(tmp_name) / "baseline"
+    testmod.complete_gate_fixture(fixture)
+    spec_path = fixture / "docs" / "SPEC_V2.md"
+    kept = [
+        line
+        for line in spec_path.read_text(encoding="utf-8").splitlines(keepends=True)
+        if not any(
+            destination in line
+            for destination in ("**Repository connect**", "**Development project**", "**Issue backlog**")
+        )
+    ]
+    spec_path.write_text("".join(kept), encoding="utf-8")
+    app_path = fixture / "apps" / "web" / "src" / "app.rs"
+    app = app_path.read_text(encoding="utf-8")
+    for route, view in (
+        ("/repositories", "Repositories"),
+        ("/development", "Development"),
+        ("/issues", "Issues"),
     ):
-        errors.append(f"no FAIL gap names the missing {label} route or spec ({destination})")
+        app = app.replace(f'<Route path=path!("{route}") view={view}/> ', "")
+    app_path.write_text(app, encoding="utf-8")
+    for name in ("repositories.spec.ts", "development.spec.ts", "issues.spec.ts"):
+        (fixture / "apps" / "web" / "e2e" / name).unlink()
+    proc = subprocess.run(
+        [sys.executable, "-I", "scripts/ci/tests/t18_capability.py", "--root", str(fixture)],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode == 0:
+        errors.append("t18_capability.py exited 0; missing development surfaces are not gaps")
+    fail_lines = [line for line in proc.stdout.splitlines() if line.startswith("FAIL")]
+    required = (
+        ("repository-connect", "Repository connect", ("/repositories", "repositories.spec.ts")),
+        ("development-project", "Development project", ("/development", "development.spec.ts")),
+        ("issue-backlog", "Issue backlog", ("/issues", "issues.spec.ts")),
+    )
+    for label, destination, names in required:
+        if not any(
+            destination in line and "missing" in line and any(name in line for name in names)
+            for line in fail_lines
+        ):
+            errors.append(f"no FAIL gap names the missing {label} route or spec ({destination})")
 if errors:
     print("; ".join(errors))
     sys.exit(1)
@@ -302,31 +343,51 @@ PY
 fi
 
 # ---------------------------------------------------------------- SURFP3.1
+# The merged tree carries the #3141/#3179/#3180 harnesses; this scenario proves the missing-
+# harness direction on a fixture with the three files removed (#3188 P2/P3).
 if runs SURFP3.1; then
   if out="$(python3 -I - <<'PY' 2>&1
+import importlib.util
 import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
 root = Path.cwd()
-proc = subprocess.run(
-    [sys.executable, "-I", "scripts/ci/tests/t18_capability.py"],
-    capture_output=True,
-    text=True,
-)
-errors: list[str] = []
-if proc.returncode == 0:
-    errors.append("t18_capability.py exited 0; missing unit harnesses are not gaps")
-fail_lines = [line for line in proc.stdout.splitlines() if line.startswith("FAIL")]
+
+
+def load(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+testmod = load("test_audit_t18", root / "scripts/ci/tests/test_audit_t18.py")
 harnesses = (
     ("scripts/ci/tests/t18_delivery_view.sh", "#3141"),
     ("scripts/ci/tests/t18_development_surfaces.sh", "#3179"),
     ("scripts/ci/tests/repository_scope.sh", "#3180"),
 )
-for path, issue in harnesses:
-    if not any(path in line and "missing" in line for line in fail_lines):
-        errors.append(f"t18_capability does not name {path} as a missing harness ({issue})")
+errors: list[str] = []
+with tempfile.TemporaryDirectory() as tmp_name:
+    fixture = Path(tmp_name) / "baseline"
+    testmod.complete_gate_fixture(fixture)
+    for path, _issue in harnesses:
+        (fixture / path).unlink()
+    proc = subprocess.run(
+        [sys.executable, "-I", "scripts/ci/tests/t18_capability.py", "--root", str(fixture)],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode == 0:
+        errors.append("t18_capability.py exited 0; missing unit harnesses are not gaps")
+    fail_lines = [line for line in proc.stdout.splitlines() if line.startswith("FAIL")]
+    for path, issue in harnesses:
+        if not any(path in line and "missing" in line for line in fail_lines):
+            errors.append(f"t18_capability does not name {path} as a missing harness ({issue})")
 manifest = tomllib.loads(
     (root / "acceptance/programme/T18.toml").read_text(encoding="utf-8")
 )

@@ -149,15 +149,16 @@ def scenario_cat2():
     cases = []
     stale = {"drafts": [{"toolkit": "retrieval", "decision": "draft_by_design", "reason": "stale"}]}
     cases.append(("published retrieval as draft_by_design", stale, ["retrieval", "published"]))
-    missing = {"drafts": [row for row in rows if row.get("toolkit") != "github"]}
-    cases.append(("missing github draft", missing, ["github", "unclassified"]))
+    draft_toolkit = rows[0].get("toolkit") if rows else "media_production"
+    missing = {"drafts": [row for row in rows if row.get("toolkit") != draft_toolkit]}
+    cases.append((f"missing {draft_toolkit} draft", missing, [draft_toolkit, "unclassified"]))
     removed = {"drafts": rows + [{"toolkit": "artifacts", "decision": "draft_by_design", "reason": "removed"}]}
     cases.append(("removed manifest artifacts", removed, ["artifacts"]))
     unclassified_rows = [dict(row) for row in rows]
     for row in unclassified_rows:
-        if row.get("toolkit") == "github":
+        if row.get("toolkit") == draft_toolkit:
             row.pop("decision", None)
-    cases.append(("unclassified github draft", {"drafts": unclassified_rows}, ["github", "unclassified"]))
+    cases.append((f"unclassified {draft_toolkit} draft", {"drafts": unclassified_rows}, [draft_toolkit, "unclassified"]))
     with tempfile.TemporaryDirectory() as tmp:
         for label, doc, needles in cases:
             path = pathlib.Path(tmp) / "drafts.json"

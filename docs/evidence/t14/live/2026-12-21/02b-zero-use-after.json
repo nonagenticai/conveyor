@@ -976,6 +976,302 @@
       "zero_use": false
     },
     {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_cancel",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_logs",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_rerun",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "branches_create",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "branches_delete",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "branches_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "branches_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "commits_compare",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "commits_create_file_changes",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "commits_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_assignees_add",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_assignees_remove",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_close",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_comment",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_create",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_labels_add",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_labels_remove",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_milestones_create",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_milestones_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_update",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_checks",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_comment",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_create",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_list_files",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_merge",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_review",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_update",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workflows_disable",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workflows_dispatch",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workflows_enable",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workflows_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
       "calls": 1,
       "last_call_at": "2026-11-24T22:40:11.194575Z",
       "owner": "platform",
@@ -1435,6 +1731,302 @@
       "tool": "search",
       "toolkit": "discovery",
       "toolkit_version": 2,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_cancel",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_logs",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "actions_runs_rerun",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "branches_create",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "branches_delete",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "branches_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "branches_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "commits_compare",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "commits_create_file_changes",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "commits_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_assignees_add",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_assignees_remove",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_close",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_comment",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_create",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_labels_add",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_labels_remove",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_milestones_create",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_milestones_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "issues_update",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_checks",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_comment",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_create",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_get",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_list_files",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_merge",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_review",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "pulls_update",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workflows_disable",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workflows_dispatch",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workflows_enable",
+      "toolkit": "github",
+      "toolkit_version": 1,
+      "zero_use": true
+    },
+    {
+      "calls": 0,
+      "owner": "platform",
+      "tool": "workflows_list",
+      "toolkit": "github",
+      "toolkit_version": 1,
       "zero_use": true
     },
     {

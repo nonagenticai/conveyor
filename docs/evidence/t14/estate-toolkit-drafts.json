@@ -5,14 +5,8 @@
   "unit": "conveyor#3187",
   "verify": "crates/actions/tests/estate_toolkit_drafts.rs::the_draft_record_matches_the_seed_manifests",
   "recorded_at": "2026-12-21",
-  "decided_by": "nonagenticai/conveyor#3187 P1 (reconciles #2092 P4.2; draft set measured from seed/toolkits)",
+  "decided_by": "nonagenticai/conveyor#3187 P1 (reconciles #2092 P4.2; draft set measured from seed/toolkits; github published by #3178)",
   "drafts": [
-    {
-      "toolkit": "github",
-      "decision": "draft_by_design",
-      "reason": "Kept a draft outside the published gate until #3178 publishes the GitHub gateway with dated live probe and call receipts; the 37 gateway ops validate and the 2026-12-21 probe observed the draft row v1.",
-      "source": "seed/toolkits/github.json; nonagenticai/conveyor#3178"
-    },
     {
       "toolkit": "media_production",
       "decision": "draft_by_design",
