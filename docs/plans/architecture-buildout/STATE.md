@@ -191,9 +191,10 @@ pre-existing unrelated red `coding_live_presence.sh` on untouched `coding_jobs.r
 | WP-3 | #3157 (#3119 done) | **done locally** (`b304db96a1`, `2d2c394271`) | see log above; live rows/approvals pending owner |
 | WP-5 | #3117, #3120 | **done locally** (`007922bd15`, `888f580c63`) | see log above; GitHub issues held pending owner approval |
 | WP-6 | #3137 | **done locally** (`8531239383`, `4681886cda`, `4ec072183e`) | see log above; Rust compile/runtime pending preflight; live acts prepared only |
-| WP-7 | #3150 C-U0 capability reconciliation docs, SPEC §8.2/D79, framework map | **next** | `general-purpose` (`programme-architect`, `standards-author`, `bdd-delivery`); `arch_capability_reconcile.sh` CU0.1–CU0.5 |
+| WP-7 | #3150 | **done locally** (`37bc6cce63`, `6654702889`) | see log above; Rust compile/runtime pending preflight |
 | WP-4 | #3115/#3116/#3121 verification | baseline PASS | re-run after later merges if touched |
-| WP-8…WP-15 | #3151(+#3111), #3159, #3160, #3161, #3162, #3163, #3164(+#3111), #3165 | pending | model chain, order per `NEXT-SESSION.md` |
+| WP-8 | #3151 (+#3111 BA1.1–BA1.2) | **next** | C-U9 programme Motivation/Strategy model core; `general-purpose` (`archimate-modeller`, `programme-architect`, `artifact-taxonomy`, `bdd-delivery`); `arch_programme_model_core.sh` CU9.1–CU9.3 |
+| WP-9…WP-15 | #3159, #3160, #3161, #3162, #3163, #3164(+#3111), #3165 | pending | model chain, order per `NEXT-SESSION.md` |
 | P3 | #3182, #3183, #3185, #3067; #3184/#3186 needs-human | pending | GAP-01…GAP-14 folded into WP-3/WP-8, source-grounded only |
 | M-A | tenant A strategy + brand content (merqi M8) | pending | local content + harness; live authoring + person approval are owner acts |
 | M-B | acceptance receipts M8/M4/W1/BLOG/M5A–C/M5V/C1; missing M4 verify docs | pending | evidence only; mark live-pending truthfully |
