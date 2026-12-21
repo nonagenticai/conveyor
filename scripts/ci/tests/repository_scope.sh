@@ -2,13 +2,13 @@
 # repository_scope.sh — conveyor#3180 (T6/T18/T7): repository/issue/CI reads are tenant-scoped
 # and the runtime configuration contract is documented.
 #
-#   # @verify=REPOSP1.1 — issue registry resolves each tenant's registered repository, caches per
+#   # REPOSP1.1 — issue registry resolves each tenant's registered repository, caches per
 #   #                  repository, and reads with the repository's sealed credential.
-#   # @verify=REPOSP1.2 — a tenant with no registered repository gets the named
+#   # REPOSP1.2 — a tenant with no registered repository gets the named
 #   #                  issue-registry-unconfigured refusal, never the conveyor repository's issues.
-#   # @verify=REPOSP2.1 — ops.ci_status reads the tenant repository binding with its sealed
+#   # REPOSP2.1 — ops.ci_status reads the tenant repository binding with its sealed
 #   #                  credential alias and records repo + credential_alias in the result.
-#   # @verify=REPOSP2.2 — an unbound tenant refuses ci-unconfigured and sends no request to
+#   # REPOSP2.2 — an unbound tenant refuses ci-unconfigured and sends no request to
 #   #                  nonagenticai/conveyor.
 #   # @verify=REPOSP3.1 — every variable read by crates/api/src/config.rs (and delegated auth
 #   #                  config) is documented with purpose, default and required; missing or
@@ -18,8 +18,8 @@
 #   #                  GitHub/coding/licence endpoints as disabled or stubbed.
 #
 # The Rust behaviour is proved by the integration targets
-#   crates/api/tests/issues.rs          (@verify=REPOSP1.1, REPOSP1.2)
-#   crates/actions/tests/repository_scope.rs (@verify=REPOSP2.1, REPOSP2.2)
+#   crates/api/tests/issues.rs          (verify tags REPOSP1.1, REPOSP1.2)
+#   crates/actions/tests/repository_scope.rs (verify tags REPOSP2.1, REPOSP2.2)
 # which run against Postgres in CI's checks-shard. This harness runs without a compile or a
 # database: it binds each scenario to those executed targets and checks the committed source,
 # documentation and compose contract they depend on.
@@ -158,7 +158,7 @@ if runs("REPOSP1.1"):
         "REPOSP1.1: ScopeKey does not carry the tenant's repository identity",
     )
     block = tagged_block(issues_tests, "REPOSP1.1")
-    need(bool(block), "REPOSP1.1: no Rust test carries @verify=REPOSP1.1 in crates/api/tests/issues.rs")
+    need(bool(block), "REPOSP1.1: no Rust test carries verify tag REPOSP1.1 in crates/api/tests/issues.rs")
     for needle in (
         "two_tenants_read_their_own_repository_issues",
         "register_repository",
@@ -192,7 +192,7 @@ if runs("REPOSP1.2"):
         "REPOSP1.2: public fallback lost its committed-file path",
     )
     block = tagged_block(issues_tests, "REPOSP1.2")
-    need(bool(block), "REPOSP1.2: no Rust test carries @verify=REPOSP1.2 in crates/api/tests/issues.rs")
+    need(bool(block), "REPOSP1.2: no Rust test carries verify tag REPOSP1.2 in crates/api/tests/issues.rs")
     for needle in (
         "tenant_without_registered_repository_is_refused",
         "issue-registry-unconfigured",
@@ -233,7 +233,7 @@ if runs("REPOSP2.1"):
         "REPOSP2.1: ops.ci_status still references the platform CI token",
     )
     block = tagged_block(repo_tests, "REPOSP2.1")
-    need(bool(block), "REPOSP2.1: no Rust test carries @verify=REPOSP2.1 in crates/actions/tests/repository_scope.rs")
+    need(bool(block), "REPOSP2.1: no Rust test carries verify tag REPOSP2.1 in crates/actions/tests/repository_scope.rs")
     for needle in (
         "ci_status_reads_the_bound_repository_with_its_sealed_credential",
         "register_bound_repository",
@@ -259,7 +259,7 @@ if runs("REPOSP2.2"):
         "REPOSP2.2: the named ci-unconfigured refusal is absent",
     )
     block = tagged_block(repo_tests, "REPOSP2.2")
-    need(bool(block), "REPOSP2.2: no Rust test carries @verify=REPOSP2.2 in crates/actions/tests/repository_scope.rs")
+    need(bool(block), "REPOSP2.2: no Rust test carries verify tag REPOSP2.2 in crates/actions/tests/repository_scope.rs")
     for needle in (
         "ci_status_without_a_binding_refuses_without_defaulting",
         "ci-unconfigured",
