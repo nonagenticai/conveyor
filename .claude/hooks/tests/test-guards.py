@@ -49,6 +49,41 @@ def _common_root(path: str) -> str:
 
 SHARED_ROOT = _common_root(ROOT)
 
+# ---- hermeticity: the suite owns the environment the guards read --------------------------
+# The nine guards honour these from the ambient process environment: CONVEYOR_PR_GATE and
+# DOR_VERDICT_JSON at decide() time, the audit and state paths at import or decide time. A
+# value inherited from the developer's shell flips a deny-pinning verdict (measured 2026-12-21:
+# 11 of 132 cases flip under CONVEYOR_PR_GATE=off — the suite went green without the guards
+# pinning anything) or redirects an audit write into ~/.claude. The suite removes them before
+# any guard is loaded and owns every path it needs itself. TMPDIR is deliberately kept:
+# tempfile honours it, and the thrash guard reads it only when no state_dir is passed — which
+# this suite never does.
+GUARD_OVERRIDE_ENV = (
+    "CONVEYOR_PR_GATE",
+    "DOR_VERDICT_JSON",
+    "WIP_LANE_COUNT",
+    "CLAUDE_PROJECT_DIR",
+    "GATE_OVERRIDE_AUDIT_LOG",
+    "THRASH_AUDIT_LOG",
+    "WIP_OVERRIDE_LOG",
+    "DOR_OVERRIDE_LOG",
+    "THRASH_STATE_DIR",
+)
+
+
+def scrub_guard_env() -> None:
+    """Pop every inherited guard override so the suite's verdicts cannot depend on the shell."""
+    for var in GUARD_OVERRIDE_ENV:
+        os.environ.pop(var, None)
+
+
+scrub_guard_env()
+# Audit writes land in the suite's own temp dir, never ~/.claude, whatever the shell held. The
+# ungated and thrash guards read their audit path at import, so the assignment precedes the loads.
+AUDIT_TMP = tempfile.mkdtemp(prefix="guard-audit-")
+os.environ["GATE_OVERRIDE_AUDIT_LOG"] = os.path.join(AUDIT_TMP, "gate-override-audit.log")
+os.environ["THRASH_AUDIT_LOG"] = os.path.join(AUDIT_TMP, "thrash-override-audit.log")
+
 
 def load(name: str, filename: str):
     path = os.path.join(HOOKS, filename)
@@ -91,10 +126,8 @@ unsigned_guard = load("block_unsigned_commit", "block-unsigned-commit.py")
 thrash_guard = load("block_session_thrash", "block-session-thrash.py")
 push_guard = load("block_unfinished_push", "block-unfinished-push.py")
 
-# The override audit path is read at import; point it at a temp file so a test never writes to
-# ~/.claude/gate-override-audit.log.
-OVERRIDE_AUDIT_DIR = tempfile.mkdtemp(prefix="gate-override-")
-os.environ["GATE_OVERRIDE_AUDIT_LOG"] = os.path.join(OVERRIDE_AUDIT_DIR, "audit.log")
+# AUDIT_TMP owns GATE_OVERRIDE_AUDIT_LOG (set above, before any guard loads); the ungated guard
+# reads the path at import, so its load follows the assignment.
 gate_pr_guard = load("block_ungated_pr", "block-ungated-pr.py")
 
 def linked_worktree() -> tuple[str, bool]:
@@ -958,7 +991,7 @@ def main() -> int:
             capture_output=True,
         )
         shutil.rmtree(gate_wt, ignore_errors=True)
-        shutil.rmtree(OVERRIDE_AUDIT_DIR, ignore_errors=True)
+        shutil.rmtree(AUDIT_TMP, ignore_errors=True)
 
     # ---- unbalanced quote: a PIN on the fail-open gap -------------------------------------
     # KNOWN GAP, pinned deliberately. `split_simple` raises ValueError on an unbalanced quote
@@ -1392,11 +1425,73 @@ def main() -> int:
     if not wording_ok:
         failures += 1
 
-    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total + quote_total
+    # ---- hermeticity regression: inherited override env must not flip a verdict -----------
+    # The defect this pins (measured 2026-12-21, suite blob 224a0037e1): a developer shell
+    # exporting CONVEYOR_PR_GATE=off — and the sibling override variables — turned 11 of 132
+    # deny-pinning cases vacuous; the suite went green without the guards pinning anything.
+    # The suite's start scrubs GUARD_OVERRIDE_ENV before any guard loads (above); these cases
+    # prove the scrub itself, so removing it or the start call reddens the suite. The acceptance
+    # harness scripts/ci/tests/guard_env_hermetic.sh runs this suite under the same polluted env.
+    # @verify=HERMENV.1 under CONVEYOR_PR_GATE=off and the sibling vars every deny pin holds
+    # @verify=HERMENV.2 the guards' audit paths are suite-owned temp paths, never ~/.claude
+    # @verify=HERMENV.3 the scrub empties every override variable the guards honour
+    # @verify=HERMENV.4 the pollution is real: an unscrubbed guard flips its deny
+    pollution = {
+        "CONVEYOR_PR_GATE": "off",
+        "DOR_VERDICT_JSON": json.dumps(
+            {"schema": "unit-contract/v1", "issue": 1927, "ready": True, "gaps": []}
+        ),
+        "WIP_LANE_COUNT": "0",
+        "CLAUDE_PROJECT_DIR": "/tmp",
+        "GATE_OVERRIDE_AUDIT_LOG": os.path.join(tempfile.gettempdir(), "herm-gate-audit.log"),
+        "THRASH_AUDIT_LOG": os.path.join(tempfile.gettempdir(), "herm-thrash-audit.log"),
+        "WIP_OVERRIDE_LOG": os.path.join(tempfile.gettempdir(), "herm-wip-audit.log"),
+        "DOR_OVERRIDE_LOG": os.path.join(tempfile.gettempdir(), "herm-dor-audit.log"),
+        "THRASH_STATE_DIR": os.path.join(tempfile.gettempdir(), "herm-thrash-state"),
+    }
+    saved_herm = {key: os.environ.get(key) for key in pollution}
+    os.environ.update(pollution)
+    try:
+        # HERMENV.4 — the pollution is real: with CONVEYOR_PR_GATE=off honoured, the PR-gate
+        # deny flips to allow. Without this the pin below could pass on an env that never
+        # arrived, and a guard that stopped honouring the override would go unnoticed.
+        flipped, _ = pr_guard.decide(
+            "gh pr create --head lane/x --body 'Closes #1'", SHARED_ROOT
+        )
+        scrub_guard_env()
+        leaked = [var for var in GUARD_OVERRIDE_ENV if var in os.environ]
+        # HERMENV.1 — the same command denies again after the scrub: the verdict is the
+        # suite's own, not the shell's.
+        restored, _ = pr_guard.decide(
+            "gh pr create --head lane/x --body 'Closes #1'", SHARED_ROOT
+        )
+        # HERMENV.2 — the guards' audit paths are the suite's temp paths, never ~/.claude.
+        # The thrash section reassigns AUDIT_LOG to its own temp state dir; both are suite-
+        # created mkdtemp roots, so the assertion is "outside ~/.claude, inside the temp root".
+        claude_home = os.path.expanduser("~/.claude")
+        temp_root = os.path.realpath(tempfile.gettempdir())
+        audit_owned = all(
+            not path.startswith(claude_home)
+            and os.path.realpath(path).startswith(temp_root)
+            for path in (gate_pr_guard.AUDIT_LOG, thrash_guard.AUDIT_LOG)
+        )
+    finally:
+        for key, value in saved_herm.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    gate_check("HERMENV.4-pollution-is-real", flipped, f"flipped={flipped}")
+    gate_check("HERMENV.1-deny-pins-hold-under-pollution", not restored, f"denied={not restored}")
+    gate_check("HERMENV.3-scrub-empties-all-vars", not leaked, f"leaked={leaked or 'none'}")
+    gate_check("HERMENV.2-audit-paths-suite-owned", audit_owned, "paths outside ~/.claude")
+
+    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total + quote_total + 4
     # pings above: deny, override, unknown, cap-surface, settings, all-block-hooks-registered,
     # unsigned-wording, cap-fallback,
     # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases,
-    # + the unbalanced-quote fail-open pins
+    # + the unbalanced-quote fail-open pins, +4 hermeticity pins (HERMENV.1-4)
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 
