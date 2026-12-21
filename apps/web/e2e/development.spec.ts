@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
-import { getJson, invoke, isDevAuth } from "./helpers";
+import { authFor, getJson, invoke, isDevAuth } from "./helpers";
 
 // #3179 (T18) — the development-project charter, ordered steps and gate-decision screen over
 // the real `development_projects.*` actions and `approvals.decide`. The screen never decides who
@@ -73,10 +73,13 @@ test("@verify=DEVUIP2.1 [four-state][happy] chartering a unit shows its ordered 
   const repository = await invoke<{ id: string }>(request, "repositories.create", {
     url: `https://github.com/${repoSlug}.git`,
   });
-  await invoke(request, "repositories.link", {
-    project_id: projectRow.id,
-    repository_id: repository.id,
+  // repositories.link answers 204 (no body), so post it directly rather than through the
+  // JSON-returning invoke helper.
+  const linked = await request.post("/api/actions/repositories.link/invocations", {
+    headers: { ...authFor("alice") },
+    data: { input: { project_id: projectRow.id, repository_id: repository.id } },
   });
+  expect(linked.ok(), `repositories.link answered ${linked.status()}`).toBeTruthy();
   const implementer = await principalId(request);
   const lane = `issue/${Date.now()}-dev`;
   const title = unique("e2e development unit");
