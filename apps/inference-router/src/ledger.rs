@@ -623,6 +623,7 @@ pub struct ShadowRow {
     pub state_chars: Option<i32>,
     pub state_tokens: Option<i32>,
     pub state_tokens_dropped: Option<i32>,
+    pub state_tokens_router_dropped: Option<i32>,
     pub truncated: bool,
 }
 
@@ -638,10 +639,11 @@ pub async fn insert_shadow(pool: &PgPool, row: &ShadowRow) -> Result<(), sqlx::E
             corroborating_choice, corroborating_probability, corroborating_margin,
             laya_confidence, laya_latency_ms, laya_error, called_laya, skip_reason,
             tool_count, tool_names, prompt_tokens_estimate, streamed, endpoint,
-            state_text, state_chars, state_tokens, state_tokens_dropped, truncated
+            state_text, state_chars, state_tokens, state_tokens_dropped,
+            state_tokens_router_dropped, truncated
          ) VALUES (
             $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,
-            $22,$23,$24,$25,$26,$27,$28,$29,$30,$31
+            $22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32
          )
          ON CONFLICT (tenant_id, request_sha256, rubric_version, prompt_version, laya_model)
          DO UPDATE SET
@@ -671,6 +673,7 @@ pub async fn insert_shadow(pool: &PgPool, row: &ShadowRow) -> Result<(), sqlx::E
             state_chars = EXCLUDED.state_chars,
             state_tokens = EXCLUDED.state_tokens,
             state_tokens_dropped = EXCLUDED.state_tokens_dropped,
+            state_tokens_router_dropped = EXCLUDED.state_tokens_router_dropped,
             truncated = EXCLUDED.truncated",
     )
     .bind(&row.request_sha256)
@@ -703,6 +706,7 @@ pub async fn insert_shadow(pool: &PgPool, row: &ShadowRow) -> Result<(), sqlx::E
     .bind(row.state_chars)
     .bind(row.state_tokens)
     .bind(row.state_tokens_dropped)
+    .bind(row.state_tokens_router_dropped)
     .bind(row.truncated)
     .execute(pool)
     .await
