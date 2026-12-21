@@ -940,6 +940,7 @@ fn spawn_stream_quality_sample(
     capture: &StreamCapture,
     status: &'static str,
     started: Instant,
+    ttft_ms: Option<i32>,
 ) {
     let attempt = attempts.last();
     let mut sample = crate::quality::QualitySample::new(
@@ -966,7 +967,7 @@ fn spawn_stream_quality_sample(
         .usage
         .as_ref()
         .map(|usage| tokens_i32(usage.completion_tokens));
-    sample.ttft_ms = None;
+    sample.ttft_ms = ttft_ms;
     sample.latency_ms = Some(millis_i32(started.elapsed()));
     sample.outcome_flags = serde_json::json!({
         "streamed": true,
@@ -1491,6 +1492,7 @@ impl Drop for GracefulStream {
                 started,
                 StreamCapture::default(),
                 STREAM_CLIENT_DISCONNECT,
+                None,
                 sample,
             )
             .await;
@@ -1513,6 +1515,9 @@ struct RelayStream {
     provider: String,
     capture: StreamCapture,
     started: Instant,
+    /// Request-start to first-chunk latency, captured when the opened stream's first chunk was
+    /// already in hand. `None` only for a stream that never opened.
+    ttft_ms: Option<i32>,
     sample: Option<StreamSampleContext>,
     finished: bool,
     sent_done: bool,
@@ -1528,6 +1533,9 @@ impl RelayStream {
         served: ServedStream,
         started: Instant,
     ) -> Self {
+        // `served.first` was consumed by the open future, so the first chunk is available now:
+        // the elapsed time from request start is this stream's time to first token.
+        let ttft_ms = Some(millis_i32(started.elapsed()));
         Self {
             state,
             context,
@@ -1539,6 +1547,7 @@ impl RelayStream {
             provider: served.provider,
             capture: StreamCapture::default(),
             started,
+            ttft_ms,
             sample: None,
             finished: false,
             sent_done: false,
@@ -1576,6 +1585,7 @@ impl RelayStream {
         let request = self.request.clone();
         let reservation_id = self.reservation_id.clone();
         let started = self.started;
+        let ttft_ms = self.ttft_ms;
         let sample = self.sample.take();
         let capture = std::mem::take(&mut self.capture);
         if !tasks.spawn(async move {
@@ -1588,6 +1598,7 @@ impl RelayStream {
                 started,
                 capture,
                 status,
+                ttft_ms,
                 sample,
             )
             .await;
@@ -1647,6 +1658,7 @@ async fn finalise_stream(
     started: Instant,
     capture: StreamCapture,
     status: &'static str,
+    ttft_ms: Option<i32>,
     sample: Option<StreamSampleContext>,
 ) {
     if context.credential_id.is_none() {
@@ -1682,7 +1694,9 @@ async fn finalise_stream(
     );
     write_ledger(&state, &row).await;
     if let Some(sample) = sample {
-        spawn_stream_quality_sample(&state, sample, &attempts, &capture, status, started);
+        spawn_stream_quality_sample(
+            &state, sample, &attempts, &capture, status, started, ttft_ms,
+        );
     }
     let served_attempt = attempts
         .iter()
