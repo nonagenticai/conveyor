@@ -41,6 +41,14 @@ on:
     types: [opened, edited, reopened]
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
+    # Slot-freeing path filter for a NON-required workflow: on a pull_request only changes to
+    # the board contract itself need the PR hook; every ordinary PR is still covered by the
+    # `create` (branch claim), `issues`, hourly schedule and push-main triggers below/above.
+    paths:
+      - ".github/workflows/board.yml"
+      - "scripts/ci/board.py"
+      - "scripts/ci/issue_contract.py"
+      - "scripts/ci/tests/board.sh"
   schedule:
     - cron: "0 * * * *"
   workflow_dispatch:
