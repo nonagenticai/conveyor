@@ -253,9 +253,6 @@ async fn policy_updater_body(
             continue;
         }
         let samples = recent_evidence_samples(pool, &current).await?;
-        if samples.is_empty() {
-            continue;
-        }
         let quality =
             recent_quality_summary(pool, current.tenant_id, current.traffic_class).await?;
         let evidence = PolicyEvidence {
@@ -824,7 +821,7 @@ pub fn spawn_laya_workers(
                         &judge,
                         &judge_config,
                         &holder,
-                        Some(judge_shutdown.clone()),
+                        judge_shutdown.clone(),
                     )
                     .await
                     {

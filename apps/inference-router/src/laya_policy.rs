@@ -441,7 +441,7 @@ pub fn derive_policy(
     let min_floor = evidence.quality_floor.clamp(0.0, 1.0);
     let quality_block = quality_evidence_json(evidence.quality.as_ref());
 
-    if let Some(previous) = evidence.previous.as_ref().filter(|p| {
+    if evidence.previous.as_ref().is_some_and(|p| {
         p.mode == PolicyMode::Enforce
             && p.enabled
             && p.tenant_id == tenant_id

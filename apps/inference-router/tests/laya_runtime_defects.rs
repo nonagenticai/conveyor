@@ -348,19 +348,6 @@ async fn pending_sample(
         .expect("insert quality sample")
 }
 
-async fn judged_sample(
-    pool: &sqlx::PgPool,
-    tenant_id: Uuid,
-    class: TrafficClass,
-    request_sha256: &str,
-    score: f64,
-) {
-    let id = pending_sample(pool, tenant_id, class, request_sha256, "evidence answer").await;
-    quality::record_judge_result(pool, id, "judge-model", JUDGE_RUBRIC_VERSION, Ok(score))
-        .await
-        .expect("record judge result");
-}
-
 async fn judged_sample_arm(
     pool: &sqlx::PgPool,
     tenant_id: Uuid,
@@ -398,26 +385,6 @@ async fn history_rows(pool: &sqlx::PgPool, tenant_id: Uuid, class: &str) -> i64 
     .fetch_one(pool)
     .await
     .expect("policy history count")
-}
-
-async fn wait_quality_sample_for(pool: &sqlx::PgPool, request_sha256: &str) -> Value {
-    for _ in 0..100 {
-        let row: Option<Value> = sqlx::query_scalar(
-            "SELECT to_jsonb(q) FROM inference_quality_sample q
-              WHERE q.request_sha256 = $1
-              ORDER BY q.id DESC
-              LIMIT 1",
-        )
-        .bind(request_sha256)
-        .fetch_optional(pool)
-        .await
-        .expect("read quality sample");
-        if let Some(row) = row {
-            return row;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    panic!("quality sample for {request_sha256} was not written");
 }
 
 async fn scrape_metrics() -> String {
