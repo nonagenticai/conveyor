@@ -1,0 +1,201 @@
+{
+  "schema": "business-layer-raci/v1",
+  "scope": "conveyor development programme — Phase B business architecture extension (WP-8, #3111 BA1.1-BA1.2, C-U9 session)",
+  "decision": "P-BA-04 (owner, 2026-12-19): adopt the RACI matrix and assign the seats now — derive and create new roles and RACI as part of the business architecture of the conveyor development programme (fill R/C/I and C-18..C-22 accountable seats)",
+  "status": "prepared locally in WP-8 (#3111 BA1.2, C-U9 session, 2026-12-21); Phase B baseline; no live raci_assignment row is written or claimed — live-pending",
+  "live": {
+    "raci_assignment_rows": "live-pending",
+    "claim": "No live raci_assignment row, approval or authority row is written or claimed; raci.assign remains the live route. This file is the machine-checkable prepared baseline (prepared-only, no DB claim)."
+  },
+  "sources": [
+    "docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md §3.2, §3.3",
+    "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md §2a P-BA-04",
+    "docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3a",
+    "docs/plans/architecture/future-state.md §2.2",
+    "docs/SPEC_V2.md §4.7"
+  ],
+  "new_roles": [
+    {
+      "id": "BR-39",
+      "name": "T8 knowledge job seat",
+      "duty": "Pins knowledge packs, queries domain knowledge and maintains memory records under the knowledge owner (BR-21)",
+      "source": "BUSINESS-ARCHITECTURE.md §3.2/§3.3 C-16; 00-decisions/02-capability-catalogue-decision.md §3a C-16 (owner role: knowledge owner; T8 job); future-state.md §2.2 BS-16 (S15/T8/T16)"
+    },
+    {
+      "id": "BR-40",
+      "name": "C2 data-architecture owner seat",
+      "duty": "Holds the C2 data-architecture delivery seat for the data entity catalogue, ownership, classification, retention, lineage and quality rules with the data owner/steward (BR-19)",
+      "source": "BUSINESS-ARCHITECTURE.md §3.2/§3.3 C-22, §6 BS-22, §9 BO-18; 00-decisions/02-capability-catalogue-decision.md §3a C-22 (owner role: data owner/steward; C2 owner; programme architect)"
+    }
+  ],
+  "raci": [
+    {
+      "capability": "C-01",
+      "a": "BR-01",
+      "r": ["BR-03"],
+      "c": ["BR-02"],
+      "i": ["BR-31", "BR-32"],
+      "basis": "Target accountable seat future-state §2.2 BS-01: SRO/BCM/programme manager (R-H01-R-H03); one A assigned from the group: BR-01 SRO (accountable for coherent capability and benefits, SPEC V2 §8.3); BR-03 programme manager owns programme definition/tranche evidence/cadence; BR-02 BCM consulted on benefit profile/baseline; Sponsoring Group seat and Programme Board seat informed (BP-01/BP-10)."
+    },
+    {
+      "capability": "C-02",
+      "a": "BR-04",
+      "r": ["BR-05", "BR-25", "BR-36", "BR-37"],
+      "c": ["BR-16", "BR-17"],
+      "i": [],
+      "basis": "Target accountable seat future-state §2.2 BS-02: programme architect (R-H04), Board chair seat named at the sitting; BR-04 A; BP-02 model assignments BR-05/BR-25/BR-36/BR-37 do the work; Board chair and Board member consulted (BR-16/BR-17)."
+    },
+    {
+      "capability": "C-03",
+      "a": "BR-07",
+      "r": ["BR-33"],
+      "c": ["BR-14"],
+      "i": [],
+      "basis": "Target accountable seat future-state §2.2 BS-03: project manager / PM job (R-H06); BR-07 A; BR-33 PM job responsible (only job that creates/closes a project, SPEC V2 §6.1); BR-14 independent approver consulted (never sole approver, AP-03)."
+    },
+    {
+      "capability": "C-04",
+      "a": "BR-11",
+      "r": ["BR-24"],
+      "c": ["BR-14"],
+      "i": [],
+      "basis": "Target accountable seat future-state §2.2 BS-04: implementer / bound job (R-H10); BR-11 A; BR-24 development job responsible for the delivery path (SPEC V2 §6.4); BR-14 independent approver consulted (BP-06 approval gate, AP-03)."
+    },
+    {
+      "capability": "C-05",
+      "a": "BR-12",
+      "r": ["BR-15"],
+      "c": ["BR-16", "BR-17"],
+      "i": [],
+      "basis": "Target accountable seat future-state §2.2 BS-05: accountable seat (R-H12); governance_body is convener, not the seat; A=BR-12; BR-15 meeting chair responsible (BP-08 assignment); BR-16/BR-17 Board chair/member consulted for Board sittings."
+    },
+    {
+      "capability": "C-06",
+      "a": "BR-12",
+      "r": ["BR-13"],
+      "c": ["BR-07"],
+      "i": [],
+      "basis": "Target accountable seat future-state §2.2 BS-06: RACI A (R-H12); A=BR-12; BR-13 position holder responsible (BP-09 assignments); BR-07 project manager consulted (positions/RACI duty in §3.2)."
+    },
+    {
+      "capability": "C-07",
+      "a": "BR-06",
+      "r": ["BR-08", "BR-09"],
+      "c": ["BR-10"],
+      "i": [],
+      "basis": "Target accountable seat future-state §2.2 BS-07: quality manager / kata owner (R-H05, R-H08); BR-06 quality manager A; BR-09 kata owner and BR-08 kanban coach responsible (BP-12 assignments); BR-10 operations/on-call consulted (postmortem->kata, BP-17->BP-12)."
+    },
+    {
+      "capability": "C-08",
+      "a": "BR-12",
+      "r": ["BR-20"],
+      "c": [],
+      "i": [],
+      "basis": "Target accountable seat future-state §2.2 BS-08: accountable seat (R-H12); M5T added as a delivering project; A=BR-12; BR-20 toolkit owner per service responsible (BP-13 assignment, §3.2)."
+    },
+    {
+      "capability": "C-09",
+      "a": "BR-23",
+      "r": ["BR-10", "BR-24"],
+      "c": ["BR-35"],
+      "i": [],
+      "basis": "Target accountable seat future-state §2.2 BS-09: release-manager seat (R-H12), not the gate; A=BR-23 release manager; BR-24 development job and BR-10 operations/on-call engineer responsible (BP-07/BP-17); BR-35 incident commander consulted."
+    },
+    {
+      "capability": "C-10",
+      "a": "BR-12",
+      "r": ["BR-26"],
+      "c": ["BR-25"],
+      "i": ["BR-27"],
+      "basis": "Target accountable seat future-state §2.2 BS-10: accountable seat (R-H12); M4; A=BR-12; BR-26 M4 marketing accountable seat responsible (§3.3 owner role); BR-25 strategy architect consulted (strategy_set/campaign provenance, BP-15); BR-27 content production seats informed (BP-16)."
+    },
+    {
+      "capability": "C-12",
+      "a": "BR-12",
+      "r": ["BR-27"],
+      "c": ["BR-26"],
+      "i": [],
+      "basis": "Target accountable seat future-state §2.2 BS-12: accountable seat (R-H12); M5A, M5T, M5V; A=BR-12; BR-27 content production seats responsible (§3.3 owner role, BP-16); BR-26 M4 marketing accountable seat consulted (campaign brief, BP-16)."
+    },
+    {
+      "capability": "C-13",
+      "a": "BR-12",
+      "r": ["BR-28"],
+      "c": ["BR-26"],
+      "i": [],
+      "basis": "Target accountable seat future-state §2.2 BS-13: accountable seat (R-H12); M5B; A=BR-12; BR-28 content analysis seat responsible (§3.3 owner role, BP-16); BR-26 M4 marketing accountable seat consulted (analysis as gate evidence)."
+    },
+    {
+      "capability": "C-14",
+      "a": "BR-12",
+      "r": ["BR-29"],
+      "c": ["BR-30"],
+      "i": [],
+      "basis": "Target accountable seat future-state §2.2 BS-14: accountable seat (R-H12); M5C; A=BR-12; BR-29 website review seat responsible (§3.3 owner role, BP-16); BR-30 web presence seat consulted (redesign artefact for the M5C/W1 gate, 02 §3b C-14)."
+    },
+    {
+      "capability": "C-15",
+      "a": "BR-12",
+      "r": ["BR-30"],
+      "c": [],
+      "i": [],
+      "basis": "Target accountable seat future-state §2.2 BS-15: accountable seat (R-H12); W1; A=BR-12; BR-30 web presence seat responsible (§3.3 owner role, BP-16); no C/I seat named in the source."
+    },
+    {
+      "capability": "C-16",
+      "a": "BR-12",
+      "r": ["BR-21", "BR-39"],
+      "c": ["BR-09"],
+      "i": [],
+      "basis": "Target accountable seat future-state §2.2 BS-16: accountable seat (R-H12); S15, T8, T16; A=BR-12; BR-21 knowledge owner and BR-39 T8 knowledge job seat responsible (§3.3 owner role, BP-14); BR-09 kata owner consulted (lesson promotion, BP-14 owner role)."
+    },
+    {
+      "capability": "C-17",
+      "a": "BR-12",
+      "r": ["BR-22"],
+      "c": [],
+      "i": [],
+      "basis": "Target accountable seat future-state §2.2 BS-17: accountable seat (R-H12); S06b/S06c/S06d, A1; A=BR-12; BR-22 channel owner / A1 seat responsible (§3.3 owner role, BP-18); no C/I seat named in the source."
+    },
+    {
+      "capability": "C-18",
+      "a": "BR-04",
+      "r": ["BR-25"],
+      "c": ["BR-16", "BR-17"],
+      "i": [],
+      "basis": "C-18 new; assigned from §3.3 owner role: programme architect (lead), strategy-architect, Board approves; A=BR-04 programme architect; BR-25 strategy architect responsible (strategy_set/COA, §3.2); BR-16/BR-17 Board chair/member consulted (Board approves)."
+    },
+    {
+      "capability": "C-19",
+      "a": "BR-16",
+      "r": ["BR-04"],
+      "c": ["BR-14", "BR-17", "BR-34"],
+      "i": [],
+      "basis": "C-19 new; assigned from §3.3 owner role: Architecture Board, programme architect staffs, independent approver; A=BR-16 Architecture Board chair (the Board's sitting seat, BA-07); BR-04 programme architect responsible (staffs Board, BP-03); BR-17 Board member, BR-14 independent approver and BR-34 asset owner consulted (AP-03; waiver accepting owner)."
+    },
+    {
+      "capability": "C-20",
+      "a": "BR-03",
+      "r": ["BR-04"],
+      "c": ["BR-01", "BR-02", "BR-16"],
+      "i": [],
+      "basis": "C-20 new; assigned from §3.3 owner role: programme manager + programme architect, SRO/BCM, Board; A=BR-03 programme manager; BR-04 programme architect responsible (BP-04 assignments); BR-01 SRO, BR-02 BCM and BR-16 Architecture Board chair consulted."
+    },
+    {
+      "capability": "C-21",
+      "a": "BR-02",
+      "r": ["BR-18"],
+      "c": ["BR-01"],
+      "i": [],
+      "basis": "C-21 new; assigned from §3.3 owner role: BCM owns, SRO accepts realisation; A=BR-02 BCM; BR-18 benefit owner responsible (BP-11 assignments); BR-01 SRO consulted (accepts realisation, SPEC V2 §8.3)."
+    },
+    {
+      "capability": "C-22",
+      "a": "BR-19",
+      "r": ["BR-04", "BR-40"],
+      "c": [],
+      "i": [],
+      "basis": "C-22 new; assigned from §3.3 owner role: data owner/steward, C2 owner, programme architect; A=BR-19 data owner/steward; BR-40 C2 data-architecture owner seat and BR-04 programme architect responsible (BP-19 assignments); no C/I seat named in the source."
+    }
+  ]
+}
