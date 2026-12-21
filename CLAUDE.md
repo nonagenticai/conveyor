@@ -99,6 +99,11 @@ this repository does not reach the cluster (conveyor#803).
 | Reconcile issue/PR/CI facts into the unit record; never invent the live digest | `programme-sync` |
 | Commit and push mechanics on a lane; the failure table and its recovery route | `conveyor-git` |
 | Tiered CI, the preflight compile loop, proven-push skip, queue batching, main as the single integration branch | `conveyor-ci-flow` |
+| Maturity and Skills Framework assessment (9 dimensions, 7 categories, plan) | `architecture-maturity` |
+| RCDA decision cycle and architecture runway practice | `architecture-rcda` |
+| Architecture Board operation (charter, sittings, decisions, compliance, waivers) | `architecture-board-operation` |
+| TOGAF artefact taxonomy and mandatory metadata standard | `artifact-taxonomy` |
+| Architecture principles authoring (AP-01…AP-33) and citation lint | `principles-author` |
 
 A delivery is one issue, one lane and one unit row: `delivery-unit` owns the row,
 `issue-deliver` owns the git/PR mechanics inside it, and `programme-sync` repairs the row from

@@ -50,14 +50,13 @@ or binding is created for them. Their runtime wiring is separate: the runtime ro
 own seed names (`architecture_board` is the governance-only Board target; the skills are not
 positions).
 
-### Prepared `CLAUDE.md` § Roles rows (owner-applied, R-08)
+### Applied `CLAUDE.md` § Roles rows (owner-directed, R-08)
 
-`CLAUDE.md` is a rule file, so the exact `## Roles — load the skill` table rows below are prepared
-for the owner to apply; the #3156 delivery does not edit `CLAUDE.md`. `scripts/check-skills.py
---check` enforces the table ↔ installed skill agreement in both directions and stays red with
-exactly these five missing-row failures until the owner applies the rows. With these rows added to
-the `## Roles` table (each row's last cell carrying the backticked skill name), the same checker is
-green; the owner applies them verbatim.
+`CLAUDE.md` is a rule file (R-08: owner-applied). The exact `## Roles — load the skill` table rows
+below were prepared by the #3156 slice and the owner directed their application on 2026-12-21;
+they are now in `CLAUDE.md` § Roles verbatim. `scripts/check-skills.py --check` enforces the table ↔
+installed skill agreement in both directions and reports `35 skills and 4 agents checked; 0
+failures` with them applied.
 
 | Work | Skill |
 |---|---|
