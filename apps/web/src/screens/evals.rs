@@ -726,18 +726,20 @@ where
                                 .output,
                             "eval cases",
                         )?;
+                        let next = page.next_cursor.filter(|next| !next.is_empty());
+                        if next.as_ref().is_some_and(|next| seen.contains(next)) {
+                            // A repeated cursor stops the walk without duplicating the page,
+                            // but the outstanding cursor still says more rows may exist: never
+                            // report a complete list.
+                            break;
+                        }
                         items.extend(page.items);
-                        cursor = page.next_cursor.filter(|next| !next.is_empty());
+                        if let Some(next) = &next {
+                            seen.insert(next.clone());
+                        }
+                        cursor = next;
                         if cursor.is_none() {
                             break;
-                        }
-                        if cursor.as_ref().is_some_and(|next| seen.contains(next)) {
-                            // A repeated cursor stops the walk, but the outstanding cursor
-                            // still says more rows may exist: never report a complete list.
-                            break;
-                        }
-                        if let Some(next) = &cursor {
-                            seen.insert(next.clone());
                         }
                     }
                     (items, cursor.is_some())

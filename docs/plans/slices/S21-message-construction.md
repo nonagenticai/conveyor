@@ -871,12 +871,14 @@ audit clears `v1-p77-1`, `v1-p77-2` and `v1-w1a-2`; the receipts are
   prompt subject) compile through the same renderer without writing a `run_context_manifest` row.
 - **Non-action GET lists** — cursor pagination covers action list surfaces (including
   `meetings.list`, `ladder.list`, `tool_bindings.list`, `prompt_recipes.list`). The non-action
-  `GET` list reads also follow their server cursors: `/api/projects` and
-  `/api/boards/{id}/cards` (`plan.rs`, `validation.rs`, `org_chart.rs` via `get_all_pages`) and
-  `/api/copilot/conversations` / `turns` (`chat.rs` via `next_before` / `next_seq`).
-- **Prompt reads awaiting a live probe** — `prompt_recipes.discard` is write-class and bound to
-  CI write-run evidence; `prompt_budgets.report`, `prompt_recipes.diff` and the 404-fixture
-  `prompt_recipes.get` remain `UNPROVEN` in the claims ledger until the live probe sweep runs.
+  `GET` list reads also follow their server cursors: `/api/projects` (`plan.rs`,
+  `validation.rs`, `org_chart.rs`) and `/api/boards/{id}/cards` (`plan.rs`, via
+  `get_all_pages`), plus `/api/copilot/conversations` / `turns` (`chat.rs` via `next_before` /
+  `next_seq`).
+- **Prompt reads awaiting a live probe** — `prompt_recipes.discard` and
+  `prompt_findings.apply` are write-class and bound to CI write-run evidence;
+  `prompt_budgets.report`, `prompt_recipes.diff` and the 404-fixture `prompt_recipes.get`
+  remain `UNPROVEN` in the claims ledger until the live probe sweep runs.
 
 ## Gate
 

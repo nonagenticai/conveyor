@@ -340,7 +340,7 @@ async fn inventory(
             // No explicit pins: every key's active version plus its latest draft, bounded. Query
             // by status so retired versions cannot crowd out active/draft keys at the row cap;
             // hitting the cap means later keys may be missing, and that is reported.
-            let active = store::prompt::list_prompts_tx(
+            let mut active = store::prompt::list_prompts_tx(
                 &mut tx,
                 tenant,
                 None,
@@ -350,7 +350,7 @@ async fn inventory(
             )
             .await
             .map_err(|error| format!("read the active prompt catalogue: {error}"))?;
-            let draft = store::prompt::list_prompts_tx(
+            let mut draft = store::prompt::list_prompts_tx(
                 &mut tx,
                 tenant,
                 None,
@@ -362,6 +362,8 @@ async fn inventory(
             .map_err(|error| format!("read the draft prompt catalogue: {error}"))?;
             if active.len() as i64 > RECIPE_LIST_LIMIT || draft.len() as i64 > RECIPE_LIST_LIMIT {
                 catalogue_truncated = true;
+                active.truncate(RECIPE_LIST_LIMIT as usize);
+                draft.truncate(RECIPE_LIST_LIMIT as usize);
             }
             let mut seen_active = std::collections::BTreeSet::new();
             let mut seen_draft = std::collections::BTreeSet::new();

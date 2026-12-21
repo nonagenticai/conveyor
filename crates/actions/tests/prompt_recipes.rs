@@ -1330,6 +1330,25 @@ async fn list_pages_by_keyset_and_returns_a_cursor_only_when_more_rows_exist() {
             .any(|row| row["field"] == "cursor" && row["code"] == "invalid_cursor")),
         "{body}"
     );
+    for malformed in ["[\"list_alpha\", 0]", "[\"\", 1]", "[]"] {
+        let (status, body) = running
+            .invoke(
+                "prompt_recipes.list",
+                TOKEN,
+                json!({"cursor": malformed}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 422, "{malformed}: {body}");
+        assert!(
+            body["errors"].as_array().is_some_and(|rows| rows
+                .iter()
+                .any(|row| row["field"] == "cursor" && row["code"] == "invalid_cursor")),
+            "{malformed}: {body}"
+        );
+    }
 
     // Activating the newer version retires v1 with lineage and a deprecation note; the catalogue
     // summaries in `prompt_recipes.list` expose both fields, not only `prompt_recipes.get`.

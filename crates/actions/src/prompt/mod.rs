@@ -536,9 +536,9 @@ async fn finish_compile(
     // digest_disabled, superseded, expired, not_yet_valid, excluded_from_recall, digest_stale)
     // are ordinary manifest explanations for rows never selected into the compiled prompt; they
     // stay in `entries` with their decisions/reasons but do not make the manifest
-    // non-reconstructable. Only a truncated selection — eligible memory dropped by the selector
-    // limit, or eligible prior steps dropped by `step_limit` — means content is missing, and it
-    // is named in `missing`.
+    // non-reconstructable. A truncated selection — eligible memory dropped by the selector
+    // limit, eligible prior steps dropped by `step_limit`, or knowledge hits/content truncated
+    // above — means content is missing, and it is named in `missing`.
     let mut entries: Vec<Value> = selection.step_entries;
     // A prior-step selection beyond `step_limit` is a truncated selection, like memory and
     // knowledge truncation: the selector omitted eligible steps, so the manifest is not

@@ -458,17 +458,13 @@ fn AuditBody(
                 .await
             {
                 Ok(invocation) => {
-                    // Record the followed cursor only after the page succeeded, so a failed
-                    // request can be retried with the same cursor instead of ending the walk.
-                    seen.update(|set| {
-                        set.insert(followed);
-                    });
                     let next = invocation
                         .output
                         .get("next_cursor")
                         .and_then(Value::as_str)
                         .filter(|cursor| !cursor.is_empty())
                         .map(str::to_owned)
+                        .filter(|next| next != &followed)
                         .filter(|next| !seen.with_untracked(|set| set.contains(next)));
                     let (mapped, _) = map_rows(
                         ctx,
@@ -487,6 +483,12 @@ fn AuditBody(
             }
             match outcome {
                 Ok((mapped, next, cached_modes)) => {
+                    // Record the followed cursor only after the page succeeded and the
+                    // generation still matches, so a failed or superseded request can be retried
+                    // instead of poisoning the fresh page-one `seen` set.
+                    seen.update(|set| {
+                        set.insert(followed);
+                    });
                     more.update(|rows| rows.extend(mapped));
                     cursor.set(next);
                     mode_cache.set(cached_modes);

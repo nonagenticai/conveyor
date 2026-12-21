@@ -263,6 +263,12 @@ async fn load_leases(client: &Client) -> Result<WorkersLeasesView, ApiError> {
             .and_then(Value::as_str)
             .map(str::to_owned);
         let page: WorkersLeasesView = parse(invocation.output, "leases")?;
+        if next
+            .as_deref()
+            .is_some_and(|next| !next.is_empty() && seen.contains(next))
+        {
+            break;
+        }
         if build.is_none() {
             build = Some(page.build);
         }

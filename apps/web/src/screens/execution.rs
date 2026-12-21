@@ -59,6 +59,12 @@ async fn load_tool_calls(ctx: AppCtx, run_id: &str) -> Result<Vec<ToolCallOut>, 
         let page: Page<ToolCallOut> = serde_json::from_value(value)
             .map_err(|error| ApiError::Network(format!("tool calls: {error}")))?;
         let Page { items, next_cursor } = page;
+        if next_cursor
+            .as_deref()
+            .is_some_and(|next| !next.is_empty() && seen.contains(next))
+        {
+            break;
+        }
         all.extend(items);
         cursor = next_cursor;
         if cursor.as_deref().is_none_or(str::is_empty) {

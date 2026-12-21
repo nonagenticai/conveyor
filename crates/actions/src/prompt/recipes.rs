@@ -711,15 +711,19 @@ pub(crate) fn decode_cursor(cursor: Option<&str>) -> Result<Option<(String, i32)
     let Some(raw) = cursor else {
         return Ok(None);
     };
-    serde_json::from_str::<(String, i32)>(raw)
-        .map(Some)
-        .map_err(|_| {
-            invalid(
-                "cursor",
-                "invalid_cursor",
-                "a prompt cursor is the [key, version] pair the last page returned",
-            )
-        })
+    let pair = serde_json::from_str::<(String, i32)>(raw).map_err(|_| invalid_cursor())?;
+    if pair.0.is_empty() || pair.1 < 1 {
+        return Err(invalid_cursor());
+    }
+    Ok(Some(pair))
+}
+
+fn invalid_cursor() -> ActionError {
+    invalid(
+        "cursor",
+        "invalid_cursor",
+        "a prompt cursor is the [key, version] pair the last page returned",
+    )
 }
 
 fn parse_status(raw: &str) -> Result<&'static str, ActionError> {

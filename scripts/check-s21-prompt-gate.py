@@ -306,6 +306,21 @@ def sanitize_rust(text: str) -> tuple[str, str]:
                     if text[i] != "\n":
                         clean[i] = masked[i] = " "
                     i += 1
+        elif char == "'":
+            # A Rust char literal ('"', '\'', '\n') must not let an embedded double quote open
+            # a string. Lifetimes and labels ('a, 'static) have no closing quote here.
+            j = i + 1
+            if j < length and text[j] == "\\":
+                j += 2
+            else:
+                j += 1
+            if j < length and text[j] == "'":
+                for k in range(i + 1, j):
+                    if text[k] != "\n":
+                        masked[k] = " "
+                i = j + 1
+            else:
+                i += 1
         elif char == '"':
             i += 1
             while i < length:
@@ -430,6 +445,9 @@ def seed_matcher_problems() -> list[str]:
     )
     if declares_required_process_section(inside_string):
         problems.append("the seed matcher accepts PromptSeed inside a string literal")
+    after_char_quote = "const QUOTE: char = '\"';\n" + base
+    if not declares_required_process_section(after_char_quote):
+        problems.append("the seed matcher treats a quote char literal as opening a string")
     return problems
 
 

@@ -51,7 +51,7 @@
     },
     {
       "evidence": [
-        "docs/design/v2.js:6469"
+        "docs/design/v2.js:6478"
       ],
       "id": "constraints",
       "note": "the mock's own banner: a design-pack study, not a console destination",
@@ -114,7 +114,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/plan.rs:125",
+        "apps/web/src/screens/plan.rs:123",
         "apps/web/e2e/acceptance.spec.ts",
         "12 action literal(s) in apps/web/src/screens/plan.rs"
       ],
@@ -335,7 +335,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/plan.rs:125",
+        "apps/web/src/screens/plan.rs:123",
         "apps/web/e2e/acceptance.spec.ts",
         "12 action literal(s) in apps/web/src/screens/plan.rs"
       ],
@@ -452,7 +452,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/tools.rs:317",
+        "apps/web/src/screens/tools.rs:320",
         "apps/web/e2e/tools.spec.ts",
         "21 action literal(s) in apps/web/src/screens/tools.rs"
       ],
@@ -465,7 +465,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/tools.rs:317",
+        "apps/web/src/screens/tools.rs:320",
         "apps/web/e2e/tools.spec.ts",
         "21 action literal(s) in apps/web/src/screens/tools.rs"
       ],

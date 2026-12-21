@@ -1178,7 +1178,7 @@ project-level (card-less) run; no parent-run memory; no new event kind; no migra
 is not live-run guarded (ADR 0017 decision 7).
 
 > **Scoping note (2026-12-18).** The "no migration" statements in §25, §26 and §27 described the
-> pre-lane design. The memory-defects lane added migrations 0217–0222 (active memory, prune FK
+> pre-lane design. The memory-defects lane added migrations 0226–0231 (active memory, prune FK
 > safety, tenant memory store, memory provenance, lesson integrity and read-model indexes) per the
 > addendum to ADR 0015 (`docs/decisions/0015-run-episodic-memory.md`).
 

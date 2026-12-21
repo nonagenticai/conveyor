@@ -81,12 +81,19 @@ pub async fn read_all_rows(
         let invocation = client
             .invoke(name, body.clone(), InvokeOptions::default())
             .await?;
-        all.extend(rows(&invocation.output));
-        cursor = invocation
+        let next = invocation
             .output
             .get("next_cursor")
             .and_then(Value::as_str)
             .map(str::to_owned);
+        if next
+            .as_deref()
+            .is_some_and(|next| !next.is_empty() && seen.contains(next))
+        {
+            break;
+        }
+        all.extend(rows(&invocation.output));
+        cursor = next;
         if cursor.as_deref().is_none_or(str::is_empty) {
             break;
         }
@@ -113,11 +120,18 @@ pub async fn get_all_pages(client: &Client, path: &str) -> Result<Vec<Value>, Ap
             _ => path.to_owned(),
         };
         let value = client.get(&url).await?;
-        all.extend(rows(&value));
-        cursor = value
+        let next = value
             .get("next_cursor")
             .and_then(Value::as_str)
             .map(str::to_owned);
+        if next
+            .as_deref()
+            .is_some_and(|next| !next.is_empty() && seen.contains(next))
+        {
+            break;
+        }
+        all.extend(rows(&value));
+        cursor = next;
         if cursor.as_deref().is_none_or(str::is_empty) {
             break;
         }
@@ -155,17 +169,24 @@ pub async fn read_all_items<T: serde::de::DeserializeOwned>(
         let invocation = client
             .invoke(name, body.clone(), InvokeOptions::default())
             .await?;
+        let next = invocation
+            .output
+            .get("next_cursor")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        if next
+            .as_deref()
+            .is_some_and(|next| !next.is_empty() && seen.contains(next))
+        {
+            break;
+        }
         for row in rows(&invocation.output) {
             all.push(
                 serde_json::from_value(row)
                     .map_err(|error| ApiError::Network(format!("{name}: {error}")))?,
             );
         }
-        cursor = invocation
-            .output
-            .get("next_cursor")
-            .and_then(Value::as_str)
-            .map(str::to_owned);
+        cursor = next;
         if cursor.as_deref().is_none_or(str::is_empty) {
             break;
         }
