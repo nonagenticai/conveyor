@@ -236,7 +236,7 @@ async fn bind_coding(running: &support::Running, run_id: Uuid) {
     assert_eq!(status, 200, "bind the coding toolkit to the run: {binding}");
 }
 
-/// @verify=T13P2.1 — every coding_jobs.*, coding_workspaces.* and coding_github.call action
+/// T13P2.1 — every coding_jobs.*, coding_workspaces.* and coding_github.call action
 /// stays a declared External destination but refuses a direct HTTP or MCP invocation with
 /// `403 internal_action` before any backend request or ledger row.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

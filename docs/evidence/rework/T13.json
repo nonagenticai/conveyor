@@ -183,7 +183,7 @@
           "scripts/prove-s3.sh": "sha256:959ec410a40777611fa285dfa8529dac850d0ffac6ceb59a1a8fa7c8063c8ff0"
         },
         "test_files": {
-          "crates/actions/tests/coding_jobs.rs": "sha256:a4e94ecdff9d815c1680d3e8c83b57e51509bebc73d20a0f2c2143cabb2b0159",
+          "crates/actions/tests/coding_jobs.rs": "sha256:9786b0a7d7502f77568dfd4ec5b86fa8b79be21fe968971369089252ca8eca99",
           "crates/actions/tests/s3_wire.rs": "sha256:4c6da07709b81bd4ab81aa83e01784cc4df04fe39fd60ae0b88178e18e25be31",
           "crates/actions/tests/tool_execution_destructive.rs": "sha256:8e99a29aa920a426a4d3b12eaea9272626e3a7e2d8f11bcaaf88672fe103d6d8",
           "crates/actions/tests/tool_input_schema.rs": "sha256:838661e15de909f76a186b211a7135175c2bdbaa0ce810d1eeb069f4151604b8",
@@ -234,7 +234,7 @@
   ],
   "failures": [],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-21T08:50:15.002891+00:00",
+  "generated_at": "2026-12-21T09:08:20.937371+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",
