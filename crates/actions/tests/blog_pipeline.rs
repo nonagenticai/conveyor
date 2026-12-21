@@ -3707,7 +3707,8 @@ async fn review_recheck_refusals_and_legacy_attempt_path() {
     let l2_fail = call(json!({
         "state": {},
         "check": clean_check,
-        "verdict": "{\"row\":\"evidence\",\"verdict\":\"fail\",\"quote\":\"a quoted sentence\",\"reason\":\"row 6 is unmet\"}"
+        "verdict": "{\"row\":\"evidence\",\"verdict\":\"fail\",\"quote\":\"a quoted sentence\",\"reason\":\"row 6 is unmet\"}",
+        "convergence": {"ok": true, "failing": [], "resolved": 1}
     }))
     .await
     .expect("the check reports StillFailing");
@@ -3720,11 +3721,26 @@ async fn review_recheck_refusals_and_legacy_attempt_path() {
     );
     assert_eq!(l2_fail.body["output"]["state"]["last"], json!("fail"));
 
-    // A clean check AND a clearing editor verdict is Passed.
-    let both_pass = call(json!({
+    // A check+verdict without the re-run convergence is refused: the fact gate cannot be
+    // bypassed on the check path.
+    let missing_convergence = call(json!({
         "state": {},
         "check": clean_check,
         "verdict": "{\"row\":\"evidence\",\"verdict\":\"pass\",\"quote\":\"a quoted sentence\",\"reason\":\"row 6 is met\"}"
+    }))
+    .await
+    .expect_err("a check result without convergence is refused");
+    assert_eq!(
+        missing_convergence.code, "convergence_required",
+        "{missing_convergence:?}"
+    );
+
+    // A clean check, a clearing editor verdict and an ok convergence are Passed.
+    let both_pass = call(json!({
+        "state": {},
+        "check": clean_check,
+        "verdict": "{\"row\":\"evidence\",\"verdict\":\"pass\",\"quote\":\"a quoted sentence\",\"reason\":\"row 6 is met\"}",
+        "convergence": {"ok": true, "failing": [], "resolved": 1}
     }))
     .await
     .expect("the check reports Passed");

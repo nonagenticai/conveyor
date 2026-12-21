@@ -506,6 +506,7 @@ fn the_review_graph_wires_the_gate_actions() {
         .expect("input json");
         assert!(
             fix_input.contains(&format!("nodes.target{attempt}.output.beat"))
+                && fix_input.contains(&format!("nodes.target{attempt}.output.beat_text"))
                 && fix_input.contains(&format!("nodes.target{attempt}.output.evidence"))
                 && fix_input.contains(&format!("nodes.target{attempt}.output.reason"))
                 && fix_input.contains(&format!("nodes.target{attempt}.output.dossier_slice"))
@@ -714,6 +715,8 @@ fn review_prompts_require_json_contracts() {
 const UNSUPPORTED_SENTENCE: &str = "The mechanism operates in two layers.";
 const UNSUPPORTED_REASON: &str = "none of the candidate artefacts supports a two-layer mechanism";
 const FIXED_MECHANISM: &str = "The mechanism is visible in presence streams and computed queues.";
+const MECHANISM_BEAT: &str =
+    "Presence is projected from live state. The mechanism operates in two layers.";
 
 fn review_inputs(initial: &ArticleSections) -> Value {
     let body = initial
@@ -773,7 +776,7 @@ fn convergence_sections() -> ArticleSections {
         "transfer".to_owned(),
         "The analogy does not transfer past local speed.".to_owned(),
     );
-    beats.insert("mechanism".to_owned(), UNSUPPORTED_SENTENCE.to_owned());
+    beats.insert("mechanism".to_owned(), MECHANISM_BEAT.to_owned());
     beats.insert(
         "evidence".to_owned(),
         "The measurement holds for the queue.".to_owned(),
@@ -985,8 +988,10 @@ fn drive_convergence_review(fix_succeeds: bool) -> ConvergenceRun {
                             })
                             .cloned()
                             .expect("the failing sentence occurs in a beat");
+                        let beat_text = sections.beats.get(&beat).cloned().unwrap_or_default();
                         let output = json!({
                             "beat": beat,
+                            "beat_text": beat_text,
                             "dossier_slice": format!("slice body for {beat}"),
                             "slice_document_id": "doc-slice",
                             "source": "convergence",
@@ -1004,7 +1009,7 @@ fn drive_convergence_review(fix_succeeds: bool) -> ConvergenceRun {
                         run.fix_prompts.push((id.to_owned(), prompt.clone()));
                         let beat = prompt
                             .split_once("Failing beat: ")
-                            .and_then(|(_, rest)| rest.split_once(". Failure source:"))
+                            .and_then(|(_, rest)| rest.split_once(". Current beat text:"))
                             .map(|(beat, _)| beat.trim().to_owned())
                             .expect("the fixer prompt names the failing beat");
                         let replacement = if beat == "mechanism" {
@@ -1194,6 +1199,10 @@ fn convergence_failure_feeds_the_fixer_and_reverifies() {
     assert!(
         prompt.contains(UNSUPPORTED_REASON),
         "the fixer sees the verifier's reason: {prompt}"
+    );
+    assert!(
+        prompt.contains(MECHANISM_BEAT),
+        "the fixer sees the current beat text so supported prose is preserved: {prompt}"
     );
     assert!(
         prompt.contains("slice body for mechanism"),

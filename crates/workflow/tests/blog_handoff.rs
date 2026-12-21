@@ -732,6 +732,7 @@ fn drive_review_sentences(
                     };
                     Ok(json!({
                         "beat": "transfer",
+                        "beat_text": "the transfer beat",
                         "dossier_slice": format!("the slice for {}", source_node),
                         "slice_document_id": "slice-transfer",
                         "source": "editor_row",

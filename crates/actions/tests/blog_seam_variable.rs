@@ -1176,7 +1176,7 @@ async fn drive_seeded_review(
                             .expect("the fixer user prompt");
                         let beat = prompt
                             .split_once("Failing beat: ")
-                            .and_then(|(_, rest)| rest.split_once(". Failure source:"))
+                            .and_then(|(_, rest)| rest.split_once(". Current beat text:"))
                             .map(|(beat, _)| beat.trim().to_owned())
                             .expect("the fixer prompt names the derived failing beat");
                         let mut replacement =

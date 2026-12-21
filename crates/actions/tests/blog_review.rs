@@ -561,6 +561,11 @@ async fn review_target_derives_the_failing_beat_and_minimal_slice() {
         json!("no dated artefact"),
         "the target carries the verifier's reason to the fixer"
     );
+    assert_eq!(
+        target_convergence.body["output"]["beat_text"],
+        json!("A shallower queue that still saturates would prove this wrong."),
+        "the target carries the current failing beat text"
+    );
     assert_eq!(target.body["output"]["reason"], json!("row 6 is unmet"));
 
     // (4) Unverifiable fails closed.
@@ -617,25 +622,25 @@ async fn review_target_derives_the_failing_beat_and_minimal_slice() {
         "{underivable:?}"
     );
 
-    // (6) A missing beat slice fails closed rather than handing over the whole dossier.
-    let mut missing = beat_slices.clone();
-    missing.remove("evidence");
+    // (6) A missing core beat slice fails closed rather than handing over the whole dossier.
+    // The fixture supplies no `transfer` slice; an editor row 3 failure on the transfer beat is
+    // a mandatory-beat target, so it must refuse.
     let slice_missing = call(
         &fixture,
         "blog.review_target",
         json!({
             "verdict": {
-                "row": "evidence",
+                "row": "transfer",
                 "verdict": "fail",
-                "quote": "The measurement sentence.",
-                "reason": "row 6 is unmet"
+                "quote": "The transfer sentence.",
+                "reason": "row 3 is unmet"
             },
             "sections": sections.clone(),
-            "beat_slices": missing.clone()
+            "beat_slices": beat_slices.clone()
         }),
     )
     .await
-    .expect_err("a missing slice refuses");
+    .expect_err("a missing core slice refuses");
     assert_eq!(
         slice_missing.code, "review_slice_missing",
         "{slice_missing:?}"
@@ -760,6 +765,24 @@ async fn recheck_fails_on_non_ok_convergence() {
         "the terminal finding names the failed sentence and reason: {terminal_finding}"
     );
 
+    // A check+verdict without the re-run convergence is refused rather than passing.
+    let missing_convergence = call(
+        &fixture,
+        "blog.review_recheck",
+        json!({
+            "state": {},
+            "check": check,
+            "verdict": editor_pass
+        }),
+    )
+    .await
+    .expect_err("a re-check cannot bypass the fact gate by omitting convergence");
+    assert_eq!(missing_convergence.status, 422, "{missing_convergence:?}");
+    assert_eq!(
+        missing_convergence.code, "convergence_required",
+        "{missing_convergence:?}"
+    );
+
     // A passing convergence with a clean check and passing editor still passes.
     let passed = call(
         &fixture,
@@ -775,4 +798,231 @@ async fn recheck_fails_on_non_ok_convergence() {
     .expect("a passing convergence passes the attempt");
     assert_eq!(passed.body["output"]["decision"], json!("Passed"));
     assert_eq!(passed.body["output"]["state"]["passed"], json!(true));
+}
+
+/// `@verify=BRC.5` — a sparse research hand-off omitting optional `evidence`/`action` slices does
+/// not make `blog.review_target` refuse an optional beat; the optional beat gets a typed empty
+/// slice, a present optional slice is still loaded normally, and a missing core beat still
+/// refuses so factual review of mandatory beats is preserved.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_target_handles_sparse_optional_slices() {
+    let fixture = fixture().await;
+
+    async fn slice_doc(fixture: &Fixture, beat: &str, body: &str) -> String {
+        let created = call(
+            fixture,
+            "documents.compose",
+            json!({
+                "title": format!("slice {beat}"),
+                "body": body,
+            }),
+        )
+        .await
+        .expect("the slice document is stored");
+        assert_eq!(created.status, 201, "{}", created.body);
+        created.body["output"]["id"]
+            .as_str()
+            .expect("document id")
+            .to_owned()
+    }
+
+    let classical_body =
+        "[meta]\nslug = \"sparse\"\ntitle = \"slice classical\"\n\n[[source]]\nid = \"s\"\n";
+    let claim_body =
+        "[meta]\nslug = \"sparse\"\ntitle = \"slice claim\"\n\n[[source]]\nid = \"s\"\n";
+    let classical_id = slice_doc(&fixture, "classical", classical_body).await;
+    let claim_id = slice_doc(&fixture, "claim", claim_body).await;
+
+    let mut beats = std::collections::BTreeMap::new();
+    beats.insert("claim".to_owned(), "The claim sentence.".to_owned());
+    beats.insert(
+        "classical".to_owned(),
+        "The classical account treats throughput as local speed.".to_owned(),
+    );
+    beats.insert(
+        "transfer".to_owned(),
+        "The analogy does not transfer past local speed.".to_owned(),
+    );
+    beats.insert(
+        "mechanism".to_owned(),
+        "The queue bounds the work in flight.".to_owned(),
+    );
+    beats.insert(
+        "evidence".to_owned(),
+        "The measurement holds for the queue.".to_owned(),
+    );
+    beats.insert(
+        "frontier".to_owned(),
+        "A shallower queue would falsify the claim.".to_owned(),
+    );
+    beats.insert(
+        "action".to_owned(),
+        "Measure the queue, not the station.".to_owned(),
+    );
+    let sections = conveyor_blog::ArticleSections {
+        order: vec![
+            "claim".to_owned(),
+            "classical".to_owned(),
+            "transfer".to_owned(),
+            "mechanism".to_owned(),
+            "evidence".to_owned(),
+            "frontier".to_owned(),
+            "action".to_owned(),
+        ],
+        beats,
+    };
+    // The live sparse hand-off shape: core beats + classical, omitting optional evidence and
+    // action slices.
+    let mut sparse = std::collections::BTreeMap::new();
+    for (beat, id) in [
+        ("claim", claim_id),
+        ("classical", classical_id),
+        ("transfer", "slice-transfer".to_owned()),
+        ("mechanism", "slice-mechanism".to_owned()),
+        ("frontier", "slice-frontier".to_owned()),
+    ] {
+        sparse.insert(beat.to_owned(), id);
+    }
+    let check = json!({
+        "slug": "sparse",
+        "ok": true,
+        "findings": [],
+        "evidence": {"words": 10, "sections": [], "first_40_words": "The claim sentence.", "beats_present": [], "claim": "a claim", "generated": false}
+    });
+
+    // Row 6 (evidence) fails on the sparse hand-off: the absent optional slice is a typed empty
+    // slice, not review_slice_missing.
+    let evidence_target = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "evidence",
+                "verdict": "fail",
+                "quote": "The measurement holds for the queue.",
+                "reason": "row 6 is unmet"
+            },
+            "convergence": {"ok": true, "failing": [], "resolved": 1},
+            "check": check,
+            "sections": sections.clone(),
+            "beat_slices": sparse.clone()
+        }),
+    )
+    .await
+    .expect("an absent optional evidence slice is not a refusal");
+    assert_eq!(evidence_target.status, 200, "{}", evidence_target.body);
+    let output = &evidence_target.body["output"];
+    assert_eq!(output["beat"], json!("evidence"));
+    assert_eq!(output["dossier_slice"], json!(""));
+    assert_eq!(output["slice_document_id"], json!(""));
+    assert_eq!(
+        output["beat_text"],
+        json!("The measurement holds for the queue.")
+    );
+
+    // A convergence failure in the optional action beat also gets the typed empty slice.
+    let action_target = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "transfer",
+                "verdict": "pass",
+                "quote": "The analogy does not transfer past local speed.",
+                "reason": "pass"
+            },
+            "convergence": {
+                "ok": false,
+                "failing": [{
+                    "sentence": "Measure the queue, not the station.",
+                    "reason": "no dated artefact"
+                }],
+                "resolved": 2
+            },
+            "check": check,
+            "sections": sections.clone(),
+            "beat_slices": sparse.clone()
+        }),
+    )
+    .await
+    .expect("an absent optional action slice is not a refusal");
+    assert_eq!(action_target.status, 200, "{}", action_target.body);
+    assert_eq!(action_target.body["output"]["beat"], json!("action"));
+    assert_eq!(action_target.body["output"]["dossier_slice"], json!(""));
+    assert_eq!(
+        action_target.body["output"]["evidence"],
+        json!("Measure the queue, not the station.")
+    );
+
+    // A present optional slice (classical) is still loaded and whole-dossier-checked.
+    let classical_target = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "transfer",
+                "verdict": "pass",
+                "quote": "The analogy does not transfer past local speed.",
+                "reason": "pass"
+            },
+            "convergence": {
+                "ok": false,
+                "failing": [{
+                    "sentence": "The classical account treats throughput as local speed.",
+                    "reason": "no dated artefact"
+                }],
+                "resolved": 2
+            },
+            "check": check,
+            "sections": sections.clone(),
+            "beat_slices": sparse.clone()
+        }),
+    )
+    .await
+    .expect("a present optional slice is loaded normally");
+    assert_eq!(classical_target.status, 200, "{}", classical_target.body);
+    assert_eq!(
+        classical_target.body["output"]["dossier_slice"],
+        json!(classical_body)
+    );
+    assert!(
+        !classical_target.body["output"]["slice_document_id"]
+            .as_str()
+            .expect("slice id")
+            .is_empty()
+    );
+
+    // A missing core beat slice still refuses: factual review of mandatory beats is preserved.
+    let mut no_core = sparse.clone();
+    no_core.remove("frontier");
+    let missing_core = call(
+        &fixture,
+        "blog.review_target",
+        json!({
+            "verdict": {
+                "row": "transfer",
+                "verdict": "pass",
+                "quote": "The analogy does not transfer past local speed.",
+                "reason": "pass"
+            },
+            "convergence": {
+                "ok": false,
+                "failing": [{
+                    "sentence": "A shallower queue would falsify the claim.",
+                    "reason": "no dated artefact"
+                }],
+                "resolved": 2
+            },
+            "check": check,
+            "sections": sections.clone(),
+            "beat_slices": no_core
+        }),
+    )
+    .await
+    .expect_err("a missing core beat slice refuses");
+    assert_eq!(missing_core.status, 422, "{missing_core:?}");
+    assert_eq!(
+        missing_core.code, "review_slice_missing",
+        "{missing_core:?}"
+    );
 }
