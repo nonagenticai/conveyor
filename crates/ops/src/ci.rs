@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! `ops.ci_status` — GitHub Actions runs for one repository (`#170` P2, owner ruling 2026-11-16).
+//! `ops.git_ci_status` — GitHub Actions runs for one repository (`#170` P2, owner ruling 2026-11-16).
 //!
 //! The credential is the platform's `CONVEYOR_CI_TOKEN`, not a tenant secret: CI status is estate
 //! metadata, and the action refuses visibly (`Unconfigured` ⇒ `503`) when the token is absent

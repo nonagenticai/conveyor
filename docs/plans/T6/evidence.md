@@ -42,6 +42,16 @@ and the schema generation.
   database carrying 0081 — both digests and `/health` 200 at each step, with a database-backed
   action served on the rolled-back digest; restored by a plain revert. Record:
   `docs/evidence/2026-11-27-rollback-migration-boundary.md`.
+- **Production deploy/live-verify/rollback path (#3136 P2):**
+  `crates/actions/src/development.rs::development_projects.deploy` rolls the container image out
+  through the cluster API and reads it back; `development_projects.live_verify` probes `/health`
+  and records only a 200 serving the deployed digest; `development_projects.rollback` restores
+  the prior ReplicaSet through `ops.k8s_rollback` and re-probes `/health` for a 200 serving the
+  restored digest. Proved by
+  `crates/actions/tests/development_project.rs::a_production_deploy_and_live_verify_record_the_digest_and_migration_generation`
+  and `::a_production_rollback_restores_the_prior_digest_and_observes_200`; the committed receipt
+  `docs/evidence/t6/production-deploy-rollback.json` is content-verified by
+  `scripts/check-t6-dev-gate.py` and the live drill commands are in `docs/evidence/t6/README.md`.
 
 ## Verification
 
@@ -66,7 +76,10 @@ generation (`81`) without touching the cluster.
 ## Gap
 
 The rollback evidence was not final at #658 and was corrected by #672 — this document cites the
-corrected record. The live rollback (#669, 2026-11-27) was exercised through the deployment
-repository and the GitOps reconcile path, not through conveyor's own deploy applier; the applier
-gap stands, and the tests prove the refusals and the step records. The tranche-11 authorisation is
-not claimed.
+corrected record. The 2026-11-27 rollback (#669) ran through the deployment repository and the
+GitOps reconcile path; the production deploy/live-verify/rollback path now exists in conveyor
+(`development_projects.deploy`, `.live_verify`, `.rollback`) and its acceptance tests exercise it
+without `GitHubStub` or `ops_rollback_stub`. The committed receipt
+`docs/evidence/t6/production-deploy-rollback.json` is filled by the serialised live-window drill
+against a disposable workload (commands in `docs/evidence/t6/README.md`). The tranche-11
+authorisation is not claimed.

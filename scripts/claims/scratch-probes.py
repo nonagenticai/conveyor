@@ -84,8 +84,8 @@ DESTRUCTIVE_ACTIONS = frozenset({
     "custom_fields.delete", "documents.delete", "eval_cases.delete",
     "eval_metrics.delete", "evals.retire", "labels.delete",
     "model_elements.delete", "model_relationships.delete", "model_views.delete",
-    "models.delete", "ops.flag_flip", "ops.host_restart_unit", "ops.mitigate",
-    "ops.restart", "ops.rollback", "ops.scale", "pm.close",
+    "models.delete", "ops.k8s_flag_flip", "ops.host_restart_unit", "ops.mitigate",
+    "ops.k8s_restart", "ops.k8s_rollback", "ops.k8s_scale", "pm.close",
     "project_dependencies.delete", "projects.close", "registers.delete",
     "repositories.delete", "repositories.unlink", "secrets.delete", "secrets.rotate",
     "stakeholders.delete", "stakeholders.profile_delete", "task_lists.delete",
@@ -102,7 +102,7 @@ SPEND_ACTIONS = frozenset({
 #: The destructive actions the engine lets a dry run precede (the wrapper `ops.mitigate` proves
 #: its inner verb; a no-action mitigation needs none — approvals.rs `require_ops_dry_run_tx`).
 DRY_RUN_CAPABLE = frozenset({
-    "ops.restart", "ops.scale", "ops.rollback", "ops.flag_flip",
+    "ops.k8s_restart", "ops.k8s_scale", "ops.k8s_rollback", "ops.k8s_flag_flip",
     "ops.host_restart_unit", "ops.mitigate",
 })
 
@@ -713,21 +713,21 @@ FIXTURES = [
 
     # ── ops: the six dry-run-capable destructive verbs ────────────────────────────────
     fixture(
-        "ops.restart", "destructive",
+        "ops.k8s_restart", "destructive",
         {"namespace": "conveyor", "deployment": "conveyor", "dry_run": True},
         dry_run=True,
         read_back={"expect": "dry_run_ack"},
         note="dry run only: ops/writes.rs returns the request body and calls no cluster client",
     ),
     fixture(
-        "ops.scale", "destructive",
+        "ops.k8s_scale", "destructive",
         {"namespace": "conveyor", "deployment": "conveyor", "replicas": 3, "dry_run": True},
         dry_run=True,
         read_back={"expect": "dry_run_ack"},
         note="dry run only: no cluster write and no cluster call",
     ),
     fixture(
-        "ops.rollback", "destructive",
+        "ops.k8s_rollback", "destructive",
         {"namespace": "conveyor", "deployment": "conveyor", "dry_run": True},
         dry_run=True,
         residual_reason=(
@@ -739,7 +739,7 @@ FIXTURES = [
         ),
     ),
     fixture(
-        "ops.flag_flip", "destructive",
+        "ops.k8s_flag_flip", "destructive",
         {"namespace": "conveyor", "deployment": "conveyor", "flag": "SCRATCH_PROBE",
          "value": "off", "dry_run": True},
         dry_run=True,

@@ -30,7 +30,7 @@ PROJECT = "CONVEYOR-1921-SRE-GRANT-PROBE"
 PROJECT_ID = "01a2589f-7c3f-7f58-b423-7f4a31436cdf"
 RUN_ID = "01a258a6-7ebb-7e77-844d-5858d4c876ed"
 APPROVAL_ID = "01a25fe7-2a7a-7627-be33-523ee3f6b5d1"
-OPS_ACTIONS = ("ops.pods", "ops.deployments", "ops.events")
+OPS_ACTIONS = ("ops.k8s_pods", "ops.k8s_deployments", "ops.k8s_events")
 
 
 def flatten(text: str) -> str:

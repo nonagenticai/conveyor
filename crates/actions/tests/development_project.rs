@@ -17,6 +17,10 @@
 
 mod support;
 
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+use axum::routing::get;
 use conveyor_actions::{InvokeRequest, invoke, registry};
 use conveyor_auth::Role;
 use conveyor_domain::TenantId;
@@ -24,6 +28,10 @@ use conveyor_domain::development::ApproverKind;
 use conveyor_store as store;
 use serde_json::{Value, json};
 use uuid::Uuid;
+
+/// The ops client reads `OPS_API_URL`/`OPS_TOKEN` from the process environment, so tests that
+/// point it at their own stub serialise on this lock.
+static OPS_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// A whole-second instant `offset_hours` from now. Postgres stores `timestamptz` at microsecond
 /// precision, so a value with nanoseconds would not read back byte-identical.
@@ -351,6 +359,7 @@ async fn deployed(
     digest: &str,
     migration_generation: i64,
     rollback_plan: Value,
+    check_url: &str,
 ) -> String {
     let development_project_id = merged(pg, tenant, admin, implementer, reviewer, tag).await;
     record(
@@ -398,7 +407,7 @@ async fn deployed(
         json!({
             "health_status": 503,
             "serving_digest": digest,
-            "check_url": "https://conveyor.invalid/health",
+            "check_url": check_url,
             "acceptance_command": "curl -fsS \"$CONVEYOR_BASE_URL/health\"",
             "acceptance_exit": 1,
         }),
@@ -1258,6 +1267,7 @@ async fn a_deploy_without_a_tested_rollback_is_refused() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_exercised_rollback_records_both_digests_and_the_schema_generation() {
+    let _ops_env = OPS_ENV.lock().await;
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let reviewer = support::reviewer_id(&pg).await;
@@ -1265,6 +1275,7 @@ async fn an_exercised_rollback_records_both_digests_and_the_schema_generation() 
 
     let deployed_digest = "sha256:4444444444444444444444444444444444444444444444444444444444444444";
     let restored_digest = "sha256:5555555555555555555555555555555555555555555555555555555555555555";
+    let probe = support::ProbeStub::start(200, restored_digest).await;
     let dev = deployed(
         &pg,
         alice.tenant,
@@ -1281,6 +1292,7 @@ async fn an_exercised_rollback_records_both_digests_and_the_schema_generation() 
             "backward_compatible": true,
             "evidence": ["staging rollback exercised; /health 200 at the prior digest"],
         }),
+        &probe.check_url(),
     )
     .await;
 
@@ -1330,7 +1342,7 @@ async fn an_exercised_rollback_records_both_digests_and_the_schema_generation() 
     assert_eq!(
         patches.load(std::sync::atomic::Ordering::SeqCst),
         1,
-        "the rollback restored the previous revision through ops.rollback"
+        "the rollback restored the previous revision through ops.k8s_rollback"
     );
 
     let github = support::GitHubStub::start("ahead").await;
@@ -1381,6 +1393,7 @@ async fn an_application_rollback_across_a_non_additive_migration_is_refused() {
             "restore_path": restore_path,
             "evidence": ["staging restore exercised; /health 200 at the prior digest"],
         }),
+        "https://conveyor.invalid/health",
     )
     .await;
 
@@ -1757,4 +1770,393 @@ async fn list_filters_by_repo_status_and_issue() {
     )
     .await;
     assert_eq!(after[0]["latest_step"], json!("branch"));
+}
+
+// ── #3136 P2 — the production deploy, live-verify and rollback path ─────────────────────
+
+/// A JSON merge-patch, the subset the ops verbs send: objects merge, everything else replaces.
+fn merge_patch(target: &mut Value, patch: &Value) {
+    match (target, patch) {
+        (Value::Object(target), Value::Object(patch)) => {
+            for (key, value) in patch {
+                match target.get_mut(key) {
+                    Some(existing) => merge_patch(existing, value),
+                    None => {
+                        target.insert(key.clone(), value.clone());
+                    }
+                }
+            }
+        }
+        (target, patch) => *target = patch.clone(),
+    }
+}
+
+/// A protocol-level Kubernetes API for the production deploy and rollback path: one Deployment
+/// at revision 3 and one ReplicaSet at revision 2 carrying the prior pod template. It answers
+/// the Kubernetes API paths the ops client calls; it is not `support::ops_rollback_stub`.
+struct ProductionKube {
+    base: String,
+    patches: Arc<AtomicUsize>,
+}
+
+impl ProductionKube {
+    async fn start(initial_image: &str, prior_image: &str) -> ProductionKube {
+        let patches = Arc::new(AtomicUsize::new(0));
+        let deployment = Arc::new(Mutex::new(json!({
+            "kind": "Deployment",
+            "apiVersion": "apps/v1",
+            "metadata": {
+                "name": "conveyor",
+                "namespace": "conveyor",
+                "annotations": {"deployment.kubernetes.io/revision": "3"}
+            },
+            "spec": {
+                "replicas": 2,
+                "template": {
+                    "metadata": {"labels": {"app": "conveyor"}},
+                    "spec": {"containers": [{"name": "serve", "image": initial_image}]}
+                }
+            }
+        })));
+        let replicasets = json!({
+            "kind": "ReplicaSetList",
+            "items": [{
+                "kind": "ReplicaSet",
+                "metadata": {
+                    "name": "conveyor-prior",
+                    "annotations": {"deployment.kubernetes.io/revision": "2"},
+                    "ownerReferences": [{"kind": "Deployment", "name": "conveyor"}]
+                },
+                "spec": {
+                    "template": {
+                        "metadata": {"labels": {"app": "conveyor"}},
+                        "spec": {"containers": [{"name": "serve", "image": prior_image}]}
+                    }
+                }
+            }]
+        });
+        let app = axum::Router::new()
+            .route(
+                "/apis/apps/v1/namespaces/conveyor/deployments/conveyor",
+                get({
+                    let deployment = deployment.clone();
+                    move || {
+                        let deployment = deployment.clone();
+                        async move { axum::Json(deployment.lock().expect("stub lock").clone()) }
+                    }
+                })
+                .patch({
+                    let deployment = deployment.clone();
+                    let patches = patches.clone();
+                    move |body: axum::Json<Value>| {
+                        let deployment = deployment.clone();
+                        let patches = patches.clone();
+                        async move {
+                            patches.fetch_add(1, Ordering::SeqCst);
+                            let mut current = deployment.lock().expect("stub lock");
+                            let patch = body.0;
+                            merge_patch(&mut current, &patch);
+                            axum::Json(current.clone())
+                        }
+                    }
+                }),
+            )
+            .route(
+                "/apis/apps/v1/namespaces/conveyor/replicasets",
+                get(move || {
+                    let replicasets = replicasets.clone();
+                    async move { axum::Json(replicasets) }
+                }),
+            );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the production kube stub");
+        let base = format!("http://{}", listener.local_addr().expect("stub addr"));
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        ProductionKube { base, patches }
+    }
+}
+
+const PRODUCTION_IMAGE: &str = "ghcr.io/nonagenticai/conveyor@sha256:4444444444444444444444444444444444444444444444444444444444444444";
+const PRODUCTION_PRIOR_IMAGE: &str = "ghcr.io/nonagenticai/conveyor@sha256:5555555555555555555555555555555555555555555555555555555555555555";
+const PRODUCTION_DIGEST: &str =
+    "sha256:4444444444444444444444444444444444444444444444444444444444444444";
+const PRODUCTION_PRIOR_DIGEST: &str =
+    "sha256:5555555555555555555555555555555555555555555555555555555555555555";
+
+/// Merge → tested rollback plan → approved deploy gate: the Given for a production rollout.
+async fn deploy_ready(
+    pg: &support::Pg,
+    alice: &support::Seeded,
+    reviewer: Uuid,
+    implementer: Uuid,
+    tag: &str,
+) -> String {
+    let dev = merged(pg, alice.tenant, alice.user_id, implementer, reviewer, tag).await;
+    record(
+        pg,
+        alice.tenant,
+        implementer,
+        &dev,
+        "rollback_plan",
+        json!({
+            "prior_digest": PRODUCTION_PRIOR_DIGEST,
+            "method": "roll back to the previous revision through ops.k8s_rollback",
+            "tested": true,
+            "backward_compatible": true,
+            "evidence": ["the prior digest served /health 200 in the rehearsal"],
+        }),
+    )
+    .await;
+    let deploy_gate = gate(
+        pg,
+        alice.tenant,
+        implementer,
+        "development_projects.deploy_gate",
+        &dev,
+    )
+    .await;
+    let approval_id = deploy_gate["approval_id"]
+        .as_str()
+        .expect("a deploy approval id")
+        .to_owned();
+    decide(pg, alice.tenant, alice.user_id, &approval_id).await;
+    dev
+}
+
+/// @verify=OPSP2.1 — the production deploy path rolls the image digest out through the cluster
+/// API and the production live verify probes `/health`; the deploy step records the deployed
+/// digest and migration generation, live verify confirms 200 serving that digest, and the steps
+/// are read back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_production_deploy_and_live_verify_record_the_digest_and_migration_generation() {
+    let _ops_env = OPS_ENV.lock().await;
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let implementer = coder(&pg, alice.tenant).await;
+
+    let dev = deploy_ready(&pg, &alice, reviewer, implementer, "p21prod").await;
+    let kube = ProductionKube::start("conveyor:initial", PRODUCTION_PRIOR_IMAGE).await;
+    support::set_env("OPS_API_URL", &kube.base);
+    support::set_env("OPS_TOKEN", "test-token");
+    let probe = support::ProbeStub::start(200, PRODUCTION_DIGEST).await;
+
+    let step = ok(
+        &pg,
+        alice.tenant,
+        implementer,
+        "development_projects.deploy",
+        json!({
+            "development_project_id": dev,
+            "namespace": "conveyor",
+            "deployment": "conveyor",
+            "digest": PRODUCTION_DIGEST,
+            "image": PRODUCTION_IMAGE,
+            "container": "serve",
+            "migration_generation": 70,
+        }),
+    )
+    .await;
+    assert_eq!(step["step"], json!("deploy"));
+    assert_eq!(step["evidence"]["digest"], json!(PRODUCTION_DIGEST));
+    assert_eq!(step["evidence"]["migration_generation"], json!(70));
+    assert_eq!(step["evidence"]["namespace"], json!("conveyor"));
+    assert_eq!(step["evidence"]["deployment"], json!("conveyor"));
+    assert_eq!(step["evidence"]["image"], json!(PRODUCTION_IMAGE));
+    assert_eq!(
+        step["evidence"]["read_back"]["image"],
+        json!(PRODUCTION_IMAGE)
+    );
+    assert_eq!(
+        kube.patches.load(Ordering::SeqCst),
+        1,
+        "the production deploy path patched the Deployment once"
+    );
+
+    let live = ok(
+        &pg,
+        alice.tenant,
+        implementer,
+        "development_projects.live_verify",
+        json!({
+            "development_project_id": dev,
+            "check_url": probe.check_url(),
+            "acceptance_command": "GET /health",
+        }),
+    )
+    .await;
+    assert_eq!(live["step"], json!("live_verify"));
+    assert_eq!(live["evidence"]["health_status"], json!(200));
+    assert_eq!(live["evidence"]["serving_digest"], json!(PRODUCTION_DIGEST));
+    assert_eq!(live["evidence"]["check_url"], json!(probe.check_url()));
+    assert_eq!(live["evidence"]["acceptance_exit"], json!(0));
+    assert!(
+        probe.hits.get() >= 1,
+        "the production live verify probed the serving service"
+    );
+
+    let read = ok(
+        &pg,
+        alice.tenant,
+        implementer,
+        "development_projects.get",
+        json!({"development_project_id": dev}),
+    )
+    .await;
+    assert_eq!(read["status"], json!("verified"));
+    let steps = read["steps"].as_array().expect("steps array");
+    let read_deploy = steps
+        .iter()
+        .find(|row| row["step"] == json!("deploy"))
+        .expect("the deploy step is read back");
+    assert_eq!(read_deploy["evidence"]["digest"], json!(PRODUCTION_DIGEST));
+    assert_eq!(read_deploy["evidence"]["migration_generation"], json!(70));
+    let read_live = steps
+        .iter()
+        .find(|row| row["step"] == json!("live_verify"))
+        .expect("the live_verify step is read back");
+    assert_eq!(read_live["evidence"]["health_status"], json!(200));
+    assert_eq!(
+        read_live["evidence"]["serving_digest"],
+        json!(PRODUCTION_DIGEST)
+    );
+}
+
+/// @verify=OPSP2.2 — the production rollback restores the prior digest through ops.k8s_rollback,
+/// observes `/health` 200 serving the restored digest, and records both digests, the schema
+/// generation and the health observation; the rollback step is read back.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_production_rollback_restores_the_prior_digest_and_observes_200() {
+    let _ops_env = OPS_ENV.lock().await;
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let implementer = coder(&pg, alice.tenant).await;
+
+    let dev = deploy_ready(&pg, &alice, reviewer, implementer, "p22prod").await;
+    let kube = ProductionKube::start("conveyor:initial", PRODUCTION_PRIOR_IMAGE).await;
+    support::set_env("OPS_API_URL", &kube.base);
+    support::set_env("OPS_TOKEN", "test-token");
+
+    // The release is rolled out through the production deploy path.
+    let deploy = ok(
+        &pg,
+        alice.tenant,
+        implementer,
+        "development_projects.deploy",
+        json!({
+            "development_project_id": dev,
+            "namespace": "conveyor",
+            "deployment": "conveyor",
+            "digest": PRODUCTION_DIGEST,
+            "image": PRODUCTION_IMAGE,
+            "container": "serve",
+            "migration_generation": 70,
+        }),
+    )
+    .await;
+    assert_eq!(deploy["evidence"]["digest"], json!(PRODUCTION_DIGEST));
+
+    // The Given: the live probe failed; after the rollback the same check URL serves the prior
+    // digest with 200.
+    let restored_probe = support::ProbeStub::start(200, PRODUCTION_PRIOR_DIGEST).await;
+    record(
+        &pg,
+        alice.tenant,
+        implementer,
+        &dev,
+        "live_verify",
+        json!({
+            "health_status": 503,
+            "serving_digest": PRODUCTION_DIGEST,
+            "check_url": restored_probe.check_url(),
+            "acceptance_command": "GET /health",
+            "acceptance_exit": 1,
+        }),
+    )
+    .await;
+
+    let step = ok(
+        &pg,
+        alice.tenant,
+        implementer,
+        "development_projects.rollback",
+        json!({
+            "development_project_id": dev,
+            "deployed_digest": PRODUCTION_DIGEST,
+            "restored_digest": PRODUCTION_PRIOR_DIGEST,
+            "migration_generation": 70,
+            "health_status": 200,
+            "evidence": ["production rollback drill; /health 200 at the restored digest"],
+        }),
+    )
+    .await;
+    assert_eq!(step["step"], json!("rollback_exercise"));
+    assert_eq!(
+        step["evidence"]["deployed_digest"],
+        json!(PRODUCTION_DIGEST)
+    );
+    assert_eq!(
+        step["evidence"]["restored_digest"],
+        json!(PRODUCTION_PRIOR_DIGEST)
+    );
+    assert_eq!(step["evidence"]["migration_generation"], json!(70));
+    assert_eq!(step["evidence"]["health_status"], json!(200));
+    assert_eq!(
+        step["evidence"]["serving_digest"],
+        json!(PRODUCTION_PRIOR_DIGEST)
+    );
+    assert_eq!(step["evidence"]["health_observed"]["status"], json!(200));
+    assert_eq!(
+        step["evidence"]["health_observed"]["digest"],
+        json!(PRODUCTION_PRIOR_DIGEST)
+    );
+    assert_eq!(
+        step["evidence"]["ops_rollback"]["target"],
+        json!("conveyor/deployment/conveyor/rollback/previous")
+    );
+    assert!(
+        step["evidence"]["ops_rollback"]["checks"]
+            .as_array()
+            .is_some_and(|checks| checks
+                .iter()
+                .any(|check| check["name"] == "pod_template_restored" && check["ok"] == true)),
+        "the rollback read the restored pod template back: {step}"
+    );
+    assert_eq!(
+        kube.patches.load(Ordering::SeqCst),
+        2,
+        "one patch for the deploy and one for the rollback"
+    );
+    assert!(
+        restored_probe.hits.get() >= 1,
+        "the rollback observed /health at the restored digest"
+    );
+
+    let read = ok(
+        &pg,
+        alice.tenant,
+        implementer,
+        "development_projects.get",
+        json!({"development_project_id": dev}),
+    )
+    .await;
+    let steps = read["steps"].as_array().expect("steps array");
+    let read_rollback = steps
+        .iter()
+        .find(|row| row["step"] == json!("rollback_exercise"))
+        .expect("the rollback step is read back");
+    assert_eq!(
+        read_rollback["evidence"]["deployed_digest"],
+        json!(PRODUCTION_DIGEST)
+    );
+    assert_eq!(
+        read_rollback["evidence"]["restored_digest"],
+        json!(PRODUCTION_PRIOR_DIGEST)
+    );
+    assert_eq!(read_rollback["evidence"]["health_status"], json!(200));
+    assert_eq!(read_rollback["evidence"]["migration_generation"], json!(70));
 }

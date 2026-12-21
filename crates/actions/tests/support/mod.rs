@@ -2413,7 +2413,7 @@ pub fn unset_env(key: &str) {
     unsafe { std::env::remove_var(key) };
 }
 
-/// A stub Kubernetes API for the `ops.rollback` path: one Deployment at `current_revision`
+/// A stub Kubernetes API for the `ops.k8s_rollback` path: one Deployment at `current_revision`
 /// whose previous ReplicaSet carries `previous_revision`, accepting the merge-patch that
 /// restores its pod template. Returns the base URL and the PATCH counter.
 pub async fn ops_rollback_stub(

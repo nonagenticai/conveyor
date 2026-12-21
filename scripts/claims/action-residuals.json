@@ -507,19 +507,19 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "ops.deployments": {
+    "ops.k8s_deployments": {
       "class": "broker",
       "reason": "broker-only internal action (403 internal_action)",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "ops.events": {
+    "ops.k8s_events": {
       "class": "broker",
       "reason": "broker-only internal action (403 internal_action)",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "ops.flux_status": {
+    "ops.k8s_flux_status": {
       "class": "broker",
       "reason": "broker-only internal action (403 internal_action)",
       "owner": "solution-architect",
@@ -543,13 +543,13 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "ops.logs": {
+    "ops.k8s_logs": {
       "class": "broker",
       "reason": "broker-only internal action (403 internal_action)",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "ops.pods": {
+    "ops.k8s_pods": {
       "class": "broker",
       "reason": "broker-only internal action (403 internal_action)",
       "owner": "solution-architect",

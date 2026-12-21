@@ -139,19 +139,113 @@ fn every_published_toolkit_carries_a_live_probe_and_one_live_call() {
     );
 }
 
+/// The scale receipts the T14 gate relies on and the direction each proves: a scale-down
+/// moves the replicas to zero, a scale-up or restore moves them back above zero.
+const SCALE_RECEIPTS: [(&str, &str); 4] = [
+    ("23-scale-zero.log", "scale-down"),
+    ("24-scale-up.log", "scale-up"),
+    ("29-scale-restore.log", "scale-restore"),
+    ("34-scale-restore-2.log", "scale-restore"),
+];
+
+/// Parse one structured `scientific_processor` scale receipt and validate the fields the T14
+/// gate needs: the deployment, the replica count before, the replica count after and the exact
+/// command executed. A hollow one-line `deployment.apps/scientific-processor scaled` log is
+/// refused and the refusal names the missing replica counts and command.
+fn scale_receipt_problems(text: &str, direction: &str) -> Vec<String> {
+    let mut fields: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if let Some((key, value)) = line.split_once(':') {
+            fields.insert(key.trim().to_ascii_lowercase(), value.trim().to_owned());
+        }
+    }
+    let mut problems = Vec::new();
+    let deployment = fields.get("deployment").map(String::as_str).unwrap_or("");
+    if deployment.is_empty() {
+        problems.push("missing deployment (the deployment name)".to_owned());
+    } else if !deployment.contains("scientific-processor") {
+        problems.push(format!(
+            "deployment {deployment:?} does not name scientific-processor"
+        ));
+    }
+    let before = fields
+        .get("replicas_before")
+        .and_then(|value| value.parse::<u64>().ok());
+    let after = fields
+        .get("replicas_after")
+        .and_then(|value| value.parse::<u64>().ok());
+    if before.is_none() {
+        problems.push("missing replicas_before (replica count before)".to_owned());
+    }
+    if after.is_none() {
+        problems.push("missing replicas_after (replica count after)".to_owned());
+    }
+    let command = fields.get("command").map(String::as_str).unwrap_or("");
+    if command.is_empty() {
+        problems.push("missing command (the exact command executed)".to_owned());
+    } else {
+        if !command.contains("scale") || !command.contains("scientific-processor") {
+            problems.push(format!(
+                "command {command:?} does not name the scientific-processor scale operation"
+            ));
+        }
+        if let Some(after) = after
+            && !(command.contains(&format!("--replicas={after}"))
+                || command.contains(&format!("--replicas {after}")))
+        {
+            problems.push(format!(
+                "command {command:?} does not carry the recorded replicas_after {after}"
+            ));
+        }
+    }
+    if let (Some(before), Some(after)) = (before, after) {
+        match direction {
+            "scale-down" => {
+                if !(before > 0 && after == 0) {
+                    problems.push(format!(
+                        "scale-down must move replicas to zero (before {before}, after {after})"
+                    ));
+                }
+            }
+            "scale-up" | "scale-restore" => {
+                if !(before == 0 && after > 0) {
+                    problems.push(format!(
+                        "{direction} must move replicas back above zero (before {before}, after {after})"
+                    ));
+                }
+            }
+            other => problems.push(format!("unknown scale direction {other:?}")),
+        }
+    }
+    problems
+}
+
+/// Read one scale receipt and panic naming every problem it carries.
+fn assert_scale_receipt(path: &Path, direction: &str) {
+    let text = std::fs::read_to_string(path)
+        .unwrap_or_else(|error| panic!("missing receipt {}: {error}", path.display()));
+    let problems = scale_receipt_problems(&text, direction);
+    assert!(
+        problems.is_empty(),
+        "scale receipt {} is not valid for {direction}: {}",
+        path.display(),
+        problems.join("; ")
+    );
+}
+
 /// Clauses (b), (c) and (d): the scientific scale receipt, the zero-use report, and the outage
 /// unbind that refuses a call before any network dispatch.
 #[test]
 fn the_scale_zero_use_and_outage_receipts_exist() {
     let live = live_dir();
-    for name in [
-        "23-scale-zero.log",
-        "24-scale-up.log",
-        "29-scale-restore.log",
-        "34-scale-restore-2.log",
-        "32-probe-outage-2.json",
-        "33-call-outage-2.json",
-    ] {
+    for (name, direction) in SCALE_RECEIPTS {
+        assert_scale_receipt(&live.join(name), direction);
+    }
+    for name in ["32-probe-outage-2.json", "33-call-outage-2.json"] {
         let path = live.join(name);
         let bytes = std::fs::metadata(&path)
             .unwrap_or_else(|error| panic!("missing receipt {}: {error}", path.display()))
@@ -411,7 +505,7 @@ fn every_internal_published_toolkit_carries_a_serve_route_receipt() {
     );
 }
 
-/// #2312 P1.2 — the recorded `ops` receipt is the serve route's own `ops.pods` answer.
+/// #2312 P1.2 — the recorded `ops` receipt is the serve route's own `ops.k8s_pods` answer.
 ///
 /// The receipt is not a hand-written claim: it carries the engine's `request_id` and
 /// `duration_ms`, and its output is the pods answer the served `tools.call` returned for the
@@ -479,8 +573,8 @@ fn the_recorded_ops_receipt_is_the_serve_routes_own_answer() {
         input
             .pointer("/input/tool")
             .and_then(serde_json::Value::as_str),
-        Some("ops.pods"),
-        "the recorded request did not call ops.pods: {input}"
+        Some("ops.k8s_pods"),
+        "the recorded request did not call ops.k8s_pods: {input}"
     );
     assert_eq!(
         input
@@ -599,5 +693,52 @@ fn the_unlimited_svg_toolkit_carries_its_2026_12_13_receipts() {
             .iter()
             .any(|tool| tool.key == "generate" && tool.action == "media.generate_svg"),
         "the published toolkit no longer binds generate to media.generate_svg: {manifest:?}"
+    );
+}
+
+/// #3136 OPSP1.2 — the T14 receipt check refuses a hollow scale receipt and names the missing
+/// replica counts and command; a structured receipt with the fields passes.
+///
+/// @verify=OPSP1.2
+#[test]
+fn the_scale_receipt_checker_refuses_a_hollow_one_line_receipt() {
+    let hollow = "deployment.apps/scientific-processor scaled\n";
+    let problems = scale_receipt_problems(hollow, "scale-down");
+    let joined = problems.join("; ");
+    assert!(
+        joined.contains("missing replicas_before")
+            && joined.contains("missing replicas_after")
+            && joined.contains("missing command"),
+        "the refusal names the missing replica counts and command: {joined}"
+    );
+    assert!(
+        scale_receipt_problems("", "scale-down")
+            .join("; ")
+            .contains("missing replicas_before"),
+        "an empty receipt is refused"
+    );
+
+    let good = "deployment: deployment.apps/scientific-processor\n\
+namespace: scientific-processor\n\
+replicas_before: 1\n\
+replicas_after: 0\n\
+command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=0\n";
+    assert_eq!(
+        scale_receipt_problems(good, "scale-down"),
+        Vec::<String>::new(),
+        "a structured scale-down receipt passes"
+    );
+    assert!(
+        !scale_receipt_problems(good, "scale-up").is_empty(),
+        "a scale-down receipt is refused as a scale-up"
+    );
+    let restore = "deployment: deployment.apps/scientific-processor\n\
+replicas_before: 0\n\
+replicas_after: 1\n\
+command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=1\n";
+    assert_eq!(
+        scale_receipt_problems(restore, "scale-restore"),
+        Vec::<String>::new(),
+        "a structured restore receipt passes"
     );
 }

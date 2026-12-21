@@ -1,0 +1,17 @@
+{
+  "schema": "conveyor-development-project-exemption/v1",
+  "recorded_at": "2026-12-21",
+  "title": "Historic programme deliveries before the development-project delivery policy",
+  "reason": "The programme's own deliveries recorded in the committed unit corpus (800 completed units at 2026-12-08) predate the development-project delivery policy; retro-recording them as development_projects rows would manufacture lane, pull request, CI, merge, deploy, live-verify and rollback evidence that was never captured for them. Deliveries from the policy date forward are recorded as development_projects rows through the sanctioned delivery actions.",
+  "deciding_approver": "conveyor-approver",
+  "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+  "exempt_class": {
+    "key": "historic-programme-deliveries",
+    "description": "programme deliveries for nonagenticai/conveyor merged before 2026-12-21 (the committed 2026-12-08 unit corpus)",
+    "criteria": {
+      "repo": "nonagenticai/conveyor",
+      "delivered_before": "2026-12-21"
+    }
+  },
+  "list": []
+}

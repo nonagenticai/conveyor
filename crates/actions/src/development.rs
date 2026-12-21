@@ -22,9 +22,16 @@
 //!   path, and an application-only rollback is then refused (issue #669);
 //! - [`development_projects.close`] writes the closure record linking the lane, PR, CI run,
 //!   reviewer, merge SHA, deployed digest, applied migration generation and live check;
+//! - [`development_projects.deploy`] rolls a merged change out through the cluster: it requires
+//!   the approved deploy gate and tested rollback plan, patches the Deployment's container image to
+//!   the digest, reads the image back and records the deploy step (digest, migration generation,
+//!   namespace, deployment, read-back);
+//! - [`development_projects.live_verify`] probes the serving service's `check_url` and records the
+//!   live-check step only when `/health` answers 200 serving the deployed digest;
 //! - [`development_projects.rollback`] drives a failed live probe's rollback through
-//!   `ops.rollback`, restoring the previous revision and recording the failed revision on the
-//!   deploy step plus the exercised rollback (both digests and the schema generation);
+//!   `ops.k8s_rollback`, restores the previous revision, re-probes `/health` for a 200 serving the
+//!   restored digest, and records the failed revision on the deploy step plus the exercised
+//!   rollback (both digests, the schema generation and the observed health);
 //! - [`development_projects.change_judging_surface`] is the project's attempt to change the
 //!   gates, policy or instrument that judge it: always refused, and recorded by the invoke
 //!   layer's refusal audit (§9.3).
@@ -326,6 +333,43 @@ pub struct DevelopmentJudgingChangeOut {
     /// Whether the attempt was refused. False only for an admitted `proof_policy.required`
     /// toggle.
     pub refused: bool,
+}
+
+/// `development_projects.deploy` input — the production rollout of a merged change.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DevelopmentDeployIn {
+    /// The development project.
+    pub development_project_id: Uuid,
+    /// The namespace of the workload to roll out.
+    pub namespace: String,
+    /// The Deployment to roll out.
+    pub deployment: String,
+    /// The digest the live check and the deploy record name (what `/health` reports).
+    pub digest: String,
+    /// The exact container image to roll out (e.g. `ghcr.io/owner/name@sha256:...`); defaults to
+    /// `digest` when it is already an image reference.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
+    /// The container to update; the Deployment's first container when omitted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub container: Option<String>,
+    /// The max applied migration version at deploy time.
+    pub migration_generation: i64,
+}
+
+/// `development_projects.live_verify` input — the production live probe.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DevelopmentLiveVerifyIn {
+    /// The development project.
+    pub development_project_id: Uuid,
+    /// The service's public `/health` URL that reports the serving digest.
+    pub check_url: String,
+    /// The project's own acceptance command, recorded with the observation; the probe itself is
+    /// the `/health` request.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acceptance_command: Option<String>,
 }
 
 /// `development_projects.rollback` input — an exercised rollback's evidence (P3.2).
@@ -1557,12 +1601,344 @@ async fn development_projects_deploy_gate(
     )))
 }
 
+// ── development_projects.deploy ────────────────────────────────────────────────────────
+
+/// Check the deploy gate and the tested rollback plan before a production rollout (P2).
+async fn require_deploy_gate_and_plan(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    project: &DevelopmentProjectRow,
+) -> Result<DevelopmentStepRow, ActionError> {
+    ensure_predecessors(&mut *tx, tenant, project.id, Step::Deploy).await?;
+    let gate = find_gate(&mut *tx, tenant, project.project_id, DEPLOY_GATE).await?;
+    if !gate_approved(&gate) {
+        return Err(ActionError::new(
+            409,
+            "deploy_gate_pending",
+            "the deploy requires an approved deploy gate; the merge gate is a separate decision",
+        ));
+    }
+    let plan = load_step(&mut *tx, tenant, project.id, Step::RollbackPlan)
+        .await?
+        .ok_or_else(|| {
+            ActionError::new(
+                422,
+                "rollback_plan_missing",
+                "the rollout is refused: no recorded rollback plan exists. §9.3 requires a tested rollback before a deployable change is deployed",
+            )
+        })?;
+    if plan.evidence.get("tested").and_then(Value::as_bool) != Some(true) {
+        return Err(ActionError::new(
+            422,
+            "rollback_untested",
+            "the rollout is refused: the recorded rollback plan is marked untested. A deploy without a tested rollback is refused",
+        ));
+    }
+    if let Err(error) = rollback_boundary(&plan) {
+        return Err(ActionError::new(
+            422,
+            "restore_path_missing",
+            format!(
+                "the rollout is refused: {}. A non-additive migration requires a restore-based rollback through the gated ops path; an application-only rollback is refused",
+                error.detail
+            ),
+        ));
+    }
+    if plan
+        .evidence
+        .get("evidence")
+        .and_then(Value::as_array)
+        .is_none_or(Vec::is_empty)
+    {
+        return Err(ActionError::new(
+            422,
+            "rollback_evidence_missing",
+            "the rollout is refused: the rollback plan carries no evidence that it was exercised",
+        ));
+    }
+    Ok(plan)
+}
+
+/// Roll a merged change out through the production deploy path: patch the Deployment's container
+/// image to the requested digest/image, read the image back and record the deploy step with the
+/// digest, the migration generation and the read-back. The deploy gate and tested rollback plan
+/// are required before any cluster call.
+#[crate::action(
+    name = "development_projects.deploy",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 60000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn development_projects_deploy(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentDeployIn,
+) -> Result<HandlerOutput<DevelopmentStepOut>, ActionError> {
+    let project = load_project(&mut *tx, ctx.tenant, input.development_project_id).await?;
+    let _plan = require_deploy_gate_and_plan(&mut *tx, ctx.tenant, &project).await?;
+
+    let namespace = crate::ops::name_of("namespace", &input.namespace)?;
+    let deployment = crate::ops::name_of("deployment", &input.deployment)?;
+    let digest = input.digest.trim();
+    if digest.is_empty() {
+        return Err(invalid(
+            "digest",
+            "required",
+            "the deployed digest is required",
+        ));
+    }
+    if input.migration_generation < 1 {
+        return Err(invalid(
+            "migration_generation",
+            "invalid_value",
+            "the migration generation is the positive max applied migration version at deploy time",
+        ));
+    }
+    let image_ref = input
+        .image
+        .as_deref()
+        .map(str::trim)
+        .filter(|image| !image.is_empty())
+        .unwrap_or(digest)
+        .to_owned();
+
+    let path = format!("/apis/apps/v1/namespaces/{namespace}/deployments/{deployment}");
+    let client = crate::ops::client()?;
+    let observed = client
+        .get_json(&path, &[])
+        .await
+        .map_err(crate::ops::refusal)?;
+    let containers = observed
+        .pointer("/spec/template/spec/containers")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if containers.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "deployment_without_containers",
+            format!("deployment {deployment:?} declares no containers"),
+        ));
+    }
+    let index = match input.container.as_deref().map(str::trim) {
+        Some(name) if !name.is_empty() => containers
+            .iter()
+            .position(|container| container.get("name").and_then(Value::as_str) == Some(name))
+            .ok_or_else(|| {
+                ActionError::new(
+                    422,
+                    "container_not_found",
+                    format!("deployment {deployment:?} has no container {name:?}"),
+                )
+            })?,
+        _ => 0,
+    };
+    let container_name = containers[index]
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    let previous_image = containers[index]
+        .get("image")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    let mut container = containers[index].clone();
+    container["image"] = json!(image_ref.as_str());
+    let mut patched = containers;
+    patched[index] = container;
+    let body = json!({"spec": {"template": {"spec": {"containers": patched}}}});
+    client
+        .patch_json(&path, &[], &body)
+        .await
+        .map_err(crate::ops::refusal)?;
+    let after = client
+        .get_json(&path, &[])
+        .await
+        .map_err(crate::ops::refusal)?;
+    let applied = after
+        .pointer("/spec/template/spec/containers")
+        .and_then(Value::as_array)
+        .and_then(|containers| {
+            containers.iter().find(|container| {
+                container.get("name").and_then(Value::as_str) == Some(container_name.as_str())
+            })
+        })
+        .and_then(|container| container.get("image"))
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    if applied != image_ref {
+        return Err(ActionError::new(
+            502,
+            "deploy_readback_mismatch",
+            format!(
+                "after the rollout deployment {deployment:?} container {container_name:?} carries image {applied:?}, not {image_ref:?}"
+            ),
+        ));
+    }
+
+    let evidence = json!({
+        "digest": digest,
+        "migration_generation": input.migration_generation,
+        "namespace": namespace,
+        "deployment": deployment,
+        "container": container_name,
+        "image": image_ref,
+        "previous_image": previous_image,
+        "read_back": {
+            "image": applied,
+            "checked_at": Utc::now().to_rfc3339(),
+        },
+    });
+    validate_evidence(Step::Deploy, &evidence)
+        .map_err(|error| invalid("evidence", "invalid_value", error.to_string()))?;
+    let row = store::development::record_step_tx(
+        &mut *tx,
+        ctx.tenant,
+        project.id,
+        Step::Deploy,
+        &evidence,
+        Some(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| development_error(error, "development_projects.deploy"))?;
+    store::development::update_status_tx(&mut *tx, ctx.tenant, project.id, "deployed")
+        .await
+        .map_err(|error| development_error(error, "development_projects.deploy"))?;
+    Ok(HandlerOutput::created(step_out(&row)))
+}
+
+// ── development_projects.live_verify ────────────────────────────────────────────────────
+
+/// Probe the serving service's `/health` and record the live-check step only when it answers 200
+/// serving the deployed digest. The observation comes from the service, never from the caller.
+#[crate::action(
+    name = "development_projects.live_verify",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 60000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn development_projects_live_verify(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentLiveVerifyIn,
+) -> Result<HandlerOutput<DevelopmentStepOut>, ActionError> {
+    let project = load_project(&mut *tx, ctx.tenant, input.development_project_id).await?;
+    ensure_predecessors(&mut *tx, ctx.tenant, project.id, Step::LiveVerify).await?;
+    let deploy = load_step(&mut *tx, ctx.tenant, project.id, Step::Deploy)
+        .await?
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "step_out_of_order",
+                "the live check cannot run before the deploy",
+            )
+        })?;
+    let deployed_digest = deploy
+        .evidence
+        .get("digest")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|digest| !digest.is_empty())
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "deploy_digest_missing",
+                "the deploy step records no digest; the live check needs the deployed revision",
+            )
+        })?
+        .to_owned();
+    let check_url = input.check_url.trim();
+    if check_url.is_empty() {
+        return Err(invalid(
+            "check_url",
+            "required",
+            "the live-check URL is required",
+        ));
+    }
+    let observation = probe_live_check(check_url, &deployed_digest)
+        .await
+        .map_err(|error| {
+            let detail = match error {
+                ProbeError::InvalidUrl(detail) | ProbeError::Unavailable(detail) => detail,
+            };
+            ActionError::new(
+                409,
+                "live_verify_unavailable",
+                format!("GET {check_url} could not be observed: {detail}"),
+            )
+        })?;
+    if observation.status != 200 {
+        return Err(ActionError::new(
+            409,
+            "live_verify_failed",
+            format!(
+                "GET {check_url} answered {}; a live verify requires a 200 response",
+                observation.status
+            ),
+        ));
+    }
+    let serving = observation.digest.clone().unwrap_or_default();
+    if serving != deployed_digest {
+        return Err(ActionError::new(
+            409,
+            "serving_digest_mismatch",
+            format!(
+                "GET {check_url} serves {serving:?}, not the deployed digest {deployed_digest:?}"
+            ),
+        ));
+    }
+    let acceptance_command = input
+        .acceptance_command
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_else(|| format!("GET {check_url}"));
+    let evidence = json!({
+        "health_status": observation.status,
+        "serving_digest": serving,
+        "check_url": check_url,
+        "acceptance_command": acceptance_command,
+        "acceptance_exit": 0,
+        "observed_at": observation.checked_at.to_rfc3339(),
+        "observed": true,
+    });
+    validate_evidence(Step::LiveVerify, &evidence)
+        .map_err(|error| invalid("evidence", "invalid_value", error.to_string()))?;
+    let row = store::development::record_step_tx(
+        &mut *tx,
+        ctx.tenant,
+        project.id,
+        Step::LiveVerify,
+        &evidence,
+        Some(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| development_error(error, "development_projects.live_verify"))?;
+    store::development::update_status_tx(&mut *tx, ctx.tenant, project.id, "verified")
+        .await
+        .map_err(|error| development_error(error, "development_projects.live_verify"))?;
+    Ok(HandlerOutput::created(step_out(&row)))
+}
+
 // ── development_projects.rollback ───────────────────────────────────────────────────────
 
-/// Roll back a failed release through `ops.rollback` and record the failed revision.
+/// Roll back a failed release through `ops.k8s_rollback` and record the failed revision.
 ///
 /// AS-29 svc-29.3: the rollback is driven by a recorded **failed** live probe, the previous
-/// revision is restored through the one restore path (`ops.rollback`), and the failed revision
+/// revision is restored through the one restore path (`ops.k8s_rollback`), and the failed revision
 /// stays recorded on the deploy step while the exercised rollback records both digests.
 #[crate::action(
     name = "development_projects.rollback",
@@ -1678,7 +2054,7 @@ async fn development_projects_rollback(
     validate_evidence(Step::RollbackExercise, &evidence)
         .map_err(|error| invalid("evidence", "invalid_value", error.to_string()))?;
 
-    // Restore the previous revision through the one restore path (`ops.rollback`), never by
+    // Restore the previous revision through the one restore path (`ops.k8s_rollback`), never by
     // recording the caller's claim. The deploy step names the workload it rolled out.
     let namespace = deploy
         .evidence
@@ -1689,7 +2065,7 @@ async fn development_projects_rollback(
             ActionError::new(
                 409,
                 "deployment_target_missing",
-                "the deploy step records no namespace; ops.rollback needs the workload's namespace",
+                "the deploy step records no namespace; ops.k8s_rollback needs the workload's namespace",
             )
         })?;
     let deployment = deploy
@@ -1701,7 +2077,7 @@ async fn development_projects_rollback(
             ActionError::new(
                 409,
                 "deployment_target_missing",
-                "the deploy step records no deployment; ops.rollback needs the workload's name",
+                "the deploy step records no deployment; ops.k8s_rollback needs the workload's name",
             )
         })?;
     let restored_by = crate::ops::writes::ops_rollback(
@@ -1715,7 +2091,58 @@ async fn development_projects_rollback(
         },
     )
     .await?;
+    // The rollback is exercised through the production path only when the restored digest serves
+    // a 200 `/health`. The observation comes from the service, never from the caller's claim.
+    let check_url = live
+        .evidence
+        .get("check_url")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "live_check_url_missing",
+                "the live_verify step records no check_url; the rollback cannot observe the \
+                 restored digest",
+            )
+        })?;
+    let observation = probe_live_check(check_url, &input.restored_digest)
+        .await
+        .map_err(|error| {
+            let detail = match error {
+                ProbeError::InvalidUrl(detail) | ProbeError::Unavailable(detail) => detail,
+            };
+            ActionError::new(
+                409,
+                "rollback_health_unavailable",
+                format!("the restored digest could not be observed at {check_url}: {detail}"),
+            )
+        })?;
+    let observed_digest = observation.digest.clone().unwrap_or_default();
+    if observation.status != 200 || observed_digest != input.restored_digest {
+        return Err(ActionError::new(
+            409,
+            "rollback_health_failed",
+            format!(
+                "after the rollback {check_url} answered status {} with digest {observed_digest:?}, \
+                 not 200 serving the restored digest {:?}",
+                observation.status, input.restored_digest
+            ),
+        ));
+    }
     if let Value::Object(object) = &mut evidence {
+        object.insert("health_status".to_owned(), json!(observation.status));
+        object.insert("serving_digest".to_owned(), json!(observed_digest.clone()));
+        object.insert(
+            "health_observed".to_owned(),
+            json!({
+                "url": check_url,
+                "status": observation.status,
+                "digest": observed_digest,
+                "checked_at": observation.checked_at.to_rfc3339(),
+            }),
+        );
         object.insert(
             "ops_rollback".to_owned(),
             json!({

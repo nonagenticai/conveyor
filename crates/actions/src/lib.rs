@@ -157,7 +157,7 @@ pub mod narration;
 // conveyor#1820 U2: the tenant music library and the run's one attached audio bed.
 pub mod music;
 pub mod openapi;
-// T7 (#170): the cluster operations read family — `ops.pods|deployments|events|logs|flux_status|
+// T7 (#170): the cluster operations read family — `ops.k8s_pods|deployments|events|logs|flux_status|
 // ci_status`, served by the `conveyor-ops` client.
 pub mod ops;
 // T0 (SPEC_V2 §4, §10.4): the organisation spine — industries, the job catalogue, immutable

@@ -147,3 +147,66 @@ post-merge publish plus probe is the row's proof.
 - Issue 561 (research and Lean toolkits, first wave) remains open; `lean4` is a draft and outside
   the published-toolkit clause. `webscraper` is published by #1672.
 - T14 stays `active` by its acceptance manifest; closure is not part of this gate.
+
+## 2026-12-21 — #3136 P1: content-verified scale receipts and the live-window commands
+
+The T14 scale receipts are no longer accepted on file existence: `crates/actions/tests/t14_live_receipts.rs`
+(`the_scale_zero_use_and_outage_receipts_exist`) and `scripts/check-t14-toolkit-gate.py` now parse
+`23-scale-zero.log`, `24-scale-up.log`, `29-scale-restore.log` and `34-scale-restore-2.log` and
+require each to record the deployment, `replicas_before`, `replicas_after` and the exact `command`,
+with the scale-down moving to zero and the scale-up/restore moving back above zero. An empty or
+hollow one-line `deployment.apps/scientific-processor scaled` receipt is refused, naming the
+missing replica counts and command (`OPSP1.2`).
+
+### Live-window regeneration commands (serialised window; cluster target `strato-server`)
+
+The scientific processor is Deployment `scientific-processor` in namespace `scientific-processor`.
+Reach it from m4 over the strato SSH key:
+
+```bash
+SSH=(ssh -i ~/.ssh/strato-vps -o ConnectTimeout=10 admin@100.81.177.99)
+K="sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n scientific-processor"
+
+# scale-down (23-scale-zero.log): before > 0, after 0
+before=$("${SSH[@]}" "$K get deployment scientific-processor -o jsonpath='{.spec.replicas}'")
+"${SSH[@]}" "$K scale deployment/scientific-processor --replicas=0"
+after=$("${SSH[@]}" "$K get deployment scientific-processor -o jsonpath='{.spec.replicas}'")
+cat > docs/evidence/t14/live/23-scale-zero.log <<LOG
+deployment: deployment.apps/scientific-processor
+namespace: scientific-processor
+replicas_before: $before
+replicas_after: $after
+command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=0
+LOG
+
+# scale-up (24-scale-up.log): before 0, after 1
+before=$("${SSH[@]}" "$K get deployment scientific-processor -o jsonpath='{.spec.replicas}'")
+"${SSH[@]}" "$K scale deployment/scientific-processor --replicas=1"
+after=$("${SSH[@]}" "$K get deployment scientific-processor -o jsonpath='{.spec.replicas}'")
+cat > docs/evidence/t14/live/24-scale-up.log <<LOG
+deployment: deployment.apps/scientific-processor
+namespace: scientific-processor
+replicas_before: $before
+replicas_after: $after
+command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=1
+LOG
+```
+
+After the outage drills, restore the deployment with the same format for `29-scale-restore.log`
+and `34-scale-restore-2.log` (`replicas_before: 0`, `replicas_after: 1`,
+`command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=1`,
+after first scaling the outage to zero with `26`/`31`). The four receipts must carry structured
+fields; the old 44-byte one-line logs are refused by the test and the gate.
+
+The operations toolkit was renamed to §10.4 names (`ops.k8s_pods`, …; see
+`docs/evidence/t7/README.md`), so a new internal `ops` serve-route receipt naming `ops.k8s_pods` is
+needed in a new dated directory (do not rewrite the 2026-12-11 directory). Run the recorded test
+through the sanctioned preflight/CI run or the interactive guard:
+
+```bash
+CONVEYOR_T14_RECEIPT_DIR=docs/evidence/t14/live/2026-12-21 \
+  ~/.claude/scripts/cargo-guard.py test -p conveyor-actions --test ops_toolkit \
+  the_binding_namespace_reaches_the_destination_and_one_ledger_row
+python3 -I scripts/check-t14-toolkit-gate.py --self-test
+bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP1.1
+```

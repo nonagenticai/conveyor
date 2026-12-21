@@ -715,7 +715,7 @@ async fn publish_materialises_each_owned_kind_and_refuses_knowledge_pack() {
             &f,
             "policy",
             "scale_approval",
-            &json!({"title": "Scale approval", "action": "ops.scale"}),
+            &json!({"title": "Scale approval", "action": "ops.k8s_scale"}),
             &[],
         )
         .await
@@ -730,7 +730,7 @@ async fn publish_materialises_each_owned_kind_and_refuses_knowledge_pack() {
         Some("approval_policy")
     );
     let self_approval: String = sqlx::query_scalar(
-        "SELECT self_approval FROM approval_policy WHERE tenant_id = $1 AND action = 'ops.scale'",
+        "SELECT self_approval FROM approval_policy WHERE tenant_id = $1 AND action = 'ops.k8s_scale'",
     )
     .bind(f.tenant.as_uuid())
     .fetch_one(&db.super_pool)
@@ -873,7 +873,7 @@ async fn the_pipeline_drafts_the_briefs_catalogue_in_dependency_order() {
         f.tenant,
         f.actor,
         "We need a Security industry, a Delivery department, a Courier job, an Onboarding \
-         procedure and a Safety policy for ops.scale",
+         procedure and a Safety policy for ops.k8s_scale",
         &json!([
             {"kind": "document", "title": "Onboarding SOP", "reference": "sop-1"},
             {"kind": "document", "title": "Safety policy", "reference": "pol-1"}
@@ -920,7 +920,7 @@ async fn the_pipeline_drafts_the_briefs_catalogue_in_dependency_order() {
         by_kind("policy").payload["source_document"]["reference"],
         "pol-1"
     );
-    assert_eq!(by_kind("policy").payload["action"], "ops.scale");
+    assert_eq!(by_kind("policy").payload["action"], "ops.k8s_scale");
     assert_eq!(
         by_kind("policy").payload["source_documents"]
             .as_array()

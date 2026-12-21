@@ -116,6 +116,10 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
             "crates/actions/tests/t14_live_receipts.rs",
             "the_scale_zero_use_and_outage_receipts_exist",
         ),
+        (
+            "crates/actions/tests/t14_live_receipts.rs",
+            "the_scale_receipt_checker_refuses_a_hollow_one_line_receipt",
+        ),
     ),
     "a zero-use report exists": (
         (
@@ -145,15 +149,115 @@ TESTS: tuple[str, ...] = tuple(
 #: every test file the gate names, in first-seen order.
 TEST_FILES: tuple[str, ...] = tuple(dict.fromkeys(path for path, _ in sum(CLAUSES.values(), ())))
 
-#: the scientific scale/outage drill receipts the manifest test asserts are non-empty.
-REQUIRED_RECEIPTS: tuple[str, ...] = (
-    "23-scale-zero.log",
-    "24-scale-up.log",
-    "29-scale-restore.log",
-    "34-scale-restore-2.log",
+#: the scientific scale receipts and the direction each proves (OPSP1.1).
+SCALE_RECEIPTS: tuple[tuple[str, str], ...] = (
+    ("23-scale-zero.log", "scale-down"),
+    ("24-scale-up.log", "scale-up"),
+    ("29-scale-restore.log", "scale-restore"),
+    ("34-scale-restore-2.log", "scale-restore"),
+)
+
+#: the scientific scale/outage drill receipts the manifest test asserts exist.
+REQUIRED_RECEIPTS: tuple[str, ...] = tuple(name for name, _ in SCALE_RECEIPTS) + (
     "32-probe-outage-2.json",
     "33-call-outage-2.json",
 )
+
+
+def parse_scale_receipt(text: str, direction: str) -> tuple[dict[str, str], list[str]]:
+    """Parse one structured scale receipt and validate its content (OPSP1.1).
+
+    Required fields: `deployment`, `replicas_before`, `replicas_after`, `command`. A hollow
+    one-line `deployment.apps/scientific-processor scaled` log is refused and the problems
+    name the missing replica counts and command. A scale-down moves to zero; a scale-up or
+    scale-restore moves back above zero.
+    """
+    fields: dict[str, str] = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if ":" in line:
+            key, value = line.split(":", 1)
+            fields[key.strip().lower()] = value.strip()
+    problems: list[str] = []
+    deployment = fields.get("deployment", "")
+    if not deployment:
+        problems.append("missing deployment (the deployment name)")
+    elif "scientific-processor" not in deployment:
+        problems.append(f"deployment {deployment!r} does not name scientific-processor")
+    before = fields.get("replicas_before")
+    after = fields.get("replicas_after")
+    before_count = int(before) if before and before.isdigit() else None
+    after_count = int(after) if after and after.isdigit() else None
+    if before_count is None:
+        problems.append("missing replicas_before (replica count before)")
+    if after_count is None:
+        problems.append("missing replicas_after (replica count after)")
+    command = fields.get("command", "")
+    if not command:
+        problems.append("missing command (the exact command executed)")
+    else:
+        if "scale" not in command or "scientific-processor" not in command:
+            problems.append(
+                f"command {command!r} does not name the scientific-processor scale operation"
+            )
+        if after_count is not None and not (
+            f"--replicas={after_count}" in command
+            or f"--replicas {after_count}" in command
+        ):
+            problems.append(
+                f"command {command!r} does not carry the recorded replicas_after {after_count}"
+            )
+    if before_count is not None and after_count is not None:
+        if direction == "scale-down":
+            if not (before_count > 0 and after_count == 0):
+                problems.append(
+                    f"scale-down must move replicas to zero (before {before_count}, after {after_count})"
+                )
+        elif direction in ("scale-up", "scale-restore"):
+            if not (before_count == 0 and after_count > 0):
+                problems.append(
+                    f"{direction} must move replicas back above zero (before {before_count}, after {after_count})"
+                )
+        else:
+            problems.append(f"unknown scale direction {direction!r}")
+    return fields, problems
+
+
+def scale_receipt_self_test() -> list[str]:
+    """Fixture: a hollow one-line receipt is refused naming the counts and command (OPSP1.2)."""
+    problems: list[str] = []
+    _, hollow = parse_scale_receipt("deployment.apps/scientific-processor scaled\n", "scale-down")
+    joined = "; ".join(hollow)
+    for needle in ("missing replicas_before", "missing replicas_after", "missing command"):
+        if needle not in joined:
+            problems.append(f"scale-receipt fixture: the hollow refusal does not name {needle!r}")
+    _, empty = parse_scale_receipt("", "scale-down")
+    if not any("missing replicas_before" in item for item in empty):
+        problems.append("scale-receipt fixture: an empty receipt is not refused")
+    good = (
+        "deployment: deployment.apps/scientific-processor\n"
+        "replicas_before: 1\n"
+        "replicas_after: 0\n"
+        "command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=0\n"
+    )
+    _, good_problems = parse_scale_receipt(good, "scale-down")
+    if good_problems:
+        problems.append(f"scale-receipt fixture: a valid scale-down receipt was refused: {good_problems}")
+    _, wrong = parse_scale_receipt(good, "scale-up")
+    if not wrong:
+        problems.append("scale-receipt fixture: a scale-down receipt was accepted as a scale-up")
+    restore = (
+        "deployment: deployment.apps/scientific-processor\n"
+        "replicas_before: 0\n"
+        "replicas_after: 1\n"
+        "command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=1\n"
+    )
+    _, restore_problems = parse_scale_receipt(restore, "scale-restore")
+    if restore_problems:
+        problems.append(f"scale-receipt fixture: a valid restore receipt was refused: {restore_problems}")
+    return problems
 
 
 def read_text(path: Path) -> str:
@@ -388,7 +492,22 @@ def receipt_problems() -> list[str]:
             problems.append(f"published toolkit {key!r} has no non-empty live-call receipt")
 
     # Clause 2: scientific_processor scaled up for its probe and call, then scaled back.
-    for name in REQUIRED_RECEIPTS:
+    # Each scale receipt records the deployment, replicas before and after and the exact
+    # command; a hollow one-line "scaled" log is refused naming the missing counts and command.
+    for name, direction in SCALE_RECEIPTS:
+        path = LIVE / name
+        if not path.is_file():
+            problems.append(f"missing receipt docs/evidence/t14/live/{name}")
+            continue
+        try:
+            content = read_text(path)
+        except OSError as error:
+            problems.append(f"receipt docs/evidence/t14/live/{name} is unreadable: {error}")
+            continue
+        _, receipt_problems = parse_scale_receipt(content, direction)
+        for problem in receipt_problems:
+            problems.append(f"receipt docs/evidence/t14/live/{name}: {problem}")
+    for name in ("32-probe-outage-2.json", "33-call-outage-2.json"):
         path = LIVE / name
         if not path.is_file():
             problems.append(f"missing receipt docs/evidence/t14/live/{name}")
@@ -439,7 +558,12 @@ def receipt_problems() -> list[str]:
 
 
 def self_test() -> int:
-    problems = mapping_problems() + binding_problems() + receipt_problems()
+    problems = (
+        mapping_problems()
+        + binding_problems()
+        + scale_receipt_self_test()
+        + receipt_problems()
+    )
     if problems:
         for problem in problems:
             print(f"t14-toolkit-gate: {problem}", file=sys.stderr)

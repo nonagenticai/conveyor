@@ -65,8 +65,12 @@ pub const DEFAULT_SEVERITIES: [&str; 4] = ["sev1", "sev2", "sev3", "sev4"];
 pub const KATA_PROCESS: &str = "kata.open";
 
 /// The four §6.5 write verbs an incident may be mitigated by.
-pub const MITIGATION_ACTIONS: [&str; 4] =
-    ["ops.restart", "ops.scale", "ops.rollback", "ops.flag_flip"];
+pub const MITIGATION_ACTIONS: [&str; 4] = [
+    "ops.k8s_restart",
+    "ops.k8s_scale",
+    "ops.k8s_rollback",
+    "ops.k8s_flag_flip",
+];
 
 /// One incident, as the API answers it.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
@@ -516,24 +520,24 @@ fn target_mitigation(input: &IncidentMitigateIn) -> Result<String, String> {
         return Ok(format!("incident/{}/no-action-required", input.incident_id));
     }
     let underlying = match input.action.as_str() {
-        "ops.restart" => {
+        "ops.k8s_restart" => {
             let verb: RestartIn = serde_json::from_value(input.input.clone())
-                .map_err(|error| format!("ops.restart input: {error}"))?;
+                .map_err(|error| format!("ops.k8s_restart input: {error}"))?;
             target_restart(&verb)?
         }
-        "ops.scale" => {
+        "ops.k8s_scale" => {
             let verb: ScaleIn = serde_json::from_value(input.input.clone())
-                .map_err(|error| format!("ops.scale input: {error}"))?;
+                .map_err(|error| format!("ops.k8s_scale input: {error}"))?;
             target_scale(&verb)?
         }
-        "ops.rollback" => {
+        "ops.k8s_rollback" => {
             let verb: RollbackIn = serde_json::from_value(input.input.clone())
-                .map_err(|error| format!("ops.rollback input: {error}"))?;
+                .map_err(|error| format!("ops.k8s_rollback input: {error}"))?;
             target_rollback(&verb)?
         }
-        "ops.flag_flip" => {
+        "ops.k8s_flag_flip" => {
             let verb: FlagFlipIn = serde_json::from_value(input.input.clone())
-                .map_err(|error| format!("ops.flag_flip input: {error}"))?;
+                .map_err(|error| format!("ops.k8s_flag_flip input: {error}"))?;
             target_flag_flip(&verb)?
         }
         other => return Err(format!("{other} is not one of the four ops writes")),
@@ -660,25 +664,25 @@ async fn ops_mitigate(
     // The one dispatch: each arm calls the verb's handler inside this transaction, so the write
     // and the incident's record are one commit.
     let (action_version, read_back) = match input.action.as_str() {
-        "ops.restart" => {
+        "ops.k8s_restart" => {
             let verb: RestartIn = serde_json::from_value(input.input.clone())
                 .map_err(|error| invalid("input", "invalid_value", error.to_string()))?;
             let out = super::writes::ops_restart(&mut *tx, ctx.clone(), verb).await?;
             (verb_version(&input.action), out.value)
         }
-        "ops.scale" => {
+        "ops.k8s_scale" => {
             let verb: ScaleIn = serde_json::from_value(input.input.clone())
                 .map_err(|error| invalid("input", "invalid_value", error.to_string()))?;
             let out = super::writes::ops_scale(&mut *tx, ctx.clone(), verb).await?;
             (verb_version(&input.action), out.value)
         }
-        "ops.rollback" => {
+        "ops.k8s_rollback" => {
             let verb: RollbackIn = serde_json::from_value(input.input.clone())
                 .map_err(|error| invalid("input", "invalid_value", error.to_string()))?;
             let out = super::writes::ops_rollback(&mut *tx, ctx.clone(), verb).await?;
             (verb_version(&input.action), out.value)
         }
-        "ops.flag_flip" => {
+        "ops.k8s_flag_flip" => {
             let verb: FlagFlipIn = serde_json::from_value(input.input.clone())
                 .map_err(|error| invalid("input", "invalid_value", error.to_string()))?;
             let out = super::writes::ops_flag_flip(&mut *tx, ctx.clone(), verb).await?;

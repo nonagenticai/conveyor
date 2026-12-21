@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "What each V2 slice (SPEC_V2 §12) must deliver, so the programme measures it instead of assuming `proposed`. A slice with `tables`/`actions`/`modules` is measured against migrations, the compiled registry dump and the tree. A behavioural slice with no named schema object carries an explicit `evidence` + `gap` row and stays curated. Credit only what the slice FIRST delivers: an artefact a V1 slice already declared is not re-credited (its extension is the concept map's `extend` verdict), and the generator refuses a cross-track duplicate. The decision-ladder TABLES are T0's (SPEC §12's T0 row) and are never T2's.",
+  "note": "What each V2 slice (SPEC_V2 \u00a712) must deliver, so the programme measures it instead of assuming `proposed`. A slice with `tables`/`actions`/`modules` is measured against migrations, the compiled registry dump and the tree. A behavioural slice with no named schema object carries an explicit `evidence` + `gap` row and stays curated. Credit only what the slice FIRST delivers: an artefact a V1 slice already declared is not re-credited (its extension is the concept map's `extend` verdict), and the generator refuses a cross-track duplicate. The decision-ladder TABLES are T0's (SPEC \u00a712's T0 row) and are never T2's.",
   "slices": {
     "T0": {
       "tables": [
@@ -157,8 +157,10 @@
         "development_projects.change_judging_surface",
         "development_projects.charter",
         "development_projects.close",
+        "development_projects.deploy",
         "development_projects.deploy_gate",
         "development_projects.get",
+        "development_projects.live_verify",
         "development_projects.merge_gate",
         "development_projects.record_step",
         "development_projects.review_gate",
@@ -175,21 +177,22 @@
     },
     "T7": {
       "actions": [
-        "ops.pods",
-        "ops.deployments",
-        "ops.events",
-        "ops.logs",
-        "ops.flux_status",
-        "ops.ci_status",
-        "ops.restart",
-        "ops.scale",
-        "ops.rollback",
-        "ops.flag_flip",
+        "ops.git_ci_status",
         "ops.incident",
-        "ops.triage",
+        "ops.k8s_deployments",
+        "ops.k8s_events",
+        "ops.k8s_flag_flip",
+        "ops.k8s_flux_status",
+        "ops.k8s_logs",
+        "ops.k8s_pods",
+        "ops.k8s_restart",
+        "ops.k8s_rollback",
+        "ops.k8s_scale",
+        "ops.metrics",
         "ops.mitigate",
         "ops.postmortem",
-        "ops.resolve"
+        "ops.resolve",
+        "ops.triage"
       ],
       "modules": [
         "ops"

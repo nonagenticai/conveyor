@@ -1322,11 +1322,11 @@ mod tests {
     #[test]
     fn a_destructive_grant_admits_a_destructive_tool() {
         let anatomy = anatomy(
-            vec![grant("ops.scale", SideEffect::Destructive, true)],
+            vec![grant("ops.k8s_scale", SideEffect::Destructive, true)],
             true,
         );
         assert!(
-            enforce_release_grant(&anatomy, "ops.scale", Effect::Destructive).is_ok(),
+            enforce_release_grant(&anatomy, "ops.k8s_scale", Effect::Destructive).is_ok(),
             "a destructive ceiling must admit a destructive tool"
         );
     }

@@ -2869,7 +2869,7 @@ def probe_actions(
             if marker == "action-service-unconfigured":
                 # A typed absence of a deployment credential or base URL: the action is served,
                 # the refusal names what is missing, and no call was made. Honest absence, not a
-                # server fault (measured 2026-12-10: billing.rollup, ops.ci_status).
+                # server fault (measured 2026-12-10: billing.rollup, ops.git_ci_status).
                 verdict, reason = "HONEST-EMPTY", (
                     f"typed not configured ({code} action-service-unconfigured)"
                 )

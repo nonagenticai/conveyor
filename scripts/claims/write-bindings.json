@@ -1321,7 +1321,7 @@
       "class": "write",
       "target": "crates/api/tests/ops_incident.rs::an_incident_resolves_with_a_linked_postmortem"
     },
-    "ops.scale": {
+    "ops.k8s_scale": {
       "class": "destructive",
       "target": "crates/actions/tests/approval_policies.rs::a_waived_policy_covers_only_its_action"
     },
@@ -2765,7 +2765,7 @@
       "owner": "programme owner",
       "review_at": "2027-01-12"
     },
-    "ops.flag_flip": {
+    "ops.k8s_flag_flip": {
       "class": "destructive",
       "reason": "cluster verb is broker-only; tests and the parity sample assert the 403 refusal",
       "owner": "programme owner",
@@ -2777,13 +2777,13 @@
       "owner": "programme owner",
       "review_at": "2027-01-12"
     },
-    "ops.restart": {
+    "ops.k8s_restart": {
       "class": "destructive",
       "reason": "cluster verb is broker-only; tests and the parity sample assert the 403 refusal",
       "owner": "programme owner",
       "review_at": "2027-01-12"
     },
-    "ops.rollback": {
+    "ops.k8s_rollback": {
       "class": "destructive",
       "reason": "cluster verb is broker-only; tests and the parity sample assert the 403 refusal",
       "owner": "programme owner",

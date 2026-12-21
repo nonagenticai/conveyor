@@ -405,7 +405,7 @@ mod tests {
         assert_eq!(compiled_default("pm", "job_bindings.create"), Some(true));
         assert_eq!(compiled_default("pm", "kata.open"), Some(true));
         assert_eq!(compiled_default("pm", "coach.remedy"), Some(false));
-        assert_eq!(compiled_default("pm", "ops.restart"), Some(false));
+        assert_eq!(compiled_default("pm", "ops.k8s_restart"), Some(false));
         // The matrix does not name ordinary work; RBAC owns it.
         assert_eq!(compiled_default("pm", "documents.create"), None);
     }
@@ -447,7 +447,7 @@ mod tests {
             Some(false)
         );
         assert_eq!(compiled_default("delivery", "pm.plan"), Some(false));
-        assert_eq!(compiled_default("delivery", "ops.restart"), Some(false));
+        assert_eq!(compiled_default("delivery", "ops.k8s_restart"), Some(false));
         assert_eq!(compiled_default("delivery", "kata.open"), Some(false));
         // Ungoverned work is left to the RBAC scope check, not refused here.
         assert_eq!(compiled_default("delivery", "documents.create"), None);
@@ -458,7 +458,7 @@ mod tests {
     #[test]
     fn ops_owns_its_operations_actions() {
         assert_eq!(compiled_default("ops", "ops.incident"), Some(true));
-        assert_eq!(compiled_default("ops", "ops.restart"), Some(true));
+        assert_eq!(compiled_default("ops", "ops.k8s_restart"), Some(true));
         assert_eq!(compiled_default("ops", "kata.open"), Some(true));
         assert_eq!(compiled_default("ops", "pm.plan"), Some(false));
         assert_eq!(compiled_default("ops", "coach.remedy"), Some(false));

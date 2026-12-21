@@ -37,7 +37,7 @@ fn scale_input(replicas: u32) -> Value {
 
 /// An `ops.mitigate` input naming `incident` and the scale it would perform.
 fn mitigation_input(incident: Uuid, replicas: u32) -> Value {
-    json!({"incident_id": incident, "action": "ops.scale", "input": scale_input(replicas)})
+    json!({"incident_id": incident, "action": "ops.k8s_scale", "input": scale_input(replicas)})
 }
 
 /// The target the gate will compute for [`mitigation_input`].
@@ -180,7 +180,7 @@ async fn a_proposal_without_a_target_is_refused() {
     // the schema cannot catch it, and a stored gate would be unfireable.
     model.tool_call(
         "ops_mitigate",
-        json!({"incident_id": Uuid::now_v7(), "action": "ops.scale",
+        json!({"incident_id": Uuid::now_v7(), "action": "ops.k8s_scale",
                "input": {"namespace": "BAD", "deployment": "conveyor", "replicas": 3}}),
     );
     let conversation = copilot::conversation(&running, "dev:ada").await;
@@ -438,13 +438,13 @@ async fn an_approved_cluster_verb_proposal_refuses_at_execution() {
     // `meta.input` (no sealed member, because the action carries no secret).
     let approval_id: Uuid = sqlx::query_scalar(
         "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, requested_by, meta)
-         VALUES ($1, 'ops.scale', 'copilot.action', 'approved', 2, $2, $3)
+         VALUES ($1, 'ops.k8s_scale', 'copilot.action', 'approved', 2, $2, $3)
          RETURNING id",
     )
     .bind(seeded.tenant.as_uuid())
     .bind(proposer)
     .bind(json!({
-        "action": "ops.scale",
+        "action": "ops.k8s_scale",
         "input": {"namespace": "conveyor", "deployment": "conveyor",
                   "replicas": 3, "dry_run": true},
         "target": "conveyor/deployment/conveyor/scale/3",
@@ -470,7 +470,7 @@ async fn an_approved_cluster_verb_proposal_refuses_at_execution() {
     assert_eq!(action.code, "internal_action");
     // A precheck refusal writes no invocation: the closure is before any handler transaction.
     let invocations: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM action_invocation WHERE tenant_id = $1 AND action = 'ops.scale'",
+        "SELECT count(*) FROM action_invocation WHERE tenant_id = $1 AND action = 'ops.k8s_scale'",
     )
     .bind(seeded.tenant.as_uuid())
     .fetch_one(&pg.super_pool)

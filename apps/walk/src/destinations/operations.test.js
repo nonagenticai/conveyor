@@ -14,14 +14,14 @@ test("an incident-only principal sees the write and the named missing read", asy
   assert.ok(ctx.calls.some(([kind, name]) => kind === "open" && name === "ops.incident"));
   assert.match(allText(element), /ops\.pods is not in this role's manifest/);
   assert.equal(
-    ctx.calls.some(([kind, name]) => kind === "invoke" && name === "ops.pods"),
+    ctx.calls.some(([kind, name]) => kind === "invoke" && name === "ops.k8s_pods"),
     false,
     "a missing read is named, never invoked",
   );
 });
 
 test("a pods-only principal sees the empty read and no write", async () => {
-  const ctx = makeCtx(["ops.pods"]);
+  const ctx = makeCtx(["ops.k8s_pods"]);
   const { element, title } = await render(ctx);
   assert.equal(title, "Operations");
   assert.match(allText(element), /No pod in the conveyor namespace/);

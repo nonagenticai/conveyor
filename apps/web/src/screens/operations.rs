@@ -351,7 +351,7 @@ pub fn Operations() -> impl IntoView {
                 }
                 .into_any()
             }}
-        <WalkReads title="Operations".to_owned() actions=vec!["ops.events", "ops.ci_status"]/>
+        <WalkReads title="Operations".to_owned() actions=vec!["ops.k8s_events", "ops.git_ci_status"]/>
         </section>
     }
 }
@@ -1133,7 +1133,7 @@ fn cluster_panel(
         leptos::task::spawn_local(async move {
             match ctx
                 .invoke(
-                    "ops.pods",
+                    "ops.k8s_pods",
                     json!({ "namespace": namespace }),
                     InvokeOptions::default(),
                 )
@@ -1152,7 +1152,7 @@ fn cluster_panel(
         leptos::task::spawn_local(async move {
             match ctx
                 .invoke(
-                    "ops.deployments",
+                    "ops.k8s_deployments",
                     json!({ "namespace": namespace }),
                     InvokeOptions::default(),
                 )
@@ -1483,7 +1483,7 @@ fn flags_panel(form: Form, ctx: AppCtx, notice: RwSignal<Option<String>>) -> Any
         let evidence = picker.gate_evidence();
         run_destructive(
             ctx,
-            "ops.flag_flip",
+            "ops.k8s_flag_flip",
             input,
             evidence,
             InvokeOptions::default(),
@@ -1528,7 +1528,7 @@ fn flags_panel(form: Form, ctx: AppCtx, notice: RwSignal<Option<String>>) -> Any
                 <EvidencePanel ctx=ctx picker=picker/>
                 <button class="btn primary" on:click=flip>"Flip the flag"</button>
                 <p class="muted">
-                    "ops.flag_flip has effect `destructive`: the console asks the tenant's policy, requests a gate that names this deployment, this flag and this value, and invokes nothing. A person who is not the requester decides the gate on the approvals screen; only then does the retry carry it."
+                    "ops.k8s_flag_flip has effect `destructive`: the console asks the tenant's policy, requests a gate that names this deployment, this flag and this value, and invokes nothing. A person who is not the requester decides the gate on the approvals screen; only then does the retry carry it."
                 </p>
             </section>
             <section class="panel">

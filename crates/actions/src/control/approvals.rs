@@ -1879,7 +1879,7 @@ async fn step_proves_scenario(
 /// SPEC_V2 §11.4: `destructive` = approval + dry-run; the tenant policy's decision count is the
 /// only quorum (owner ruling 2026-12-04 removed the hard-coded two-human floor). The approval row is the
 /// control-plane primitive this crate already owns; this function is the one place a handler
-/// asks it, so `ops.restart`, `ops.scale` and `ops.rollback` cannot disagree about what an
+/// asks it, so `ops.k8s_restart`, `ops.k8s_scale` and `ops.k8s_rollback` cannot disagree about what an
 /// approval authorises. It runs in the caller's transaction and **before any cluster call**.
 /// A write action may declare its own `approval_target` and call this too (`tranches.review`,
 /// `kata.adopt`): the gate is then that action's rule, not §11.4's.
@@ -1982,10 +1982,10 @@ pub async fn require_approval_tx(
 /// The four cluster writes and the incident mitigation wrapper. `ops.host_restart_unit` is a
 /// host-unit verb outside this set; the dry-run check does not apply to it.
 const OPS_CONTROLLED: &[&str] = &[
-    "ops.restart",
-    "ops.scale",
-    "ops.rollback",
-    "ops.flag_flip",
+    "ops.k8s_restart",
+    "ops.k8s_scale",
+    "ops.k8s_rollback",
+    "ops.k8s_flag_flip",
     "ops.mitigate",
 ];
 

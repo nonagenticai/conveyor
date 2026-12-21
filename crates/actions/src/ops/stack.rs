@@ -15,7 +15,7 @@
 //! carry no credential: only an unauthenticated health surface is probed (HTTP GET, or a TCP
 //! connect).
 //!
-//! **The pods section is the cluster lane's.** `ops.pods` is a cluster-destination action
+//! **The pods section is the cluster lane's.** `ops.k8s_pods` is a cluster-destination action
 //! dispatched through `tools.call` under a run's binding (#958); a direct caller is refused
 //! `403 internal_action`. This read never opens a second cluster path: it reads pods only when
 //! the process itself carries the cluster credential (the platform/operator lane), and otherwise
@@ -352,7 +352,7 @@ async fn pods_section() -> StackPodsOut {
         Ok(client) => client,
         Err(OpsError::Unconfigured) => {
             return withheld(
-                "no cluster credential in this process; ops.pods is dispatched through \
+                "no cluster credential in this process; ops.k8s_pods is dispatched through \
                  tools.call under a run's binding (#958)",
             );
         }

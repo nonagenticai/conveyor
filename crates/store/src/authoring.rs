@@ -1992,7 +1992,7 @@ fn canonical_kind(raw: &str) -> Option<&'static str> {
 fn clauses_from_brief(brief: &str) -> Vec<RawDraft> {
     let mut drafts: Vec<RawDraft> = Vec::new();
     let mut pending = String::new();
-    // A period is NOT a clause separator: action tokens such as `ops.scale` carry dots.
+    // A period is NOT a clause separator: action tokens such as `ops.k8s_scale` carry dots.
     for line in brief.split(['\n', '\r', ';', ',']) {
         for fragment in split_on_conjunctions(line) {
             let fragment = fragment.trim();

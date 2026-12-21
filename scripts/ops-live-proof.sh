@@ -52,7 +52,7 @@ SNAPSHOT_TIMEOUT=${SNAPSHOT_TIMEOUT:-120}
 : "${CONVEYOR_HOST:=}"
 CONVEYOR_NAMESPACE=${CONVEYOR_NAMESPACE:-conveyor}
 # The ops writes need the service-account token; the serve container mounts none and the
-# worker container does (measured 2026-12-15: `ops.restart` 503 on serve, success in worker).
+# worker container does (measured 2026-12-15: `ops.k8s_restart` 503 on serve, success in worker).
 CONVEYOR_DEPLOY=${CONVEYOR_DEPLOY:-deploy/conveyor-worker}
 KUBECTL_SSH=(ssh -i "$CONVEYOR_SSH_KEY" -o ConnectTimeout=10 "$CONVEYOR_HOST")
 KUBECTL=(sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl)
@@ -689,7 +689,7 @@ PY
 mitigation_input() {
   python3 - "$INCIDENT_ID" "$NAMESPACE" "$DEPLOYMENT" <<'PY'
 import json,sys
-print(json.dumps({"incident_id": sys.argv[1], "action": "ops.restart",
+print(json.dumps({"incident_id": sys.argv[1], "action": "ops.k8s_restart",
                   "input": {"namespace": sys.argv[2], "deployment": sys.argv[3]}}))
 PY
 }
@@ -700,7 +700,7 @@ cmd_request() {
   local doc; doc=$(mktemp)
   python3 - "$doc" "$INCIDENT_ID" "$NAMESPACE" "$DEPLOYMENT" <<'PY'
 import json,sys
-mitigation = {"incident_id": sys.argv[2], "action": "ops.restart",
+mitigation = {"incident_id": sys.argv[2], "action": "ops.k8s_restart",
               "input": {"namespace": sys.argv[3], "deployment": sys.argv[4]}}
 # The CLI unwraps a top-level "input" member, so the document is nested once more.
 json.dump({"input": {"gate": "ops.mitigate", "kind": "ops", "card_id": sys.argv[2],

@@ -258,7 +258,7 @@ async fn a_job_decision_on_an_undeclared_gate_is_refused() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let reviewer = support::reviewer_id(&pg).await;
-    let approval_id = pending(&pg, seeded.tenant, "ops.scale", seeded.user_id).await;
+    let approval_id = pending(&pg, seeded.tenant, "ops.k8s_scale", seeded.user_id).await;
 
     let refused = invoke(
         &pg.runtime,
@@ -276,7 +276,7 @@ async fn a_job_decision_on_an_undeclared_gate_is_refused() {
     assert_eq!(refused.status, 403, "{}", refused.detail);
     assert_eq!(refused.code, "human_only_gate");
     assert!(
-        refused.detail.contains("ops.scale"),
+        refused.detail.contains("ops.k8s_scale"),
         "the refusal names the gate: {}",
         refused.detail
     );
@@ -303,12 +303,12 @@ async fn a_tenant_declared_non_governance_gate_accepts_a_job_decision() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let reviewer = support::reviewer_id(&pg).await;
-    let approval_id = pending(&pg, seeded.tenant, "ops.scale", seeded.user_id).await;
+    let approval_id = pending(&pg, seeded.tenant, "ops.k8s_scale", seeded.user_id).await;
     set_policy_kind(
         &pg,
         seeded.tenant,
         seeded.user_id,
-        "ops.scale",
+        "ops.k8s_scale",
         "required",
         "forbidden",
         "agent",
@@ -337,7 +337,7 @@ async fn a_human_decision_is_accepted_by_default() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let reviewer = support::reviewer_id(&pg).await;
-    let approval_id = pending(&pg, seeded.tenant, "ops.scale", seeded.user_id).await;
+    let approval_id = pending(&pg, seeded.tenant, "ops.k8s_scale", seeded.user_id).await;
 
     let decided = invoke(
         &pg.runtime,
@@ -368,7 +368,7 @@ async fn the_default_policy_is_required() {
         &pg.runtime,
         registry(),
         seeded.tenant,
-        request_as(seeded.user_id, "ops.scale", scale_input(), None),
+        request_as(seeded.user_id, "ops.k8s_scale", scale_input(), None),
     )
     .await
     .expect_err("the default is required");
@@ -378,7 +378,7 @@ async fn the_default_policy_is_required() {
     let approval_id = approved_dual(
         &pg,
         seeded.tenant,
-        "ops.scale",
+        "ops.k8s_scale",
         "conveyor/deployment/conveyor/scale/3",
     )
     .await;
@@ -388,7 +388,7 @@ async fn the_default_policy_is_required() {
         seeded.tenant,
         request_as(
             seeded.user_id,
-            "ops.scale",
+            "ops.k8s_scale",
             scale_input(),
             Some(approval_id),
         ),
@@ -409,7 +409,7 @@ async fn a_waived_policy_covers_only_its_action() {
     seed_earned_waiver(
         &pg,
         seeded.tenant,
-        "ops.scale",
+        "ops.k8s_scale",
         chrono::Utc::now() + chrono::Duration::days(1),
     )
     .await;
@@ -418,7 +418,7 @@ async fn a_waived_policy_covers_only_its_action() {
         &pg.runtime,
         registry(),
         seeded.tenant,
-        request_as(seeded.user_id, "ops.scale", scale_input(), None),
+        request_as(seeded.user_id, "ops.k8s_scale", scale_input(), None),
     )
     .await
     .expect("the waiver admits the call with no approval");
@@ -431,7 +431,7 @@ async fn a_waived_policy_covers_only_its_action() {
         seeded.tenant,
         request_as(
             seeded.user_id,
-            "ops.restart",
+            "ops.k8s_restart",
             json!({"namespace": "conveyor", "deployment": "conveyor", "dry_run": true}),
             None,
         ),
@@ -456,7 +456,7 @@ async fn a_bare_waived_write_is_refused() {
         request_as(
             seeded.user_id,
             "approval_policies.set",
-            json!({"action": "ops.scale", "approval": "waived", "self_approval": "forbidden"}),
+            json!({"action": "ops.k8s_scale", "approval": "waived", "self_approval": "forbidden"}),
             None,
         ),
     )
@@ -486,7 +486,7 @@ async fn an_earned_waiver_without_an_approval_is_refused() {
         request_as(
             seeded.user_id,
             "approval_policies.set",
-            earned_waiver_input("ops.scale"),
+            earned_waiver_input("ops.k8s_scale"),
             None,
         ),
     )
@@ -508,7 +508,7 @@ async fn an_earned_waiver_without_an_approval_is_refused() {
         request_as(
             seeded.user_id,
             "approval_policies.get",
-            json!({"action": "ops.scale"}),
+            json!({"action": "ops.k8s_scale"}),
             None,
         ),
     )
@@ -523,7 +523,7 @@ async fn an_earned_waiver_without_an_approval_is_refused() {
 async fn a_human_approver_waived_write_is_refused() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    let approval_id = approved(&pg, seeded.tenant, "approval_policies.set", "ops.scale").await;
+    let approval_id = approved(&pg, seeded.tenant, "approval_policies.set", "ops.k8s_scale").await;
 
     let refused = invoke(
         &pg.runtime,
@@ -532,7 +532,7 @@ async fn a_human_approver_waived_write_is_refused() {
         request_as(
             seeded.user_id,
             "approval_policies.set",
-            json!({"action": "ops.scale", "approval": "waived", "self_approval": "forbidden"}),
+            json!({"action": "ops.k8s_scale", "approval": "waived", "self_approval": "forbidden"}),
             Some(approval_id),
         ),
     )
@@ -548,8 +548,8 @@ async fn a_human_approver_waived_write_is_refused() {
 async fn an_earned_waiver_requires_typed_conditions() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    let approval_id = approved(&pg, seeded.tenant, "approval_policies.set", "ops.scale").await;
-    let mut input = earned_waiver_input("ops.scale");
+    let approval_id = approved(&pg, seeded.tenant, "approval_policies.set", "ops.k8s_scale").await;
+    let mut input = earned_waiver_input("ops.k8s_scale");
     input["conditions"] = json!({});
 
     let refused = invoke(
@@ -580,7 +580,7 @@ async fn an_expired_auto_waiver_does_not_waive() {
     seed_earned_waiver(
         &pg,
         seeded.tenant,
-        "ops.scale",
+        "ops.k8s_scale",
         chrono::Utc::now() - chrono::Duration::hours(1),
     )
     .await;
@@ -589,7 +589,7 @@ async fn an_expired_auto_waiver_does_not_waive() {
         &pg.runtime,
         registry(),
         seeded.tenant,
-        request_as(seeded.user_id, "ops.scale", scale_input(), None),
+        request_as(seeded.user_id, "ops.k8s_scale", scale_input(), None),
     )
     .await
     .expect_err("an expired policy is not in force");
@@ -605,7 +605,7 @@ async fn a_waiver_change_with_a_valid_approval_succeeds() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     support::set_env("OPS_API_URL", "http://127.0.0.1:1");
     support::set_env("OPS_TOKEN", "");
-    let approval_id = approved(&pg, seeded.tenant, "approval_policies.set", "ops.scale").await;
+    let approval_id = approved(&pg, seeded.tenant, "approval_policies.set", "ops.k8s_scale").await;
 
     let written = invoke(
         &pg.runtime,
@@ -614,7 +614,7 @@ async fn a_waiver_change_with_a_valid_approval_succeeds() {
         request_as(
             seeded.user_id,
             "approval_policies.set",
-            earned_waiver_input("ops.scale"),
+            earned_waiver_input("ops.k8s_scale"),
             Some(approval_id),
         ),
     )
@@ -631,7 +631,7 @@ async fn a_waiver_change_with_a_valid_approval_succeeds() {
         &pg.runtime,
         registry(),
         seeded.tenant,
-        request_as(seeded.user_id, "ops.scale", scale_input(), None),
+        request_as(seeded.user_id, "ops.k8s_scale", scale_input(), None),
     )
     .await
     .expect("the earned waiver admits the call with no approval");
@@ -673,7 +673,7 @@ async fn allowed_self_approval_cannot_be_stored() {
         request_as(
             seeded.user_id,
             "approval_policies.set",
-            json!({"action": "ops.restart", "approval": "required", "self_approval": "allowed"}),
+            json!({"action": "ops.k8s_restart", "approval": "required", "self_approval": "allowed"}),
             None,
         ),
     )
@@ -697,7 +697,7 @@ async fn allowed_self_approval_cannot_be_stored() {
         request_as(
             seeded.user_id,
             "approval_policies.get",
-            json!({"action": "ops.restart"}),
+            json!({"action": "ops.k8s_restart"}),
             None,
         ),
     )
@@ -708,7 +708,7 @@ async fn allowed_self_approval_cannot_be_stored() {
     // A row written before the invariant still parses — the compatibility that keeps old data
     // readable, proven by this read succeeding. The answer is the invariant, and the stored
     // value has not been rewritten; the next test proves it authorises nothing.
-    seed_historical_allow(&pg, seeded.tenant, "ops.restart").await;
+    seed_historical_allow(&pg, seeded.tenant, "ops.k8s_restart").await;
     let got = invoke(
         &pg.runtime,
         registry(),
@@ -716,7 +716,7 @@ async fn allowed_self_approval_cannot_be_stored() {
         request_as(
             seeded.user_id,
             "approval_policies.get",
-            json!({"action": "ops.restart"}),
+            json!({"action": "ops.k8s_restart"}),
             None,
         ),
     )
@@ -731,7 +731,7 @@ async fn allowed_self_approval_cannot_be_stored() {
         "SELECT self_approval FROM approval_policy WHERE tenant_id = $1 AND action = $2",
     )
     .bind(seeded.tenant.as_uuid())
-    .bind("ops.restart")
+    .bind("ops.k8s_restart")
     .fetch_one(&mut *tx)
     .await
     .expect("read the historical row");
@@ -746,9 +746,9 @@ async fn a_requester_cannot_decide_its_own_gate_even_with_a_historical_allowed_r
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let reviewer = support::reviewer_id(&pg).await;
-    seed_historical_allow(&pg, seeded.tenant, "ops.restart").await;
+    seed_historical_allow(&pg, seeded.tenant, "ops.k8s_restart").await;
 
-    let own = pending(&pg, seeded.tenant, "ops.restart", reviewer).await;
+    let own = pending(&pg, seeded.tenant, "ops.k8s_restart", reviewer).await;
     let refused = invoke(
         &pg.runtime,
         registry(),
@@ -824,9 +824,9 @@ async fn a_request_computes_the_target_it_will_need() {
             "approvals.request",
             json!({
                 "project_id": project_id,
-                "gate": "ops.scale",
+                "gate": "ops.k8s_scale",
                 "kind": "gate",
-                "action": "ops.scale",
+                "action": "ops.k8s_scale",
                 "input": {"namespace": "conveyor", "deployment": "conveyor", "replicas": 3},
                 "evidence_waiver_reason": "test fixture: the gate's subject is the target",
             }),
@@ -869,9 +869,9 @@ async fn a_request_computes_the_target_it_will_need() {
             "approvals.request",
             json!({
                 "project_id": project_id,
-                "gate": "ops.scale",
+                "gate": "ops.k8s_scale",
                 "kind": "gate",
-                "action": "ops.scale",
+                "action": "ops.k8s_scale",
                 "target": "conveyor/deployment/elsewhere/scale/3",
                 "input": {"namespace": "conveyor", "deployment": "conveyor", "replicas": 3},
                 "evidence_waiver_reason": "test fixture: the gate's subject is the target",
@@ -894,7 +894,7 @@ async fn policies_are_tenant_scoped() {
     seed_earned_waiver(
         &pg,
         alice.tenant,
-        "ops.scale",
+        "ops.k8s_scale",
         chrono::Utc::now() + chrono::Duration::days(1),
     )
     .await;
@@ -908,7 +908,7 @@ async fn policies_are_tenant_scoped() {
     .await
     .expect("list the first tenant's policies");
     assert_eq!(listed.body["output"].as_array().map(Vec::len), Some(1));
-    assert_eq!(listed.body["output"][0]["action"], json!("ops.scale"));
+    assert_eq!(listed.body["output"][0]["action"], json!("ops.k8s_scale"));
     assert_eq!(listed.body["output"][0]["approval"], json!("waived"));
 
     // The second tenant set nothing, so it sees nothing — and its `get` answers with the strict
@@ -930,7 +930,7 @@ async fn policies_are_tenant_scoped() {
         request_as(
             bob.user_id,
             "approval_policies.get",
-            json!({"action": "ops.scale"}),
+            json!({"action": "ops.k8s_scale"}),
             None,
         ),
     )
@@ -946,7 +946,7 @@ async fn policies_are_tenant_scoped() {
         &pg.runtime,
         registry(),
         bob.tenant,
-        request_as(bob.user_id, "ops.scale", scale_input(), None),
+        request_as(bob.user_id, "ops.k8s_scale", scale_input(), None),
     )
     .await
     .expect_err("a neighbour's waiver must not admit this call");

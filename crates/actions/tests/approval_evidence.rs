@@ -122,7 +122,7 @@ async fn gate_meta(pg: &support::Pg, tenant_id: Uuid, id: Uuid) -> Value {
 async fn a_destructive_gate_refuses_an_evidence_less_request() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    require_policy(&pg, &seeded, "ops.scale").await;
+    require_policy(&pg, &seeded, "ops.k8s_scale").await;
 
     let error = invoke(
         &pg.runtime,
@@ -131,7 +131,7 @@ async fn a_destructive_gate_refuses_an_evidence_less_request() {
         request_as(
             seeded.user_id,
             "approvals.request",
-            destructive_request("ops.scale", json!({})),
+            destructive_request("ops.k8s_scale", json!({})),
             None,
         ),
     )
@@ -147,7 +147,7 @@ async fn a_destructive_gate_refuses_an_evidence_less_request() {
     );
     // v1-w4b-5: the refusal itself is recorded, in the engine's committed failure transaction.
     let refusals: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM gate_refusal WHERE tenant_id = $1 AND gate = 'ops.scale'",
+        "SELECT count(*) FROM gate_refusal WHERE tenant_id = $1 AND gate = 'ops.k8s_scale'",
     )
     .bind(seeded.tenant_id)
     .fetch_one(&pg.super_pool)
@@ -162,7 +162,7 @@ async fn a_destructive_gate_refuses_an_evidence_less_request() {
 async fn a_recorded_waiver_opens_a_destructive_gate() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    require_policy(&pg, &seeded, "ops.scale").await;
+    require_policy(&pg, &seeded, "ops.k8s_scale").await;
 
     let reason = "the release artefact does not exist yet";
     let outcome = invoke(
@@ -173,7 +173,7 @@ async fn a_recorded_waiver_opens_a_destructive_gate() {
             seeded.user_id,
             "approvals.request",
             destructive_request(
-                "ops.scale",
+                "ops.k8s_scale",
                 json!({"evidence_waiver_reason": format!("  {reason}\n")}),
             ),
             None,
@@ -301,7 +301,7 @@ async fn an_ignored_waiver_does_not_claim_asserted_evidence() {
 async fn require_evidence_false_cannot_bypass_a_destructive_gate() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    require_policy(&pg, &seeded, "ops.scale").await;
+    require_policy(&pg, &seeded, "ops.k8s_scale").await;
 
     let error = invoke(
         &pg.runtime,
@@ -311,7 +311,7 @@ async fn require_evidence_false_cannot_bypass_a_destructive_gate() {
             seeded.user_id,
             "approvals.request",
             destructive_request(
-                "ops.scale",
+                "ops.k8s_scale",
                 json!({"require_evidence": false, "evidence_waiver_reason": ""}),
             ),
             None,

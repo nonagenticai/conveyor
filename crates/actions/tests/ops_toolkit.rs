@@ -141,7 +141,7 @@ impl Fixture {
                 "dev:alice",
                 json!({
                     "run_id": self.run_id,
-                    "tool": "ops.pods",
+                    "tool": "ops.k8s_pods",
                     "input": {"namespace": namespace, "label_selector": "app=conveyor"},
                 }),
                 None,
@@ -159,7 +159,7 @@ impl Fixture {
                 "dev:alice",
                 json!({
                     "run_id": self.run_id,
-                    "tool": "ops.pods",
+                    "tool": "ops.k8s_pods",
                     "input": {"label_selector": "app=conveyor"},
                 }),
                 None,
@@ -249,7 +249,7 @@ async fn the_binding_namespace_reaches_the_destination_and_one_ledger_row() {
     assert_eq!(rows.len(), 1, "one call is one ledger row: {rows:?}");
     let (run_id, tool_key, toolkit_key, resolved_key, call_status, http_status) = &rows[0];
     assert_eq!(*run_id, Some(fixture.run_id));
-    assert_eq!(tool_key, "ops.pods");
+    assert_eq!(tool_key, "ops.k8s_pods");
     assert_eq!(toolkit_key, "ops");
     assert_eq!(resolved_key, "pods");
     assert_eq!(call_status, "ok");
@@ -288,7 +288,7 @@ fn record_serve_receipt(dir: &std::path::Path, run_id: Uuid, body: &Value) {
     let input = json!({
         "input": {
             "run_id": run_id,
-            "tool": "ops.pods",
+            "tool": "ops.k8s_pods",
             "input": {"label_selector": "app=conveyor"},
         }
     });
