@@ -193,7 +193,7 @@ pre-existing unrelated red `coding_live_presence.sh` on untouched `coding_jobs.r
 | WP-6 | #3137 | **done locally** (`8531239383`, `4681886cda`, `4ec072183e`) | see log above; Rust compile/runtime pending preflight; live acts prepared only |
 | WP-7 | #3150 | **done locally** (`37bc6cce63`, `6654702889`) | see log above; Rust compile/runtime pending preflight |
 | WP-4 | #3115/#3116/#3121 verification | baseline PASS | re-run after later merges if touched |
-| WP-8 | #3151 (+#3111 BA1.1–BA1.2) | **next** | C-U9 programme Motivation/Strategy model core; `general-purpose` (`archimate-modeller`, `programme-architect`, `artifact-taxonomy`, `bdd-delivery`); `arch_programme_model_core.sh` CU9.1–CU9.3 |
+| WP-8 | #3151 (+#3111 BA1.1–BA1.2) | **done locally** (session 6, `3d04145e01`) | see log below; live validate/publish/traceability/RACI live-pending |
 | WP-9…WP-15 | #3159, #3160, #3161, #3162, #3163, #3164(+#3111), #3165 | pending | model chain, order per `NEXT-SESSION.md` |
 | P3 | #3182, #3183, #3185, #3067; #3184/#3186 needs-human | pending | GAP-01…GAP-14 folded into WP-3/WP-8, source-grounded only |
 | M-A | tenant A strategy + brand content (merqi M8) | pending | local content + harness; live authoring + person approval are owner acts |
@@ -246,3 +246,75 @@ Captured while wave-1 gates were running; no code changes, no push, no live writ
   listed in WP-08-PREP.md §4.
 - Both new docs reword retired data-principle citations so `check-principles.py`,
   `early-gate.sh` and `arch_pf1_v5.sh PU1.1/PU1.5` are green at this commit.
+
+## Session 6 (2026-12-21, evening) — reconciliation, lane push, #3184 live path, WP-8, held issues
+
+Owner decisions this session (2026-12-21): (D1) push `lane/architecture-buildout` (no PR) so
+`preflight.yml` compiles; (D2) two models under the 256 KiB cap + machine-checked JSON RACI;
+(D3) programme anchor in `model.meta`, DB anchor live-pending C-U4 #3159; (D4) open the 19 held
+GitHub issues and drive #3184 now through the governed path.
+
+### Lane reconciliation + push
+
+| Step | Result |
+|---|---|
+| Merge `origin/main` `79fceed790` into the lane | `debf0e6587`; migrations renumbered over main's: `0232_capability_domain_vocabulary.sql` → `0237`, `0235_waiver_review_calendar.sql` → `0238`, kept `0236`; ledger vector 232 tenant service endpoint v2, 233 trace link meta, 234 authoring materialisation, 235 slot sync outbox, 236 skill assessment links, 237 capability domain vocabulary, 238 waiver review calendar; next free 0239; `s07_schema.rs` `IN_FLIGHT_GAPS` emptied |
+| Harness expectations fixed for the renumber | `9cf4071672` (GOVP.3 ledger (238, …); DBT.2 highest 0238 / next free 0239) |
+| First lane push (`9cf4071672`) preflight | **failed** — clippy `-D warnings` in `conveyor-store`: needless_lifetimes + 2× type_complexity in `crates/store/src/architecture.rs` |
+| Clippy fix | `3cc49cbe36` — elided lifetime on `first_unaccepted_phase`; `GateArtifactRow` / `GateContractRow` aliases; pushed; preflight run for `3cc49cbe36` pending at this commit |
+
+### #3184 — tranche 17 authorised, five ARCH projects activated (live)
+
+Branch `issue/3184-tranche17-activation` (claim `90f1f3a413`), worktree
+`.worktrees/issue-3184-tranche17-activation`, commit `1eb17b210f`, merge `66e94bc1ea`
+(`origin/main` `15557e2f08`). Live evidence: `docs/evidence/architecture-buildout/t17-activation/`
+(27 files + `journal.md`). Acts: `documents.compose` + `documents.publish` of the Tranche 16
+review (`01a29a56-7c1e-765f-a5d1-26d1741f3d59`, published 2026-12-21T20:41:58Z);
+`approvals.request` + `approvals.decide` as `conveyor-approver` (via the human-actor HTTP
+route, requester = service actor) for gate `tranches.review` target
+`tranche/01a249bc-72eb-7056-b6d7-b7f0cfcdfbe6/review` (approval `01a29a57-271d-75c8-8639-a1a6319da09e`);
+`tranches.review` continue on tranche 16 → tranche 16 `closed` v3, tranche 17 `authorised` v2
+`authorised_at 2026-12-21T20:42:25.957917Z`, `authorisation_review_id
+01a29a57-6339-7860-bf80-284235ea0fd9`; `projects.activate` ×5 → all `active` v3, `start_state:
+started`; WBS intact 11 milestones / 28 work packages / 0 unparented. Harness
+`scripts/ci/tests/tranche17_activation.sh` T17ACT.1–T17ACT.3 = 0/0/0. PR pending.
+
+### WP-8 — #3151 C-U9 + #3111 BA1.1–BA1.2 (committed on the lane, `3d04145e01`)
+
+`docs/architecture/programme/models/programme_strategy.archimate.json` (224,245 bytes ≤ 262,144;
+156 elements: 33 principle `ap-01…ap-33` v5 shape, 21 capability `c-01…c-10`, `c-12…c-22`
+(`c-11` absent), 7 course_of_action, 17 value_stream (3 streams + 14 stages st-01…st-14),
+10 driver, 8 stakeholder, 22 requirement, 12 goal, 4 outcome, 8 assessment, 14 resource;
+230 relationships; 4 views; programme anchor in meta); `docs/architecture/programme/models/business_layer_raci.json`
+(`business-layer-raci/v1`: BR-39/BR-40 new roles, 21 active capability rows each one A + ≥1 R,
+C-18…C-22 A seats, C-11 absent); `BUSINESS-ARCHITECTURE.md` §3 BR-39/BR-40 + §3.3 RACI table,
+§13 records BA1.1/BA1.2 landed locally, BA1.3 deferred to WP-14; `business_hld.archimate.json`
+one-line update; package docs/MANIFEST rebuilt; harnesses `arch_programme_model_core.sh`
+CU9.1–CU9.3 = 0/0/0 and `business_layer_extension.sh` BA1.1–BA1.2 = 0/0.
+
+Gates at `3cc49cbe36`: early-gate 0; check-migration-ledger 0 (234); check-data-architecture 0
+(302 tables); check-registry-invariants 0 (1198); check-principles 0; check-skills 0;
+model-artefacts CONVEYOR-STRATEGY 0; check_business_model 0; check_package 0; cargo fmt --check
+0; git diff --check 0. `validator-deep` audit of WP-8 requested (verdict pending in this
+commit). Live validate/publish/traceability/RACI results stay live-pending (preflight is the
+compile verdict).
+
+### Held GitHub issues opened (owner-approved D4)
+
+R-04 capability catalogue adoption → **#3298** (parent #3117); 18 REF.2 compliance-review
+refactor issues → **#3299–#3316** (parent #3120), one per written report (S06…T19F). Prepared
+files updated with `opened_issue`, `reports.json` opened map, `prepared-issues/README.md`
+opened table; REF.2 and DBT.4 harnesses assert the opened state (both 0); linked from #3120
+and #3117. Commit `1beb939beb`.
+
+### Handoff (session 6)
+
+- **DONE**: lane reconciliation + push (`debf0e6587`, `9cf4071672`, `3cc49cbe36`); #3184 live
+  path + harness (`1eb17b210f`, `66e94bc1ea`); WP-8 (`3d04145e01`); 19 held issues opened +
+  evidence (`1beb939beb`).
+- **NEXT (this lane)**: resolve the `validator-deep` WP-8 findings if any; confirm preflight
+  for `3cc49cbe36` green; then **WP-9 — #3159 C-U4** join anchors (migration 0239), strict
+  `campaign.create`, `campaign.get|list`, `arch_strategy_join.sh` CU4.1–CU4.8.
+- **NOT THIS LANE**: blog fixes; #2441/#2417.
+- **OPEN / BLOCKED**: #3184 PR (gate-affected at `66e94bc1ea` running; open PR when green);
+  preflight `3cc49cbe36`; live clauses of WP-1/WP-2/WP-8 (validate/publish/traceability/RACI).
