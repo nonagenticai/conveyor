@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-21T00:11:49Z"
+    "generated_at": "2026-12-21T01:21:58Z"
   },
   "issues": [
     {
@@ -315,9 +315,9 @@
     {
       "number": 3216,
       "title": "fix: B-023 divergent authoring synthesise template crashes when optional beat slices are absent",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3216",
-      "updatedAt": "2026-12-20T23:45:50Z",
+      "updatedAt": "2026-12-21T01:21:21Z",
       "labels": [
         {
           "name": "unit",
