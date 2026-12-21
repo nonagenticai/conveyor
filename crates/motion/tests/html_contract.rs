@@ -282,8 +282,122 @@ fn the_title_and_notes_layouts_render_their_own_layers() {
     let notes = slide_page(&deck, 3, None, &plan, &PageOptions::default()).expect("a notes page");
     assert!(notes.contains("data-role=\"title\""));
     assert!(notes.contains("Close"));
-    // Speaker notes never reach the slide face.
-    assert!(!notes.contains("Thank the room"));
+    // The notes layout renders its note paragraphs, not the title alone.
+    assert!(notes.contains("data-role=\"note\""));
+    assert!(notes.contains("Thank the room"));
+}
+
+#[test]
+fn the_full_theme_profile_reaches_the_animated_and_still_pages() {
+    let mut deck = sample_deck();
+    deck.set_theme(Some(conveyor_deck::Theme {
+        name: Some("OpenPlanner".to_owned()),
+        palette: conveyor_deck::Palette {
+            background: "#F5F6F8".to_owned(),
+            surface: "#FFFFFF".to_owned(),
+            border: "#DDE1E6".to_owned(),
+            text: "#1B1F24".to_owned(),
+            muted: "#545D68".to_owned(),
+            accent: "#01689B".to_owned(),
+            accent_strong: "#004F78".to_owned(),
+            accent_soft: "#E5F0F6".to_owned(),
+            brand: Some("#EE7F01".to_owned()),
+            success: Some("#26703A".to_owned()),
+            danger: Some("#B42318".to_owned()),
+            warning: Some("#8A5300".to_owned()),
+        },
+        font_family: "Segoe UI".to_owned(),
+        radius: 10,
+    }));
+    let plan = plan_deck(&deck, conveyor_motion::Style::Editorial, 7, &[12_000]).expect("valid");
+    for page in [
+        slide_page(&deck, 1, None, &plan, &PageOptions::default()).expect("an animated page"),
+        still_page(&deck, 1, None, &plan, &PageOptions::default()).expect("a still page"),
+    ] {
+        for needle in [
+            "#F5F6F8",
+            "#FFFFFF",
+            "#DDE1E6",
+            "#1B1F24",
+            "#545D68",
+            "#01689B",
+            "#004F78",
+            "#E5F0F6",
+            "#EE7F01",
+            "#26703A",
+            "#B42318",
+            "#8A5300",
+            "font-family:\"Segoe UI\",sans-serif",
+            "border-radius:10px",
+            "rgba(1,104,155,0.32)",
+        ] {
+            assert!(page.contains(needle), "the page misses {needle}: {page}");
+        }
+    }
+}
+
+#[test]
+fn deck_animation_reaches_the_plan_and_the_rendered_page() {
+    use conveyor_deck::{
+        AnimationEntry, AnimationTrigger, Direction, EntranceEffect, ShapeRole, Transition,
+        TransitionType,
+    };
+
+    let mut deck = sample_deck();
+    deck.animation.animations.insert(
+        "slide_2".to_owned(),
+        vec![AnimationEntry {
+            shape: ShapeRole::Body,
+            effect: EntranceEffect::Wipe,
+            trigger: AnimationTrigger::OnClick,
+            duration_ms: 300,
+            delay_ms: 50,
+            order: 1,
+            direction: Some(Direction::Left),
+        }],
+    );
+    deck.animation.transitions.insert(
+        "slide_2".to_owned(),
+        Transition {
+            kind: TransitionType::Fade,
+            duration_ms: 500,
+            direction: None,
+        },
+    );
+    let plan =
+        plan_deck(&deck, conveyor_motion::Style::Calm, 3, &[6_000]).expect("valid animation");
+    let animation = plan.slides[1].animation();
+    let body = animation.entrances.get("body").expect("body entrance");
+    assert_eq!(body.effect, "wipe");
+    assert_eq!(body.direction.as_deref(), Some("left"));
+    assert_eq!(body.start_ms, 50);
+    assert_eq!(body.duration_ms, 300);
+    let transition = animation.transition.as_ref().expect("transition");
+    assert_eq!(
+        (transition.kind.as_str(), transition.duration_ms),
+        ("fade", 500)
+    );
+
+    let html = slide_page(&deck, 1, None, &plan, &PageOptions::default()).expect("a page");
+    assert!(
+        html.contains("data-role=\"bullet\" data-mark=\"50\""),
+        "{html}"
+    );
+    assert!(html.contains("data-dur=\"300\""), "{html}");
+    assert!(html.contains("data-effect=\"wipe\""), "{html}");
+    assert!(html.contains("data-direction=\"left\""), "{html}");
+    assert!(
+        html.contains("\"transition\": {\"kind\":\"fade\",\"duration_ms\":500}"),
+        "{html}"
+    );
+
+    let plain = sample_deck();
+    let plain_plan = plan_deck(&plain, conveyor_motion::Style::Calm, 3, &[6_000]).expect("valid");
+    assert_ne!(
+        conveyor_motion::plan_hash(&plan),
+        conveyor_motion::plan_hash(&plain_plan),
+        "animation changes the plan identity"
+    );
 }
 
 #[test]

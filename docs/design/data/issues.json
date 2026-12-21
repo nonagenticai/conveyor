@@ -3,9 +3,485 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-21T05:22:15Z"
+    "generated_at": "2026-12-21T07:28:07Z"
   },
   "issues": [
+    {
+      "number": 3238,
+      "title": "evidence: refresh LIVE.2 pin and prove the duplication artifact action claims",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3238",
+      "updatedAt": "2026-12-21T06:56:36Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a programme reviewer, I want the committed live-proof record and claims ledger to carry the measured LIVE.2/CI evidence for the duplication artifact actions, so that the studio and gates show proven behavior instead of stale unproven gaps.",
+        "scenarios": [
+          {
+            "key": "EVIDPINS.1",
+            "name": "the committed live proof is the fresh passing LIVE.2 record",
+            "part": "P1",
+            "given": [
+              "the 2026-12-19 LIVE.2 evidence record saved from the deployed conveyor run"
+            ],
+            "when": [
+              "the evidence checker validates docs/evidence/coding-live-proof.json"
+            ],
+            "then": [
+              "it exits 0 with 116 tool_call rows and 13 succeeded jobs and the duplication block present"
+            ]
+          },
+          {
+            "key": "EVIDPINS.2",
+            "name": "the coding_jobs.artifacts read claim is proven by a live 2xx probe",
+            "part": "P1",
+            "given": [
+              "the live sweep resolves a real stored-artifact duplication job id for coding_jobs.artifacts"
+            ],
+            "when": [
+              "the sweep probes the deployed action with kind duplication_report"
+            ],
+            "then": [
+              "action:coding_jobs.artifacts is PROVEN with a 2xx output-conforming receipt and the ledger check exits 0"
+            ]
+          },
+          {
+            "key": "EVIDPINS.3",
+            "name": "the documents.store_artifact write claim is proven by its bound test run",
+            "part": "P1",
+            "given": [
+              "the recorded write run 50657822260 at revision 8a7d8d5ecd whose log shows the bound test PASS"
+            ],
+            "when": [
+              "the write-run receipt is recorded and the write bindings are checked"
+            ],
+            "then": [
+              "action:documents.store_artifact is PROVEN and the write gate exits 0 with unbound 0"
+            ]
+          },
+          {
+            "key": "EVIDPINS.4",
+            "name": "the residual set drops the now-proven read row",
+            "part": "P1",
+            "given": [
+              "the generated residual set is regenerated after the claim proofs"
+            ],
+            "when": [
+              "the residual checker runs"
+            ],
+            "then": [
+              "it exits 0 and coding_jobs.artifacts is no longer a residual"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches only the live-proof evidence record, `verify-claims.py`, the claims ledger/write-runs/action-residuals files; no Rust crate, migration or cluster manifest.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (fresh pin, two PROVEN rows, clean residual set) is fixed; the job fixture and run-log mechanics are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the stale 2026-12-17 live-proof pin and two unproven action rows from the claims feed.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `origin/main@aff2f9e58d`; four files and the live proof evidence record are named, and every scenario has a command.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "five named files on `issue/<n>-evidence-refresh`, delivered as a single non-draft PR with no crate or migration changes.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries a unique `@verify` id and a repository `Verify:` command.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "EVIDPINS.1",
+            "evidence": "2026-12-21 at `8623f44f1daef513bbd1184ada5a677c6ccdbb46`: `coding_live_proof.py --check-evidence` exit 0 \u2014 `ok: LIVE.2 ... 116 tool_call rows ... 13 jobs succeeded`",
+            "evidenced": true,
+            "verify": "python3 -I scripts/ci/tests/coding_live_proof.py --check-evidence --evidence docs/evidence/coding-live-proof.json"
+          },
+          {
+            "scenario": "EVIDPINS.2",
+            "evidence": "2026-12-21 at `8623f44f1daef513bbd1184ada5a677c6ccdbb46`: live sweep `verify-claims.py --actions --live --token-file <0600> --domain coding_jobs` exit 0, `action:coding_jobs.artifacts` PROVEN (200, `conforms: true`); `verify-claims.py --check` exit 0 (3575 observations, 0 false)",
+            "evidenced": true,
+            "verify": "python3 -I scripts/verify-claims.py --check"
+          },
+          {
+            "scenario": "EVIDPINS.3",
+            "evidence": "2026-12-21 at `8623f44f1daef513bbd1184ada5a677c6ccdbb46`: recorded `mismatched_artifact_bytes_are_refused` at run `50657822260` / `8a7d8d5ecd`, `action:documents.store_artifact` PROVEN; `verify-claims.py --writes` exit 0 (unbound 0)",
+            "evidenced": true,
+            "verify": "python3 -I scripts/verify-claims.py --writes --bindings scripts/claims/write-bindings.json"
+          },
+          {
+            "scenario": "EVIDPINS.4",
+            "evidence": "2026-12-21 at `8623f44f1daef513bbd1184ada5a677c6ccdbb46`: `action-residuals.py --check` exit 0 \u2014 155 residuals exact and complete, `coding_jobs.artifacts` removed",
+            "evidenced": true,
+            "verify": "python3 -I scripts/claims/action-residuals.py --check"
+          }
+        ],
+        "routes": [
+          {
+            "id": "EVIDPINS.1",
+            "route": "script"
+          },
+          {
+            "id": "EVIDPINS.2",
+            "route": "script"
+          },
+          {
+            "id": "EVIDPINS.3",
+            "route": "script"
+          },
+          {
+            "id": "EVIDPINS.4",
+            "route": "script"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
+    {
+      "number": 3234,
+      "title": "fix: Laya all-tenant go-live runtime, judge, state, default policy and route-small dispatch",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3234",
+      "updatedAt": "2026-12-21T06:38:42Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As an operator arming Laya across all tenants, I want the router's judge, quality floor, state budget, default policy, and route-small dispatch to work correctly end to end, so that Laya can run go-live for every active tenant with auditable, bounded, and safe routing behaviour.",
+        "scenarios": [
+          {
+            "key": "layagolive.judge",
+            "name": "Judge v2 sends the question excerpt and answer and bounds retries",
+            "part": "P1",
+            "given": [
+              "a pending quality sample with a request excerpt and a tool-call-only answer"
+            ],
+            "when": [
+              "the judge worker runs"
+            ],
+            "then": [
+              "the judge request carries QUESTION and ANSWER under rubric laya_response_v2",
+              "invalid JSON is recorded as judge_error rather than a fake score",
+              "judge_attempts stops retrying after three attempts and metrics count only conditional update hits"
+            ]
+          },
+          {
+            "key": "layagolive.quality",
+            "name": "Quality floor compares disjoint-bucket candidate and control evidence with a minimum sample size",
+            "part": "P1",
+            "given": [
+              "shadow rows and judged candidate/control quality rows with bucket-disjoint request hashes"
+            ],
+            "when": [
+              "the policy updater runs"
+            ],
+            "then": [
+              "with at least 20 judged candidate samples the floor compares candidate and control averages",
+              "a breach degrades the enforce policy with backoff evidence",
+              "fewer than 20 candidate samples or a single low score does not trigger backoff"
+            ]
+          },
+          {
+            "key": "layagolive.arms",
+            "name": "Candidate arm requires route_small served by the small provider",
+            "part": "P1",
+            "given": [
+              "an enforce policy and a request that is holdout, stay-normal, route-small on the small provider, or route-small falling back to the base provider"
+            ],
+            "when": [
+              "the completion outcome is sampled"
+            ],
+            "then": [
+              "holdout is control, route-small on the small provider is candidate, and fallback is control with the served provider recorded",
+              "stay_normal and guard decisions create no candidate quality sample",
+              "a tool-call-only answer is captured with a bounded tool_calls summary and has_tool_calls flag"
+            ]
+          },
+          {
+            "key": "layagolive.lifecycle",
+            "name": "Laya background loops cancel and release leases on shutdown",
+            "part": "P2",
+            "given": [
+              "the policy updater, judge, retention and epoch loops are running"
+            ],
+            "when": [
+              "shutdown is requested"
+            ],
+            "then": [
+              "every loop stops within the bounded drain and no Laya worker lease remains held"
+            ]
+          },
+          {
+            "key": "layagolive.metrics",
+            "name": "Laya metrics expose DB backlog, updater freshness and honest mode outcomes",
+            "part": "P2",
+            "given": [
+              "pending quality samples and a completed updater pass"
+            ],
+            "when": [
+              "the scrape is read"
+            ],
+            "then": [
+              "judge backlog and oldest-pending seconds reflect the quality table",
+              "updater last-success timestamp and runs outcome counter move with the updater pass",
+              "shadow mode_off increments only when Laya mode is off, not under enforce"
+            ]
+          },
+          {
+            "key": "layagolive.state",
+            "name": "Class budgets compact 134 and 149 tool requests and account for kept and dropped tokens",
+            "part": "P3",
+            "given": [
+              "tool-bearing requests with 134 or 149 declared tools and tool-free short/long requests"
+            ],
+            "when": [
+              "state is built and a shadow row is written"
+            ],
+            "then": [
+              "tools render as count and names only within 768 characters, context/system within 1024, latest user within 2304 or 3072, and total within 4096",
+              "intentional schema omission is not truncation, while cut text or cut tool names set truncated",
+              "prompt_version is laya_state_v3 and state_tokens records tokens actually sent while router drops are stored separately from model state_tokens_dropped"
+            ]
+          },
+          {
+            "key": "layagolive.default",
+            "name": "Default policy serves every tenant unless a tenant override or off kill switch exists",
+            "part": "P4",
+            "given": [
+              "a default policy row, tenant overrides including an explicit off override, and two router replicas"
+            ],
+            "when": [
+              "the cache is loaded, an admin default write bumps the epoch, and metrics are scraped"
+            ],
+            "then": [
+              "a tenant with no override gets the default, a tenant override wins, and explicit mode off remains the kill switch",
+              "the admin API versions and audits default policy writes atomically per class with super_admin-only writes",
+              "the metrics snapshot publishes one deterministic version/threshold set plus default version and enabled gauges"
+            ]
+          },
+          {
+            "key": "layagolive.routesmall",
+            "name": "Laya small and hint canary dispatch the provider's configured model",
+            "part": "P5",
+            "given": [
+              "a small provider whose catalog declares model_aliases for small and model ids"
+            ],
+            "when": [
+              "a request is served through the Laya small route non-streaming, streaming, or the hint canary"
+            ],
+            "then": [
+              "the upstream body carries the provider's mapped model rather than the caller's unmatched model",
+              "the attempt records the model override"
+            ]
+          },
+          {
+            "key": "layagolive.calibration",
+            "name": "Migration 0026 applies and the calibration report runs on the new schema",
+            "part": "P6",
+            "given": [
+              "a fresh database migrated through 0026"
+            ],
+            "when": [
+              "the calibration report SQL runs"
+            ],
+            "then": [
+              "the default policy tables, request_excerpt, judge_attempts and state_tokens_router_dropped exist with constraints",
+              "the report runs and reports prompt_version, router/model state drops and quality arms"
+            ]
+          },
+          {
+            "key": "layagolive.lock",
+            "name": "The served OpenAPI document matches the updated lock",
+            "part": "P6",
+            "given": [
+              "the default-policy admin routes are registered and documented"
+            ],
+            "when": [
+              "the contract lock check compares the served document to the embedded lock"
+            ],
+            "then": [
+              "the check passes with the new routes in the lock"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches only inference-router runtime, migrations, contract and tests; no other unit's files are required and no blocker is open.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcomes (bounded judge, quality floor, state budgets, default policy, small-provider model mapping) are fixed; helper names and test layout are chosen during delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the measured judge/floor/state/default-policy/route-small defects that block all-tenant Laya go-live.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@638f5cc83611c6228646c98ca642a074fb71275c` and the affected files under `apps/inference-router/` are named, with a single new migration 0026 and one new test file.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one cross-cutting Laya go-live repair delivered as one issue, one branch and one PR; no split because runtime, migration and admin API share the same acceptance.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every part has `@verify=layagolive.*` scenarios with `path::test` commands in `apps/inference-router/tests/laya_golive.rs`, plus preflight compile/lint and no-private-refs gates.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "layagolive.judge",
+            "evidence": "`apps/inference-router/tests/laya_runtime.rs::judge_v2_uses_question_excerpt_and_bounded_retries` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::judge_v2_uses_question_excerpt_and_bounded_retries"
+          },
+          {
+            "scenario": "layagolive.quality",
+            "evidence": "`apps/inference-router/tests/laya_runtime.rs::quality_floor_uses_disjoint_bucket_samples_and_min_n` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::quality_floor_uses_disjoint_bucket_samples_and_min_n"
+          },
+          {
+            "scenario": "layagolive.arms",
+            "evidence": "`apps/inference-router/tests/laya_runtime.rs::quality_arms_require_route_small_on_small_provider` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::quality_arms_require_route_small_on_small_provider"
+          },
+          {
+            "scenario": "layagolive.lifecycle",
+            "evidence": "`apps/inference-router/tests/laya_runtime.rs::workers_cancel_and_release_leases` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::workers_cancel_and_release_leases"
+          },
+          {
+            "scenario": "layagolive.metrics",
+            "evidence": "`apps/inference-router/tests/laya_runtime.rs::metrics_report_backlog_updater_and_shadow_modes` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::metrics_report_backlog_updater_and_shadow_modes"
+          },
+          {
+            "scenario": "layagolive.state",
+            "evidence": "`apps/inference-router/tests/laya_shadow.rs::state_v3_class_budgets_and_honest_accounting` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/laya_shadow.rs::state_v3_class_budgets_and_honest_accounting"
+          },
+          {
+            "scenario": "layagolive.default",
+            "evidence": "`apps/inference-router/tests/laya_admin.rs::default_policy_cache_admin_and_metrics_snapshot` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/laya_admin.rs::default_policy_cache_admin_and_metrics_snapshot"
+          },
+          {
+            "scenario": "layagolive.routesmall",
+            "evidence": "`apps/inference-router/tests/laya_runtime.rs::laya_small_and_hint_canary_use_provider_model_mapping` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/laya_runtime.rs::laya_small_and_hint_canary_use_provider_model_mapping"
+          },
+          {
+            "scenario": "layagolive.calibration",
+            "evidence": "`apps/inference-router/tests/migrations.rs::migration_0026_and_calibration_report` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/migrations.rs::migration_0026_and_calibration_report"
+          },
+          {
+            "scenario": "layagolive.lock",
+            "evidence": "`apps/inference-router/tests/migrations.rs::default_policy_routes_match_the_openapi_lock` \u2014 preflight success (run 50739798574) at 3f314ebf2cf054902b0d75ab215a74f5d8cb45dd; PR CI executes the test",
+            "evidenced": true,
+            "verify": "apps/inference-router/tests/migrations.rs::default_policy_routes_match_the_openapi_lock"
+          }
+        ],
+        "routes": [
+          {
+            "id": "layagolive.judge",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.quality",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.arms",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.lifecycle",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.metrics",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.state",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.default",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.routesmall",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.calibration",
+            "route": "test:rust"
+          },
+          {
+            "id": "layagolive.lock",
+            "route": "test:rust"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
     {
       "number": 3229,
       "title": "ci: accept the generated-only unnumbered skipped checks-shard in the merge verdict",
@@ -125,9 +601,9 @@
     {
       "number": 3220,
       "title": "fix: B-023 review fact-gate failure feeds the bounded fixer and re-verifies",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3220",
-      "updatedAt": "2026-12-21T05:11:09Z",
+      "updatedAt": "2026-12-21T06:47:01Z",
       "labels": [
         {
           "name": "unit",
@@ -322,9 +798,9 @@
     {
       "number": 3217,
       "title": "ci: gate-affected fails fast, orders cheap checks first and narrows check 2",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3217",
-      "updatedAt": "2026-12-20T22:27:07Z",
+      "updatedAt": "2026-12-21T06:09:24Z",
       "labels": [
         {
           "name": "unit",
@@ -745,7 +1221,7 @@
       "title": "feat: BYO tenant service registration and retirement of byo_mode",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3209",
-      "updatedAt": "2026-12-20T21:27:03Z",
+      "updatedAt": "2026-12-21T05:27:05Z",
       "labels": [
         {
           "name": "unit",
@@ -2581,15 +3057,15 @@
       "title": "T20: record U6's tranche-review copy of the T12 re-run \u2014 the accountable seat per benefit in the tranche-review record and the T20 pack",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3193",
-      "updatedAt": "2026-12-20T09:34:22Z",
+      "updatedAt": "2026-12-21T07:25:47Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T20",
@@ -3420,15 +3896,15 @@
       "title": "T18: the destination registry and capability check cover Execution, the development surfaces and the new T18 harnesses",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3188",
-      "updatedAt": "2026-12-20T09:34:08Z",
+      "updatedAt": "2026-12-21T07:25:53Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T18",
@@ -4828,7 +5304,7 @@
       "title": "T6/T18: repository and CI reads are hardcoded to nonagenticai/conveyor and a platform token",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3180",
-      "updatedAt": "2026-12-21T05:14:16Z",
+      "updatedAt": "2026-12-21T07:01:51Z",
       "labels": [
         {
           "name": "unit",
@@ -4975,37 +5451,37 @@
         "dod": [
           {
             "scenario": "REPOSP1.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/repository_scope.sh REPOSP1.1` at the PR head",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP1.1` \u2014 exit 0 (`ok: REPOSP1.1`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP1.1"
           },
           {
             "scenario": "REPOSP1.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/repository_scope.sh REPOSP1.2` at the PR head",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP1.2` \u2014 exit 0 (`ok: REPOSP1.2`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP1.2"
           },
           {
             "scenario": "REPOSP2.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/repository_scope.sh REPOSP2.1` at the PR head",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP2.1` \u2014 exit 0 (`ok: REPOSP2.1`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP2.1"
           },
           {
             "scenario": "REPOSP2.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/repository_scope.sh REPOSP2.2` at the PR head",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP2.2` \u2014 exit 0 (`ok: REPOSP2.2`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP2.2"
           },
           {
             "scenario": "REPOSP3.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/repository_scope.sh REPOSP3.1` at the PR head",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP3.1` \u2014 exit 0 (`ok: REPOSP3.1`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP3.1"
           },
           {
             "scenario": "REPOSP3.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/repository_scope.sh REPOSP3.2` at the PR head",
+            "evidence": "`bash scripts/ci/tests/repository_scope.sh REPOSP3.2` \u2014 exit 0 (`ok: REPOSP3.2`) at `b9e3f73c168b3fd3886fbc86a1b0d958c293140e`",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/repository_scope.sh REPOSP3.2"
           }
@@ -5258,7 +5734,7 @@
       "title": "T14/T13: publish and bind the GitHub gateway and coding toolkits for the conveyor tenant",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3178",
-      "updatedAt": "2026-12-21T05:17:54Z",
+      "updatedAt": "2026-12-21T06:18:16Z",
       "labels": [
         {
           "name": "unit",
@@ -5373,25 +5849,25 @@
         "dod": [
           {
             "scenario": "TOOLBINDP1.1",
-            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.1` passed at `191a40c93a1ec896ef0a8d9cccb82e8632f9c451` \u2014 ok: TOOLBINDP1.1 github toolkit published (37 tools: 15 read/22 write effects), probe live 200 at v1",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.1` passed at `44447432b3c1a5958eff3d6918982fdeb38ccbca` \u2014 ok: TOOLBINDP1.1 github toolkit published (37 tools: 15 read/22 write effects), probe live 200 at v1",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.1"
           },
           {
             "scenario": "TOOLBINDP1.2",
-            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.2` passed at `191a40c93a1ec896ef0a8d9cccb82e8632f9c451` \u2014 ok: TOOLBINDP1.2 live least-privilege github read (issue 3178, duration 1189 ms) plus sealed-alias broker fixture",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.2` passed at `44447432b3c1a5958eff3d6918982fdeb38ccbca` \u2014 ok: TOOLBINDP1.2 live least-privilege github read (issue 3178, duration 1189 ms) plus sealed-alias broker fixture",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.2"
           },
           {
             "scenario": "TOOLBINDP2.1",
-            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.1` passed at `191a40c93a1ec896ef0a8d9cccb82e8632f9c451` \u2014 ok: TOOLBINDP2.1 tenant declaration binds github (github.token) and coding (licence.token) on role agents; apply self-test passes; fixture calls both reads",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.1` passed at `44447432b3c1a5958eff3d6918982fdeb38ccbca` \u2014 ok: TOOLBINDP2.1 tenant declaration binds github (github.token) and coding (licence.token) on role agents; apply self-test passes; fixture calls both reads",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.1"
           },
           {
             "scenario": "TOOLBINDP2.2",
-            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.2` passed at `191a40c93a1ec896ef0a8d9cccb82e8632f9c451` \u2014 ok: TOOLBINDP2.2 broker refuses absent/disabled bindings 409 tool_not_ready before dispatch and records no ledger row; fixture proves both",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.2` passed at `44447432b3c1a5958eff3d6918982fdeb38ccbca` \u2014 ok: TOOLBINDP2.2 broker refuses absent/disabled bindings 409 tool_not_ready before dispatch and records no ledger row; fixture proves both",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.2"
           }
@@ -5425,7 +5901,7 @@
       "title": "T6: the GitHub channel \u2014 sync issue, branch, PR, check and merge facts into conveyor rows",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3177",
-      "updatedAt": "2026-12-21T05:14:43Z",
+      "updatedAt": "2026-12-21T07:13:12Z",
       "labels": [
         {
           "name": "unit",
@@ -5550,31 +6026,31 @@
         "dod": [
           {
             "scenario": "GHCHP1.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP1.1` at the PR head",
+            "evidence": "passed at 7b6693b92e \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP1.1` exit 0 (`ok: GHCHP1.1`); Rust `crates/actions/tests/github_channel.rs::ghchp1_1_sync_records_issue_branch_pr_check_and_merge_facts` passed at 7b6693b92e (github_channel target 10 passed)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/github_channel.sh GHCHP1.1"
           },
           {
             "scenario": "GHCHP1.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP1.2` at the PR head",
+            "evidence": "passed at 7b6693b92e \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP1.2` exit 0 (`ok: GHCHP1.2`); Rust `crates/actions/tests/github_channel.rs::ghchp1_2_repeated_sync_is_idempotent_and_retains_history` passed at 7b6693b92e (github_channel target 10 passed)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/github_channel.sh GHCHP1.2"
           },
           {
             "scenario": "GHCHP2.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP2.1` at the PR head",
+            "evidence": "passed at 7b6693b92e \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP2.1` exit 0 (`ok: GHCHP2.1`); Rust `crates/actions/tests/github_channel.rs::ghchp2_1_ci_passing_claim_refused_when_synced_check_failed` passed at 7b6693b92e (github_channel target 10 passed)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/github_channel.sh GHCHP2.1"
           },
           {
             "scenario": "GHCHP2.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP2.2` at the PR head",
+            "evidence": "passed at 7b6693b92e \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP2.2` exit 0 (`ok: GHCHP2.2`); Rust `crates/actions/tests/github_channel.rs::ghchp2_2_merge_step_accepted_only_for_synced_merge_sha` passed at 7b6693b92e (github_channel target 10 passed)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/github_channel.sh GHCHP2.2"
           },
           {
             "scenario": "GHCHP3.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP3.1` at the PR head",
+            "evidence": "passed at 7b6693b92e \u2014 `bash scripts/ci/tests/github_channel.sh GHCHP3.1` exit 0 (`ok: GHCHP3.1`); Rust `crates/actions/tests/github_channel.rs::ghchp3_1_unit_state_read_from_synced_rows_without_github` passed at 7b6693b92e (github_channel target 10 passed)",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/github_channel.sh GHCHP3.1"
           }
@@ -8275,15 +8751,15 @@
       "title": "arch: give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3156",
-      "updatedAt": "2026-12-20T13:03:12Z",
+      "updatedAt": "2026-12-21T06:51:52Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T9",
@@ -10214,9 +10690,9 @@
     {
       "number": 3143,
       "title": "T0/T3: programme record truth \u2014 acceptance manifests for the 15 unmanifested projects and the two missing \u00a710.4 actions",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3143",
-      "updatedAt": "2026-12-20T22:56:44Z",
+      "updatedAt": "2026-12-21T06:09:25Z",
       "labels": [
         {
           "name": "unit",
@@ -10455,15 +10931,15 @@
       "title": "T20: record the closure evidence \u2014 web proof, live-Postgres read-back, the 17 outputs and the Phase-G review",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3142",
-      "updatedAt": "2026-12-20T08:41:41Z",
+      "updatedAt": "2026-12-21T05:38:25Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T20",
@@ -10690,15 +11166,15 @@
       "title": "T18: the L1\u2013L4 delivery view \u2014 Gantt, work-package route, architecture artefacts, work.progress",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3141",
-      "updatedAt": "2026-12-20T08:41:33Z",
+      "updatedAt": "2026-12-21T05:38:21Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T18",
@@ -11021,15 +11497,15 @@
       "title": "T1/T2: enforce the declared rules \u2014 shared_config inheritance, full trace chain, rule-based app-side INVEST DoR, mandatory laya and seeded decision policies",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3140",
-      "updatedAt": "2026-12-20T21:27:10Z",
+      "updatedAt": "2026-12-21T05:38:16Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T1",
@@ -11306,9 +11782,9 @@
     {
       "number": 3139,
       "title": "T15: tools.publish requires a passing recorded replay and an unskippable binding ceiling",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3139",
-      "updatedAt": "2026-12-20T22:56:43Z",
+      "updatedAt": "2026-12-21T06:09:24Z",
       "labels": [
         {
           "name": "unit",
@@ -11470,9 +11946,9 @@
     {
       "number": 3138,
       "title": "T16/T17: procedure ingestion and authoring \u2014 Visio/draw.io conversion, publish materialising the asset, the drafting pipeline",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3138",
-      "updatedAt": "2026-12-20T22:56:45Z",
+      "updatedAt": "2026-12-21T06:09:26Z",
       "labels": [
         {
           "name": "unit",
@@ -12018,15 +12494,15 @@
       "title": "T6/T7/T14: live delivery and operations proofs \u2014 deploy/rollback, pod-failure receipt and ops metrics, real scale receipts, delivery units",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3136",
-      "updatedAt": "2026-12-19T15:55:19Z",
+      "updatedAt": "2026-12-21T05:38:37Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T6",
@@ -12286,15 +12762,15 @@
       "title": "T10: operate SAFe and MSP on the live record \u2014 PI cadence, artefacts, tranche review evidence, benefits and transitions",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3134",
-      "updatedAt": "2026-12-19T15:52:25Z",
+      "updatedAt": "2026-12-21T05:39:37Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T10",
@@ -12593,15 +13069,15 @@
       "title": "T13: prove the tool platform \u2014 real S3 round trip, broker-only coding path, sealed credentials, per-tool metrics",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3133",
-      "updatedAt": "2026-12-20T21:27:12Z",
+      "updatedAt": "2026-12-21T05:38:09Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T13",
@@ -13717,15 +14193,15 @@
       "title": "arch: author the architecture KPI set, capability heat-map criteria and Goal/Objective/Service view (P-BA-05)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3121",
-      "updatedAt": "2026-12-20T13:02:48Z",
+      "updatedAt": "2026-12-21T06:28:01Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T9",
@@ -13782,7 +14258,7 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "one typed `blocked-by` row (#3100 via PR #3123, open); once it lands this unit authors the KPI/measure set, capability heat-map criteria and Goal/Objective/Service view as content artefacts/views with no schema change; coordinate goal ids with #3119; no new migration planned (next free \u2265 `0234` at pickup if needed).",
+            "evidence": "one typed `blocked-by` row (#3100 closed 2026-12-20; PR #3123 merged); this unit authors the KPI/measure set, capability heat-map criteria and Goal/Objective/Service view as content artefacts/views with no schema change; coordinate goal ids with #3119; no new migration planned (next free \u2265 `0234` at pickup if needed).",
             "met": true
           },
           {
@@ -13971,15 +14447,15 @@
       "title": "arch: author the OUT catalogue, keep both OUT-04 goal edges and run the source-grounded edge pass (GAP-06/GAP-08)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3119",
-      "updatedAt": "2026-12-20T13:02:43Z",
+      "updatedAt": "2026-12-21T05:51:11Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T9",
@@ -14036,7 +14512,7 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "one typed `blocked-by` row (#3100 via PR #3123, open); once it lands this unit authors the OUT catalogue, both OUT-04 edges and the source-grounded edge pass; ordering precondition before #3151 (C-U9), coordinate with #3157 (no duplicate edges), no new migration planned (next free \u2265 `0234` at pickup if needed).",
+            "evidence": "one typed `blocked-by` row (#3100 closed 2026-12-20, PR #3123 merged); once it lands this unit authors the OUT catalogue, both OUT-04 edges and the source-grounded edge pass; ordering precondition before #3151 (C-U9), coordinate with #3157 (no duplicate edges), no new migration planned (next free \u2265 `0234` at pickup if needed).",
             "met": true
           },
           {
@@ -14388,15 +14864,15 @@
       "title": "arch: author the adopted Table C strategy artefacts \u2014 BMC, three-horizon, SWOT/Balanced Scorecard, workshop sequence, Enterprise Continuum and industry templates",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3116",
-      "updatedAt": "2026-12-20T13:02:39Z",
+      "updatedAt": "2026-12-21T06:09:35Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T9",
@@ -14467,7 +14943,7 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "one typed `blocked-by` row (#3100 via PR #3123, open); once it lands this unit authors the Table C strategy artefacts and views with no schema change; no new migration planned (next free \u2265 `0234` at pickup if needed).",
+            "evidence": "one typed `blocked-by` row (#3100 via PR #3123, closed 2026-12-20); this unit authors the Table C strategy artefacts with no schema change; no new migration planned.",
             "met": true
           },
           {

@@ -1,0 +1,10 @@
+# T20 U6 tranche-review copy — publish attempt before the gate (conveyor#3193)
+
+The governed publish: `documents.publish {id, publish: true}` with no approving decision yet. The engine refuses with 409 `approval_required`; the gate is then opened with `approvals.request`. No credential is recorded.
+
+exit=1
+--- stderr ---
+error: documents.publish refused (409): documents.publish: document 01a29783-8ccc-722c-acdf-0780c3a02efe has no completed approving decision; an approved `documents.publish` gate for `document/01a29783-8ccc-722c-acdf-0780c3a02efe` is required
+command terminated with exit code 1
+FAILED: documents.publish: transport exited 1
+--- stdout ---
