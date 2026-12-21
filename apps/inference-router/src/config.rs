@@ -931,7 +931,7 @@ impl Config {
                     }
                     value
                 }
-                None => 4000,
+                None => 16384,
             };
         let laya_max_state_tokens: usize =
             match non_empty(lookup("INFERENCE_ROUTER_LAYA_MAX_STATE_TOKENS")) {
@@ -944,7 +944,7 @@ impl Config {
                     }
                     value
                 }
-                None => 512,
+                None => 4096,
             };
         let laya_holdout_percent: f64 =
             match non_empty(lookup("INFERENCE_ROUTER_LAYA_HOLDOUT_PERCENT")) {
@@ -1728,7 +1728,8 @@ mod tests {
         assert_eq!(config.laya_timeout_ms, 3000);
         assert_eq!(config.laya_sample_percent, 100);
         assert_eq!(config.laya_max_concurrency, 4);
-        assert_eq!(config.laya_max_state_chars, 4000);
+        assert_eq!(config.laya_max_state_chars, 16384);
+        assert_eq!(config.laya_max_state_tokens, 4096);
         assert_eq!(config.laya_licence_token, None);
         assert_eq!(config.laya_extra_ca_cert, None);
 

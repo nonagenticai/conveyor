@@ -101,7 +101,9 @@ the call boundary in `crates/actions/src/process/call.rs` (`process.call` starts
 5. `synthesise` — one `agent.run` (`blog-synthesiser`). Writes the single
    `blog.article_draft`: beats 1/3/4/6 from the merge plan's slots, beat 2 from the classical
    slice, beat 5 from the evidence slice, beat 7 from the audience/action row, then the closing
-   `questions` block.
+   `questions` block. When an optional slice (classical, evidence or action) is absent, the
+   prompt still requires that beat in the fixed seven-beat order, derived from the merge plan and
+   winning core without inventing a claim marker or citation.
 6. `shape.guard` — tool `blog.check_shape`. Asserts the seven `<section id>`s in fixed order:
    `claim`, `classical`, `transfer`, `mechanism`, `evidence`, `frontier`, `action`; then a
    `questions` section of 3–5 Q&A pairs, each answer ≤60 words; and that `claim` is verbatim the
@@ -123,8 +125,9 @@ the call boundary in `crates/actions/src/process/call.rs` (`process.call` starts
   back to a single unframed writer.
 - **Context is sliced.** A writer's prompt is the outline plus one `blog.dossier_slice` per beat it
   writes. It never receives the whole dossier. The judge gets the cores, not the dossier. The
-  synthesiser gets the merge plan, the winning core and the three remaining slices. Slice
-  granularity is B04's contract.
+  synthesiser gets the merge plan, the winning core and the three remaining slices when the
+  dossier supplies them; an absent optional slice still requires its beat from the merge plan and
+  winning core. Slice granularity is B04's contract.
 - **Over budget refuses.** `crates/actions/src/prompt/mod.rs` (`PromptError::BudgetExceeded`,
   `prompt_over_budget`) refuses, never truncates. A slice that does not fit fails the run; the
   remedy is a narrower slice in B04, not a larger budget or a shortened prompt.
