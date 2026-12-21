@@ -1798,7 +1798,7 @@ async fn discard_gate_requires_evidence_and_binds_the_key_and_version() {
 /// Self-approval is refused by the store, and a two-decision policy needs two distinct humans.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn discard_gate_refuses_self_approval_and_enforces_two_distinct_approvers() {
-    let (pg, running, _seeded) = fixture().await;
+    let (_pg, running, _seeded) = fixture().await;
     create(&running, budget_recipe("discard_dual", None)).await;
     let input = json!({"key": "discard_dual", "version": 1});
 
