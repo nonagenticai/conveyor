@@ -138,6 +138,32 @@ REF.1's "live" review set derived from the committed snapshot only — re-verify
 rows against a live DB export before REF.2 issues are opened (live-pending); the `business_capability`
 drop stays with DU4 #3165; no migration/Rust change in this WP.
 
+### WP-6 — #3137 ADM phase gate and Preliminary approval (done locally 2026-12-21, session 4)
+
+| Slice | Commit | Summary |
+|---|---|---|
+| WP-6 | `8531239383` | Shared gate rule `evaluate_phase_gate`/`evaluate_design_gate_g` drives `advance_phase_tx` and snapshot `phase_progress` (mandatory sets, contract, Phase-G review/waiver/SoI, Phase-H outcome); case-insensitive Preliminary; subject-bound board decisions for adopted profile, contracts and principles catalogues; non-stub board validation; maturity plan `wbs_node(kind='milestone', meta.assessment_id)`; nine lowercase phase nodes materialised once on every create/reconcile path; advance requires approved `architecture.phases_advance` approval and accepts node with evidence; new `t9_adm_phase_gate.sh` ADMP1.1–ADMP3.2 + prepared evidence under `docs/evidence/architecture-preliminary/t9-phase-gate/` |
+| Audit fix 1 | `4681886cda` | `validator-deep` FAIL: removed schema additions (`ApproveArtifactIn.board_decision_id`, `PhaseAdvanceOut.approval_id`) so `served-spec.lock.json` stays valid (approval still enforced, id via envelope); fixed non-stub board fixtures (`meetings_binding.rs` and others); updated web screen + `apps/web/e2e/adm.spec.ts` + walk callers; stub guard covers all governance kinds; baseline count test + real ADMP1.2 negative fixture; shared profile order and phase-node blocking helpers; snapshot reports `architecture.board_problems` / `principles_catalogs_missing_board_decision`; `reconcile_adm_phases_tx` + CLI `conveyor migrate --tenant <slug> --reconcile-adm-phases` + prepared backfill evidence; omit null `meta.assessment_id`; restored `@verify=arch-snapshot-join.1/.2` |
+| Audit fix 2 | `4ec072183e` | Second `validator-deep` round: walk `shell.js` approval message branched by action kind (destructive wording preserved); snapshot `node_blocks = earlier_blocked || (node_present && !node_accepted)`; `get_profile_tx(None)` uses shared `ADOPTED_PROFILE_ORDER`; cancelled-node tests; parity 200 advance restored; doc comment fixed; `validator-fast` follow-up PASS |
+
+Verification at `4ec072183e` (local static only): `t9_adm_phase_gate.sh` ADMP1.1–ADMP3.2 = 0 (8/8);
+`early-gate.sh` = 0; `cargo fmt --all -- --check` = 0; `node --check` walk JS = 0;
+`governance_followup.sh` GOVP.1/2/3 = 0; `governance_integration.sh` GOV.1–4 = 0;
+`arch_maturity_skills.sh` MAT.1/SKL.1 = 0; `check-migration-ledger.py --check` = 0;
+`check-data-architecture.py --check` = 0; `check-registry-invariants.py --check` = 0;
+`check-skills.py --check` = 0; `check-principles.sh` = 0; `check-t9-adm-gate.py --self-test` = 0;
+`git diff --check` = 0.
+
+Known deferred / notes: **Rust compile/lint + runtime tests PENDING preflight** (new tests listed in
+WP-6 report: `snapshot_measure.rs` phase_progress/baseline/preliminary/review/phase-node/maturity
+cases, `togaf_architecture_phases.rs`, `architecture_phase_review.rs`, `togaf_profile_gates.rs`,
+`architecture_board.rs`, `architecture_gates.rs` cancelled/out-of-order, `meetings_binding.rs`
+fixtures, web `adm.spec.ts` Playwright pending built app); no migration added; live acts prepared
+only — subject-bound Board decision for adopted profile/principles catalogue, stub-board
+repair/retire, duplicate maturity baseline repair, phase-node backfill via
+`conveyor migrate --reconcile-adm-phases` (all owner/Board acts, live-pending); stale doc comment
+at `crates/store/src/architecture.rs:4659` "named on the call" (cosmetic).
+
 ## Queue
 
 | WP | Issues | Status | Notes |
@@ -146,9 +172,10 @@ drop stays with DU4 #3165; no migration/Rust change in this WP.
 | WP-2 | #3154, #3155 (#3156 done) | **done locally** (`099a219409`, `8a68d20315`, `efb56a9d1d`) | see log above; live clauses pending owner |
 | WP-3 | #3157 (#3119 done) | **done locally** (`b304db96a1`, `2d2c394271`) | see log above; live rows/approvals pending owner |
 | WP-5 | #3117, #3120 | **done locally** (`007922bd15`, `888f580c63`) | see log above; GitHub issues held pending owner approval |
-| WP-6 | #3137 programme ADM phase gate | **next** | `general-purpose` (`programme-architect`, `programme-manager`, `pmo-lead`, `bdd-delivery`); `validator-deep`; `t9_adm_phase_gate.sh` ADMP1.1–ADMP3.2 |
+| WP-6 | #3137 | **done locally** (`8531239383`, `4681886cda`, `4ec072183e`) | see log above; Rust compile/runtime pending preflight; live acts prepared only |
+| WP-7 | #3150 C-U0 capability reconciliation docs, SPEC §8.2/D79, framework map | **next** | `general-purpose` (`programme-architect`, `standards-author`, `bdd-delivery`); `arch_capability_reconcile.sh` CU0.1–CU0.5 |
 | WP-4 | #3115/#3116/#3121 verification | baseline PASS | re-run after later merges if touched |
-| WP-7…WP-15 | #3150, #3151(+#3111), #3159, #3160, #3161, #3162, #3163, #3164(+#3111), #3165 | pending | model chain, order per `NEXT-SESSION.md` |
+| WP-8…WP-15 | #3151(+#3111), #3159, #3160, #3161, #3162, #3163, #3164(+#3111), #3165 | pending | model chain, order per `NEXT-SESSION.md` |
 | P3 | #3182, #3183, #3185, #3067; #3184/#3186 needs-human | pending | GAP-01…GAP-14 folded into WP-3/WP-8, source-grounded only |
 | M-A | tenant A strategy + brand content (merqi M8) | pending | local content + harness; live authoring + person approval are owner acts |
 | M-B | acceptance receipts M8/M4/W1/BLOG/M5A–C/M5V/C1; missing M4 verify docs | pending | evidence only; mark live-pending truthfully |
@@ -157,15 +184,16 @@ drop stays with DU4 #3165; no migration/Rust change in this WP.
 **Do not touch:** other sessions' worktrees/branches — blog fixes #3248, #3250, #3273, #3274,
 #3275; #2441; #2417.
 
-## Session handoff (2026-12-21, session 3)
+## Session handoff (2026-12-21, session 4)
 
-- **DONE (local commits only):** WP-5 `007922bd15`, `888f580c63` (#3117, #3120 — seed-script
-  archive record, business_capability drop gated on DU4, R-04 adoption issue draft + 18 P-series
-  refactor reports and issue drafts held locally, DBT.2/DBT.4 and REF.1/REF.2 harnesses;
-  `validator-deep` PASS-WITH-FINDINGS, minors fixed in `888f580c63`).
-- **NEXT (this lane):** WP-6 — #3137 programme ADM phase gate application (create
-  `t9_adm_phase_gate.sh` ADMP1.1–ADMP3.2; 4 open questions with defaults — confirm at pickup;
-  live acts prepared only, no owner/approval rows written).
+- **DONE (local commits only):** WP-6 `8531239383`, `4681886cda`, `4ec072183e` (#3137 — ADM phase
+  gate: shared phase gate rule in snapshot and advance, subject-bound board decisions, non-stub
+  board validation, maturity plan milestones, phase-node materialisation + backfill CLI, web/walk
+  callers updated, `t9_adm_phase_gate.sh` ADMP1.1–ADMP3.2; two `validator-deep` rounds, findings
+  fixed, `validator-fast` PASS). **Rust compile/runtime tests remain pending preflight** (no local
+  compile allowed).
+- **NEXT (this lane):** WP-7 — #3150 C-U0 capability reconciliation docs, SPEC §8.2/D79, framework
+  map; create `arch_capability_reconcile.sh` CU0.1–CU0.5.
 - **NOT THIS LANE:** blog fixes #3248, #3250, #3273, #3274, #3275 (own worktrees); #2441, #2417;
   #3184/#3186 human signatures; #3067 separate closure unit.
 - **BLOCKED / PENDING APPROVAL:** push + `preflight.yml` compile verdict; `served-spec.lock.json`
