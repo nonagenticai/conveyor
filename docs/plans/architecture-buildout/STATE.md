@@ -326,6 +326,12 @@ unit contract) — a unit contract must be authored before any of them is claime
   message) → `8e8af09533` fixes it with `matches!` on the reference; lane pushed to
   `8e8af09533`; preflight `50898475727` pending.
 
+- **Preflight green**: preflight `50899924140` for `cf01df34bb` = **success** (workspace compile +
+  clippy `-D warnings` across store/actions/server/… on the hosted runner — the lane's
+  accumulated WP-1…WP-8 Rust changes compile). `cf01df34bb` = clippy allow on `migrate()`
+  (too_many_arguments 8/7); earlier lane preflight reds and their fixes: `3cc49cbe36`
+  (store clippy needless_lifetimes/type_complexity), `8e8af09533` (architecture_board test E0382).
+
 ### Handoff (session 6)
 
 - **DONE**: lane reconciliation + push (`debf0e6587`, `9cf4071672`, `3cc49cbe36`); #3184 live
