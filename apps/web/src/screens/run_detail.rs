@@ -351,6 +351,10 @@ pub fn RunDetail() -> impl IntoView {
     // the boundary itself re-reads once to catch a transition between the first read and the
     // stream's open. Post-live pointers, `resync` and the manual refresh still re-read.
     let subscription = RwSignal::new(None::<sse::Subscription>);
+    // This screen's own presence stream boundary, observable for the browser proof: false while
+    // the connection is replaying history, true once the server's `stream.live` frame has been
+    // processed. Reset when the tenant or run changes and the subscription is replaced.
+    let stream_live = RwSignal::new(false);
     Effect::new(move |_| {
         let _tenant = ctx.tenant.get();
         let Some(tenant) = ctx.active_tenant() else {
@@ -365,6 +369,7 @@ pub fn RunDetail() -> impl IntoView {
                 old.abort();
             }
         });
+        stream_live.set(false);
         let mut live = false;
         match sse::subscribe(
             ctx.client(),
@@ -374,6 +379,7 @@ pub fn RunDetail() -> impl IntoView {
                 Ok(frame) if frame.event == "resync" => refresh.run(()),
                 Ok(frame) if frame.event == "stream.live" => {
                     live = true;
+                    stream_live.set(true);
                     refresh.run(());
                 }
                 Ok(frame)
@@ -410,6 +416,14 @@ pub fn RunDetail() -> impl IntoView {
 
     view! {
         <section class="screen">
+            <span
+                class="sr-only"
+                data-testid="run-stream-state"
+                data-stream=move || if stream_live.get() { "live" } else { "connecting" }
+            >
+                "Live updates: "
+                {move || if stream_live.get() { "live" } else { "connecting" }}
+            </span>
             {move || {
                 if run_id().is_empty() {
                     return view! { <p class="muted">"No run in the route."</p> }.into_any();

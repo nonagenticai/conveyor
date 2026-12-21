@@ -43,10 +43,10 @@ test("a live run is working, offers stop and nudge, and shows a refusal verbatim
 
     await page.goto(`/runs/${live.runId}`);
 
-    // Barrier: wait for the shell stream to be live and for the run's first read to settle
-    // before driving the form. The presence stream replays history on connect; the screen now
-    // ignores those pointers until `stream.live` and keeps an open form across any refresh.
-    const stream = page.getByTestId("stream-state");
+    // Barrier: wait for this screen's own presence subscription to cross the server's
+    // `stream.live` boundary (replayed pointers before it are ignored) and for the first detail
+    // read to settle before driving the form.
+    const stream = page.getByTestId("run-stream-state");
     await expect(stream).toHaveAttribute("data-stream", "live", { timeout: 20_000 });
 
     // P5.1: the HUD shows the run as working.
