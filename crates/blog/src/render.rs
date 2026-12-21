@@ -975,8 +975,46 @@ const HTML_TAG_NAMES: &[&str] = &[
     "xmp",
 ];
 
+/// The HTML boolean attributes (a bare attribute name with no `=value`). A start tag whose
+/// attribute list is only `name=value` pairs and these boolean names is genuine markup; prose
+/// such as `a <b and c> d` has words that are not HTML attributes and stays plain text.
+const HTML_BOOLEAN_ATTRIBUTES: &[&str] = &[
+    "allowfullscreen",
+    "async",
+    "autofocus",
+    "autoplay",
+    "checked",
+    "controls",
+    "default",
+    "defer",
+    "disabled",
+    "download",
+    "formnovalidate",
+    "hidden",
+    "inert",
+    "ismap",
+    "itemscope",
+    "loop",
+    "multiple",
+    "muted",
+    "nomodule",
+    "novalidate",
+    "open",
+    "playsinline",
+    "popover",
+    "readonly",
+    "required",
+    "reversed",
+    "selected",
+    "shadowrootclonable",
+    "shadowrootdelegatesfocus",
+    "shadowrootserializable",
+];
+
 /// The first raw HTML markup in `text`, if any: a start or end tag naming a standard HTML element,
-/// an HTML comment, or a `<!…>` declaration such as `<!DOCTYPE html>`.
+/// an HTML comment, or a `<!…>` declaration such as `<!DOCTYPE html>`. A start tag is only markup
+/// when it closes with `>` and its attributes are `name=value` pairs or HTML boolean attributes,
+/// so a spaced comparison like `a <b and c> d` is plain prose.
 fn raw_html_markup(text: &str) -> Option<&str> {
     let bytes = text.as_bytes();
     let mut index = 0;
@@ -1005,7 +1043,8 @@ fn raw_html_markup(text: &str) -> Option<&str> {
             index += 1;
             continue;
         }
-        if cursor < bytes.len() && bytes[cursor] == b'/' {
+        let closing = cursor < bytes.len() && bytes[cursor] == b'/';
+        if closing {
             cursor += 1;
         }
         let name_start = cursor;
@@ -1016,19 +1055,99 @@ fn raw_html_markup(text: &str) -> Option<&str> {
             index += 1;
             continue;
         }
-        let boundary = cursor < bytes.len()
-            && matches!(bytes[cursor], b' ' | b'\t' | b'\n' | b'\r' | b'/' | b'>');
         let name = &text[name_start..cursor];
-        if boundary
-            && HTML_TAG_NAMES
-                .iter()
-                .any(|tag| tag.eq_ignore_ascii_case(name))
+        if !HTML_TAG_NAMES
+            .iter()
+            .any(|tag| tag.eq_ignore_ascii_case(name))
         {
-            let end = text[cursor..]
-                .find('>')
-                .map(|offset| cursor + offset + 1)
-                .unwrap_or(cursor);
-            return Some(&text[start..end]);
+            index += 1;
+            continue;
+        }
+        if closing {
+            let mut end = cursor;
+            while end < bytes.len() && bytes[end].is_ascii_whitespace() {
+                end += 1;
+            }
+            if end < bytes.len() && bytes[end] == b'>' {
+                return Some(&text[start..=end]);
+            }
+            index += 1;
+            continue;
+        }
+        let mut cursor = cursor;
+        let tag_end = loop {
+            while cursor < bytes.len()
+                && (bytes[cursor].is_ascii_whitespace() || bytes[cursor] == b'/')
+            {
+                cursor += 1;
+            }
+            if cursor < bytes.len() && bytes[cursor] == b'>' {
+                break Some(cursor);
+            }
+            if cursor >= bytes.len() || !bytes[cursor].is_ascii_alphabetic() {
+                break None;
+            }
+            let attr_start = cursor;
+            while cursor < bytes.len()
+                && (bytes[cursor].is_ascii_alphanumeric()
+                    || matches!(bytes[cursor], b'_' | b':' | b'.' | b'-'))
+            {
+                cursor += 1;
+            }
+            let attr_name = &text[attr_start..cursor];
+            let mut after_name = cursor;
+            while after_name < bytes.len() && bytes[after_name].is_ascii_whitespace() {
+                after_name += 1;
+            }
+            if after_name < bytes.len() && bytes[after_name] == b'=' {
+                cursor = after_name + 1;
+                while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+                    cursor += 1;
+                }
+                if cursor >= bytes.len() || bytes[cursor] == b'>' {
+                    break None;
+                }
+                if matches!(bytes[cursor], b'"' | b'\'') {
+                    let quote = bytes[cursor];
+                    cursor += 1;
+                    let mut closed = false;
+                    while cursor < bytes.len() {
+                        if bytes[cursor] == quote {
+                            cursor += 1;
+                            closed = true;
+                            break;
+                        }
+                        cursor += 1;
+                    }
+                    if !closed {
+                        break None;
+                    }
+                } else {
+                    while cursor < bytes.len()
+                        && !bytes[cursor].is_ascii_whitespace()
+                        && bytes[cursor] != b'>'
+                    {
+                        cursor += 1;
+                    }
+                }
+            } else if HTML_BOOLEAN_ATTRIBUTES
+                .iter()
+                .any(|attr| attr.eq_ignore_ascii_case(attr_name))
+            {
+                // Keep `cursor` at the end of the name so the loop consumes the following
+                // whitespace or `>`; `after_name` only tested for a `=value`.
+            } else {
+                break None;
+            }
+            if cursor < bytes.len()
+                && !bytes[cursor].is_ascii_whitespace()
+                && !matches!(bytes[cursor], b'/' | b'>')
+            {
+                break None;
+            }
+        };
+        if let Some(end) = tag_end {
+            return Some(&text[start..=end]);
         }
         index += 1;
     }

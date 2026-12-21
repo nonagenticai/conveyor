@@ -360,10 +360,11 @@ fn raw_html_in_prose_is_refused() {
 fn plain_angle_bracket_prose_is_escaped_not_refused() {
     let mut draft = draft();
     draft.beats[3].prose = "The stream publishes one tenant-wide topic presence:<tenant> on \
-        every run transition. A threshold is 60s < 90s and 90s > 60s; see \
-        <https://example.com/guide> or <ops@example.com>."
+        every run transition. A threshold is 60s < 90s and 90s > 60s; a<b needs no spaces; \
+        an expression a <b and c> d is prose; see <https://example.com/guide> or \
+        <ops@example.com>."
         .to_string();
-    draft.questions[0].answer = "The topic is presence:<tenant>.".to_string();
+    draft.questions[0].answer = "The question topic is presence:<tenant>.".to_string();
 
     let html = render(&contract(), &draft).expect("plain angle-bracket prose renders");
 
@@ -372,12 +373,24 @@ fn plain_angle_bracket_prose_is_escaped_not_refused() {
         "the topic identifier is escaped, not refused: {html}"
     );
     assert!(
+        html.contains("The question topic is presence:&lt;tenant&gt;"),
+        "the answer's topic identifier is escaped: {html}"
+    );
+    assert!(
         html.contains("60s &lt; 90s"),
         "the less-than comparison is escaped"
     );
     assert!(
         html.contains("90s &gt; 60s"),
         "the greater-than comparison is escaped"
+    );
+    assert!(
+        html.contains("a&lt;b needs no spaces"),
+        "an unspaced comparison is escaped"
+    );
+    assert!(
+        html.contains("a &lt;b and c&gt; d is prose"),
+        "a spaced comparison naming a tag-like word is escaped"
     );
     assert!(
         html.contains("&lt;https://example.com/guide&gt;"),
@@ -402,6 +415,8 @@ fn genuine_raw_html_markup_is_still_refused() {
         "This carries <em>italic</em> markup.",
         "A <a href=\"https://example.com\">link</a>.",
         "A <table><tr><td>cell</td></tr></table>.",
+        "A <div hidden>hidden</div> attribute.",
+        "A <input disabled class=\"field\"> element.",
         "A line break <br> here.",
         "A self-closing break <br/> here.",
         "A <script>alert(1)</script> payload.",

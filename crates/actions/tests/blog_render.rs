@@ -307,31 +307,62 @@ async fn live_presence_topic_draft_renders() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
     // The live child `01a2977a-2597-7c26-bd73-04e9e4fcbc02` synthesise draft: the topic
-    // identifier `presence:<tenant>` appears in the mechanism, evidence and action beats, and the
-    // workflow hands `blog.render` the model's JSON text rather than a parsed object.
+    // identifier `presence:<tenant>` appears verbatim in the mechanism, evidence and action
+    // beats, and the workflow hands `blog.render` the model's JSON text rather than a parsed
+    // object.
+    let mechanism = concat!(
+        "The mechanism operates in two layers. First, presence is a computed read derived from \
+         live run and lease state, projected per tenant, and it never stores a heartbeat row — \
+         this avoids the failure mode where a row that must be renewed becomes a second truth \
+         and a crashed writer leaves a ghost entry {{claim:cd82b6858218b}}. The presence read \
+         reports working: true only for a running run with an unexpired lease; a queued or \
+         waiting run is listed with working: false and its status, so the HUD can say waiting, \
+         not idle — making work state visible at a glance {{claim:cca21832aad15}}. Second, the \
+         stream publishes one tenant-wide topic presence:<tenant> on every run transition \
+         (run.queued, run.started, run.finished, run.cancelled) in the same transaction that \
+         appends the run's own event, making state changes immediately visible to all observers \
+         {{claim:c8acb1c5357fa}}. The event is a pointer ({run_id, status, working}), never the \
+         whole projection; a client that missed transitions re-reads presence.list and continues \
+         from the stream, ensuring visual state is always reconcilable {{claim:c0b868ee5f002}}. \
+         Together these form a mechanism where visibility is a side-effect of the write path \
+         rather than a separate polling or heartbeat system, and the reconciliation path \
+         guarantees that no observer drifts permanently from truth. The measurement gap is that \
+         no instrumented data yet shows this visibility translating into shorter feedback \
+         intervals or fewer rework cycles."
+    );
+    let evidence = concat!(
+        "The dossier documents the architecture but not the outcome. A long-running run is a live \
+         run whose started_at is older than the tenant's threshold (default 600 s); the HUD \
+         badges it, providing visual alerting without manual inspection {{cite:imai-gemba-kaizen, \
+         docs/design/GEMBA-WALK-PRESENCE.md §1 Presence}}. The stream publishes one tenant-wide \
+         topic presence:<tenant> on every run transition in the same transaction that appends \
+         the run's own event, making state changes immediately visible to all observers \
+         {{claim:c8acb1c5357fa}}. The reconcilable pointer design {{claim:c0b868ee5f002}} \
+         ensures no observer drifts permanently from truth. Yet no instrumented comparison \
+         exists showing that median time from run.started to run.finished decreased, or that \
+         rework events (cancelled runs re-queued) decreased, in proportion to the presence \
+         stream's adoption. The engineering is complete as a visibility system and unmeasured as \
+         a feedback accelerator."
+    );
+    let action = concat!(
+        "Instrument the presence stream to close the measurement gap. Capture median time from \
+         run.started to run.finished and count rework events (cancelled runs re-queued) per \
+         tenant, then compare tenants with active presence boards against tenants without. The \
+         reconcilable pointer design {{claim:c0b868ee5f002}} already guarantees that no observer \
+         drifts permanently from truth, so the instrumentation can rely on the stream as a \
+         reliable event source. The stream publishes one tenant-wide topic presence:<tenant> on \
+         every run transition in the same transaction that appends the run's own event \
+         {{claim:c8acb1c5357fa}}, making it a natural audit log for measuring whether visibility \
+         changes behaviour. Without this measurement, the licence boundary — who is authorised \
+         to act on what the board shows, and whether acting is faster because of it — remains \
+         untested."
+    );
     let mut beats = sections();
-    beats[3] = json!({
-        "id": "mechanism",
-        "text": "Second, the stream publishes one tenant-wide topic presence:<tenant> on every \
-                 run transition (run.queued, run.started, run.finished, run.cancelled) in the same \
-                 transaction that appends the run's own event, making state changes immediately \
-                 visible to all observers {{claim:c8acb1c5357fa}}."
-    });
-    beats[4] = json!({
-        "id": "evidence",
-        "text": "The stream publishes one tenant-wide topic presence:<tenant> on every run \
-                 transition in the same transaction that appends the run's own event, making state \
-                 changes immediately visible to all observers {{claim:c8acb1c5357fa}}."
-    });
-    beats[6] = json!({
-        "id": "action",
-        "text": "The stream publishes one tenant-wide topic presence:<tenant> on every run \
-                 transition in the same transaction that appends the run's own event \
-                 {{claim:c8acb1c5357fa}}, making it a natural audit log for measuring whether \
-                 visibility changes behaviour."
-    });
+    beats[3] = json!({"id": "mechanism", "text": mechanism});
+    beats[4] = json!({"id": "evidence", "text": evidence});
+    beats[6] = json!({"id": "action", "text": action});
     let draft_text = serde_json::to_string(&draft_from(beats)).expect("draft JSON text");
-    let input = json!({"contract": contract("none"), "draft": draft_text});
+    let input = json!({"contract": contract("imai-gemba-kaizen"), "draft": draft_text});
 
     let body = rendered(&pg, &seeded, input).await;
     let output = &body["output"];
