@@ -2056,7 +2056,6 @@ destinations below and rehomes the operator navigation around them.
 | **Architecture** | `/design/adm` | Preliminary capability, ADM phases A–H with their artefact sets and contracts, the artefact repository, compliance reviews and waivers, the Statement of Architecture Work and the Request for Architecture Work | T9 | `adm.spec.ts` |
 | **Documents** | `/documents` | the tenant's documents and outputs: the filterable list, compose and upload, the detail with its Markdown body, the revision history and the publish window | S09 | `documents.spec.ts` |
 | **Plan** | `/plan` (V1: `/boards`) | WBS, baseline vs forecast, registers, change control, each work package's §5.8 spec; the Boards tab joins the project's GitHub issues | T1 | `plan.spec.ts` |
-| **Execution** | `/execution` | the tenant's runs and the run inspector (provenance, executor kind, job binding and release pin, steps, gates, inputs and run tree) at `apps/web/src/screens/execution.rs`; the tool-call ledger panel stays owned by T13 | T18 | `execution.spec.ts` |
 | **Improve** | `/improve` (V1: `/evals/improvement`) | coach triage, the kata queue and six Gets, lessons, adoption | T4, T5 | `improve.spec.ts` |
 | **Operations** | `/operations` | incidents, on-call, runbooks, dry-run and gated writes, postmortems, andon | T7 | `operations.spec.ts` |
 | **Tools** | `/tools` | toolkit versions, bindings and grants, effect ceilings, the call ledger, probes, BYO, authoring, the MinIO adapter, credential profiles | T13–T15 | `tools.spec.ts` |

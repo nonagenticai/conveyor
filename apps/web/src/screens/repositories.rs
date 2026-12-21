@@ -169,7 +169,7 @@ pub fn RepositoriesScreen() -> impl IntoView {
         }
         let target_url = repository_url(&raw_url);
         let project_label = data
-            .get_untracked()
+            .get()
             .and_then(|result| result.ok())
             .and_then(|(_, projects)| {
                 projects
