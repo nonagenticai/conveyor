@@ -826,46 +826,51 @@ async fn the_four_write_verbs_are_callable_and_read_back() {
         .await;
     assert_eq!(status, 200, "bind the ops toolkit: {body}");
 
+    // The toolkit's tool keys stay canonical (`ops.restart`, ...) while the destination
+    // action is `ops.k8s_restart`; the gate and dry-run record name the action.
     let cases = [
         (
+            "ops.restart",
             "ops.k8s_restart",
             json!({"namespace": "conveyor", "deployment": "conveyor", "dry_run": false}),
             "restarted_at_annotation",
         ),
-        ("ops.k8s_scale", scale_input(), "spec_replicas"),
+        ("ops.scale", "ops.k8s_scale", scale_input(), "spec_replicas"),
         (
+            "ops.rollback",
             "ops.k8s_rollback",
             json!({"namespace": "conveyor", "deployment": "conveyor",
                    "revision": 1, "dry_run": false}),
             "pod_template_restored",
         ),
         (
+            "ops.flag_flip",
             "ops.k8s_flag_flip",
             json!({"namespace": "conveyor", "deployment": "conveyor", "container": "serve",
                    "flag": "FEATURE_X", "value": "on", "dry_run": false}),
             "env_value",
         ),
     ];
-    for (action, input, check) in cases {
+    for (tool, action, input, check) in cases {
         let gate =
             support::approved_gate(&pg, seeded.tenant, &running, TOKEN, action, &input).await;
         let (status, body) = running
             .invoke_approved_keyed(
                 "tools.call",
                 TOKEN,
-                json!({"run_id": run_id, "tool": action, "input": input}),
-                &format!("four-verbs:{action}"),
+                json!({"run_id": run_id, "tool": tool, "input": input}),
+                &format!("four-verbs:{tool}"),
                 gate,
             )
             .await;
-        assert_eq!(status, 200, "{action}: {body}");
+        assert_eq!(status, 200, "{tool}: {body}");
         let checks = output(&body)["checks"]
             .as_array()
             .cloned()
             .unwrap_or_default();
         assert!(
             checks.iter().any(|c| c["name"] == check && c["ok"] == true),
-            "{action}: the read-back {check} did not pass: {body}"
+            "{tool}: the read-back {check} did not pass: {body}"
         );
     }
     assert_eq!(
