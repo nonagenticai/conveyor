@@ -418,7 +418,7 @@ pub fn ci_store_refusal(
             ActionError::internal()
         }
         other => {
-            tracing::error!(%error, "ops.ci_status: repository binding refused");
+            tracing::error!(%other, "ops.ci_status: repository binding refused");
             ActionError::new(503, "ci-unconfigured", other.to_string())
         }
     }

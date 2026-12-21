@@ -127,10 +127,9 @@ async fn ci_status_reads_the_bound_repository_with_its_sealed_credential() {
         Some("Bearer bound-ci-token"),
         "the bound sealed credential was sent, not the platform token"
     );
-    assert_eq!(
-        stub.paths.lock().expect("stub paths").as_slice(),
-        ["/repos/acme/ci/actions/runs"]
-    );
+    let paths = stub.paths.lock().expect("stub paths");
+    assert_eq!(paths.len(), 1);
+    assert_eq!(paths[0], "/repos/acme/ci/actions/runs");
     let text = body.to_string();
     assert!(
         !text.contains("test-github-read-token") && !text.contains("bound-ci-token"),

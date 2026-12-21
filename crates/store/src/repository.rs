@@ -233,15 +233,12 @@ pub async fn resolve_repository_binding_tx(
         }
     };
     let credential_alias =
-        match credential_alias_tx(&mut *conn, tenant, record.credential_secret_id).await? {
-            Some(alias) => Some(alias),
-            None if record.credential_secret_id.is_some() => {
-                return Err(RepositoryStoreError::CredentialMissing {
-                    url: record.url.clone(),
-                });
-            }
-            None => None,
-        };
+        credential_alias_tx(&mut *conn, tenant, record.credential_secret_id).await?;
+    if credential_alias.is_none() && record.credential_secret_id.is_some() {
+        return Err(RepositoryStoreError::CredentialMissing {
+            url: record.url.clone(),
+        });
+    }
     Ok(Some(RepositoryBinding {
         repository: record,
         credential_alias,
