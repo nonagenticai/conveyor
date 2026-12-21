@@ -522,8 +522,28 @@ async fn benefits_close_closes_a_realized_benefit() {
     let programme = create_programme(&fixture.running, "Close programme").await;
     let owner = owner_job(&fixture._pg, &fixture._seeded).await;
 
-    // The success path: enacted, post-measured, practice retired, then closed.
+    // The success path: baseline measured, enacted, post-measured, practice retired, then closed.
     let benefit = create_benefit(&fixture.running, &programme, "BEN-U2-3", owner).await;
+    let (status, baseline) = fixture
+        .running
+        .invoke(
+            "benefits.baseline",
+            TOKEN,
+            json!({
+                "benefit_id": benefit,
+                "target_value": 8.0,
+                "actual_value": 14.0,
+                "unit": "hours",
+                "method": "median of the weekly run timestamps",
+                "measured_at": "2026-11-01T00:00:00Z",
+                "evidence": {"ref": "baseline-reading"}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{baseline}");
     let (status, transition) = fixture
         .running
         .invoke(

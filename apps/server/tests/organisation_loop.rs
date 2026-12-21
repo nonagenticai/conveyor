@@ -366,7 +366,7 @@ async fn seed_bindings(
             // This is the tenant's configuration, not a test shortcut: without the grant the
             // call is refused `403 tool_grant_forbidden`.
             "grants": [
-                {"op": "ops.k8s_scale", "max_side_effect": "destructive", "enabled": true}
+                {"op": "ops.scale", "max_side_effect": "destructive", "enabled": true}
             ]
         }),
     )
@@ -1955,7 +1955,7 @@ async fn broker_dry_run(h: &Harness, run_id: Uuid, gate: &str, dry: &Value) -> (
         .invoke_approved_keyed(
             "tools.call",
             ALICE,
-            json!({"run_id": run_id, "tool": "ops.k8s_scale", "input": dry}),
+            json!({"run_id": run_id, "tool": "ops.scale", "input": dry}),
             &format!("dry-run:{run_id}"),
             Uuid::parse_str(gate).expect("gate"),
         )
