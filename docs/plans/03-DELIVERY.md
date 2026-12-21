@@ -413,12 +413,13 @@ gate.
 - A push carries a **completed** slice whose own check exited 0 at that HEAD; the claim marker is
   the only push before the work. A push is never a checkpoint. A pushed branch you will not resume
   is named, with the next step, in the handoff.
-- Install the checked-in git hooks once per clone: `python3 scripts/install-hooks.sh` sets
+- Install the checked-in git hooks once per clone: `bash scripts/install-hooks.sh` sets
   `core.hooksPath=.githooks` and installs `.githooks/pre-commit` (runs `scripts/ci/early-gate.sh`,
-  ~2–3 s of offline static checks: shell/Python syntax, actionlint when present, the
-  merge_proven/commit_msg_signoff/board fixtures), `.githooks/commit-msg` (Signed-off-by) and
-  `.githooks/pre-push` (chains the shared `<git-common-dir>/hooks/pre-push`). Run
-  `bash scripts/ci/push-check.sh` before every delivery push; never push unfinished commits.
+  offline static checks that take several seconds; the wall time varies with machine load —
+  shell/Python syntax, actionlint when present, the merge_proven/commit_msg_signoff/board
+  fixtures), `.githooks/commit-msg` (Signed-off-by) and `.githooks/pre-push` (chains the shared
+  `<git-common-dir>/hooks/pre-push`). Run `bash scripts/ci/push-check.sh` before every delivery
+  push; never push unfinished commits.
 - Run the diff-scoped pre-PR gate `bash scripts/ci/gate-affected.sh` at the exact head before any
   PR (the landed #1009 shard for the diff). Run the affected nextest/design/walk/ratchet checks
   only when the diff touches their inputs; the full gate (`bash scripts/ci/gate.sh`) runs once at
@@ -437,6 +438,23 @@ gate.
   concurrency, required betterleaks 1.10.1 and one gate at a time, returning its exact exit code,
   and a host list (`GATE_FULL_REMOTE=m1,m4 bash scripts/ci/gate.sh`, or `--host m1,m4`) applies the
   same pool selection as the affected gate; the local Docker path stays the default.
+
+- **Gate-affected order and fail-fast (measured 2026-12-20).** `gate-affected.sh` runs its checks
+  cheapest-first and **fails fast**: once a check fails, no later check runs (previously a stale
+  `served-spec.lock.json` on #3149 failed check 1c after 15235 s because the script recorded
+  `failed=1` and still ran check 2b's 3h45m test suite; #3148 passed at 15044 s). Order: 1a base
+  is current → 3/3b migration collision/edited migration → 1b design-pack data list (534–554 s +
+  build on m1) → check 5 statics (fmt, metadata, migration ledger, perf budgets, gate text, skills,
+  guard/CI fixtures, signoff, diff check, docs, private refs, evidence ratchet, registry, claims)
+  → 1d walk coverage → 0b source-root invalidation → 1c served-spec lock (builds
+  conveyor-server and checks the lock **before** clippy; a stale lock is regenerated in place and
+  the gate refuses before the tests) → 1 clippy → 2 changed-constant tests → 2b affected-package
+  tests. Start the gate **immediately after merging `origin/main`**: main moved 6+ times on
+  2026-12-20 and check 1a refuses a branch that no longer includes main's tip, so a 4-hour run
+  started after an older merge is refused at the next lane's check 1a. Check 2 ignores a const
+  defined inside a test file and an old number that is still present in the new const value
+  (e.g. an array literal gaining an element), and runs only the matched test targets
+  (`cargo test -p <pkg> --test <name>` / `--lib`), not the reverse-dependency closure.
 
 | stack | gate |
 |---|---|
@@ -487,17 +505,23 @@ plus `block-pr-flags.py`) and the checked-in `.githooks` chain enforce the proto
 - `.claude/hooks/block-unsigned-commit.py` denies `git commit` without a `Signed-off-by:`
   trailer (DCO is step `id: dco` in `policy`, required through `checks`).
 - `.claude/hooks/block-unfinished-push.py` denies `git push` carrying a `wip`/`tmp`/`temp`/
-  `partial`/`checkpoint`/`fixup!`/`amend!` subject or unmerged index (`PUSH_OVERRIDE="<reason>"`),
-  mirroring `scripts/ci/push-check.sh`.
+  `partial`/`checkpoint`/`fixup!`/`amend!` subject, an unmerged index, or an outgoing range it
+  cannot bound (`PUSH_OVERRIDE="<reason>"`). It shares the subject regex and the denial strings
+  with `scripts/ci/push-check.sh`, but the resolution is not mirrored: with neither an upstream
+  nor `origin/main` to bound the range, `push-check.sh` waves the push through
+  (`PUSH OK … (no range resolved)`, exit 0) while this hook refuses it (`no upstream or
+  origin/main bounds the push`). `push-check.sh` is wired into no gate — no hook, no
+  `early-gate`, no workflow — so this hook is the enforcement.
 - `.claude/hooks/block-session-thrash.py` denies shell `gh` poll loops, filler sleeps and the
   eighth identical command (`THRASH_OVERRIDE="<reason>"` audited).
 - `.claude/hooks/block-ungated-pr.py` denies `gh pr create` until `gate-affected.sh` passed at
   this HEAD (the `conveyor-gate-ok` stamp), with an audited `GATE_OVERRIDE="<reason>"`.
 - `.claude/hooks/block-pr-flags.py` denies `gh pr create --draft` and `gh pr merge --squash` /
   `--delete-branch`; `gh pr merge <n> --auto` is allowed.
-- `.githooks/commit-msg`, `.githooks/pre-commit` (runs `scripts/ci/early-gate.sh`, ~2–3 s offline
-  static gate) and `.githooks/pre-push` (chains the shared `<git-common-dir>/hooks/pre-push`) are
-  installed by `python3 scripts/install-hooks.sh` (`core.hooksPath=.githooks`).
+- `.githooks/commit-msg`, `.githooks/pre-commit` (runs `scripts/ci/early-gate.sh`, offline static
+  gate that takes several seconds; the wall time varies with machine load) and `.githooks/pre-push`
+  (chains the shared `<git-common-dir>/hooks/pre-push`) are installed by
+  `bash scripts/install-hooks.sh` (`core.hooksPath=.githooks`).
 
 All the hooks **fail open** on an unparseable command: a parse gap must never block every
 session. The protocol text is authoritative; the hooks are the seatbelt. Their cases live in

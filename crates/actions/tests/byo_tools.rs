@@ -230,7 +230,7 @@ impl Fixture {
         (status, body)
     }
 
-    /// Discover, validate, publish behind the human gate.
+    /// Discover, validate, record a passing replay per operation, publish behind the human gate.
     async fn publish_discovered(&self) -> (Uuid, String) {
         let (status, discovered) = self
             .invoke(
@@ -254,8 +254,35 @@ impl Fixture {
             .await;
         assert_eq!(status, 200, "validate: {validated}");
         assert_eq!(validated["valid"], true, "{validated}");
+        // §11.5 item 1: a passing recorded replay per discovered operation admits publication.
+        for operation in ["echo", "now"] {
+            let (status, tested) = self
+                .invoke(
+                    "tool_authoring.test",
+                    "dev:alice",
+                    json!({
+                        "draft_id": draft_id,
+                        "replay": {
+                            "operation": operation,
+                            "request": {"message": "hello"},
+                            "response": {"status": 200}
+                        }
+                    }),
+                )
+                .await;
+            assert_eq!(status, 200, "test {operation}: {tested}");
+            assert_eq!(
+                tested["passed"], true,
+                "the replay for {operation} passes: {tested}"
+            );
+        }
+        let binding_id = self.authoring_grant().await;
         let (status, pending) = self
-            .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
+            .invoke(
+                "tools.publish",
+                "dev:alice",
+                json!({"draft_id": draft_id, "binding_id": binding_id}),
+            )
             .await;
         assert_eq!(status, 200, "publish: {pending}");
         let approval_id = pending["approval_id"].as_str().expect("gate").to_owned();
@@ -271,12 +298,66 @@ impl Fixture {
             .invoke(
                 "tools.publish",
                 "dev:alice",
-                json!({"draft_id": draft_id, "approval_id": approval_id}),
+                json!({
+                    "draft_id": draft_id,
+                    "approval_id": approval_id,
+                    "binding_id": binding_id
+                }),
             )
             .await;
         assert_eq!(status, 200, "publish after approval: {published}");
         assert_eq!(published["outcome"], "published", "{published}");
         (draft_id.parse().expect("uuid"), draft_id)
+    }
+
+    /// A live authoring-job grant binding (ceiling write) for `tools.publish`.
+    async fn authoring_grant(&self) -> Uuid {
+        let mut tx = store::begin_scoped(&self.pg.owner, self.tenant)
+            .await
+            .expect("scoped tx");
+        let project_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name) VALUES ($1, $2, 'BYO authoring')
+             RETURNING id",
+        )
+        .bind(self.tenant_id)
+        .bind(format!("BYO-{}", Uuid::now_v7().simple()))
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the project");
+        let run_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO run (tenant_id, project_id, status) VALUES ($1, $2, 'running')
+             RETURNING id",
+        )
+        .bind(self.tenant_id)
+        .bind(project_id)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the run");
+        let key = format!("grant_{}", Uuid::now_v7().simple());
+        let toolkit_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, auth_adapter,
+                                  owner, status, meta)
+             VALUES ($1, $2, 1, 'Authoring grant', $2, 'none', 'tenant', 'published',
+                     '{\"catalog\":\"tenant\"}'::jsonb)
+             RETURNING id",
+        )
+        .bind(self.tenant_id)
+        .bind(&key)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the grant toolkit");
+        let binding_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO tool_binding (tenant_id, run_id, toolkit_id, effect_ceiling)
+             VALUES ($1, $2, $3, 'write') RETURNING id",
+        )
+        .bind(self.tenant_id)
+        .bind(run_id)
+        .bind(toolkit_id)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the grant binding");
+        tx.commit().await.expect("commit the grant");
+        binding_id
     }
 
     async fn run(&self) -> (Uuid, Uuid) {

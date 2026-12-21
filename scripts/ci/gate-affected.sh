@@ -6,24 +6,34 @@
 #   bash scripts/ci/gate-affected.sh --self-test
 #
 # It answers one question: would the PR's shard go red for a reason this diff caused?
-#   0. refuses a branch that does not include origin/main's tip, then runs the design-pack data
-#      list from its one source, scripts/ci/design-pack.sh — the same commands CI runs (#1086);
-#   1. invalidates the affected packages' roots, then clippy --all-targets -D warnings on them —
-#      the shared target can otherwise serve an artifact built from ANOTHER worktree (#1033);
-#   2. the tests that name a changed constant AND still carry its old value (#1079);
-#   1d. the walk route/action population is grounded — the same offline census and grounding
-#      commands CI's walk census job runs, only when the diff touches that surface;
+# The checks are ordered cheapest-first and FAIL FAST: once a check fails, no later check runs
+# (2026-12-20: a stale served-spec lock on #3149 was found at the end of a 4h15m run because
+# check 1c recorded `failed=1` and the script went on to run check 2b's 3h45m test suite anyway).
+#   1a. refuses a branch that does not include origin/main's tip (CI validates the merge ref);
+#   3.  a migration version added on BOTH this branch and origin/main (a collision);
+#   3b. a published migration file edited or deleted by this diff (#2070) — cheap git checks
+#       before the design-pack build and any compile;
+#   1b. the design-pack data list from its one source, scripts/ci/design-pack.sh — the same
+#       commands CI runs (#1086; measured 534–554 s + build on m1, 2026-12-20);
+#   5.  fmt, cargo metadata --locked, the migration-ledger check, the perf-budget ledger and the
+#       gate-text test, git diff --check, check-docs, collect_units, the offline parity fixtures
+#       (claims, evidence ratchet, registry invariants, migration ledger);
+#   1d. the walk route/action population is grounded — offline census/grounding commands, only
+#       when the diff touches that surface;
+#   0b. invalidates the changed packages' roots so the shared target cannot serve an artifact built
+#       from ANOTHER worktree (#1033);
+#   1c. served-spec lock: builds conveyor-server and checks the lock BEFORE the lint sweep so a
+#       stale lock refuses before clippy and the test suite — the stale lock is regenerated in
+#       place and named (2026-12-20: #3149 failed here after 15235 s because the script kept going);
+#   1.  clippy --all-targets -D warnings on the affected packages;
+#   2.  the tests that name a changed constant AND still carry its old value (#1079) — narrowed to
+#       the matched test targets, not the reverse-dependency closure (2026-12-20: RESERVED_GAPS);
 #   2b. the affected packages' own tests (#1678): the closure `affected.sh` returns is the diff's
-#      real test surface, so a stale expectation in one of its tests reds here, not in CI's shard;
+#       real test surface, so a stale expectation in one of its tests reds here, not in CI's shard;
 #   2/2b each pass `--test-threads=1`: the affected tests run serially, so this shard does not
-#      diverge from CI's per-test-process isolation (nextest) (#1744; test-side #1706);
-#   3. a migration version added on BOTH this branch and origin/main (a collision);
-#   3b. a published migration file edited or deleted by this diff (#2070) — its checksum is in the
-#      live ledger and sqlx refuses a changed one, so the built image could never start;
-#   4. a stale or missing artifact behind a compile error (a phantom symbol OR a missing rlib)
-#      → clean -p, retry once;
-#   5. fmt, cargo metadata --locked, the migration-ledger check, the perf-budget ledger and the
-#      gate-text test, git diff --check, check-docs, collect_units.
+#       diverge from CI's per-test-process isolation (nextest) (#1744; test-side #1706);
+#   4.  a stale or missing artifact behind a compile error (a phantom symbol OR a missing rlib)
+#       → clean -p, retry once.
 # Exit 0 = the PR may open. Anything else names the check and the file.
 #
 # ⛔ It does not replace scripts/ci/gate.sh. That is the full gate; this is the shard for the
@@ -63,17 +73,78 @@ fi
 
 # Removed `const NAME ... = <value>` lines from a unified diff, one `NAME value` per number.
 # Values below 10 are skipped: they match almost every test file and would select the world.
+# An old number is emitted only when the added line for the same constant no longer carries it:
+# appending to an array literal (RESERVED_GAPS `[6, 84, 87]` -> `[6, 84, 87, 234]`) did not
+# change 84 or 87, and selected the full 33-package closure on 2026-12-20. A `const` defined
+# inside a *test* file is a fixture, not a production constant tests elsewhere expect, and is
+# ignored as a source (the path comes from the diff's `---`/`+++` header).
 changed_consts() {
-  sed -n 's/^-//p' | while IFS= read -r line; do
-    [ -n "$line" ] || continue
-    name="$(printf '%s\n' "$line" | sed -nE 's/.*const[[:space:]]+([A-Z][A-Z0-9_]*)[^=]*=.*/\1/p')"
-    [ -n "$name" ] || continue
-    value="$(printf '%s\n' "$line" | sed -nE 's/^[^=]*=//p')"
-    numbers="$(printf '%s\n' "$value" | grep -oE '[0-9]+' || true)"
-    printf '%s\n' "$numbers" | while IFS= read -r n; do
-      if [ "${#n}" -ge 2 ]; then printf '%s %s\n' "$name" "$n"; fi
-    done
-  done
+  awk '
+    function const_name(line, s) {
+      if (line !~ /const[[:space:]]+[A-Z][A-Z0-9_]*[^=]*=/) return ""
+      s = line
+      sub(/^.*const[[:space:]]+/, "", s)
+      sub(/[^A-Z0-9_].*$/, "", s)
+      return s
+    }
+    function const_value(line, v) {
+      v = line
+      sub(/^[^=]*=/, "", v)
+      return v
+    }
+    function collect_values(value, name, table,    rest, num) {
+      rest = value
+      while (match(rest, /[0-9]+/)) {
+        num = substr(rest, RSTART, RLENGTH)
+        rest = substr(rest, RSTART + RLENGTH)
+        if (length(num) >= 2) table[name SUBSEP num] = 1
+      }
+    }
+    /^--- / {
+      h = substr($0, 5); sub(/^a\//, "", h)
+      if (h != "/dev/null") file = h
+      next
+    }
+    /^\+\+\+ / {
+      h = substr($0, 5); sub(/^b\//, "", h)
+      if (h != "/dev/null") file = h
+      next
+    }
+    /^@@/ { next }
+    /^-/ {
+      line = substr($0, 2)
+      name = const_name(line)
+      if (name == "") next
+      if (file ~ /(^|\/)tests\// || file ~ /(^|\/)tests\.rs$/) next
+      rest = const_value(line)
+      while (match(rest, /[0-9]+/)) {
+        num = substr(rest, RSTART, RLENGTH)
+        rest = substr(rest, RSTART + RLENGTH)
+        if (length(num) < 2) continue
+        key = name SUBSEP num
+        if (!(key in old_seen)) {
+          old_seen[key] = 1
+          n++
+          old_name[n] = name
+          old_num[n] = num
+        }
+      }
+      next
+    }
+    /^\+/ {
+      line = substr($0, 2)
+      name = const_name(line)
+      if (name == "") next
+      collect_values(const_value(line), name, new_seen)
+      next
+    }
+    END {
+      for (i = 1; i <= n; i++) {
+        key = old_name[i] SUBSEP old_num[i]
+        if (!(key in new_seen)) print old_name[i], old_num[i]
+      }
+    }
+  '
 }
 
 # Test files that name a changed constant AND still carry its old value. Selecting on the bare
@@ -90,6 +161,88 @@ select_const_tests() {
     grep -qw -- "$value" "$f" || continue
     printf '%s\n' "$f"
   done || true
+}
+
+# Map matched test files to the cargo test targets that own them, instead of `affected.sh`'s
+# reverse-dependency closure: a changed constant in `crates/store` selected every dependent
+# package's tests (33 packages, ~3.5 h on 2026-12-20). Each output line is
+# `package<TAB>kind<TAB>target` where kind is `lib`, `test`, `bin`, or `*` (all the package's
+# tests). `*` is the safe fallback when a file cannot be tied to one target. Exits non-zero when
+# a file belongs to no workspace package, so the caller can fall back to the closure.
+const_test_specs() {
+  [ "$#" -gt 0 ] || return 0
+  local root meta
+  root="$(git rev-parse --show-toplevel)"
+  if ! meta="$(cargo metadata --format-version 1 --no-deps --locked 2>/dev/null)"; then
+    return 1
+  fi
+  printf '%s' "$meta" | python3 -c '
+import json, os, sys
+# realpath on both sides: on macOS /tmp and /var are symlinks to /private/..., and cargo
+# metadata may report the unresolved or resolved form of the checkout path.
+root = os.path.realpath(sys.argv[1])
+files = [os.path.realpath(os.path.join(root, f)) for f in sys.argv[2:]]
+try:
+    meta = json.load(sys.stdin)
+except Exception:
+    raise SystemExit(1)
+pkgs = []
+for p in meta.get("packages", []):
+    mp = p.get("manifest_path") or ""
+    if mp:
+        pkgs.append((os.path.realpath(os.path.dirname(mp)), p))
+def owner(path):
+    best = None
+    for d, p in pkgs:
+        if path == d or path.startswith(d + os.sep):
+            if best is None or len(d) > len(best[0]):
+                best = (d, p)
+    return best[1] if best else None
+specs = []
+seen = set()
+def emit(p, kind, name):
+    key = (p, kind, name)
+    if key not in seen:
+        seen.add(key)
+        specs.append("\t".join(key))
+for f in files:
+    p = owner(f)
+    if p is None:
+        raise SystemExit(2)
+    pname = p["name"]
+    targets = p.get("targets") or []
+    matched = None
+    for t in targets:
+        sp = t.get("src_path") or ""
+        if sp and os.path.realpath(sp) == f:
+            matched = t
+            break
+    if matched is not None:
+        kinds = matched.get("kind") or []
+        tname = matched.get("name") or ""
+        if "test" in kinds and tname:
+            emit(pname, "test", tname)
+        elif ("lib" in kinds or "proc-macro" in kinds) and tname:
+            emit(pname, "lib", tname)
+        elif "bin" in kinds and tname:
+            emit(pname, "bin", tname)
+        else:
+            emit(pname, "*", "*")
+        continue
+    if not targets:
+        # Fixture metadata without targets: still narrow to the owning package.
+        emit(pname, "*", "*")
+        continue
+    src_dir = os.path.realpath(os.path.join(os.path.dirname(p.get("manifest_path") or ""), "src"))
+    if f.startswith(src_dir + os.sep):
+        lib = next((t for t in targets if "lib" in (t.get("kind") or []) and t.get("name")), None)
+        if lib is not None:
+            emit(pname, "lib", lib["name"])
+            continue
+    emit(pname, "*", "*")
+for line in specs:
+    print(line)
+' "$root" "$@"
 }
 
 # The packages whose own tests this diff can red: `affected.sh`'s closure over the diff — the
@@ -297,6 +450,7 @@ trap 'rm -rf "$CHECK_TMP"' EXIT
 CHECK_N=0
 CHECK_RC=0
 FAILED_CHECKS=""
+failed=0
 record_failure() {
   case ",$FAILED_CHECKS," in
     *",$1,"*) ;;
@@ -313,7 +467,17 @@ _run_check() {
   # scoping would bind it to this local, deleting the capture before it is re-emitted.
   local _check_log="$CHECK_TMP/check-${CHECK_N}.log"
   mkdir -p "$CHECK_TMP"
-  if "$@" >"$_check_log" 2>&1; then
+  # Run in a subshell so run_guarded's `exit 75` (the build queue is busy) returns here instead
+  # of terminating the whole gate with the GATE BUSY text trapped in the removed capture. The
+  # busy line and guard message are re-emitted and 75 is propagated, never recorded as a failure.
+  local rc=0
+  ( "$@" ) >"$_check_log" 2>&1 || rc=$?
+  if [ "$rc" -eq 75 ]; then
+    cat "$_check_log"
+    rm -f "$_check_log"
+    exit 75
+  fi
+  if [ "$rc" -eq 0 ]; then
     CHECK_RC=0
     if [ "$show" -eq 1 ]; then cat "$_check_log"; fi
     rm -f "$_check_log"
@@ -341,6 +505,10 @@ final_decision() {
   fi
   return 0
 }
+# Fail fast: once a check fails, no later check runs. One line on purpose — scripts/ci/tests/
+# ci_wiring.sh requires the static guard's `exit 1` to be the only standalone exit before the
+# clippy phase (its mutation test removes that line and the gap must be detected).
+refuse_now() { if ! final_decision; then exit 1; fi; }
 
 if [ "$MODE" = "self-test" ]; then
   pass=0; failed=0
@@ -351,6 +519,27 @@ if [ "$MODE" = "self-test" ]; then
     '-const TINY: u8 = 3;' \
     '+pub const MIGRATION_LEDGER_VERSION: usize = 113;' | changed_consts)"
   check "const extractor" "$got" "$(printf 'MIGRATION_LEDGER_VERSION 112\nTICKET_CAP_SECONDS 300')"
+  # 2026-12-20: an array literal that gains an element keeps its old numbers; they did not
+  # change, so no test expectation is stale. A number actually removed is still emitted.
+  array_grow="$(printf '%s\n' \
+    '--- a/crates/store/tests/s07_schema.rs' \
+    '+++ b/crates/store/tests/s07_schema.rs' \
+    '-const RESERVED_GAPS: [i64; 3] = [6, 84, 87];' \
+    '+const RESERVED_GAPS: [i64; 4] = [6, 84, 87, 234];' | changed_consts)"
+  check "array literal growth keeps old numbers" "$array_grow" ""
+  array_remove="$(printf '%s\n' \
+    '--- a/crates/store/src/lib.rs' \
+    '+++ b/crates/store/src/lib.rs' \
+    '-const RESERVED_GAPS: [i64; 3] = [6, 84, 87];' \
+    '+const RESERVED_GAPS: [i64; 2] = [6, 84];' | changed_consts)"
+  check "removed array number is still extracted" "$array_remove" "RESERVED_GAPS 87"
+  # A const defined inside a test file is a test fixture, not a production constant.
+  test_file_const="$(printf '%s\n' \
+    '--- a/crates/store/tests/s07_schema.rs' \
+    '+++ b/crates/store/tests/s07_schema.rs' \
+    '-const FIXTURE_CAP: usize = 12;' \
+    '+const FIXTURE_CAP: usize = 24;' | changed_consts)"
+  check "const defined in a test file is not a changed production constant" "$test_file_const" ""
   # #1079: the old value alone is not evidence. A common number selects nothing unless the test
   # also names the constant; a test naming it with the new value is not a stale expectation.
   sel="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-consts.XXXXXX")"
@@ -588,6 +777,55 @@ else
   echo "check 1a: base is current${MAIN_TIP:+ (includes ${MAIN_TIP:0:9})}"
 fi
 
+# ── 3. migration version added on both this branch and origin/main (cheap git check) ─────────
+MB="$(git merge-base "$HEAD" "$BASE")"
+BRANCH_MIGS="$(git diff --name-only --diff-filter=A "$MB".."$HEAD" -- migrations \
+  | sed -nE 's#^migrations/([0-9]{4})_.*#\1#p' | sort -u)"
+MAIN_MIGS="$(git diff --name-only --diff-filter=A "$MB".."$BASE" -- migrations \
+  | sed -nE 's#^migrations/([0-9]{4})_.*#\1#p' | sort -u)"
+COLL="$(migration_collisions "$BRANCH_MIGS" "$MAIN_MIGS")"
+if [ -n "$COLL" ]; then
+  echo "REFUSED check 3: migration version(s) added on both $HEAD and $BASE: $COLL"
+  failed=1; record_failure "check 3: migration collision"
+else
+  echo "check 3: no migration collision (branch: ${BRANCH_MIGS:-none}; main: ${MAIN_MIGS:-none})"
+fi
+
+# ── 3b. a published migration is never edited or deleted (cheap git check) ──────────────────
+EDITED_MIGRATIONS="$(git diff --name-status "$MB".."$HEAD" -- migrations | edited_migrations)"
+if [ -n "$EDITED_MIGRATIONS" ]; then
+  NOVEL=""
+  while IFS= read -r path; do
+    [ -z "$path" ] && continue
+    head_blob="$(git rev-parse "$HEAD:$path" 2>/dev/null || true)"
+    if [ -z "$head_blob" ]; then
+      NOVEL="$NOVEL
+  $path (deleted)"
+      continue
+    fi
+    if [ "$head_blob" = "$(original_migration_blob "$path" "$BASE")" ]; then
+      echo "check 3b: $path is restored to its first-published bytes — the one sanctioned repair"
+    else
+      NOVEL="$NOVEL
+  $path"
+    fi
+  done <<< "$EDITED_MIGRATIONS"
+  if [ -n "$NOVEL" ]; then
+    echo "REFUSED check 3b: this diff changes or deletes an applied migration under migrations/:"
+    printf '%s\n' "$NOVEL"
+    echo "  sqlx records each applied migration's checksum and refuses a changed one, so the built"
+    echo "  image cannot start against the live ledger (#2070). Add a new migration instead, or"
+    echo "  restore the file to its first-published bytes."
+    failed=1; record_failure "check 3b: edited or deleted migration"
+  else
+    echo "check 3b: only first-published bytes restored; no novel migration edit"
+  fi
+else
+  echo "check 3b: no applied migration edited or deleted"
+fi
+# The migration checks are pure git and run before the ~10-minute design-pack build.
+refuse_now
+
 # ── 1b. the design-pack data list — the same commands CI runs ────────────────────────────────
 if ! bash scripts/ci/design-pack.sh --data; then
   echo "REFUSED check 1b: the design pack's data checks failed (see above)"
@@ -626,8 +864,6 @@ fi
 # `cargo-guard` waits CARGO_GUARD_TIMEOUT seconds (default 3600) and dies with exit 1, the same
 # code a compile failure can use -- so the log line, not the status, is the discriminator.
 export CARGO_GUARD_TIMEOUT="${CARGO_GUARD_TIMEOUT:-600}"
-
-failed=0
 
 # ── 5. the cheap invariants — FIRST, so a static failure refuses before the compile ─────────
 echo "check 5: cargo fmt"; cargo fmt --all -- --check || failed=1
@@ -830,6 +1066,21 @@ if [ "$failed" -ne 0 ]; then
   exit 1
 fi
 
+# ── 1d. the walk route/action population is grounded before the PR opens ─────────────────────
+# CI's walk census job runs these offline commands when the walk surface changes
+# (.github/workflows/walk.yml): `build-walk-coverage.py --check --game` and
+# `walk-grounding-check.py --routes --record`. A route or action added without its scenario or
+# re-frozen census reds `census`, `walk` and the required `walk-gate` only after the PR opens;
+# this runs the same commands first. No cargo, no server, before any compile or test.
+WALK_SURFACE="$(walk_surface_of)"
+if [ -n "$WALK_SURFACE" ]; then
+  echo "check 1d: walk coverage — $(printf '%s' "$WALK_SURFACE" | tr '\n' ' ')"
+else
+  echo "check 1d: skipped — the diff changes no walk route, action or coverage input"
+fi
+run_check "check 1d: walk coverage" check_walk_coverage "$WALK_SURFACE"
+refuse_now
+
 # ── 0b. invalidate the crates whose SOURCES this diff changes ────────────────────────────────
 # Touching EVERY clippy-scope package would rebuild the workspace even on a scripts-only diff
 # (measured 29 packages / 29.5 min, audit 2026-11-29). Touching only the changed sources is
@@ -845,6 +1096,7 @@ if [ -n "$TOUCH_FILES" ]; then
     echo "check 0b: invalidated $(invalidate_packages $TOUCH_PKGS) root file(s) for $TOUCH_PKGS"
   fi
 fi
+refuse_now
 
 run_guarded() {
   log="$(mktemp "${TMPDIR:-/tmp}/gate-affected.XXXXXX")"
@@ -894,6 +1146,27 @@ run_package_tests() {
   # dependency graph beside the cached one and filled the runner: 82 GB -> 58 MB). The local
   # gate leaves the variable unset and keeps the `-p` form.
   pkgs="$1"
+  specs="${2:-}"
+  if [ -n "$specs" ]; then
+    # Check 2's narrowed route: only the matched test target(s), one cargo call per package
+    # instead of `affected.sh`'s reverse-dependency closure (2026-12-20: an array-literal edit
+    # selected 33 packages / ~3.5 h). Two calls in parallel never share a harness process: each
+    # target still runs under --test-threads=1.
+    rc=0
+    while IFS=$'\t' read -r p kind t; do
+      [ -n "$p" ] || continue
+      args=(-p "$p")
+      case "$kind" in
+        lib) args+=(--lib) ;;
+        test) args+=(--test "$t") ;;
+        bin) args+=(--bin "$t") ;;
+        *) args+=(--lib --tests) ;;
+      esac
+      echo "route: test ${args[*]} -- --test-threads=1"
+      if ! run_guarded test "${args[@]}" -- --test-threads=1; then rc=1; fi
+    done <<< "$specs"
+    return "$rc"
+  fi
   if [ "${MERGE_GATE_NEXTEST:-0}" = "1" ] && [ -n "${NEXTEST_BIN:-}" ] && [ -x "${NEXTEST_BIN}" ]; then
     filter=""
     for p in $pkgs; do
@@ -912,6 +1185,34 @@ run_package_tests() {
   echo "route: test -p $pkgs --lib --tests -- --test-threads=1"
   run_guarded test "${args[@]}" --lib --tests -- --test-threads=1
 }
+
+# ── 1c. the served-spec lock matches the document the built binary emits ─────────────────────
+# CI's `checks-fast` job regenerates the lock from the built binary and fails when the committed
+# file differs (#1396). Before this check a schema change passed the local gate and reded only in
+# CI (the 2026-11-30 shape; #2164/#2173 and #2192/#2197 needed a local build). The same script and
+# flags run on both sides — scripts/ci/served-spec-lock.sh is the one source.
+# Runs BEFORE clippy: a stale lock on 2026-12-20 (#3149) was found after a 15m clippy sweep and
+# then the script went on to run the 3h45m test suite; failing here refuses in minutes.
+SPEC_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
+  grep -E '^(crates/(actions|api)/|apps/server/|served-spec\.lock\.json$)' || true)"
+if [ -n "$SPEC_SURFACE" ]; then
+  echo "check 1c: served-spec lock — $(printf '%s' "$SPEC_SURFACE" | tr '\n' ' ')"
+  if [ "${CARGO_RUN[0]}" != "$GUARD" ]; then
+    echo "REFUSED check 1c: cargo-guard.py is required to build the lock writer; install it or use gate.sh"
+    failed=1; record_failure "check 1c: served-spec lock (cargo-guard missing)"
+  else
+    run_check "check 1c: build conveyor-server" run_guarded build --locked -q -p conveyor-server --bin conveyor
+    if [ "$CHECK_RC" -eq 0 ]; then
+      run_check "check 1c: served-spec-lock" bash scripts/ci/served-spec-lock.sh --binary "$TARGET/debug/conveyor" --check
+      if [ "$CHECK_RC" -ne 0 ]; then
+        echo "check 1c: served-spec.lock.json is stale — the regenerated lock was written to $ROOT/served-spec.lock.json by scripts/ci/served-spec-lock.sh; commit it (or download the CI artifact) and re-run. Stopping before clippy and the test suite."
+      fi
+    fi
+  fi
+else
+  echo "check 1c: skipped — the diff changes no served-spec source"
+fi
+refuse_now
 
 # ── 1. clippy on the crates the diff affects ─────────────────────────────────────────────────
 # A diff with no Rust surface compiles nothing (#2032): measured 2026-12-10, a `.claude/`-only
@@ -943,42 +1244,7 @@ else
     echo "check 1: skipped (empty diff)"
   fi
 fi
-
-# ── 1c. the served-spec lock matches the document the built binary emits ─────────────────────
-# CI's `checks-fast` job regenerates the lock from the built binary and fails when the committed
-# file differs (#1396). Before this check a schema change passed the local gate and reded only in
-# CI (the 2026-11-30 shape; #2164/#2173 and #2192/#2197 needed a local build). The same script and
-# flags run on both sides — scripts/ci/served-spec-lock.sh is the one source.
-SPEC_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
-  grep -E '^(crates/(actions|api)/|apps/server/|served-spec\.lock\.json$)' || true)"
-if [ -n "$SPEC_SURFACE" ]; then
-  echo "check 1c: served-spec lock — $(printf '%s' "$SPEC_SURFACE" | tr '\n' ' ')"
-  if [ "${CARGO_RUN[0]}" != "$GUARD" ]; then
-    echo "REFUSED check 1c: cargo-guard.py is required to build the lock writer; install it or use gate.sh"
-    failed=1; record_failure "check 1c: served-spec lock (cargo-guard missing)"
-  else
-    run_check "check 1c: build conveyor-server" run_guarded build --locked -q -p conveyor-server --bin conveyor
-    if [ "$CHECK_RC" -eq 0 ]; then
-      run_check "check 1c: served-spec-lock" bash scripts/ci/served-spec-lock.sh --binary "$TARGET/debug/conveyor" --check
-    fi
-  fi
-else
-  echo "check 1c: skipped — the diff changes no served-spec source"
-fi
-
-# ── 1d. the walk route/action population is grounded before the PR opens ─────────────────────
-# CI's walk census job runs these offline commands when the walk surface changes
-# (.github/workflows/walk.yml): `build-walk-coverage.py --check --game` and
-# `walk-grounding-check.py --routes --record`. A route or action added without its scenario or
-# re-frozen census reds `census`, `walk` and the required `walk-gate` only after the PR opens;
-# this runs the same commands first. No cargo, no server, and it skips a non-walk diff cleanly.
-WALK_SURFACE="$(walk_surface_of)"
-if [ -n "$WALK_SURFACE" ]; then
-  echo "check 1d: walk coverage — $(printf '%s' "$WALK_SURFACE" | tr '\n' ' ')"
-else
-  echo "check 1d: skipped — the diff changes no walk route, action or coverage input"
-fi
-run_check "check 1d: walk coverage" check_walk_coverage "$WALK_SURFACE"
+refuse_now
 
 # ── 2. a changed constant's old value still expected by a test ───────────────────────────────
 CONSTS="$(git diff "$BASE...$HEAD" --unified=0 -- 'crates/**/*.rs' 'apps/**/*.rs' | changed_consts)"
@@ -999,16 +1265,28 @@ $files"
       echo "REFUSED check 2: these tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one)"
       failed=1; record_failure "check 2: changed-constant tests (no TEST_DATABASE_URL)"
     else
-      if ! PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$MATCHES" | tr '\n' ' ')")"; then
-        echo "REFUSED check 2: scripts/ci/affected.sh failed to map the matching tests to a package"
-        failed=1; record_failure "check 2: affected closure"
-        PKGS=""
-      elif [ -z "$PKGS" ]; then
-        echo "REFUSED check 2: could not map the matching tests to a package"
-        failed=1; record_failure "check 2: changed-constant tests (unmapped package)"
+      # Prefer the matched files' own cargo targets (package + test target), never the
+      # reverse-dependency closure. Fall back to `affected.sh` only when a file cannot be
+      # mapped, so an unmapped path can never silently run no check.
+      CONST_SPECS=""
+      PKGS=""
+      if CONST_SPECS="$(const_test_specs $(printf '%s' "$MATCHES" | tr '\n' ' '))" && [ -n "$CONST_SPECS" ]; then
+        PKGS="$(printf '%s\n' "$CONST_SPECS" | cut -f1 | sort -u | tr '\n' ' ' | sed 's/ $//')"
       else
+        CONST_SPECS=""
+        echo "check 2: could not map the matching tests to workspace targets; falling back to the affected closure" >&2
+        if ! PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$MATCHES" | tr '\n' ' ')")"; then
+          echo "REFUSED check 2: scripts/ci/affected.sh failed to map the matching tests to a package"
+          failed=1; record_failure "check 2: affected closure"
+          PKGS=""
+        elif [ -z "$PKGS" ]; then
+          echo "REFUSED check 2: could not map the matching tests to a package"
+          failed=1; record_failure "check 2: changed-constant tests (unmapped package)"
+        fi
+      fi
+      if [ -n "$PKGS" ]; then
         echo "check 2: the matching tests' packages: $PKGS"
-        run_check "check 2: changed-constant tests" run_package_tests "$PKGS"
+        run_check "check 2: changed-constant tests" run_package_tests "$PKGS" "$CONST_SPECS"
       fi
     fi
   else
@@ -1017,6 +1295,7 @@ $files"
 else
   echo "check 2: no changed numeric constant"
 fi
+refuse_now
 
 # ── 2b. the affected packages' own tests ─────────────────────────────────────────────────────
 # Check 2 selects a test only when a removed `const` names it. The #1596 miss (measured at
@@ -1059,57 +1338,8 @@ else
   echo "check 2b: skipped (empty diff)"
 fi
 
-# ── 3. migration version added on both this branch and origin/main ───────────────────────────
-MB="$(git merge-base "$HEAD" "$BASE")"
-BRANCH_MIGS="$(git diff --name-only --diff-filter=A "$MB".."$HEAD" -- migrations \
-  | sed -nE 's#^migrations/([0-9]{4})_.*#\1#p' | sort -u)"
-MAIN_MIGS="$(git diff --name-only --diff-filter=A "$MB".."$BASE" -- migrations \
-  | sed -nE 's#^migrations/([0-9]{4})_.*#\1#p' | sort -u)"
-COLL="$(migration_collisions "$BRANCH_MIGS" "$MAIN_MIGS")"
-if [ -n "$COLL" ]; then
-  echo "REFUSED check 3: migration version(s) added on both $HEAD and $BASE: $COLL"
-  failed=1; record_failure "check 3: migration collision"
-else
-  echo "check 3: no migration collision (branch: ${BRANCH_MIGS:-none}; main: ${MAIN_MIGS:-none})"
-fi
-
-# ── 3b. a published migration is never edited or deleted ────────────────────────────────────
-EDITED_MIGRATIONS="$(git diff --name-status "$MB".."$HEAD" -- migrations | edited_migrations)"
-if [ -n "$EDITED_MIGRATIONS" ]; then
-  NOVEL=""
-  while IFS= read -r path; do
-    [ -z "$path" ] && continue
-    head_blob="$(git rev-parse "$HEAD:$path" 2>/dev/null || true)"
-    if [ -z "$head_blob" ]; then
-      NOVEL="$NOVEL
-  $path (deleted)"
-      continue
-    fi
-    if [ "$head_blob" = "$(original_migration_blob "$path" "$BASE")" ]; then
-      echo "check 3b: $path is restored to its first-published bytes — the one sanctioned repair"
-    else
-      NOVEL="$NOVEL
-  $path"
-    fi
-  done <<< "$EDITED_MIGRATIONS"
-  if [ -n "$NOVEL" ]; then
-    echo "REFUSED check 3b: this diff changes or deletes an applied migration under migrations/:"
-    printf '%s\n' "$NOVEL"
-    echo "  sqlx records each applied migration's checksum and refuses a changed one, so the built"
-    echo "  image cannot start against the live ledger (#2070). Add a new migration instead, or"
-    echo "  restore the file to its first-published bytes."
-    failed=1; record_failure "check 3b: edited or deleted migration"
-  else
-    echo "check 3b: only first-published bytes restored; no novel migration edit"
-  fi
-else
-  echo "check 3b: no applied migration edited or deleted"
-fi
-
-
-if ! final_decision; then
-  exit 1
-fi
+# Check 2b is the last check; fail fast named refusal (migrations ran first, check 1c before clippy).
+refuse_now
 rm -rf "$CHECK_TMP"
 bash scripts/ci/gate-stamp.sh
 echo "gate-affected: OK — the PR may open ($((SECONDS - START))s)"

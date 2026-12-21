@@ -588,6 +588,15 @@ pub struct ApprovalRequestIn {
     pub required_link_grade: Option<String>,
 }
 
+/// `approvals.escalate` — escalate a pending approval without deciding it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ApprovalEscalateIn {
+    /// The pending approval to escalate.
+    pub approval_id: Uuid,
+    /// Why the approval is escalated; recorded on the escalation approval.
+    pub reason: String,
+}
+
 /// `approvals.list` — the gate filters plus the shared page envelope.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ApprovalListIn {

@@ -286,9 +286,10 @@ pub fn beat_for_check_rule(rule: &str) -> Option<&'static str> {
 /// The outcome of one check+editor attempt.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum Attempt {
-    /// The article still fails; carries the editor's last verdict and a finding message.
+    /// The article still fails; carries the failing verdict and a finding message.
     StillFailing {
-        /// The last verdict.
+        /// The failing verdict (the editor's verdict, or `fail` when the fact-verification
+        /// convergence failed).
         verdict: Verdict,
         /// The finding the attempt produced.
         finding: String,
@@ -339,6 +340,9 @@ pub struct RecheckLoop {
     attempts: u8,
     last: Option<Verdict>,
     passed: bool,
+    /// The finding of the most recent failing attempt, so the terminal decision names the
+    /// failed sentence(s) or check finding rather than only the verdict.
+    last_finding: Option<String>,
 }
 
 impl RecheckLoop {
@@ -362,8 +366,9 @@ impl RecheckLoop {
                 self.passed = true;
                 self.attempts += 1;
             }
-            Attempt::StillFailing { verdict, .. } => {
+            Attempt::StillFailing { verdict, finding } => {
                 self.last = Some(verdict);
+                self.last_finding = Some(finding);
                 self.attempts += 1;
             }
         }
@@ -377,9 +382,16 @@ impl RecheckLoop {
         }
         if self.attempts >= MAX_ATTEMPTS {
             let last = self.last.unwrap_or(Verdict::Unverifiable);
+            let detail = self
+                .last_finding
+                .as_deref()
+                .map(str::trim)
+                .filter(|finding| !finding.is_empty())
+                .map(|finding| format!(": {finding}"))
+                .unwrap_or_default();
             return Decision::Terminal {
                 finding: format!(
-                    "the article still fails after {MAX_ATTEMPTS} attempts; the last verdict was {}",
+                    "the article still fails after {MAX_ATTEMPTS} attempts; the last verdict was {}{detail}",
                     last.publication_state()
                 ),
                 last_verdict: last.publication_state().to_string(),

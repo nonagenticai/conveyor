@@ -1,7 +1,7 @@
 [project]
 key = "T15"
 name = "Tool authoring and BYO"
-gate = "T15 is closed on delivered acceptance — `SPEC_V2` §12: 'a tool generated from a spec is published and called by a job; publication approval defaults to a human and is tenant-configurable; a BYO MCP server is bound, narrowed and audited; a tenant cannot exceed its effect ceiling' — delivered by PR #666 (merge `a2ef9194eb2c`) and recorded by the published closure review `01a2121b-2e58-7407-84a3-3329dc2c1a8c`; the record row is closed and measured built."
+gate = "T15 is closed on delivered acceptance — `SPEC_V2` §12: 'a tool generated from a spec is published and called by a job; publication approval defaults to a human and is tenant-configurable; a BYO MCP server is bound, narrowed and audited; a tenant cannot exceed its effect ceiling' — delivered by PR #666 (merge `a2ef9194eb2c`) and recorded by the published closure review `01a2121b-2e58-7407-84a3-3329dc2c1a8c`; the record row is closed and measured built. Contract clauses (#3139): `tools.publish` refuses a draft with no passing recorded-replay `tool_authoring.test` result at the draft's content hash and refuses a call with no binding (`binding_required`), so the binding effect ceiling cannot be skipped."
 gate_checks = ["T15-project", "T15-baseline", "T15-charter", "T15-contract", "T15-review", "T15-waivers", "T15-pi-cadence", "T15-pi-plan", "T15-pi-objectives", "T15-wsjf", "T15-demo-credits", "T15-lessons", "T15-product", "T15-artefact-standard", "T15-rework", "T15-tool-gate"]
 [[check]]
 id = "T15-project"
@@ -109,5 +109,5 @@ description = "no unresolved P0/P1 rework package remains for the project"
 id = "T15-tool-gate"
 kind = "command"
 severity = "P0"
-description = "the declared gate's four capability clauses are bound to named executable tests: a tool generated from a spec is published and called by a job; publication approval defaults to a human and is tenant-configurable; a BYO MCP server is bound, narrowed and audited; a tenant cannot exceed its effect ceiling"
+description = "the declared gate's four capability clauses and the #3139 contract clauses (recorded-replay publication and unskippable binding ceiling) are bound to named executable tests: a tool generated from a spec is published and called by a job; publication approval defaults to a human and is tenant-configurable; a BYO MCP server is bound, narrowed and audited; a tenant cannot exceed its effect ceiling; tools.publish requires a passing recorded-replay tool_authoring.test result and always enforces the authoring job's binding effect ceiling"
 command = "python3 -I scripts/check-t15-tool-gate.py --self-test"

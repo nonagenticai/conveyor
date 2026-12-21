@@ -59,6 +59,10 @@ pub const INTAKE_CARD_TYPE: &str = "procedure_intake";
 pub const AUTHORING_PROCESS_KEY: &str = "procedure.author";
 /// The BPMN reader's version.
 pub const BPMN_CONVERTER: &str = "bpmn@2";
+/// The draw.io reader's version.
+pub const DRAWIO_CONVERTER: &str = "drawio@1";
+/// The Visio reader's version.
+pub const VISIO_CONVERTER: &str = "visio@1";
 /// A source document larger than this is a mistake, not an SOP.
 pub const MAX_SOURCE_BYTES: usize = 10 * 1024 * 1024;
 /// The strata secret a tenant must hold before an RDF import can be submitted.
@@ -70,7 +74,7 @@ pub const INGEST_TOKEN_SECRET: &str = "strata_ingest.token";
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SourceIn {
-    /// `pdf | text | url | bpmn | rdf`.
+    /// `pdf | text | url | bpmn | drawio | vsdx | rdf`.
     pub kind: String,
     /// The media type, when the caller knows it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -192,7 +196,7 @@ impl From<ActionError> for IngestJobError {
     }
 }
 
-/// `procedures.ingest_process` input (BPMN 2.0).
+/// `procedures.ingest_process` input (BPMN 2.0, draw.io or Visio .vsdx).
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct IngestProcessIn {
@@ -362,15 +366,17 @@ fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
 
 /// The source's bytes, media type and a printable provenance summary.
 fn decode_source(source: &SourceIn) -> Result<(Vec<u8>, String), ActionError> {
-    let media = source
-        .media_type
-        .clone()
-        .unwrap_or_else(|| match source.kind.as_str() {
+    let media = source.media_type.clone().unwrap_or_else(|| {
+        match source.kind.trim().to_ascii_lowercase().as_str() {
             "pdf" => "application/pdf".to_owned(),
-            "bpmn" => "application/xml".to_owned(),
+            "bpmn" | "drawio" | "draw.io" | "draw_io" | "mxfile" => "application/xml".to_owned(),
+            "vsdx" | "visio" | "visio-vsdx" | "vsd" => {
+                "application/vnd.ms-visio.drawing".to_owned()
+            }
             "rdf" => "text/turtle".to_owned(),
             _ => "text/plain".to_owned(),
-        });
+        }
+    });
     let bytes = if let Some(base64) = source.content_base64.as_deref() {
         base64::engine::general_purpose::STANDARD
             .decode(base64.trim())
@@ -1625,7 +1631,150 @@ async fn procedures_ingest_batch(
     }))
 }
 
-/// Ingest a BPMN 2.0 diagram as a draft process.
+/// Which process-document reader converts a source kind.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ProcessFormat {
+    Bpmn,
+    Drawio,
+    Visio,
+}
+
+impl ProcessFormat {
+    fn converter_version(self) -> &'static str {
+        match self {
+            Self::Bpmn => BPMN_CONVERTER,
+            Self::Drawio => DRAWIO_CONVERTER,
+            Self::Visio => VISIO_CONVERTER,
+        }
+    }
+
+    fn parse(self, bytes: &[u8]) -> Result<crate::procedure::convert::ProcessDraft, String> {
+        match self {
+            Self::Bpmn => {
+                crate::procedure::convert::bpmn::parse(bytes).map_err(|error| error.detail)
+            }
+            Self::Drawio => {
+                crate::procedure::convert::drawio::parse(bytes).map_err(|error| error.detail)
+            }
+            Self::Visio => {
+                crate::procedure::convert::visio::parse(bytes).map_err(|error| error.detail)
+            }
+        }
+    }
+}
+
+fn process_format(kind: &str) -> Result<ProcessFormat, ActionError> {
+    match kind.trim().to_ascii_lowercase().as_str() {
+        "bpmn" => Ok(ProcessFormat::Bpmn),
+        "drawio" | "draw.io" | "draw_io" | "mxfile" => Ok(ProcessFormat::Drawio),
+        "vsdx" | "visio" | "visio-vsdx" | "vsd" => Ok(ProcessFormat::Visio),
+        other => Err(ActionError::new(
+            422,
+            "converter.invalid",
+            format!("unsupported process diagram source kind {other:?}; use bpmn, drawio or vsdx"),
+        )),
+    }
+}
+
+/// Record the governed source asset BEFORE conversion in its own committed transaction, so a
+/// converter refusal leaves the source recorded with no draft row. A direct handler context with
+/// no pool falls back to the caller's transaction.
+async fn record_process_source(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    input: &IngestProcessIn,
+    meta: Value,
+) -> Result<Uuid, ActionError> {
+    if let Some(pool) = ctx.pool.as_ref() {
+        let mut side = store::begin_scoped(pool, ctx.tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "begin the process source transaction");
+                ActionError::internal()
+            })?;
+        match create_source_asset(
+            &mut side,
+            ctx.tenant,
+            ctx.actor_id,
+            &input.title,
+            &input.source_key,
+            input.project_id,
+            meta,
+        )
+        .await
+        {
+            Ok(id) => {
+                side.commit().await.map_err(|error| {
+                    tracing::error!(%error, "commit the process source asset");
+                    ActionError::internal()
+                })?;
+                Ok(id)
+            }
+            Err(error) => {
+                let _ = side.rollback().await;
+                Err(error)
+            }
+        }
+    } else {
+        create_source_asset(
+            &mut *tx,
+            ctx.tenant,
+            ctx.actor_id,
+            &input.title,
+            &input.source_key,
+            input.project_id,
+            meta,
+        )
+        .await
+    }
+}
+
+/// Record the conversion notes on the already-recorded source asset.
+async fn record_converter_notes_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    source_asset_id: Uuid,
+    notes: &[String],
+) -> Result<(), ActionError> {
+    let record = store::governance::get_asset_record_tx(&mut *tx, ctx.tenant, source_asset_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the source asset for its converter notes");
+            ActionError::internal()
+        })?
+        .ok_or_else(ActionError::internal)?;
+    let mut meta = record.meta.clone();
+    if let Some(object) = meta.as_object_mut() {
+        object.insert("converter_notes".to_owned(), json!(notes));
+    }
+    store::governance::update_asset_tx(
+        &mut *tx,
+        ctx.tenant,
+        source_asset_id,
+        record.version,
+        &store::governance::AssetPatch {
+            key: None,
+            title: None,
+            body: None,
+            project_id: None,
+            owner_user_id: None,
+            phase_code: None,
+            acceptance: None,
+            links: None,
+            lens: None,
+            meta: Some(meta),
+        },
+        Some(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "record the converter notes on the source asset");
+        ActionError::internal()
+    })?;
+    Ok(())
+}
+
+/// Ingest a BPMN 2.0, draw.io or Visio diagram as a draft process.
 #[crate::action(
     name = "procedures.ingest_process",
     version = 1,
@@ -1645,6 +1794,9 @@ async fn procedures_ingest_process(
     if input.title.trim().is_empty() || input.process_key.trim().is_empty() {
         return Err(invalid("title", "required", "must not be empty"));
     }
+    if input.source_key.trim().is_empty() {
+        return Err(invalid("source_key", "required", "must not be empty"));
+    }
     let (bytes, media_type) = decode_source(&input.source)?;
     let knowledge_pack_ref = match input.strata_store_id {
         Some(store_id) => {
@@ -1654,11 +1806,28 @@ async fn procedures_ingest_process(
         }
         None => String::new(),
     };
-    let draft = crate::procedure::convert::bpmn::parse(&bytes).map_err(|error| {
+    let format = process_format(&input.source.kind);
+    let converter_version = format
+        .as_ref()
+        .map(|format| format.converter_version())
+        .unwrap_or("unsupported");
+    // The governed source is recorded with provenance BEFORE conversion: a converter refusal
+    // leaves the source recorded and writes no draft row.
+    let meta = json!({
+        "source_kind": input.source.kind,
+        "media_type": media_type,
+        "filename": input.source.filename,
+        "sha256": sha256_hex(&bytes),
+        "converter_version": converter_version,
+        "knowledge_pack_ref": knowledge_pack_ref,
+    });
+    let source_asset_id = record_process_source(&mut *tx, &ctx, &input, meta).await?;
+    let format = format?;
+    let draft = format.parse(&bytes).map_err(|detail| {
         ActionError::new(
             422,
             "converter.invalid",
-            format!("the diagram could not be read: {}", error.detail),
+            format!("the diagram could not be read: {detail}"),
         )
     })?;
     // The converter's route targets name element ids; the frozen step table is keyed by
@@ -1733,26 +1902,8 @@ async fn procedures_ingest_process(
                 .to_owned()
         });
     }
-    let meta = json!({
-        "source_kind": input.source.kind,
-        "media_type": media_type,
-        "filename": input.source.filename,
-        "sha256": sha256_hex(&bytes),
-        "converter_version": BPMN_CONVERTER,
-        "knowledge_pack_ref": knowledge_pack_ref,
-        // The source of record states what the conversion could not carry.
-        "converter_notes": &notes,
-    });
-    let source_asset_id = create_source_asset(
-        &mut *tx,
-        ctx.tenant,
-        ctx.actor_id,
-        &input.title,
-        &input.source_key,
-        input.project_id,
-        meta,
-    )
-    .await?;
+    // The source of record states what the conversion could not carry.
+    record_converter_notes_tx(&mut *tx, &ctx, source_asset_id, &notes).await?;
     let (procedure_id, process_id) = create_derived_drafts(
         &mut *tx,
         ctx.tenant,
@@ -1761,7 +1912,7 @@ async fn procedures_ingest_process(
         &input.process_key,
         source_asset_id,
         &knowledge_pack_ref,
-        BPMN_CONVERTER,
+        converter_version,
         "",
         &json!([]),
         &notes,
@@ -1774,7 +1925,7 @@ async fn procedures_ingest_process(
         procedure_id,
         process_id,
         steps: steps.len(),
-        converter_version: BPMN_CONVERTER.to_owned(),
+        converter_version: converter_version.to_owned(),
         knowledge_pack_ref,
         capability_id: None,
         agent_id: None,

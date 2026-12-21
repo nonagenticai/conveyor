@@ -94,6 +94,43 @@ fn authoring_error(error: AuthoringStoreError, action: &str) -> ActionError {
         AuthoringStoreError::Illegal(AuthoringError::PolicyInvalid { detail }) => {
             ActionError::new(422, "invalid_policy_payload", detail)
         }
+        AuthoringStoreError::Illegal(AuthoringError::OwnerMissing {
+            kind,
+            action: missing,
+        }) => ActionError::new(
+            409,
+            "authoring_not_ready",
+            format!("no owning publish action exists for {kind:?}: {missing} is missing"),
+        ),
+        AuthoringStoreError::Illegal(AuthoringError::PayloadInvalid { kind, detail }) => {
+            ActionError::new(
+                422,
+                "authoring_asset_invalid",
+                format!("{kind} asset payload: {detail}"),
+            )
+        }
+        AuthoringStoreError::Illegal(AuthoringError::OwnerRefused { owner, detail }) => {
+            ActionError::new(
+                409,
+                "asset_owner_refused",
+                format!("the owning aggregate {owner} refused the asset: {detail}"),
+            )
+        }
+        AuthoringStoreError::Illegal(AuthoringError::ToolGrantWidening { action: widened }) => {
+            ActionError::new(
+                409,
+                "tool_grant_widening",
+                format!(
+                    "no asset may change the approval policy for {widened:?}: a chat message or \
+                     document can never widen a tool grant"
+                ),
+            )
+        }
+        AuthoringStoreError::Illegal(AuthoringError::NoAssetsInBrief) => invalid(
+            "brief",
+            "no_assets_named",
+            "the brief names no tenant asset to draft",
+        ),
         AuthoringStoreError::Database(error) => store_error(error, action),
     }
 }
@@ -227,6 +264,27 @@ pub struct AuthoringReviewIn {
 pub struct AuthoringPublishIn {
     /// The reviewed asset to publish.
     pub asset_id: Uuid,
+}
+
+/// The seeded authoring pipeline the drafting step runs inside (`seed/processes/named.yaml`).
+pub const AUTHORING_CATALOGUE_PROCESS_KEY: &str = "authoring.catalogue";
+
+/// `authoring.draft_catalogue` — the seeded pipeline's drafting step.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AuthoringCatalogueIn {
+    /// The intake whose brief and recorded source documents are drafted.
+    pub intake_id: Uuid,
+    /// The requester the drafts are attributed to (`created_by`).
+    pub actor_id: Uuid,
+}
+
+/// `authoring.draft_catalogue` output: the drafts the step landed, in dependency order.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AuthoringCatalogueOut {
+    /// The intake the drafts cite.
+    pub intake_id: Uuid,
+    /// The drafted assets, in §5.7 dependency order; every one is `draft`.
+    pub drafts: Vec<AssetOut>,
 }
 
 /// `authoring.assets`.
@@ -384,6 +442,37 @@ async fn authoring_publish(
         .await
         .map_err(|error| authoring_error(error, ctx.action))?;
     Ok(HandlerOutput::ok(asset_out(&record)).with_etag(etag_of(record.version)))
+}
+
+/// Draft the tenant asset catalogue from one intake's brief and source documents (T17 P3).
+///
+/// The pipeline's drafting step: it generates every asset payload from the brief and the
+/// documents recorded through `authoring.intake`, in §5.7 dependency order. Every draft lands
+/// `draft` behind the human `authoring.review` gate; this action never reviews or publishes.
+#[crate::action(
+    name = "authoring.draft_catalogue",
+    version = 1,
+    kind = "internal",
+    scopes = ["organisation:write"],
+    idempotent = true,
+    timeout_ms = 60000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn authoring_draft_catalogue(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: AuthoringCatalogueIn,
+) -> Result<HandlerOutput<AuthoringCatalogueOut>, ActionError> {
+    let records =
+        store::authoring::draft_catalogue_tx(&mut *tx, ctx.tenant, input.actor_id, input.intake_id)
+            .await
+            .map_err(|error| authoring_error(error, ctx.action))?;
+    Ok(HandlerOutput::created(AuthoringCatalogueOut {
+        intake_id: input.intake_id,
+        drafts: records.iter().map(asset_out).collect(),
+    }))
 }
 
 /// List the tenant's authored assets, newest `updated_at` first.

@@ -1,0 +1,132 @@
+[project]
+key = "M7"
+name = "w2v cutover and decommission"
+gate = "the old applications are retired and the drop register is signed with live probes passing"
+gate_checks = ["M7-project", "M7-brief", "M7.1", "M7.2", "M7.3", "M7-baseline", "M7-contract", "M7-review", "M7-waivers", "M7-pi-cadence", "M7-wsjf", "M7-demo-credits", "M7-product", "M7-artefact-standard", "M7-rework"]
+
+[[check]]
+id = "M7-project"
+check = "project"
+status = "draft"
+severity = "P0"
+description = "M7's live project row is recorded with the measured snapshot status (draft); it closes only when the measured acceptance is green"
+
+[[check]]
+id = "M7-brief"
+kind = "command"
+severity = "P0"
+description = "docs/plans/merqi/M0/briefs/M7-cutover-decommission.md carries its Gherkin acceptance scenarios and Verify lines"
+command = '''python3 -c '
+import pathlib, re
+p = pathlib.Path("docs/plans/merqi/M0/briefs/M7-cutover-decommission.md")
+assert p.is_file(), "brief absent: docs/plans/merqi/M0/briefs/M7-cutover-decommission.md"
+t = p.read_text(encoding="utf-8")
+assert "## Acceptance" in t, "brief lacks ## Acceptance"
+for ident in ["M7.1", "M7.2", "M7.3"]:
+    assert ("@verify=" + ident) in t, "brief lacks @verify=" + ident
+assert len(re.findall("^Verify:", t, re.M)) >= 3, "brief carries fewer Verify lines than scenarios"
+print("brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0/briefs/M7-cutover-decommission.md")
+''''
+
+[[check]]
+id = "M7.1"
+kind = "command"
+severity = "P0"
+description = "a retired w2v service has measured capability parity: docs/plans/merqi/M7/retirement-parity.md (to create)"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/merqi/M7/retirement-parity.md")
+assert p.is_file(), "acceptance target absent: docs/plans/merqi/M7/retirement-parity.md"
+t = p.read_text(encoding="utf-8")
+assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M7/retirement-parity.md"
+print("acceptance target present: docs/plans/merqi/M7/retirement-parity.md")
+''''
+
+[[check]]
+id = "M7.2"
+kind = "command"
+severity = "P0"
+description = "the old sales, marketing, growth and Twenty applications are untouched: docs/plans/merqi/M7/untouched-evidence.md (to create)"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/merqi/M7/untouched-evidence.md")
+assert p.is_file(), "acceptance target absent: docs/plans/merqi/M7/untouched-evidence.md"
+t = p.read_text(encoding="utf-8")
+assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M7/untouched-evidence.md"
+print("acceptance target present: docs/plans/merqi/M7/untouched-evidence.md")
+''''
+
+[[check]]
+id = "M7.3"
+kind = "command"
+severity = "P0"
+description = "a retired service has a release receipt and a live probe: docs/plans/merqi/M7/release-receipt.md (to create)"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/merqi/M7/release-receipt.md")
+assert p.is_file(), "acceptance target absent: docs/plans/merqi/M7/release-receipt.md"
+t = p.read_text(encoding="utf-8")
+assert len([line for line in t.splitlines() if line.strip()]) >= 8, "acceptance target empty: docs/plans/merqi/M7/release-receipt.md"
+print("acceptance target present: docs/plans/merqi/M7/release-receipt.md")
+''''
+
+[[check]]
+id = "M7-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "M7-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "M7-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "M7-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "M7-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "M7-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "M7-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "M7-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "M7-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "M7-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"

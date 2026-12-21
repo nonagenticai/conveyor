@@ -131,14 +131,63 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
     ),
 }
 
+#: conveyor#3139 contract clauses, mapped to the tests that prove them: `tools.publish`
+#: requires a passing recorded-replay `tool_authoring.test` result at the draft's content hash,
+#: and every call names the authoring job's binding so the effect ceiling cannot be skipped.
+CONTRACT_CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
+    "tools.publish requires a passing recorded-replay contract test": (
+        (
+            "crates/actions/tests/tool_authoring.rs",
+            "publication_refuses_a_draft_with_no_passing_recorded_replay",
+        ),
+        (
+            "crates/actions/tests/tool_authoring.rs",
+            "a_failing_replay_is_recorded_and_a_passing_replay_admits_publication",
+        ),
+        (
+            "crates/actions/tests/tool_authoring.rs",
+            "publication_requires_a_passing_replay_for_every_operation",
+        ),
+    ),
+    "tools.publish always enforces the authoring job's binding effect ceiling": (
+        (
+            "crates/actions/tests/tool_authoring.rs",
+            "publishing_without_a_binding_is_refused_without_a_version_or_gate",
+        ),
+        (
+            "crates/actions/tests/tool_authoring.rs",
+            "the_publishing_job_cannot_widen_its_own_effect_ceiling",
+        ),
+    ),
+}
+
+
+def _tests_of(clauses: dict[str, tuple[tuple[str, str], ...]]) -> tuple[str, ...]:
+    return tuple(
+        dict.fromkeys(f"{path}::{name}" for entries in clauses.values() for path, name in entries)
+    )
+
+
 #: the file-qualified test filters a recorded run must carry, in order.
-TESTS: tuple[str, ...] = tuple(
-    dict.fromkeys(f"{path}::{name}" for clause in CLAUSES.values() for path, name in clause)
-)
+BASE_TESTS: tuple[str, ...] = _tests_of(CLAUSES)
+CONTRACT_TESTS: tuple[str, ...] = _tests_of(CONTRACT_CLAUSES)
+TESTS: tuple[str, ...] = tuple(dict.fromkeys(BASE_TESTS + CONTRACT_TESTS))
 
 #: every test file the gate names, in first-seen order.
 TEST_FILES: tuple[str, ...] = tuple(
-    dict.fromkeys(path for path, _ in sum(CLAUSES.values(), ()))
+    dict.fromkeys(
+        path
+        for path, _ in sum((*CLAUSES.values(), *CONTRACT_CLAUSES.values()), ())
+    )
+)
+
+#: every `file::test` pair the gate maps, so the ignored-test check covers the contract clauses.
+REFS: tuple[str, ...] = tuple(
+    dict.fromkeys(
+        f"{path}::{name}"
+        for entries in (*CLAUSES.values(), *CONTRACT_CLAUSES.values())
+        for path, name in entries
+    )
 )
 
 
@@ -186,7 +235,8 @@ def mapping_problems() -> list[str]:
         if clause not in declared:
             problems.append(f"clause {clause!r} is not a clause of the manifest gate")
     sources: dict[str, set[str]] = {}
-    for clause, entries in CLAUSES.items():
+
+    def check_entries(clause: str, entries: tuple[tuple[str, str], ...]) -> None:
         if not entries:
             problems.append(f"clause {clause!r} maps to no test")
         for path, name in entries:
@@ -199,6 +249,11 @@ def mapping_problems() -> list[str]:
                     sources[path] = defined_tests(read_text(file_path))
             if name not in sources[path]:
                 problems.append(f"{name} is not defined in {path}")
+
+    for clause, entries in CLAUSES.items():
+        check_entries(clause, entries)
+    for clause, entries in CONTRACT_CLAUSES.items():
+        check_entries(clause, entries)
     return problems
 
 
@@ -229,7 +284,9 @@ def self_test() -> int:
             print(f"t15-tool-gate: {problem}", file=sys.stderr)
         return 1
     print(
-        f"t15-tool-gate: {len(CLAUSES)} clauses and {len(TESTS)} tests are mapped and bound"
+        f"t15-tool-gate: {len(CLAUSES)} clauses and {len(BASE_TESTS)} tests are mapped and "
+        f"bound; {len(CONTRACT_CLAUSES)} contract clauses and {len(CONTRACT_TESTS)} tests "
+        "are bound"
     )
     return 0
 

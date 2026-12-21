@@ -1,0 +1,182 @@
+{
+  "checks": [
+    {
+      "check": "project",
+      "description": "M6's live project row is recorded with the measured snapshot status (paused); it closes only when the measured acceptance is green",
+      "detail": "project M6 is paused",
+      "id": "M6-project",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib, re\np = pathlib.Path(\"docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md\")\nassert p.is_file(), \"brief absent: docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert \"## Acceptance\" in t, \"brief lacks ## Acceptance\"\nfor ident in [\"M6.1\", \"M6.2\", \"M6.3\"]:\n    assert (\"@verify=\" + ident) in t, \"brief lacks @verify=\" + ident\nassert len(re.findall(\"^Verify:\", t, re.M)) >= 3, \"brief carries fewer Verify lines than scenarios\"\nprint(\"brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md\")\n'",
+      "description": "docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md carries its Gherkin acceptance scenarios and Verify lines",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "M6-brief",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "brief carries its Gherkin scenarios and Verify lines: docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md\n"
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M6/reopen-decision.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M6/reopen-decision.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M6/reopen-decision.md\"\nprint(\"acceptance target present: docs/plans/merqi/M6/reopen-decision.md\")\n'",
+      "description": "the reopen is decided on measured evidence: docs/plans/merqi/M6/reopen-decision.md (to create)",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M6/reopen-decision.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M6/reopen-decision.md",
+      "exit": 1,
+      "id": "M6.1",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M6/reopen-decision.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M6/reopen-decision.md\n",
+      "stdout": ""
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\np = pathlib.Path(\"docs/plans/merqi/M6/gap-closure.md\")\nassert p.is_file(), \"acceptance target absent: docs/plans/merqi/M6/gap-closure.md\"\nt = p.read_text(encoding=\"utf-8\")\nassert len([line for line in t.splitlines() if line.strip()]) >= 8, \"acceptance target empty: docs/plans/merqi/M6/gap-closure.md\"\nprint(\"acceptance target present: docs/plans/merqi/M6/gap-closure.md\")\n'",
+      "description": "a confirmed gap closes on an existing conveyor primitive: docs/plans/merqi/M6/gap-closure.md (to create)",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M6/gap-closure.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M6/gap-closure.md",
+      "exit": 1,
+      "id": "M6.2",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M6/gap-closure.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M6/gap-closure.md\n",
+      "stdout": ""
+    },
+    {
+      "check": null,
+      "command": "python3 -c '\nimport pathlib\nmissing = []\nregister = pathlib.Path(\"docs/plans/merqi/M1/disposition-register.md\")\nif not register.is_file() or register.stat().st_size < 200:\n    missing.append(\"docs/plans/merqi/M1/disposition-register.md\")\nfor area in (\"M3\", \"M4\"):\n    folder = pathlib.Path(\"docs/plans/merqi\") / area / \"acceptance\"\n    if not folder.is_dir() or not list(folder.glob(\"*.md\")):\n        missing.append(\"docs/plans/merqi/%s/acceptance/*.md\" % area)\nassert not missing, \"M6.3 acceptance evidence absent: \" + \", \".join(missing)\nprint(\"M6.3: the native card model carries the CRM facts M1 measures as used\")\n'",
+      "description": "the native card model carries the CRM facts actually used: docs/plans/merqi/M1/disposition-register.md and the M3/M4 acceptance evidence",
+      "detail": "exit 1: Traceback (most recent call last):\n  File \"<string>\", line 11, in <module>\n    assert not missing, \"M6.3 acceptance evidence absent: \" + \", \".join(missing)\n           ^^^^^^^^^^^\nAssertionError: M6.3 acceptance evidence absent: docs/plans/merqi/M3/acceptance/*.md",
+      "exit": 1,
+      "id": "M6.3",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 11, in <module>\n    assert not missing, \"M6.3 acceptance evidence absent: \" + \", \".join(missing)\n           ^^^^^^^^^^^\nAssertionError: M6.3 acceptance evidence absent: docs/plans/merqi/M3/acceptance/*.md\n",
+      "stdout": ""
+    },
+    {
+      "check": "project_baseline",
+      "description": "the scope baseline is approved; the close gate reads the approved row",
+      "detail": "no project baseline",
+      "id": "M6-baseline",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "contract",
+      "description": "a live board-approved delivery contract exists",
+      "detail": "no live board-approved delivery contract",
+      "id": "M6-contract",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "review",
+      "description": "the Phase-G review cites a published standing delegation",
+      "detail": "no Phase-G compliance review for the project's live contract",
+      "id": "M6-review",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "waivers",
+      "description": "no active waiver is expired or owned by its reviewer",
+      "detail": "0 active waiver(s), all dated and distinct from the reviewer",
+      "id": "M6-waivers",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "pi_cadence",
+      "description": "the project's PI has a cadence row and a backlog-refinement row",
+      "detail": "no PI cadence row for tranche-15",
+      "id": "M6-pi-cadence",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "wsjf",
+      "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a27f48-088e-7836-902a-2e47ce628b5e: every value input is zero",
+      "id": "M6-wsjf",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "demo_credits",
+      "description": "every accepted deliverable has a demo credit carrying its evidence",
+      "detail": "no accepted deliverable to demo",
+      "id": "M6-demo-credits",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": "product_findings",
+      "description": "no open P0 product finding remains for the project",
+      "detail": "no open P0 package for this project",
+      "id": "M6-product",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "artefact_standard",
+      "description": "every mandatory standard artefact this project owns is evidenced",
+      "detail": "4 mandatory artefact package(s) open: mandatory_artefacts:M6, unpublished_declared_output:M6, project_class_outputs:M6, project_decision_record:M6",
+      "id": "M6-artefact-standard",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P1"
+    },
+    {
+      "check": "rework_resolution",
+      "description": "no unresolved P0/P1 rework package remains for the project",
+      "detail": "1 unresolved P0/P1 package(s): mandatory_artefacts:M6 (P1)",
+      "id": "M6-rework",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
+    }
+  ],
+  "failures": [
+    "M6.1 (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M6/reopen-decision.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M6/reopen-decision.md",
+    "M6.2 (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert p.is_file(), \"acceptance target absent: docs/plans/merqi/M6/gap-closure.md\"\n           ~~~~~~~~~^^\nAssertionError: acceptance target absent: docs/plans/merqi/M6/gap-closure.md",
+    "M6.3 (P0): exit 1: Traceback (most recent call last):\n  File \"<string>\", line 11, in <module>\n    assert not missing, \"M6.3 acceptance evidence absent: \" + \", \".join(missing)\n           ^^^^^^^^^^^\nAssertionError: M6.3 acceptance evidence absent: docs/plans/merqi/M3/acceptance/*.md",
+    "M6-baseline (P0): no project baseline",
+    "M6-contract (P0): no live board-approved delivery contract",
+    "M6-review (P0): no Phase-G compliance review for the project's live contract",
+    "M6-pi-cadence (P0): no PI cadence row for tranche-15",
+    "M6-wsjf (P0): WBS nodes without WSJF inputs: 01a27f48-088e-7836-902a-2e47ce628b5e: every value input is zero",
+    "M6-demo-credits (P0): no accepted deliverable to demo",
+    "M6-artefact-standard (P1): 4 mandatory artefact package(s) open: mandatory_artefacts:M6, unpublished_declared_output:M6, project_class_outputs:M6, project_decision_record:M6",
+    "M6-rework (P0): 1 unresolved P0/P1 package(s): mandatory_artefacts:M6 (P1)"
+  ],
+  "gate": "reopened only on a measured M1 case; no default port of Twenty or growth (D4)",
+  "generated_at": "2026-12-20T17:34:07.574276+00:00",
+  "kind": "all",
+  "manifest": "acceptance/programme/M6.toml",
+  "name": "Growth and Twenty",
+  "project": "M6",
+  "schema": "project-acceptance/v1",
+  "snapshot": {
+    "generated_at": "2026-12-20T12:31:54.326933+00:00",
+    "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+    "path": "docs/design/data"
+  },
+  "verdict": "red",
+  "warnings": []
+}

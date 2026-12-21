@@ -85,6 +85,22 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
             "a_draft_that_references_an_unpublished_asset_is_refused",
         ),
         (
+            "crates/actions/tests/authoring.rs",
+            "a_reviewed_organisation_asset_publishes_its_owning_row",
+        ),
+        (
+            "crates/actions/tests/authoring.rs",
+            "job_procedure_and_policy_publish_through_their_owning_actions",
+        ),
+        (
+            "crates/actions/tests/authoring.rs",
+            "a_brief_and_documents_draft_the_catalogue_through_the_authoring_procedure",
+        ),
+        (
+            "crates/actions/tests/authoring.rs",
+            "the_authoring_pipeline_is_a_seeded_procedure_that_generates_payloads",
+        ),
+        (
             "crates/actions/tests/asset_review.rs",
             "a_non_human_decision_cannot_complete_an_asset_gate",
         ),
@@ -123,6 +139,14 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
             "the_authoring_job_cannot_publish_its_own_asset",
         ),
         ("crates/actions/tests/asset_review.rs", "an_asset_never_widens_a_tool_grant"),
+        (
+            "crates/actions/tests/authoring.rs",
+            "every_asset_kind_is_mapped_or_refused_and_no_publish_widens_authority",
+        ),
+        (
+            "crates/actions/tests/authoring.rs",
+            "the_authoring_pipeline_cannot_publish_self_review_or_skip_dependencies",
+        ),
         (
             "crates/actions/tests/authoring_standard.rs",
             "an_output_composed_straight_to_public_is_refused",

@@ -764,3 +764,316 @@ fn contract_lock_matches_the_admin_routes() {
     conveyor_inference_router::contract::check(&served, conveyor_inference_router::router::ROUTES)
         .expect("served contract matches the lock");
 }
+
+async fn scrape_metrics() -> String {
+    let response = conveyor_inference_router::metrics::router()
+        .oneshot(
+            Request::builder()
+                .uri("/metrics")
+                .body(Body::empty())
+                .expect("metrics request"),
+        )
+        .await
+        .expect("metrics answers");
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = axum::body::to_bytes(response.into_body(), 8 * 1024 * 1024)
+        .await
+        .expect("metrics body");
+    String::from_utf8(bytes.to_vec()).expect("metrics body is UTF-8")
+}
+
+fn metric_value(body: &str, metric: &str, labels: &[(&str, &str)]) -> f64 {
+    body.lines()
+        .filter(|line| line.starts_with(metric) && line.as_bytes().get(metric.len()) != Some(&b'_'))
+        .filter(|line| {
+            labels
+                .iter()
+                .all(|(key, value)| line.contains(&format!("{key}=\"{value}\"")))
+        })
+        .filter_map(|line| line.rsplit(' ').next())
+        .filter_map(|value| value.parse::<f64>().ok())
+        .sum()
+}
+
+fn default_entry(expected_version: i64, mode: &str, class: &str) -> Value {
+    let mut body = policy_body(expected_version, mode);
+    body["traffic_class"] = json!(class);
+    body
+}
+
+/// @verify=layagolive.default
+#[tokio::test]
+async fn default_policy_cache_admin_and_metrics_snapshot() {
+    let _ = conveyor_inference_router::metrics::router();
+    let db = migrated().await;
+    let state = state(db.pool.clone());
+    let super_admin = admin_headers(&["super_admin"], None);
+    let tenant_admin = admin_headers(&["tenant_admin"], Some(TENANT_A));
+
+    // Empty default list and a 404 for a missing class.
+    let (status, empty) = send(
+        state.clone(),
+        Method::GET,
+        "/api/admin/laya-policies/default",
+        &super_admin,
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{empty}");
+    assert_eq!(empty["policies"].as_array().map(Vec::len), Some(0));
+    let (status, _) = send(
+        state.clone(),
+        Method::GET,
+        "/api/admin/laya-policies/default/tool_free_short",
+        &super_admin,
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    // tenant_admin cannot read or write defaults; super_admin creates one class.
+    let short_path = "/api/admin/laya-policies/default/tool_free_short";
+    let (status, _) = send(
+        state.clone(),
+        Method::PUT,
+        short_path,
+        &tenant_admin,
+        Some(policy_body(0, "enforce")),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let (status, _) = send(
+        state.clone(),
+        Method::GET,
+        "/api/admin/laya-policies/default",
+        &tenant_admin,
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    let (status, created) = send(
+        state.clone(),
+        Method::PUT,
+        short_path,
+        &super_admin,
+        Some(policy_body(0, "enforce")),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{created}");
+    assert_eq!(created["version"], 1);
+    assert_eq!(created["traffic_class"], "tool_free_short");
+    assert_eq!(created["tenant_id"], Value::Null);
+    assert_eq!(created["mode"], "enforce");
+    assert!(created["updated_at"].is_string());
+
+    let (status, got) = send(state.clone(), Method::GET, short_path, &super_admin, None).await;
+    assert_eq!(status, StatusCode::OK, "{got}");
+    assert_eq!(got["version"], 1);
+    assert_eq!(got["tenant_id"], Value::Null);
+
+    // Atomic all-three bulk write with per-class expected versions.
+    let mut short = default_entry(1, "enforce", "tool_free_short");
+    short["small_safe_min_probability"] = json!(0.72);
+    let long = default_entry(0, "enforce", "tool_free_long");
+    let bearing = default_entry(0, "enforce", "tool_bearing");
+    let bulk = json!({"policies": [short, long, bearing]});
+    let (status, bulk_out) = send(
+        state.clone(),
+        Method::PUT,
+        "/api/admin/laya-policies/default",
+        &super_admin,
+        Some(bulk),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{bulk_out}");
+    let rows = bulk_out["policies"].as_array().expect("policies");
+    assert_eq!(rows.len(), 3);
+    assert_eq!(
+        rows.iter()
+            .find(|row| row["traffic_class"] == "tool_free_short")
+            .expect("short row")["version"],
+        2
+    );
+
+    // A stale expected_version in one entry rolls back the whole bulk write.
+    let stale = json!({"policies": [
+        default_entry(0, "enforce", "tool_free_short"),
+        default_entry(1, "enforce", "tool_free_long"),
+        default_entry(1, "enforce", "tool_bearing")
+    ]});
+    let (status, conflict) = send(
+        state.clone(),
+        Method::PUT,
+        "/api/admin/laya-policies/default",
+        &super_admin,
+        Some(stale),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{conflict}");
+    assert_eq!(conflict["current_version"], 2);
+    let versions: Vec<(String, i64)> = sqlx::query_as(
+        "SELECT traffic_class, version FROM inference_laya_policy_default ORDER BY traffic_class",
+    )
+    .fetch_all(&db.pool)
+    .await
+    .expect("default versions");
+    assert_eq!(
+        versions,
+        vec![
+            ("tool_bearing".to_owned(), 1),
+            ("tool_free_long".to_owned(), 1),
+            ("tool_free_short".to_owned(), 2),
+        ]
+    );
+
+    let (status, history) = send(
+        state.clone(),
+        Method::GET,
+        "/api/admin/laya-policies/default/tool_free_short/history",
+        &super_admin,
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{history}");
+    let history_rows = history["history"].as_array().expect("history");
+    assert_eq!(history_rows.len(), 2);
+    assert!(
+        history_rows
+            .iter()
+            .all(|row| row["actor_kind"] == "super_admin")
+    );
+    assert!(history_rows.iter().all(|row| {
+        row["actor_ref_hash"]
+            .as_str()
+            .is_some_and(|hash| hash.len() == 64)
+    }));
+
+    // Tenant overrides: explicit mode=off kill switch for tenant A, enforce for tenant B.
+    let tenant_a = uuid::Uuid::parse_str(TENANT_A).expect("tenant a");
+    let tenant_b = uuid::Uuid::parse_str(TENANT_B).expect("tenant b");
+    let tenant_c = uuid::Uuid::parse_str("99999999-9999-4999-8999-999999999999").expect("tenant c");
+    let (status, off_override) = send(
+        state.clone(),
+        Method::PUT,
+        &format!("/api/admin/tenants/{TENANT_A}/laya-policies/tool_free_short"),
+        &super_admin,
+        Some(policy_body(0, "off")),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{off_override}");
+    let (status, enforce_override) = send(
+        state.clone(),
+        Method::PUT,
+        &format!("/api/admin/tenants/{TENANT_B}/laya-policies/tool_free_short"),
+        &super_admin,
+        Some(policy_body(0, "enforce")),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{enforce_override}");
+
+    // Two replicas load the same snapshot; default serves an unconfigured tenant, the tenant
+    // override wins, and explicit off remains the kill switch.
+    let snapshot = conveyor_inference_router::laya_policy::load_policy_snapshot(&db.pool)
+        .await
+        .expect("snapshot");
+    let replica_a = Arc::new(LayaPolicyCache::new());
+    replica_a.replace_snapshot(snapshot.clone());
+    let replica_b = Arc::new(LayaPolicyCache::new());
+    replica_b.replace_snapshot(snapshot);
+    let effective_a = replica_a
+        .get(tenant_a, TrafficClass::ToolFreeShort)
+        .expect("tenant a override");
+    assert_eq!(effective_a.mode, PolicyMode::Off);
+    assert_eq!(effective_a.tenant_id, tenant_a);
+    let effective_b = replica_a
+        .get(tenant_b, TrafficClass::ToolFreeShort)
+        .expect("tenant b override");
+    assert_eq!(effective_b.mode, PolicyMode::Enforce);
+    let effective_c = replica_a
+        .get(tenant_c, TrafficClass::ToolFreeShort)
+        .expect("tenant c default");
+    assert_eq!(effective_c.mode, PolicyMode::Enforce);
+    assert_eq!(effective_c.version, 2);
+    assert_eq!(effective_c.tenant_id, tenant_c);
+    assert!((effective_c.small_safe_min_probability - 0.72).abs() < 1e-9);
+
+    // Peer replica refreshes on the epoch poll after another default write.
+    conveyor_inference_router::laya_worker::spawn_laya_policy_epoch_poller(
+        db.pool.clone(),
+        Arc::clone(&replica_b),
+        Duration::from_millis(50),
+    );
+    let mut updated = policy_body(2, "enforce");
+    updated["small_safe_min_probability"] = json!(0.77);
+    let (status, updated_out) = send(
+        state.clone(),
+        Method::PUT,
+        short_path,
+        &super_admin,
+        Some(updated),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{updated_out}");
+    assert_eq!(updated_out["version"], 3);
+    let mut peer_version = None;
+    for _ in 0..80 {
+        peer_version = replica_b
+            .get_default(TrafficClass::ToolFreeShort)
+            .map(|policy| policy.version);
+        if peer_version == Some(3) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(
+        peer_version,
+        Some(3),
+        "peer replica refreshed the default policy"
+    );
+
+    // One deterministic metrics snapshot: max version, default version/enabled, representative
+    // default thresholds, never the last tenant row.
+    let exposition = scrape_metrics().await;
+    assert!(
+        (metric_value(
+            &exposition,
+            "inference_router_laya_policy_default_version",
+            &[("traffic_class", "tool_free_short")],
+        ) - 3.0)
+            .abs()
+            < 1e-9,
+        "default version gauge: {exposition}"
+    );
+    assert!(
+        (metric_value(
+            &exposition,
+            "inference_router_laya_policy_default_enabled",
+            &[("traffic_class", "tool_free_short")],
+        ) - 1.0)
+            .abs()
+            < 1e-9
+    );
+    assert!(
+        (metric_value(
+            &exposition,
+            "inference_router_laya_policy_version",
+            &[("traffic_class", "tool_free_short")],
+        ) - 3.0)
+            .abs()
+            < 1e-9
+    );
+    assert!(
+        (metric_value(
+            &exposition,
+            "inference_router_laya_policy_threshold",
+            &[
+                ("traffic_class", "tool_free_short"),
+                ("question", "small_safe"),
+            ],
+        ) - 0.77)
+            .abs()
+            < 1e-9,
+        "threshold comes from the default representative: {exposition}"
+    );
+}
