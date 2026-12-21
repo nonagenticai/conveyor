@@ -308,9 +308,21 @@ pub fn DocumentsScreen() -> impl IntoView {
             });
         })
     };
-    let record_binding = move |id: &str, version: i64| RecordBinding {
+    // The binding's version signal must outlive any single detail render: the detail resource
+    // can refresh while an action sheet opened from it is still reading the binding, and a
+    // derived signal owned by the replaced detail view would be disposed beneath the sheet.
+    let detail_version = RwSignal::new(Option::<i64>::None);
+    Effect::new(move |_| {
+        let version = detail
+            .get()
+            .and_then(|outcome| outcome.ok().flatten())
+            .map(|row| row.version);
+        detail_version.set(version);
+    });
+    let binding_version: Signal<Option<i64>> = Signal::derive(move || detail_version.get());
+    let record_binding = move |id: &str| RecordBinding {
         fields: vec![("id".to_owned(), id.to_owned())],
-        version: Signal::derive(move || Some(version)),
+        version: binding_version,
     };
     let open_sheet = Callback::new(move |open: SheetOpen| sheet.set(Some(open)));
 
@@ -405,7 +417,11 @@ pub fn DocumentsScreen() -> impl IntoView {
                                             <tr
                                                 class:selected=move || selected.get() == class_id
                                                 style="cursor:pointer"
-                                                on:click=move |_| selected.set(open.clone())
+                                                on:click=move |_| {
+                                                    if selected.get_untracked() != open {
+                                                        selected.set(open.clone());
+                                                    }
+                                                }
                                             >
                                                 <td><strong>{row.title.clone()}</strong></td>
                                                 <td>{row.kind.clone()}</td>
@@ -417,7 +433,12 @@ pub fn DocumentsScreen() -> impl IntoView {
                                                 <td>{row.updated_at.clone()}</td>
                                                 <td>
                                                     <button class="btn small"
-                                                        on:click=move |_| selected.set(button_id.clone())>
+                                                        on:click=move |event| {
+                                                            event.stop_propagation();
+                                                            if selected.get_untracked() != button_id {
+                                                                selected.set(button_id.clone());
+                                                            }
+                                                        }>
                                                         "Open"
                                                     </button>
                                                 </td>
@@ -476,7 +497,7 @@ pub fn DocumentsScreen() -> impl IntoView {
                     let id = row.id.clone();
                     let title = row.title.clone();
                     let version = row.version;
-                    let binding = record_binding(&id, version);
+                    let binding = record_binding(&id);
                     let action_sheet = open_sheet;
                     view! {
                         <section class="panel" data-testid="documents-detail">

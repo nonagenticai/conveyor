@@ -567,8 +567,12 @@ pub fn BoardScreen() -> impl IntoView {
         // (measured 2026-12-12 under suite load; the suite's own drag spec lost the move).
         // Reading `drag` here defers the latest body until the gesture ends.
         let dragging = drag.get().is_some();
+        // An evidence dialog open on a card must keep its tile mounted: replacing the card
+        // list tears the dialog's host out of the DOM mid-click.
+        let dialog_open = archive_open.get();
         if let Some(Ok(body)) = data.get()
             && !dragging
+            && !dialog_open
         {
             cards.set(body.cards);
             cards_cursor.set(body.cards_cursor);

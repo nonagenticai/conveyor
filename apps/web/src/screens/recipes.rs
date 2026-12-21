@@ -425,7 +425,14 @@ fn RecipeBody(
                                             <tr
                                                 class={if is_shown { "sel" } else { "" }}
                                                 style="cursor:pointer"
-                                                on:click=move |_| selected.set(Some(pick.clone()))
+                                                on:click=move |_| {
+                                                    // Re-selecting the version already shown would
+                                                    // refetch and rebuild the detail (and clear
+                                                    // any open compare), so it is a no-op.
+                                                    if !is_shown {
+                                                        selected.set(Some(pick.clone()));
+                                                    }
+                                                }
                                             >
                                                 <td class="mono">{key.clone()}</td>
                                                 <td class="n">{version}</td>

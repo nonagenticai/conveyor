@@ -28,6 +28,9 @@ test("create_activate_and_retire_a_recipe", async ({ page, request }) => {
   await page.getByLabel("Section system text").fill("Answer briefly and cite the process.");
   await page.getByRole("button", { name: "Create draft" }).click();
   await expect(page.getByText(`${key} v1 created as a draft.`)).toBeVisible();
+  // The notice renders before the refetch moves the detail panel to the new draft; wait for
+  // the detail to show it before acting on its Activate/Discard buttons.
+  await expect(page.locator(".mono", { hasText: `${key} v1` })).toBeVisible();
 
   // A fresh draft is the selected version; activating it is the second, separate act.
   await page.getByRole("button", { name: "Activate" }).click();
@@ -75,6 +78,9 @@ test("discard_a_draft_clears_the_selection_and_removes_the_row", async ({ page, 
   await page.getByLabel("Section system text").fill("Answer briefly and cite the process.");
   await page.getByRole("button", { name: "Create draft" }).click();
   await expect(page.getByText(`${key} v1 created as a draft.`)).toBeVisible();
+  // The notice renders before the refetch moves the detail panel to the new draft; wait for
+  // the detail to show it before acting on its Activate/Discard buttons.
+  await expect(page.locator(".mono", { hasText: `${key} v1` })).toBeVisible();
 
   await page.getByRole("button", { name: "Discard draft" }).click();
   await expect(page.getByText("v1 discarded.")).toBeVisible();
