@@ -2321,6 +2321,10 @@ LITERALS = {
     # A theorem name is a Lean identifier: the generic placeholder's hyphen answers 422
     # (measured 2026-12-17).
     ("proofs.render", "theorem"): "VerifyClaims",
+    # A real stored-artifact duplication analyze job (the 2026-12-19 LIVE.2 proof run) so the
+    # artifact read reaches the service with a job id that has a `duplication_report`; the
+    # synthetic placeholder answers 422 (`measured 2026-12-18`).
+    ("coding_jobs.artifacts", "id"): "72cb3629-0fcb-45a9-90e2-2dd2f5f35879",
 }
 
 # An object field whose value must be a real document, not `{}`: laya answers 422 to an empty
