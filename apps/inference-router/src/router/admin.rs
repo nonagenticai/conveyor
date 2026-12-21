@@ -1075,9 +1075,7 @@ pub async fn put_tenant_laya_policy(
     match crate::laya_policy::admin_put_policy(pool, tenant, class, &update, &actor).await {
         Ok(policy) => {
             // Refresh this replica's cache immediately; peers follow on the epoch poll.
-            if let Ok(policies) = crate::laya_policy::load_all_policies(pool).await {
-                state.deps().laya_policy.replace_all(policies);
-            }
+            refresh_laya_cache(&state, pool).await;
             let updated_at: Option<DateTime<Utc>> = sqlx::query_scalar(
                 "SELECT updated_at
                    FROM inference_laya_policy
@@ -1140,6 +1138,334 @@ pub async fn get_tenant_laya_policy_history(
             Json(json!({"tenant_id": tenant, "traffic_class": class.as_str(), "history": history}))
                 .into_response()
         }
+        Err(error) => internal(error),
+    }
+}
+
+async fn refresh_laya_cache(state: &AppState, pool: &sqlx::PgPool) {
+    if let Ok(snapshot) = crate::laya_policy::load_policy_snapshot(pool).await {
+        state.deps().laya_policy.replace_snapshot(snapshot);
+    }
+}
+
+fn extract_default_entry(value: Value) -> Result<(String, Value), Refusal> {
+    let Value::Object(mut object) = value else {
+        return Err(invalid_json());
+    };
+    let class = object
+        .remove("traffic_class")
+        .and_then(|value| value.as_str().map(str::to_owned))
+        .ok_or_else(|| body_error("traffic_class", "missing", "Field required", Value::Null))?;
+    Ok((class, Value::Object(object)))
+}
+
+/// Parse a default-policy bulk write body. Accepted shapes are `{"policies":[{traffic_class,...}]}`,
+/// a bare array of entries, and an object keyed by traffic class; exactly the three classes must
+/// be present once each. Every entry uses the same field validation as a tenant policy write.
+fn parse_default_policy_entries(
+    body: &[u8],
+) -> Result<Vec<(crate::laya::TrafficClass, crate::laya_policy::PolicyUpdate)>, Refusal> {
+    let value: Value = match axum::Json::<Value>::from_bytes(body) {
+        Ok(axum::Json(value)) => value,
+        Err(_) => return Err(invalid_json()),
+    };
+    let mut raw_entries = Vec::new();
+    match value {
+        Value::Array(items) => {
+            for item in items {
+                raw_entries.push(extract_default_entry(item)?);
+            }
+        }
+        Value::Object(mut object) => {
+            if let Some(policies) = object.remove("policies") {
+                match policies {
+                    Value::Array(items) => {
+                        for item in items {
+                            raw_entries.push(extract_default_entry(item)?);
+                        }
+                    }
+                    Value::Object(by_class) => {
+                        for (class, entry) in by_class {
+                            raw_entries.push((class, entry));
+                        }
+                    }
+                    _ => return Err(invalid_json()),
+                }
+            } else {
+                for (class, entry) in object {
+                    raw_entries.push((class, entry));
+                }
+            }
+        }
+        _ => return Err(invalid_json()),
+    }
+    let mut updates = Vec::with_capacity(raw_entries.len());
+    let mut seen = std::collections::BTreeSet::new();
+    for (raw_class, entry) in raw_entries {
+        let class = laya_class(&raw_class)?;
+        if !seen.insert(class.as_str()) {
+            return Err(body_error(
+                "policies",
+                "value_error",
+                "each traffic_class may appear only once",
+                json!({"traffic_class": raw_class}),
+            ));
+        }
+        let parsed: LayaPolicyBody = match serde_json::from_value(entry) {
+            Ok(parsed) => parsed,
+            Err(_) => return Err(invalid_json()),
+        };
+        updates.push((class, validate_laya_policy_body(parsed)?));
+    }
+    if updates.len() != 3 {
+        return Err(body_error(
+            "policies",
+            "value_error",
+            "exactly tool_free_short, tool_free_long and tool_bearing are required",
+            json!({"expected": ["tool_free_short", "tool_free_long", "tool_bearing"]}),
+        ));
+    }
+    Ok(updates)
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/laya-policies/default",
+    tag = "admin-tenants",
+    summary = "List the tenant-agnostic Laya default policies",
+    responses((status = 200, body = inline(AnyObject)))
+)]
+pub async fn list_default_laya_policies(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    let principal = match require_admin(&state, &headers).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal.into_response(),
+    };
+    if principal.kind != crate::admin_auth::AdminKind::SuperAdmin {
+        return forbidden_admin().into_response();
+    }
+    let pool = match laya_pool(&state) {
+        Ok(pool) => pool,
+        Err(refusal) => return refusal.into_response(),
+    };
+    match crate::laya_policy::list_default_policy_rows(pool).await {
+        Ok(policies) => Json(json!({"policies": policies})).into_response(),
+        Err(error) => internal(error),
+    }
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/admin/laya-policies/default",
+    tag = "admin-tenants",
+    summary = "Atomically write the three Laya default policies",
+    request_body = serde_json::Value,
+    responses(
+        (status = 200, body = serde_json::Value),
+        (status = 422, body = HTTPValidationError)
+    )
+)]
+pub async fn put_default_laya_policies(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let principal = match require_admin(&state, &headers).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal.into_response(),
+    };
+    if principal.kind != crate::admin_auth::AdminKind::SuperAdmin {
+        return forbidden_admin().into_response();
+    }
+    let pool = match laya_pool(&state) {
+        Ok(pool) => pool,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let updates = match parse_default_policy_entries(&body) {
+        Ok(updates) => updates,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let actor =
+        crate::laya_policy::PolicyActor::admin(principal.kind.as_str(), &principal.ref_hash);
+    match crate::laya_policy::admin_put_default_policies(pool, &updates, &actor).await {
+        Ok(_policies) => {
+            refresh_laya_cache(&state, pool).await;
+            match crate::laya_policy::list_default_policy_rows(pool).await {
+                Ok(rows) => Json(json!({"policies": rows})).into_response(),
+                Err(error) => internal(error),
+            }
+        }
+        Err(crate::laya_policy::PolicyWriteError::Conflict { current }) => Refusal {
+            status: StatusCode::CONFLICT,
+            body: json!({"detail": "policy_version_conflict", "current_version": current}),
+            headers: Vec::new(),
+        }
+        .into_response(),
+        Err(crate::laya_policy::PolicyWriteError::Database(error)) => internal(error),
+    }
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/laya-policies/default/{traffic_class}",
+    tag = "admin-tenants",
+    summary = "Read one Laya default policy for a traffic class",
+    params(("traffic_class" = String, Path)),
+    responses(
+        (status = 200, body = inline(AnyObject)),
+        (status = 422, body = HTTPValidationError)
+    )
+)]
+pub async fn get_default_laya_policy(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(traffic_class): Path<String>,
+) -> Response {
+    let principal = match require_admin(&state, &headers).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal.into_response(),
+    };
+    if principal.kind != crate::admin_auth::AdminKind::SuperAdmin {
+        return forbidden_admin().into_response();
+    }
+    let class = match laya_class(&traffic_class) {
+        Ok(class) => class,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let pool = match laya_pool(&state) {
+        Ok(pool) => pool,
+        Err(refusal) => return refusal.into_response(),
+    };
+    match crate::laya_policy::load_default_policy(pool, class).await {
+        Ok(Some(policy)) => {
+            let updated_at: Option<DateTime<Utc>> = sqlx::query_scalar(
+                "SELECT updated_at
+                   FROM inference_laya_policy_default
+                  WHERE traffic_class = $1",
+            )
+            .bind(class.as_str())
+            .fetch_optional(pool)
+            .await
+            .unwrap_or(None);
+            Json(crate::laya_policy::default_policy_json(&policy, updated_at)).into_response()
+        }
+        Ok(None) => Refusal::detail(
+            StatusCode::NOT_FOUND,
+            "default laya policy not found",
+            "default_policy_not_found",
+        )
+        .into_response(),
+        Err(error) => internal(error),
+    }
+}
+
+#[utoipa::path(
+    put,
+    path = "/api/admin/laya-policies/default/{traffic_class}",
+    tag = "admin-tenants",
+    summary = "Write one Laya default policy for a traffic class",
+    params(("traffic_class" = String, Path)),
+    request_body = serde_json::Value,
+    responses(
+        (status = 200, body = serde_json::Value),
+        (status = 422, body = HTTPValidationError)
+    )
+)]
+pub async fn put_default_laya_policy(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(traffic_class): Path<String>,
+    body: Bytes,
+) -> Response {
+    let principal = match require_admin(&state, &headers).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal.into_response(),
+    };
+    if principal.kind != crate::admin_auth::AdminKind::SuperAdmin {
+        return forbidden_admin().into_response();
+    }
+    let class = match laya_class(&traffic_class) {
+        Ok(class) => class,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let pool = match laya_pool(&state) {
+        Ok(pool) => pool,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let parsed: LayaPolicyBody = match axum::Json::<LayaPolicyBody>::from_bytes(&body) {
+        Ok(axum::Json(parsed)) => parsed,
+        Err(_) => return invalid_json().into_response(),
+    };
+    let update = match validate_laya_policy_body(parsed) {
+        Ok(update) => update,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let actor =
+        crate::laya_policy::PolicyActor::admin(principal.kind.as_str(), &principal.ref_hash);
+    match crate::laya_policy::admin_put_default_policy(pool, class, &update, &actor).await {
+        Ok(policy) => {
+            refresh_laya_cache(&state, pool).await;
+            let updated_at: Option<DateTime<Utc>> = sqlx::query_scalar(
+                "SELECT updated_at
+                   FROM inference_laya_policy_default
+                  WHERE traffic_class = $1",
+            )
+            .bind(class.as_str())
+            .fetch_optional(pool)
+            .await
+            .unwrap_or(None);
+            Json(crate::laya_policy::default_policy_json(&policy, updated_at)).into_response()
+        }
+        Err(crate::laya_policy::PolicyWriteError::Conflict { current }) => Refusal {
+            status: StatusCode::CONFLICT,
+            body: json!({"detail": "policy_version_conflict", "current_version": current}),
+            headers: Vec::new(),
+        }
+        .into_response(),
+        Err(crate::laya_policy::PolicyWriteError::Database(error)) => internal(error),
+    }
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/admin/laya-policies/default/{traffic_class}/history",
+    tag = "admin-tenants",
+    summary = "List the Laya default policy history for one traffic class",
+    params(("traffic_class" = String, Path)),
+    responses(
+        (status = 200, body = inline(AnyObject)),
+        (status = 422, body = HTTPValidationError)
+    )
+)]
+pub async fn get_default_laya_policy_history(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(traffic_class): Path<String>,
+) -> Response {
+    let principal = match require_admin(&state, &headers).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal.into_response(),
+    };
+    if principal.kind != crate::admin_auth::AdminKind::SuperAdmin {
+        return forbidden_admin().into_response();
+    }
+    let class = match laya_class(&traffic_class) {
+        Ok(class) => class,
+        Err(refusal) => return refusal.into_response(),
+    };
+    let pool = match laya_pool(&state) {
+        Ok(pool) => pool,
+        Err(refusal) => return refusal.into_response(),
+    };
+    match crate::laya_policy::load_default_policy_history(pool, class).await {
+        Ok(history) => Json(json!({
+            "tenant_id": null,
+            "traffic_class": class.as_str(),
+            "history": history,
+        }))
+        .into_response(),
         Err(error) => internal(error),
     }
 }

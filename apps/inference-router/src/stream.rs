@@ -165,6 +165,25 @@ impl StreamCapture {
             .and_then(|parts| parts.content.as_deref())
     }
 
+    /// The answer text for a quality sample: choice 0's content when non-empty, else a bounded
+    /// tool-call summary (`tool_calls: name(arguments); ...`) when the model answered with calls.
+    pub fn response_text_summary(&self) -> Option<String> {
+        if let Some(content) = self.content().filter(|text| !text.trim().is_empty()) {
+            return Some(content.to_owned());
+        }
+        let parts = self.choices.get(&0)?;
+        if parts.tool_calls.is_empty() {
+            return None;
+        }
+        let rendered = parts
+            .tool_calls
+            .values()
+            .map(|call| format!("{}({})", call.name, call.arguments))
+            .collect::<Vec<_>>()
+            .join("; ");
+        Some(format!("tool_calls: {rendered}"))
+    }
+
     /// The `response_fingerprint` shape, rebuilt from the deltas.
     fn fingerprint(&self) -> Value {
         let choices: Vec<Value> = self

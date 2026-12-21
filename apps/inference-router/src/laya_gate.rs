@@ -1,7 +1,7 @@
 //! The synchronous Laya gate: deterministic holdout, per-class guards, breaker fallback and the
 //! pure `decide_gate` call, all driven by the cached policy table.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use uuid::Uuid;
 
@@ -14,8 +14,9 @@ use crate::quality::{QualityArm, holdout_selected};
 use crate::state::AppState;
 
 /// The outcome of one gate evaluation. `arm` tells the request path whether the response belongs
-/// to the candidate or control quality arm; `None` means the request is not sampled (pinned or
-/// already policy-routed).
+/// to the candidate or control quality arm: holdout is control, a `route_small` decision is a
+/// tentative candidate (the completion path downgrades it to control when the base provider
+/// served as fallback), and pinned/policy-routed/stay-normal/guard/error decisions are `None`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GateEvaluation {
     pub decision: GateDecision,
@@ -158,14 +159,17 @@ pub async fn evaluate_gate(
     }
 
     let client = state.deps().laya.as_ref();
-    let Some(built) =
-        laya::build_state(request, client.max_state_chars(), client.max_state_tokens())
-    else {
+    let Some(built) = laya::build_state_for(
+        request,
+        traffic_class,
+        client.max_state_chars(),
+        client.max_state_tokens(),
+    ) else {
         let decision = stay_decision(policy.version, "no_text");
         emit_gate_decision(&decision, traffic_class, "stay_normal");
         return Some(evaluation(
             decision,
-            Some(QualityArm::Candidate),
+            None,
             traffic_class,
             request_sha256,
             false,
@@ -184,7 +188,7 @@ pub async fn evaluate_gate(
         emit_state_truncated(traffic_class, built.truncated);
         return Some(evaluation(
             decision,
-            Some(QualityArm::Candidate),
+            None,
             traffic_class,
             request_sha256,
             built.truncated,
@@ -198,7 +202,7 @@ pub async fn evaluate_gate(
         emit_state_truncated(traffic_class, built.truncated);
         return Some(evaluation(
             decision,
-            Some(QualityArm::Candidate),
+            None,
             traffic_class,
             request_sha256,
             built.truncated,
@@ -206,6 +210,7 @@ pub async fn evaluate_gate(
         ));
     }
 
+    let started = Instant::now();
     let (answer, elapsed) = match client
         .classify_within_for(
             traffic_class,
@@ -214,14 +219,18 @@ pub async fn evaluate_gate(
         )
         .await
     {
-        Ok(result) => result,
+        Ok(result) => {
+            crate::metrics::record_laya_gate_latency(traffic_class.as_str(), result.1);
+            result
+        }
         Err(error) => {
             let decision = stay_decision(policy.version, error.coverage_class());
+            crate::metrics::record_laya_gate_latency(traffic_class.as_str(), started.elapsed());
             emit_gate_decision(&decision, traffic_class, "fallback");
             emit_state_truncated(traffic_class, built.truncated);
             return Some(evaluation(
                 decision,
-                Some(QualityArm::Candidate),
+                None,
                 traffic_class,
                 request_sha256,
                 built.truncated,
@@ -244,7 +253,7 @@ pub async fn evaluate_gate(
         emit_state_truncated(traffic_class, truncated);
         return Some(evaluation(
             decision,
-            Some(QualityArm::Candidate),
+            None,
             traffic_class,
             request_sha256,
             truncated,
@@ -271,9 +280,10 @@ pub async fn evaluate_gate(
     };
     emit_gate_decision(&decision, traffic_class, label);
     emit_state_truncated(traffic_class, truncated);
+    let arm = decision.route_small.then_some(QualityArm::Candidate);
     Some(evaluation(
         decision,
-        Some(QualityArm::Candidate),
+        arm,
         traffic_class,
         request_sha256,
         truncated,

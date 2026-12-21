@@ -15,8 +15,8 @@ use conveyor_inference_router::laya::{
     LayaAnswer, LayaClient, LayaError, TrafficClass, parse_answer,
 };
 use conveyor_inference_router::laya_policy::{
-    CircuitBreaker, EvidenceSample, GateInput, LayaPolicy, PolicyEvidence, PolicyMode, decide_gate,
-    derive_policy, load_policy, store_policy,
+    CircuitBreaker, EvidenceSample, GateInput, LayaPolicy, PolicyEvidence, PolicyMode,
+    QualitySummary, decide_gate, derive_policy, load_policy, store_policy,
 };
 use conveyor_inference_router::metrics;
 use conveyor_inference_router::quality::{self, QualityArm, QualitySample};
@@ -95,7 +95,6 @@ async fn the_policy_updater_writes_audited_versions_and_backs_off_on_quality_flo
                 truncated: false,
                 expected_saving_ms: 100.0,
                 laya_latency_ms: 10.0,
-                quality_score: Some(0.95),
             },
             EvidenceSample {
                 small_safe_probability: 0.85,
@@ -105,17 +104,15 @@ async fn the_policy_updater_writes_audited_versions_and_backs_off_on_quality_flo
                 truncated: false,
                 expected_saving_ms: 50.0,
                 laya_latency_ms: 10.0,
-                quality_score: Some(0.9),
             },
             EvidenceSample {
                 small_safe_probability: 0.3,
                 corroborating_probability: 0.3,
                 margin: 0.2,
-                agrees: true,
+                agrees: false,
                 truncated: false,
                 expected_saving_ms: 100.0,
                 laya_latency_ms: 10.0,
-                quality_score: Some(0.1),
             },
         ],
         previous: Some(previous.clone()),
@@ -123,16 +120,19 @@ async fn the_policy_updater_writes_audited_versions_and_backs_off_on_quality_flo
         quality_floor: 0.8,
         max_routed_share_percent: 100.0,
         min_net_saving_ms: 0.0,
+        quality: Some(QualitySummary {
+            candidate_samples: 20,
+            control_samples: 20,
+            candidate_avg: Some(0.9),
+            control_avg: Some(0.85),
+        }),
     };
     let next = derive_policy(tenant(), TrafficClass::ToolFreeShort, &evidence);
     assert_eq!(next.version, previous.version + 1);
     assert_eq!(next.mode, PolicyMode::Enforce);
     assert!(next.enabled);
-    assert!(
-        next.small_safe_min_probability > 0.3,
-        "the low-quality, low-probability sample must be excluded: {next:?}"
-    );
-    assert!(!next.evidence["backoff"].as_bool().unwrap_or(true));
+    assert_eq!(next.evidence["backoff"], false);
+    assert_eq!(next.evidence["quality"]["outcome"], "floor_ok");
     store_policy(&db.pool, &next)
         .await
         .expect("store first policy version");
@@ -155,19 +155,26 @@ async fn the_policy_updater_writes_audited_versions_and_backs_off_on_quality_flo
             truncated: false,
             expected_saving_ms: 100.0,
             laya_latency_ms: 10.0,
-            quality_score: Some(0.2),
         }],
         previous: Some(loaded.clone()),
         holdout_percent: 2.0,
         quality_floor: 0.8,
         max_routed_share_percent: 100.0,
         min_net_saving_ms: 0.0,
+        quality: Some(QualitySummary {
+            candidate_samples: 20,
+            control_samples: 20,
+            candidate_avg: Some(0.2),
+            control_avg: Some(0.9),
+        }),
     };
     let backed_off = derive_policy(tenant(), TrafficClass::ToolFreeShort, &backoff_evidence);
     assert_eq!(backed_off.mode, PolicyMode::Off);
     assert!(!backed_off.enabled);
     assert!(backed_off.evidence["backoff"].as_bool().unwrap());
     assert_eq!(backed_off.evidence["reason"], "quality_floor_breach");
+    assert_eq!(backed_off.evidence["candidate_samples"], 20);
+    assert_eq!(backed_off.evidence["control_samples"], 20);
     store_policy(&db.pool, &backed_off)
         .await
         .expect("store backoff");
@@ -464,10 +471,149 @@ async fn metrics_text() -> String {
     String::from_utf8(bytes.to_vec()).expect("metrics body is UTF-8")
 }
 
+/// The optimistic `judge_attempts = $6` guard refuses a stale writer: only the worker holding the
+/// attempt count it read can update the row, and the stale update changes neither the row nor the
+/// judge metric.
+#[tokio::test]
+async fn record_judge_result_attempt_rejects_stale_expected_attempts() {
+    let db = migrated().await;
+    let mut sample = QualitySample::new(
+        tenant(),
+        TrafficClass::ToolFreeShort,
+        "f".repeat(64),
+        QualityArm::Candidate,
+    );
+    sample.response_text = Some("an answer judged after a transient failure".to_owned());
+    let id = quality::insert_quality_sample(&db.pool, &sample)
+        .await
+        .expect("insert sample");
+
+    let first = quality::record_judge_result_attempt(
+        &db.pool,
+        id,
+        0,
+        "judge-model",
+        "laya_response_v2",
+        Err("http_500".to_owned()),
+    )
+    .await
+    .expect("first attempt");
+    assert!(first, "the writer holding attempt 0 wins the update");
+
+    // A duplicate worker that read the same attempt count 0 is stale and must lose.
+    let stale = quality::record_judge_result_attempt(
+        &db.pool,
+        id,
+        0,
+        "judge-model",
+        "laya_response_v2",
+        Ok(0.9),
+    )
+    .await
+    .expect("stale attempt");
+    assert!(!stale, "the stale attempt=0 update must not hit the row");
+    let row: (i32, Option<f64>, Option<String>) = sqlx::query_as(
+        "SELECT judge_attempts, judge_score, judge_error
+           FROM inference_quality_sample WHERE id = $1",
+    )
+    .bind(id)
+    .fetch_one(&db.pool)
+    .await
+    .expect("read sample after stale update");
+    assert_eq!(row.0, 1);
+    assert_eq!(row.1, None);
+    assert_eq!(row.2.as_deref(), Some("http_500"));
+
+    // The worker that read attempt 1 is current and updates the row once.
+    let current = quality::record_judge_result_attempt(
+        &db.pool,
+        id,
+        1,
+        "judge-model",
+        "laya_response_v2",
+        Ok(0.75),
+    )
+    .await
+    .expect("current attempt");
+    assert!(current, "the current attempt=1 update must hit the row");
+    let row: (i32, Option<f64>, Option<String>) = sqlx::query_as(
+        "SELECT judge_attempts, judge_score, judge_error
+           FROM inference_quality_sample WHERE id = $1",
+    )
+    .bind(id)
+    .fetch_one(&db.pool)
+    .await
+    .expect("read sample after current update");
+    assert_eq!(row.0, 2);
+    assert_eq!(row.1, Some(0.75));
+    assert_eq!(row.2, None);
+}
+
 /// @verify=LAYAF-3.5
 #[tokio::test]
 async fn gate_breaker_policy_truncation_and_judge_metrics_are_exposed() {
     let _ = metrics::router();
+    metrics::preseed(&[]);
+    let seeded = metrics_text().await;
+    for family in metrics::LAYA_FAMILIES {
+        assert!(
+            seeded.contains(family),
+            "pre-seeded Laya family {family} missing:\n{seeded}"
+        );
+    }
+    // Every alert-keyed Laya family has a closed-label zero series even before any traffic.
+    assert!(
+        seeded.contains(
+            "inference_router_laya_gate_latency_seconds_count{traffic_class=\"tool_free_short\"}"
+        ) && seeded.contains("inference_router_laya_gate_latency_seconds_bucket{"),
+        "the gate-latency histogram must be registered at zero: {seeded}"
+    );
+    for outcome in ["ok", "error", "lease_busy"] {
+        assert!(
+            seeded.lines().any(|line| {
+                line.starts_with("inference_router_laya_updater_runs_total{")
+                    && line.contains(&format!("outcome=\"{outcome}\""))
+                    && line.ends_with(" 0")
+            }),
+            "updater runs outcome={outcome} missing at zero:\n{seeded}"
+        );
+    }
+    for outcome in ["ok", "error"] {
+        assert!(
+            seeded.lines().any(|line| {
+                line.starts_with("inference_router_laya_judge_total{")
+                    && line.contains(&format!("outcome=\"{outcome}\""))
+                    && line.ends_with(" 0")
+            }),
+            "judge outcome={outcome} missing at zero:\n{seeded}"
+        );
+    }
+    for (decision, reason, class) in [
+        (
+            "route_small",
+            "both_agree_above_threshold",
+            "tool_free_short",
+        ),
+        ("stay_normal", "holdout", "tool_free_long"),
+        ("fallback", "timeout", "tool_bearing"),
+    ] {
+        assert!(
+            seeded.lines().any(|line| {
+                line.starts_with("inference_router_laya_gate_decisions_total{")
+                    && line.contains(&format!("decision=\"{decision}\""))
+                    && line.contains(&format!("reason=\"{reason}\""))
+                    && line.contains(&format!("traffic_class=\"{class}\""))
+                    && line.ends_with(" 0")
+            }),
+            "gate decision {decision}/{reason}/{class} missing at zero:\n{seeded}"
+        );
+    }
+    assert!(
+        seeded.contains("inference_router_laya_judge_backlog")
+            && seeded.contains("inference_router_laya_judge_oldest_pending_seconds")
+            && seeded.contains("inference_router_laya_updater_last_success_timestamp_seconds"),
+        "Laya gauges missing from pre-seed:\n{seeded}"
+    );
     metrics::record_laya_gate_decision(
         "route_small",
         "both_agree_above_threshold",
@@ -475,26 +621,34 @@ async fn gate_breaker_policy_truncation_and_judge_metrics_are_exposed() {
     );
     metrics::record_laya_breaker("open");
     metrics::set_laya_breaker_open(true);
-    metrics::set_laya_policy("tool_free_short", 3, 0.7, 0.8);
+    metrics::publish_laya_policy_snapshot("tool_free_short", 3, 2, true, 0.7, 0.8);
     metrics::record_laya_state_truncated("tool_bearing", true);
     metrics::record_laya_judge("error");
     metrics::record_laya_quality_sample("control");
     metrics::record_laya_quality_floor_breach("tool_free_short");
     let exposition = metrics_text().await;
-    for family in [
-        "inference_router_laya_gate_decisions_total",
-        "inference_router_laya_breaker_transitions_total",
-        "inference_router_laya_breaker_open",
-        "inference_router_laya_policy_version",
-        "inference_router_laya_policy_threshold",
-        "inference_router_laya_state_truncated_total",
-        "inference_router_laya_judge_total",
-        "inference_router_laya_quality_samples_total",
-        "inference_router_laya_quality_floor_breaches_total",
-    ] {
+    for family in metrics::LAYA_FAMILIES {
         assert!(
             exposition.contains(family),
             "metric {family} missing:\n{exposition}"
         );
     }
+    assert!(
+        exposition.lines().any(|line| {
+            line.starts_with("inference_router_laya_gate_decisions_total{")
+                && line.contains("decision=\"route_small\"")
+                && line.contains("reason=\"both_agree_above_threshold\"")
+                && line.contains("traffic_class=\"tool_free_short\"")
+                && !line.ends_with(" 0")
+        }),
+        "the recorded gate decision must be visible with its exact labels:\n{exposition}"
+    );
+    assert!(
+        exposition.lines().any(|line| {
+            line.starts_with("inference_router_laya_judge_total{")
+                && line.contains("outcome=\"error\"")
+                && !line.ends_with(" 0")
+        }),
+        "the recorded judge error must be visible:\n{exposition}"
+    );
 }

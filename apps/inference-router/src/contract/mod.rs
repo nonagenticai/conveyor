@@ -12,8 +12,8 @@ pub mod chunks;
 pub mod normalize;
 pub mod schemas;
 
-/// The captured OpenAPI 3.1 document (35 paths, 36 schemas; BYO provider routes added 2026-12-17,
-/// Laya policy admin routes + 24h summaries added 2026-12-20).
+/// The captured OpenAPI 3.1 document (38 paths, 36 schemas; BYO provider routes added 2026-12-17,
+/// Laya policy admin routes + 24h summaries added 2026-12-20, default-policy admin routes 2026-12-21).
 pub const LOCK_JSON: &str = include_str!("../../contract/openapi.lock.json");
 
 /// The HTTP methods a path item may carry, in OpenAPI's own spelling.
@@ -121,7 +121,7 @@ mod tests {
     fn the_capture_parses_and_names_its_operations() {
         let document = lock().expect("the embedded capture parses");
         assert_eq!(document["openapi"], "3.1.0");
-        assert_eq!(document["paths"].as_object().expect("paths").len(), 35);
+        assert_eq!(document["paths"].as_object().expect("paths").len(), 38);
         assert_eq!(
             document["components"]["schemas"]
                 .as_object()
@@ -131,10 +131,14 @@ mod tests {
             36
         );
         let operations = operations(&document);
-        // 35 paths, 38 operations: providers/{name} carries GET, PUT and DELETE plus the six
-        // Laya admin routes added in conveyor#3199 (manifest.update_reason).
-        assert_eq!(operations.len(), 38);
+        // 38 paths, 43 operations: providers/{name} carries GET, PUT and DELETE plus the six
+        // Laya admin routes added in conveyor#3199 and the five default-policy routes of #3234.
+        assert_eq!(operations.len(), 43);
         assert!(operations.contains("POST /api/chat/completions"));
+        assert!(operations.contains("PUT /api/admin/laya-policies/default"));
+        assert!(
+            operations.contains("GET /api/admin/laya-policies/default/{traffic_class}/history")
+        );
         assert!(operations.contains("PATCH /api/replay/invocation-log/{log_id}"));
     }
 
