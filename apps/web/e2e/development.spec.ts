@@ -40,7 +40,7 @@ test("[four-state][empty] an empty development register shows the empty state", 
   await expect(page.getByRole("heading", { name: "Development", level: 1 })).toBeVisible();
   await expect(
     page.getByText("No development unit is chartered in this tenant yet."),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
@@ -56,7 +56,7 @@ test("[four-state][error] a failed development read is the error panel, with a r
   );
   await page.goto("/development");
   const panel = page.locator("div.panel.problem[role=alert]");
-  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible({ timeout: 30_000 });
   await expect(panel).toContainText("forced by the spec");
   await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
 });

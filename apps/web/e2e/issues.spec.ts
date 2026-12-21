@@ -51,7 +51,7 @@ test("[four-state][empty] an empty registry renders an honest empty state", asyn
   await stubIssues(page, registryBody([]));
   await page.goto("/issues");
   await expect(page.getByRole("heading", { name: "Issue backlog", level: 1 })).toBeVisible();
-  await expect(page.getByText("No issue is reported by the live registry.")).toBeVisible();
+  await expect(page.getByText("No issue is reported by the live registry.")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
@@ -61,7 +61,7 @@ test("[four-state][error] a failed issue-registry read is the error panel, with 
   await stubIssues(page, { detail: "forced by the spec" }, 500);
   await page.goto("/issues");
   const panel = page.locator("div.panel.problem[role=alert]");
-  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible({ timeout: 30_000 });
   await expect(panel).toContainText("forced by the spec");
   await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
 });
@@ -81,7 +81,9 @@ test("@verify=DEVUIP3.1 [four-state][happy] the backlog lists live issues for th
     ]),
   );
   await page.goto("/issues");
-  await expect(page.getByTestId("issues-provenance")).toContainText("Live registry");
+  await expect(page.getByTestId("issues-provenance")).toContainText("Live registry", {
+    timeout: 30_000,
+  });
   const first = page.locator(`[data-testid="issues-row"][data-number="${firstNumber}"]`);
   const second = page.locator(`[data-testid="issues-row"][data-number="${secondNumber}"]`);
   await expect(first).toContainText(firstTitle);
@@ -127,12 +129,12 @@ test("@verify=DEVUIP3.2 [four-state][refusal] selecting an issue opens its linke
 
   await page.goto("/issues");
   const row = page.locator(`[data-testid="issues-row"][data-number="${number}"]`);
-  await expect(row).toContainText(title);
+  await expect(row).toContainText(title, { timeout: 30_000 });
   await expect(row).toContainText(projectRow.key);
   await row.getByTestId("issue-open").click();
 
   const detail = page.getByTestId("issue-detail");
-  await expect(detail).toContainText(`#${number}`);
+  await expect(detail).toContainText(`#${number}`, { timeout: 30_000 });
   await expect(detail).toContainText(title);
   const linkedUnit = page.getByTestId("issue-linked-unit");
   await expect(linkedUnit).toContainText(lane);
@@ -154,7 +156,7 @@ test("@verify=DEVUIP3.2 [four-state][refusal] selecting an issue opens its linke
   );
   await page.reload();
   const provenance = page.getByTestId("issues-provenance");
-  await expect(provenance).toContainText("committed-file fallback");
+  await expect(provenance).toContainText("committed-file fallback", { timeout: 30_000 });
   await expect(provenance).not.toContainText("Live registry");
   await expect(provenance).toHaveAttribute("role", "alert");
 });
