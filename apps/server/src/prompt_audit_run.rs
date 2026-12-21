@@ -334,6 +334,7 @@ impl From<sqlx::Error> for AuditManifestError {
 /// write leaves no orphan call for a prompt the model never received. A retry that re-enters after
 /// the model call failed re-reads the manifest and reuses an existing call with the same action
 /// and prompt identity, so a retry never accumulates duplicate calls.
+#[allow(clippy::result_large_err)]
 async fn record_audit_manifests(
     pool: &PgPool,
     tenant: TenantId,
@@ -415,6 +416,7 @@ async fn recorded_audit_call_tx(
 /// A retry re-enters with the manifest already written by the prior attempt (the model call then
 /// failed). An existing call for this action with the same prompt identity is reused rather than
 /// inserted a second time; a different identity for the same action is a permanent conflict.
+#[allow(clippy::result_large_err)]
 async fn record_audit_manifest_tx(
     conn: &mut sqlx::PgConnection,
     tenant: TenantId,
