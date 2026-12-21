@@ -1,1 +1,5 @@
-deployment.apps/scientific-processor scaled
+deployment: deployment.apps/scientific-processor
+namespace: scientific-processor
+replicas_before: 1
+replicas_after: 0
+command: kubectl -n scientific-processor scale deployment/scientific-processor --replicas=0
