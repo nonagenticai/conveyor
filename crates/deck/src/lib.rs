@@ -708,6 +708,34 @@ pub enum DeckError {
         /// What is wrong with it.
         reason: String,
     },
+    /// A text field carries a character XML 1.0 cannot represent, so every XML writer would
+    /// emit an invalid document.
+    #[error("{location}: character U+{codepoint:04X} is not allowed in XML")]
+    TextControlCharacter {
+        /// The slide number and field, or `deck field `title``.
+        location: String,
+        /// The offending code point.
+        codepoint: u32,
+    },
+    /// A text field carries a character the embedded face cannot draw.
+    ///
+    /// The renderer embeds one face (DejaVu Sans). Drawing a missing glyph as tofu or dropping
+    /// it silently would make the PDF/PNG lie about the deck's text, so validation refuses it.
+    #[error("{location}: the embedded font has no glyph for {character:?}")]
+    MissingGlyph {
+        /// The slide number and field, or `deck field `title``.
+        location: String,
+        /// The offending character.
+        character: char,
+    },
+    /// A slide's text cannot fit the slide canvas even at the minimum type size.
+    #[error("slide {slide} field `{field}` does not fit the slide canvas")]
+    LayoutOverflow {
+        /// The 1-based slide number.
+        slide: usize,
+        /// The offending field.
+        field: String,
+    },
 }
 
 impl DeckError {
@@ -738,6 +766,9 @@ impl DeckError {
             Self::NotesSlideKey { .. } => "notes_slide_key",
             Self::NotesDuplicate { .. } => "notes_duplicate",
             Self::InvalidTheme { .. } => "invalid_theme",
+            Self::TextControlCharacter { .. } => "text_control_character",
+            Self::MissingGlyph { .. } => "missing_glyph",
+            Self::LayoutOverflow { .. } => "layout_overflow",
         }
     }
 }
@@ -748,6 +779,11 @@ pub(crate) struct PreparedImage {
     pub(crate) bytes: Vec<u8>,
     /// `png` or `jpeg`, from the magic bytes, never from the file name.
     pub(crate) extension: &'static str,
+    /// The source pixel width, when the bytes carry readable dimensions. `None` for a truncated
+    /// fixture; the writer then fits the image at its natural box aspect.
+    pub(crate) width: Option<u32>,
+    /// The source pixel height, alongside [`PreparedImage::width`].
+    pub(crate) height: Option<u32>,
 }
 
 /// Write `deck` as an OOXML `.pptx`, resolving image paths against `base`.
@@ -944,7 +980,9 @@ fn prepare_with_notes(
             count: deck.slides.len(),
         });
     }
-    check_text("deck field `title`".to_string(), &deck.title)?;
+    check_display_text("deck field `title`".to_string(), &deck.title)?;
+    // The animation and sidecar checks run before any image IO, so a refusal never depends on
+    // the base directory's contents.
     check_animation(deck)?;
     check_notes(deck, notes)?;
     if let Some(theme) = deck.theme() {
@@ -960,14 +998,14 @@ fn prepare_with_notes(
         let mut image = None;
         match slide {
             Slide::Title { title, subtitle } => {
-                check_slide_text(number, "title", title)?;
+                check_slide_display_text(number, "title", title)?;
                 if let Some(subtitle) = subtitle {
-                    check_slide_text(number, "subtitle", subtitle)?;
+                    check_slide_display_text(number, "subtitle", subtitle)?;
                 }
             }
             Slide::Bullets { title, bullets } => {
                 if let Some(title) = title {
-                    check_slide_text(number, "title", title)?;
+                    check_slide_display_text(number, "title", title)?;
                 }
                 if bullets.is_empty() {
                     return Err(DeckError::EmptyBullets {
@@ -976,7 +1014,7 @@ fn prepare_with_notes(
                     });
                 }
                 for (position, bullet) in bullets.iter().enumerate() {
-                    check_slide_text(number, &format!("bullets[{position}]"), bullet)?;
+                    check_slide_display_text(number, &format!("bullets[{position}]"), bullet)?;
                 }
             }
             Slide::Image {
@@ -985,10 +1023,10 @@ fn prepare_with_notes(
                 caption,
             } => {
                 if let Some(title) = title {
-                    check_slide_text(number, "title", title)?;
+                    check_slide_display_text(number, "title", title)?;
                 }
                 if let Some(caption) = caption {
-                    check_slide_text(number, "caption", caption)?;
+                    check_slide_display_text(number, "caption", caption)?;
                 }
                 if !path.starts_with("data:") {
                     check_slide_text(number, "image", path)?;
@@ -996,14 +1034,18 @@ fn prepare_with_notes(
                 image = Some(load_image(number, "image", path, base)?);
             }
             Slide::Notes { title, notes } => {
-                check_slide_text(number, "title", title)?;
+                check_slide_display_text(number, "title", title)?;
                 for (position, note) in notes.iter().enumerate() {
-                    check_slide_text(number, &format!("notes[{position}]"), note)?;
+                    check_slide_display_text(number, &format!("notes[{position}]"), note)?;
                 }
             }
         }
         images.push(image);
     }
+    // The PDF/PNG layout must be able to place every slide's text without dropping or clipping
+    // it, and the PPTX writer consumes the same model. A slide that cannot fit is refused here,
+    // before any writer runs, so every format agrees.
+    crate::svg::check_layout(deck)?;
     Ok(images)
 }
 
@@ -1194,11 +1236,40 @@ pub(crate) fn entry_starts(entries: &[AnimationEntry]) -> Vec<u32> {
     starts
 }
 
-/// Refuse a text value over [`MAX_TEXT_CHARS`] characters.
+/// Whether `character` is part of XML 1.0's `Char` production.
+///
+/// Anything outside it (the C0 controls other than tab/LF/CR, `U+FFFE`, `U+FFFF`, …) cannot be
+/// carried by an XML encoder at all, so a deck containing one would produce invalid SVG/OOXML.
+pub(crate) fn is_xml_char(character: char) -> bool {
+    matches!(character, '\t' | '\n' | '\r')
+        || ('\u{20}'..='\u{D7FF}').contains(&character)
+        || ('\u{E000}'..='\u{FFFD}').contains(&character)
+        || ('\u{10000}'..='\u{10FFFF}').contains(&character)
+}
+
+/// Refuse a text value over [`MAX_TEXT_CHARS`] characters or carrying an XML-invalid character.
 fn check_text(location: String, value: &str) -> Result<(), DeckError> {
     let chars = value.chars().count();
     if chars > MAX_TEXT_CHARS {
         return Err(DeckError::TextTooLong { location, chars });
+    }
+    if let Some(character) = value.chars().find(|character| !is_xml_char(*character)) {
+        return Err(DeckError::TextControlCharacter {
+            location,
+            codepoint: character as u32,
+        });
+    }
+    Ok(())
+}
+
+/// [`check_text`] plus embedded-face coverage for text a slide or the PDF/PNG layout draws.
+fn check_display_text(location: String, value: &str) -> Result<(), DeckError> {
+    check_text(location.clone(), value)?;
+    if let Some(character) = conveyor_render::first_missing_glyph(value) {
+        return Err(DeckError::MissingGlyph {
+            location,
+            character,
+        });
     }
     Ok(())
 }
@@ -1206,6 +1277,11 @@ fn check_text(location: String, value: &str) -> Result<(), DeckError> {
 /// [`check_text`] with the slide number and field already formatted.
 fn check_slide_text(slide: usize, field: &str, value: &str) -> Result<(), DeckError> {
     check_text(format!("slide {slide} field `{field}`"), value)
+}
+
+/// [`check_display_text`] with the slide number and field already formatted.
+fn check_slide_display_text(slide: usize, field: &str, value: &str) -> Result<(), DeckError> {
+    check_display_text(format!("slide {slide} field `{field}`"), value)
 }
 
 /// Resolve and read one image, refusing what the v1 template set cannot carry.
@@ -1261,7 +1337,15 @@ fn load_image(
         }
     };
     match image_extension(&bytes) {
-        Some(extension) => Ok(PreparedImage { bytes, extension }),
+        Some(extension) => {
+            let (width, height) = image_dimensions(&bytes, extension);
+            Ok(PreparedImage {
+                bytes,
+                extension,
+                width,
+                height,
+            })
+        }
         None => Err(DeckError::ImageUnsupported {
             slide,
             field: field.to_string(),
@@ -1285,8 +1369,10 @@ fn error_path(path: &str) -> String {
 /// Decode an inline `data:image/png;base64,…` / `data:image/jpeg;base64,…` image URI.
 ///
 /// Only the two formats the template set carries are accepted, and the payload is strict
-/// standard padded base64 — no URL alphabet and no missing padding.
-fn decode_image_data_uri(uri: &str) -> Result<Vec<u8>, &'static str> {
+/// standard padded base64 — no URL alphabet and no missing padding. Public so a composing
+/// action (`decks.animate`) resolves an image slide's data URI through the same rule the deck
+/// model validates.
+pub fn decode_image_data_uri(uri: &str) -> Result<Vec<u8>, &'static str> {
     let Some((header, payload)) = uri.split_once(',') else {
         return Err("the data URI has no `;base64,` payload");
     };
@@ -1365,6 +1451,73 @@ fn escapes(path: &str) -> bool {
         return true; // a Windows drive prefix
     }
     path.split(['/', '\\']).any(|segment| segment == "..")
+}
+
+/// Read a PNG's or JPEG's pixel dimensions from its header; `None` when the bytes are truncated
+/// or use a shape this small reader does not parse.
+fn image_dimensions(bytes: &[u8], extension: &str) -> (Option<u32>, Option<u32>) {
+    let found = match extension {
+        "png" => png_dimensions(bytes),
+        "jpeg" => jpeg_dimensions(bytes),
+        _ => None,
+    };
+    match found {
+        Some((width, height)) => (Some(width), Some(height)),
+        None => (None, None),
+    }
+}
+
+/// PNG: the `IHDR` chunk's big-endian width and height.
+fn png_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+    if bytes.len() < 24 || &bytes[12..16] != b"IHDR" {
+        return None;
+    }
+    let width = u32::from_be_bytes(bytes[16..20].try_into().ok()?);
+    let height = u32::from_be_bytes(bytes[20..24].try_into().ok()?);
+    (width > 0 && height > 0).then_some((width, height))
+}
+
+/// JPEG: the first start-of-frame segment's height and width.
+fn jpeg_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+    let mut at = 2usize;
+    while at + 1 < bytes.len() {
+        if bytes[at] != 0xFF {
+            return None;
+        }
+        while at < bytes.len() && bytes[at] == 0xFF {
+            at += 1;
+        }
+        if at >= bytes.len() {
+            return None;
+        }
+        let marker = bytes[at];
+        at += 1;
+        match marker {
+            0xD9 | 0xDA => return None,
+            0x01 | 0xD0..=0xD7 => continue,
+            _ => {}
+        }
+        if at + 2 > bytes.len() {
+            return None;
+        }
+        let length = usize::from(u16::from_be_bytes([bytes[at], bytes[at + 1]]));
+        if length < 2 || at + length > bytes.len() {
+            return None;
+        }
+        if matches!(
+            marker,
+            0xC0..=0xC3 | 0xC5..=0xC7 | 0xC9..=0xCB | 0xCD..=0xCF
+        ) {
+            if length < 7 {
+                return None;
+            }
+            let height = u32::from(u16::from_be_bytes([bytes[at + 3], bytes[at + 4]]));
+            let width = u32::from(u16::from_be_bytes([bytes[at + 5], bytes[at + 6]]));
+            return (width > 0 && height > 0).then_some((width, height));
+        }
+        at += length;
+    }
+    None
 }
 
 /// The media extension for bytes the template set accepts, sniffed from the file's magic.
@@ -1537,14 +1690,14 @@ fn notes_slide_xml(paragraphs: &[String], theme: Option<&Theme>) -> String {
     for paragraph in paragraphs {
         let run_props = match &resolved {
             Some(resolved) => format!(
-                "<a:rPr lang=\"en-US\" dirty=\"0\"><a:solidFill><a:srgbClr val=\"{}\"/></a:solidFill><a:latin typeface=\"{}\"/></a:rPr>",
+                "<a:rPr lang=\"en-US\" sz=\"1400\" b=\"0\" dirty=\"0\"><a:solidFill><a:srgbClr val=\"{}\"/></a:solidFill><a:latin typeface=\"{}\"/></a:rPr>",
                 resolved.muted,
                 escape_xml(&resolved.font_family)
             ),
-            None => "<a:rPr lang=\"en-US\" dirty=\"0\"/>".to_owned(),
+            None => "<a:rPr lang=\"en-US\" sz=\"1400\" b=\"0\" dirty=\"0\"/>".to_owned(),
         };
         body.push_str(&format!(
-            "<a:p><a:r>{run_props}<a:t xml:space=\"preserve\">{}</a:t></a:r></a:p>",
+            "<a:p><a:pPr algn=\"l\"/><a:r>{run_props}<a:t xml:space=\"preserve\">{}</a:t></a:r></a:p>",
             escape_xml(paragraph)
         ));
     }
@@ -1578,7 +1731,9 @@ fn escape_xml(text: &str) -> String {
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
             '\'' => out.push_str("&apos;"),
-            _ => out.push(character),
+            other if is_xml_char(other) => out.push(other),
+            // Validation refuses XML-invalid characters; a defensive writer never emits one.
+            _ => {}
         }
     }
     out
@@ -1706,6 +1861,77 @@ mod tests {
 
     fn image_data_uri() -> String {
         format!("data:image/png;base64,{PNG_1X1_BASE64}")
+    }
+
+    #[test]
+    fn xml_invalid_control_characters_are_refused_before_any_writer() {
+        let deck = Deck {
+            title: "Bad\u{1}title".to_string(),
+            slides: vec![title_slide()],
+            animation: AnimationMetadata::default(),
+        };
+        let error = validate(&deck, Path::new(".")).expect_err("U+0001 is not valid XML");
+        assert_eq!(error.code(), "text_control_character");
+        assert_eq!(error.code(), to_pptx(&deck).unwrap_err().code());
+    }
+
+    #[test]
+    fn characters_the_embedded_face_cannot_draw_are_refused() {
+        let deck = Deck {
+            title: "Deck".to_string(),
+            slides: vec![Slide::Title {
+                title: "漢字".to_string(),
+                subtitle: None,
+            }],
+            animation: AnimationMetadata::default(),
+        };
+        let error = validate(&deck, Path::new(".")).expect_err("DejaVu Sans has no CJK glyph");
+        assert_eq!(error.code(), "missing_glyph");
+        assert!(matches!(
+            error,
+            DeckError::MissingGlyph {
+                character: '漢',
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn overflowing_slides_are_refused_by_validation_and_every_writer() {
+        let deck = Deck {
+            title: "Overflow".to_string(),
+            slides: vec![Slide::Bullets {
+                title: None,
+                bullets: (0..400).map(|index| format!("bullet {index}")).collect(),
+            }],
+            animation: AnimationMetadata::default(),
+        };
+        let error = validate(&deck, Path::new(".")).expect_err("400 bullets cannot fit");
+        assert_eq!(error.code(), "layout_overflow");
+        assert_eq!(to_pptx(&deck).unwrap_err().code(), "layout_overflow");
+        assert_eq!(
+            to_pdf(&deck, Path::new(".")).unwrap_err().code(),
+            "layout_overflow"
+        );
+        assert_eq!(
+            to_pngs(&deck, Path::new(".")).unwrap_err().code(),
+            "layout_overflow"
+        );
+    }
+
+    #[test]
+    fn image_dimensions_are_read_from_header_bytes() {
+        let png = [
+            0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, b'I', b'H', b'D', b'R', 0,
+            0, 0, 4, 0, 0, 0, 2,
+        ];
+        assert_eq!(png_dimensions(&png), Some((4, 2)));
+        let mut jpeg = vec![
+            0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x00,
+            0x02, 0x00, 0x04,
+        ];
+        jpeg.resize(27, 0);
+        assert_eq!(jpeg_dimensions(&jpeg), Some((4, 2)));
     }
 
     #[test]

@@ -205,10 +205,20 @@ fn render_result(
         "segments": segments,
         "reused": reused,
         "rendered": rendered,
-        "loudness": loudness.map(|loudness| json!({
-            "integrated_lufs": (loudness.integrated_lufs * 10.0).round() / 10.0,
-            "true_peak_db": (loudness.true_peak_db * 10.0).round() / 10.0,
-        })),
+        "loudness": loudness.map(|loudness| {
+            let silent = loudness.is_silent();
+            json!({
+                "silent": silent,
+                "integrated_lufs": loudness
+                    .integrated_lufs
+                    .is_finite()
+                    .then(|| (loudness.integrated_lufs * 10.0).round() / 10.0),
+                "true_peak_db": loudness
+                    .true_peak_db
+                    .is_finite()
+                    .then(|| (loudness.true_peak_db * 10.0).round() / 10.0),
+            })
+        }),
     }))
 }
 
