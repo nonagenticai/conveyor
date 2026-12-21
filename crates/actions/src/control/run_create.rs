@@ -169,7 +169,7 @@ pub(crate) async fn create_bound_run_tx(
     .await?;
     // An absent `inputs` is an empty object, never a SQL NULL: the column is jsonb and the
     // budget guard reads `inputs.limits`.
-    let inputs = if inputs.is_null() {
+    let mut inputs = if inputs.is_null() {
         serde_json::json!({})
     } else {
         inputs
@@ -178,6 +178,92 @@ pub(crate) async fn create_bound_run_tx(
         .await
         .map_err(|error| store_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("board"))?;
+    // SPEC_V2 §5.1: the binding read path resolves the project's effective configuration from
+    // its programme's `shared_config` and the project overrides. When the resolved document
+    // carries a `binding` section the run input names it, so a project binding inherits its
+    // programme's default rather than reading either raw document.
+    if let Some(effective) =
+        store::portfolio::binding_effective_config_tx(&mut *tx, ctx.tenant, board.project_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "resolve the project's binding config");
+                ActionError::internal()
+            })?
+    {
+        let has_binding = effective
+            .get("values")
+            .and_then(serde_json::Value::as_object)
+            .and_then(|values| values.get("binding"))
+            .is_some_and(|value| !value.is_null());
+        if has_binding && let serde_json::Value::Object(map) = &mut inputs {
+            map.insert("effective_config".to_owned(), effective);
+        }
+    }
+    // SPEC_V2 §7.3: a run with no named binding routes its job/capability through laya when
+    // the tenant has an effective `job.route` policy; the answer names an active binding id
+    // or a capability code, never the caller's default.
+    let mut job_binding_id = job_binding_id;
+    if job_binding_id.is_none() {
+        let routes = store::organisation::active_bindings_routes_tx(&mut *tx, ctx.tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "list active bindings for routing");
+                ActionError::internal()
+            })?;
+        let route_facts = serde_json::json!({
+            "card_id": card.id,
+            "project_id": board.project_id,
+            "bindings": routes
+                .iter()
+                .map(|(id, capability)| serde_json::json!({
+                    "id": id.to_string(),
+                    "capability": capability,
+                }))
+                .collect::<Vec<_>>(),
+        });
+        if let Some(decision) = crate::decision_case::decide(
+            &mut *tx,
+            ctx,
+            crate::decision_case::CaseInput {
+                kind: "job.route",
+                gate: None,
+                question: "Which job or capability should route this work?",
+                facts: &route_facts,
+                project_id: Some(board.project_id),
+                card_id: Some(card.id),
+                meta: Some(serde_json::json!({"action": action})),
+            },
+        )
+        .await?
+        {
+            if !decision.accepted() {
+                return Err(crate::decision_case::refusal("job.route", &decision));
+            }
+            let answer = decision.answer.trim();
+            let chosen = if let Ok(id) = Uuid::parse_str(answer) {
+                routes
+                    .iter()
+                    .find(|(route_id, _)| *route_id == id)
+                    .map(|(route_id, _)| *route_id)
+            } else {
+                routes
+                    .iter()
+                    .find(|(_, capability)| capability == answer)
+                    .map(|(route_id, _)| *route_id)
+            };
+            let Some(chosen) = chosen else {
+                return Err(ActionError::new(
+                    503,
+                    "gate_unavailable",
+                    format!(
+                        "the job.route decision answered {answer:?}, which matches no active \
+                         binding or capability"
+                    ),
+                ));
+            };
+            job_binding_id = Some(chosen);
+        }
+    }
 
     // #2604: this is the one root-run path for `runs.create` and `cards.assign`; the same
     // project-start authority every launch path calls (active status, authorised tranche, typed

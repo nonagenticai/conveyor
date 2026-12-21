@@ -40,13 +40,14 @@ use uuid::Uuid;
 /// operational ends (`benefit_profile`, `programme`, `capability`, `value_stream`,
 /// `nonfunctional_requirement`, `strategy_set`, `campaign`) are the rows it governs (C-U2).
 /// A new end type is a code change here, never an input.
-pub const END_TYPES: [&str; 18] = [
+pub const END_TYPES: [&str; 21] = [
     "governed_asset",
     "card",
     "project",
     "document",
     "feature",
     "architecture_artifact",
+    "architecture_contract",
     "run",
     "step",
     "artefact",
@@ -59,6 +60,8 @@ pub const END_TYPES: [&str; 18] = [
     "nonfunctional_requirement",
     "strategy_set",
     "campaign",
+    "wbs_node",
+    "approval",
 ];
 
 /// The five edge kinds `trace_link_kind_check` admits (0002_domain.sql).
@@ -153,9 +156,9 @@ pub enum TraceLinkStoreError {
     /// An end type outside [`END_TYPES`].
     #[error(
         "unknown trace end type {0:?}: expected one of governed_asset, card, project, document, \
-         feature, architecture_artifact, run, step, artefact, evidence, model_element, \
-         benefit_profile, programme, capability, value_stream, nonfunctional_requirement, \
-         strategy_set, campaign"
+         feature, architecture_artifact, architecture_contract, run, step, artefact, evidence, \
+         model_element, benefit_profile, programme, capability, value_stream, \
+         nonfunctional_requirement, strategy_set, campaign, wbs_node, approval"
     )]
     UnknownType(String),
     /// An edge kind outside [`LINK_KINDS`].
@@ -197,6 +200,7 @@ fn end_table(end_type: &str) -> Option<&'static str> {
         "document" => Some("document"),
         "feature" => Some("feature"),
         "architecture_artifact" => Some("architecture_artifact"),
+        "architecture_contract" => Some("architecture_contract"),
         "run" => Some("run"),
         "step" => Some("run_step"),
         "artefact" => Some("runner_artefact"),
@@ -209,6 +213,8 @@ fn end_table(end_type: &str) -> Option<&'static str> {
         "nonfunctional_requirement" => Some("nonfunctional_requirement"),
         "strategy_set" => Some("strategy_set"),
         "campaign" => Some("campaign"),
+        "wbs_node" => Some("wbs_node"),
+        "approval" => Some("approval"),
         _ => None,
     }
 }
@@ -465,6 +471,16 @@ pub struct TraceViewEvidence {
     pub http_status: Option<i32>,
 }
 
+/// One node reachable from the trace view's root along `trace_link` edges.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TraceViewNode {
+    /// One of `END_TYPES` (for example `governed_asset`, `architecture_artifact`,
+    /// `architecture_contract`, `wbs_node`, `card`, `run`, `approval`).
+    pub node_type: String,
+    /// The row id in that end type's table.
+    pub id: Uuid,
+}
+
 /// The root row a trace view was read from.
 #[derive(Clone, Debug)]
 pub struct TraceViewRoot {
@@ -487,6 +503,10 @@ pub struct TraceViewRoot {
 pub struct TraceView {
     /// The root row.
     pub root: TraceViewRoot,
+    /// Every node reachable from the root along `trace_link` edges, requirement → artefact →
+    /// contract → charter → WBS → card → run → evidence (SPEC_V2 §8.5), bounded by the walk's
+    /// hop limit and each end resolved in the caller's tenant.
+    pub nodes: Vec<TraceViewNode>,
     /// The cards the root reaches: the requirement's ends, or the run's card.
     pub cards: Vec<TraceViewCard>,
     /// The runs on those cards, newest first.
@@ -584,8 +604,11 @@ pub async fn view_trace_tx(
 ) -> Result<TraceView, TraceLinkStoreError> {
     let mut truncated = false;
 
-    // The root row, the cards, and (for a run root) the run itself.
-    let (view_root, cards, root_run) = match root {
+    // The root row, and (for a run root) the run itself. The cards are found by walking the
+    // whole trace graph from the root below, not only the edges directly incident on it: the
+    // §8.5 chain runs requirement → architecture artefact → architecture contract → charter →
+    // WBS node → card → run → evidence, and `trace_links.view` returns that whole chain.
+    let (view_root, root_run, root_card, root_seed_type, root_seed_id) = match root {
         TraceRoot::Requirement(id) => {
             let row: Option<(String, String)> = sqlx::query_as(
                 "SELECT title, kind FROM governed_asset WHERE tenant_id = $1 AND id = $2",
@@ -600,32 +623,6 @@ pub async fn view_trace_tx(
                     id,
                 });
             };
-            let mut cards: Vec<TraceViewCard> = sqlx::query_as(
-                "SELECT card.id, card.name
-                   FROM trace_link tl
-                   JOIN card ON card.tenant_id = tl.tenant_id AND card.id = tl.to_id
-                  WHERE tl.tenant_id = $1
-                    AND tl.from_type = 'governed_asset' AND tl.from_id = $2
-                    AND tl.to_type = 'card'
-                  UNION
-                 SELECT card.id, card.name
-                   FROM trace_link tl
-                   JOIN card ON card.tenant_id = tl.tenant_id AND card.id = tl.from_id
-                  WHERE tl.tenant_id = $1
-                    AND tl.to_type = 'governed_asset' AND tl.to_id = $2
-                    AND tl.from_type = 'card'
-                  ORDER BY name, id
-                  LIMIT $3",
-            )
-            .bind(tenant.as_uuid())
-            .bind(id)
-            .bind(VIEW_CARDS + 1)
-            .fetch_all(&mut *conn)
-            .await?;
-            if cards.len() as i64 > VIEW_CARDS {
-                truncated = true;
-                cards.truncate(VIEW_CARDS as usize);
-            }
             (
                 TraceViewRoot {
                     root_type: "requirement",
@@ -635,8 +632,10 @@ pub async fn view_trace_tx(
                     status: None,
                     card_id: None,
                 },
-                cards,
                 None,
+                None,
+                "governed_asset",
+                id,
             )
         }
         TraceRoot::Run(id) => {
@@ -650,16 +649,6 @@ pub async fn view_trace_tx(
             let Some((card_id, status, created_at)) = row else {
                 return Err(TraceLinkStoreError::RootNotFound { root: "run", id });
             };
-            let mut cards = Vec::new();
-            if let Some(card_id) = card_id {
-                let card: Option<TraceViewCard> =
-                    sqlx::query_as("SELECT id, name FROM card WHERE tenant_id = $1 AND id = $2")
-                        .bind(tenant.as_uuid())
-                        .bind(card_id)
-                        .fetch_optional(&mut *conn)
-                        .await?;
-                cards.extend(card);
-            }
             (
                 TraceViewRoot {
                     root_type: "run",
@@ -669,17 +658,92 @@ pub async fn view_trace_tx(
                     status: Some(status.clone()),
                     card_id,
                 },
-                cards,
                 Some(TraceViewRun {
                     id,
                     card_id,
                     status,
                     created_at,
                 }),
+                card_id,
+                "run",
+                id,
             )
         }
     };
 
+    // Walk the trace graph from the root in both edge directions, at most twelve hops and never
+    // re-visiting a node on the current path (cycle-safe). Every edge names a row that the
+    // writer resolved in this tenant, so the reachable set is tenant-scoped by construction.
+    let reached: Vec<(String, Uuid)> = sqlx::query_as(
+        "WITH RECURSIVE reachable(node_type, node_id, path) AS (
+             SELECT $2::text, $3::uuid, ARRAY[$2::text || ':' || ($3::uuid)::text]
+             UNION ALL
+             SELECT CASE WHEN tl.from_type = r.node_type AND tl.from_id = r.node_id
+                         THEN tl.to_type ELSE tl.from_type END,
+                    CASE WHEN tl.from_type = r.node_type AND tl.from_id = r.node_id
+                         THEN tl.to_id ELSE tl.from_id END,
+                    r.path || (
+                        CASE WHEN tl.from_type = r.node_type AND tl.from_id = r.node_id
+                             THEN tl.to_type ELSE tl.from_type END
+                        || ':' ||
+                        (CASE WHEN tl.from_type = r.node_type AND tl.from_id = r.node_id
+                              THEN tl.to_id ELSE tl.from_id END)::text
+                    )
+               FROM reachable r
+               JOIN trace_link tl
+                 ON tl.tenant_id = $1
+                AND ((tl.from_type = r.node_type AND tl.from_id = r.node_id)
+                  OR (tl.to_type = r.node_type AND tl.to_id = r.node_id))
+              WHERE array_length(r.path, 1) < 12
+                AND NOT (
+                    (CASE WHEN tl.from_type = r.node_type AND tl.from_id = r.node_id
+                          THEN tl.to_type ELSE tl.from_type END
+                     || ':' ||
+                     (CASE WHEN tl.from_type = r.node_type AND tl.from_id = r.node_id
+                           THEN tl.to_id ELSE tl.from_id END)::text) = ANY(r.path)
+                )
+         )
+         SELECT DISTINCT node_type, node_id FROM reachable ORDER BY node_type, node_id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(root_seed_type)
+    .bind(root_seed_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let nodes: Vec<TraceViewNode> = reached
+        .into_iter()
+        .map(|(node_type, id)| TraceViewNode { node_type, id })
+        .collect();
+
+    let mut card_ids: Vec<Uuid> = nodes
+        .iter()
+        .filter(|node| node.node_type == "card")
+        .map(|node| node.id)
+        .collect();
+    if let Some(card_id) = root_card
+        && !card_ids.contains(&card_id)
+    {
+        card_ids.push(card_id);
+    }
+    let mut cards: Vec<TraceViewCard> = if card_ids.is_empty() {
+        Vec::new()
+    } else {
+        sqlx::query_as(
+            "SELECT id, name FROM card
+              WHERE tenant_id = $1 AND id = ANY($2)
+              ORDER BY name, id
+              LIMIT $3",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&card_ids)
+        .bind(VIEW_CARDS + 1)
+        .fetch_all(&mut *conn)
+        .await?
+    };
+    if cards.len() as i64 > VIEW_CARDS {
+        truncated = true;
+        cards.truncate(VIEW_CARDS as usize);
+    }
     let card_ids: Vec<Uuid> = cards.iter().map(|card| card.id).collect();
 
     // Runs: at most VIEW_RUNS_PER_CARD per card, ranked in the statement.
@@ -853,43 +917,48 @@ pub async fn view_trace_tx(
         }
     }
 
-    // Edges among any found node, from either direction, newest first.
-    let asset_ids: Vec<Uuid> = match root {
-        TraceRoot::Requirement(id) => vec![id],
-        TraceRoot::Run(_) => Vec::new(),
-    };
-    let step_ids: Vec<Uuid> = steps.iter().map(|step| step.id).collect();
-    let artefact_ids: Vec<Uuid> = artefacts.iter().map(|artefact| artefact.id).collect();
-    let evidence_ids: Vec<Uuid> = evidence.iter().map(|row| row.id).collect();
+    // Edges incident to any node in the view (the reachable chain, plus the run tree below the
+    // cards), from either direction, newest first.
+    let mut node_pairs: Vec<serde_json::Value> = nodes
+        .iter()
+        .map(|node| serde_json::json!([node.node_type, node.id.to_string()]))
+        .collect();
+    for card in &cards {
+        node_pairs.push(serde_json::json!(["card", card.id.to_string()]));
+    }
+    for run in &runs {
+        node_pairs.push(serde_json::json!(["run", run.id.to_string()]));
+    }
+    for step in &steps {
+        node_pairs.push(serde_json::json!(["step", step.id.to_string()]));
+    }
+    for artefact in &artefacts {
+        node_pairs.push(serde_json::json!(["artefact", artefact.id.to_string()]));
+    }
+    for row in &evidence {
+        node_pairs.push(serde_json::json!(["evidence", row.id.to_string()]));
+    }
+    let nodes_json = serde_json::Value::Array(node_pairs);
     let mut edges: Vec<TraceLinkRecord> = sqlx::query_as(
-        "SELECT id, from_type, from_id, to_type, to_id, kind, \
-                COALESCE(meta, '{}'::jsonb) AS meta, created_at
-           FROM trace_link
-          WHERE tenant_id = $1
+        "SELECT tl.id, tl.from_type, tl.from_id, tl.to_type, tl.to_id, tl.kind, \
+                COALESCE(tl.meta, '{}'::jsonb) AS meta, tl.created_at
+           FROM trace_link tl
+          WHERE tl.tenant_id = $1
             AND (
-                 (from_type = 'governed_asset' AND from_id = ANY($2))
-              OR (to_type   = 'governed_asset' AND to_id   = ANY($2))
-              OR (from_type = 'card' AND from_id = ANY($3))
-              OR (to_type   = 'card' AND to_id   = ANY($3))
-              OR (from_type = 'run' AND from_id = ANY($4))
-              OR (to_type   = 'run' AND to_id   = ANY($4))
-              OR (from_type = 'step' AND from_id = ANY($5))
-              OR (to_type   = 'step' AND to_id   = ANY($5))
-              OR (from_type = 'artefact' AND from_id = ANY($6))
-              OR (to_type   = 'artefact' AND to_id   = ANY($6))
-              OR (from_type = 'evidence' AND from_id = ANY($7))
-              OR (to_type   = 'evidence' AND to_id   = ANY($7))
+                 EXISTS (
+                     SELECT 1 FROM jsonb_array_elements($2::jsonb) AS edge
+                      WHERE edge->>0 = tl.from_type AND (edge->>1)::uuid = tl.from_id
+                 )
+              OR EXISTS (
+                     SELECT 1 FROM jsonb_array_elements($2::jsonb) AS edge
+                      WHERE edge->>0 = tl.to_type AND (edge->>1)::uuid = tl.to_id
+                 )
             )
-          ORDER BY created_at DESC, id DESC
-          LIMIT $8",
+          ORDER BY tl.created_at DESC, tl.id DESC
+          LIMIT $3",
     )
     .bind(tenant.as_uuid())
-    .bind(&asset_ids)
-    .bind(&card_ids)
-    .bind(&run_ids)
-    .bind(&step_ids)
-    .bind(&artefact_ids)
-    .bind(&evidence_ids)
+    .bind(&nodes_json)
     .bind(VIEW_EDGES + 1)
     .fetch_all(&mut *conn)
     .await?;
@@ -900,6 +969,7 @@ pub async fn view_trace_tx(
 
     Ok(TraceView {
         root: view_root,
+        nodes,
         cards,
         runs,
         steps,
@@ -915,11 +985,11 @@ mod tests {
     use super::{END_TYPES, end_table};
 
     #[test]
-    fn end_types_and_end_table_admit_the_eighteen_ends() {
+    fn end_types_and_end_table_admit_the_twenty_one_ends() {
         assert_eq!(
             END_TYPES.len(),
-            18,
-            "END_TYPES holds 18 ends: {END_TYPES:?}"
+            21,
+            "END_TYPES holds 21 ends: {END_TYPES:?}"
         );
         for end in END_TYPES {
             assert!(
@@ -936,6 +1006,9 @@ mod tests {
             ("nonfunctional_requirement", "nonfunctional_requirement"),
             ("strategy_set", "strategy_set"),
             ("campaign", "campaign"),
+            ("architecture_contract", "architecture_contract"),
+            ("wbs_node", "wbs_node"),
+            ("approval", "approval"),
         ];
         for (end, table) in expected {
             assert!(END_TYPES.contains(&end), "{end} is admitted");

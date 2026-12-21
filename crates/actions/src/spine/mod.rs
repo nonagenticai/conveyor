@@ -5650,8 +5650,43 @@ async fn cadences_list(
     let records = store::spine::list_cadences_tx(&mut *tx, ctx.tenant, input.programme_id)
         .await
         .map_err(|error| spine_error(error, ctx.action))?;
+    let mut items: Vec<CadenceOut> = records.iter().map(cadence_out).collect();
+    // SPEC_V2 §5.1: the cadence read path resolves the project's effective configuration from
+    // its programme's `shared_config` and the project overrides; a non-empty resolved document
+    // is returned on the cadence row rather than either raw document.
+    if let Some(project_id) =
+        store::portfolio::first_project_of_programme_tx(&mut *tx, ctx.tenant, input.programme_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "cadences.list: resolve the programme's project");
+                ActionError::internal()
+            })?
+        && let Some(effective) =
+            store::portfolio::cadence_effective_config_tx(&mut *tx, ctx.tenant, project_id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "cadences.list: resolve the effective cadence config");
+                    ActionError::internal()
+                })?
+    {
+        let non_empty = effective
+            .get("values")
+            .and_then(Value::as_object)
+            .is_some_and(|values| !values.is_empty())
+            || effective
+                .get("locked")
+                .and_then(Value::as_array)
+                .is_some_and(|locked| !locked.is_empty());
+        if non_empty {
+            for item in &mut items {
+                if let Value::Object(map) = &mut item.meta {
+                    map.insert("effective_config".to_owned(), effective.clone());
+                }
+            }
+        }
+    }
     Ok(Page {
-        items: records.iter().map(cadence_out).collect(),
+        items,
         next_cursor: None,
     })
 }

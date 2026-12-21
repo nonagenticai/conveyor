@@ -469,6 +469,81 @@ async fn draft_is_inert_until_activated() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn from_intent_derives_a_draft() {
     let (pg, seeded) = fixture().await;
+    // SPEC_V2 §7.3: the project type is a laya decision over the authored option set.
+    let stub = support::LayaStub::start(json!({
+        "answers": {"decision": {"choice": "audiobook", "confidence": 0.9}}
+    }))
+    .await;
+    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &stub.base);
+    {
+        let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+            .await
+            .expect("scope the decision fixture");
+        store::ladder::insert_laya_config_tx(
+            &mut tx,
+            seeded.tenant,
+            &store::ladder::NewLayaConfig {
+                model_ref: "jev-latest".to_owned(),
+                params: json!({}),
+                timeout_ms: 3000,
+            },
+        )
+        .await
+        .expect("laya config");
+        let (set, _entries) = store::ladder::insert_option_set_tx(
+            &mut tx,
+            seeded.tenant,
+            &store::ladder::NewOptionSet {
+                kind: "project.type".to_owned(),
+                gate: None,
+                origin: "library".to_owned(),
+                entries: vec![
+                    store::ladder::NewOptionEntry {
+                        key: "audiobook".to_owned(),
+                        label: "Audiobook".to_owned(),
+                        criteria: "A narrated edition".to_owned(),
+                        position: 1,
+                    },
+                    store::ladder::NewOptionEntry {
+                        key: "generic".to_owned(),
+                        label: "Generic".to_owned(),
+                        criteria: "A generic project".to_owned(),
+                        position: 2,
+                    },
+                ],
+            },
+        )
+        .await
+        .expect("option set");
+        store::ladder::publish_option_set_tx(&mut tx, seeded.tenant, set.id, None)
+            .await
+            .expect("publish the option set");
+        store::ladder::insert_policy_tx(
+            &mut tx,
+            seeded.tenant,
+            &store::ladder::NewPolicy {
+                kind: "project.type".to_owned(),
+                gate: None,
+                threshold: Some(0.5),
+                fail_policy: "closed".to_owned(),
+                action: "handover".to_owned(),
+                meta: json!({}),
+                fire_when: None,
+            },
+        )
+        .await
+        .expect("project.type policy");
+        store::secret::create_secret_tx(
+            &mut tx,
+            seeded.tenant,
+            "laya.token",
+            b"test-laya-token",
+            "tenant",
+        )
+        .await
+        .expect("laya token");
+        tx.commit().await.expect("commit the decision fixture");
+    }
     let intent = "Audiobook: a narrated edition of the handbook";
     let created = ok(
         &pg,
@@ -491,6 +566,7 @@ async fn from_intent_derives_a_draft() {
         Some(intent),
         "{created}"
     );
+    assert_eq!(stub.calls(), 1, "the project type was decided by laya once");
 }
 
 /// @verify=PRJ.P2.1 — a child project is created under its parent, listed in creation order,

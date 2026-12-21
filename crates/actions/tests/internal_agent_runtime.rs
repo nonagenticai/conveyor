@@ -695,10 +695,10 @@ async fn the_gate_records_a_laya_decision() {
 }
 
 #[tokio::test]
-async fn no_policy_skips_laya_and_records_it() {
+async fn no_policy_refuses_the_named_gate_precheck_instead_of_skipping_it() {
     let _guard = STUBS.lock().await;
     let (pg, seeded, running) = fixture().await;
-    let (router, _models) = stub_router().await;
+    let (router, models) = stub_router().await;
     let (laya, hits) = stub_laya(Some(0.9)).await;
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
     support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
@@ -708,7 +708,7 @@ async fn no_policy_skips_laya_and_records_it() {
         &seeded,
         "ungated_job",
         json!({"executor_kind": "internal_agent", "prompt_recipe": "agent@1",
-               "model_ref": "router/release"}),
+               "model_ref": "router/release", "gate": "capability_ready"}),
     )
     .await;
     let binding = bind(&pg, &seeded, job, release, agent, capability).await;
@@ -718,7 +718,33 @@ async fn no_policy_skips_laya_and_records_it() {
 
     execute(&pg, &seeded, run).await;
 
-    assert_eq!(*hits.lock().expect("hits"), 0, "no policy, no laya call");
+    // SPEC_V2 §7.3: the gate pre-check is never skipped. With no effective `gate.precheck`
+    // policy for the named gate the run is refused before any model or laya call.
+    let (status, class): (String, Option<String>) = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let row =
+            sqlx::query_as("SELECT status, error_class FROM run WHERE tenant_id = $1 AND id = $2")
+                .bind(seeded.tenant.as_uuid())
+                .bind(run)
+                .fetch_one(&mut *tx)
+                .await
+                .expect("run");
+        tx.commit().await.expect("commit");
+        row
+    };
+    assert_eq!(status, "failed", "the pre-check never skips");
+    assert_eq!(class.as_deref(), Some("gate_unavailable"));
+    assert_eq!(
+        *hits.lock().expect("hits"),
+        0,
+        "no laya call without a policy"
+    );
+    assert!(
+        models.lock().expect("models").is_empty(),
+        "no model call happens after the pre-check refusal"
+    );
     let decisions: i64 = scalar(
         &pg,
         seeded.tenant,
@@ -728,6 +754,113 @@ async fn no_policy_skips_laya_and_records_it() {
     )
     .await;
     assert_eq!(decisions, 0, "no counterfactual decision");
+}
+
+/// RULESP4.3 — a configured `gate.precheck` policy records a laya-backed pre-check decision
+/// citing its policy, refinement and laya config versions, and the run proceeds on the answer.
+#[tokio::test]
+async fn a_configured_gate_precheck_records_a_laya_decision_with_its_pins() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (router, _models) = stub_router().await;
+    let (laya, hits) = stub_laya(Some(0.9)).await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya);
+    seal_laya_token(&pg, &seeded).await;
+    seed_policy(&pg, &seeded, 0.5, "closed", "annotate").await;
+    {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope the refinement");
+        let policy = conveyor_store::ladder::effective_policy_tx(
+            &mut tx,
+            seeded.tenant,
+            "gate.precheck",
+            Some("capability_ready"),
+        )
+        .await
+        .expect("read the policy")
+        .expect("the seeded policy exists");
+        let config_id = policy.laya_config.as_ref().map(|config| config.id);
+        conveyor_store::ladder::publish_refinement_tx(
+            &mut tx,
+            seeded.tenant,
+            policy.policy.id,
+            &conveyor_store::ladder::NewRefinement {
+                threshold_override: None,
+                rule_override: json!({}),
+                fail_action: None,
+                laya_config_id: config_id,
+            },
+        )
+        .await
+        .expect("publish the refinement");
+        tx.commit().await.expect("commit the refinement");
+    }
+    let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
+    let (job, release) = seed_job(
+        &pg,
+        &seeded,
+        "configured_gate_job",
+        json!({"executor_kind": "internal_agent", "prompt_recipe": "agent@1",
+               "model_ref": "router/release", "gate": "capability_ready"}),
+    )
+    .await;
+    let binding = bind(&pg, &seeded, job, release, agent, capability).await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let run = start_run(&running, &card, binding).await;
+
+    execute(&pg, &seeded, run).await;
+
+    assert_eq!(*hits.lock().expect("hits"), 1, "one laya call");
+    let (status, class): (String, Option<String>) = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let row =
+            sqlx::query_as("SELECT status, error_class FROM run WHERE tenant_id = $1 AND id = $2")
+                .bind(seeded.tenant.as_uuid())
+                .bind(run)
+                .fetch_one(&mut *tx)
+                .await
+                .expect("run");
+        tx.commit().await.expect("commit");
+        row
+    };
+    assert_eq!(
+        status, "succeeded",
+        "the configured pre-check answered and the run finished"
+    );
+    assert_eq!(class, None);
+    let (rung, answer, policy_version, refinement_version, laya_config_version) = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let row: (String, String, Option<i64>, Option<i64>, Option<i64>) = sqlx::query_as(
+            "SELECT d.rung, COALESCE(d.answer, ''), d.policy_version, d.refinement_version,
+                    d.laya_config_version
+               FROM decision d
+               JOIN run r ON r.tenant_id = d.tenant_id AND r.card_id = d.card_id
+              WHERE d.tenant_id = $1 AND r.id = $2 AND d.kind = 'gate.precheck'
+              ORDER BY d.created_at DESC LIMIT 1",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .bind(run)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the pre-check decision");
+        tx.commit().await.expect("commit");
+        row
+    };
+    assert_eq!(rung, "laya");
+    assert_eq!(answer, "0.9");
+    assert!(policy_version.unwrap_or(0) >= 1, "policy version pinned");
+    assert_eq!(refinement_version, Some(1), "refinement version pinned");
+    assert!(
+        laya_config_version.unwrap_or(0) >= 1,
+        "laya config version pinned"
+    );
 }
 
 #[tokio::test]

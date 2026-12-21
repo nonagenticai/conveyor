@@ -31,8 +31,8 @@ use crate::spec::HandlerOutput;
 
 use super::{
     IdIn, Page, TraceLinkCreateIn, TraceLinkListIn, TraceLinkOut, TraceViewArtefactOut,
-    TraceViewCardOut, TraceViewEvidenceOut, TraceViewIn, TraceViewOut, TraceViewRootOut,
-    TraceViewRunOut, TraceViewStepOut, invalid, store_error,
+    TraceViewCardOut, TraceViewEvidenceOut, TraceViewIn, TraceViewNodeOut, TraceViewOut,
+    TraceViewRootOut, TraceViewRunOut, TraceViewStepOut, invalid, store_error,
 };
 
 /// One trace edge as every trace action returns it.
@@ -326,6 +326,14 @@ fn trace_view_out(view: TraceView) -> TraceViewOut {
             status: view.root.status,
             card_id: view.root.card_id.map(|id| id.to_string()),
         },
+        nodes: view
+            .nodes
+            .into_iter()
+            .map(|node| TraceViewNodeOut {
+                node_type: node.node_type,
+                id: node.id.to_string(),
+            })
+            .collect(),
         cards: view
             .cards
             .into_iter()

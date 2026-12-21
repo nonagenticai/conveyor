@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "laya_config": {
+    "model_ref": "jev-latest",
+    "params": {},
+    "timeout_ms": 3000
+  },
+  "cases": [
+    {
+      "case": "request_classification",
+      "policies": [
+        {
+          "kind": "request.classify",
+          "gate": null,
+          "threshold": 0.5,
+          "fail_policy": "open",
+          "action": "handover",
+          "meta": {"question": "What kind of request is this?"},
+          "options": [
+            {"key": "new_feature", "label": "New feature", "criteria": "A new capability is requested"},
+            {"key": "bug", "label": "Bug", "criteria": "Existing behaviour is broken"},
+            {"key": "question", "label": "Question", "criteria": "An answer or clarification is asked for"},
+            {"key": "incident", "label": "Incident", "criteria": "A live service is affected"},
+            {"key": "improvement", "label": "Improvement", "criteria": "An existing capability should be improved"}
+          ]
+        }
+      ]
+    },
+    {
+      "case": "project_type",
+      "policies": [
+        {
+          "kind": "project.type",
+          "gate": null,
+          "threshold": 0.5,
+          "fail_policy": "closed",
+          "action": "handover",
+          "meta": {"question": "Which project type fits this intent?"},
+          "options": [
+            {"key": "delivery", "label": "Delivery", "criteria": "Charter to close delivery project"},
+            {"key": "architecture", "label": "Architecture", "criteria": "TOGAF ADM architecture project"},
+            {"key": "improvement", "label": "Improvement", "criteria": "Kata improvement project"},
+            {"key": "development", "label": "Development", "criteria": "Self-development project"},
+            {"key": "operations", "label": "Operations", "criteria": "Operations incident and runbook project"}
+          ]
+        }
+      ]
+    },
+    {
+      "case": "job_capability_routing",
+      "policies": [
+        {
+          "kind": "job.route",
+          "gate": null,
+          "threshold": 0.5,
+          "fail_policy": "closed",
+          "action": "handover",
+          "meta": {"question": "Which job or capability should route this work?"},
+          "options": [
+            {"key": "project_management", "label": "Project management", "criteria": "Route to the project management job family"},
+            {"key": "kanban_coach", "label": "Kanban coach", "criteria": "Route to the flow coach"},
+            {"key": "kata", "label": "Kata", "criteria": "Route to system improvement"},
+            {"key": "delivery", "label": "Delivery", "criteria": "Route to a delivery job family"},
+            {"key": "operations", "label": "Operations", "criteria": "Route to operations"}
+          ]
+        }
+      ]
+    },
+    {
+      "case": "coach_triage_remedy",
+      "policies": [
+        {
+          "kind": "coach.triage",
+          "gate": null,
+          "threshold": 0.5,
+          "fail_policy": "open",
+          "action": "handover",
+          "meta": {"question": "Which triage class fits this interruption?"},
+          "options": [
+            {"key": "transient", "label": "Transient", "criteria": "A transient fault resolved by retry"},
+            {"key": "conveyor_defect", "label": "Conveyor defect", "criteria": "A defect in the conveyor itself"},
+            {"key": "job_defect", "label": "Job defect", "criteria": "A defect in the bound job or its release"},
+            {"key": "project_decision", "label": "Project decision", "criteria": "A decision belongs to the project"},
+            {"key": "external", "label": "External", "criteria": "A fault in an external service"}
+          ]
+        },
+        {
+          "kind": "coach.remedy",
+          "gate": null,
+          "threshold": 0.5,
+          "fail_policy": "open",
+          "action": "handover",
+          "meta": {"question": "Which remedy fits this interruption?"},
+          "options": [
+            {"key": "retry", "label": "Retry", "criteria": "Restart the failed process"},
+            {"key": "move", "label": "Move", "criteria": "Move the card to another lane"},
+            {"key": "repull", "label": "Repull", "criteria": "Re-pull the board queue"},
+            {"key": "block", "label": "Block", "criteria": "Block the card while the defect is fixed"},
+            {"key": "ask", "label": "Ask", "criteria": "Ask a human to decide"},
+            {"key": "note", "label": "Note", "criteria": "Record a note only"}
+          ]
+        }
+      ]
+    },
+    {
+      "case": "severity",
+      "policies": [
+        {
+          "kind": "ops.incident",
+          "gate": null,
+          "threshold": 0.5,
+          "fail_policy": "closed",
+          "action": "handover",
+          "meta": {
+            "question": "What severity is this incident?",
+            "severities": ["sev1", "sev2", "sev3", "sev4"]
+          },
+          "options": [
+            {"key": "sev1", "label": "SEV1", "criteria": "Critical outage of a production service"},
+            {"key": "sev2", "label": "SEV2", "criteria": "Major degradation of a production service"},
+            {"key": "sev3", "label": "SEV3", "criteria": "Minor impact with a workaround"},
+            {"key": "sev4", "label": "SEV4", "criteria": "Low impact or informational"}
+          ]
+        }
+      ]
+    },
+    {
+      "case": "gate_precheck",
+      "policies": [
+        {
+          "kind": "gate.precheck",
+          "gate": null,
+          "threshold": 0.5,
+          "fail_policy": "closed",
+          "action": "handover",
+          "meta": {"question": "Does the draft pass the gate pre-check?"},
+          "options": [
+            {"key": "pass", "label": "Pass", "criteria": "The draft satisfies the gate and may proceed"},
+            {"key": "review", "label": "Review", "criteria": "A person should review the draft"},
+            {"key": "refuse", "label": "Refuse", "criteria": "The draft does not satisfy the gate"}
+          ]
+        }
+      ]
+    },
+    {
+      "case": "kata_candidate_selection",
+      "policies": [
+        {
+          "kind": "kata.candidate",
+          "gate": null,
+          "threshold": 0.5,
+          "fail_policy": "open",
+          "action": "handover",
+          "meta": {"question": "Which registered candidate class should this kata pursue?"},
+          "options": [
+            {"key": "procedure", "label": "Procedure", "criteria": "Change a published procedure"},
+            {"key": "prompt", "label": "Prompt", "criteria": "Change a prompt recipe"},
+            {"key": "knowledge", "label": "Knowledge", "criteria": "Change a knowledge pack or citation"},
+            {"key": "tool", "label": "Tool", "criteria": "Change a tool binding or contract"},
+            {"key": "job_config", "label": "Job config", "criteria": "Change a job release configuration"},
+            {"key": "code", "label": "Code", "criteria": "Change code"}
+          ]
+        }
+      ]
+    }
+  ]
+}

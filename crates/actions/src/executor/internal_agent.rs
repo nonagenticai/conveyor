@@ -244,6 +244,28 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
                 .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
             return Ok(());
         }
+    } else if anatomy
+        .gate
+        .as_deref()
+        .is_some_and(|gate| !gate.trim().is_empty())
+    {
+        // SPEC_V2 §7.3: the gate pre-check is never skipped. A run whose gate anatomy names a
+        // gate and whose tenant has no effective `gate.precheck` policy is refused before any
+        // model call (fail-closed), never passed through with a `no_policy` skip.
+        finish_failed(
+            &mut tx,
+            tenant,
+            app_key,
+            run_id,
+            "gate_unavailable",
+            "no effective gate.precheck policy exists for the named gate; the pre-check is \
+             mandatory (SPEC_V2 §7.3)",
+        )
+        .await?;
+        tx.commit()
+            .await
+            .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+        return Ok(());
     }
 
     // ── the one step ────────────────────────────────────────────────────────────────────────
@@ -716,6 +738,29 @@ async fn decide(
         .await
         .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
     let Some(policy) = policy else {
+        if anatomy
+            .gate
+            .as_deref()
+            .is_some_and(|gate| !gate.trim().is_empty())
+        {
+            return Ok(Gate {
+                judge: json!({
+                    "decision": "policy_missing",
+                    "kind": GATE_KIND,
+                    "gate": anatomy.gate,
+                    "fail_policy": "closed",
+                }),
+                refusal: Some(Refusal {
+                    class: "gate_unavailable".to_owned(),
+                    detail: "no effective gate.precheck policy exists for the named gate; the \
+                             pre-check is mandatory (SPEC_V2 §7.3)"
+                        .to_owned(),
+                }),
+                escalation: None,
+                decision_id: None,
+                apply: false,
+            });
+        }
         return Ok(Gate {
             judge: json!({ "decision": "no_policy", "kind": GATE_KIND }),
             refusal: None,
