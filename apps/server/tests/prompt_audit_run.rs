@@ -871,7 +871,7 @@ async fn a_manifest_write_failure_fails_closed_and_keeps_retry_semantics() {
     let db = common::TestDb::fresh().await;
     let (tenant, audit_id) = seed_audit(&db).await;
     let (base, bodies) = stub_capturing(json!({"findings": []}).to_string()).await;
-    set_router(&base);
+    set_router(&db, tenant, &base).await;
 
     // Fail only the second call (the audit instruction) so the test proves the copilot call
     // inserted before it in the same transaction is rolled back too.
@@ -988,7 +988,7 @@ async fn an_inventory_failure_leaves_no_orphan_manifest_call() {
     )
     .await;
     let (base, bodies) = stub_capturing(json!({"findings": []}).to_string()).await;
-    set_router(&base);
+    set_router(&db, tenant, &base).await;
 
     sqlx::query("REVOKE SELECT ON process FROM conveyor_runtime")
         .execute(&db.super_pool)
@@ -1057,7 +1057,7 @@ async fn a_retry_after_a_transient_model_failure_does_not_duplicate_manifest_cal
     let db = common::TestDb::fresh().await;
     let (tenant, audit_id) = seed_audit(&db).await;
     let base = stub_transient_failure_then(json!({"findings": []}).to_string()).await;
-    set_router(&base);
+    set_router(&db, tenant, &base).await;
 
     let failure = prompt_audit_run::run(
         &db.runtime,
