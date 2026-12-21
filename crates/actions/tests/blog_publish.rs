@@ -625,6 +625,7 @@ const ARTICLE_WITH_RQS: &str = "<!--build\n\
     <main><section class=\"block\" id=\"evidence\"><p>A bounded queue sets the pace of the line.</p></section></main>";
 
 const ARTICLE_WITH_HYPOTHESIS_RQ: &str = "<!--build\n\
+    published: 2026-12-21\n\
     rqs: RQ-1:supports\n\
     evidence: hypothesis\n\
     -->\n\
