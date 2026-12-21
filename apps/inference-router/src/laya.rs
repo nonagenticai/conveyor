@@ -33,7 +33,7 @@ pub const RUBRIC_VERSION: &str = "small_safe_corroborated_v1";
 /// Version stamped on every tool-bearing row under the tool-specific binary rubric.
 pub const TOOL_RUBRIC_VERSION: &str = "small_safe_corroborated_tools_v1";
 /// Version stamped on every row for the state construction contract.
-pub const PROMPT_VERSION: &str = "laya_state_v2";
+pub const PROMPT_VERSION: &str = "laya_state_v3";
 
 /// The rubric version for one traffic class: tool-bearing requests ask the tool-specific question
 /// set, tool-free requests keep the v1 rubric.
@@ -152,6 +152,7 @@ pub struct LayaAnswer {
     /// The model Laya routed to, as the bridge reported it.
     pub model: String,
     pub state_tokens: Option<i64>,
+    pub state_tokens_used: Option<i64>,
     pub state_tokens_dropped: Option<i64>,
     pub truncated: bool,
 }
@@ -363,9 +364,9 @@ impl LayaClient {
         Self::new(
             "https://api.nonagentic.ai/laya".to_owned(),
             "jev-latest".to_owned(),
-            3000,
-            1,
-            4000,
+            5000,
+            2,
+            4096,
             None,
         )
     }
@@ -596,6 +597,10 @@ pub fn parse_answer(value: &Value) -> Result<LayaAnswer, LayaError> {
         .and_then(|usage| usage.get("state_tokens"))
         .and_then(Value::as_i64)
         .or_else(|| value.get("state_tokens").and_then(Value::as_i64));
+    let state_tokens_used = usage
+        .and_then(|usage| usage.get("state_tokens_used"))
+        .and_then(Value::as_i64)
+        .or_else(|| value.get("state_tokens_used").and_then(Value::as_i64));
     let state_tokens_dropped = usage
         .and_then(|usage| usage.get("state_tokens_dropped"))
         .and_then(Value::as_i64)
@@ -618,6 +623,7 @@ pub fn parse_answer(value: &Value) -> Result<LayaAnswer, LayaError> {
             .unwrap_or_default()
             .to_owned(),
         state_tokens,
+        state_tokens_used,
         state_tokens_dropped,
         truncated,
     })
@@ -698,15 +704,32 @@ pub struct BuiltState {
     pub truncated: bool,
 }
 
-/// Bounded conversation context and tool declarations for the classifier. The current user
-/// message keeps both ends on overflow; tool-bearing requests get a structured tool section; every
-/// dropped character/token is reported in [`BuiltState`]. `None` when no user text exists.
-pub fn build_state(
+/// Per-class character budgets for the classifier state. The newest user message and the
+/// bounded conversation/tool header are capped separately and the total stays within 4096
+/// characters, below the checkpoint's 8192-token window even under one-character-per-token
+/// worst-case tokenisation.
+const STATE_TOTAL_CHARS: usize = 4096;
+const TOOL_BEARING_CURRENT_CHARS: usize = 2304;
+const TOOL_BEARING_CONTEXT_CHARS: usize = 1024;
+const TOOL_BEARING_TOOLS_CHARS: usize = 768;
+const TOOL_FREE_SHORT_CURRENT_CHARS: usize = 2304;
+const TOOL_FREE_LONG_CURRENT_CHARS: usize = 3072;
+const TOOL_FREE_LONG_CONTEXT_CHARS: usize = 1024;
+
+/// Bounded conversation context and tool declarations for the classifier under the per-class
+/// `laya_state_v3` budgets. Tool-bearing requests render only the declared tool count and names
+/// (never descriptions or JSON parameter schemas); the current user message keeps both ends on
+/// overflow. `truncated` is set only when decisive text or tool names are actually cut, never for
+/// the intentional omission of tool parameter schemas. `None` when no user text exists.
+pub fn build_state_for(
     request: &ChatCompletionRequest,
+    traffic_class: TrafficClass,
     max_chars: usize,
     max_tokens: usize,
 ) -> Option<BuiltState> {
-    let budget = max_chars.min(max_tokens.saturating_mul(4));
+    let budget = max_chars
+        .min(max_tokens.saturating_mul(4))
+        .min(STATE_TOTAL_CHARS);
     if budget == 0 {
         return None;
     }
@@ -727,63 +750,114 @@ pub fn build_state(
         }
     }
     let context = context_lines.join("\n");
-    let tools = tools_section(request);
+    let tools = match traffic_class {
+        TrafficClass::ToolBearing => tools_section(request),
+        TrafficClass::ToolFreeShort | TrafficClass::ToolFreeLong => String::new(),
+    };
 
     let full = join_sections(&context, &tools, &current);
     let full_chars = full.chars().count();
-    if full_chars <= budget {
-        let tokens = token_estimate(full_chars);
-        return Some(BuiltState {
-            text: full,
-            chars: full_chars,
-            tokens,
-            dropped_tokens: 0,
-            truncated: false,
-        });
-    }
+    let context_len = context.chars().count();
+    let tools_len = tools.chars().count();
+    let current_len = current.chars().count();
 
-    let text = if context.is_empty() && tools.is_empty() {
-        head_tail(&current, budget)
-    } else {
-        let present = [&context, &tools]
-            .iter()
-            .filter(|part| !part.is_empty())
-            .count()
-            + 1;
-        let separators = present.saturating_sub(1);
-        let available = budget.saturating_sub(separators);
-        let current_chars = current.chars().count();
-        let tools_chars = tools.chars().count();
-        let (current_budget, tools_budget, context_budget) = if tools_chars > 0 {
-            let current_budget = current_chars.min((available / 2).max(1));
-            let remaining = available.saturating_sub(current_budget);
-            let tools_budget = tools_chars.min(remaining / 2);
-            let context_budget = remaining.saturating_sub(tools_budget);
-            (current_budget, tools_budget, context_budget)
-        } else {
-            let current_budget = current_chars.min((available * 2 / 3).max(1));
-            let context_budget = available.saturating_sub(current_budget);
-            (current_budget, 0, context_budget)
-        };
-        let kept_context = head_tail(&context, context_budget);
-        let kept_tools = head_tail(&tools, tools_budget);
-        let kept_current = head_tail(&current, current_budget);
-        let joined = join_sections(&kept_context, &kept_tools, &kept_current);
-        if joined.chars().count() > budget {
-            head_tail(&joined, budget)
-        } else {
-            joined
+    // Apply the per-class caps BEFORE any total-budget early return: a state that fits the
+    // 4096-char ceiling can still exceed the tools, context or current-message budget, and that
+    // cut must be reflected in `text`, `truncated` and `dropped_tokens` exactly like a total-budget
+    // cut.
+    let (context_cap, tools_cap, current_cap) = match traffic_class {
+        TrafficClass::ToolBearing => (
+            context_len.min(TOOL_BEARING_CONTEXT_CHARS),
+            tools_len.min(TOOL_BEARING_TOOLS_CHARS),
+            current_len.min(TOOL_BEARING_CURRENT_CHARS),
+        ),
+        TrafficClass::ToolFreeShort => (
+            context_len.min(TOOL_FREE_LONG_CONTEXT_CHARS),
+            0,
+            current_len.min(TOOL_FREE_SHORT_CURRENT_CHARS),
+        ),
+        TrafficClass::ToolFreeLong => (
+            context_len.min(TOOL_FREE_LONG_CONTEXT_CHARS),
+            0,
+            current_len.min(TOOL_FREE_LONG_CURRENT_CHARS),
+        ),
+    };
+
+    let present = [&context, &tools]
+        .iter()
+        .filter(|part| !part.is_empty())
+        .count()
+        + 1;
+    let separators = present.saturating_sub(1);
+    let available = budget.saturating_sub(separators);
+    let (context_budget, tools_budget, current_budget) = match traffic_class {
+        TrafficClass::ToolBearing => {
+            if context_cap + tools_cap + current_cap <= available {
+                (context_cap, tools_cap, current_cap)
+            } else {
+                let tools_budget = tools_cap.min(available / 4);
+                let remaining = available.saturating_sub(tools_budget);
+                let context_budget = context_cap.min(remaining);
+                let remaining = remaining.saturating_sub(context_budget);
+                let current_budget = current_cap.min(remaining);
+                (context_budget, tools_budget, current_budget)
+            }
         }
+        TrafficClass::ToolFreeShort | TrafficClass::ToolFreeLong => {
+            if context_cap + current_cap <= available {
+                (context_cap, 0, current_cap)
+            } else {
+                let context_budget = context_cap.min((available / 2).max(available.min(1)));
+                let remaining = available.saturating_sub(context_budget);
+                let current_budget = current_cap.min(remaining);
+                (context_budget, 0, current_budget)
+            }
+        }
+    };
+    let kept_context = head_tail(&context, context_budget);
+    let kept_tools = head_tail(&tools, tools_budget);
+    let kept_current = head_tail(&current, current_budget);
+    let joined = join_sections(&kept_context, &kept_tools, &kept_current);
+    let text = if joined.chars().count() > budget {
+        head_tail(&joined, budget)
+    } else {
+        joined
     };
     let chars = text.chars().count();
     let dropped_chars = full_chars.saturating_sub(chars);
+    let truncated = kept_context.chars().count() < context_len
+        || kept_tools.chars().count() < tools_len
+        || kept_current.chars().count() < current_len
+        || dropped_chars > 0;
     Some(BuiltState {
         text,
         chars,
         tokens: token_estimate(chars),
         dropped_tokens: token_estimate(dropped_chars),
-        truncated: dropped_chars > 0,
+        truncated,
     })
+}
+
+/// Bounded conversation context and tool declarations for the classifier, inferring the traffic
+/// class from the request shape. Production callers pass their configured class through
+/// [`build_state_for`].
+pub fn build_state(
+    request: &ChatCompletionRequest,
+    max_chars: usize,
+    max_tokens: usize,
+) -> Option<BuiltState> {
+    let class = if request
+        .tools
+        .as_ref()
+        .is_some_and(|tools| !tools.is_empty())
+    {
+        TrafficClass::ToolBearing
+    } else if estimate_prompt_tokens(request) <= 1500 {
+        TrafficClass::ToolFreeShort
+    } else {
+        TrafficClass::ToolFreeLong
+    };
+    build_state_for(request, class, max_chars, max_tokens)
 }
 
 fn join_sections(context: &str, tools: &str, current: &str) -> String {
@@ -798,7 +872,25 @@ fn token_estimate(chars: usize) -> usize {
     chars.div_ceil(4)
 }
 
+/// The tool section for the classifier state: count and names only, never descriptions or
+/// parameter schemas. The full declared definitions remain in [`prompt_tools_section`] for the
+/// prompt-token estimate guard.
 fn tools_section(request: &ChatCompletionRequest) -> String {
+    let tools = request.tools.as_deref().unwrap_or(&[]);
+    if tools.is_empty() {
+        return String::new();
+    }
+    let names = tools
+        .iter()
+        .map(|tool| tool.function.name.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!("tools={}: {names}", tools.len())
+}
+
+/// The full declared tool definitions used by [`estimate_prompt_tokens`]. Kept byte-for-byte
+/// with the original estimator so the prompt-size guard semantics do not change.
+fn prompt_tools_section(request: &ChatCompletionRequest) -> String {
     request
         .tools
         .as_deref()
@@ -934,7 +1026,7 @@ pub fn estimate_prompt_tokens(request: &ChatCompletionRequest) -> i64 {
             chars += text.chars().count();
         }
     }
-    chars += tools_section(request).chars().count();
+    chars += prompt_tools_section(request).chars().count();
     i64::try_from(chars.div_ceil(4)).unwrap_or(i64::MAX)
 }
 
@@ -950,7 +1042,9 @@ pub fn record_shadow(
     hint: Option<RouteHint>,
 ) {
     if !state.config().laya_mode.shadowing() {
-        crate::metrics::record_laya_shadow("mode_off", state.deps().laya.model());
+        if state.config().laya_mode == crate::config::LayaMode::Off {
+            crate::metrics::record_laya_shadow("mode_off", state.deps().laya.model());
+        }
         return;
     }
     let client = Arc::clone(&state.deps().laya);
@@ -980,8 +1074,12 @@ pub fn record_shadow(
         Some(json!(names))
     };
     let prompt_tokens_estimate = i32::try_from(estimate_prompt_tokens(request)).unwrap_or(i32::MAX);
-    let Some(built) = build_state(request, client.max_state_chars(), client.max_state_tokens())
-    else {
+    let Some(built) = build_state_for(
+        request,
+        traffic,
+        client.max_state_chars(),
+        client.max_state_tokens(),
+    ) else {
         crate::metrics::record_laya_shadow("no_text", &model);
         return;
     };
@@ -1060,14 +1158,18 @@ pub fn record_shadow(
         let built_dropped = i32::try_from(built.dropped_tokens).ok();
         let row = match result {
             Ok(answer) => {
+                // `state_tokens` records the tokens actually sent to Laya: the bridge's
+                // `state_tokens_used` when it reports one, else the kept-state estimate. The
+                // bridge's original-input count is kept in `laya_answer.state_tokens`; model
+                // drops and router cuts are stored in separate columns.
                 let state_tokens = answer
-                    .state_tokens
+                    .state_tokens_used
                     .and_then(|value| i32::try_from(value).ok())
                     .or(built_tokens);
                 let state_tokens_dropped = answer
                     .state_tokens_dropped
-                    .and_then(|value| i32::try_from(value).ok())
-                    .or(built_dropped);
+                    .and_then(|value| i32::try_from(value).ok());
+                let state_tokens_router_dropped = built_dropped;
                 let truncated = built.truncated || answer.truncated;
                 let small = answer.small_safe.clone();
                 let corr = answer.corroborating.clone();
@@ -1087,8 +1189,11 @@ pub fn record_shadow(
                         "confidence": corr.confidence,
                     },
                     "model": &answer.model,
+                    "state_tokens_original": answer.state_tokens,
                     "state_tokens": state_tokens,
+                    "state_tokens_used": answer.state_tokens_used,
                     "state_tokens_dropped": state_tokens_dropped,
+                    "state_tokens_router_dropped": state_tokens_router_dropped,
                     "truncated": truncated,
                 });
                 let probabilities = json!({
@@ -1126,6 +1231,7 @@ pub fn record_shadow(
                     state_chars,
                     state_tokens,
                     state_tokens_dropped,
+                    state_tokens_router_dropped,
                     truncated,
                 }
             }
@@ -1159,7 +1265,8 @@ pub fn record_shadow(
                 state_text: Some(built.text.clone()),
                 state_chars,
                 state_tokens: built_tokens,
-                state_tokens_dropped: built_dropped,
+                state_tokens_dropped: None,
+                state_tokens_router_dropped: built_dropped,
                 truncated: built.truncated,
             },
         };
@@ -1372,14 +1479,17 @@ mod tests {
             }]
         }));
         let built = build_state(&request, 4000, 512).expect("state");
-        assert!(built.text.contains("tool lookup_record"));
-        assert!(built.text.contains("Fetch one record by id"));
-        assert!(built.text.contains("parameters="));
-        assert!(!built.truncated);
+        assert!(built.text.contains("tools=1: lookup_record"));
+        assert!(!built.text.contains("Fetch one record by id"));
+        assert!(!built.text.contains("parameters="));
+        assert!(
+            !built.truncated,
+            "intentional schema omission is not truncation"
+        );
 
-        let tiny = build_state(&request, 80, 512).expect("state");
+        let tiny = build_state(&request, 30, 512).expect("state");
         assert!(tiny.truncated);
         assert!(tiny.dropped_tokens > 0);
-        assert!(tiny.chars <= 80);
+        assert!(tiny.chars <= 30);
     }
 }
