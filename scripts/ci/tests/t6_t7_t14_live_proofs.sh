@@ -317,8 +317,12 @@ elif sid == "OPSP3.2":
         'scopes = ["ops:read"]' in metrics, "ops.metrics does not require ops:read"
     )
     require(
-        "FROM card" in metrics or "FROM approval" in metrics,
-        "ops.metrics returns no concrete SQL metrics",
+        "list_cards_by_type_tx" in metrics and "list_approvals_tx" in metrics,
+        "ops.metrics does not count concrete incident and approval rows",
+    )
+    require(
+        "incidents.len() as i64" in metrics and "with_postmortem" in metrics,
+        "ops.metrics does not return concrete incident counts",
     )
     reads = text("crates/actions/src/ops/reads.rs")
     writes = text("crates/actions/src/ops/writes.rs")
