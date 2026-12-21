@@ -58,6 +58,8 @@ mod approval_window_decide;
 mod approvals;
 #[path = "approvals_null_approver_email.rs"]
 mod approvals_null_approver_email;
+#[path = "arch_model_artefacts.rs"]
+mod arch_model_artefacts;
 #[path = "architecture_artifact_type.rs"]
 mod architecture_artifact_type;
 #[path = "architecture_artifacts.rs"]
@@ -126,6 +128,8 @@ mod benefit_track;
 mod benefits_accountability;
 #[path = "blog_capture_contract.rs"]
 mod blog_capture_contract;
+#[path = "blog_capture_document.rs"]
+mod blog_capture_document;
 #[path = "blog_commission.rs"]
 mod blog_commission;
 #[path = "blog_core_identity.rs"]
@@ -678,6 +682,8 @@ mod queues;
 mod raci;
 #[path = "reclosure_evidence.rs"]
 mod reclosure_evidence;
+#[path = "record_actions.rs"]
+mod record_actions;
 #[path = "record_etag.rs"]
 mod record_etag;
 #[path = "refinement_gate.rs"]

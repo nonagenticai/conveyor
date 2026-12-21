@@ -1520,6 +1520,15 @@ sops:
     inspection: {kind: checker, rule: always}
     outputs: []
 
+  # ── T17 / #3138: the tenant-asset authoring pipeline's drafting step is computed ──────
+  - key: authoring.catalogue.system
+    title: authoring.catalogue — the drafting step generates payloads from the intake
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: []}
+    acceptance_criteria: []
+    inspection: {kind: checker, rule: always}
+    outputs: []
+
   # ── #2574: the article orchestration's computed and call steps have no quality question ─
   - key: blog_article.article.system
     title: Blog article — a computed orchestration stage has no quality question
@@ -1915,6 +1924,15 @@ processes:
     outputs: []
     steps:
       - {position: 1, kind: computed, actor: system, action: procedures.convert_source, sop: procedure.author.system, on_result: fail, max_attempts: 1, input_template: {job: "{{run.inputs.job}}"}}
+  # T17 / #3138: the tenant-asset authoring pipeline, beside procedure.author. Its one computed
+  # step drafts the tenant asset catalogue from a recorded intake's brief and source documents in
+  # dependency order; every draft stays `draft` behind the human `authoring.review` gate. No step
+  # publishes or decides a review, so the pipeline can never release its own work.
+  - key: authoring.catalogue
+    title: authoring.catalogue — draft the tenant asset catalogue from a recorded intake
+    outputs: []
+    steps:
+      - {position: 1, kind: computed, actor: system, action: authoring.draft_catalogue, sop: authoring.catalogue.system, on_result: fail, max_attempts: 1, input_template: {intake_id: "{{run.inputs.intake_id}}", actor_id: "{{run.inputs.actor_id}}"}}
   # #2574: one commissioned article runs vocabulary → research → slices → divergent authoring →
   # review as ONE process. Every step is computed or a call; no step binds an executor, so the
   # process carries no capability and starts without a readiness check (like procedure.author).

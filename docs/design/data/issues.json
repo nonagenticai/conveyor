@@ -3,15 +3,131 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-21T01:21:58Z"
+    "generated_at": "2026-12-21T05:22:15Z"
   },
   "issues": [
+    {
+      "number": 3229,
+      "title": "ci: accept the generated-only unnumbered skipped checks-shard in the merge verdict",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/3229",
+      "updatedAt": "2026-12-21T05:12:08Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a conveyor delivery session reading the push-to-main verdict, I want a generated-only merge-queue run with a single unnumbered skipped `checks-shard` job, a successful `shard-plan (full)` marker and a successful `checks-merge` aggregate to evaluate GREEN, so that main is not falsely red after every generated-only merge while partial skips and malformed runs stay red.",
+        "scenarios": [
+          {
+            "key": "merge-verdict.generated-only.1",
+            "name": "a generated-only merge-queue run with one unnumbered skipped checks-shard is green",
+            "part": "P1",
+            "given": [
+              "a push-to-main run whose checks-shard job is skipped",
+              "a merge-queue ci run at the same head SHA with shard-plan (full) success, one unnumbered checks-shard job skipped, and checks-merge success"
+            ],
+            "when": [
+              "scripts/ci/merge_verdict.py evaluates the push run with --push-main-skip"
+            ],
+            "then": [
+              "the verdict is GREEN and exits 0"
+            ]
+          },
+          {
+            "key": "merge-verdict.generated-only.2",
+            "name": "a partial skip or malformed merge-queue run stays red",
+            "part": "P1",
+            "given": [
+              "a push-to-main run whose checks-shard job is skipped",
+              "a merge-queue ci run whose shard jobs are not all skipped, or that has an unplanned/duplicate shard, a missing/unknown/duplicate plan marker, or a missing or failed checks-merge"
+            ],
+            "when": [
+              "scripts/ci/merge_verdict.py evaluates the push run with --push-main-skip"
+            ],
+            "then": [
+              "the verdict is RED and exits 1 naming the offending shard, marker or aggregate"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches only `scripts/ci/conveyor_ci/verdict.py` and `scripts/ci/tests/merge_verdict.sh`; no `blocked-by` and no other unit's files.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (generated-only collapsed skip GREEN, partial/malformed RED) is fixed; the helper parameter name and fixture placement are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the measured false RED on main in 3 of 3 recent generated-only merges (push runs 50710743456, 50703697674, 50699156714).",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@55ffba9acc6384dc3ff955395fe92eaeb650ca81` measured 2026-12-21; both files are named and merge-group run 50708893319 is the exact fixture shape.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one verdict guard, one test fixture file; one issue, one branch, one PR.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "both scenarios carry `@verify=merge-verdict.generated-only.*` and the `Verify:` harness `bash scripts/ci/tests/merge_verdict.sh`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "merge-verdict.generated-only.1",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/merge_verdict.sh"
+          },
+          {
+            "scenario": "merge-verdict.generated-only.2",
+            "evidence": "to fill",
+            "evidenced": false,
+            "verify": "bash scripts/ci/tests/merge_verdict.sh"
+          }
+        ],
+        "routes": [
+          {
+            "id": "merge-verdict.generated-only.1",
+            "route": "harness"
+          },
+          {
+            "id": "merge-verdict.generated-only.2",
+            "route": "harness"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `merge-verdict.generated-only.1` has no evidence",
+          "the DoD row for `merge-verdict.generated-only.2` has no evidence"
+        ]
+      }
+    },
     {
       "number": 3220,
       "title": "fix: B-023 review fact-gate failure feeds the bounded fixer and re-verifies",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3220",
-      "updatedAt": "2026-12-20T22:48:24Z",
+      "updatedAt": "2026-12-21T05:11:09Z",
       "labels": [
         {
           "name": "unit",
@@ -28,7 +144,7 @@
       ],
       "readiness": {
         "schema": "unit-readiness-detail/v1",
-        "story": "As the B-023 blog pilot operator, I want a failed fact-verification sentence to feed the bounded fixer with its exact text and reason and the review to re-verify the fixed article until convergence or the three-attempt bound, so that a single unsupported sentence is corrected before review instead of terminating the article at `convergence_refuse`.",
+        "story": "As the B-023 blog pilot operator, I want a failed fact-verification sentence to feed the bounded fixer with its exact text and reason and the review to re-verify the fixed article until convergence or the three-attempt bound, and an absent optional beat slice to be a typed empty slice rather than a review refusal, so that a single unsupported sentence is corrected before review instead of terminating the article at `convergence_refuse` and a sparse research hand-off does not block review at row 6.",
         "scenarios": [
           {
             "key": "BRC.1",
@@ -93,6 +209,22 @@
               "review.ok is false and split_refuse fails the run",
               "no verifier, target or fixer node runs"
             ]
+          },
+          {
+            "key": "BRC.5",
+            "name": "An absent optional evidence or action slice is a typed empty slice while a missing core slice still refuses",
+            "part": "P4",
+            "given": [
+              "a sparse research beat_slices hand-off with core beats and classical only, omitting optional evidence and action"
+            ],
+            "when": [
+              "blog.review_target targets an optional evidence or action failure and separately a missing core frontier failure"
+            ],
+            "then": [
+              "the optional targets succeed with empty dossier_slice and slice_document_id and the current beat text",
+              "a present optional slice is loaded normally",
+              "the missing core frontier target is refused review_slice_missing"
+            ]
           }
         ],
         "invest": [
@@ -130,27 +262,33 @@
         "dod": [
           {
             "scenario": "BRC.1",
-            "evidence": "passed at 64a1ea0e8c: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-workflow --test blog_review --test blog_fanout --test blog_handoff --locked` (blog_review 9 passed, blog_fanout 5 passed, blog_handoff 10 passed)",
+            "evidence": "passed at add11f73713a55e698610d90bedf542519216aed: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-workflow --test blog_review --test blog_fanout --test blog_handoff --locked` (blog_review 9 passed, blog_fanout 5 passed, blog_handoff 10 passed)",
             "evidenced": true,
             "verify": "crates/workflow/tests/blog_review.rs::convergence_failure_feeds_the_fixer_and_reverifies"
           },
           {
             "scenario": "BRC.2",
-            "evidence": "passed at 64a1ea0e8c: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-actions --test blog_review --locked` (9 passed)",
+            "evidence": "passed at add11f73713a55e698610d90bedf542519216aed: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-actions --test blog_review --test blog_seam_variable --locked` (10 blog_review passed, 18 seam passed)",
             "evidenced": true,
             "verify": "crates/actions/tests/blog_review.rs::recheck_fails_on_non_ok_convergence"
           },
           {
             "scenario": "BRC.3",
-            "evidence": "passed at 64a1ea0e8c: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-workflow --test blog_review --test blog_fanout --test blog_handoff --locked` (blog_review 9 passed)",
+            "evidence": "passed at add11f73713a55e698610d90bedf542519216aed: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-workflow --test blog_review --test blog_fanout --test blog_handoff --locked` (blog_review 9 passed)",
             "evidenced": true,
             "verify": "crates/workflow/tests/blog_review.rs::unfixable_convergence_refuses_after_three_attempts"
           },
           {
             "scenario": "BRC.4",
-            "evidence": "passed at 64a1ea0e8c: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-workflow --test blog_review --test blog_fanout --test blog_handoff --locked` (blog_review 9 passed)",
+            "evidence": "passed at add11f73713a55e698610d90bedf542519216aed: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-workflow --test blog_review --test blog_fanout --test blog_handoff --locked` (blog_review 9 passed)",
             "evidenced": true,
             "verify": "crates/workflow/tests/blog_review.rs::split_plan_still_refuses_without_fixer"
+          },
+          {
+            "scenario": "BRC.5",
+            "evidence": "passed at add11f73713a55e698610d90bedf542519216aed: `CARGO_GUARD_MAX_PARALLEL=4 python3 [redacted-path] test -p conveyor-actions --test blog_review --test blog_seam_variable --locked` (10 blog_review passed)",
+            "evidenced": true,
+            "verify": "crates/actions/tests/blog_review.rs::review_target_handles_sparse_optional_slices"
           }
         ],
         "routes": [
@@ -168,6 +306,10 @@
           },
           {
             "id": "BRC.4",
+            "route": "test:rust"
+          },
+          {
+            "id": "BRC.5",
             "route": "test:rust"
           }
         ]
@@ -456,9 +598,9 @@
     {
       "number": 3215,
       "title": "fix: B-023 research capture document_id must be a stored capture UUID, not a 40-hex blob SHA",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3215",
-      "updatedAt": "2026-12-20T22:34:52Z",
+      "updatedAt": "2026-12-21T05:21:38Z",
       "labels": [
         {
           "name": "unit",
@@ -1416,7 +1558,7 @@
       "title": "feat(media): media.jeveration_text_to_image external action over the Jeveration model host",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3200",
-      "updatedAt": "2026-12-20T21:27:19Z",
+      "updatedAt": "2026-12-21T05:17:51Z",
       "labels": [
         {
           "name": "unit",
@@ -1576,43 +1718,43 @@
         "dod": [
           {
             "scenario": "JEVT2I.P1.1",
-            "evidence": "PASS \u2014 run `50660417404` shard 3: `jeveration_text_to_image::jeveration_is_registrable_and_byo_only` (Rust sources unchanged since `19ad136e6`)",
+            "evidence": "PASS \u2014 run `50729172902` shard 1: `jeveration_text_to_image::jeveration_is_registrable_and_byo_only` (Rust sources unchanged since `1a26bf5cf`)",
             "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::jeveration_is_registrable_and_byo_only"
           },
           {
             "scenario": "JEVT2I.P2.1",
-            "evidence": "PASS \u2014 run `50660417404` shard 3: `jeveration_text_to_image::a_tenant_endpoint_and_token_produce_one_stored_document` (Rust sources unchanged since `19ad136e6`)",
+            "evidence": "PASS \u2014 run `50729172902` shard 1: `jeveration_text_to_image::a_tenant_endpoint_and_token_produce_one_stored_document` (Rust sources unchanged since `1a26bf5cf`)",
             "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::a_tenant_endpoint_and_token_produce_one_stored_document"
           },
           {
             "scenario": "JEVT2I.P2.2",
-            "evidence": "PASS \u2014 run `50660417404` shard 3: `jeveration_text_to_image::a_missing_tenant_row_or_token_is_refused` (Rust sources unchanged since `19ad136e6`)",
+            "evidence": "PASS \u2014 run `50729172902` shard 1: `jeveration_text_to_image::a_missing_tenant_row_or_token_is_refused` (Rust sources unchanged since `1a26bf5cf`)",
             "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::a_missing_tenant_row_or_token_is_refused"
           },
           {
             "scenario": "JEVT2I.P2.3",
-            "evidence": "PASS \u2014 run `50660417404` shard 3: `jeveration_text_to_image::prompt_seed_and_unknown_fields_are_refused_before_the_call` (Rust sources unchanged since `19ad136e6`)",
+            "evidence": "PASS \u2014 run `50729172902` shard 1: `jeveration_text_to_image::prompt_seed_and_unknown_fields_are_refused_before_the_call` (Rust sources unchanged since `1a26bf5cf`)",
             "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::prompt_seed_and_unknown_fields_are_refused_before_the_call"
           },
           {
             "scenario": "JEVT2I.P2.4",
-            "evidence": "PASS \u2014 run `50660417404` shard 3: `jeveration_text_to_image::a_host_429_maps_to_a_throttled_refusal_without_retry` (Rust sources unchanged since `19ad136e6`)",
+            "evidence": "PASS \u2014 run `50729172902` shard 1: `jeveration_text_to_image::a_host_429_maps_to_a_throttled_refusal_without_retry` (Rust sources unchanged since `1a26bf5cf`)",
             "evidenced": true,
             "verify": "crates/actions/tests/jeveration_text_to_image.rs::a_host_429_maps_to_a_throttled_refusal_without_retry"
           },
           {
             "scenario": "JEVT2I.P3.1",
-            "evidence": "PASS \u2014 run `50660417404` shard 3: `estate_toolkits::a_draft_jeveration_toolkit_is_embedded` (Rust sources unchanged since `19ad136e6`)",
+            "evidence": "PASS \u2014 run `50729172902` shard 1: `estate_toolkits::a_draft_jeveration_toolkit_is_embedded` (Rust sources unchanged since `1a26bf5cf`)",
             "evidenced": true,
             "verify": "crates/actions/tests/estate_toolkits.rs::a_draft_jeveration_toolkit_is_embedded"
           },
           {
             "scenario": "JEVT2I.P3.2",
-            "evidence": "PASS \u2014 run `50660417404` shard 1: `conveyor-api::externals_declared::every_external_action_declares_its_services_path_prefix`; registry invariants + walk coverage re-run at `40f89d30e` (Rust sources unchanged since `19ad136e6`)",
+            "evidence": "PASS \u2014 run `50729172902` shard 1: `conveyor-api::externals_declared::every_external_action_declares_its_services_path_prefix`; registry invariants + walk coverage re-run at `ae129e8b1` (Rust sources unchanged since `1a26bf5cf`)",
             "evidenced": true,
             "verify": "crates/api/tests/externals_declared.rs::every_external_action_declares_its_services_path_prefix"
           }
@@ -4419,7 +4561,7 @@
       "title": "T20/T0: arm the conveyor tenant for self-development \u2014 staff the job set, arm gates, register the repository and grant session access",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3181",
-      "updatedAt": "2026-12-20T08:41:43Z",
+      "updatedAt": "2026-12-21T04:47:08Z",
       "labels": [
         {
           "name": "unit",
@@ -4686,15 +4828,15 @@
       "title": "T6/T18: repository and CI reads are hardcoded to nonagenticai/conveyor and a platform token",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3180",
-      "updatedAt": "2026-12-20T08:41:37Z",
+      "updatedAt": "2026-12-21T05:14:16Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T6",
@@ -5116,15 +5258,15 @@
       "title": "T14/T13: publish and bind the GitHub gateway and coding toolkits for the conveyor tenant",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3178",
-      "updatedAt": "2026-12-20T08:41:31Z",
+      "updatedAt": "2026-12-21T05:17:54Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T13",
@@ -5231,25 +5373,25 @@
         "dod": [
           {
             "scenario": "TOOLBINDP1.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.1` at the PR head",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.1` passed at `191a40c93a1ec896ef0a8d9cccb82e8632f9c451` \u2014 ok: TOOLBINDP1.1 github toolkit published (37 tools: 15 read/22 write effects), probe live 200 at v1",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.1"
           },
           {
             "scenario": "TOOLBINDP1.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.2` at the PR head",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.2` passed at `191a40c93a1ec896ef0a8d9cccb82e8632f9c451` \u2014 ok: TOOLBINDP1.2 live least-privilege github read (issue 3178, duration 1189 ms) plus sealed-alias broker fixture",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP1.2"
           },
           {
             "scenario": "TOOLBINDP2.1",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.1` at the PR head",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.1` passed at `191a40c93a1ec896ef0a8d9cccb82e8632f9c451` \u2014 ok: TOOLBINDP2.1 tenant declaration binds github (github.token) and coding (licence.token) on role agents; apply self-test passes; fixture calls both reads",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.1"
           },
           {
             "scenario": "TOOLBINDP2.2",
-            "evidence": "pending delivery \u2014 `bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.2` at the PR head",
+            "evidence": "`bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.2` passed at `191a40c93a1ec896ef0a8d9cccb82e8632f9c451` \u2014 ok: TOOLBINDP2.2 broker refuses absent/disabled bindings 409 tool_not_ready before dispatch and records no ledger row; fixture proves both",
             "evidenced": true,
             "verify": "bash scripts/ci/tests/toolkit_bindings.sh TOOLBINDP2.2"
           }
@@ -5283,15 +5425,15 @@
       "title": "T6: the GitHub channel \u2014 sync issue, branch, PR, check and merge facts into conveyor rows",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3177",
-      "updatedAt": "2026-12-20T08:23:09Z",
+      "updatedAt": "2026-12-21T05:14:43Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T6",
@@ -8624,15 +8766,15 @@
       "title": "arch: enforce the mandatory artefact metadata in the C-02/C-U3 artefact unit",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3152",
-      "updatedAt": "2026-12-20T13:03:04Z",
+      "updatedAt": "2026-12-21T04:35:12Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:blocked",
-          "color": "D93F0B"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T9",
@@ -8677,7 +8819,7 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "one typed `blocked-by` row (#3149, open); once it lands this unit owns `crates/store/src/architecture.rs` (approval completeness), `migrations/0054_architecture.sql` only if a schema check is added, the artefact tests, and the new `scripts/ci/tests/artefact_metadata_enforcement.sh`; if a migration is added it takes the next free number \u2265 `0234` at pickup.",
+            "evidence": "no open `blocked-by` (#3149 closed 2026-12-21, PR #3227); this unit owns `crates/store/src/architecture.rs` (approval completeness), `migrations/0054_architecture.sql` only if a schema check is added, the artefact tests, and the new `scripts/ci/tests/artefact_metadata_enforcement.sh`; if a migration is added it takes the next free number \u2265 `0234` at pickup.",
             "met": true
           },
           {
@@ -9075,9 +9217,9 @@
     {
       "number": 3149,
       "title": "arch: C-U3 model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/3149",
-      "updatedAt": "2026-12-20T13:02:58Z",
+      "updatedAt": "2026-12-21T04:21:28Z",
       "labels": [
         {
           "name": "unit",
@@ -14409,15 +14551,15 @@
       "title": "arch: extend the profile with the plateau kind and transition/Implementation & Migration elements (Table B #7)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3115",
-      "updatedAt": "2026-12-20T13:02:37Z",
+      "updatedAt": "2026-12-21T04:51:06Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T9",
@@ -14460,7 +14602,7 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "one typed `blocked-by` row (#3100 via PR #3123, open); once it lands this unit owns `crates/domain/src/profile/archimate.rs`, the profile tests and the plateau model; sequenced before #3111 and #3162 on the same profile file; no new migration planned (next free \u2265 `0234` at pickup if needed).",
+            "evidence": "one typed `blocked-by` row (#3100 closed 2026-12-20, PR #3123 merged); this unit now owns `crates/domain/src/profile/archimate.rs`, the profile tests and the plateau model; sequenced before #3111 and #3162 on the same profile file; no new migration planned (next free \u2265 `0234` at pickup if needed).",
             "met": true
           },
           {
@@ -20564,7 +20706,7 @@
       "title": "Production unblock: seeded demo_video flow, deck output and YouTube upload",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/3059",
-      "updatedAt": "2026-12-20T20:46:34Z",
+      "updatedAt": "2026-12-21T05:02:07Z",
       "labels": [
         {
           "name": "unit",

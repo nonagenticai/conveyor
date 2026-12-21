@@ -64,8 +64,8 @@ pub const FORBIDDEN_PAYLOAD_KEYS: [&str; 4] = [
 
 /// The columns every asset read returns.
 const ASSET_COLUMNS: &str = "id, intake_id, kind, key, payload, depends_on, status, \
-    review_approval_id, published_at, published_meeting_type_id, version, created_by, \
-    created_at, updated_at";
+    review_approval_id, published_at, published_meeting_type_id, published_target_id, \
+    published_target_table, version, created_by, created_at, updated_at";
 
 /// The columns every intake read returns.
 const INTAKE_COLUMNS: &str =
@@ -116,6 +116,11 @@ pub struct AssetRecord {
     pub published_at: Option<DateTime<Utc>>,
     /// The `meeting_type` version this policy asset published; NULL for every other kind.
     pub published_meeting_type_id: Option<Uuid>,
+    /// The row id of the owning aggregate materialised at publication (NULL for the keyed
+    /// `approval_policy` owner, which has no uuid id, and for every unpublished row).
+    pub published_target_id: Option<Uuid>,
+    /// The owning table materialised at publication; NULL until published.
+    pub published_target_table: Option<String>,
     /// The change counter (a review and a publish each bump it).
     pub version: i64,
     /// Who drafted it.
@@ -188,6 +193,42 @@ pub enum AuthoringError {
         /// The refusal, verbatim.
         detail: String,
     },
+    /// A kind whose owning aggregate or publish action does not exist yet (T17 P2, Q2).
+    #[error("{kind:?} has no owning publish action in this build: {action} is missing")]
+    OwnerMissing {
+        /// The refused asset kind.
+        kind: String,
+        /// The owning action that does not exist.
+        action: &'static str,
+    },
+    /// A payload that cannot be materialised into its owning aggregate.
+    #[error("{kind} asset payload: {detail}")]
+    PayloadInvalid {
+        /// The asset kind.
+        kind: String,
+        /// What is wrong with the payload.
+        detail: String,
+    },
+    /// The owning aggregate refused the materialisation (a duplicate key, a bad parent, …).
+    #[error("the owning aggregate {owner} refused the asset: {detail}")]
+    OwnerRefused {
+        /// The owning action/aggregate that refused.
+        owner: &'static str,
+        /// The refusal text.
+        detail: String,
+    },
+    /// A policy asset that would widen a tool grant (SPEC_V2 §5.7, D55).
+    #[error(
+        "no asset may change the approval policy for {action:?}: a chat message or document can \
+         never widen a tool grant"
+    )]
+    ToolGrantWidening {
+        /// The action the payload named.
+        action: String,
+    },
+    /// The brief names no tenant asset kind the pipeline can draft.
+    #[error("the brief names no tenant asset to draft")]
+    NoAssetsInBrief,
 }
 
 /// Why an authoring read or write failed.
@@ -503,13 +544,912 @@ pub async fn asset_review_tx(
     })
 }
 
+/// One owning aggregate row materialised for a published authoring asset.
+struct OwnerTarget {
+    /// The owning table the asset released.
+    table: &'static str,
+    /// The owning row's id, when the owner is keyed by a uuid (`approval_policy` is keyed by
+    /// its action and leaves this NULL).
+    id: Option<Uuid>,
+    /// The `meeting_type` version a policy asset wrote, when any.
+    meeting_type_id: Option<Uuid>,
+}
+
+fn invalid_payload(kind: &str, detail: impl Into<String>) -> AuthoringStoreError {
+    AuthoringError::PayloadInvalid {
+        kind: kind.to_owned(),
+        detail: detail.into(),
+    }
+    .into()
+}
+
+/// The first non-blank string under one of `keys`, else the non-blank `fallback`.
+fn payload_text(
+    payload: &Value,
+    keys: &[&str],
+    fallback: &str,
+    kind: &str,
+) -> Result<String, AuthoringStoreError> {
+    for key in keys {
+        if let Some(text) = payload.get(*key).and_then(Value::as_str) {
+            let trimmed = text.trim();
+            if !trimmed.is_empty() {
+                return Ok(trimmed.to_owned());
+            }
+        }
+    }
+    let fallback = fallback.trim();
+    if fallback.is_empty() {
+        return Err(invalid_payload(
+            kind,
+            format!("payload {} must not be blank", keys.join("/")),
+        ));
+    }
+    Ok(fallback.to_owned())
+}
+
+fn payload_optional_text(payload: &Value, keys: &[&str]) -> Option<String> {
+    keys.iter().find_map(|key| {
+        payload
+            .get(*key)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+            .map(str::to_owned)
+    })
+}
+
+fn payload_uuid_option(
+    payload: &Value,
+    key: &str,
+    kind: &str,
+) -> Result<Option<Uuid>, AuthoringStoreError> {
+    let Some(raw) = payload.get(key) else {
+        return Ok(None);
+    };
+    if raw.is_null() {
+        return Ok(None);
+    }
+    let Some(text) = raw.as_str() else {
+        return Err(invalid_payload(
+            kind,
+            format!("{key} must be a uuid string"),
+        ));
+    };
+    Uuid::parse_str(text.trim())
+        .map(Some)
+        .map_err(|_| invalid_payload(kind, format!("{key} is not a uuid: {text:?}")))
+}
+
+fn payload_object(payload: &Value, key: &str) -> Value {
+    payload
+        .get(key)
+        .filter(|value| value.is_object())
+        .cloned()
+        .unwrap_or_else(|| json!({}))
+}
+
+fn payload_string_list(payload: &Value, key: &str) -> Option<Vec<String>> {
+    payload.get(key).and_then(Value::as_array).map(|items| {
+        items
+            .iter()
+            .filter_map(Value::as_str)
+            .map(|item| item.trim().to_owned())
+            .filter(|item| !item.is_empty())
+            .collect()
+    })
+}
+
+/// The owning row a published asset of `kind` and `key` released, when one exists.
+async fn published_target_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    kind: &str,
+    key: &str,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT published_target_id FROM authoring_asset
+          WHERE tenant_id = $1 AND kind = $2 AND key = $3 AND status = 'published'
+          ORDER BY published_at DESC NULLS LAST, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(kind)
+    .bind(key)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
+/// An industry row id by key (an industry authored outside the pipeline still resolves).
+async fn industry_by_key_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    key: &str,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar("SELECT id FROM industry WHERE tenant_id = $1 AND key = $2")
+        .bind(tenant.as_uuid())
+        .bind(key)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// The first published dependency of `kind` in `depends_on`, with its owning row id.
+async fn dependency_target_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    depends_on: &[Uuid],
+    kind: &str,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    for asset in depends_on {
+        let found: Option<Uuid> = sqlx::query_scalar(
+            "SELECT published_target_id FROM authoring_asset
+              WHERE tenant_id = $1 AND id = $2 AND kind = $3 AND status = 'published'
+                AND published_target_id IS NOT NULL",
+        )
+        .bind(tenant.as_uuid())
+        .bind(asset)
+        .bind(kind)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if found.is_some() {
+            return Ok(found);
+        }
+    }
+    Ok(None)
+}
+
+async fn materialise_industry_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset: &AssetRecord,
+) -> Result<OwnerTarget, AuthoringStoreError> {
+    let name = payload_text(&asset.payload, &["name", "title"], &asset.key, "industry")?;
+    let row = crate::organisation::industry_create_tx(
+        conn,
+        tenant,
+        &crate::organisation::NewIndustry {
+            key: asset.key.trim().to_owned(),
+            name,
+            meta: payload_object(&asset.payload, "meta"),
+        },
+    )
+    .await
+    .map_err(|error| match error {
+        crate::organisation::OrganisationStoreError::Database(error) => {
+            AuthoringStoreError::Database(error)
+        }
+        other => AuthoringError::OwnerRefused {
+            owner: "industries.create",
+            detail: other.to_string(),
+        }
+        .into(),
+    })?;
+    Ok(OwnerTarget {
+        table: "industry",
+        id: Some(row.id),
+        meeting_type_id: None,
+    })
+}
+
+async fn materialise_department_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset: &AssetRecord,
+) -> Result<OwnerTarget, AuthoringStoreError> {
+    let name = payload_text(&asset.payload, &["name", "title"], &asset.key, "department")?;
+    let parent_id = payload_uuid_option(&asset.payload, "parent_id", "department")?;
+    let mut industry_id = payload_uuid_option(&asset.payload, "industry_id", "department")?;
+    if industry_id.is_none()
+        && let Some(key) = payload_optional_text(&asset.payload, &["industry_key"])
+    {
+        industry_id = match published_target_tx(conn, tenant, "industry", &key).await? {
+            Some(id) => Some(id),
+            None => industry_by_key_tx(conn, tenant, &key).await?,
+        };
+    }
+    let ordinal = match asset.payload.get("ordinal") {
+        None | Some(Value::Null) => None,
+        Some(value) => {
+            let Some(number) = value.as_i64() else {
+                return Err(invalid_payload("department", "ordinal must be an integer"));
+            };
+            let ordinal = i32::try_from(number)
+                .map_err(|_| invalid_payload("department", "ordinal is out of range"))?;
+            Some(ordinal)
+        }
+    };
+    let is_primary = asset
+        .payload
+        .get("is_primary")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let row = crate::actions::department_create(
+        conn,
+        tenant,
+        &crate::actions::NewDepartment {
+            name: &name,
+            parent_id,
+            industry_id,
+            ordinal,
+            is_primary,
+        },
+    )
+    .await
+    .map_err(|error| match error {
+        crate::actions::ActionParentError::Database(error) => AuthoringStoreError::Database(error),
+        crate::actions::ActionParentError::NotFound(what) => invalid_payload(
+            "department",
+            format!("the referenced {what} does not exist in this tenant"),
+        ),
+        other => AuthoringError::OwnerRefused {
+            owner: "departments.create",
+            detail: other.to_string(),
+        }
+        .into(),
+    })?;
+    Ok(OwnerTarget {
+        table: "department",
+        id: Some(row.id),
+        meeting_type_id: None,
+    })
+}
+
+async fn materialise_capability_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset: &AssetRecord,
+) -> Result<OwnerTarget, AuthoringStoreError> {
+    let code = payload_text(&asset.payload, &["code"], &asset.key, "capability")?;
+    let label = payload_text(
+        &asset.payload,
+        &["label", "name", "title"],
+        &code,
+        "capability",
+    )?;
+    let record = crate::capability::create_capability_tx(
+        conn,
+        tenant,
+        &crate::capability::NewCapability {
+            portfolio_id: payload_uuid_option(&asset.payload, "portfolio_id", "capability")?,
+            parent_id: payload_uuid_option(&asset.payload, "parent_id", "capability")?,
+            domain_id: payload_uuid_option(&asset.payload, "domain_id", "capability")?,
+            code,
+            label,
+            description: asset
+                .payload
+                .get("description")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned(),
+            status: "draft".to_owned(),
+            meta: payload_object(&asset.payload, "meta"),
+            action_patterns: payload_string_list(&asset.payload, "action_patterns")
+                .unwrap_or_default(),
+        },
+    )
+    .await
+    .map_err(|error| match error {
+        crate::capability::CapabilityStoreError::Database(error) => {
+            AuthoringStoreError::Database(error)
+        }
+        other => AuthoringError::OwnerRefused {
+            owner: "capabilities.create",
+            detail: other.to_string(),
+        }
+        .into(),
+    })?;
+    let published =
+        crate::capability::publish_capability_tx(conn, tenant, record.id, record.version)
+            .await
+            .map_err(|error| match error {
+                crate::capability::CapabilityStoreError::Database(error) => {
+                    AuthoringStoreError::Database(error)
+                }
+                other => AuthoringError::OwnerRefused {
+                    owner: "capabilities.publish",
+                    detail: other.to_string(),
+                }
+                .into(),
+            })?;
+    Ok(OwnerTarget {
+        table: "capability",
+        id: Some(published.id),
+        meeting_type_id: None,
+    })
+}
+
+async fn materialise_procedure_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset: &AssetRecord,
+) -> Result<OwnerTarget, AuthoringStoreError> {
+    let title = payload_text(&asset.payload, &["title", "name"], &asset.key, "procedure")?;
+    let acceptance_criteria = asset
+        .payload
+        .get("acceptance_criteria")
+        .cloned()
+        .unwrap_or_else(|| json!([]));
+    let inspection = asset
+        .payload
+        .get("inspection")
+        .cloned()
+        .unwrap_or_else(|| json!({}));
+    let outputs = asset
+        .payload
+        .get("outputs")
+        .cloned()
+        .unwrap_or_else(|| json!([]));
+    // The same judge contract `procedures.publish` validates before the version is frozen.
+    conveyor_domain::procedure::validate_publish(&acceptance_criteria, &inspection, &outputs)
+        .map_err(|errors| {
+            let detail = errors
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join("; ");
+            invalid_payload("procedure", detail)
+        })?;
+    let draft = crate::procedure::create_draft_tx(
+        conn,
+        tenant,
+        &crate::procedure::NewSop {
+            key: asset.key.trim().to_owned(),
+            title,
+            description: asset
+                .payload
+                .get("description")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned(),
+            definition_of_ready: payload_object(&asset.payload, "definition_of_ready"),
+            definition_of_done: payload_object(&asset.payload, "definition_of_done"),
+            acceptance_criteria,
+            inspection,
+            outputs,
+            source_asset_id: None,
+            knowledge_pack_ref: asset
+                .payload
+                .get("knowledge_pack_ref")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned(),
+            action_text: asset
+                .payload
+                .get("action_text")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+        },
+    )
+    .await
+    .map_err(|error| match error {
+        crate::procedure::SopStoreError::Database(error) => AuthoringStoreError::Database(error),
+        other => AuthoringError::OwnerRefused {
+            owner: "procedures.publish",
+            detail: other.to_string(),
+        }
+        .into(),
+    })?;
+    let published = crate::procedure::publish_tx(conn, tenant, draft.id)
+        .await
+        .map_err(|error| match error {
+            crate::procedure::SopStoreError::Database(error) => {
+                AuthoringStoreError::Database(error)
+            }
+            other => AuthoringError::OwnerRefused {
+                owner: "procedures.publish",
+                detail: other.to_string(),
+            }
+            .into(),
+        })?;
+    if let Some(approval_id) = asset.review_approval_id {
+        crate::procedure::set_procedure_approval_tx(conn, tenant, published.id, approval_id)
+            .await
+            .map_err(|error| match error {
+                crate::procedure::SopStoreError::Database(error) => {
+                    AuthoringStoreError::Database(error)
+                }
+                other => AuthoringError::OwnerRefused {
+                    owner: "procedures.publish",
+                    detail: other.to_string(),
+                }
+                .into(),
+            })?;
+    }
+    Ok(OwnerTarget {
+        table: "procedure",
+        id: Some(published.id),
+        meeting_type_id: None,
+    })
+}
+
+async fn materialise_job_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset: &AssetRecord,
+) -> Result<OwnerTarget, AuthoringStoreError> {
+    let title = payload_text(&asset.payload, &["title", "name"], &asset.key, "job")?;
+    let family = asset
+        .payload
+        .get("family")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned();
+    let mut industry_id = payload_uuid_option(&asset.payload, "industry_id", "job")?;
+    if industry_id.is_none()
+        && let Some(key) = payload_optional_text(&asset.payload, &["industry_key"])
+    {
+        industry_id = match published_target_tx(conn, tenant, "industry", &key).await? {
+            Some(id) => Some(id),
+            None => industry_by_key_tx(conn, tenant, &key).await?,
+        };
+    }
+    if industry_id.is_none() {
+        industry_id = dependency_target_tx(conn, tenant, &asset.depends_on, "industry").await?;
+    }
+    let Some(industry_id) = industry_id else {
+        return Err(invalid_payload(
+            "job",
+            "a job asset must name its industry (industry_id, industry_key or a published \
+             industry dependency)",
+        ));
+    };
+
+    let mut departments: Vec<crate::organisation::PlacementIn> = Vec::new();
+    if let Some(items) = asset.payload.get("departments").and_then(Value::as_array) {
+        for (index, item) in items.iter().enumerate() {
+            let Some(raw) = item
+                .get("department_id")
+                .and_then(Value::as_str)
+                .map(str::trim)
+            else {
+                return Err(invalid_payload(
+                    "job",
+                    "each departments entry needs a department_id",
+                ));
+            };
+            let department_id = Uuid::parse_str(raw).map_err(|_| {
+                invalid_payload("job", format!("department_id is not a uuid: {raw:?}"))
+            })?;
+            let ordinal = item
+                .get("ordinal")
+                .and_then(Value::as_i64)
+                .and_then(|value| i32::try_from(value).ok())
+                .unwrap_or(i32::try_from(index + 1).unwrap_or(i32::MAX));
+            let is_primary = item
+                .get("is_primary")
+                .and_then(Value::as_bool)
+                .unwrap_or(index == 0);
+            departments.push(crate::organisation::PlacementIn {
+                department_id,
+                ordinal,
+                is_primary,
+            });
+        }
+    }
+    if departments.is_empty() {
+        let keys: Vec<String> = payload_string_list(&asset.payload, "department_keys")
+            .or_else(|| {
+                payload_optional_text(&asset.payload, &["department_key"]).map(|key| vec![key])
+            })
+            .unwrap_or_default();
+        for (index, key) in keys.iter().enumerate() {
+            let Some(department_id) = published_target_tx(conn, tenant, "department", key).await?
+            else {
+                return Err(invalid_payload(
+                    "job",
+                    format!("the department {key:?} is not a published department"),
+                ));
+            };
+            departments.push(crate::organisation::PlacementIn {
+                department_id,
+                ordinal: i32::try_from(index + 1).unwrap_or(i32::MAX),
+                is_primary: index == 0,
+            });
+        }
+    }
+    if departments.is_empty() {
+        for dependency in &asset.depends_on {
+            let found: Option<Uuid> = sqlx::query_scalar(
+                "SELECT published_target_id FROM authoring_asset
+                  WHERE tenant_id = $1 AND id = $2 AND kind = 'department'
+                    AND status = 'published' AND published_target_id IS NOT NULL",
+            )
+            .bind(tenant.as_uuid())
+            .bind(dependency)
+            .fetch_optional(&mut *conn)
+            .await?;
+            if let Some(department_id) = found {
+                let is_primary = departments.is_empty();
+                let ordinal = i32::try_from(departments.len() + 1).unwrap_or(i32::MAX);
+                departments.push(crate::organisation::PlacementIn {
+                    department_id,
+                    ordinal,
+                    is_primary,
+                });
+            }
+        }
+    }
+    if departments.is_empty() {
+        return Err(invalid_payload(
+            "job",
+            "a job asset must name its department placement (departments, department_keys or a \
+             published department dependency)",
+        ));
+    }
+    let job = crate::organisation::job_create_tx(
+        conn,
+        tenant,
+        &crate::organisation::NewJob {
+            job_key: asset.key.trim().to_owned(),
+            industry_id,
+            family,
+            title,
+            status: "active".to_owned(),
+            definition: payload_object(&asset.payload, "definition"),
+            meta: payload_object(&asset.payload, "meta"),
+            departments,
+        },
+    )
+    .await
+    .map_err(|error| match error {
+        crate::organisation::OrganisationStoreError::Database(error) => {
+            AuthoringStoreError::Database(error)
+        }
+        other => AuthoringError::OwnerRefused {
+            owner: "job_catalogue.create",
+            detail: other.to_string(),
+        }
+        .into(),
+    })?;
+    let _release = crate::organisation::job_release_publish_tx(conn, tenant, job.id)
+        .await
+        .map_err(|error| match error {
+            crate::organisation::OrganisationStoreError::Database(error) => {
+                AuthoringStoreError::Database(error)
+            }
+            other => AuthoringError::OwnerRefused {
+                owner: "job_releases.publish",
+                detail: other.to_string(),
+            }
+            .into(),
+        })?;
+    Ok(OwnerTarget {
+        table: "job_catalogue",
+        id: Some(job.id),
+        meeting_type_id: None,
+    })
+}
+
+fn valid_policy_action(action: &str) -> bool {
+    let mut chars = action.chars();
+    matches!(chars.next(), Some(c) if c.is_ascii_lowercase())
+        && action.len() <= 64
+        && chars.all(|c| {
+            c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.' || c == '-'
+        })
+}
+
+async fn materialise_policy_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset: &AssetRecord,
+) -> Result<OwnerTarget, AuthoringStoreError> {
+    let payload = &asset.payload;
+    let action = payload_optional_text(payload, &["action"]);
+    let mut wrote_policy = false;
+    let mut meeting_type_id: Option<Uuid> = None;
+    if let Some(action) = action.as_deref() {
+        if ["tools.", "toolkits.", "tool_bindings.", "tool_authoring."]
+            .iter()
+            .any(|prefix| action.starts_with(prefix))
+        {
+            return Err(AuthoringError::ToolGrantWidening {
+                action: action.to_owned(),
+            }
+            .into());
+        }
+        if !valid_policy_action(action) {
+            return Err(AuthoringError::PolicyInvalid {
+                detail: format!("{action:?} is not an approval-policy action name"),
+            }
+            .into());
+        }
+        let approval = match payload_optional_text(payload, &["approval"]).as_deref() {
+            None | Some("required") => crate::approval_policy::ApprovalRequirement::Required,
+            Some("waived") => {
+                return Err(AuthoringError::PolicyInvalid {
+                    detail: "a policy authoring asset cannot waive a gate; an earned waiver is \
+                             approval_policies.set's own gated act"
+                        .to_owned(),
+                }
+                .into());
+            }
+            Some(other) => {
+                return Err(AuthoringError::PolicyInvalid {
+                    detail: format!("approval {other:?} must be required or waived"),
+                }
+                .into());
+            }
+        };
+        // An authored policy keeps a human approver: a document can never hand a gate to an
+        // automated approver (SPEC_V2 §5.7, §9.3). Another deciding kind is set only through
+        // `approval_policies.set`'s own gated act.
+        if let Some(kind) = payload_optional_text(payload, &["approver_kind"])
+            && kind != "human"
+        {
+            return Err(AuthoringError::PolicyInvalid {
+                detail: format!("a policy authoring asset keeps the human approver, not {kind:?}"),
+            }
+            .into());
+        }
+        let approver_kind = conveyor_domain::development::ApproverKind::Human;
+        if let Some(conditions) = payload.get("conditions")
+            && !conditions.is_null()
+            && !conditions.is_object()
+        {
+            return Err(AuthoringError::PolicyInvalid {
+                detail: "conditions must be a JSON object".to_owned(),
+            }
+            .into());
+        }
+        if payload
+            .get("conditions")
+            .and_then(Value::as_object)
+            .is_some_and(|object| !object.is_empty())
+        {
+            return Err(AuthoringError::PolicyInvalid {
+                detail: "a required policy carries no conditions; an auto policy is \
+                         approval_policies.set's own gated act"
+                    .to_owned(),
+            }
+            .into());
+        }
+        if payload
+            .get("expires_at")
+            .is_some_and(|value| !value.is_null())
+        {
+            return Err(AuthoringError::PolicyInvalid {
+                detail: "a required policy carries no expiry".to_owned(),
+            }
+            .into());
+        }
+        let requested_decisions = match payload.get("required_decisions") {
+            None | Some(Value::Null) => 1u16,
+            Some(value) => {
+                let Some(number) = value.as_u64() else {
+                    return Err(AuthoringError::PolicyInvalid {
+                        detail: "required_decisions must be an integer".to_owned(),
+                    }
+                    .into());
+                };
+                if !(1..=255).contains(&number) {
+                    return Err(AuthoringError::PolicyInvalid {
+                        detail: "a gate needs between 1 and 255 decisions".to_owned(),
+                    }
+                    .into());
+                }
+                u16::try_from(number).unwrap_or(1)
+            }
+        };
+        // The tenant's self_approval is never taken from an authored payload: the stored row
+        // (or the strict default) is carried unchanged. The quorum may be raised but never
+        // lowered below what the tenant already requires.
+        let stored: Option<(String, i32)> = sqlx::query_as(
+            "SELECT self_approval, required_decisions FROM approval_policy
+              WHERE tenant_id = $1 AND action = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(action)
+        .fetch_optional(&mut *conn)
+        .await?;
+        let (stored_self, stored_decisions) = match stored {
+            Some((self_approval, decisions)) => (Some(self_approval), decisions.clamp(1, 255)),
+            None => (None, 1),
+        };
+        let required_decisions =
+            requested_decisions.max(u16::try_from(stored_decisions).unwrap_or(1));
+        let self_approval = match stored_self.as_deref() {
+            None | Some("forbidden") => crate::approval_policy::SelfApproval::Forbidden,
+            Some("allowed") => crate::approval_policy::SelfApproval::Allowed,
+            Some(other) => {
+                return Err(AuthoringError::PolicyInvalid {
+                    detail: format!("the stored self_approval {other:?} is not understood"),
+                }
+                .into());
+            }
+        };
+        let policy = crate::approval_policy::ApprovalPolicy {
+            action: action.to_owned(),
+            approval,
+            self_approval,
+            approver_kind,
+            conditions: json!({}),
+            expires_at: None,
+            required_decisions,
+        };
+        crate::approval_policy::set(conn, tenant, &policy, None)
+            .await
+            .map_err(|error| match error {
+                crate::approval_policy::ApprovalPolicyStoreError::Database(error) => {
+                    AuthoringStoreError::Database(error)
+                }
+                crate::approval_policy::ApprovalPolicyStoreError::SelfApprovalAllowed => {
+                    AuthoringError::PolicyInvalid {
+                        detail: "the policy's self_approval cannot be changed by an authored asset"
+                            .to_owned(),
+                    }
+                    .into()
+                }
+                other => AuthoringError::PolicyInvalid {
+                    detail: other.to_string(),
+                }
+                .into(),
+            })?;
+        wrote_policy = true;
+    }
+    if let Some(policy) = meeting_type_policy(payload, &asset.key)? {
+        let meeting_type =
+            crate::meetings::create_meeting_type_tx(&mut *conn, tenant, &policy.as_new())
+                .await
+                .map_err(|error| AuthoringError::PolicyInvalid {
+                    detail: error.to_string(),
+                })?;
+        meeting_type_id = Some(meeting_type.id);
+    }
+    if !wrote_policy && meeting_type_id.is_none() {
+        return Err(AuthoringError::PolicyInvalid {
+            detail: "a policy asset payload must name the `action` it governs or a `meeting_type`"
+                .to_owned(),
+        }
+        .into());
+    }
+    if let Some(id) = meeting_type_id {
+        Ok(OwnerTarget {
+            table: "meeting_type",
+            id: Some(id),
+            meeting_type_id: Some(id),
+        })
+    } else {
+        Ok(OwnerTarget {
+            table: "approval_policy",
+            id: None,
+            meeting_type_id: None,
+        })
+    }
+}
+
+async fn materialise_template_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset: &AssetRecord,
+) -> Result<OwnerTarget, AuthoringStoreError> {
+    let title = payload_text(
+        &asset.payload,
+        &["title", "name"],
+        &asset.key,
+        "project_template",
+    )?;
+    let project_type_code = payload_text(
+        &asset.payload,
+        &["project_type_code", "project_type"],
+        &asset.key,
+        "project_template",
+    )?;
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO asset_template
+             (tenant_id, authoring_asset_id, key, project_type_code, title, payload)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(asset.id)
+    .bind(asset.key.trim())
+    .bind(&project_type_code)
+    .bind(&title)
+    .bind(&asset.payload)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(OwnerTarget {
+        table: "asset_template",
+        id: Some(id),
+        meeting_type_id: None,
+    })
+}
+
+async fn materialise_tool_request_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset: &AssetRecord,
+) -> Result<OwnerTarget, AuthoringStoreError> {
+    let key = asset.key.trim().to_owned();
+    let tool_key = payload_optional_text(&asset.payload, &["tool_key", "tool"]).unwrap_or_default();
+    let toolkit_key =
+        payload_optional_text(&asset.payload, &["toolkit_key", "toolkit"]).unwrap_or_default();
+    let effect_class = payload_optional_text(&asset.payload, &["effect_class"])
+        .unwrap_or_else(|| "read".to_owned());
+    if !matches!(
+        effect_class.as_str(),
+        "read" | "write" | "spend" | "destructive"
+    ) {
+        return Err(invalid_payload(
+            "tool_request",
+            "effect_class must be read, write, spend or destructive",
+        ));
+    }
+    let justification = payload_text(
+        &asset.payload,
+        &["justification", "reason", "title", "name"],
+        &key,
+        "tool_request",
+    )?;
+    // The ONLY row a tool_request asset writes is its inert request: no tool, toolkit,
+    // tool_binding or tool_call row exists on this path (T17 P2.3, D5).
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO tool_request
+             (tenant_id, authoring_asset_id, key, tool_key, toolkit_key, effect_class,
+              justification, payload)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(asset.id)
+    .bind(&key)
+    .bind(&tool_key)
+    .bind(&toolkit_key)
+    .bind(&effect_class)
+    .bind(&justification)
+    .bind(&asset.payload)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(OwnerTarget {
+        table: "tool_request",
+        id: Some(id),
+        meeting_type_id: None,
+    })
+}
+
+/// Materialise one reviewed authoring asset into its owning aggregate (T17 P2).
+///
+/// Every one of the nine [`ASSET_KINDS`] is mapped here to the same store writer its owning
+/// action uses, or refused by name when no owning publish action exists. The write runs in the
+/// caller's transaction: a refusal or failure rolls the whole publish back.
+async fn materialise_owner_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset: &AssetRecord,
+) -> Result<OwnerTarget, AuthoringStoreError> {
+    match asset.kind.as_str() {
+        "industry" => materialise_industry_tx(conn, tenant, asset).await,
+        "department" => materialise_department_tx(conn, tenant, asset).await,
+        "job" => materialise_job_tx(conn, tenant, asset).await,
+        "capability" => materialise_capability_tx(conn, tenant, asset).await,
+        "procedure" => materialise_procedure_tx(conn, tenant, asset).await,
+        "knowledge_pack" => Err(AuthoringError::OwnerMissing {
+            kind: "knowledge_pack".to_owned(),
+            action: "knowledge_packs.publish",
+        }
+        .into()),
+        "project_template" => materialise_template_tx(conn, tenant, asset).await,
+        "policy" => materialise_policy_tx(conn, tenant, asset).await,
+        "tool_request" => materialise_tool_request_tx(conn, tenant, asset).await,
+        other => Err(AuthoringError::OwnerMissing {
+            kind: other.to_owned(),
+            action: "authoring.publish",
+        }
+        .into()),
+    }
+}
+
 /// Publish a reviewed asset (§5.7's release).
 ///
 /// `draft` and `rejected` rows are [`AuthoringError::NotReviewed`]; an already-published row is
 /// [`AuthoringError::AlreadyPublished`]. Every dependency is re-checked for `published` because
-/// the catalogue's order must still hold at the release. `uq_authoring_asset_published` (one
-/// published row per `(tenant, kind, key)`) is the concurrency guarantee: a second published
-/// row for the same kind and key — even a different draft — surfaces as `AlreadyPublished`.
+/// the catalogue's order must still hold at the release. The owning aggregate row is written in
+/// the SAME transaction before the asset flips to `published`, and the asset records its
+/// provenance (`published_target_id` / `published_target_table`) so no published authoring asset
+/// exists without its owner. `uq_authoring_asset_published` (one published row per
+/// `(tenant, kind, key)`) is the concurrency guarantee: a second published row for the same
+/// kind and key — even a different draft — surfaces as `AlreadyPublished`.
 pub async fn asset_publish_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -535,45 +1475,30 @@ pub async fn asset_publish_tx(
         .into());
     }
     ensure_dependencies_published(&mut *conn, tenant, &current.depends_on).await?;
+
+    // The owning aggregate is written in THIS transaction, before the asset flips to published:
+    // an owning-write failure rolls the whole transaction back and leaves the asset `reviewed`
+    // with no partial owning row (T17 P2.1).
+    let target = materialise_owner_tx(&mut *conn, tenant, &current).await?;
+
     let sql = format!(
         "UPDATE authoring_asset
             SET status = 'published', published_at = now(), version = version + 1,
-                updated_at = now()
+                published_target_id = $3, published_target_table = $4,
+                published_meeting_type_id = $5, updated_at = now()
           WHERE tenant_id = $1 AND id = $2 AND status = 'reviewed'
           RETURNING {ASSET_COLUMNS}"
     );
     let outcome: Result<Option<AssetRecord>, sqlx::Error> = sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(asset_id)
+        .bind(target.id)
+        .bind(target.table)
+        .bind(target.meeting_type_id)
         .fetch_optional(&mut *conn)
         .await;
     match outcome {
-        Ok(Some(row)) => {
-            // A published policy asset writes the next immutable `meeting_type` version in the
-            // same transaction; the asset records the output so the version has provenance.
-            let Some(policy) = meeting_type_policy(&row.payload, &row.key)? else {
-                return Ok(row);
-            };
-            let meeting_type =
-                crate::meetings::create_meeting_type_tx(&mut *conn, tenant, &policy.as_new())
-                    .await
-                    .map_err(|error| AuthoringError::PolicyInvalid {
-                        detail: error.to_string(),
-                    })?;
-            let sql = format!(
-                "UPDATE authoring_asset
-                    SET published_meeting_type_id = $3, updated_at = now()
-                  WHERE tenant_id = $1 AND id = $2
-                  RETURNING {ASSET_COLUMNS}"
-            );
-            let linked: AssetRecord = sqlx::query_as(AssertSqlSafe(sql))
-                .bind(tenant.as_uuid())
-                .bind(row.id)
-                .bind(meeting_type.id)
-                .fetch_one(&mut *conn)
-                .await?;
-            Ok(linked)
-        }
+        Ok(Some(row)) => Ok(row),
         // The row was locked above, so this is unreachable while the lock is held.
         Ok(None) => Err(AuthoringError::NotReviewed {
             status: "changed".to_owned(),
@@ -581,6 +1506,13 @@ pub async fn asset_publish_tx(
         .into()),
         Err(error) if is_unique_violation(&error, "uq_authoring_asset_published") => {
             Err(AuthoringError::AlreadyPublished.into())
+        }
+        Err(error) if is_unique_violation(&error, "uq_authoring_asset_published_target") => {
+            Err(AuthoringError::OwnerRefused {
+                owner: target.table,
+                detail: "another published asset already released this owning row".to_owned(),
+            }
+            .into())
         }
         Err(error) => Err(error.into()),
     }
@@ -762,4 +1694,537 @@ pub async fn asset_list_tx(
         .bind(status)
         .fetch_all(&mut *conn)
         .await?)
+}
+
+// ── the authoring pipeline's drafting step (T17 P3, #3138) ─────────────────────────────
+
+/// One asset the pipeline derives from an intake brief and its source documents.
+struct CatalogueDraft {
+    kind: &'static str,
+    key: String,
+    payload: Value,
+}
+
+/// One asset named by an intake brief, before its key and payload are derived.
+struct RawDraft {
+    kind: &'static str,
+    title: String,
+    action: Option<String>,
+}
+
+/// The words a brief uses to name an asset kind, mapped to [`ASSET_KINDS`].
+const KIND_KEYWORDS: &[(&str, &str)] = &[
+    ("industry", "industry"),
+    ("industries", "industry"),
+    ("department", "department"),
+    ("departments", "department"),
+    ("job", "job"),
+    ("jobs", "job"),
+    ("position", "job"),
+    ("positions", "job"),
+    ("capability", "capability"),
+    ("capabilities", "capability"),
+    ("procedure", "procedure"),
+    ("procedures", "procedure"),
+    ("sop", "procedure"),
+    ("sops", "procedure"),
+    ("knowledge_pack", "knowledge_pack"),
+    ("knowledge pack", "knowledge_pack"),
+    ("knowledge packs", "knowledge_pack"),
+    ("project_template", "project_template"),
+    ("project template", "project_template"),
+    ("project templates", "project_template"),
+    ("template", "project_template"),
+    ("templates", "project_template"),
+    ("policy", "policy"),
+    ("policies", "policy"),
+    ("tool_request", "tool_request"),
+    ("tool request", "tool_request"),
+    ("tool requests", "tool_request"),
+];
+
+/// Words a clause may lead with that are not part of the asset's title.
+const TITLE_FILLER: &[&str] = &[
+    "we", "need", "want", "create", "draft", "add", "please", "a", "an", "the", "for", "of", "to",
+    "our", "and", "with", "new", "should",
+];
+
+/// Draft the tenant asset catalogue from one intake's brief and recorded source documents.
+///
+/// The authoring pipeline's drafting step (T17 P3): the caller supplies the intake id — the
+/// brief and documents recorded through `authoring.intake` — never an asset payload. Every draft
+/// lands `draft` from [`asset_draft_tx`], so nothing here can review, publish or widen authority.
+///
+/// Drafts are created in the §5.7 dependency order (the order of [`ASSET_KINDS`]). Re-running
+/// the same intake reuses the draft already created for the same `(intake, kind, key)`.
+pub async fn draft_catalogue_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    actor: Uuid,
+    intake_id: Uuid,
+) -> Result<Vec<AssetRecord>, AuthoringStoreError> {
+    let sql =
+        format!("SELECT {INTAKE_COLUMNS} FROM authoring_intake WHERE tenant_id = $1 AND id = $2");
+    let intake: IntakeRecord = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(intake_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(AuthoringStoreError::NotFound("authoring intake"))?;
+    if intake.status != "open" {
+        return Err(AuthoringError::IntakeClosed.into());
+    }
+    let drafts = catalogue_from_brief(&intake.brief, &intake.sources)?;
+    if drafts.is_empty() {
+        return Err(AuthoringError::NoAssetsInBrief.into());
+    }
+    let mut records = Vec::with_capacity(drafts.len());
+    for draft in drafts {
+        let existing: Option<AssetRecord> = sqlx::query_as(AssertSqlSafe(format!(
+            "SELECT {ASSET_COLUMNS} FROM authoring_asset
+              WHERE tenant_id = $1 AND intake_id = $2 AND kind = $3 AND key = $4
+                AND status <> 'rejected'
+              ORDER BY created_at ASC, id ASC
+              LIMIT 1"
+        )))
+        .bind(tenant.as_uuid())
+        .bind(intake_id)
+        .bind(draft.kind)
+        .bind(&draft.key)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if let Some(record) = existing {
+            records.push(record);
+            continue;
+        }
+        let record = asset_draft_tx(
+            &mut *conn,
+            tenant,
+            actor,
+            intake_id,
+            draft.kind,
+            &draft.key,
+            &draft.payload,
+            &[],
+        )
+        .await?;
+        records.push(record);
+    }
+    Ok(records)
+}
+
+fn catalogue_from_brief(
+    brief: &str,
+    sources: &Value,
+) -> Result<Vec<CatalogueDraft>, AuthoringStoreError> {
+    let raws = match structured_brief(brief)? {
+        Some(raws) => raws,
+        None => clauses_from_brief(brief),
+    };
+    if raws.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    // Keys are unique per (kind, key) so two clauses naming the same thing get a suffix instead
+    // of colliding on the payload identity.
+    let mut used: std::collections::HashSet<(String, String)> = std::collections::HashSet::new();
+    let mut keyed: Vec<(&RawDraft, String)> = Vec::with_capacity(raws.len());
+    for raw in &raws {
+        let base = slug_key(&raw.title, raw.kind);
+        let mut key = base.clone();
+        let mut suffix = 1u32;
+        while !used.insert((raw.kind.to_owned(), key.clone())) {
+            suffix += 1;
+            key = format!("{base}_{suffix}");
+        }
+        keyed.push((raw, key));
+    }
+    let first_industry_key = keyed
+        .iter()
+        .find(|(raw, _)| raw.kind == "industry")
+        .map(|(_, key)| key.clone());
+    let first_department_key = keyed
+        .iter()
+        .find(|(raw, _)| raw.kind == "department")
+        .map(|(_, key)| key.clone());
+
+    let mut drafts: Vec<CatalogueDraft> = Vec::with_capacity(keyed.len());
+    for (raw, key) in &keyed {
+        let mut payload = match raw.kind {
+            "industry" => json!({"name": raw.title}),
+            "department" => {
+                let mut payload = json!({"name": raw.title});
+                if let Some(industry) = &first_industry_key {
+                    payload["industry_key"] = json!(industry);
+                }
+                payload
+            }
+            "job" => {
+                let mut payload = json!({"title": raw.title, "family": "operations"});
+                if let Some(industry) = &first_industry_key {
+                    payload["industry_key"] = json!(industry);
+                }
+                if let Some(department) = &first_department_key {
+                    payload["department_keys"] = json!([department]);
+                }
+                payload
+            }
+            "capability" => json!({
+                "code": key,
+                "label": raw.title,
+                "description": format!(
+                    "Capability drafted from the intake brief for {}.",
+                    raw.title
+                ),
+            }),
+            "procedure" => json!({
+                "title": raw.title,
+                "description": format!(
+                    "Procedure drafted from the intake brief and its source documents for {}.",
+                    raw.title
+                ),
+                "definition_of_ready": {"checks": []},
+                "definition_of_done": {"checks": []},
+                "acceptance_criteria": [
+                    format!("the {} procedure completes its documented steps", raw.title)
+                ],
+                "inspection": {"kind": "checker", "rule": "non_empty"},
+                "outputs": [],
+            }),
+            "knowledge_pack" => json!({"title": raw.title, "knowledge_pack_ref": ""}),
+            "project_template" => json!({
+                "title": raw.title,
+                "project_type_code": key,
+            }),
+            "policy" => {
+                let mut payload = json!({"title": raw.title, "approval": "required"});
+                if let Some(action) = &raw.action {
+                    payload["action"] = json!(action);
+                }
+                payload
+            }
+            "tool_request" => json!({
+                "title": raw.title,
+                "tool_key": key,
+                "toolkit_key": "requested",
+                "effect_class": "read",
+                "justification": format!("requested by the intake brief: {}", raw.title),
+            }),
+            _ => json!({"title": raw.title}),
+        };
+        if let Some(source) = matching_source(sources, raw.kind, &raw.title) {
+            payload["source_document"] = source;
+        }
+        if sources.as_array().is_some_and(|items| !items.is_empty()) {
+            payload["source_documents"] = sources.clone();
+        }
+        drafts.push(CatalogueDraft {
+            kind: raw.kind,
+            key: key.clone(),
+            payload,
+        });
+    }
+    // §5.7 dependency order: the order of ASSET_KINDS.
+    drafts.sort_by_key(|draft| {
+        ASSET_KINDS
+            .iter()
+            .position(|kind| *kind == draft.kind)
+            .unwrap_or(usize::MAX)
+    });
+    Ok(drafts)
+}
+
+/// A structured brief (`{"assets": [{"kind": …, "title": …}]}`), when the brief is JSON.
+fn structured_brief(brief: &str) -> Result<Option<Vec<RawDraft>>, AuthoringStoreError> {
+    let trimmed = brief.trim();
+    if !trimmed.starts_with('{') {
+        return Ok(None);
+    }
+    let Ok(value) = serde_json::from_str::<Value>(trimmed) else {
+        return Ok(None);
+    };
+    let Some(items) = value.get("assets").and_then(Value::as_array) else {
+        return Ok(None);
+    };
+    let mut drafts = Vec::with_capacity(items.len());
+    for item in items {
+        let Some(raw_kind) = item.get("kind").and_then(Value::as_str) else {
+            return Err(invalid_payload(
+                "intake",
+                "each brief.assets entry needs a kind",
+            ));
+        };
+        let Some(kind) = canonical_kind(raw_kind) else {
+            return Err(invalid_payload(
+                "intake",
+                format!("{raw_kind:?} is not an authoring asset kind"),
+            ));
+        };
+        let title = item
+            .get("title")
+            .or_else(|| item.get("name"))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|title| !title.is_empty())
+            .unwrap_or(kind)
+            .to_owned();
+        let action = item
+            .get("action")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|action| !action.is_empty())
+            .map(str::to_owned);
+        drafts.push(RawDraft {
+            kind,
+            title,
+            action,
+        });
+    }
+    Ok(Some(drafts))
+}
+
+fn canonical_kind(raw: &str) -> Option<&'static str> {
+    let normalized = raw.trim().to_ascii_lowercase().replace(['-', ' '], "_");
+    ASSET_KINDS.iter().copied().find(|kind| *kind == normalized)
+}
+
+/// Every asset-naming clause of a prose brief, in brief order.
+fn clauses_from_brief(brief: &str) -> Vec<RawDraft> {
+    let mut drafts: Vec<RawDraft> = Vec::new();
+    let mut pending = String::new();
+    // A period is NOT a clause separator: action tokens such as `ops.scale` carry dots.
+    for line in brief.split(['\n', '\r', ';', ',']) {
+        for fragment in split_on_conjunctions(line) {
+            let fragment = fragment.trim();
+            if fragment.is_empty() {
+                continue;
+            }
+            if find_kind(fragment).is_none() {
+                if !pending.is_empty() {
+                    pending.push(' ');
+                }
+                pending.push_str(fragment);
+                continue;
+            }
+            let clause = if pending.is_empty() {
+                fragment.to_owned()
+            } else {
+                format!("{pending} {fragment}")
+            };
+            pending.clear();
+            let Some((kind, start, end)) = find_kind(&clause) else {
+                continue;
+            };
+            let without_keyword = format!("{}{}", &clause[..start], &clause[end..]);
+            let (action, cleaned) = extract_action(&without_keyword);
+            let title = clean_title(&cleaned, kind);
+            drafts.push(RawDraft {
+                kind,
+                title,
+                action,
+            });
+        }
+    }
+    drafts
+}
+
+fn split_on_conjunctions(line: &str) -> Vec<String> {
+    let lower = line.to_ascii_lowercase();
+    let mut parts = Vec::new();
+    let mut start = 0usize;
+    let mut index = 0usize;
+    while index < lower.len() {
+        let rest = &lower[index..];
+        let mut cut: Option<usize> = None;
+        let mut matched = 0usize;
+        for pattern in [" and ", " & ", " plus "] {
+            if rest.starts_with(pattern) {
+                cut = Some(index);
+                matched = pattern.len();
+                break;
+            }
+        }
+        if let Some(cut) = cut {
+            parts.push(line[start..cut].to_owned());
+            index = cut + matched;
+            start = index;
+        } else {
+            index += rest.chars().next().map(char::len_utf8).unwrap_or(1);
+        }
+    }
+    parts.push(line[start..].to_owned());
+    parts
+}
+
+/// The first asset-kind keyword in a clause, with its byte span. Word boundaries treat `_` as
+/// part of a word so `job_key` does not read as `job`.
+fn find_kind(clause: &str) -> Option<(&'static str, usize, usize)> {
+    let lower = clause.to_ascii_lowercase();
+    let mut best: Option<(&'static str, usize, usize)> = None;
+    for (keyword, kind) in KIND_KEYWORDS {
+        let mut from = 0usize;
+        while let Some(offset) = lower[from..].find(keyword) {
+            let start = from + offset;
+            let end = start + keyword.len();
+            let word_char = |c: char| c.is_ascii_alphanumeric() || c == '_';
+            let before_ok = lower[..start]
+                .chars()
+                .next_back()
+                .is_none_or(|c| !word_char(c));
+            let after_ok = lower[end..].chars().next().is_none_or(|c| !word_char(c));
+            if before_ok && after_ok {
+                let better = match best {
+                    None => true,
+                    Some((_, best_start, best_end)) => {
+                        start < best_start || (start == best_start && end > best_end)
+                    }
+                };
+                if better {
+                    best = Some((kind, start, end));
+                }
+                break;
+            }
+            from = end;
+        }
+    }
+    best
+}
+
+/// Pull an explicit `<resource>.<verb>` action token out of a clause (e.g. a policy clause).
+fn extract_action(text: &str) -> (Option<String>, String) {
+    let mut action = None;
+    let mut kept: Vec<&str> = Vec::new();
+    for word in text.split_whitespace() {
+        let bare = word.trim_matches(|c: char| {
+            matches!(
+                c,
+                ',' | '.' | ';' | '(' | ')' | ':' | '`' | '"' | '\'' | '!'
+            )
+        });
+        let looks_like_action = bare.contains('.')
+            && bare.chars().next().is_some_and(|c| c.is_ascii_lowercase())
+            && bare
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.');
+        if action.is_none() && looks_like_action {
+            action = Some(bare.to_owned());
+        } else {
+            kept.push(word);
+        }
+    }
+    (action, kept.join(" "))
+}
+
+fn clean_title(text: &str, kind: &str) -> String {
+    let mut words: Vec<&str> = text.split_whitespace().collect();
+    while let Some(first) = words.first() {
+        let bare = first.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '_');
+        let filler = bare.is_empty() || TITLE_FILLER.contains(&bare.to_ascii_lowercase().as_str());
+        if !filler {
+            break;
+        }
+        words.remove(0);
+    }
+    while let Some(last) = words.last() {
+        let bare = last.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '_');
+        let filler = bare.is_empty() || TITLE_FILLER.contains(&bare.to_ascii_lowercase().as_str());
+        if !filler {
+            break;
+        }
+        words.pop();
+    }
+    let joined = words.join(" ");
+    let cleaned = joined
+        .trim_matches(|c: char| matches!(c, ',' | ';' | ':' | '.' | '(' | ')' | '`' | '"' | '\''));
+    if cleaned.is_empty() {
+        title_from_kind(kind)
+    } else {
+        cleaned.to_owned()
+    }
+}
+
+fn title_from_kind(kind: &str) -> String {
+    let mut chars = kind.chars();
+    match chars.next() {
+        Some(first) => format!("{}{}", first.to_ascii_uppercase(), chars.as_str()),
+        None => kind.to_owned(),
+    }
+}
+
+/// A lowercase ASCII slug that satisfies the owning tables' key patterns.
+fn slug_key(title: &str, fallback: &str) -> String {
+    let mut raw = String::new();
+    for ch in title.chars() {
+        if ch.is_ascii_alphanumeric() {
+            raw.push(ch.to_ascii_lowercase());
+        } else if !raw.is_empty() && !raw.ends_with('_') {
+            raw.push('_');
+        }
+    }
+    let mut key = raw.trim_matches('_').to_owned();
+    if key.is_empty() {
+        key = fallback.to_owned();
+    }
+    if !key.chars().next().is_some_and(|c| c.is_ascii_lowercase()) {
+        key = format!("a_{key}");
+    }
+    while key.len() < 2 {
+        key.push('_');
+    }
+    if key.len() > 60 {
+        key.truncate(60);
+        while key.ends_with('_') {
+            key.pop();
+        }
+    }
+    key
+}
+
+/// The source document a drafted asset cites: a kind-matching source first, then a title-word
+/// match, then the first recorded source.
+fn matching_source(sources: &Value, kind: &str, title: &str) -> Option<Value> {
+    let items = sources.as_array()?;
+    if items.is_empty() {
+        return None;
+    }
+    let fields = |item: &Value| {
+        format!(
+            "{} {}",
+            item.get("title")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_ascii_lowercase(),
+            item.get("reference")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_ascii_lowercase()
+        )
+    };
+    for item in items {
+        let haystack = fields(item);
+        let kind_match = match kind {
+            "procedure" => haystack.contains("sop") || haystack.contains("procedure"),
+            "policy" => haystack.contains("policy"),
+            "knowledge_pack" => haystack.contains("know") || haystack.contains("owl"),
+            _ => false,
+        };
+        if kind_match {
+            return Some(item.clone());
+        }
+    }
+    let words: Vec<String> = title
+        .split_whitespace()
+        .map(|word| {
+            word.trim_matches(|c: char| !c.is_ascii_alphanumeric())
+                .to_ascii_lowercase()
+        })
+        .filter(|word| word.len() >= 3)
+        .collect();
+    for item in items {
+        let haystack = fields(item);
+        if words.iter().any(|word| haystack.contains(word)) {
+            return Some(item.clone());
+        }
+    }
+    Some(items[0].clone())
 }

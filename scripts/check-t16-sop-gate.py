@@ -107,6 +107,18 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
             "the_pm_lifecycle_is_a_human_sop_with_no_process_executor",
         ),
         ("crates/actions/tests/procedure_bpmn.rs", "a_call_activity_is_a_step_or_refused"),
+        (
+            "crates/actions/tests/procedure_bpmn.rs",
+            "a_drawio_export_becomes_a_procedure_draft",
+        ),
+        (
+            "crates/actions/tests/procedure_bpmn.rs",
+            "a_visio_export_becomes_a_procedure_draft",
+        ),
+        (
+            "crates/actions/tests/procedure_bpmn.rs",
+            "a_malformed_diagram_is_refused_and_the_converted_draft_stays_gated",
+        ),
     ),
     "the procedure draft is published behind a human gate": (
         ("crates/actions/tests/sop_ingestion.rs", "a_human_approval_publishes_the_procedure"),
@@ -157,7 +169,9 @@ TEST_FILES: tuple[str, ...] = tuple(
 SOURCE_FILES: tuple[str, ...] = (
     "crates/actions/src/procedure/ingest.rs",
     "crates/actions/src/procedure/convert/bpmn.rs",
+    "crates/actions/src/procedure/convert/drawio.rs",
     "crates/actions/src/procedure/convert/mod.rs",
+    "crates/actions/src/procedure/convert/visio.rs",
     "crates/actions/src/procedure/mod.rs",
     "crates/actions/src/procedure/procedures.rs",
     "crates/actions/src/procedure/runbooks.rs",
