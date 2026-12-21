@@ -477,7 +477,7 @@ Feature: The organisation destinations
 | @verify | Verify (command or test shape) |
 |---|---|
 | T20-U5.1–T20-U5.13 | to create — the three destinations' Playwright specs (paths to confirm at delivery) against the live server read, one spec per destination asserting empty, error, happy and the named refusal; no fixture (§10.5) |
-| T20-U5.14 | to create — the walk's Organisation spec asserting the three routes and the view-preset rule |
+| T20-U5.14 | executed — `cd apps/walk && npx playwright test e2e/portfolio-organisation/org-chart.spec.ts e2e/portfolio-organisation/raci.spec.ts e2e/portfolio-organisation/seat.spec.ts`: 9/9 passed at `f40b53d513` (`docs/evidence/t20/walk/receipt.json`); the three specs assert the three routes and the view-preset rule (`seat.spec.ts`, `entering a seat changes the view preset only, never a privilege`) |
 
 ### Definition of ready (INVEST)
 
@@ -507,7 +507,7 @@ Feature: The organisation destinations
 | Seat page error (`T20-U5.11`) | `npx playwright test apps/web/e2e/positions.spec.ts -g "a failed seat read is the problem panel"` (test to create) | to record at delivery |
 | Seat page happy (`T20-U5.12`) | `npx playwright test apps/web/e2e/positions.spec.ts -g "a seat shows its chain, its delegations and the resolution per class"` (existing spec; Playwright run to record) | to record at delivery |
 | Seat page refusal `409 no_authority_in_chain` (`T20-U5.13`) | `npx playwright test apps/web/e2e/positions.spec.ts -g "the seat page surfaces no authority in chain"` (test to create) | to record at delivery |
-| Walk routes and no privilege (`T20-U5.14`) | `npx playwright test apps/walk/e2e/portfolio-organisation/org-chart.spec.ts apps/walk/e2e/portfolio-organisation/raci.spec.ts apps/walk/e2e/portfolio-organisation/seat.spec.ts` (existing specs; the view-preset assertion to create) | to record at delivery |
+| Walk routes and no privilege (`T20-U5.14`) | `cd apps/walk && npx playwright test e2e/portfolio-organisation/org-chart.spec.ts e2e/portfolio-organisation/raci.spec.ts e2e/portfolio-organisation/seat.spec.ts` — 9 passed (`docs/evidence/t20/walk/receipt.json`; view-preset assertion in `seat.spec.ts`) | passed 9/9 at `f40b53d513` |
 
 ## U6 — Registration and the acceptance
 
