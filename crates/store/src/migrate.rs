@@ -951,6 +951,9 @@ mod tests {
                 // T17 (#3138): publish materialisation provenance, `asset_template`, `tool_request`
                 // (renumbered to 0234 over the #3147 0232 and #3148 0233 wave-1 migrations).
                 (234, "authoring materialisation".to_owned()),
+                // conveyor#3153 (P3): the tenant-scoped waiver/PDCA review calendar
+                // (0235_waiver_review_calendar.sql).
+                (235, "waiver review calendar".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

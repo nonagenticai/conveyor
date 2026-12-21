@@ -4,7 +4,7 @@
 # One scenario per `@verify` id. Run from anywhere in the repository:
 #   bash scripts/ci/tests/governance_followup.sh GOVP.1
 #   bash scripts/ci/tests/governance_followup.sh GOVP.2
-#   bash scripts/ci/tests/governance_followup.sh GOVP.3   (not implemented in this slice)
+#   bash scripts/ci/tests/governance_followup.sh GOVP.3
 # Reads committed source, docs and tests only: no network, no clock, no database.
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
@@ -24,7 +24,16 @@
 #                 contract_kinds.g == statement_of_intent and CONTRACT_KINDS stays four; baseline
 #                 §5/§7 record the change as live-pending; the prepared live-proof evidence is
 #                 pending with no invented live receipt.
-# @verify=GOVP.3 reserved for the waiver/PDCA review calendar and live waiver slice.
+# @verify=GOVP.3 migration 0235 creates the tenant-scoped architecture_review_calendar table
+#                 (additive, stage CHECK plan|do|check|act, RLS ENABLE+FORCE+tenant policy),
+#                 registered in the migration ledger and catalogued in data-entities; the
+#                 waiver lifecycle records/advances the calendar row (waive -> do, renew ->
+#                 check, close -> act) and governance.dashboard commitments read it in tenant;
+#                 the waiver cycle test exercises all three actions and asserts stages and
+#                 read-back; bound test names match write-bindings.json and the claims rows are
+#                 consistent (UNPROVEN bound to an existing test prints live-pending; PROVEN
+#                 requires a write-run receipt); the prepared live evidence is pending and the
+#                 baseline §4/§7 records the stored calendar honestly.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -882,13 +891,584 @@ PY
   then fail=1; fi
 }
 
+check_govp3() {
+  if ! python3 -I - <<'PY'
+import json
+import re
+import sys
+from pathlib import Path
+
+MIGRATION = Path("migrations/0235_waiver_review_calendar.sql")
+LEDGER = Path("crates/store/src/migrate.rs")
+DATA = Path("docs/design/architecture/data-entities.json")
+DATA_DOC = Path("docs/design/architecture/data-architecture.md")
+STORE = Path("crates/store/src/architecture.rs")
+ACTIONS = Path("crates/actions/src/architecture.rs")
+ACTIONS_JSON = Path("docs/design/data/actions.json")
+COMPLIANCE = Path("crates/actions/src/compliance.rs")
+TEST = Path("crates/actions/tests/governance_waiver.rs")
+API_TEST = Path("crates/api/tests/architecture_compliance.rs")
+BINDINGS = Path("scripts/claims/write-bindings.json")
+CLAIMS = Path("docs/evidence/claims.json")
+EVIDENCE = Path("docs/evidence/governance-baseline/waiver-pdca-live-proof-prepared.md")
+BASELINE = Path("docs/plans/architecture/preliminary/governance-baseline.md")
+
+errors = []
+
+
+def read(path):
+    if not path.is_file():
+        errors.append(f"missing file: {path}")
+        return ""
+    return path.read_text(encoding="utf-8")
+
+
+def require(condition, message):
+    if not condition:
+        errors.append(message)
+
+
+def block(text, marker):
+    """The brace-balanced block starting at marker's first `{`."""
+    i = text.find(marker)
+    if i < 0:
+        return ""
+    j = text.find("{", i)
+    if j < 0:
+        return ""
+    depth = 0
+    k = j
+    while k < len(text):
+        c = text[k]
+        if c == '"':
+            k += 1
+            while k < len(text):
+                if text[k] == "\\":
+                    k += 2
+                    continue
+                if text[k] == '"':
+                    break
+                k += 1
+        elif c == "/" and k + 1 < len(text) and text[k + 1] == "/":
+            while k < len(text) and text[k] != "\n":
+                k += 1
+            continue
+        elif c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return text[j : k + 1]
+        k += 1
+    return text[j:]
+
+
+def frontmatter(text):
+    if not text.startswith("---\n"):
+        return {}
+    end = text.find("\n---", 4)
+    if end < 0:
+        return {}
+    fields = {}
+    for line in text[4:end].splitlines():
+        key, sep, value = line.partition(":")
+        if sep and not line.startswith((" ", "\t")):
+            fields[key.strip()] = value.strip()
+    return fields
+
+
+def test_defined(path, name):
+    text = read(path)
+    return bool(
+        re.search(rf"(?m)^\s*async\s+fn\s+{re.escape(name)}\s*\(", text)
+        or re.search(rf"(?m)^\s*fn\s+{re.escape(name)}\s*\(", text)
+    )
+
+
+migration = read(MIGRATION)
+ledger = read(LEDGER)
+data_text = read(DATA)
+data_doc = read(DATA_DOC)
+store = read(STORE)
+actions = read(ACTIONS)
+actions_json_text = read(ACTIONS_JSON)
+compliance = read(COMPLIANCE)
+test = read(TEST)
+bindings_text = read(BINDINGS)
+claims_text = read(CLAIMS)
+evidence = read(EVIDENCE)
+baseline = read(BASELINE)
+
+# 1. Migration 0235 exists, is additive, creates the calendar table with the stage CHECK and
+#    tenant RLS (ENABLE + FORCE + tenant policy).
+if migration:
+    low_migration = migration.lower()
+    require(
+        "CREATE TABLE architecture_review_calendar" in migration,
+        "migrations/0235_waiver_review_calendar.sql does not create architecture_review_calendar",
+    )
+    for column in (
+        "waiver_id",
+        "next_review_at",
+        "pdca_stage",
+        "cadence",
+        "owner_user_id",
+        "reviewer_user_id",
+        "status",
+        "version",
+        "created_at",
+        "updated_at",
+    ):
+        require(
+            column in migration,
+            f"architecture_review_calendar is missing column {column}",
+        )
+    require(
+        re.search(
+            r"pdca_stage\s+text\s+NOT\s+NULL[^;]*?CHECK\s*\(\s*pdca_stage\s+IN\s*\(\s*"
+            r"'plan'\s*,\s*'do'\s*,\s*'check'\s*,\s*'act'\s*\)\s*\)",
+            migration,
+            re.S,
+        )
+        is not None,
+        "architecture_review_calendar pdca_stage CHECK must admit plan|do|check|act",
+    )
+    for needle in (
+        "REFERENCES architecture_waiver (id)",
+        "REFERENCES tenant (id)",
+        "ALTER TABLE architecture_review_calendar ENABLE ROW LEVEL SECURITY",
+        "ALTER TABLE architecture_review_calendar FORCE ROW LEVEL SECURITY",
+        "CREATE POLICY tenant_isolation ON architecture_review_calendar FOR ALL",
+        "USING (tenant_id = app_current_tenant())",
+        "WITH CHECK (tenant_id = app_current_tenant())",
+    ):
+        require(needle in migration, f"migration 0235 is missing {needle!r}")
+    for forbidden in (
+        "drop table",
+        "drop column",
+        "rename column",
+        "rename to",
+        "truncate",
+        "alter table architecture_waiver",
+        "alter table architecture_compliance_review",
+    ):
+        require(
+            forbidden not in low_migration,
+            f"migration 0235 is not additive: it contains {forbidden!r}",
+        )
+
+# 2. The migration ledger entry matches the filename (sqlx description).
+stem = MIGRATION.stem
+if stem.startswith("0235_"):
+    description = stem[len("0235_") :].replace("_", " ")
+    require(
+        f'(235, "{description}".to_owned())' in ledger,
+        f"crates/store/src/migrate.rs ledger lacks (235, {description!r}) for {MIGRATION.name}",
+    )
+else:
+    errors.append(f"migration 0235 file name is {MIGRATION.name!r}, expected 0235_*.sql")
+
+# 3. The data-architecture catalogue catalogues the table and its columns.
+if data_text:
+    try:
+        catalogue = json.loads(data_text)
+    except json.JSONDecodeError as error:
+        errors.append(f"docs/design/architecture/data-entities.json is invalid JSON: {error}")
+        catalogue = None
+    if isinstance(catalogue, dict):
+        entries = [
+            entry
+            for entry in catalogue.get("entities", [])
+            if isinstance(entry, dict) and entry.get("table") == "architecture_review_calendar"
+        ]
+        if not entries:
+            errors.append(
+                "docs/design/architecture/data-entities.json does not catalogue "
+                "architecture_review_calendar"
+            )
+        else:
+            entry = entries[0]
+            require(
+                entry.get("created_in") == MIGRATION.name,
+                f"catalogue created_in is {entry.get('created_in')!r}, expected {MIGRATION.name!r}",
+            )
+            require(
+                entry.get("tenancy") == "force",
+                f"catalogue tenancy is {entry.get('tenancy')!r}, expected 'force'",
+            )
+            require(
+                entry.get("context") == "architecture",
+                f"catalogue context is {entry.get('context')!r}, expected 'architecture'",
+            )
+            require(
+                bool(str(entry.get("definition", "")).strip()),
+                "catalogue architecture_review_calendar has no definition",
+            )
+            columns = {
+                column.get("name")
+                for column in entry.get("columns", [])
+                if isinstance(column, dict)
+            }
+            for column in (
+                "id",
+                "tenant_id",
+                "waiver_id",
+                "next_review_at",
+                "pdca_stage",
+                "cadence",
+                "owner_user_id",
+                "reviewer_user_id",
+                "status",
+                "version",
+                "created_at",
+                "updated_at",
+            ):
+                require(
+                    column in columns,
+                    f"catalogue architecture_review_calendar omits column {column}",
+                )
+            terms = {
+                item.get("term")
+                for item in catalogue.get("glossary", [])
+                if isinstance(item, dict)
+            }
+            require(
+                entry.get("glossary_term") in terms,
+                "catalogue architecture_review_calendar glossary_term is not in the glossary",
+            )
+        require(
+            "`architecture_review_calendar`" in data_doc,
+            "docs/design/architecture/data-architecture.md does not list "
+            "architecture_review_calendar",
+        )
+
+# 4. Store and action wiring: waive -> do, renew -> check, close -> act; tenant-scoped read;
+#    governance.dashboard commitments carry the calendar; no new action name.
+for fn, stage in (
+    ("pub async fn waive_tx(", '"do"'),
+    ("pub async fn renew_waiver_tx(", '"check"'),
+    ("pub async fn close_waiver_tx(", '"act"'),
+):
+    body = block(store, fn)
+    if not body:
+        errors.append(f"crates/store/src/architecture.rs has no {fn}")
+        continue
+    require(
+        "upsert_review_calendar_tx(" in body,
+        f"{fn} does not record/advance the review calendar",
+    )
+    require(
+        stage in body,
+        f"{fn} does not map its waiver transition to PDCA stage {stage}",
+    )
+upsert = block(store, "async fn upsert_review_calendar_tx(")
+require(
+    bool(upsert) and "architecture_review_calendar" in upsert and "pdca_stage" in upsert,
+    "crates/store/src/architecture.rs has no upsert_review_calendar_tx calendar writer",
+)
+read_fn = block(store, "pub async fn list_review_calendar_tx(")
+require(
+    bool(read_fn),
+    "crates/store/src/architecture.rs has no list_review_calendar_tx tenant-scoped read",
+)
+require(
+    "WHERE c.tenant_id = $1" in read_fn,
+    "list_review_calendar_tx is not tenant-scoped (missing tenant_id filter)",
+)
+require(
+    "architecture_review_calendar" in read_fn,
+    "list_review_calendar_tx does not read architecture_review_calendar",
+)
+
+for fn, target, stage in (
+    ("async fn architecture_reviews_waive(", "store::architecture::waive_tx(", '"do"'),
+    ("async fn architecture_waivers_renew(", "store::architecture::renew_waiver_tx(", '"check"'),
+    ("async fn architecture_waivers_close(", "store::architecture::close_waiver_tx(", '"act"'),
+):
+    body = block(actions, fn)
+    if not body:
+        errors.append(f"crates/actions/src/architecture.rs has no {fn}")
+        continue
+    require(target in body, f"{fn} does not call {target}")
+    require(
+        f'"pdca_stage": {stage}' in body,
+        f"{fn} does not emit the PDCA stage {stage} on its lifecycle event",
+    )
+for name in re.findall(r'name\s*=\s*"([^"]+)"', actions):
+    require(
+        "calendar" not in name.lower(),
+        f"a new action name was added for the calendar: {name}",
+    )
+if actions_json_text:
+    try:
+        registry = json.loads(actions_json_text)
+    except json.JSONDecodeError as error:
+        errors.append(f"docs/design/data/actions.json is invalid JSON: {error}")
+    else:
+        names = registry.get("actions", registry.get("items", [])) if isinstance(
+            registry, dict
+        ) else registry
+        for name in names:
+            text_name = name.get("name") if isinstance(name, dict) else str(name)
+            require(
+                "calendar" not in (text_name or "").lower(),
+                f"docs/design/data/actions.json added a calendar action: {text_name}",
+            )
+dashboard = block(compliance, "async fn governance_dashboard(")
+if not dashboard:
+    errors.append("crates/actions/src/compliance.rs has no governance_dashboard handler")
+else:
+    require(
+        "store::architecture::list_review_calendar_tx(" in dashboard,
+        "governance_dashboard does not read the stored review calendar",
+    )
+    require(
+        'subject_kind: "review_calendar"' in dashboard,
+        "governance_dashboard commitments do not carry the review calendar subject_kind",
+    )
+    require(
+        '"waiver_reassessment"' in dashboard,
+        "governance_dashboard commitments do not carry waiver_reassessment entries",
+    )
+    require(
+        "record.pdca_stage" in dashboard,
+        "governance_dashboard commitments do not expose the PDCA stage",
+    )
+
+# 5. The waiver-cycle test exercises all three actions and asserts calendar stages and read-back.
+if test:
+    for needle in (
+        "architecture.reviews_waive",
+        "architecture.waivers_renew",
+        "architecture.waivers_close",
+        "list_review_calendar_tx",
+        "governance.dashboard",
+        "review_calendar",
+        "pdca_stage",
+        '"do"',
+        '"check"',
+        '"act"',
+        "'plan'",
+        "fn waiver_renew_and_close_lifecycle_with_evidence()",
+        "fn waiver_owner_who_requested_the_contract_can_close_it()",
+    ):
+        require(needle in test, f"crates/actions/tests/governance_waiver.rs does not exercise {needle!r}")
+require(
+    test_defined(API_TEST, "one_level_and_a_dated_waiver"),
+    "crates/api/tests/architecture_compliance.rs lost one_level_and_a_dated_waiver",
+)
+
+# 6. The bound test names still match scripts/claims/write-bindings.json and exist.
+expected_bindings = {
+    "architecture.reviews_waive": (
+        "crates/api/tests/architecture_compliance.rs::one_level_and_a_dated_waiver"
+    ),
+    "architecture.waivers_renew": (
+        "crates/actions/tests/governance_waiver.rs::waiver_renew_and_close_lifecycle_with_evidence"
+    ),
+    "architecture.waivers_close": (
+        "crates/actions/tests/governance_waiver.rs::waiver_owner_who_requested_the_contract_can_close_it"
+    ),
+}
+bindings = {}
+if bindings_text:
+    try:
+        binding_doc = json.loads(bindings_text)
+        bindings = binding_doc.get("bindings", {})
+    except json.JSONDecodeError as error:
+        errors.append(f"scripts/claims/write-bindings.json is invalid JSON: {error}")
+    for action, target in expected_bindings.items():
+        bound = bindings.get(action, {}).get("target") if isinstance(bindings, dict) else None
+        require(
+            bound == target,
+            f"write-bindings.json target for {action} is {bound!r}, expected {target!r}",
+        )
+        if bound:
+            file_part, _, fn_part = bound.partition("::")
+            path = Path(file_part)
+            if not path.is_file():
+                errors.append(f"binding target file for {action} is missing: {file_part}")
+            else:
+                require(
+                    test_defined(path, fn_part),
+                    f"binding target test {fn_part} is missing from {file_part}",
+                )
+
+# 7. Claims rows consistent: UNPROVEN bound to an existing test prints live-pending; PROVEN
+#    requires a recorded write-run receipt bound to the existing test.
+pending_notes = []
+if claims_text:
+    try:
+        claims = json.loads(claims_text)
+        rows = {row.get("id"): row for row in claims.get("rows", []) if isinstance(row, dict)}
+    except json.JSONDecodeError as error:
+        errors.append(f"docs/evidence/claims.json is invalid JSON: {error}")
+        rows = {}
+    for action, target in expected_bindings.items():
+        row = rows.get(f"action:{action}")
+        if row is None:
+            errors.append(f"docs/evidence/claims.json has no row for action:{action}")
+            continue
+        verdict = row.get("verdict")
+        bound = bindings.get(action, {}).get("target", "") if isinstance(bindings, dict) else ""
+        file_part, _, fn_part = bound.partition("::")
+        test_exists = bool(file_part) and Path(file_part).is_file() and test_defined(Path(file_part), fn_part)
+        if verdict == "UNPROVEN":
+            if test_exists:
+                pending_notes.append(
+                    f"live-pending: {action} UNPROVEN, bound to {bound} (test exists)"
+                )
+            else:
+                errors.append(
+                    f"{action} is UNPROVEN with no existing bound test ({bound!r})"
+                )
+        elif verdict == "PROVEN":
+            proof = row.get("evidence", {})
+            detail = proof.get("detail", {}) if isinstance(proof, dict) else {}
+            require(
+                isinstance(proof, dict) and proof.get("probe_id") == "write-run",
+                f"{action} is PROVEN without a write-run probe receipt",
+            )
+            for field in ("run_id", "revision", "sha256", "test"):
+                value = proof.get(field) if isinstance(proof, dict) else None
+                if not value and isinstance(detail, dict):
+                    value = detail.get(field)
+                require(
+                    bool(str(value or "").strip()),
+                    f"{action} is PROVEN without receipt field {field}",
+                )
+            proof_test = None
+            if isinstance(proof, dict):
+                proof_test = proof.get("test") or detail.get("test")
+            require(
+                proof_test == fn_part and test_exists,
+                f"{action} is PROVEN against {proof_test!r}, which is not the bound existing test {fn_part!r}",
+            )
+            proof_target = None
+            if isinstance(proof, dict):
+                proof_target = proof.get("target") or detail.get("target")
+            if proof_target is not None:
+                require(
+                    proof_target == bound,
+                    f"{action} PROVEN receipt target {proof_target!r} differs from binding {bound!r}",
+                )
+        else:
+            errors.append(f"{action} has unrecognised verdict {verdict!r}")
+
+# 8. Prepared live evidence is present, pending and invents no live waiver receipt.
+if evidence:
+    low = evidence.lower()
+    fm = frontmatter(evidence)
+    require(
+        fm.get("status") == "pending",
+        f"waiver-pdca-live-proof-prepared.md frontmatter status is {fm.get('status')!r}, expected 'pending'",
+    )
+    for phrase in ("live-pending", "no live receipt", "pending", "not executed"):
+        require(
+            phrase in low,
+            f"waiver-pdca-live-proof-prepared.md is missing the honest status phrase {phrase!r}",
+        )
+    for needle in (
+        "architecture.reviews_waive",
+        "architecture.waivers_renew",
+        "architecture.waivers_close",
+        "architecture.reviews_record",
+        "governance.dashboard",
+        "architecture_review_calendar",
+        "waiver_reassessment",
+        "review_calendar",
+        "pdca_stage",
+        "closure_evidence",
+        "plan",
+        "do",
+        "check",
+        "act",
+        "accepting asset owner",
+        "requester",
+        "reviewer",
+        "Board",
+        "UNPROVEN",
+    ):
+        require(
+            needle in evidence or needle.lower() in low,
+            f"waiver-pdca-live-proof-prepared.md is missing {needle!r}",
+        )
+    for claim in (
+        "has been recorded",
+        "was recorded",
+        "has been published",
+        "is now live",
+        "status: live",
+        "row is active",
+        "was closed",
+        "has been closed",
+    ):
+        require(
+            claim not in low,
+            f"waiver-pdca-live-proof-prepared.md claims a live state: {claim!r}",
+        )
+
+# 9. The baseline §4/§7 record the stored calendar and the pending live evidence honestly.
+if "## 4. Waiver, risk acceptance and the PDCA cycle" not in baseline or "## 7. Open gaps" not in baseline:
+    errors.append("governance-baseline.md has no §4/§7 sections")
+else:
+    sec4 = baseline.split("## 4. Waiver, risk acceptance and the PDCA cycle", 1)[1].split(
+        "## 5.", 1
+    )[0]
+    sec7 = baseline.split("## 7. Open gaps", 1)[1]
+    for needle in (
+        "architecture_review_calendar",
+        "0235_waiver_review_calendar.sql",
+        "next_review_at",
+        "pdca_stage",
+        "plan | do | check | act",
+        "architecture.reviews_waive",
+        "architecture.waivers_renew",
+        "architecture.waivers_close",
+        "list_review_calendar_tx",
+        "governance.dashboard",
+        "waiver_reassessment",
+        "review_calendar",
+        "waiver-pdca-live-proof-prepared.md",
+        "live-pending",
+    ):
+        require(needle in sec4, f"governance-baseline §4 does not record {needle!r}")
+    require(
+        "waiver-pdca-live-proof-prepared.md" in sec7 and "pending" in sec7.lower(),
+        "governance-baseline §7 does not record the prepared waiver live proof as pending",
+    )
+    require(
+        "architecture_review_calendar" in sec7 and "0235" in sec7,
+        "governance-baseline §7 does not record the stored review calendar",
+    )
+    require(
+        "not stored" not in sec7,
+        "governance-baseline §7 still says the review calendar is not stored",
+    )
+    require(
+        "now a stored row" in sec4.lower() or "review calendar is stored" in baseline.lower(),
+        "governance-baseline §4 does not record the review calendar as stored",
+    )
+
+if errors:
+    for error in errors:
+        print("FAIL:", error)
+    sys.exit(1)
+for note in pending_notes:
+    print(note)
+print(
+    "ok: GOVP.3 waiver/PDCA review calendar (migration 0235, ledger, catalogue, RLS) wired "
+    "through waive/renew/close and governance.dashboard commitments, exercised by tests, "
+    "claims live-pending consistent, prepared live proof pending"
+)
+PY
+  then fail=1; fi
+}
+
 case "$scenario" in
   GOVP.1) check_govp1 ;;
   GOVP.2) check_govp2 ;;
-  GOVP.3)
-    echo "$scenario: not implemented in this slice (governance_followup.sh implements GOVP.1 and GOVP.2)" >&2
-    exit 2
-    ;;
+  GOVP.3) check_govp3 ;;
   *)
     echo "usage: bash scripts/ci/tests/governance_followup.sh GOVP.1|GOVP.2|GOVP.3" >&2
     exit 2

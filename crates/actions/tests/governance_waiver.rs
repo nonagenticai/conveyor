@@ -8,7 +8,36 @@ mod support;
 #[path = "../../api/tests/architecture_support/mod.rs"]
 mod arch;
 
+use conveyor_store::begin_scoped;
 use serde_json::json;
+
+/// The tenant's stored waiver/PDCA review calendar, read under FORCE RLS as the runtime role.
+async fn calendar_rows(
+    f: &arch::Fixture,
+    project_id: &str,
+) -> Vec<conveyor_store::architecture::ReviewCalendarRecord> {
+    let mut tx = begin_scoped(&f.pg.runtime, f.seeded.tenant)
+        .await
+        .expect("scope the review-calendar read");
+    conveyor_store::architecture::list_review_calendar_tx(
+        &mut tx,
+        f.seeded.tenant,
+        Some(project_id.parse().expect("project id parses")),
+        None,
+    )
+    .await
+    .expect("read the review calendar")
+}
+
+async fn dashboard_for(f: &arch::Fixture, project_id: &str) -> serde_json::Value {
+    arch::ok(
+        &f.running,
+        "governance.dashboard",
+        json!({"project_id": project_id}),
+        None,
+    )
+    .await
+}
 
 /// `@verify=GOV.1` — renew a future date, refuse non-owner close, close with evidence by the
 /// owner (distinct from requester/reviewer), read closed state + evidence from `waivers_list`.
@@ -54,6 +83,45 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
     .await;
     let waiver_id = arch::id_of(&waiver);
     assert_eq!(waiver["status"], "active", "{waiver}");
+
+    // The waiver grant records the PDCA review calendar at stage `do` (plan/do).
+    let calendar = calendar_rows(&f, &project_id).await;
+    let entry = calendar
+        .iter()
+        .find(|row| row.waiver_id.to_string() == waiver_id)
+        .unwrap_or_else(|| panic!("the waiver has a review-calendar row: {calendar:?}"));
+    assert_eq!(entry.pdca_stage, "do", "{entry:?}");
+    assert_eq!(entry.status, "active", "{entry:?}");
+    assert_eq!(entry.cadence, "per_reassessment", "{entry:?}");
+    assert_eq!(entry.owner_user_id, owner, "{entry:?}");
+    assert!(
+        entry.reviewer_user_id.is_some() && entry.reviewer_user_id != Some(owner),
+        "{entry:?}"
+    );
+    assert_eq!(
+        entry.next_review_at.date_naive().to_string(),
+        "2027-01-31",
+        "{entry:?}"
+    );
+    let calendar_id = entry.id.to_string();
+    let granted = dashboard_for(&f, &project_id).await;
+    let commitment = granted["commitments"]["items"]
+        .as_array()
+        .expect("commitments")
+        .iter()
+        .find(|row| {
+            row["subject_kind"] == "review_calendar" && row["subject_id"] == calendar_id.as_str()
+        })
+        .unwrap_or_else(|| {
+            panic!("the stored review calendar is on the governance dashboard: {granted}")
+        });
+    assert_eq!(commitment["kind"], "waiver_reassessment", "{granted}");
+    assert!(
+        commitment["title"]
+            .as_str()
+            .is_some_and(|title| title.contains("[do]")),
+        "{granted}"
+    );
 
     // A non-owner cannot renew.
     let (status, refused) = arch::call_as(
@@ -107,6 +175,38 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
         "{renewed}"
     );
     assert_eq!(renewed["version"], 2, "{renewed}");
+
+    // Renewal advances the review calendar to stage `check` with the new reassessment date.
+    let calendar = calendar_rows(&f, &project_id).await;
+    let entry = calendar
+        .iter()
+        .find(|row| row.id.to_string() == calendar_id)
+        .expect("the review-calendar row remains after renewal");
+    assert_eq!(entry.pdca_stage, "check", "{entry:?}");
+    assert_eq!(entry.status, "active", "{entry:?}");
+    assert_eq!(entry.version, 2, "{entry:?}");
+    assert_eq!(
+        entry.next_review_at.date_naive().to_string(),
+        "2028-06-30",
+        "{entry:?}"
+    );
+    let checked = dashboard_for(&f, &project_id).await;
+    let commitment = checked["commitments"]["items"]
+        .as_array()
+        .expect("commitments")
+        .iter()
+        .find(|row| {
+            row["subject_kind"] == "review_calendar" && row["subject_id"] == calendar_id.as_str()
+        })
+        .unwrap_or_else(|| {
+            panic!("the renewed review calendar is on the governance dashboard: {checked}")
+        });
+    assert!(
+        commitment["title"]
+            .as_str()
+            .is_some_and(|title| title.contains("[check]")),
+        "{checked}"
+    );
 
     // A non-owner actor cannot close it.
     let (status, refused) = arch::call_as(
@@ -174,6 +274,25 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
     assert_eq!(row["closure_evidence"], evidence, "{page}");
     assert_eq!(row["closed_by"], owner.to_string(), "{page}");
 
+    // Closure advances the review calendar to stage `act` as `completed`.
+    let calendar = calendar_rows(&f, &project_id).await;
+    let entry = calendar
+        .iter()
+        .find(|row| row.id.to_string() == calendar_id)
+        .expect("the review-calendar row remains after closure");
+    assert_eq!(entry.pdca_stage, "act", "{entry:?}");
+    assert_eq!(entry.status, "completed", "{entry:?}");
+    assert_eq!(entry.version, 3, "{entry:?}");
+    let after_close = dashboard_for(&f, &project_id).await;
+    assert!(
+        after_close["commitments"]["items"]
+            .as_array()
+            .expect("commitments")
+            .iter()
+            .all(|row| row["subject_id"] != calendar_id.as_str()),
+        "a completed review-calendar row leaves the commitments calendar: {after_close}"
+    );
+
     // A closed waiver can neither be renewed nor closed again.
     let (status, refused) = arch::call_as(
         &f.running,
@@ -185,6 +304,37 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
     .await;
     assert_eq!(status, 409, "{refused}");
     assert_eq!(refused["type"], "waiver_closed", "{refused}");
+
+    // The stage CHECK admits `plan` and refuses an unknown stage.
+    let calendar_uuid: uuid::Uuid = calendar_id.parse().expect("calendar id parses");
+    sqlx::query("UPDATE architecture_review_calendar SET pdca_stage = 'plan' WHERE id = $1")
+        .bind(calendar_uuid)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("the PDCA stage CHECK admits `plan`");
+    let refused =
+        sqlx::query("UPDATE architecture_review_calendar SET pdca_stage = 'bogus' WHERE id = $1")
+            .bind(calendar_uuid)
+            .execute(&f.pg.super_pool)
+            .await;
+    assert!(
+        refused.is_err(),
+        "an unknown PDCA stage was accepted: {refused:?}"
+    );
+
+    // The calendar read is tenant-scoped: another tenant sees no rows.
+    let other = support::seed(&f.pg, "dev-b", "bob", "Bob").await;
+    let mut tx = begin_scoped(&f.pg.runtime, other.tenant)
+        .await
+        .expect("scope the other tenant");
+    let other_rows =
+        conveyor_store::architecture::list_review_calendar_tx(&mut tx, other.tenant, None, None)
+            .await
+            .expect("read the other tenant's review calendar");
+    assert!(
+        other_rows.is_empty(),
+        "another tenant read the review calendar: {other_rows:?}"
+    );
 }
 
 /// `@verify=GOV.1` (governance extension) — a draft body is editable, but only its own approved

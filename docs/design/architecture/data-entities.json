@@ -8989,6 +8989,36 @@
       "definition": "Name of the owning aggregate table released by a published authoring asset.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
+    },
+    {
+      "term": "architecture_review_calendar",
+      "definition": "The `architecture_review_calendar` table stores the tenant-scoped waiver/PDCA review calendar: each waiver's next review date, PDCA stage (plan, do, check, act), cadence, accepting asset owner, reviewer and lifecycle status.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "waiver_id",
+      "definition": "Identifier of the architecture_waiver row a dependent record references.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "pdca_stage",
+      "definition": "Current PDCA stage of a waiver review cycle: plan, do, check or act.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "cadence",
+      "definition": "Review cadence of a scheduled governance review.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "reviewer_user_id",
+      "definition": "Identifier of the reviewer associated with a governance record.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
     }
   ],
   "external_stores": [
@@ -12653,6 +12683,198 @@
           "default": "now()",
           "constraints": [],
           "definition": "Timestamp of the last update to the Architecture maturity row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "architecture_review_calendar",
+      "context": "architecture",
+      "created_in": "0235_waiver_review_calendar.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `architecture_review_calendar` table stores the tenant-scoped waiver/PDCA review calendar: each waiver's next review date, PDCA stage (plan, do, check, act), cadence, accepting asset owner, reviewer and lifecycle status.",
+      "glossary_term": "architecture_review_calendar",
+      "owner": "conveyor-architecture-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "architecture_waiver",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the architecture review calendar row.",
+          "glossary_term": "id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, waiver_id)"
+          ],
+          "definition": "Tenant that owns the review-calendar row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "waiver_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references architecture_waiver(id)",
+            "unique (tenant_id, waiver_id)"
+          ],
+          "definition": "Identifier of the `architecture_waiver` row this review-calendar entry schedules.",
+          "glossary_term": "waiver_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "next_review_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "Next scheduled reassessment date for the waiver.",
+          "glossary_term": "next_review_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "pdca_stage",
+          "type": "text",
+          "nullable": false,
+          "default": "'plan'",
+          "constraints": [
+            "check: (pdca_stage IN ('plan', 'do', 'check', 'act'))"
+          ],
+          "definition": "Current PDCA stage of the waiver review cycle: plan, do, check or act.",
+          "glossary_term": "pdca_stage",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "cadence",
+          "type": "text",
+          "nullable": false,
+          "default": "'per_reassessment'",
+          "constraints": [
+            "check: (btrim(cadence) <> '')"
+          ],
+          "definition": "Review cadence of the waiver review-calendar entry (e.g. per_reassessment).",
+          "glossary_term": "cadence",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the accepting asset owner accountable for the waiver review.",
+          "glossary_term": "owner_user_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "reviewer_user_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the reviewer who granted the waiver (the distinct closing authority).",
+          "glossary_term": "reviewer_user_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'scheduled'",
+          "constraints": [
+            "check: (status IN ('scheduled', 'active', 'completed', 'cancelled'))"
+          ],
+          "definition": "Lifecycle status of the review-calendar row: scheduled, active, completed or cancelled.",
+          "glossary_term": "status",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "version",
+          "type": "bigint",
+          "nullable": false,
+          "default": "1",
+          "constraints": [],
+          "definition": "Optimistic-concurrency version of the review-calendar row.",
+          "glossary_term": "version",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation timestamp of the review-calendar row.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the review-calendar row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",

@@ -2759,6 +2759,7 @@ async fn architecture_waivers_renew(
         json!({
             "review_id": record.review_id.to_string(),
             "reassessment_at": record.reassessment_at,
+            "pdca_stage": "check",
         }),
     )
     .await?;
@@ -2837,6 +2838,7 @@ async fn architecture_waivers_close(
         json!({
             "review_id": record.review_id.to_string(),
             "closed_by": ctx.actor_id.to_string(),
+            "pdca_stage": "act",
         }),
     )
     .await?;
@@ -2955,7 +2957,10 @@ async fn architecture_reviews_waive(
         "architecture_waiver.granted",
         "architecture_waiver",
         record.id,
-        json!({ "review_id": record.review_id.to_string() }),
+        json!({
+            "review_id": record.review_id.to_string(),
+            "pdca_stage": "do",
+        }),
     )
     .await?;
     Ok(HandlerOutput::created(waiver_out(&record)))

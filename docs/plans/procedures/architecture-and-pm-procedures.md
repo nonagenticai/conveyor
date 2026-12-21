@@ -765,10 +765,10 @@ PDCA cycle and waiver rules
 1. Plan — open the waiver and PDCA card and read the compliance review and the deviation it
    records — `cards.create`, `architecture.reviews_get`, `architecture.reviews_list`.
 2. Plan — choose the response (reject the change, mitigate the deviation, or waive it for a
-   defined period) and schedule the reassessment date; the stored review-calendar row is
-   **`to create`** (no schedule table or action exists today — P3), so the waiver's
-   `reassessment_at` and the risk register's review date carry the calendar entry —
-   `risks.dashboard`.
+   defined period) and schedule the reassessment date; the waiver/PDCA review calendar is stored
+   in `architecture_review_calendar` (migration 0235), created by `architecture.reviews_waive`
+   at PDCA stage `do` (plan and do) and read through `governance.dashboard` commitments; the
+   risk register's review date carries the risk entry — `risks.dashboard`.
 3. Do — record the waiver with its accepting asset owner (distinct from the contract requester
    and the review's own reviewer), reason, cost impact, risk impact and future
    `reassessment_at`; the review must cite the standing delegation — `architecture.reviews_waive`.
@@ -791,10 +791,12 @@ review's reviewer; the review cites a standing `delegation_ref`. A high or unkno
 approved Board decision about the review (`architecture.board_decide`). Step 6 is owner-only;
 the granting reviewer cannot close the waiver (`WaiverCloserNotDistinct`).
 
-**Outputs and evidence.** One `architecture_waiver` row, the reassessment dates (the schedule),
-the Board decision where required, the renewal or closure receipt, the card. No live waiver
-receipt exists yet: `architecture.waivers_renew` and `architecture.waivers_close` are UNPROVEN in
-`docs/evidence/claims.json` (P3 exercises the live cycle).
+**Outputs and evidence.** One `architecture_waiver` row, one `architecture_review_calendar` row
+carrying the reassessment date and PDCA stage (plan/do, check, act), the Board decision where
+required, the renewal or closure receipt, the card. No live waiver receipt exists yet:
+`architecture.waivers_renew` and `architecture.waivers_close` are UNPROVEN in
+`docs/evidence/claims.json` (the live cycle proof is prepared and pending in
+`docs/evidence/governance-baseline/waiver-pdca-live-proof-prepared.md`).
 
 **Knowledge packs.** `to pin` via `capabilities.bind_knowledge`; read via `knowledge.query` /
 `retrieval.query`. Sources: `docs/plans/architecture/preliminary/governance-baseline.md` §4;

@@ -4167,25 +4167,17 @@ pub async fn waive_tx(
             ArchitectureRule::WaiverNeedsOwnerAndDate,
         ));
     }
-    let review: bool = sqlx::query_scalar(
-        "SELECT EXISTS (
-            SELECT 1 FROM architecture_compliance_review WHERE tenant_id = $1 AND id = $2
-        )",
-    )
-    .bind(tenant.as_uuid())
-    .bind(new.review_id)
-    .fetch_one(&mut *conn)
-    .await?;
-    if !review {
+    let Some(reviewer_user_id) = review_reviewer_tx(&mut *conn, tenant, new.review_id).await?
+    else {
         return Err(ArchitectureStoreError::NotFound("compliance review"));
-    }
+    };
     let sql = format!(
         "INSERT INTO architecture_waiver
             (tenant_id, review_id, owner_user_id, reason, cost_impact, risk_impact, reassessment_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING {WAIVER_COLUMNS}"
     );
-    sqlx::query_as(AssertSqlSafe(sql))
+    let record: WaiverRecord = sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(new.review_id)
         .bind(owner)
@@ -4195,7 +4187,22 @@ pub async fn waive_tx(
         .bind(at)
         .fetch_one(&mut *conn)
         .await
-        .map_err(ArchitectureStoreError::Database)
+        .map_err(ArchitectureStoreError::Database)?;
+    // Plan/Do: the waiver grant schedules the review calendar (next review at the waiver's
+    // reassessment date) and records the accepted waiver, so the row starts at stage `do`.
+    upsert_review_calendar_tx(
+        &mut *conn,
+        tenant,
+        record.id,
+        record.reassessment_at,
+        "do",
+        "per_reassessment",
+        record.owner_user_id,
+        Some(reviewer_user_id),
+        "active",
+    )
+    .await?;
+    Ok(record)
 }
 
 /// One waiver with the project it governs and its status computed at read time.
@@ -4306,6 +4313,7 @@ pub async fn renew_waiver_tx(
     if reassessment_at <= Utc::now() {
         return Err(ArchitectureRule::WaiverReassessmentNotFuture.into());
     }
+    let reviewer_user_id = review_reviewer_tx(&mut *conn, tenant, current.review_id).await?;
     let sql = format!(
         "UPDATE architecture_waiver
             SET reassessment_at = $4, status = 'active', version = version + 1,
@@ -4320,7 +4328,21 @@ pub async fn renew_waiver_tx(
         .bind(reassessment_at)
         .fetch_optional(&mut *conn)
         .await?;
-    row.ok_or(ArchitectureStoreError::Stale("architecture waiver"))
+    let record = row.ok_or(ArchitectureStoreError::Stale("architecture waiver"))?;
+    // Check: renewal is the reassessment decision and moves the calendar to the new date.
+    upsert_review_calendar_tx(
+        &mut *conn,
+        tenant,
+        record.id,
+        record.reassessment_at,
+        "check",
+        "per_reassessment",
+        record.owner_user_id,
+        reviewer_user_id,
+        "active",
+    )
+    .await?;
+    Ok(record)
 }
 
 /// Close a waiver with evidence under `If-Match`.
@@ -4346,11 +4368,13 @@ pub async fn close_waiver_tx(
     }
     // The accepted waiver owner may also be the contract's requester; the distinctness rule is
     // against the reviewer who granted the waiver, not the contract requester.
-    if let Some(review) = get_review_tx(&mut *conn, tenant, current.review_id).await?
+    let review = get_review_tx(&mut *conn, tenant, current.review_id).await?;
+    if let Some(review) = &review
         && review.reviewed_by == closed_by
     {
         return Err(ArchitectureRule::WaiverCloserNotDistinct.into());
     }
+    let reviewer_user_id = review.as_ref().map(|review| review.reviewed_by);
     let present = match evidence {
         Value::Null => false,
         Value::Bool(flag) => *flag,
@@ -4377,7 +4401,143 @@ pub async fn close_waiver_tx(
         .bind(closed_by)
         .fetch_optional(&mut *conn)
         .await?;
-    row.ok_or(ArchitectureStoreError::Stale("architecture waiver"))
+    let record = row.ok_or(ArchitectureStoreError::Stale("architecture waiver"))?;
+    // Act: closure completes the waiver's review-calendar entry.
+    upsert_review_calendar_tx(
+        &mut *conn,
+        tenant,
+        record.id,
+        record.reassessment_at,
+        "act",
+        "per_reassessment",
+        record.owner_user_id,
+        reviewer_user_id,
+        "completed",
+    )
+    .await?;
+    Ok(record)
+}
+
+/// The reviewer who granted a compliance review (the waiver's distinct closing authority).
+async fn review_reviewer_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    review_id: Uuid,
+) -> Result<Option<Uuid>, ArchitectureStoreError> {
+    Ok(sqlx::query_scalar(
+        "SELECT reviewed_by FROM architecture_compliance_review
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(review_id)
+    .fetch_optional(&mut *conn)
+    .await?)
+}
+
+/// Record or advance a waiver's PDCA review-calendar row (one row per waiver).
+///
+/// The lifecycle owns the stage: `waive_tx` starts at `do` (plan and do), `renew_waiver_tx`
+/// advances to `check` with the renewed reassessment date, and `close_waiver_tx` advances to
+/// `act` as `completed`.
+#[allow(clippy::too_many_arguments)]
+async fn upsert_review_calendar_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    waiver_id: Uuid,
+    next_review_at: DateTime<Utc>,
+    pdca_stage: &str,
+    cadence: &str,
+    owner_user_id: Uuid,
+    reviewer_user_id: Option<Uuid>,
+    status: &str,
+) -> Result<(), ArchitectureStoreError> {
+    sqlx::query(
+        "INSERT INTO architecture_review_calendar
+             (tenant_id, waiver_id, next_review_at, pdca_stage, cadence,
+              owner_user_id, reviewer_user_id, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT (tenant_id, waiver_id) DO UPDATE
+            SET next_review_at = EXCLUDED.next_review_at,
+                pdca_stage = EXCLUDED.pdca_stage,
+                cadence = EXCLUDED.cadence,
+                owner_user_id = EXCLUDED.owner_user_id,
+                reviewer_user_id = EXCLUDED.reviewer_user_id,
+                status = EXCLUDED.status,
+                version = architecture_review_calendar.version + 1,
+                updated_at = now()",
+    )
+    .bind(tenant.as_uuid())
+    .bind(waiver_id)
+    .bind(next_review_at)
+    .bind(pdca_stage)
+    .bind(cadence)
+    .bind(owner_user_id)
+    .bind(reviewer_user_id)
+    .bind(status)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// One waiver/PDCA review-calendar row with the review and project it governs.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ReviewCalendarRecord {
+    /// Row id.
+    pub id: Uuid,
+    /// The waiver it schedules.
+    pub waiver_id: Uuid,
+    /// The compliance review behind the waiver.
+    pub review_id: Uuid,
+    /// The project the review governs.
+    pub project_id: Uuid,
+    /// The next scheduled review.
+    pub next_review_at: DateTime<Utc>,
+    /// plan | do | check | act.
+    pub pdca_stage: String,
+    /// The review cadence.
+    pub cadence: String,
+    /// The accepting asset owner.
+    pub owner_user_id: Uuid,
+    /// The reviewer who granted the waiver, when recorded.
+    pub reviewer_user_id: Option<Uuid>,
+    /// scheduled | active | completed | cancelled.
+    pub status: String,
+    /// The waiver's reason (the calendar entry's title).
+    pub reason: String,
+    /// The If-Match version.
+    pub version: i64,
+}
+
+/// The tenant's waiver/PDCA review calendar, optionally scoped to a project or programme.
+///
+/// Tenant-scoped: every read filters `tenant_id` under the table's FORCE RLS policy, and a
+/// lapsed or completed row is returned, never hidden.
+pub async fn list_review_calendar_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+    programme_id: Option<Uuid>,
+) -> Result<Vec<ReviewCalendarRecord>, ArchitectureStoreError> {
+    let sql = "SELECT c.id, c.waiver_id, w.review_id, r.project_id, c.next_review_at, \
+                      c.pdca_stage, c.cadence, c.owner_user_id, c.reviewer_user_id, \
+                      c.status, w.reason, c.version \
+                 FROM architecture_review_calendar c \
+                 JOIN architecture_waiver w \
+                   ON w.tenant_id = c.tenant_id AND w.id = c.waiver_id \
+                 JOIN architecture_compliance_review r \
+                   ON r.tenant_id = w.tenant_id AND r.id = w.review_id \
+                 JOIN project p \
+                   ON p.tenant_id = r.tenant_id AND p.id = r.project_id \
+                WHERE c.tenant_id = $1 \
+                  AND ($2::uuid IS NULL OR r.project_id = $2) \
+                  AND ($3::uuid IS NULL OR p.programme_id = $3) \
+                ORDER BY c.next_review_at ASC, c.id";
+    Ok(sqlx::query_as::<_, ReviewCalendarRecord>(sql)
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(programme_id)
+        .fetch_all(&mut *conn)
+        .await?)
 }
 
 /// The project's live delivery contract, if it has one.

@@ -17,8 +17,9 @@ rationale: the Preliminary-phase architecture governance baseline adopted by the
 architecture governance, the six compliance categories, the waiver/PDCA cycle and the full
 contract chain are adopted in `C-19 Architecture governance and compliance`, `C-02 Enterprise
 architecture design (ADM)` and unit `C-U3`, and architecture governance and risk management are
-integrated in the governance & compliance capability (#2983). No new table and no new action
-family is added; every object below names the existing row, action or receipt it rests on.
+integrated in the governance & compliance capability (#2983). No new action family is added;
+the P3 review calendar (§4) is the one additive table, and every object below names the
+existing row, action or receipt it rests on.
 
 **Revision 2026-12-21 (#3153):** §2 and §7 record the prepared Design Board charter, the four
 drafted governance procedures and the prepared publication evidence as prepared and
@@ -30,6 +31,11 @@ implemented at the code/static-proof level and live-pending; no live receipt is 
 prepared live proof is
 [`../../../evidence/governance-baseline/soi-gate-live-proof-prepared.md`](../../../evidence/governance-baseline/soi-gate-live-proof-prepared.md)
 (status pending).
+
+**Revision 2026-12-21 (#3153 P3):** §4 and §7 record the stored waiver/PDCA review calendar
+(`architecture_review_calendar`, migration `0235_waiver_review_calendar.sql`), its
+waiver-lifecycle wiring and dashboard read, and the prepared live waiver evidence as pending;
+no live waiver receipt is claimed.
 
 ## 1. Architecture Board charter
 
@@ -136,9 +142,27 @@ the review when the risk is high or unknown (`approval_id`).
 | **Check** | Reassess the waiver at `reassessment_at`; the review calendar (example: six risk reviews a year, `deck 1 slide 51`) drives when each waiver and risk is reviewed. |
 | **Act** | Renew the waiver (`waivers_renew`) or close it (`waivers_close`); escalate to the Board where the decision limit applies; require remediation where the deviation is not accepted. |
 
+**Stored review calendar (as built, #3153 P3).** Migration
+`0235_waiver_review_calendar.sql` adds the tenant-scoped `architecture_review_calendar` table
+(ENABLE + FORCE RLS, tenant policy): one row per waiver linkage (`waiver_id`), `next_review_at`,
+`pdca_stage` CHECK `plan | do | check | act`, `cadence`, `owner_user_id`, `reviewer_user_id`,
+`status` (`scheduled | active | completed | cancelled`), `version` and timestamps. The waiver
+lifecycle owns the stage: `architecture.reviews_waive` → `waive_tx` records the row at stage
+`do` (plan and do), `architecture.waivers_renew` → `renew_waiver_tx` advances it to `check` with
+the new reassessment date, and `architecture.waivers_close` → `close_waiver_tx` advances it to
+`act` as `completed`. A tenant-scoped read (`list_review_calendar_tx`) returns the calendar
+(optional project/programme scope), and `governance.dashboard` commitments carry each live
+calendar row in the existing `CommitmentOut` shape (kind `waiver_reassessment`, subject_kind
+`review_calendar`, title ending in the PDCA stage). The cycle is exercised by the source tests
+(`crates/actions/tests/governance_waiver.rs`) and the static harness
+(`scripts/ci/tests/governance_followup.sh GOVP.3`).
+
 **Recorded GAPs.** No live `architecture_waiver` receipt exists (`docs/evidence/claims.json`
-marks `architecture.waivers_close` and `architecture.waivers_renew` UNPROVEN); no PDCA practice
-text existed before this page; the review-calendar schedule is not a stored row.
+marks `architecture.waivers_close` and `architecture.waivers_renew` UNPROVEN); the live waiver
+cycle proof is prepared and pending in
+[`../../../evidence/governance-baseline/waiver-pdca-live-proof-prepared.md`](../../../evidence/governance-baseline/waiver-pdca-live-proof-prepared.md)
+(status pending; no live receipt — live-pending). No PDCA practice text existed before this
+page; the review-calendar schedule is now a stored row.
 
 ## 5. The contract chain
 
@@ -204,8 +228,11 @@ risk register; no parallel governance or risk store is created.
 - No live Design Board `governance_body` row (kind permitted, hand-off authored); the charter is
   prepared in [`design-board-charter.md`](design-board-charter.md) (status prepared/live-pending)
   and recording the row is an owner/Board act.
-- No live waiver receipt; `waivers_close` and `waivers_renew` UNPROVEN; the review calendar is
-  not stored.
+- No live waiver receipt; `waivers_close` and `waivers_renew` UNPROVEN. The review calendar is
+  stored (`architecture_review_calendar`, migration `0235_waiver_review_calendar.sql`) and the
+  waiver cycle is exercised locally, but the live proof is pending in
+  [`../../../evidence/governance-baseline/waiver-pdca-live-proof-prepared.md`](../../../evidence/governance-baseline/waiver-pdca-live-proof-prepared.md)
+  (status pending; live-pending; no live receipt).
 - Contract chain link and SoI gate: implemented in code (P2 — chain `trace_link` edge, live
   `statement_of_intent` required by `assert_phase_g_tx`, T9 §4.3 and SPEC_V2 aligned to Phase G);
   live proof is pending in
