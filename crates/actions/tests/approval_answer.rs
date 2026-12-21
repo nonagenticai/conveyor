@@ -56,9 +56,9 @@ async fn a_question_that_requires_an_answer_refuses_an_empty_decision() {
             seeded.user_id,
             "approvals.request",
             json!({
-                "gate": "ops.scale",
+                "gate": "ops.k8s_scale",
                 "kind": "action",
-                "action": "ops.scale",
+                "action": "ops.k8s_scale",
                 "input": {
                     "namespace": "conveyor",
                     "deployment": "conveyor",

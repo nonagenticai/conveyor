@@ -5138,6 +5138,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("decks.animate", json!({}), None),
         plain("decks.slide_preview", json!({}), None),
         plain("decks.templates", json!({}), None),
+        plain("development_projects.deploy", json!({}), None),
+        plain("development_projects.live_verify", json!({}), None),
         plain("discovery.citations", json!({}), None),
         plain("discovery.paper", json!({}), None),
         plain("discovery.references", json!({}), None),
@@ -5243,6 +5245,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("nonfunctional_requirements.update", json!({}), None),
         plain("ops.dependency_health", json!({}), None),
         plain("ops.host_metrics", json!({}), None),
+        plain("ops.metrics", json!({}), None),
         plain("ops.stack", json!({}), None),
         plain("pi_confidence_votes.cast", json!({}), None),
         plain("pi_confidence_votes.list", json!({}), None),
@@ -6677,14 +6680,14 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("approval_policies.list", json!({}), None),
         plain(
             "approval_policies.get",
-            json!({"action": "ops.restart"}),
+            json!({"action": "ops.k8s_restart"}),
             None,
         ),
         // Writing the STRICT default is the one `set` that cannot affect any other sample: it
         // is what a tenant with no row already gets, so the round stays idempotent.
         plain(
             "approval_policies.set",
-            json!({"action": "ops.restart", "approval": "required", "self_approval": "forbidden"}),
+            json!({"action": "ops.k8s_restart", "approval": "required", "self_approval": "forbidden"}),
             None,
         ),
         // ── S06's comms surface ─────────────────────────────────────────────────────────
@@ -8589,24 +8592,28 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // lookup or any approval gate. That refusal — not a reachable cluster — is the parity
         // property for this family.
         //
-        // `ops.ci_status` is GitHub, not the cluster, so it keeps its direct read lane and
+        // `ops.git_ci_status` is GitHub, not the cluster, so it keeps its direct read lane and
         // answers the same typed `unconfigured` refusal on both transports (no
         // `CONVEYOR_CI_TOKEN` in the test environment).
         expecting(
             plain(
-                "ops.pods",
+                "ops.k8s_pods",
                 json!({"namespace": "conveyor", "label_selector": "app=conveyor"}),
                 None,
             ),
             403,
         ),
         expecting(
-            plain("ops.deployments", json!({"namespace": "conveyor"}), None),
+            plain(
+                "ops.k8s_deployments",
+                json!({"namespace": "conveyor"}),
+                None,
+            ),
             403,
         ),
         expecting(
             plain(
-                "ops.events",
+                "ops.k8s_events",
                 json!({"namespace": "conveyor", "limit": 10}),
                 None,
             ),
@@ -8614,18 +8621,26 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         ),
         expecting(
             plain(
-                "ops.logs",
+                "ops.k8s_logs",
                 json!({"namespace": "conveyor", "pod": "conveyor-worker", "tail": 50}),
                 None,
             ),
             403,
         ),
         expecting(
-            plain("ops.flux_status", json!({"namespace": "flux-system"}), None),
+            plain(
+                "ops.k8s_flux_status",
+                json!({"namespace": "flux-system"}),
+                None,
+            ),
             403,
         ),
         expecting(
-            plain("ops.ci_status", json!({"branch": "main", "limit": 5}), None),
+            plain(
+                "ops.git_ci_status",
+                json!({"branch": "main", "limit": 5}),
+                None,
+            ),
             503,
         ),
         // The three gated cluster writes: the direct door is the same `403 internal_action`,
@@ -8633,7 +8648,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // the broker.
         expecting(
             plain(
-                "ops.restart",
+                "ops.k8s_restart",
                 json!({"namespace": "conveyor", "deployment": "conveyor"}),
                 None,
             ),
@@ -8641,7 +8656,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         ),
         expecting(
             plain(
-                "ops.scale",
+                "ops.k8s_scale",
                 json!({"namespace": "conveyor", "deployment": "conveyor", "replicas": 2}),
                 None,
             ),
@@ -8649,7 +8664,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         ),
         expecting(
             plain(
-                "ops.rollback",
+                "ops.k8s_rollback",
                 json!({"namespace": "conveyor", "deployment": "conveyor"}),
                 None,
             ),
@@ -8703,7 +8718,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             plain(
                 "ops.mitigate",
                 json!({"incident_id": "00000000-0000-0000-0000-000000000000",
-                       "action": "ops.scale",
+                       "action": "ops.k8s_scale",
                        "input": {"namespace": "conveyor", "deployment": "conveyor",
                                  "replicas": 2}}),
                 None,
@@ -8730,7 +8745,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         ),
         expecting(
             plain(
-                "ops.flag_flip",
+                "ops.k8s_flag_flip",
                 json!({"namespace": "conveyor", "deployment": "conveyor",
                        "flag": "FEATURE_X", "value": "on"}),
                 None,
@@ -8765,7 +8780,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             404,
         ),
         // The restart names no approval, so the gate refuses BEFORE the registry is read: the
-        // destructive refusal is identical to `ops.restart`'s on both transports.
+        // destructive refusal is identical to `ops.k8s_restart`'s on both transports.
         expecting(
             plain(
                 "ops.host_restart_unit",
@@ -11718,7 +11733,7 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
     // sweep would compare a 403 (HTTP) with an `isError` (MCP) and prove nothing about the bodies.
     // The `ops.*` verbs are excluded on purpose: their samples assert the refusal a direct call
     // gets (the #958 closure for the cluster verbs, the unconfigured-client refusal for
-    // `ops.ci_status`), so waiving their gate would prove nothing about the sample's subject.
+    // `ops.git_ci_status`), so waiving their gate would prove nothing about the sample's subject.
     let mut tx = begin_scoped(&pg.owner, ctx.tenant)
         .await
         .expect("scope the earned waivers");

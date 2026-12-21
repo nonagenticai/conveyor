@@ -465,7 +465,7 @@ async fn the_shipped_sre_grant_projects_its_reads_and_not_its_writes() {
     .expect("read the ledger");
     tx.commit().await.expect("commit");
     assert_eq!(rows.len(), 1, "one call is one ledger row: {rows:?}");
-    assert_eq!(rows[0].0, "ops.pods");
+    assert_eq!(rows[0].0, "ops.k8s_pods");
     assert_eq!(rows[0].1, "ops");
     assert_eq!(rows[0].2, "ok");
     assert_eq!(

@@ -33,16 +33,16 @@ const LEASES = {
 };
 const NO_LEASES = { items: [], build: { git_sha: null, build_time: null } };
 
-test("without ops.flux_status the host read still renders and the flux is named", async ({ page }) => {
+test("without ops.k8s_flux_status the host read still renders and the flux is named", async ({ page }) => {
   await page.route(/\/api\/actions$/, async (route) => {
     const response = await route.fetch();
     const body = await response.json();
-    body.actions = (body.actions ?? []).filter((entry: any) => entry.name !== "ops.flux_status");
+    body.actions = (body.actions ?? []).filter((entry: any) => entry.name !== "ops.k8s_flux_status");
     await route.fulfill({ response, body: JSON.stringify(body) });
   });
-  await page.route("**/api/actions/ops.ci_status/invocations", (route: any) => json(route, { items: [] }));
-  await page.route("**/api/actions/ops.deployments/invocations", (route: any) => json(route, { items: [] }));
-  await page.route("**/api/actions/ops.pods/invocations", (route: any) => json(route, { items: [] }));
+  await page.route("**/api/actions/ops.git_ci_status/invocations", (route: any) => json(route, { items: [] }));
+  await page.route("**/api/actions/ops.k8s_deployments/invocations", (route: any) => json(route, { items: [] }));
+  await page.route("**/api/actions/ops.k8s_pods/invocations", (route: any) => json(route, { items: [] }));
   await page.goto("/platform");
   await expect(page.getByRole("heading", { name: "Platform", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Read host" })).toBeVisible();
@@ -50,10 +50,10 @@ test("without ops.flux_status the host read still renders and the flux is named"
 });
 
 test("the five status sections render", async ({ page }) => {
-  await page.route("**/api/actions/ops.flux_status/invocations", (route: any) => json(route, { status: "Ready", items: [{ name: "conveyor", ready: true }] }));
-  await page.route("**/api/actions/ops.ci_status/invocations", (route: any) => json(route, { status: "ok", items: [{ repo: "conveyor", green: true }] }));
-  await page.route("**/api/actions/ops.deployments/invocations", (route: any) => json(route, { items: [{ name: "conveyor", ready: "2/2" }] }));
-  await page.route("**/api/actions/ops.pods/invocations", (route: any) => json(route, { items: [{ name: "conveyor-abc", phase: "Running" }] }));
+  await page.route("**/api/actions/ops.k8s_flux_status/invocations", (route: any) => json(route, { status: "Ready", items: [{ name: "conveyor", ready: true }] }));
+  await page.route("**/api/actions/ops.git_ci_status/invocations", (route: any) => json(route, { status: "ok", items: [{ repo: "conveyor", green: true }] }));
+  await page.route("**/api/actions/ops.k8s_deployments/invocations", (route: any) => json(route, { items: [{ name: "conveyor", ready: "2/2" }] }));
+  await page.route("**/api/actions/ops.k8s_pods/invocations", (route: any) => json(route, { items: [{ name: "conveyor-abc", phase: "Running" }] }));
   await page.route("**/api/actions/ops.host_status/invocations", (route: any) => json(route, { items: [{ host: "edge-node-1", state: "active" }] }));
   await page.route("**/api/actions/workers.leases/invocations", (route: any) => json(route, LEASES));
   await page.goto("/platform");
@@ -69,10 +69,10 @@ test("the five status sections render", async ({ page }) => {
 });
 
 test("one failing section does not blank the page", async ({ page }) => {
-  await page.route("**/api/actions/ops.flux_status/invocations", (route: any) => json(route, { status: "Ready", items: [] }));
-  await page.route("**/api/actions/ops.ci_status/invocations", (route: any) => json(route, { status: "ok", items: [] }));
-  await page.route("**/api/actions/ops.deployments/invocations", (route: any) => json(route, { items: [] }));
-  await page.route("**/api/actions/ops.pods/invocations", (route: any) =>
+  await page.route("**/api/actions/ops.k8s_flux_status/invocations", (route: any) => json(route, { status: "Ready", items: [] }));
+  await page.route("**/api/actions/ops.git_ci_status/invocations", (route: any) => json(route, { status: "ok", items: [] }));
+  await page.route("**/api/actions/ops.k8s_deployments/invocations", (route: any) => json(route, { items: [] }));
+  await page.route("**/api/actions/ops.k8s_pods/invocations", (route: any) =>
     route.fulfill({
       status: 500,
       contentType: "application/problem+json",
@@ -100,7 +100,7 @@ test("an unconfigured ops family is one honest gate", async ({ page }) => {
         detail: 'no base URL is configured for service "ops"',
       }),
     });
-  for (const action of ["ops.flux_status", "ops.ci_status", "ops.deployments", "ops.pods"]) {
+  for (const action of ["ops.k8s_flux_status", "ops.git_ci_status", "ops.k8s_deployments", "ops.k8s_pods"]) {
     await page.route(`**/api/actions/${action}/invocations`, unconfigured);
   }
   await page.goto("/platform");
@@ -123,7 +123,7 @@ test("the application runtime survives the unconfigured ops gate", async ({ page
         detail: 'no base URL is configured for service "ops"',
       }),
     });
-  for (const action of ["ops.flux_status", "ops.ci_status", "ops.deployments", "ops.pods"]) {
+  for (const action of ["ops.k8s_flux_status", "ops.git_ci_status", "ops.k8s_deployments", "ops.k8s_pods"]) {
     await page.route(`**/api/actions/${action}/invocations`, unconfigured);
   }
   await page.route("**/api/actions/workers.leases/invocations", (route: any) => json(route, LEASES));
@@ -146,7 +146,7 @@ test("without workers.leases the runtime section names the read", async ({ page 
     );
     await route.fulfill({ response, body: JSON.stringify(body) });
   });
-  for (const action of ["ops.flux_status", "ops.ci_status", "ops.deployments", "ops.pods"]) {
+  for (const action of ["ops.k8s_flux_status", "ops.git_ci_status", "ops.k8s_deployments", "ops.k8s_pods"]) {
     await page.route(`**/api/actions/${action}/invocations`, (route: any) => json(route, { items: [] }));
   }
   await page.route("**/api/actions/ops.host_status/invocations", (route: any) => json(route, { items: [] }));
@@ -161,12 +161,12 @@ test("without workers.leases the runtime section names the read", async ({ page 
 // #1317 P4.2: a refused lease read is the problem panel for its own section, and the ops
 // sections keep standing.
 test("a refused lease read is the problem panel while flux stands", async ({ page }) => {
-  await page.route("**/api/actions/ops.flux_status/invocations", (route: any) =>
+  await page.route("**/api/actions/ops.k8s_flux_status/invocations", (route: any) =>
     json(route, { status: "Ready", items: [{ name: "conveyor", ready: true }] }),
   );
-  await page.route("**/api/actions/ops.ci_status/invocations", (route: any) => json(route, { status: "ok", items: [] }));
-  await page.route("**/api/actions/ops.deployments/invocations", (route: any) => json(route, { items: [] }));
-  await page.route("**/api/actions/ops.pods/invocations", (route: any) => json(route, { items: [] }));
+  await page.route("**/api/actions/ops.git_ci_status/invocations", (route: any) => json(route, { status: "ok", items: [] }));
+  await page.route("**/api/actions/ops.k8s_deployments/invocations", (route: any) => json(route, { items: [] }));
+  await page.route("**/api/actions/ops.k8s_pods/invocations", (route: any) => json(route, { items: [] }));
   await page.route("**/api/actions/ops.host_status/invocations", (route: any) => json(route, { items: [] }));
   await page.route("**/api/actions/workers.leases/invocations", (route: any) =>
     route.fulfill({

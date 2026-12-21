@@ -70,8 +70,11 @@ MANIFEST = ROOT / "acceptance" / "programme" / "T7.toml"
 EVIDENCE = ROOT / "docs" / "evidence" / "rework" / "T7.json"
 CHECK_ID = "T7-ops-gate"
 INCIDENTS = ROOT / "crates" / "actions" / "src" / "ops" / "incidents.rs"
+READS = ROOT / "crates" / "actions" / "src" / "ops" / "reads.rs"
 WRITES = ROOT / "crates" / "actions" / "src" / "ops" / "writes.rs"
+METRICS = ROOT / "crates" / "actions" / "src" / "ops" / "metrics.rs"
 LIVE_PROOF = ROOT / "scripts" / "ops-live-proof.sh"
+LIVE_RECEIPT = ROOT / "docs" / "evidence" / "t7" / "live-proof.json"
 
 LIFECYCLE_ACTIONS = (
     "ops.incident",
@@ -80,7 +83,33 @@ LIFECYCLE_ACTIONS = (
     "ops.postmortem",
     "ops.resolve",
 )
-WRITE_VERBS = ("ops.restart", "ops.scale", "ops.rollback", "ops.flag_flip")
+WRITE_VERBS = (
+    "ops.k8s_restart",
+    "ops.k8s_scale",
+    "ops.k8s_rollback",
+    "ops.k8s_flag_flip",
+)
+#: the SPEC_V2 §10.4 cluster read names, and the git/CI read name.
+CLUSTER_READS = (
+    "ops.k8s_pods",
+    "ops.k8s_deployments",
+    "ops.k8s_events",
+    "ops.k8s_logs",
+    "ops.k8s_flux_status",
+)
+GIT_READS = ("ops.git_ci_status",)
+LEGACY_ACTIONS = (
+    "ops.pods",
+    "ops.deployments",
+    "ops.events",
+    "ops.logs",
+    "ops.flux_status",
+    "ops.ci_status",
+    "ops.restart",
+    "ops.scale",
+    "ops.rollback",
+    "ops.flag_flip",
+)
 LIVE_STEPS = (
     "inject",
     "open",
@@ -199,6 +228,46 @@ def registry_problems() -> list[str]:
                 problems.append(f"ops-live-proof.sh has no `{step}` step")
         if "--self-test)" not in proof:
             problems.append("ops-live-proof.sh has no `--self-test` mode")
+
+    # OPSP3.2 — the operations family names match SPEC_V2 §10.4: cluster reads/writes under
+    # ops.k8s_*, git/CI reads under ops.git_*, ops.metrics a registered read, and no legacy
+    # cluster/git action name remains declared.
+    declared: dict[str, str] = {}
+    for path in (INCIDENTS, READS, WRITES, METRICS):
+        if not path.is_file():
+            problems.append(str(path.relative_to(ROOT)) + " is missing")
+            continue
+        source = read_text(path)
+        for block in source.split("#[crate::action(")[1:]:
+            head = block.split(")]", 1)[0]
+            name = re.search(r'name\s*=\s*"([^"]+)"', head)
+            effect = re.search(r'effect\s*=\s*"([^"]+)"', head)
+            kind = re.search(r'kind\s*=\s*"([^"]+)"', head)
+            if name:
+                declared[name.group(1)] = (
+                    (effect.group(1) if effect else "")
+                    + ":"
+                    + (kind.group(1) if kind else "")
+                )
+        for legacy in LEGACY_ACTIONS:
+            if re.search(rf'name\s*=\s*"{re.escape(legacy)}"', source):
+                problems.append(f"legacy action {legacy} is still declared in {path.relative_to(ROOT)}")
+    for action in (*CLUSTER_READS, *GIT_READS):
+        if action not in declared:
+            problems.append(f"{action} is not declared in the operations read modules")
+        elif not declared[action].startswith("read:internal"):
+            problems.append(f"{action} is not declared an internal read action ({declared[action]})")
+    if "ops.metrics" not in declared:
+        problems.append("ops.metrics is not declared in crates/actions/src/ops/metrics.rs")
+    elif not declared["ops.metrics"].startswith("read:internal"):
+        problems.append(
+            f"ops.metrics is not declared an internal read action ({declared['ops.metrics']})"
+        )
+    if not (METRICS.is_file() and re.search(
+        r'name\s*=\s*"ops\.metrics"[\s\S]*?scopes\s*=\s*\[[^\]]*"ops:read"',
+        read_text(METRICS),
+    )):
+        problems.append("ops.metrics does not require the ops:read scope")
     return problems
 
 
@@ -252,8 +321,224 @@ def binding_problems() -> list[str]:
     return problems
 
 
+def _non_empty_string(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def live_proof_problems(path: Path | None = None) -> list[str]:
+    """OPSP3.1 — content-verify the committed injected pod-failure live-proof receipt.
+
+    The receipt must record the incident states, the triage runbook, the approval id with a
+    deciding approver distinct from the requester, the mitigation read-back, the resolved
+    incident with a linked postmortem and the fixture cleanup. A missing, empty, unparseable
+    or step-label-only receipt is refused.
+    """
+    target = path or LIVE_RECEIPT
+    problems: list[str] = []
+    label = str(target)
+    try:
+        relative = target.resolve().relative_to(ROOT.resolve())
+        label = str(relative)
+    except ValueError:
+        pass
+    if not target.is_file():
+        return [f"missing T7 live-proof receipt {label}"]
+    try:
+        raw = read_text(target)
+    except OSError as error:
+        return [f"T7 live-proof receipt {label} is unreadable: {error}"]
+    if not raw.strip():
+        return [f"T7 live-proof receipt {label} is empty"]
+    try:
+        receipt = json.loads(raw)
+    except json.JSONDecodeError:
+        return [
+            f"T7 live-proof receipt {label} is not a JSON receipt; a step-label-only or prose "
+            "file proves nothing"
+        ]
+    if not isinstance(receipt, dict):
+        return [f"T7 live-proof receipt {label} is not a JSON object"]
+
+    incident = receipt.get("incident")
+    if not isinstance(incident, dict):
+        problems.append(f"{label}: no incident record")
+        incident = {}
+    states = incident.get("states")
+    expected_states = ["open", "triaged", "mitigated", "resolved"]
+    if not isinstance(states, list) or not all(
+        isinstance(state, str) for state in states
+    ):
+        problems.append(f"{label}: incident.states is not a list of states")
+    else:
+        missing_states = [state for state in expected_states if state not in states]
+        if missing_states:
+            problems.append(
+                f"{label}: incident.states omits {missing_states}"
+            )
+        if states != expected_states and [
+            state for state in states if state in expected_states
+        ] != expected_states:
+            problems.append(
+                f"{label}: incident.states is not in lifecycle order {expected_states}"
+            )
+    for field in ("detected_at", "triaged_at", "mitigated_at", "resolved_at"):
+        if not _non_empty_string(incident.get(field)):
+            problems.append(f"{label}: incident.{field} is missing")
+    if not _non_empty_string(incident.get("card_id")):
+        problems.append(f"{label}: incident.card_id is missing")
+
+    triage = receipt.get("triage")
+    if not isinstance(triage, dict) or not _non_empty_string(
+        triage.get("runbook_procedure_id")
+    ):
+        problems.append(f"{label}: triage.runbook_procedure_id is missing")
+
+    approval = receipt.get("approval")
+    if not isinstance(approval, dict):
+        problems.append(f"{label}: no approval record")
+        approval = {}
+    if not _non_empty_string(approval.get("id")):
+        problems.append(f"{label}: approval.id is missing")
+    requester = approval.get("requester") or approval.get("requested_by")
+    approver = approval.get("decided_by") or approval.get("approver")
+    if not _non_empty_string(requester):
+        problems.append(f"{label}: approval.requester is missing")
+    if not _non_empty_string(approver):
+        problems.append(f"{label}: approval.decided_by (the deciding approver) is missing")
+    if _non_empty_string(requester) and _non_empty_string(approver) and requester == approver:
+        problems.append(
+            f"{label}: approval.decided_by equals approval.requester; the deciding approver "
+            "must be distinct from the requester"
+        )
+    if not _non_empty_string(approval.get("decided_by_kind")):
+        problems.append(f"{label}: approval.decided_by_kind is missing")
+
+    mitigation = receipt.get("mitigation")
+    if not isinstance(mitigation, dict):
+        problems.append(f"{label}: no mitigation record")
+        mitigation = {}
+    if not _non_empty_string(mitigation.get("action")):
+        problems.append(f"{label}: mitigation.action is missing")
+    read_back = mitigation.get("read_back")
+    checks = read_back.get("checks") if isinstance(read_back, dict) else None
+    if not isinstance(checks, list) or not checks:
+        problems.append(f"{label}: mitigation.read_back.checks is missing or empty")
+    else:
+        if not any(
+            isinstance(check, dict) and check.get("ok") is True for check in checks
+        ):
+            problems.append(f"{label}: mitigation.read_back records no passing check")
+        if any(
+            isinstance(check, dict) and check.get("ok") is not True for check in checks
+        ):
+            problems.append(f"{label}: mitigation.read_back has a failed check")
+
+    postmortem = receipt.get("postmortem")
+    if not isinstance(postmortem, dict) or not _non_empty_string(postmortem.get("asset_id")):
+        problems.append(f"{label}: postmortem.asset_id is missing")
+    elif postmortem.get("linked") is not True:
+        problems.append(f"{label}: postmortem.linked is not true")
+    elif not _non_empty_string(incident.get("postmortem_asset_id")) and not _non_empty_string(
+        postmortem.get("asset_id")
+    ):
+        problems.append(f"{label}: resolved incident carries no linked postmortem")
+
+    cleanup = receipt.get("cleanup")
+    if not isinstance(cleanup, dict):
+        problems.append(f"{label}: no fixture cleanup record")
+    else:
+        if cleanup.get("deleted") is not True and cleanup.get("removed") is not True and cleanup.get("cleaned_up") is not True:
+            problems.append(f"{label}: fixture cleanup does not record the deployment removed")
+        if not _non_empty_string(cleanup.get("read_back")):
+            problems.append(f"{label}: fixture cleanup carries no read-back")
+        if not _non_empty_string(cleanup.get("deployment")) and not _non_empty_string(
+            cleanup.get("fixture")
+        ):
+            problems.append(f"{label}: fixture cleanup names no deployment")
+    return problems
+
+
+def live_proof_self_test() -> list[str]:
+    """Fixture (OPSP3.1): missing, empty, label-only and hollow receipts are refused."""
+    import tempfile
+
+    problems: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="t7-live-proof-fixture.") as tmp:
+        base = Path(tmp)
+        missing = base / "missing.json"
+        if not live_proof_problems(missing):
+            problems.append("T7 live-proof fixture: a missing receipt was accepted")
+        empty = base / "empty.json"
+        empty.write_text("", encoding="utf-8")
+        if not live_proof_problems(empty):
+            problems.append("T7 live-proof fixture: an empty receipt was accepted")
+        labels = base / "labels.txt"
+        labels.write_text("inject\nopen\ntriage\nrequest\nwait\nmitigate\nresolve\nassert\ncleanup\n", encoding="utf-8")
+        label_problems = live_proof_problems(labels)
+        if not label_problems or "step-label-only" not in " ".join(label_problems):
+            problems.append("T7 live-proof fixture: a step-label-only receipt was not refused by name")
+        valid = base / "valid.json"
+        valid.write_text(
+            json.dumps(
+                {
+                    "schema": "conveyor-t7-live-proof/v1",
+                    "executed_at": "2026-12-21T00:00:00Z",
+                    "incident": {
+                        "card_id": "c1",
+                        "service": "ops-proof",
+                        "states": ["open", "triaged", "mitigated", "resolved"],
+                        "detected_at": "2026-12-21T00:00:00Z",
+                        "triaged_at": "2026-12-21T00:01:00Z",
+                        "mitigated_at": "2026-12-21T00:02:00Z",
+                        "resolved_at": "2026-12-21T00:03:00Z",
+                        "postmortem_asset_id": "p1",
+                    },
+                    "triage": {"runbook_procedure_id": "r1"},
+                    "approval": {
+                        "id": "a1",
+                        "requester": "request-user",
+                        "decided_by": "conveyor-approver",
+                        "decided_by_kind": "human",
+                    },
+                    "mitigation": {
+                        "action": "ops.k8s_restart",
+                        "target": "incident/c1/conveyor/deployment/ops-proof/restart",
+                        "read_back": {"checks": [{"name": "restarted_at_annotation", "ok": True}]},
+                    },
+                    "postmortem": {"asset_id": "p1", "linked": True},
+                    "cleanup": {
+                        "deployment": "ops-proof",
+                        "namespace": "nonagentic-ops",
+                        "deleted": True,
+                        "read_back": "deployment not found",
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        valid_problems = live_proof_problems(valid)
+        if valid_problems:
+            problems.append(
+                f"T7 live-proof fixture: a valid receipt was refused: {valid_problems}"
+            )
+        same = base / "same.json"
+        payload = json.loads(valid.read_text(encoding="utf-8"))
+        payload["approval"]["decided_by"] = payload["approval"]["requester"]
+        same.write_text(json.dumps(payload), encoding="utf-8")
+        if not live_proof_problems(same):
+            problems.append(
+                "T7 live-proof fixture: a receipt whose approver equals its requester was accepted"
+            )
+    return problems
+
+
 def self_test() -> int:
-    problems = mapping_problems() + binding_problems()
+    problems = (
+        mapping_problems()
+        + binding_problems()
+        + live_proof_self_test()
+        + live_proof_problems()
+    )
     if problems:
         for problem in problems:
             print(f"t7-ops-gate: {problem}", file=sys.stderr)

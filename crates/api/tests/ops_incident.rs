@@ -175,7 +175,7 @@ async fn an_incident_resolves_with_a_linked_postmortem() {
         .await;
     assert_eq!(status, 200, "{body}");
 
-    let mitigate = json!({"incident_id": card, "action": "ops.scale",
+    let mitigate = json!({"incident_id": card, "action": "ops.k8s_scale",
                           "input": {"namespace": "conveyor", "deployment": "conveyor",
                                     "replicas": 4}});
     let (status, body) = running

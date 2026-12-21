@@ -1333,7 +1333,7 @@ async fn job_procedure_and_policy_publish_through_their_owning_actions() {
         &pg,
         &seeded,
         "approval_policies.set",
-        json!({"action": "ops.scale", "approval": "required", "self_approval": "forbidden"}),
+        json!({"action": "ops.k8s_scale", "approval": "required", "self_approval": "forbidden"}),
     )
     .await
     .expect("approval_policies.set");
@@ -1344,7 +1344,7 @@ async fn job_procedure_and_policy_publish_through_their_owning_actions() {
         intake,
         "policy",
         "scale_policy",
-        json!({"title": "Scale approval", "action": "ops.scale", "required_decisions": 2}),
+        json!({"title": "Scale approval", "action": "ops.k8s_scale", "required_decisions": 2}),
     )
     .await;
     let published = publish_asset(&pg, &seeded, policy_asset)
@@ -1358,12 +1358,12 @@ async fn job_procedure_and_policy_publish_through_their_owning_actions() {
         &pg,
         &seeded,
         "approval_policies.get",
-        json!({"action": "ops.scale"}),
+        json!({"action": "ops.k8s_scale"}),
     )
     .await
     .expect("approval_policies.get");
     assert_eq!(policy.status, 200, "{}", policy.body);
-    assert_eq!(policy.body["output"]["action"], "ops.scale");
+    assert_eq!(policy.body["output"]["action"], "ops.k8s_scale");
     assert_eq!(policy.body["output"]["approval"], "required");
     assert_eq!(
         policy.body["output"]["self_approval"], "forbidden",
@@ -1569,7 +1569,7 @@ async fn every_asset_kind_is_mapped_or_refused_and_no_publish_widens_authority()
         intake,
         "policy",
         "scale_policy",
-        json!({"title": "Scale approval", "action": "ops.scale"}),
+        json!({"title": "Scale approval", "action": "ops.k8s_scale"}),
     )
     .await;
     let published = publish_asset(&pg, &seeded, policy_asset)
@@ -1581,7 +1581,7 @@ async fn every_asset_kind_is_mapped_or_refused_and_no_publish_widens_authority()
     assert_eq!(target_id, None);
     let (approval, self_approval): (String, String) = sqlx::query_as(
         "SELECT approval, self_approval FROM approval_policy
-          WHERE tenant_id = $1 AND action = 'ops.scale'",
+          WHERE tenant_id = $1 AND action = 'ops.k8s_scale'",
     )
     .bind(seeded.tenant_id)
     .fetch_one(&pg.super_pool)
@@ -1761,7 +1761,7 @@ async fn a_brief_and_documents_draft_the_catalogue_through_the_authoring_procedu
         &pg,
         &seeded,
         "We need a Security industry, a Delivery department, a Courier job, an Onboarding \
-         procedure and a Safety policy for ops.scale",
+         procedure and a Safety policy for ops.k8s_scale",
         sources,
     )
     .await;
@@ -1823,7 +1823,7 @@ async fn a_brief_and_documents_draft_the_catalogue_through_the_authoring_procedu
         policy["payload"]["source_document"]["reference"], "pol-1",
         "{policy}"
     );
-    assert_eq!(policy["payload"]["action"], "ops.scale", "{policy}");
+    assert_eq!(policy["payload"]["action"], "ops.k8s_scale", "{policy}");
 
     // Every draft is behind the human review gate; none is published.
     let published: i64 = sqlx::query_scalar(

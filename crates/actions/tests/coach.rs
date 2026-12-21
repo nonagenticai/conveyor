@@ -3160,7 +3160,7 @@ async fn copilot_proposal_gate_honours_tenant_quorum() {
         "INSERT INTO approval_policy
              (tenant_id, action, approval, self_approval, approver_kind, conditions,
               required_decisions, updated_by)
-         VALUES ($1, 'ops.scale', 'required', 'forbidden', 'human', '{}'::jsonb, 3, $2)",
+         VALUES ($1, 'ops.k8s_scale', 'required', 'forbidden', 'human', '{}'::jsonb, 3, $2)",
     )
     .bind(seeded.tenant_id)
     .bind(seeded.user_id)
@@ -3172,7 +3172,7 @@ async fn copilot_proposal_gate_honours_tenant_quorum() {
     let target = "conveyor/deployment/conveyor/scale/3".to_owned();
     let proposal_id: Uuid = sqlx::query_scalar(
         "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
-         VALUES ($1, 'ops.scale', 'gate', 'approved', 2, $2)
+         VALUES ($1, 'ops.k8s_scale', 'gate', 'approved', 2, $2)
          RETURNING id",
     )
     .bind(seeded.tenant_id)
@@ -3185,7 +3185,7 @@ async fn copilot_proposal_gate_honours_tenant_quorum() {
     // client is built, naming the three decisions the tenant requires.
     let request = conveyor_actions::InvokeRequest {
         credential_alias: None,
-        action: "ops.scale".to_owned(),
+        action: "ops.k8s_scale".to_owned(),
         input: json!({
             "namespace": "conveyor",
             "deployment": "conveyor",

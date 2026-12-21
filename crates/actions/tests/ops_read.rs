@@ -1,6 +1,6 @@
 //! #170 P2 — the six `ops.*` reads: a caller without the scope is refused, an unconfigured
 //! client refuses visibly, and — since T7 (#958) — the five cluster reads are broker-only while
-//! `ops.ci_status` (GitHub, not the cluster) stays an ordinary direct read.
+//! `ops.git_ci_status` (GitHub, not the cluster) stays an ordinary direct read.
 //!
 //! These tests drive the engine's own read family, so their requests carry
 //! [`conveyor_actions::Authority::Internal`]; the direct HTTP/MCP door is asserted closed by
@@ -20,7 +20,7 @@ use uuid::Uuid;
 fn request(tenant_role: Role, policy: conveyor_auth::ScopePolicy, input: Value) -> InvokeRequest {
     InvokeRequest {
         credential_alias: None,
-        action: "ops.pods".to_owned(),
+        action: "ops.k8s_pods".to_owned(),
         input,
         precondition: None,
         idempotency_key: None,
@@ -115,15 +115,15 @@ async fn an_unconfigured_client_refuses() {
 }
 
 /// P2.3 — the five cluster reads are broker-only (T7, #958), so no copilot surface offers them;
-/// `ops.ci_status` reads GitHub, not the cluster, and keeps its direct `read` class.
+/// `ops.git_ci_status` reads GitHub, not the cluster, and keeps its direct `read` class.
 #[test]
 fn the_cluster_reads_are_off_the_agent_surface_and_ci_status_stays() {
     const CLUSTER: [&str; 5] = [
-        "ops.pods",
-        "ops.deployments",
-        "ops.events",
-        "ops.logs",
-        "ops.flux_status",
+        "ops.k8s_pods",
+        "ops.k8s_deployments",
+        "ops.k8s_events",
+        "ops.k8s_logs",
+        "ops.k8s_flux_status",
     ];
 
     let surface = conveyor_actions::agent_surface::entries(
@@ -141,8 +141,8 @@ fn the_cluster_reads_are_off_the_agent_surface_and_ci_status_stays() {
     }
     let ci = surface
         .iter()
-        .find(|entry| entry.name == "ops.ci_status")
-        .expect("ops.ci_status is not a cluster call and stays on the surface");
+        .find(|entry| entry.name == "ops.git_ci_status")
+        .expect("ops.git_ci_status is not a cluster call and stays on the surface");
     assert_eq!(ci.effect, "read");
     assert_eq!(ci.kind, "internal");
     assert!(ci.idempotent);
@@ -157,7 +157,7 @@ async fn a_direct_caller_is_refused_the_cluster_reads() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
-    for name in ["ops.pods", "ops.flux_status"] {
+    for name in ["ops.k8s_pods", "ops.k8s_flux_status"] {
         let error = invoke(
             &pg.runtime,
             registry(),

@@ -103,7 +103,7 @@ async fn a_destructive_call_without_approval_is_refused() {
         registry(),
         seeded.tenant,
         request(
-            "ops.restart",
+            "ops.k8s_restart",
             json!({"namespace": "conveyor", "deployment": "conveyor"}),
         ),
     )
@@ -126,17 +126,17 @@ async fn a_dry_run_makes_no_write() {
     support::set_env("OPS_API_URL", "http://127.0.0.1:1");
     support::set_env("OPS_TOKEN", "");
 
-    // ops.scale's target is fully determined by the input; ops.restart's carries the timestamp
+    // ops.k8s_scale's target is fully determined by the input; ops.k8s_restart's carries the timestamp
     // the action generates, so the deterministic dry run is scale, and the restart dry run is
     // covered by the same code path (the gate and `request_out` run before any client exists).
     let target = "conveyor/deployment/conveyor/scale/3".to_owned();
-    let approval_id = approved(&pg, seeded.tenant, "ops.scale", &target).await;
+    let approval_id = approved(&pg, seeded.tenant, "ops.k8s_scale", &target).await;
     let outcome = invoke(
         &pg.runtime,
         registry(),
         seeded.tenant,
         request_gated(
-            "ops.scale",
+            "ops.k8s_scale",
             json!({"namespace": "conveyor", "deployment": "conveyor", "replicas": 3, "dry_run": true}),
             Some(approval_id),
         ),
@@ -166,7 +166,7 @@ async fn an_approval_for_another_target_is_refused() {
     let approval_id = approved(
         &pg,
         seeded.tenant,
-        "ops.scale",
+        "ops.k8s_scale",
         "conveyor/deployment/conveyor/scale/9",
     )
     .await;
@@ -176,7 +176,7 @@ async fn an_approval_for_another_target_is_refused() {
         registry(),
         seeded.tenant,
         request_gated(
-            "ops.scale",
+            "ops.k8s_scale",
             json!({"namespace": "conveyor", "deployment": "conveyor", "replicas": 2, "dry_run": true}),
             Some(approval_id),
         ),
@@ -239,14 +239,14 @@ async fn the_write_reads_back() {
     let approval_id = approved(
         &pg,
         seeded.tenant,
-        "ops.scale",
+        "ops.k8s_scale",
         "conveyor/deployment/conveyor/scale/3",
     )
     .await;
     support::record_dry_run(
         &pg,
         seeded.tenant,
-        "ops.scale",
+        "ops.k8s_scale",
         &json!({"namespace": "conveyor", "deployment": "conveyor", "replicas": 3}),
     )
     .await;
@@ -256,7 +256,7 @@ async fn the_write_reads_back() {
         registry(),
         seeded.tenant,
         request_gated(
-            "ops.scale",
+            "ops.k8s_scale",
             json!({"namespace": "conveyor", "deployment": "conveyor", "replicas": 3}),
             Some(approval_id),
         ),
@@ -288,7 +288,7 @@ async fn the_write_reads_back() {
 #[test]
 fn the_ops_writes_are_destructive_and_require_ops_write() {
     let registry = registry();
-    for name in ["ops.restart", "ops.scale", "ops.rollback"] {
+    for name in ["ops.k8s_restart", "ops.k8s_scale", "ops.k8s_rollback"] {
         let action = registry
             .get(name)
             .unwrap_or_else(|| panic!("{name} is registered"));

@@ -3173,7 +3173,7 @@
       "level": 4,
       "reads": [
         {
-          "action": "ops.pods",
+          "action": "ops.k8s_pods",
           "input": {
             "namespace": "conveyor",
             "limit": 50
@@ -3191,7 +3191,7 @@
           ]
         },
         {
-          "action": "ops.events",
+          "action": "ops.k8s_events",
           "input": {
             "namespace": "conveyor",
             "limit": 50
@@ -3209,7 +3209,7 @@
           ]
         },
         {
-          "action": "ops.ci_status",
+          "action": "ops.git_ci_status",
           "input": {},
           "title": "CI",
           "columns": [
@@ -3633,7 +3633,7 @@
       "level": 6,
       "reads": [
         {
-          "action": "ops.flux_status",
+          "action": "ops.k8s_flux_status",
           "input": {},
           "title": "Flux reconciliation",
           "columns": [
@@ -3652,7 +3652,7 @@
           ]
         },
         {
-          "action": "ops.ci_status",
+          "action": "ops.git_ci_status",
           "input": {},
           "title": "CI",
           "columns": [
@@ -3671,7 +3671,7 @@
           ]
         },
         {
-          "action": "ops.deployments",
+          "action": "ops.k8s_deployments",
           "input": {
             "namespace": "conveyor",
             "limit": 20

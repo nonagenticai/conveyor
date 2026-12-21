@@ -215,15 +215,15 @@ fn declaring_targets() -> Vec<(&'static str, Value)> {
         ("wbs.delete", json!({ "id": id })),
         ("webhooks.delete", json!({ "id": id })),
         (
-            "ops.restart",
+            "ops.k8s_restart",
             json!({"namespace": "conveyor", "deployment": "conveyor"}),
         ),
         (
-            "ops.scale",
+            "ops.k8s_scale",
             json!({"namespace": "conveyor", "deployment": "conveyor", "replicas": 3}),
         ),
         (
-            "ops.rollback",
+            "ops.k8s_rollback",
             json!({"namespace": "conveyor", "deployment": "conveyor"}),
         ),
         (
@@ -235,12 +235,12 @@ fn declaring_targets() -> Vec<(&'static str, Value)> {
             "ops.mitigate",
             json!({
                 "incident_id": id,
-                "action": "ops.scale",
+                "action": "ops.k8s_scale",
                 "input": {"namespace": "conveyor", "deployment": "conveyor", "replicas": 3},
             }),
         ),
         (
-            "ops.flag_flip",
+            "ops.k8s_flag_flip",
             json!({"namespace": "conveyor", "deployment": "conveyor",
                    "flag": "FEATURE_X", "value": "on"}),
         ),
@@ -332,7 +332,7 @@ async fn an_approval_for_another_target_is_refused() {
     let approval_id = approved(
         &pg,
         seeded.tenant,
-        "ops.scale",
+        "ops.k8s_scale",
         "conveyor/deployment/somewhere-else/scale/3",
     )
     .await;
@@ -341,7 +341,7 @@ async fn an_approval_for_another_target_is_refused() {
         registry(),
         seeded.tenant,
         request(
-            "ops.scale",
+            "ops.k8s_scale",
             json!({"namespace": "conveyor", "deployment": "conveyor", "replicas": 3}),
             Some(approval_id),
         ),
@@ -454,12 +454,12 @@ async fn a_single_approved_decision_admits_an_ops_write() {
 
     // 1. One approved decision at the policy floor (no row means one) passes the approval gate;
     //    the dry-run predecessor rule still refuses the call until a dry run is recorded.
-    let single = single_approval(&pg, seeded.tenant, "ops.scale", target).await;
+    let single = single_approval(&pg, seeded.tenant, "ops.k8s_scale", target).await;
     let error = invoke(
         &pg.runtime,
         registry(),
         seeded.tenant,
-        request("ops.scale", input.clone(), Some(single)),
+        request("ops.k8s_scale", input.clone(), Some(single)),
     )
     .await
     .expect_err("a call without a recorded dry run is refused");
@@ -468,12 +468,12 @@ async fn a_single_approved_decision_admits_an_ops_write() {
 
     // 2. With the dry run recorded the approval gate passes and the call reaches the backend
     //    (and fails there, because the fixture points at a closed port — never at the gate).
-    support::record_dry_run(&pg, seeded.tenant, "ops.scale", &input).await;
+    support::record_dry_run(&pg, seeded.tenant, "ops.k8s_scale", &input).await;
     let error = invoke(
         &pg.runtime,
         registry(),
         seeded.tenant,
-        request("ops.scale", input, Some(single)),
+        request("ops.k8s_scale", input, Some(single)),
     )
     .await
     .expect_err("the unreachable backend still fails the real call");
@@ -493,7 +493,7 @@ async fn a_policy_requiring_two_decisions_still_binds_an_ops_write() {
         "INSERT INTO approval_policy
              (tenant_id, action, approval, self_approval, approver_kind, conditions,
               required_decisions, updated_by)
-         VALUES ($1, 'ops.scale', 'required', 'forbidden', 'human', '{}'::jsonb, 2, $2)",
+         VALUES ($1, 'ops.k8s_scale', 'required', 'forbidden', 'human', '{}'::jsonb, 2, $2)",
     )
     .bind(seeded.tenant_id)
     .bind(seeded.user_id)
@@ -503,26 +503,26 @@ async fn a_policy_requiring_two_decisions_still_binds_an_ops_write() {
 
     let input = json!({"namespace": "conveyor", "deployment": "conveyor", "replicas": 3});
     let target = "conveyor/deployment/conveyor/scale/3";
-    support::record_dry_run(&pg, seeded.tenant, "ops.scale", &input).await;
+    support::record_dry_run(&pg, seeded.tenant, "ops.k8s_scale", &input).await;
 
-    let single = single_approval(&pg, seeded.tenant, "ops.scale", target).await;
+    let single = single_approval(&pg, seeded.tenant, "ops.k8s_scale", target).await;
     let error = invoke(
         &pg.runtime,
         registry(),
         seeded.tenant,
-        request("ops.scale", input.clone(), Some(single)),
+        request("ops.k8s_scale", input.clone(), Some(single)),
     )
     .await
     .expect_err("a policy of two refuses a single-decision approval");
     assert_eq!(error.status, 403, "{}", error.detail);
     assert_eq!(error.code, "approval_below_policy");
 
-    let dual = approved(&pg, seeded.tenant, "ops.scale", target).await;
+    let dual = approved(&pg, seeded.tenant, "ops.k8s_scale", target).await;
     let error = invoke(
         &pg.runtime,
         registry(),
         seeded.tenant,
-        request("ops.scale", input, Some(dual)),
+        request("ops.k8s_scale", input, Some(dual)),
     )
     .await
     .expect_err("the unreachable backend still fails the real call");

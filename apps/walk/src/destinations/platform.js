@@ -86,7 +86,7 @@ function table(labels, bodyRows, testId) {
  * @returns {Promise<{element: HTMLElement, title: string}>}
  */
 export async function render(ctx) {
-  const anyOps = ["ops.flux_status", "ops.ci_status", "ops.deployments", "ops.pods", "ops.host_status"];
+  const anyOps = ["ops.k8s_flux_status", "ops.git_ci_status", "ops.k8s_deployments", "ops.k8s_pods", "ops.host_status"];
   const anyRuntime = ctx.hasAction("workers.leases");
   if (!anyOps.some((name) => ctx.hasAction(name)) && !anyRuntime) {
     return {
@@ -97,7 +97,7 @@ export async function render(ctx) {
         el("h1", { text: "Platform is planned" }),
         el("p", {
           class: "field-hint",
-          text: "ops.flux_status is not in this role's manifest; the screen appears when the ops read family is granted.",
+          text: "ops.k8s_flux_status is not in this role's manifest; the screen appears when the ops read family is granted.",
         }),
       ),
       title: "Platform is planned",
@@ -260,32 +260,32 @@ export async function render(ctx) {
     clear(body);
     unconfigured = null;
     body.append(
-      await sectionFor("Flux reconciliation", "ops.flux_status", ["Name", "Kind", "State"], "platform-flux", async () => {
-        const output = (await ctx.api.invoke("ops.flux_status", {})).output;
+      await sectionFor("Flux reconciliation", "ops.k8s_flux_status", ["Name", "Kind", "State"], "platform-flux", async () => {
+        const output = (await ctx.api.invoke("ops.k8s_flux_status", {})).output;
         return rowsOf(output).map((row) => [nameOf(row), first(row, ["kind"]), stateOf(row)]);
       }),
     );
     body.append(
-      await sectionFor("CI", "ops.ci_status", ["Name", "Branch", "State"], "platform-ci", async () => {
-        const output = (await ctx.api.invoke("ops.ci_status", {})).output;
+      await sectionFor("CI", "ops.git_ci_status", ["Name", "Branch", "State"], "platform-ci", async () => {
+        const output = (await ctx.api.invoke("ops.git_ci_status", {})).output;
         return rowsOf(output).map((row) => [nameOf(row), first(row, ["head_branch", "branch"]), stateOf(row)]);
       }),
     );
     body.append(
       await sectionFor(
         "Deployments",
-        "ops.deployments",
+        "ops.k8s_deployments",
         ["Name", "Namespace", "State"],
         "platform-deployments",
         async () => {
-          const output = (await ctx.api.invoke("ops.deployments", { namespace: "conveyor", limit: 20 })).output;
+          const output = (await ctx.api.invoke("ops.k8s_deployments", { namespace: "conveyor", limit: 20 })).output;
           return rowsOf(output).map((row) => [nameOf(row), namespaceOf(row), stateOf(row)]);
         },
       ),
     );
     body.append(
-      await sectionFor("Pods", "ops.pods", ["Name", "Namespace", "State"], "platform-pods", async () => {
-        const output = (await ctx.api.invoke("ops.pods", { namespace: "conveyor", limit: 50 })).output;
+      await sectionFor("Pods", "ops.k8s_pods", ["Name", "Namespace", "State"], "platform-pods", async () => {
+        const output = (await ctx.api.invoke("ops.k8s_pods", { namespace: "conveyor", limit: 50 })).output;
         return rowsOf(output).map((row) => [nameOf(row), namespaceOf(row), stateOf(row)]);
       }),
     );

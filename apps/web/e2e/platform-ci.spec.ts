@@ -82,10 +82,10 @@ test("a failing CI run is named and the Flux panel carries state and freshness",
   page,
 }) => {
   test.skip(!isDevAuth(), "the super-admin persona is a dev seed");
-  await page.route("**/api/actions/ops.ci_status/invocations", (route) =>
+  await page.route("**/api/actions/ops.git_ci_status/invocations", (route) =>
     output(route, RUNS),
   );
-  await page.route("**/api/actions/ops.flux_status/invocations", (route) =>
+  await page.route("**/api/actions/ops.k8s_flux_status/invocations", (route) =>
     output(route, FLUX),
   );
   await as(page, "fr-test");
@@ -103,20 +103,20 @@ test("a failing CI run is named and the Flux panel carries state and freshness",
   await expect(flux).toContainText(/\d+ min/);
 });
 
-// read-truth.5 — a manifest without ops.ci_status leaves CI unavailable and the page intact.
-test("a manifest without ops.ci_status leaves the rest of the page intact", async ({
+// read-truth.5 — a manifest without ops.git_ci_status leaves CI unavailable and the page intact.
+test("a manifest without ops.git_ci_status leaves the rest of the page intact", async ({
   page,
 }) => {
   test.skip(!isDevAuth(), "the super-admin persona is a dev seed");
-  await withoutAction(page, "ops.ci_status");
-  await page.route("**/api/actions/ops.flux_status/invocations", (route) =>
+  await withoutAction(page, "ops.git_ci_status");
+  await page.route("**/api/actions/ops.k8s_flux_status/invocations", (route) =>
     output(route, FLUX),
   );
   await as(page, "fr-test");
   await page.goto("/platform");
 
   const ci = page.locator("#ci-status");
-  await expect(ci).toContainText("ops.ci_status is unavailable to this role");
+  await expect(ci).toContainText("ops.git_ci_status is unavailable to this role");
   await expect(ci.locator("li")).toHaveCount(0);
 
   // The tenant list and the Flux panel still render.

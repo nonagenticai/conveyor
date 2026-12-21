@@ -23,7 +23,7 @@ fn list_query(selector: Option<String>, limit: u32) -> Vec<(&'static str, String
 
 /// Every pod in one namespace.
 #[crate::action(
-    name = "ops.pods",
+    name = "ops.k8s_pods",
     version = 1,
     kind = "internal",
     scopes = ["integrations:read"],
@@ -60,7 +60,7 @@ async fn ops_pods(
 
 /// Every deployment in one namespace.
 #[crate::action(
-    name = "ops.deployments",
+    name = "ops.k8s_deployments",
     version = 1,
     kind = "internal",
     scopes = ["integrations:read"],
@@ -97,7 +97,7 @@ async fn ops_deployments(
 
 /// Every event in one namespace — the "what changed / why did it fail" read.
 #[crate::action(
-    name = "ops.events",
+    name = "ops.k8s_events",
     version = 1,
     kind = "internal",
     scopes = ["integrations:read"],
@@ -134,7 +134,7 @@ async fn ops_events(
 
 /// One pod's bounded log tail.
 #[crate::action(
-    name = "ops.logs",
+    name = "ops.k8s_logs",
     version = 1,
     kind = "internal",
     scopes = ["integrations:read"],
@@ -185,7 +185,7 @@ async fn ops_logs(
 
 /// The estate's reconciliation state: Flux `Kustomization` objects.
 #[crate::action(
-    name = "ops.flux_status",
+    name = "ops.k8s_flux_status",
     version = 1,
     kind = "internal",
     scopes = ["integrations:read"],
@@ -235,7 +235,7 @@ async fn ops_flux_status(
 
 /// Recent GitHub Actions runs.
 #[crate::action(
-    name = "ops.ci_status",
+    name = "ops.git_ci_status",
     version = 1,
     kind = "internal",
     scopes = ["integrations:read"],

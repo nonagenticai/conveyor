@@ -65,6 +65,7 @@ def _emit_gate_binding() -> int:
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "acceptance" / "programme" / "T6.toml"
 EVIDENCE = ROOT / "docs" / "evidence" / "rework" / "T6.json"
+LIVE_RECEIPT = ROOT / "docs" / "evidence" / "t6" / "production-deploy-rollback.json"
 CHECK_ID = "T6-dev-gate"
 
 #: the manifest gate, clause by clause, and the (test file, test name) that prove each one.
@@ -89,6 +90,10 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
         (
             "crates/actions/tests/development_closure_receipt.rs",
             "an_unreproducible_live_check_is_refused",
+        ),
+        (
+            "crates/actions/tests/development_project.rs",
+            "a_production_deploy_and_live_verify_record_the_digest_and_migration_generation",
         ),
     ),
     "the project cannot change its own gates": (
@@ -118,8 +123,20 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
             "crates/actions/tests/development_project.rs",
             "an_application_rollback_across_a_non_additive_migration_is_refused",
         ),
+        (
+            "crates/actions/tests/development_project.rs",
+            "a_production_rollback_restores_the_prior_digest_and_observes_200",
+        ),
     ),
 }
+
+#: The production-path tests mapped by the gate. They must not call the canned GitHub or ops
+#: rollback test stubs: the production deploy/live-verify/rollback handlers are exercised.
+PRODUCTION_TESTS = (
+    "a_production_deploy_and_live_verify_record_the_digest_and_migration_generation",
+    "a_production_rollback_restores_the_prior_digest_and_observes_200",
+)
+STUB_CALLS = ("GitHubStub", "ops_rollback_stub", "close_with_github")
 
 #: the file-qualified test filters a recorded run must carry, in order.
 TESTS: tuple[str, ...] = tuple(
@@ -211,8 +228,218 @@ def binding_problems() -> list[str]:
     return problems
 
 
+def _non_empty_string(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _function_body(source: str, name: str) -> str | None:
+    match = re.search(rf"(?m)^\s*(?:async\s+)?fn\s+{re.escape(name)}\s*\(", source)
+    if not match:
+        return None
+    open_brace = source.find("{", match.end())
+    if open_brace < 0:
+        return None
+    depth = 0
+    for index in range(open_brace, len(source)):
+        char = source[index]
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return source[open_brace : index + 1]
+    return None
+
+
+def stub_path_problems() -> list[str]:
+    """The mapped production tests must not call GitHubStub or ops_rollback_stub."""
+    path = ROOT / "crates" / "actions" / "tests" / "development_project.rs"
+    if not path.is_file():
+        return [f"{path.relative_to(ROOT)} is missing"]
+    source = read_text(path)
+    problems: list[str] = []
+    for name in PRODUCTION_TESTS:
+        body = _function_body(source, name)
+        if body is None:
+            problems.append(f"{name} is not defined in {path.relative_to(ROOT)}")
+            continue
+        for stub in STUB_CALLS:
+            if stub in body:
+                problems.append(
+                    f"{name} calls {stub}: the acceptance path must exercise the production "
+                    "deploy/live-verify/rollback path without a GitHub or ops stub"
+                )
+    return problems
+
+
+def live_receipt_problems(path: Path | None = None) -> list[str]:
+    """OPSP2.1/OPSP2.2 — content-verify the committed production deploy/rollback receipt.
+
+    Required: the deployed digest and migration generation, live verify confirming HTTP 200
+    serving that digest, the rollback restoring the prior digest with both digests, the schema
+    generation and a 200 health response at the restored digest, and the rollback read-back.
+    A missing, empty or hollow receipt is refused.
+    """
+    target = path or LIVE_RECEIPT
+    label = str(target)
+    try:
+        label = str(target.resolve().relative_to(ROOT.resolve()))
+    except ValueError:
+        pass
+    if not target.is_file():
+        return [f"missing T6 production deploy/rollback receipt {label}"]
+    try:
+        raw = read_text(target)
+    except OSError as error:
+        return [f"T6 receipt {label} is unreadable: {error}"]
+    if not raw.strip():
+        return [f"T6 receipt {label} is empty"]
+    try:
+        receipt = json.loads(raw)
+    except json.JSONDecodeError:
+        return [f"T6 receipt {label} is not a JSON receipt"]
+    if not isinstance(receipt, dict):
+        return [f"T6 receipt {label} is not a JSON object"]
+    problems: list[str] = []
+    deploy = receipt.get("deploy")
+    if not isinstance(deploy, dict):
+        problems.append(f"{label}: no deploy record")
+        deploy = {}
+    digest = deploy.get("digest")
+    if not _non_empty_string(digest):
+        problems.append(f"{label}: deploy.digest is missing")
+    generation = deploy.get("migration_generation")
+    if not isinstance(generation, int) or isinstance(generation, bool) or generation < 1:
+        problems.append(f"{label}: deploy.migration_generation is missing or not positive")
+    if deploy.get("stubbed") is True or receipt.get("stubbed") is True:
+        problems.append(f"{label}: the receipt records a stub, not the production path")
+    for field in ("namespace", "deployment"):
+        if not _non_empty_string(deploy.get(field)):
+            problems.append(f"{label}: deploy.{field} is missing")
+
+    live = receipt.get("live_verify")
+    if not isinstance(live, dict):
+        problems.append(f"{label}: no live_verify record")
+        live = {}
+    if live.get("health_status") != 200 and live.get("status") != 200:
+        problems.append(f"{label}: live_verify does not record HTTP 200")
+    serving = live.get("serving_digest")
+    if not _non_empty_string(serving):
+        problems.append(f"{label}: live_verify.serving_digest is missing")
+    elif _non_empty_string(digest) and serving != digest:
+        problems.append(
+            f"{label}: live_verify.serving_digest {serving!r} is not the deployed digest {digest!r}"
+        )
+    if not _non_empty_string(live.get("check_url")):
+        problems.append(f"{label}: live_verify.check_url is missing")
+
+    rollback = receipt.get("rollback")
+    if not isinstance(rollback, dict):
+        problems.append(f"{label}: no rollback record")
+        rollback = {}
+    deployed_digest = rollback.get("deployed_digest")
+    restored_digest = rollback.get("restored_digest")
+    if not _non_empty_string(deployed_digest):
+        problems.append(f"{label}: rollback.deployed_digest is missing")
+    elif _non_empty_string(digest) and deployed_digest != digest:
+        problems.append(f"{label}: rollback.deployed_digest is not the deployed digest")
+    if not _non_empty_string(restored_digest):
+        problems.append(f"{label}: rollback.restored_digest is missing")
+    elif _non_empty_string(deployed_digest) and restored_digest == deployed_digest:
+        problems.append(f"{label}: rollback.restored_digest equals the deployed digest")
+    rollback_generation = rollback.get("migration_generation")
+    if not isinstance(rollback_generation, int) or isinstance(rollback_generation, bool):
+        problems.append(f"{label}: rollback.migration_generation is missing")
+    elif isinstance(generation, int) and rollback_generation != generation:
+        problems.append(
+            f"{label}: rollback.migration_generation {rollback_generation} is not the deploy "
+            f"generation {generation}"
+        )
+    if rollback.get("health_status") != 200:
+        problems.append(f"{label}: rollback does not record a 200 health response")
+    restored_health_digest = rollback.get("serving_digest") or rollback.get("health_digest")
+    if not _non_empty_string(restored_health_digest):
+        problems.append(f"{label}: rollback health serving digest is missing")
+    elif _non_empty_string(restored_digest) and restored_health_digest != restored_digest:
+        problems.append(
+            f"{label}: rollback health serving digest {restored_health_digest!r} is not the "
+            f"restored digest {restored_digest!r}"
+        )
+    read_back = rollback.get("read_back")
+    if not isinstance(read_back, dict) or not read_back:
+        problems.append(f"{label}: rollback.read_back is missing")
+    return problems
+
+
+def receipt_self_test() -> list[str]:
+    """Fixture (OPSP2): a missing, empty, hollow or stub receipt is refused."""
+    import tempfile
+
+    problems: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="t6-receipt-fixture.") as tmp:
+        base = Path(tmp)
+        if not live_receipt_problems(base / "missing.json"):
+            problems.append("T6 receipt fixture: a missing receipt was accepted")
+        empty = base / "empty.json"
+        empty.write_text("", encoding="utf-8")
+        if not live_receipt_problems(empty):
+            problems.append("T6 receipt fixture: an empty receipt was accepted")
+        hollow = base / "hollow.json"
+        hollow.write_text('{"deploy": {"digest": "sha256:x"}}', encoding="utf-8")
+        hollow_problems = " ".join(live_receipt_problems(hollow))
+        if "migration_generation" not in hollow_problems or "rollback" not in hollow_problems:
+            problems.append(
+                "T6 receipt fixture: a hollow receipt did not name its missing generations/rollback"
+            )
+        valid = base / "valid.json"
+        valid.write_text(
+            json.dumps(
+                {
+                    "schema": "conveyor-t6-production-receipt/v1",
+                    "deploy": {
+                        "digest": "sha256:d",
+                        "migration_generation": 70,
+                        "namespace": "conveyor",
+                        "deployment": "conveyor",
+                        "image": "ghcr.io/x/y@sha256:d",
+                    },
+                    "live_verify": {
+                        "health_status": 200,
+                        "serving_digest": "sha256:d",
+                        "check_url": "https://conveyor.nonagentic.ai/health",
+                    },
+                    "rollback": {
+                        "deployed_digest": "sha256:d",
+                        "restored_digest": "sha256:p",
+                        "migration_generation": 70,
+                        "health_status": 200,
+                        "serving_digest": "sha256:p",
+                        "read_back": {"step": "rollback_exercise", "checks": [{"ok": True}]},
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        valid_problems = live_receipt_problems(valid)
+        if valid_problems:
+            problems.append(f"T6 receipt fixture: a valid receipt was refused: {valid_problems}")
+        stub = base / "stub.json"
+        payload = json.loads(valid.read_text(encoding="utf-8"))
+        payload["deploy"]["stubbed"] = True
+        stub.write_text(json.dumps(payload), encoding="utf-8")
+        if not live_receipt_problems(stub):
+            problems.append("T6 receipt fixture: a stubbed receipt was accepted")
+    return problems
+
+
 def self_test() -> int:
-    problems = mapping_problems() + binding_problems()
+    problems = (
+        mapping_problems()
+        + binding_problems()
+        + stub_path_problems()
+        + receipt_self_test()
+        + live_receipt_problems()
+    )
     if problems:
         for problem in problems:
             print(f"t6-dev-gate: {problem}", file=sys.stderr)

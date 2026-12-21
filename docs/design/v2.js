@@ -727,7 +727,7 @@ window.installV2 = function (api, enterprise) {
   // the runtime's leases (`workers.leases`), each board's cards (`cards.list`) and each seat's
   // working set (`queues.working_set`). `cards.list` and `queues.working_set` take an id, so the
   // page sources boards from the console's own project load and seats from `positions.list`,
-  // exactly as the delivery loader sources its programme. `ops.ci_status` is probed once; its
+  // exactly as the delivery loader sources its programme. `ops.git_ci_status` is probed once; its
   // typed "unconfigured" refusal is shown as an honest line, never an error or a fixture. A
   // refused read is kept on the state and named on the page.
   async function consoleLoadControl() {
@@ -767,7 +767,7 @@ window.installV2 = function (api, enterprise) {
             ),
           ),
       );
-      cs.control.ci = await consoleRead(C.action("ops.ci_status", {}));
+      cs.control.ci = await consoleRead(C.action("ops.git_ci_status", {}));
       cs.control.loaded = true;
     } catch (error) {
       cs.control.error = error;
@@ -10632,7 +10632,7 @@ window.installV2 = function (api, enterprise) {
   // #2165 slice 3: signed out, Build control keeps the published `docs/control.json` snapshot the
   // design-pack publish writes, and says so. Signed in, it reads the tenant's live in-flight work
   // — `workers.leases`, each board's `cards.list`, each seat's `queues.working_set` — and probes
-  // `ops.ci_status`, whose typed "unconfigured" refusal is an honest line, never an error and
+  // `ops.git_ci_status`, whose typed "unconfigured" refusal is an honest line, never an error and
   // never a fixture. A refused read is named; no fixture stands in for a live row.
   function controlPage() {
     if (!consoleOn()) {
@@ -10647,7 +10647,7 @@ window.installV2 = function (api, enterprise) {
       "",
       "PROGRAMME / BUILD CONTROL",
     )}${consoleRibbon(
-      "workers.leases, cards.list and queues.working_set are the store's own rows; ops.ci_status is probed for the build's CI.",
+      "workers.leases, cards.list and queues.working_set are the store's own rows; ops.git_ci_status is probed for the build's CI.",
       true,
     )}`;
     if (cs.control.error) {
@@ -10803,11 +10803,11 @@ window.installV2 = function (api, enterprise) {
       `${
         ci && ci.error && consoleUnconfigured(ci.error)
           ? note(
-              "<strong>ops.ci_status · not configured</strong> · this origin serves no cluster CI credential, so there is no run to show. This is an honest gap, never an error or a fixture.",
+              "<strong>ops.git_ci_status · not configured</strong> · this origin serves no cluster CI credential, so there is no run to show. This is an honest gap, never an error or a fixture.",
             )
           : ci && ci.error
             ? note(
-                `<strong>ops.ci_status read refused</strong> · ${E(
+                `<strong>ops.git_ci_status read refused</strong> · ${E(
                   consoleError(ci.error),
                 )}. No fixture stands in for the live runs.`,
                 "bad",
@@ -10827,7 +10827,7 @@ window.installV2 = function (api, enterprise) {
                   : `<p class="muted">No run in this read. This is the empty state, not an error.</p>`;
               })()
       }${note(
-        "Read from ops.ci_status: the build's own check runs, dispatched under the worker's identity. The ops reads carry the cluster credential; its absence is the one honest gate this page shows.",
+        "Read from ops.git_ci_status: the build's own check runs, dispatched under the worker's identity. The ops reads carry the cluster credential; its absence is the one honest gate this page shows.",
       )}`,
     );
     return `<div class="page enterprise">${head}${runtimePanel}${workingPanel}${boardsPanel}${ciPanel}</div>`;

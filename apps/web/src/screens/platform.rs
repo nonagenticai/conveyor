@@ -146,7 +146,7 @@ fn flux_ready(item: &Value) -> Option<(String, String, Option<DateTime<Utc>>)> {
     Some((state, message, at))
 }
 
-/// The CI panel: recent workflow runs from `ops.ci_status`.
+/// The CI panel: recent workflow runs from `ops.git_ci_status`.
 ///
 /// The panel derives no figure from pods or deployments. When the read is absent from the
 /// manifest it names the missing action, and no CI number is drawn.
@@ -156,11 +156,11 @@ fn CiPanel() -> impl IntoView {
     let runs = LocalResource::new(move || {
         let client = ctx.client();
         async move {
-            if !ctx.has_action("ops.ci_status") {
+            if !ctx.has_action("ops.git_ci_status") {
                 return Ok::<_, ApiError>(None);
             }
             client
-                .invoke("ops.ci_status", json!({}), InvokeOptions::default())
+                .invoke("ops.git_ci_status", json!({}), InvokeOptions::default())
                 .await
                 .map(Some)
         }
@@ -170,13 +170,13 @@ fn CiPanel() -> impl IntoView {
             <header class="panel-head">
                 <div>
                     <h2>"CI"</h2>
-                    <p class="muted">"Recent workflow runs, from ops.ci_status."</p>
+                    <p class="muted">"Recent workflow runs, from ops.git_ci_status."</p>
                 </div>
             </header>
-            {move || if !ctx.has_action("ops.ci_status") {
+            {move || if !ctx.has_action("ops.git_ci_status") {
                 view! {
                     <p class="muted">
-                        "ops.ci_status is unavailable to this role; no CI figure is shown."
+                        "ops.git_ci_status is unavailable to this role; no CI figure is shown."
                     </p>
                 }.into_any()
             } else {
@@ -187,7 +187,7 @@ fn CiPanel() -> impl IntoView {
                     }.into_any(),
                     Some(Ok(None)) => view! {
                         <p class="muted">
-                            "ops.ci_status is unavailable to this role; no CI figure is shown."
+                            "ops.git_ci_status is unavailable to this role; no CI figure is shown."
                         </p>
                     }.into_any(),
                     Some(Ok(Some(invocation))) => {
@@ -251,18 +251,18 @@ fn CiPanel() -> impl IntoView {
     }
 }
 
-/// The Flux panel: Kustomization reconciliation state from `ops.flux_status`.
+/// The Flux panel: Kustomization reconciliation state from `ops.k8s_flux_status`.
 #[component]
 fn FluxPanel() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let state = LocalResource::new(move || {
         let client = ctx.client();
         async move {
-            if !ctx.has_action("ops.flux_status") {
+            if !ctx.has_action("ops.k8s_flux_status") {
                 return Ok::<_, ApiError>(None);
             }
             client
-                .invoke("ops.flux_status", json!({}), InvokeOptions::default())
+                .invoke("ops.k8s_flux_status", json!({}), InvokeOptions::default())
                 .await
                 .map(Some)
         }
@@ -272,13 +272,13 @@ fn FluxPanel() -> impl IntoView {
             <header class="panel-head">
                 <div>
                     <h2>"Flux"</h2>
-                    <p class="muted">"Kustomization reconciliation, from ops.flux_status."</p>
+                    <p class="muted">"Kustomization reconciliation, from ops.k8s_flux_status."</p>
                 </div>
             </header>
-            {move || if !ctx.has_action("ops.flux_status") {
+            {move || if !ctx.has_action("ops.k8s_flux_status") {
                 view! {
                     <p class="muted">
-                        "ops.flux_status is unavailable to this role; no reconciliation figure is shown."
+                        "ops.k8s_flux_status is unavailable to this role; no reconciliation figure is shown."
                     </p>
                 }.into_any()
             } else {
@@ -289,7 +289,7 @@ fn FluxPanel() -> impl IntoView {
                     }.into_any(),
                     Some(Ok(None)) => view! {
                         <p class="muted">
-                            "ops.flux_status is unavailable to this role; no reconciliation figure is shown."
+                            "ops.k8s_flux_status is unavailable to this role; no reconciliation figure is shown."
                         </p>
                     }.into_any(),
                     Some(Ok(Some(invocation))) => {
@@ -797,7 +797,7 @@ pub fn Platform() -> impl IntoView {
                     }}
                 </Suspense>
             })}
-        <WalkReads title="Platform".to_owned() actions=vec!["ops.deployments"]/>
+        <WalkReads title="Platform".to_owned() actions=vec!["ops.k8s_deployments"]/>
         </section>
     }
     .into_any()
