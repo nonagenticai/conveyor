@@ -785,7 +785,7 @@ def main() -> int:
     # @verify=gatepr.1 no stamp denies and names the sanctioned gate script
     # @verify=gatepr.2 a stamp naming HEAD with a fresh epoch is admitted
     # @verify=gatepr.3 a stamp naming another commit denies and names both SHAs
-    # @verify=gatepr.4 a stamp older than the TTL denies and names its age
+    # @verify=gatepr.4 a stamp older than the TTL denies and states the bound the code enforces
     # @verify=gatepr.5 a reasoned GATE_OVERRIDE is admitted and one audit line names it
     # @verify=gatepr.7 merge, another repo, an unbalanced quote and a plain echo all fail open
     # @verify=gatepr.8 a separate clone of this repository is governed by its remote; another
@@ -861,9 +861,21 @@ def main() -> int:
 
         stamp(git_dir, head, now - 3600)
         ok, reason = gate_pr_guard.decide(pr_create, gate_wt)
+        # The bound is pinned as a LITERAL (`TTL_SECONDS` is 1800 -> 30 minutes), not formatted
+        # from the constant under test. An assertion that reads `TTL_SECONDS` back out of the
+        # module passes for every value of it — the same vacuity this case used to have: it
+        # asserted `"60 minutes" in reason`, and the fixture's age is 60 minutes, so the
+        # substring came from the AGE and the case held for TTL_SECONDS of 1800, 3600, 900 and
+        # 7200 alike. The literal is anchored by the words "the bound is", which only the bound
+        # clause produces, and the fixture's age stays 60 — never equal to the bound — so the
+        # two numbers cannot be confused again. Varying `TTL_SECONDS` fails this case, which is
+        # what forces `conveyor-refusals/SKILL.md` to be re-checked alongside the constant.
         gate_check(
             "gatepr.4-stale-stamp-deny",
-            not ok and "stale" in reason and "60 minutes" in reason,
+            not ok
+            and "stale" in reason
+            and "the bound is 30 minutes" in reason
+            and "minutes ago (the bound is" in reason,
             f"allowed={ok} {reason.splitlines()[0]}",
         )
 
@@ -948,6 +960,82 @@ def main() -> int:
         shutil.rmtree(gate_wt, ignore_errors=True)
         shutil.rmtree(OVERRIDE_AUDIT_DIR, ignore_errors=True)
 
+    # ---- unbalanced quote: a PIN on the fail-open gap -------------------------------------
+    # KNOWN GAP, pinned deliberately. `split_simple` raises ValueError on an unbalanced quote
+    # and every guard built on it returns (True, "unparseable command") — it ALLOWS. So one
+    # stray double quote inside a long `gh pr create --body "..."` switches off
+    # block-ungated-pr, block-unissued-pr AND block-pr-flags for that one command at once.
+    # Measured 2026-12-20 against all three guards.
+    #
+    # These cases assert what happens TODAY so that any future change to the fail-open
+    # semantics surfaces here first. They are a pin, not an endorsement: the gap is real and
+    # is left unfixed, because re-engineering nine guards to fail closed is a different unit.
+    # If a guard is ever made to fail closed, the assertions below flip and this file says so.
+    #
+    # The parity control is what makes the pin meaningful: the same command with an EVEN
+    # number of quotes parses and is still refused by the two PR guards. What defeats them is
+    # the unbalanced quote, not PR commands being exempt.
+    # @verify=quotebypass.1 an unbalanced quote fails open in all three PR guards
+    # @verify=quotebypass.2 quote parity is the mechanism, so a balanced body is still enforced
+    quote_total = 0
+
+    def quote_check(tag: str, ok: bool, detail: str = "") -> None:
+        nonlocal failures, quote_total
+        quote_total += 1
+        if not ok:
+            failures += 1
+        print(f"{'PASS' if ok else 'FAIL':4} {tag:34} {detail}")
+
+    # Odd quote count (5): a stray `"` around a quoted word inside the body.
+    stray_quote = 'gh pr create --title "t" --body "Closes #1 He said "hey" and left'
+    # Same shape, quotes balanced (4): the control. `--head` is explicit so the guard does not
+    # depend on the checkout's branch: CI checks out a detached merge ref, where block-unissued-pr
+    # fails open by design (detached HEAD cannot open a PR) and this control would misread it.
+    balanced_body = 'gh pr create --head issue/1-x --title "t" --body "Closes #1\n\n## Summary\n- x"'
+    # The shortest shape that reaches the same path.
+    unterminated = 'gh pr create --body "unterminated'
+
+    bypass_guards = (
+        ("block-unissued-pr", pr_guard),
+        ("block-pr-flags", pr_flags_guard),
+        ("block-ungated-pr", gate_pr_guard),
+    )
+    for label, command in (("stray-quote", stray_quote), ("unterminated", unterminated)):
+        for gname, mod in bypass_guards:
+            allowed, reason = mod.decide(command, ROOT)
+            quote_check(
+                f"quotebypass.1-{label}-{gname.replace('block-', '')}",
+                allowed and "unparseable" in reason,
+                f"allowed={allowed} reason={reason.splitlines()[0][:40]!r}" if reason else "",
+            )
+
+    # The mechanism: the odd-count strings do not parse, the even-count one does.
+    for label, command, wants_parse in (
+        ("stray-quote", stray_quote, False),
+        ("unterminated", unterminated, False),
+        ("balanced-control", balanced_body, True),
+    ):
+        try:
+            gate_pr_guard.split_simple(command)
+            parsed = True
+        except ValueError:
+            parsed = False
+        quote_check(
+            f"quotebypass.2-{label}",
+            parsed is wants_parse,
+            f"parsed={parsed} expected={wants_parse}",
+        )
+
+    # A balanced PR body is still refused by the gate guards — the bypass is the quote, not
+    # the command. (block-pr-flags is excluded: it allows a clean body by design.)
+    for gname, mod in (("block-unissued-pr", pr_guard), ("block-ungated-pr", gate_pr_guard)):
+        allowed, _ = mod.decide(balanced_body, ROOT)
+        quote_check(
+            f"quotebypass.2-control-{gname.replace('block-', '')}",
+            not allowed,
+            f"allowed={allowed} (a balanced body must still be refused)",
+        )
+
     # ---- unready-claim guard (#2472) ------------------------------------------------------
     # @verify=DORGATE.3 the claim hook denies an unready unit, allows a ready one, admits and
     #   logs an audited override, names the repair, and fails open on an unreadable verdict.
@@ -1019,6 +1107,222 @@ def main() -> int:
     if not logged:
         failures += 1
 
+    # @verify=DORPIN.1 a verdict supplied by DOR_VERDICT_JSON leaves one audit line, tagged.
+    # Without it the bypass is invisible: an exported env var replaces board.py for the rest of
+    # the session and records nothing. The tag is what lets an auditor tell the two bypasses
+    # apart, so this asserts the tag and not merely that a line appeared.
+    if os.path.exists(dor_log):
+        os.remove(dor_log)
+    dor_decide("git switch -c issue/1927-x", not_ready)
+    pinned = []
+    if os.path.exists(dor_log):
+        with open(dor_log, encoding="utf-8") as fh:
+            pinned = [json.loads(line) for line in fh if line.strip()]
+    pin_audited = len(pinned) == 1 and pinned[0].get("source") == "DOR_VERDICT_JSON"
+    dor_total += 1
+    print(f"{'PASS' if pin_audited else 'FAIL':4} {'dor-pin-audited':34} lines={len(pinned)}")
+    if not pin_audited:
+        failures += 1
+
+    # ---- DoR guard: regressions for the silent-bypass defects (F1/F2/F3/F5 + the non-dict pin) --
+    # These cases fail on the pre-fix hook and pass on the fixed one; each pins one defect the
+    # suite above did not catch (reverting any fix turns the matching case red):
+    #  - F1: verdict() returned a bare None on the broken-instrument and timeout paths, so
+    #    `record, pinned = verdict(...)` raised TypeError and main()'s catch allowed silently.
+    #  - F2: a non-list `gaps` made deny_reason raise, turning a not-ready refusal into an allow.
+    #  - F3: a type-confused `ready` ("false", 0, absent) was admitted as "is ready".
+    #  - F5: an oversized DOR_VERDICT_JSON broke every subprocess and failed open with the wrong
+    #    reason; it is now bounded and the discard is audited.
+    #  - the non-dict pin (dfcd1407e2): a DOR_VERDICT_JSON that parses to a non-object was returned
+    #    unfiltered, so log_override raised before writing the audit line and the bypass was silent.
+    # @verify=DORF1.1 the broken-instrument and timeout paths keep the (record, pinned) contract
+    # @verify=DORF1.2 an unreadable verdict admits visibly and writes one DOR_UNREADABLE audit line
+    # @verify=DORF2.1 a non-list `gaps` still refuses instead of crashing into an allow
+    # @verify=DORF3.1 a type-confused or missing `ready` is never admitted as "is ready"
+    # @verify=DORF5.1 an oversized pin is discarded, audited, and board.py stays the authority
+    # @verify=DORPIN.2 a non-dict pin is logged with the DOR_VERDICT_JSON tag and fails open visibly
+
+    # The fake rebinds the hook module's OWN `subprocess` name — not the shared module object —
+    # so the cap parser's git calls (cap.subprocess) are untouched and only verdict()'s board.py
+    # call is faked. It carries the real exception types so `except (OSError, subprocess.-
+    # SubprocessError)` inside verdict() binds correctly.
+    class _FakeCP:
+        def __init__(self, returncode, stdout=""):
+            self.returncode = returncode
+            self.stdout = stdout
+            self.stderr = ""
+
+    class _FakeSubprocess:
+        SubprocessError = subprocess.SubprocessError
+        TimeoutExpired = subprocess.TimeoutExpired
+
+        def __init__(self, run_impl):
+            self._run_impl = run_impl
+
+        def run(self, *args, **kwargs):
+            return self._run_impl(*args, **kwargs)
+
+    dor_fail_log = os.path.join(tempfile.mkdtemp(prefix="dor-fail-"), "audit.log")
+    saved_env = {key: os.environ.get(key) for key in ("DOR_VERDICT_JSON", "DOR_OVERRIDE_LOG")}
+    saved_subprocess = unready_guard.subprocess
+
+    def dor_fail_lines():
+        if not os.path.exists(dor_fail_log):
+            return []
+        with open(dor_fail_log, encoding="utf-8") as fh:
+            return [json.loads(line) for line in fh if line.strip()]
+
+    def dor_f1_verdict(run_impl):
+        """verdict() on a forced subprocess path, with the hook's subprocess replaced."""
+        os.environ.pop("DOR_VERDICT_JSON", None)
+        unready_guard.subprocess = _FakeSubprocess(run_impl)
+        try:
+            return unready_guard.verdict(1927)
+        finally:
+            unready_guard.subprocess = saved_subprocess
+
+    def dor_pin_decide(record):
+        """decide() on a pinned verdict, auditing to this block's own log."""
+        if record is None:
+            os.environ.pop("DOR_VERDICT_JSON", None)
+        else:
+            os.environ["DOR_VERDICT_JSON"] = json.dumps(record)
+        os.environ["DOR_OVERRIDE_LOG"] = dor_fail_log
+        return unready_guard.decide("git switch -c issue/1927-x", ROOT)
+
+    try:
+        # F1 — the exit-2 (instrument broken) path keeps the tuple contract. Pre-fix: bare None.
+        rec = dor_f1_verdict(lambda *a, **k: _FakeCP(2))
+        f1_exit2 = isinstance(rec, tuple) and rec == (None, False)
+        dor_total += 1
+        print(f"{'PASS' if f1_exit2 else 'FAIL':4} {'dor-F1-exit2-tuple':34} verdict={rec!r}")
+        if not f1_exit2:
+            failures += 1
+
+        # F1 — the timeout path keeps the tuple contract. Pre-fix: bare None.
+        def _timeout(*a, **k):
+            raise subprocess.TimeoutExpired(cmd="board.py", timeout=20)
+
+        rec = dor_f1_verdict(_timeout)
+        f1_timeout = isinstance(rec, tuple) and rec == (None, False)
+        dor_total += 1
+        print(f"{'PASS' if f1_timeout else 'FAIL':4} {'dor-F1-timeout-tuple':34} verdict={rec!r}")
+        if not f1_timeout:
+            failures += 1
+
+        # F1 — end to end: an unreadable verdict admits the claim, prints a reason, and writes
+        # one DOR_UNREADABLE audit line. Pre-fix, decide() raised TypeError (a silent allow).
+        if os.path.exists(dor_fail_log):
+            os.remove(dor_fail_log)
+        os.environ.pop("DOR_VERDICT_JSON", None)
+        os.environ["DOR_OVERRIDE_LOG"] = dor_fail_log
+        unready_guard.subprocess = _FakeSubprocess(lambda *a, **k: _FakeCP(2))
+        try:
+            try:
+                ok, reason = unready_guard.decide("git switch -c issue/1927-x", ROOT)
+                f1_e2e = ok and "unreadable" in reason and "fail open" in reason
+            except Exception:
+                f1_e2e = False
+        finally:
+            unready_guard.subprocess = saved_subprocess
+        f1_audited = any(line.get("source") == "DOR_UNREADABLE" for line in dor_fail_lines())
+        dor_total += 1
+        print(
+            f"{'PASS' if (f1_e2e and f1_audited) else 'FAIL':4} "
+            f"{'dor-F1-unreadable-visible+audited':34} allow={f1_e2e} audited={f1_audited}"
+        )
+        if not (f1_e2e and f1_audited):
+            failures += 1
+
+        # F2 — a non-list `gaps` still refuses. Pre-fix deny_reason raised TypeError, which
+        # main()'s catch swallowed into an allow: a not-ready pin admitting the claim.
+        try:
+            ok, _ = dor_pin_decide({"ready": False, "gaps": 5})
+            f2 = not ok
+        except Exception:
+            f2 = False
+        dor_total += 1
+        print(f"{'PASS' if f2 else 'FAIL':4} {'dor-F2-scalar-gaps-deny':34} denied={f2}")
+        if not f2:
+            failures += 1
+
+        # F3 — a type-confused or missing `ready` is never admitted as "is ready"; it fails open
+        # visibly as unreadable. Pre-fix: allow + "is ready — allowed".
+        f3_ok = f3_shapes = 0
+        for record in ({"ready": "false"}, {"ready": 0}, {"gaps": []}):
+            try:
+                allow, reason = dor_pin_decide(record)
+                good = allow and "unreadable" in reason and "is ready" not in reason
+            except Exception:
+                good = False
+            f3_shapes += 1
+            f3_ok += 1 if good else 0
+        dor_total += f3_shapes
+        f3 = f3_ok == f3_shapes
+        print(f"{'PASS' if f3 else 'FAIL':4} {'dor-F3-ready-typeconfusion':34} "
+              f"{f3_ok}/{f3_shapes} shapes fail open visibly")
+        if not f3:
+            failures += 1
+
+        # F5 — an oversized pin is discarded and audited; board.py stays the authority, so the
+        # wrong "cannot resolve this hook's repo" fail-open never appears. Pre-fix at this size
+        # the pin is used as the verdict and the audit says "pinned the verdict", not "discarded".
+        if os.path.exists(dor_fail_log):
+            os.remove(dor_fail_log)
+        big = {"ready": False, "gaps": ["g" * 60] * 1500}  # serialises well past the bound
+        _, reason = dor_pin_decide(big)
+        discarded = any(
+            line.get("source") == "DOR_VERDICT_JSON" and "discarded" in line.get("reason", "")
+            for line in dor_fail_lines()
+        )
+        f5 = discarded and "cannot resolve this hook's repo" not in reason
+        dor_total += 1
+        print(
+            f"{'PASS' if f5 else 'FAIL':4} {'dor-F5-oversized-pin-discarded':34} "
+            f"audited={discarded}"
+        )
+        if not f5:
+            failures += 1
+
+        # The non-dict pin (dfcd1407e2): a DOR_VERDICT_JSON that parses but is not a JSON object
+        # is logged with the DOR_VERDICT_JSON tag and fails open visibly. Pre-fix, verdict()
+        # returned the list unfiltered and log_override's `(record or {}).get(...)` raised
+        # AttributeError before the write, so the bypass left no record and no message — a silent
+        # fail-open, the one outcome this module exists to eliminate. This is the reddening case
+        # for that fix: reverting either half (the dict filter in verdict() or the
+        # isinstance/broad catch in log_override) turns this red.
+        if os.path.exists(dor_fail_log):
+            os.remove(dor_fail_log)
+        os.environ["DOR_VERDICT_JSON"] = "[1,2,3]"  # valid JSON, but not an object
+        os.environ["DOR_OVERRIDE_LOG"] = dor_fail_log
+        try:
+            ok, reason = unready_guard.decide("git switch -c issue/1927-x", ROOT)
+            nondict_ok = ok and "unreadable" in reason and "fail open" in reason
+        except Exception:
+            nondict_ok = False
+        nondict_lines = dor_fail_lines()
+        nondict_audited = (
+            len(nondict_lines) == 1 and nondict_lines[0].get("source") == "DOR_VERDICT_JSON"
+        )
+        dor_total += 1
+        print(
+            f"{'PASS' if (nondict_ok and nondict_audited) else 'FAIL':4} "
+            f"{'dor-pin-nondict-visible+audited':34} allow={nondict_ok} "
+            f"audited={nondict_audited} lines={len(nondict_lines)}"
+        )
+        if not (nondict_ok and nondict_audited):
+            failures += 1
+    finally:
+        unready_guard.subprocess = saved_subprocess
+        for key, value in saved_env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        import shutil as _dor_shutil
+
+        _dor_shutil.rmtree(os.path.dirname(dor_fail_log), ignore_errors=True)
+
     # ---- registration -------------------------------------------------------------------
     with open(os.path.join(ROOT, ".claude", "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)
@@ -1088,10 +1392,11 @@ def main() -> int:
     if not wording_ok:
         failures += 1
 
-    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total
+    total = len(cases) + extras + len(lane_cases) + 33 + 6 + dor_total + quote_total
     # pings above: deny, override, unknown, cap-surface, settings, all-block-hooks-registered,
     # unsigned-wording, cap-fallback,
-    # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases
+    # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases,
+    # + the unbalanced-quote fail-open pins
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 
