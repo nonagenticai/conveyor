@@ -204,12 +204,19 @@ pub(crate) async fn create_bound_run_tx(
     // or a capability code, never the caller's default.
     let mut job_binding_id = job_binding_id;
     if job_binding_id.is_none() {
-        let routes = store::organisation::active_bindings_routes_tx(&mut *tx, ctx.tenant)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, action, "list active bindings for routing");
-                ActionError::internal()
-            })?;
+        let routes: Vec<(Uuid, String)> =
+            store::organisation::active_bindings_routes_tx(&mut *tx, ctx.tenant)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, action, "list active bindings for routing");
+                    ActionError::internal()
+                })?
+                // A binding with no capability is not a routing candidate: the policy chooses
+                // over capability families, so only capability-tagged active bindings can be
+                // matched to the answer. With none, the pre-laya card-type path applies.
+                .into_iter()
+                .filter(|(_, capability)| !capability.trim().is_empty())
+                .collect();
         let route_facts = serde_json::json!({
             "card_id": card.id,
             "project_id": board.project_id,
@@ -221,20 +228,21 @@ pub(crate) async fn create_bound_run_tx(
                 }))
                 .collect::<Vec<_>>(),
         });
-        if let Some(decision) = crate::decision_case::decide(
-            &mut *tx,
-            ctx,
-            crate::decision_case::CaseInput {
-                kind: "job.route",
-                gate: None,
-                question: "Which job or capability should route this work?",
-                facts: &route_facts,
-                project_id: Some(board.project_id),
-                card_id: Some(card.id),
-                meta: Some(serde_json::json!({"action": action})),
-            },
-        )
-        .await?
+        if !routes.is_empty()
+            && let Some(decision) = crate::decision_case::decide(
+                &mut *tx,
+                ctx,
+                crate::decision_case::CaseInput {
+                    kind: "job.route",
+                    gate: None,
+                    question: "Which job or capability should route this work?",
+                    facts: &route_facts,
+                    project_id: Some(board.project_id),
+                    card_id: Some(card.id),
+                    meta: Some(serde_json::json!({"action": action})),
+                },
+            )
+            .await?
         {
             if !decision.accepted() {
                 return Err(crate::decision_case::refusal("job.route", &decision));

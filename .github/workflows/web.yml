@@ -298,6 +298,19 @@ jobs:
           # ("write error") even though the API answered — measured on the first run.
           curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/api/actions -o /dev/null
 
+      - name: seal the dev tenants' Laya double token
+        run: |
+          set -euo pipefail
+          # SPEC_V2 §7.3: seeded tenants carry default decision policies whose `laya.classify`
+          # call authenticates with the sealed `laya.token`. The suite starts laya-stub.mjs as
+          # the local Laya double, so every active tenant carries a test double token, never a
+          # secret. `admin upstream-token` seals it (rotating if a row already exists).
+          for tenant in $(docker exec web-pg psql -U postgres -d conveyor_e2e -tAc \
+            "SELECT slug FROM tenant WHERE status = 'active' ORDER BY slug"); do
+            printf 'e2e-laya-token' | ./target/debug/conveyor admin upstream-token \
+              --tenant "$tenant" --service laya --token-stdin
+          done
+
       - name: install the web dependencies and a browser
         run: |
           set -euo pipefail

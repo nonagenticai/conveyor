@@ -24,11 +24,16 @@ async function configureCardDoneLaya(request: APIRequestContext): Promise<void> 
     model_ref: "jev-latest",
     timeout_ms: 2500,
   });
-  await invoke(request, "secrets.create", {
-    name: "laya.token",
-    value: "e2e-laya-token",
-    scope: "tenant",
-  });
+  // The web stack seals the dev tenants' Laya double token before the suite starts; create it
+  // only when it is absent so a rerun against the same database stays valid.
+  const secrets = await invoke<{ items: { name: string }[] }>(request, "secrets.list", {});
+  if (!secrets.items.some((secret) => secret.name === "laya.token")) {
+    await invoke(request, "secrets.create", {
+      name: "laya.token",
+      value: "e2e-laya-token",
+      scope: "tenant",
+    });
+  }
 }
 
 /**
@@ -168,7 +173,11 @@ test("the work-package spec renders, edits and refuses an unevidenced done", asy
     await page.getByLabel(`${criterion} met`).check();
     await page
       .getByLabel(`${criterion} evidence`)
-      .fill(`${criterion}: named in the issue's Definition of Ready`);
+      .fill(
+        criterion === "Valuable"
+          ? "the story's so-that names the benefit"
+          : `${criterion}: named in the issue's Definition of Ready`,
+      );
   }
   await page.getByRole("button", { name: "Save" }).click();
 

@@ -527,10 +527,23 @@ async fn t10p1_2_safe_artefacts_are_typed_linked_rows() {
     assert_eq!(msp["features"][0]["tranche_id"], json!(tranche));
     assert_eq!(msp["epics"][0]["portfolio_id"], json!(portfolio));
     assert_eq!(msp["strategic_themes"][0]["portfolio_id"], json!(portfolio));
-    assert_eq!(msp["value_streams"][0]["id"], json!(stream_id));
-    assert_eq!(
-        msp["value_stream_budgets"][0]["value_stream_id"],
-        json!(stream_id)
+    // The tenant already carries the seeded default value stream, and the snapshot orders by
+    // (portfolio_id, key, id): locate the created row by id rather than assuming index 0.
+    assert!(
+        msp["value_streams"]
+            .as_array()
+            .is_some_and(|rows| rows.iter().any(|row| row["id"] == json!(stream_id))),
+        "the created value stream {stream_id} is in the snapshot: {}",
+        msp["value_streams"]
+    );
+    assert!(
+        msp["value_stream_budgets"]
+            .as_array()
+            .is_some_and(|rows| rows
+                .iter()
+                .any(|row| row["value_stream_id"] == json!(stream_id))),
+        "the created value-stream budget for {stream_id} is in the snapshot: {}",
+        msp["value_stream_budgets"]
     );
     assert_eq!(
         data.architecture["nonfunctional_requirements"][0]["feature_id"],

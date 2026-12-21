@@ -166,7 +166,7 @@
         },
         "source_files": {},
         "test_files": {
-          "apps/server/tests/organisation_loop.rs": "sha256:46819b89c3974a82a926de3d3731e36055814990c38b84d728d738cede3d2b30",
+          "apps/server/tests/organisation_loop.rs": "sha256:9002914e126497774802caa8d64fb00802231991c35adbe60bbc13474b25623f",
           "crates/actions/tests/benefits_accountability.rs": "sha256:bb59c5f16ad94168cc2bc5dedbd49654a97cdee08d99dcbd8d2063e1407e898f",
           "crates/actions/tests/development_project.rs": "sha256:e9ec055781e4075f3954d7a97aec641298faadf0808b8a718d6b18afcea3b126",
           "crates/actions/tests/messages.rs": "sha256:10a4f687c98503d66144c3956ae62f278b0791a8ea064c2a9d6edb30c00f25b9",
@@ -223,7 +223,7 @@
   ],
   "failures": [],
   "gate": "a programme and a project each render their chart from the one position graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is `409 accountable_exists`; one seat as both `R` and `A` is `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card",
-  "generated_at": "2026-12-21T08:51:08.311006+00:00",
+  "generated_at": "2026-12-21T14:10:12.775528+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T20.toml",
   "name": "Org charts, the chain of command and RACI",
