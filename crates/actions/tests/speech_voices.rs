@@ -362,7 +362,7 @@ async fn language_selects_a_voice_and_refuses_unsupported() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     seal_licence_token(&pg, &seeded).await;
     let stub = stub_speech_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &stub.base);
+    support::register_service_endpoint(&pg, seeded.tenant, "tts", &stub.base, None).await;
     let running = support::Running::start(&pg).await;
 
     // Without a registered provider, nl-NL is refused against the static catalogue before any
@@ -393,6 +393,8 @@ async fn language_selects_a_voice_and_refuses_unsupported() {
             json!({
                 "service": "tts",
                 "destination_url": "https://tts.stub.example/",
+                "model": "qwen3-tts-test",
+                "token": "test-tts-token",
                 "settings": {"language": "nl-NL", "voice": "nl_NL-xander"},
             }),
             None,

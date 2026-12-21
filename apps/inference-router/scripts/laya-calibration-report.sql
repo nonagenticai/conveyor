@@ -22,21 +22,24 @@ SELECT CASE
  ORDER BY 2 DESC;
 
 -- 2. Confusion matrix: deterministic hint vs the binary Laya answers, with what actually served.
+--    Grouped by rubric_version so the shortened v2 wording stays comparable with v1 rows.
 SELECT coalesce(route_hint, '(none)') AS deterministic_tier,
        coalesce(route_hint_reason, '(none)') AS reason,
        small_safe_choice,
        corroborating_choice,
        traffic_class,
+       rubric_version,
        count(*) AS observations,
        count(*) FILTER (WHERE status IS NOT NULL) AS served,
        round(avg(call_latency_ms)) AS served_avg_ms,
        count(*) FILTER (WHERE status IS NOT NULL AND status <> 'ok') AS errors
   FROM inference_laya_calibration
- GROUP BY 1, 2, 3, 4, 5
- ORDER BY 1, 2, 3, 4, 5;
+ GROUP BY 1, 2, 3, 4, 5, 6
+ ORDER BY 1, 2, 3, 4, 5, 6;
 
 -- 3. Threshold sweep over the binary rubric: both choices must agree, then probabilities clear
---    the sweep threshold. The grid is evidence for the policy updater, not a live gate.
+--    the sweep threshold. The grid is evidence for the policy updater, not a live gate, and
+--    keeps each rubric_version separate so old and new wording are never pooled.
 WITH thresholds AS (
     SELECT g::double precision AS threshold
       FROM generate_series(0.50::numeric, 0.95::numeric, 0.05::numeric) AS g
@@ -50,6 +53,7 @@ WITH thresholds AS (
      WHERE s.laya_answer IS NOT NULL
 )
 SELECT j.traffic_class,
+       j.rubric_version,
        t.threshold,
        count(*) AS eligible_observations,
        count(*) FILTER (WHERE j.agrees) AS both_agree,
@@ -60,8 +64,8 @@ SELECT j.traffic_class,
   FROM joined j
   CROSS JOIN thresholds t
  WHERE j.laya_error IS NULL
- GROUP BY 1, 2
- ORDER BY 1, 2;
+ GROUP BY 1, 2, 3
+ ORDER BY 1, 2, 3;
 
 -- 3b. Same sweep requiring a minimum margin too (the policy's margin guard).
 WITH thresholds AS (
@@ -79,6 +83,7 @@ WITH thresholds AS (
      WHERE s.laya_answer IS NOT NULL
 )
 SELECT j.traffic_class,
+       j.rubric_version,
        t.threshold,
        t.min_margin,
        count(*) FILTER (WHERE j.agrees AND j.joint_probability >= t.threshold
@@ -89,8 +94,8 @@ SELECT j.traffic_class,
   FROM joined j
   CROSS JOIN thresholds t
  WHERE j.laya_error IS NULL
- GROUP BY 1, 2, 3
- ORDER BY 1, 2, 3;
+ GROUP BY 1, 2, 3, 4
+ ORDER BY 1, 2, 3, 4;
 
 -- 4. Calibration-set age, size and rubric/model composition.
 SELECT traffic_class,

@@ -2005,6 +2005,12 @@ async fn external_answer(
         }
     }
 
+    // A model call without one of the compose prompts above: the gateway requires a chat
+    // completion document (`choices`), so answer one rather than the path echo.
+    if uri.path() == "/api/chat/completions" && !user_turn.is_empty() {
+        return openai_answer("the stub's chat answer");
+    }
+
     axum::Json(serde_json::json!({
         "stub": true,
         "path": uri.path(),
@@ -2329,17 +2335,10 @@ pub const TEST_KEK: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 /// same key scheme as S3, without requiring a MinIO image this box cannot pull.
 pub fn init_s09_env() {
     set_env("CONVEYOR_SECRET_KEK", TEST_KEK);
-    // The webhook recorder tests deliver to a loopback server, and the deployed address policy
-    // refuses loopback. Declare this process a test; the refusal itself is proved by the unit test
-    // in `crates/actions/src/board/webhooks.rs`, which runs without this variable.
-    set_env("CONVEYOR_WEBHOOK_ALLOW_LOOPBACK", "1");
-    // The same affordance for `studio.media_import`'s URL fetch: its test stub is loopback, and
-    // the deployed policy refuses it. The refusal is proved by
-    // `studio/providers.rs`'s unit test, which runs without this variable.
-    set_env("CONVEYOR_MEDIA_INGEST_ALLOW_LOOPBACK", "1");
-    // The blog verify tests point site_base and chat.url at a loopback stub; the deployed guard
-    // refuses both loopback and plain http. Its refusals are proved by `blog/verify.rs` unit tests.
-    set_env("CONVEYOR_BLOG_VERIFY_ALLOW_LOOPBACK", "1");
+    // Every integration test's Postgres stub is loopback, and the service, webhook, media-ingest
+    // and blog-verify policies all share this destination-guard hatch, compiled only into
+    // test/local (debug) builds. Tests that prove the strict refusal unset it after `Pg::fresh`.
+    set_env("CONVEYOR_PROBE_ALLOW_LOOPBACK", "1");
     if std::env::var("CONVEYOR_S3_ENDPOINT").is_err() {
         set_env("CONVEYOR_S3_BACKEND", "memory");
     }
@@ -2358,6 +2357,10 @@ pub async fn register_service_endpoint(
     destination: &str,
     settings: Option<Value>,
 ) {
+    // Model calls go through the destination guard (`probe::guarded_client`); a loopback stub
+    // row is reachable only under the test-only hatch. The refusal tests that assert the guard
+    // unset it explicitly.
+    set_env("CONVEYOR_PROBE_ALLOW_LOOPBACK", "1");
     sqlx::query(
         "ALTER TABLE tenant_service_endpoint
          DROP CONSTRAINT IF EXISTS tenant_service_endpoint_url_shape",

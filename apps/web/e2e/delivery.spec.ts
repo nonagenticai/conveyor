@@ -3,17 +3,20 @@ import { execFileSync } from "node:child_process";
 import { expect, test, type APIRequestContext } from "./fixture";
 
 import { createBoardCard, decideAsReviewer, getJson, invoke, isDevAuth } from "./helpers";
+import { DECISION_MODEL_FIXTURE, seedServiceEndpoint } from "./service-fixtures";
 
 /** The e2e database CI publishes; override for a differently-ported dev stack. */
 const PG_URL =
   process.env.E2E_PG_URL ?? "postgres://postgres:postgres@127.0.0.1:55432/conveyor_e2e";
 
 /**
- * The work-package close chain (#2679) requires a card_done policy with a laya config and a
- * sealed laya token. CI points CONVEYOR_EXTERNAL_LAYA_URL at e2e/laya-stub.mjs, which accepts
- * every score; the actions below are the tenant setup a real tenant performs.
+ * The work-package close chain (#2679) requires a card_done policy with a laya config and
+ * dev-a's canonical `decision_model` registration with its sealed `decision_model.token`.
+ * The row points at e2e/laya-stub.mjs (which accepts every score); the policy/config/row are
+ * the tenant setup a real tenant performs.
  */
 async function configureCardDoneLaya(request: APIRequestContext): Promise<void> {
+  await seedServiceEndpoint(request, "alice", ["dev-a"], DECISION_MODEL_FIXTURE);
   await invoke(request, "decision_policies.create", {
     kind: "card_done",
     threshold: 0.8,
@@ -23,11 +26,6 @@ async function configureCardDoneLaya(request: APIRequestContext): Promise<void> 
   await invoke(request, "laya_configs.create", {
     model_ref: "jev-latest",
     timeout_ms: 2500,
-  });
-  await invoke(request, "secrets.create", {
-    name: "laya.token",
-    value: "e2e-laya-token",
-    scope: "tenant",
   });
 }
 

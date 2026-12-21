@@ -209,13 +209,18 @@ async fn jeveration_is_registrable_and_byo_only() {
         service.env_var.is_none(),
         "JSON is BYO only: no deployment environment fallback"
     );
-    assert!(
-        service.platform_hint.is_none(),
-        "no platform default URL is advertised"
+    assert_eq!(
+        service.absent_behavior, "unconfigured",
+        "no platform default URL is advertised: an absent row is unconfigured"
     );
     assert!(
         !conveyor_actions::service_endpoint::service::reads_env("jeveration"),
         "the engine must never fall back to an environment variable for jeveration"
+    );
+    assert!(
+        service.formats.contains(&"/v1/text-to-image"),
+        "the catalogue lists the text-to-image format: {:?}",
+        service.formats
     );
 
     let running = support::Running::start(&pg).await;
@@ -233,15 +238,21 @@ async fn jeveration_is_registrable_and_byo_only() {
     let rows = body["output"]["services"]
         .as_array()
         .expect("the services array");
-    assert_eq!(rows.len(), 9, "nine tenant-registrable services: {body}");
+    assert_eq!(
+        rows.len(),
+        17,
+        "the catalogue's seventeen canonical services: {body}"
+    );
     let row = rows
         .iter()
         .find(|row| row["service"] == "jeveration")
         .expect("jeveration is listed");
     assert_eq!(row["source"], "unconfigured");
-    assert_eq!(row["resolved_url"], json!(null));
-    assert_eq!(row["credential_present"], false);
-    assert_eq!(row["platform_default_url"], json!(null));
+    assert_eq!(row["destination_url"], json!(null));
+    assert_eq!(row["token_present"], false);
+    assert_eq!(row["provider"], json!(null));
+    assert_eq!(row["api_format"], json!(null));
+    assert_eq!(row["model"], json!(null));
 }
 
 /// @verify=JEVT2I.P2.1 — the tenant row, sealed token and prompt/seed drive one stored PNG and
@@ -377,7 +388,10 @@ async fn a_missing_tenant_row_or_token_is_refused() {
     .await
     .expect_err("no tenant row must refuse");
     assert_eq!(missing_row.status, 503, "{}", missing_row.detail);
-    assert_eq!(missing_row.code, "action-service-unconfigured");
+    // conveyor#3209 / the tenant-services v1 contract freeze the catalogued-service refusal as
+    // `unconfigured` (image_gen's `unconfigured` sibling); the pre-contract
+    // `action-service-unconfigured` code applies only to uncatalogued deployment services.
+    assert_eq!(missing_row.code, "unconfigured");
     assert!(
         missing_row.detail.contains("jeveration"),
         "the refusal names the service: {}",
@@ -395,7 +409,7 @@ async fn a_missing_tenant_row_or_token_is_refused() {
     .await
     .expect_err("a missing token must refuse");
     assert_eq!(missing_token.status, 503, "{}", missing_token.detail);
-    assert_eq!(missing_token.code, "action-service-unconfigured");
+    assert_eq!(missing_token.code, "unconfigured");
     assert!(
         missing_token.detail.contains("jeveration"),
         "the refusal names the service: {}",
