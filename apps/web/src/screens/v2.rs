@@ -1849,14 +1849,8 @@ fn l2_benefit_rows(
     transitions: &Option<Vec<Value>>,
     measurements: &Option<Vec<Value>>,
 ) -> Vec<L2BenefitRow> {
-    let transition_rows: &[Value] = transitions
-        .as_deref()
-        .map(|rows| rows.as_slice())
-        .unwrap_or(&[]);
-    let measurement_rows: &[Value] = measurements
-        .as_deref()
-        .map(|rows| rows.as_slice())
-        .unwrap_or(&[]);
+    let transition_rows: &[Value] = transitions.as_deref().unwrap_or(&[]);
+    let measurement_rows: &[Value] = measurements.as_deref().unwrap_or(&[]);
     let mut rows: Vec<L2BenefitRow> = benefits
         .iter()
         .map(|benefit| {
