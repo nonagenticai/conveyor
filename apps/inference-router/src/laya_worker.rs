@@ -888,7 +888,7 @@ impl LayaWorkerHandles {
         for (worker, holder) in &self.leases {
             match tokio::time::timeout(
                 Duration::from_secs(1),
-                release_lease(&self.pool, *worker, holder.as_str()),
+                release_lease(&self.pool, worker, holder.as_str()),
             )
             .await
             {
