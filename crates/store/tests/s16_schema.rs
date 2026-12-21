@@ -274,10 +274,12 @@ fn check_sqlstate(error: &sqlx::Error) -> Option<String> {
 
 /// Migration `0235_inference_call_prompt_ref_shape`: the deferred S16 pin-shape CHECK.
 ///
-/// The CHECK is NOT VALID so historical rows — and a pre-0219 release writing `prompt_audit`,
-/// `eval_*` or `process:`/`workflow:` labels without `call_role` — stay schema-valid, while every
-/// new row is held to NULL or a pinned `<key>@<version>`. A row with `call_role` set must pin its
-/// ref, so a current writer cannot regress to an unpinned label.
+/// The CHECK is NOT VALID, so historical rows stay schema-valid. It accepts NULL and pinned
+/// `<key>@<version>` rows, plus two transitional allowances: any subject row (origin/main's
+/// explicit `agent.run` path wrote an unvalidated caller-supplied `prompt_ref` with
+/// `call_role = 'subject'`, so an application-only rollback must still append those rows) and
+/// the documented pre-0219 legacy shapes while `call_role IS NULL`. Other roles (`audit`,
+/// `judge`, `attempt`) and non-legacy `call_role IS NULL` rows must pin their ref.
 #[tokio::test]
 async fn the_prompt_ref_shape_check_refuses_malformed_new_rows_and_keeps_legacy_forms() {
     let db = support::TestDb::fresh().await;
@@ -317,13 +319,21 @@ async fn the_prompt_ref_shape_check_refuses_malformed_new_rows_and_keeps_legacy_
         "0235 is expand-only: historical rows are audited/backfilled by the staged contract step"
     );
 
-    // ── accepted: NULL, pinned refs, and legacy unpinned forms only with call_role NULL ─
+    // ── accepted: NULL, pinned refs, prior-release subject rows, and call_role-NULL
+    //    legacy shapes ──────────────────────────────────────────────────────────────────
     let accepted: Vec<(Option<&str>, Option<&str>)> = vec![
         (None, None),
         (None, Some("subject")),
         (Some("copilot_system@1"), Some("subject")),
         (Some("copilot_system@1"), None),
         (Some("prompt_audit@1"), Some("audit")),
+        // origin/main's explicit agent.run path wrote any caller-supplied prompt_ref with
+        // call_role='subject': bare keys and arbitrary labels must stay accepted for rollback.
+        (Some("agent"), Some("subject")),
+        (Some("classifier"), Some("subject")),
+        (Some("custom label with spaces"), Some("subject")),
+        (Some("not-a-pin@0"), Some("subject")),
+        (Some(""), Some("subject")),
         // bare prompt keys written before 0219 (prompt_audit, copilot key, eval_judge)
         (Some("prompt_audit"), None),
         (Some("copilot_system"), None),
@@ -350,12 +360,14 @@ async fn the_prompt_ref_shape_check_refuses_malformed_new_rows_and_keeps_legacy_
             });
     }
 
-    // ── refused: malformed shapes and unpinned refs on rows carrying call_role ───────────
+    // ── refused: malformed shapes, and unpinned refs on non-legacy roles ─────────────────
     let refused: Vec<(Option<&str>, Option<&str>)> = vec![
-        (Some("classifier"), Some("subject")),
         (Some("prompt_audit"), Some("audit")),
+        (Some("classifier"), Some("audit")),
         (Some("eval_judge"), Some("judge")),
+        (Some("custom label"), Some("judge")),
         (Some("process:review"), Some("attempt")),
+        (Some("classifier"), Some("attempt")),
         (Some("classifier@0"), None),
         (Some("classifier@01"), None),
         (Some("Classifier@1"), None),

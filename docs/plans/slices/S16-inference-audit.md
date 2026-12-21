@@ -336,10 +336,12 @@ rows (`store/src/schedule.rs` was S17's).
 adds `inference_call_prompt_ref_shape` as a `NOT VALID` CHECK: new and updated rows accept `NULL`
 (no compiled prompt) or a pinned `<key>@<version>` ref, while legacy unpinned labels remain valid
 only on historical rows with `call_role IS NULL` (`prompt_audit`, `copilot_system`, `eval_judge`
-and the synthetic `eval:`/`process:`/`workflow:` labels the cost reader still reads). Any row with
-`call_role` set must carry a pinned ref; an old unpinned row is still schema-valid until the
-staged contract step validates the historical rows, backfills only where `prompt_version` makes
-the pin unambiguous, and drops the legacy branch. Every current writer records a pinned ref and
+and the synthetic `eval:`/`process:`/`workflow:` labels the cost reader still reads), plus a
+rollback-only allowance for `call_role = 'subject'` because origin/main's explicit `agent.run`
+forwarded an unvalidated caller-supplied ref; the current writer validates that input as a pin
+(422). Rows with any other role must carry a pinned ref or NULL; the staged contract step audits
+and backfills the historical rows, removes the subject allowance, validates the constraint and
+drops the legacy branch. Every current writer records a pinned ref and
 `call_role` names the role (migration `0219`). The prompt read claims are `PROVEN` from live
 probes (`prompt_budgets.report`, `prompt_recipes.get`, `prompt_recipes.diff` — the last against
 the scratch tenant beside an active v1); `prompt_findings.apply` and the now-destructive

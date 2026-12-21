@@ -361,9 +361,10 @@ pub(crate) async fn resolve(
         ));
     }
     // The explicit path compiles no recipe, but a caller that still names a `prompt_ref` must
-    // name a real pin: the ledger's shape CHECK (0235) accepts only `<key>@<version>` (or NULL)
-    // on rows carrying `call_role`, and a malformed ref must be a typed 422, not a lost ledger
-    // row.
+    // name a real pin. Current code holds itself to the ledger's pin shape (`0235`); the CHECK
+    // keeps a transitional allowance for the prior release's unvalidated explicit-path writes
+    // under `call_role = 'subject'` until that release's rollback window closes. A malformed ref
+    // here is a typed 422, never a lost ledger row.
     if let Some(reference) = input.prompt_ref.as_deref()
         && !valid_prompt_ref(reference)
     {
