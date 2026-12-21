@@ -135,10 +135,10 @@
    "subject": "project-dossier, tranche-summary"
   }
  ],
- "generated_at": "2026-12-20T12:44:37.747490+00:00",
+ "generated_at": "2026-12-21T08:54:54.996315+00:00",
  "metrics": {
-  "compliance_reviews": 173,
-  "documents": 2204,
+  "compliance_reviews": 174,
+  "documents": 2208,
   "non_conformant": 3,
   "projects": 81,
   "projects_by_status": {

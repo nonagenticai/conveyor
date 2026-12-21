@@ -8,10 +8,10 @@ Every measured shortcut has exactly one disposition: an issue (with an executabl
 - projects_by_status: {'active': 61, 'archived': 1, 'closed': 10, 'draft': 7, 'paused': 2}
 - tranches: 18
 - tranche_reviews: 17
-- compliance_reviews: 173
+- compliance_reviews: 174
 - non_conformant: 3
 - waivers: 0
-- documents: 2204
+- documents: 2208
 
 ## Findings
 

@@ -31,11 +31,11 @@ from an older baseline.
 | Projects | **81 published snapshot projects of 75 seed rows** (75 seed rows + 6 snapshot-only key(s) ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES, BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING; 0 seed/coverage-only key(s)) | `programme.json`, `seed/programme.json` |
 | Tranches | **18** (0–17): 1 `authorised` · 15 `closed` · 2 `planned` | `msp.json` |
 | Published outputs | **2,208** (`outputs.js`; 2,208 rendered `output-<id>.html` pages in the pack) | `outputs.js` |
-| Standards artefacts | **2,784**: 2,406 evidenced · 143 partial · 235 absent (standard version 7, scope through tranche 8, 48 findings) | generated standards record |
+| Standards artefacts | **2,784**: 2,405 evidenced · 144 partial · 235 absent (standard version 7, scope through tranche 8, 49 findings) | generated standards record |
 | Benefits | **13 registered benefit profiles** — `B1`, `B2`, `B3`, `B4`, `B5`, `B6`, `B7`, `B8`, `B9`, `B10`, `B11`, `B12`, `B-LOOP` (4 active · 4 draft · 5 realized) · **35 measurements** (23 baseline · 3 interim · 9 post) · **13 transitions** · **13 realisation rows** (5 baselined · 8 realised) | `msp.json`, `programme_health` |
 | Typed dependencies | **203** project dependency rows · **175 typed dependencies** (`needs` edges) · **28** untyped edges · 0 cycles | `msp.json` |
-| Closure debt | **134 closure reviews / 157 open items** (152 carried by issue, 5 historical, 0 by decision) | `docs/evidence/closure-open-items.json` |
-| Claims ledger | **3,582 rows**: 3,080 PROVEN · 500 UNPROVEN · 1 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
+| Closure debt | **135 closure reviews / 160 open items** (155 carried by issue, 5 historical, 0 by decision) | `docs/evidence/closure-open-items.json` |
+| Claims ledger | **3,582 rows**: 3,081 PROVEN · 498 UNPROVEN · 2 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
 | Project status (snapshot) | active 61 · closed 10 · paused 2 · draft 7 · archived 1 | `programme.json` |
 | Work record | 540 runs · 1,392 approvals · 1,022 approval decisions · 673 cards · 759 comments | `work.json` |
 | Governed assets | 311 (118 ADR-kind rows) | `artefacts.json` |
@@ -43,7 +43,7 @@ from an older baseline.
 
 The seed `seed/programme.json` carries 75 project rows; the 2026-12-21 live snapshot publishes all 75 shared rows plus 6 snapshot-only row(s) (81 rows in all), and the live work record records 719 register items, 141 project baselines, 177 WBS nodes, 60 cadences and 42 lessons.
 
-**In short:** 81 live snapshot projects (75 seed rows plus 6 snapshot-only), 18 tranches, 2,208 published outputs, 2,784 standards artefacts (2,406 evidenced / 143 partial / 235 absent), 13 benefit profiles with 35 measurements and 13 transitions, 203 dependency rows (175 typed `needs` edges), 134 closure reviews / 157 open items, and a 3,582-row claims ledger.
+**In short:** 81 live snapshot projects (75 seed rows plus 6 snapshot-only), 18 tranches, 2,208 published outputs, 2,784 standards artefacts (2,405 evidenced / 144 partial / 235 absent), 13 benefit profiles with 35 measurements and 13 transitions, 203 dependency rows (175 typed `needs` edges), 135 closure reviews / 160 open items, and a 3,582-row claims ledger.
 
 ## 2. Definition set map (P0)
 
@@ -368,7 +368,7 @@ All **81 live snapshot projects** from `programme.json`, with status, phase/tran
 
 ## 6. Standards and architecture
 
-**Standards artefacts: 2,784 — 2,406 evidenced, 143 partial, 235 absent** (standard version 7; 48 findings; mandatory 2,455; due 2,129 of which 2,073 evidenced, 26 partial, 30 due-absent; 655 scheduled).
+**Standards artefacts: 2,784 — 2,405 evidenced, 144 partial, 235 absent** (standard version 7; 49 findings; mandatory 2,455; due 2,129 of which 2,072 evidenced, 27 partial, 30 due-absent; 655 scheduled).
 
 | Body | Artefacts | Evidenced | Partial | Absent |
 |---|---|---|---|---|
@@ -377,10 +377,10 @@ All **81 live snapshot projects** from `programme.json`, with status, phase/tran
 | PMP | 500 | 373 | 11 | 116 |
 | SAFe | 68 | 44 | 0 | 24 |
 | SPEC | 355 | 355 | 0 | 0 |
-| TOGAF | 1,309 | 1,198 | 45 | 66 |
-| **Total** | **2,784** | **2,406** | **143** | **235** |
+| TOGAF | 1,309 | 1,197 | 46 | 66 |
+| **Total** | **2,784** | **2,405** | **144** | **235** |
 
-**Partial classes (143):** TOGAF `compliance-review` 19; Delivery `acceptance-criteria` 17; Delivery `definition-of-done` 17; Delivery `definition-of-ready` 17; Delivery `user-stories` 17; TOGAF `architecture-artifact` 17; PMP `project-registers` 11; Delivery `work-package-spec` 8; TOGAF `phase-g` 7; MSP `benefit-evaluation` 4; MSP `benefit-profile` 4; MSP `blueprint` 1; MSP `business-case` 1; MSP `programme-brief` 1; TOGAF `phase-b` 1; TOGAF `phase-c` 1.
+**Partial classes (144):** TOGAF `compliance-review` 19; Delivery `acceptance-criteria` 17; Delivery `definition-of-done` 17; Delivery `definition-of-ready` 17; Delivery `user-stories` 17; TOGAF `architecture-artifact` 17; PMP `project-registers` 11; Delivery `work-package-spec` 8; TOGAF `phase-g` 7; MSP `benefit-evaluation` 4; MSP `benefit-profile` 4; MSP `blueprint` 1; MSP `business-case` 1; MSP `programme-brief` 1; TOGAF `architecture-governance-log` 1; TOGAF `phase-b` 1; TOGAF `phase-c` 1.
 
 **Absent classes (235):** Delivery `work-package-spec` 28; SAFe `epic` 24; PMP `change-control` 20; PMP `closure-review` 20; PMP `project-baseline` 20; TOGAF `delivery-contract` 18; PMP `inception-analysis` 17; PMP `project-brief` 17; TOGAF `architecture-analysis` 17; TOGAF `architecture-design` 17; PMP `project-registers` 16; TOGAF `statement-of-intent` 12; PMP `project-wbs` 6; TOGAF `waiver` 2; Delivery `tranche-summary` 1.
 
@@ -396,23 +396,23 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 
 | Verdict | Rows | Share |
 |---|---|---|
-| PROVEN | 3,080 | 85.99% |
-| UNPROVEN | 500 | 13.96% |
-| HONEST-EMPTY | 1 | 0.03% |
+| PROVEN | 3,081 | 86.01% |
+| UNPROVEN | 498 | 13.90% |
+| HONEST-EMPTY | 2 | 0.06% |
 | MISSING | 1 | 0.03% |
 | FALSE | 0 | 0.00% |
 | **Total** | **3,582** | 100.00% |
 
 | Kind | Rows | PROVEN | UNPROVEN | HONEST-EMPTY | MISSING | FALSE |
 |---|---|---|---|---|---|---|
-| action | 1,190 | 792 | 396 | 1 | 1 | 0 |
+| action | 1,190 | 793 | 394 | 2 | 1 | 0 |
 | instrument | 3 | 3 | 0 | 0 | 0 | 0 |
 | output | 2,208 | 2,167 | 41 | 0 | 0 | 0 |
 | output-category | 72 | 72 | 0 | 0 | 0 | 0 |
 | project | 75 | 12 | 63 | 0 | 0 | 0 |
 | screen | 34 | 34 | 0 | 0 | 0 | 0 |
 
-**Closure debt.** `docs/evidence/closure-open-items.json` (generated from the published closure-review outputs, 2026-12-21) carries **134 closure reviews and 157 open items**: 152 carried by a GitHub issue, 5 marked historical and 0 by decision. 79 reviews record no open item (explicit None./no-open-items sections are kept with an empty item list).
+**Closure debt.** `docs/evidence/closure-open-items.json` (generated from the published closure-review outputs, 2026-12-21) carries **135 closure reviews and 160 open items**: 155 carried by a GitHub issue, 5 marked historical and 0 by decision. 79 reviews record no open item (explicit None./no-open-items sections are kept with an empty item list).
 
 **Provenance.** 2,208 of 2,208 outputs carry `provenance.commit` in `outputs.js`; the snapshot's `programme_health.provenance` reads documents 2,208, unrecorded 2,208, with_source_commit 0.
 
