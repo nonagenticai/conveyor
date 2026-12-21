@@ -673,6 +673,10 @@
       "class": "write",
       "target": "apps/server/tests/organisation_loop.rs::development_project_deploy_and_live_verify"
     },
+    "development_projects.sync_github": {
+      "class": "write",
+      "target": "crates/actions/tests/github_channel.rs::ghchp1_1_sync_records_issue_branch_pr_check_and_merge_facts"
+    },
     "documents.compose": {
       "class": "write",
       "target": "crates/api/tests/document_workflow.rs::a_member_drafts_and_requests_an_admin_publishes_and_history_restores"
@@ -708,6 +712,10 @@
     "documents.revision_restore": {
       "class": "write",
       "target": "crates/api/tests/document_workflow.rs::a_member_drafts_and_requests_an_admin_publishes_and_history_restores"
+    },
+    "documents.store_artifact": {
+      "class": "write",
+      "target": "crates/actions/tests/code_duplication_evidence.rs::mismatched_artifact_bytes_are_refused"
     },
     "documents.update": {
       "class": "write",
@@ -2224,10 +2232,6 @@
     "youtube.upload": {
       "class": "write",
       "target": "crates/actions/tests/youtube.rs::upload_enqueues_one_job_carrying_the_validated_parameters"
-    },
-    "documents.store_artifact": {
-      "class": "write",
-      "target": "crates/actions/tests/code_duplication_evidence.rs::mismatched_artifact_bytes_are_refused"
     }
   },
   "residuals": {

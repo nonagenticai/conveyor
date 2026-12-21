@@ -1220,8 +1220,11 @@ class WriteProofs(unittest.TestCase):
             # (project_requests.clarify|definition_start|definition_synthesize):
             # plus prompt_findings.apply and prompt_recipes.discard: 618 writes, 45 destructive,
             # 28 spend, one send.
+            # Re-measured 2026-12-21 for #3177: the GitHub channel's write action
+            # development_projects.sync_github adds one write claim: 619 writes, 45 destructive,
+            # 28 spend, one send.
 
-            {"write": 618, "destructive": 45, "spend": 28, "send": 1},
+            {"write": 619, "destructive": 45, "spend": 28, "send": 1},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1340,7 +1343,7 @@ class WriteProofs(unittest.TestCase):
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("557 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("558 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
