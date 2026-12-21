@@ -339,8 +339,9 @@ pub const MIN_QUALITY_SAMPLES: usize = 20;
 /// Candidate quality may be at most this far below control before the floor is breached.
 pub const QUALITY_FLOOR_EPSILON: f64 = 0.05;
 
-/// One observation in the evidence passed to the policy updater. Threshold derivation reads
-/// only these shadow observations; quality is a separate per-tenant/class summary below.
+/// One observation in the evidence passed to the policy updater. Shadow observations are kept
+/// for calibration/reporting; automatic policy derivation no longer rewrites thresholds from
+/// them (see [`derive_policy`]).
 #[derive(Clone, Debug, PartialEq)]
 pub struct EvidenceSample {
     pub small_safe_probability: f64,
@@ -362,52 +363,122 @@ pub struct QualitySummary {
     pub control_avg: Option<f64>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct FloorEvaluation {
+    outcome: &'static str,
+    quality_floor: f64,
+    absolute_floor_active: bool,
+    absolute_floor_breach: bool,
+    relative_control_evaluated: bool,
+    relative_control_breach: bool,
+}
+
 impl QualitySummary {
-    pub fn outcome(&self) -> &'static str {
-        if self.candidate_samples < MIN_QUALITY_SAMPLES {
+    /// Evaluate both configured floor rules over the judged candidate summary.
+    ///
+    /// At least [`MIN_QUALITY_SAMPLES`] judged candidate samples are required. The absolute
+    /// floor applies whenever `quality_floor > 0`: `candidate_avg < quality_floor` breaches even
+    /// when no control samples exist. The relative rule applies when control samples exist:
+    /// `candidate_avg < control_avg - QUALITY_FLOOR_EPSILON` breaches. Either rule breaching
+    /// yields `quality_floor_breach`; when a rule was evaluated and neither breached the outcome
+    /// is `floor_ok`.
+    fn evaluate(&self, quality_floor: f64) -> FloorEvaluation {
+        let floor = quality_floor.clamp(0.0, 1.0);
+        let absolute_floor_active = floor > 0.0;
+        let candidate = self.candidate_avg;
+        let evaluable = self.candidate_samples >= MIN_QUALITY_SAMPLES && candidate.is_some();
+        let absolute_floor_breach =
+            evaluable && absolute_floor_active && candidate.is_some_and(|value| value < floor);
+        let relative_control_evaluated =
+            evaluable && self.control_samples > 0 && self.control_avg.is_some();
+        let relative_control_breach = relative_control_evaluated
+            && self.control_avg.is_some_and(|control| {
+                candidate.is_some_and(|value| value < control - QUALITY_FLOOR_EPSILON)
+            });
+        let outcome = if self.candidate_samples < MIN_QUALITY_SAMPLES {
             "insufficient_candidate_samples"
-        } else if self.candidate_avg.is_none() {
+        } else if candidate.is_none() {
             "no_candidate_average"
-        } else if self.control_samples == 0 || self.control_avg.is_none() {
-            "no_control_samples"
+        } else if absolute_floor_breach || relative_control_breach {
+            "quality_floor_breach"
+        } else if absolute_floor_active || relative_control_evaluated {
+            "floor_ok"
         } else {
-            let candidate = self.candidate_avg.unwrap_or(0.0);
-            let control = self.control_avg.unwrap_or(0.0);
-            if candidate < control - QUALITY_FLOOR_EPSILON {
-                "quality_floor_breach"
-            } else {
-                "floor_ok"
-            }
+            "no_control_samples"
+        };
+        FloorEvaluation {
+            outcome,
+            quality_floor: floor,
+            absolute_floor_active,
+            absolute_floor_breach,
+            relative_control_evaluated,
+            relative_control_breach,
         }
     }
 
-    fn evidence_json(&self) -> Value {
-        let outcome = self.outcome();
+    pub fn outcome(&self, quality_floor: f64) -> &'static str {
+        self.evaluate(quality_floor).outcome
+    }
+
+    /// The recorded evidence for this quality summary: the outcome, configured floor, both
+    /// comparison verdicts and the sample counts/averages.
+    pub fn evidence_json(&self, quality_floor: f64) -> Value {
+        let evaluation = self.evaluate(quality_floor);
+        let breached_by = match (
+            evaluation.outcome,
+            evaluation.absolute_floor_breach,
+            evaluation.relative_control_breach,
+        ) {
+            ("quality_floor_breach", true, true) => Some("absolute_and_relative"),
+            ("quality_floor_breach", true, false) => Some("absolute_floor"),
+            ("quality_floor_breach", false, true) => Some("relative_control"),
+            _ => None,
+        };
         json!({
-            "evaluated": matches!(outcome, "quality_floor_breach" | "floor_ok"),
-            "outcome": outcome,
+            "evaluated": matches!(evaluation.outcome, "quality_floor_breach" | "floor_ok"),
+            "outcome": evaluation.outcome,
+            "quality_floor": evaluation.quality_floor,
             "candidate_samples": self.candidate_samples,
             "control_samples": self.control_samples,
             "candidate_avg": self.candidate_avg,
             "control_avg": self.control_avg,
             "min_samples": MIN_QUALITY_SAMPLES,
             "epsilon": QUALITY_FLOOR_EPSILON,
+            "absolute_floor_active": evaluation.absolute_floor_active,
+            "absolute_floor_breach": evaluation.absolute_floor_breach,
+            "relative_control_evaluated": evaluation.relative_control_evaluated,
+            "relative_control_breach": evaluation.relative_control_breach,
+            "breached_by": breached_by,
         })
     }
 }
 
-fn quality_evidence_json(quality: Option<&QualitySummary>) -> Value {
-    match quality {
-        Some(summary) => summary.evidence_json(),
-        None => json!({
-            "evaluated": false,
-            "outcome": "no_quality_samples",
-            "candidate_samples": 0,
-            "control_samples": 0,
-            "min_samples": MIN_QUALITY_SAMPLES,
-            "epsilon": QUALITY_FLOOR_EPSILON,
-        }),
+/// Build the backed-off policy for a quality-floor breach, or `None` when the summary does not
+/// breach the configured floor. The caller decides whether the base policy is eligible to back
+/// off (an enabled `enforce` tenant override or default policy). The version is bumped and the
+/// recorded evidence carries the reason, counts/averages, floor, epsilon and breached rule.
+pub fn quality_floor_backoff(
+    base: &LayaPolicy,
+    summary: &QualitySummary,
+    quality_floor: f64,
+) -> Option<LayaPolicy> {
+    if summary.outcome(quality_floor) != "quality_floor_breach" {
+        return None;
     }
+    let mut evidence = summary.evidence_json(quality_floor);
+    if let Some(object) = evidence.as_object_mut() {
+        object.insert("backoff".to_owned(), Value::Bool(true));
+        object.insert(
+            "reason".to_owned(),
+            Value::String("quality_floor_breach".to_owned()),
+        );
+    }
+    let mut backed_off = base.clone();
+    backed_off.mode = PolicyMode::Off;
+    backed_off.enabled = false;
+    backed_off.version = base.version.saturating_add(1);
+    backed_off.evidence = evidence;
+    Some(backed_off)
 }
 
 /// The evidence set for one tenant/class. `previous` is the currently live policy, when present.
@@ -423,11 +494,15 @@ pub struct PolicyEvidence {
     pub quality: Option<QualitySummary>,
 }
 
-/// Derive the next policy version from evidence. Thresholds are chosen from shadow rows only;
-/// quality is evaluated from the directly-read candidate/control summary. With at least
-/// [`MIN_QUALITY_SAMPLES`] judged candidate samples, a candidate average below
-/// `control_avg - QUALITY_FLOOR_EPSILON` backs an enabled enforce policy off with recorded
-/// evidence. With too few samples, or without a control arm, no floor breach is declared.
+/// Derive the next policy version from judged quality evidence.
+///
+/// Automatic derivation only ever performs a quality-floor backoff: an enabled `enforce` policy
+/// with at least [`MIN_QUALITY_SAMPLES`] judged candidate samples whose summary breaches the
+/// absolute floor or the relative control delta (see [`QualitySummary::outcome`]) is written as
+/// `off`/disabled with recorded evidence. In every other case the previous policy is returned
+/// exactly as stored: automatic updates never rewrite thresholds, and in particular never lower
+/// or zero an admin-calibrated threshold from shadow observations (the former sweep maximised
+/// projected saving with no false-positive penalty and could choose a `0/0/0` grid point).
 pub fn derive_policy(
     tenant_id: Uuid,
     traffic_class: TrafficClass,
@@ -437,139 +512,18 @@ pub fn derive_policy(
         .previous
         .clone()
         .unwrap_or_else(|| LayaPolicy::shadow_default(tenant_id, traffic_class));
-    let version = base.version.saturating_add(1);
-    let min_floor = evidence.quality_floor.clamp(0.0, 1.0);
-    let quality_block = quality_evidence_json(evidence.quality.as_ref());
-
-    if evidence.previous.as_ref().is_some_and(|p| {
+    let eligible_previous = evidence.previous.as_ref().is_some_and(|p| {
         p.mode == PolicyMode::Enforce
             && p.enabled
             && p.tenant_id == tenant_id
             && p.traffic_class == traffic_class
-    }) && let Some(summary) = evidence.quality.as_ref()
-        && summary.outcome() == "quality_floor_breach"
+    });
+    if eligible_previous
+        && let Some(summary) = evidence.quality.as_ref()
+        && let Some(backed_off) = quality_floor_backoff(&base, summary, evidence.quality_floor)
     {
-        let mut backed_off = base.clone();
-        backed_off.mode = PolicyMode::Off;
-        backed_off.enabled = false;
-        backed_off.version = version;
-        backed_off.evidence = json!({
-            "backoff": true,
-            "reason": "quality_floor_breach",
-            "candidate_samples": summary.candidate_samples,
-            "control_samples": summary.control_samples,
-            "candidate_avg": summary.candidate_avg,
-            "control_avg": summary.control_avg,
-            "epsilon": QUALITY_FLOOR_EPSILON,
-            "quality_floor": min_floor,
-        });
         return backed_off;
     }
-
-    // Candidate grids come from the observed shadow probabilities, so the sweep is data-driven
-    // rather than a fixed env threshold. Both binary questions must independently clear their
-    // grid value. Quality is no longer part of the per-sample eligibility.
-    let mut small_grid: Vec<f64> = evidence
-        .samples
-        .iter()
-        .map(|sample| sample.small_safe_probability)
-        .collect();
-    let mut corr_grid: Vec<f64> = evidence
-        .samples
-        .iter()
-        .map(|sample| sample.corroborating_probability)
-        .collect();
-    for grid in [&mut small_grid, &mut corr_grid] {
-        grid.push(0.0);
-        grid.push(0.5);
-        grid.push(0.75);
-        grid.push(0.9);
-        grid.push(1.0);
-        grid.retain(|value| value.is_finite());
-        grid.sort_by(f64::total_cmp);
-        grid.dedup_by(|a, b| (*a - *b).abs() < 1e-9);
-    }
-    let margins = [0.0_f64, 0.1, 0.2];
-    let mut best: Option<(f64, LayaPolicy, usize)> = None;
-
-    for &small_min in &small_grid {
-        for &corr_min in &corr_grid {
-            for &min_margin in &margins {
-                for &allow_truncated in &[false, true] {
-                    let mut eligible = 0usize;
-                    let mut saving = 0.0;
-                    for sample in &evidence.samples {
-                        let net = sample.expected_saving_ms - sample.laya_latency_ms;
-                        if !sample.agrees
-                            || sample.small_safe_probability < small_min
-                            || sample.corroborating_probability < corr_min
-                            || sample.margin < min_margin
-                            || (sample.truncated && !allow_truncated)
-                            || net < evidence.min_net_saving_ms
-                        {
-                            continue;
-                        }
-                        eligible += 1;
-                        saving += net.max(0.0);
-                    }
-                    if eligible == 0 {
-                        continue;
-                    }
-                    let candidate = LayaPolicy {
-                        tenant_id,
-                        traffic_class,
-                        mode: base.mode,
-                        enabled: base.enabled,
-                        small_safe_min_probability: small_min,
-                        corroborating_min_probability: corr_min,
-                        min_margin,
-                        holdout_percent: evidence.holdout_percent.clamp(0.0, 100.0),
-                        quality_floor: min_floor,
-                        max_routed_share_percent: evidence
-                            .max_routed_share_percent
-                            .clamp(0.0, 100.0),
-                        min_net_saving_ms: evidence.min_net_saving_ms.max(0.0),
-                        allow_truncated,
-                        max_prompt_tokens: base.max_prompt_tokens,
-                        max_completion_tokens: base.max_completion_tokens,
-                        max_laya_latency_ms: base.max_laya_latency_ms,
-                        version,
-                        evidence: json!({
-                            "backoff": false,
-                            "reason": "threshold_update",
-                            "shadow_samples": eligible,
-                            "estimated_saving_ms": saving,
-                            "quality": quality_block.clone(),
-                        }),
-                    };
-                    let replace = match &best {
-                        None => true,
-                        Some((best_saving, best_policy, best_eligible)) => {
-                            saving > *best_saving
-                                || ((saving - *best_saving).abs() < 1e-9
-                                    && (*best_eligible, small_min + corr_min + min_margin)
-                                        < (
-                                            eligible,
-                                            best_policy.small_safe_min_probability
-                                                + best_policy.corroborating_min_probability
-                                                + best_policy.min_margin,
-                                        ))
-                        }
-                    };
-                    if replace {
-                        best = Some((saving, candidate, eligible));
-                    }
-                }
-            }
-        }
-    }
-
-    if let Some((_saving, mut chosen, _eligible)) = best {
-        chosen.version = version;
-        return chosen;
-    }
-
-    // No eligible shadow sample exists: preserve the previous policy exactly.
     base
 }
 
@@ -1114,6 +1068,42 @@ async fn lock_default_policy_key(
         .bind(key)
         .execute(&mut **tx)
         .await?;
+    Ok(())
+}
+
+/// Store a new default policy version and its history row in one transaction (updater path),
+/// bumping `policy_epoch` so every replica refreshes its cache on its next poll.
+pub async fn store_default_policy(pool: &PgPool, policy: &LayaPolicy) -> Result<(), sqlx::Error> {
+    store_default_policy_with_actor(pool, policy, &PolicyActor::updater()).await
+}
+
+/// Store a new default policy version with the acting principal recorded. A stale write whose
+/// version is not newer than the stored row is skipped (`Ok(())`), mirroring the tenant override
+/// store so an updater pass cannot overwrite a newer admin default row.
+pub async fn store_default_policy_with_actor(
+    pool: &PgPool,
+    policy: &LayaPolicy,
+    actor: &PolicyActor,
+) -> Result<(), sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    lock_default_policy_key(&mut tx, policy.traffic_class).await?;
+    let current: Option<i64> = sqlx::query_scalar(
+        "SELECT version
+           FROM inference_laya_policy_default
+          WHERE traffic_class = $1",
+    )
+    .bind(policy.traffic_class.as_str())
+    .fetch_optional(&mut *tx)
+    .await?;
+    if current.is_some_and(|version| version >= policy.version) {
+        tx.rollback().await?;
+        return Ok(());
+    }
+    upsert_default_policy_rows(&mut tx, policy, actor).await?;
+    sqlx::query("UPDATE policy_epoch SET epoch = epoch + 1 WHERE id = 1")
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
     Ok(())
 }
 
