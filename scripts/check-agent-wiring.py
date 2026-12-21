@@ -12,7 +12,8 @@ are the issue's four plus the wiring invariants the P1 and #2591 decisions recor
   R2 grants — every agent that declares `tools.call` (an `agents[]` entry of
      `seed/role-agents.json`, an agent line of `seed/processes/named.yaml`, or the top-level
      `agent:` block of a `seed/processes/types/*.yaml` file) has a grant in
-     `seed/agent-grants.json`.
+     `seed/agent-grants.json` or a seeded tenant tool binding in
+     `seed/tenant-tool-bindings.json`.
   R3 grant targets — every grant names a declared agent, a seeded toolkit whose `status` is
      `published`, a known effect ceiling, and expected tool keys that exist in that toolkit's
      manifest. A grant marked `pending_live: true` is the one explicit exception: it names a
