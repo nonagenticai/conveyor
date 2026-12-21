@@ -1894,3 +1894,160 @@ async fn discard_gate_refuses_self_approval_and_enforces_two_distinct_approvers(
         .await;
     assert_eq!(status, 404, "the draft is gone: {body}");
 }
+
+/// SPEC_V2 §5.4 / TOGAF AP-03: the actor invoking a destructive action cannot be an approver of
+/// the gate that authorises it. An approver who decided the gate may not execute it; a distinct
+/// non-approver executor is still admitted by the same approval.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn discard_refuses_execution_by_its_own_approver_and_admits_a_non_approver() {
+    let (_pg, running, _seeded) = fixture().await;
+    create(&running, budget_recipe("discard_executor_sep", None)).await;
+    let input = json!({"key": "discard_executor_sep", "version": 1});
+
+    let (status, body) = request_discard_gate(
+        &running,
+        &input,
+        Some("test fixture: the approver must not execute the gate"),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    let approval_id = text(output(&body), "id");
+
+    // The requester cannot decide its own gate (covered above); a distinct approver decides it.
+    let (status, body) = decide_gate(&running, REVIEWER, &approval_id, "approve").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["status"], json!("approved"), "{body}");
+    let approval_uuid = Uuid::parse_str(&approval_id).expect("approval uuid");
+
+    // The approver who decided the gate cannot now invoke the action it authorised.
+    let (status, body) = running
+        .invoke_approved(
+            "prompt_recipes.discard",
+            REVIEWER,
+            input.clone(),
+            None,
+            approval_uuid,
+        )
+        .await;
+    assert_eq!(status, 403, "{body}");
+    assert!(error_code_is(&body, "approver_cannot_execute"), "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("approved"),
+        "the refusal names the approver-executor rule: {body}"
+    );
+    // The refusal reached no handler: the draft survives.
+    let (status, body) = running
+        .invoke("prompt_recipes.get", TOKEN, input.clone(), None, None, None)
+        .await;
+    assert_eq!(
+        status, 200,
+        "the draft survives the approver's refusal: {body}"
+    );
+
+    // The same approval still authorises a distinct non-approver executor.
+    let (status, body) = running
+        .invoke_approved(
+            "prompt_recipes.discard",
+            REVIEWER_TWO,
+            input.clone(),
+            None,
+            approval_uuid,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke("prompt_recipes.get", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(
+        status, 404,
+        "the non-approver executor discarded the draft: {body}"
+    );
+}
+
+/// `required_decisions = 2`: two distinct approvers still resolve the gate, neither of those
+/// approvers may execute it, and a non-approver executor still completes the discard.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dual_quorum_discard_refuses_both_approvers_as_executor() {
+    let (_pg, running, _seeded) = fixture().await;
+    create(&running, budget_recipe("discard_dual_exec", None)).await;
+    let input = json!({"key": "discard_dual_exec", "version": 1});
+
+    let (status, body) = running
+        .invoke(
+            "approval_policies.set",
+            TOKEN,
+            json!({
+                "action": "prompt_recipes.discard",
+                "approval": "required",
+                "self_approval": "forbidden",
+                "required_decisions": 2,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["required_decisions"], json!(2), "{body}");
+
+    let (status, body) = request_discard_gate(
+        &running,
+        &input,
+        Some("test fixture: dual-control gate for the separation check"),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["required_decisions"], json!(2), "{body}");
+    let approval_id = text(output(&body), "id");
+    let approval_uuid = Uuid::parse_str(&approval_id).expect("approval uuid");
+
+    // Two distinct approvers resolve the gate.
+    let (status, body) = decide_gate(&running, REVIEWER, &approval_id, "approve").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["status"], json!("pending"), "{body}");
+    let (status, body) = decide_gate(&running, REVIEWER_TWO, &approval_id, "approve").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["status"], json!("approved"), "{body}");
+    assert_eq!(output(&body)["approvals"], json!(2), "{body}");
+
+    // Neither approver may execute the gate it helped approve.
+    for approver in [REVIEWER, REVIEWER_TWO] {
+        let (status, body) = running
+            .invoke_approved(
+                "prompt_recipes.discard",
+                approver,
+                input.clone(),
+                None,
+                approval_uuid,
+            )
+            .await;
+        assert_eq!(status, 403, "{approver}: {body}");
+        assert!(
+            error_code_is(&body, "approver_cannot_execute"),
+            "{approver}: {body}"
+        );
+    }
+    let (status, body) = running
+        .invoke("prompt_recipes.get", TOKEN, input.clone(), None, None, None)
+        .await;
+    assert_eq!(status, 200, "the draft survives both refusals: {body}");
+
+    // A non-approver executor completes the discard under the dual-control gate.
+    let (status, body) = running
+        .invoke_approved(
+            "prompt_recipes.discard",
+            TOKEN,
+            input.clone(),
+            None,
+            approval_uuid,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke("prompt_recipes.get", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 404, "the draft is gone: {body}");
+}
