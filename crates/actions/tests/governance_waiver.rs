@@ -84,7 +84,8 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
     let waiver_id = arch::id_of(&waiver);
     assert_eq!(waiver["status"], "active", "{waiver}");
 
-    // The waiver grant records the PDCA review calendar at stage `do` (plan/do).
+    // The waiver grant schedules the review calendar at PDCA stage `plan` and advances it to
+    // `do` when the accepted waiver is recorded (the row version records both transitions).
     let calendar = calendar_rows(&f, &project_id).await;
     let entry = calendar
         .iter()
@@ -92,6 +93,7 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
         .unwrap_or_else(|| panic!("the waiver has a review-calendar row: {calendar:?}"));
     assert_eq!(entry.pdca_stage, "do", "{entry:?}");
     assert_eq!(entry.status, "active", "{entry:?}");
+    assert_eq!(entry.version, 2, "{entry:?}");
     assert_eq!(entry.cadence, "per_reassessment", "{entry:?}");
     assert_eq!(entry.owner_user_id, owner, "{entry:?}");
     assert!(
@@ -184,7 +186,7 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
         .expect("the review-calendar row remains after renewal");
     assert_eq!(entry.pdca_stage, "check", "{entry:?}");
     assert_eq!(entry.status, "active", "{entry:?}");
-    assert_eq!(entry.version, 2, "{entry:?}");
+    assert_eq!(entry.version, 3, "{entry:?}");
     assert_eq!(
         entry.next_review_at.date_naive().to_string(),
         "2028-06-30",
@@ -282,15 +284,45 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
         .expect("the review-calendar row remains after closure");
     assert_eq!(entry.pdca_stage, "act", "{entry:?}");
     assert_eq!(entry.status, "completed", "{entry:?}");
-    assert_eq!(entry.version, 3, "{entry:?}");
+    assert_eq!(entry.version, 4, "{entry:?}");
+    // The completed calendar row stays readable on the served tenant read.
     let after_close = dashboard_for(&f, &project_id).await;
+    let completed = after_close["commitments"]["items"]
+        .as_array()
+        .expect("commitments")
+        .iter()
+        .find(|row| {
+            row["subject_kind"] == "review_calendar" && row["subject_id"] == calendar_id.as_str()
+        })
+        .unwrap_or_else(|| {
+            panic!("the completed review calendar is readable in the tenant: {after_close}")
+        });
+    assert_eq!(completed["kind"], "waiver_reassessment", "{after_close}");
+    assert_eq!(completed["status"], "completed", "{after_close}");
     assert!(
-        after_close["commitments"]["items"]
-            .as_array()
-            .expect("commitments")
-            .iter()
-            .all(|row| row["subject_id"] != calendar_id.as_str()),
-        "a completed review-calendar row leaves the commitments calendar: {after_close}"
+        completed["title"]
+            .as_str()
+            .is_some_and(|title| title.contains("[act]")),
+        "{after_close}"
+    );
+
+    // The stored lifecycle events record all four PDCA stages in order across the cycle.
+    let waiver_uuid: uuid::Uuid = waiver_id.parse().expect("waiver id parses");
+    let stages: Vec<String> = sqlx::query_scalar(
+        "SELECT payload->>'pdca_stage' FROM event
+          WHERE tenant_id = $1 AND aggregate_type = 'architecture_waiver'
+            AND aggregate_id = $2
+          ORDER BY seq",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(waiver_uuid)
+    .fetch_all(&f.pg.super_pool)
+    .await
+    .expect("read the waiver lifecycle events");
+    assert_eq!(
+        stages,
+        vec!["plan", "do", "check", "act"],
+        "the stored lifecycle records plan, do, check and act"
     );
 
     // A closed waiver can neither be renewed nor closed again.
@@ -305,13 +337,8 @@ async fn waiver_renew_and_close_lifecycle_with_evidence() {
     assert_eq!(status, 409, "{refused}");
     assert_eq!(refused["type"], "waiver_closed", "{refused}");
 
-    // The stage CHECK admits `plan` and refuses an unknown stage.
+    // The stage CHECK admits every lifecycle stage and refuses an unknown stage.
     let calendar_uuid: uuid::Uuid = calendar_id.parse().expect("calendar id parses");
-    sqlx::query("UPDATE architecture_review_calendar SET pdca_stage = 'plan' WHERE id = $1")
-        .bind(calendar_uuid)
-        .execute(&f.pg.super_pool)
-        .await
-        .expect("the PDCA stage CHECK admits `plan`");
     let refused =
         sqlx::query("UPDATE architecture_review_calendar SET pdca_stage = 'bogus' WHERE id = $1")
             .bind(calendar_uuid)

@@ -128,10 +128,12 @@ reviews applied (`docs/evidence/live-contract-reviews/20261204T180500Z/summary.j
 The waiver is `architecture_waiver` (`migrations/0054_architecture.sql:281-306`): accepting owner
 `owner_user_id NOT NULL`, `reason`, `cost_impact`, `risk_impact`, `reassessment_at NOT NULL`,
 `status active|expired|closed`. Actions: `architecture.reviews_waive`, `architecture.waivers_list`,
-`architecture.waivers_renew`, `architecture.waivers_close`. `reviews_waive` refuses the contract
-requester or the review's own reviewer as the accepting owner, requires a standing
-`delegation_ref` on the review, and requires an approved **Architecture Board** decision about
-the review when the risk is high or unknown (`approval_id`).
+`architecture.waivers_renew`, `architecture.waivers_close`. `reviews_waive` refuses the acting contract requester as the
+waiving actor (`409 requester_is_waiver_owner`) and refuses the review's own reviewer (as actor
+or named accepting owner); the accepting owner is distinct from the reviewer and may be the
+contract requester; it requires a standing `delegation_ref` on the review, and requires an
+approved **Architecture Board** decision about the review when the risk is high or unknown
+(`approval_id`).
 
 **The PDCA governance cycle** (owner deck 1 slides 13 and 51):
 
@@ -139,8 +141,8 @@ the review when the risk is high or unknown (`approval_id`).
 |---|---|
 | **Plan** | Identify the deviation from the architecture specification; decide the response: reject the proposed change, mitigate the deviation, or accept it for a defined period through a waiver; schedule the review calendar. |
 | **Do** | Record the compliance review with one level; record the waiver with its accepting asset owner, reason, cost and risk and reassessment date; the asset owner accepts the risks of the deviation (`deck 1 slide 51`). |
-| **Check** | Reassess the waiver at `reassessment_at`; the review calendar (example: six risk reviews a year, `deck 1 slide 51`) drives when each waiver and risk is reviewed. |
-| **Act** | Renew the waiver (`waivers_renew`) or close it (`waivers_close`); escalate to the Board where the decision limit applies; require remediation where the deviation is not accepted. |
+| **Check** | Reassess the waiver at `reassessment_at` and renew it with a new future date when the deviation continues (calendar stage `check`); the review calendar (example: six risk reviews a year, `deck 1 slide 51`) drives when each waiver and risk is reviewed. |
+| **Act** | Close the waiver (`waivers_close`, calendar stage `act`) or renew it when the deviation continues; escalate to the Board where the decision limit applies; require remediation where the deviation is not accepted. |
 
 **Stored review calendar (as built, #3153 P3).** Migration
 `0235_waiver_review_calendar.sql` adds the tenant-scoped `architecture_review_calendar` table
@@ -148,12 +150,15 @@ the review when the risk is high or unknown (`approval_id`).
 `pdca_stage` CHECK `plan | do | check | act`, `cadence`, `owner_user_id`, `reviewer_user_id`,
 `status` (`scheduled | active | completed | cancelled`), `version` and timestamps. The waiver
 lifecycle owns the stage: `architecture.reviews_waive` → `waive_tx` records the row at stage
-`do` (plan and do), `architecture.waivers_renew` → `renew_waiver_tx` advances it to `check` with
-the new reassessment date, and `architecture.waivers_close` → `close_waiver_tx` advances it to
-`act` as `completed`. A tenant-scoped read (`list_review_calendar_tx`) returns the calendar
-(optional project/programme scope), and `governance.dashboard` commitments carry each live
-calendar row in the existing `CommitmentOut` shape (kind `waiver_reassessment`, subject_kind
-`review_calendar`, title ending in the PDCA stage). The cycle is exercised by the source tests
+`plan` (scheduled) and advances it to `do` (active) as the waiver is recorded, with lifecycle
+events carrying `plan` then `do`; `architecture.waivers_renew` → `renew_waiver_tx` advances it
+to `check` with the new reassessment date; and `architecture.waivers_close` → `close_waiver_tx`
+advances it to `act` as `completed`, so the stored lifecycle exercises `plan` → `do` → `check`
+→ `act`. A tenant-scoped read (`list_review_calendar_tx`) returns the calendar (optional
+project/programme scope), and `governance.dashboard` commitments carry each scheduled, active
+or completed calendar row in the existing `CommitmentOut` shape (kind `waiver_reassessment`,
+subject_kind `review_calendar`, title ending in the PDCA stage; a completed row stays readable
+with status `completed`). The cycle is exercised by the source tests
 (`crates/actions/tests/governance_waiver.rs`) and the static harness
 (`scripts/ci/tests/governance_followup.sh GOVP.3`).
 

@@ -539,6 +539,109 @@ async fn data_lin_1_provenance_paths_for_document_output_card_run_and_pack() {
     );
 }
 
+/// #3153 P2: a trace_link whose ends are `architecture_contract` rows resolves both contract
+/// nodes in the lineage walk (no false `trace_link_target_missing` gap), including the
+/// contract-to-contract chain edge.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn data_lin_trace_link_architecture_contract_end_resolves() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let fixture = seed_lineage(&pg, &seeded).await;
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped fixture tx");
+    let delivery: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_contract
+             (tenant_id, project_id, kind, phase_code, title, status)
+         VALUES ($1, $2, 'delivery_contract', 'f', 'Lineage delivery contract', 'live')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(fixture.project)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("delivery contract");
+    let intent: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_contract
+             (tenant_id, project_id, kind, phase_code, title, status)
+         VALUES ($1, $2, 'statement_of_intent', 'g', 'Lineage statement of intent', 'live')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(fixture.project)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("statement of intent");
+    for (from_type, from_id, to_type, to_id) in [
+        ("card", fixture.card, "architecture_contract", delivery),
+        (
+            "architecture_contract",
+            delivery,
+            "architecture_contract",
+            intent,
+        ),
+    ] {
+        sqlx::query(
+            "INSERT INTO trace_link (tenant_id, from_type, from_id, to_type, to_id, kind)
+             VALUES ($1, $2, $3, $4, $5, 'traces')",
+        )
+        .bind(seeded.tenant_id)
+        .bind(from_type)
+        .bind(from_id)
+        .bind(to_type)
+        .bind(to_id)
+        .execute(&mut *tx)
+        .await
+        .expect("insert trace link");
+    }
+    tx.commit().await.expect("commit fixture");
+
+    let (status, body) = call(
+        &pg,
+        &seeded,
+        "data.lineage_query",
+        json!({
+            "subject_type": "card",
+            "subject_id": fixture.card.to_string(),
+            "direction": "descendants",
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    let answer = output(&body);
+    let gaps = answer["gaps"].as_array().expect("gaps");
+    assert!(
+        gaps.iter()
+            .all(|gap| gap["code"] != "trace_link_target_missing"),
+        "the architecture_contract trace end resolved to a false missing-target gap: {answer}"
+    );
+    assert!(
+        answer["proven"].as_bool() == Some(true),
+        "the resolved contract chain is proven: {answer}"
+    );
+    let descendants = answer["descendants"].as_array().expect("descendants");
+    assert!(
+        has_relation_between(
+            descendants,
+            "trace_link:traces",
+            "architecture_contract",
+            &delivery.to_string(),
+            "architecture_contract",
+            &intent.to_string(),
+        ),
+        "the contract-to-contract edge is resolved: {answer}"
+    );
+    let edge = descendants
+        .iter()
+        .find(|edge| {
+            edge["relation"] == "trace_link:traces" && edge["to"]["id"] == intent.to_string()
+        })
+        .unwrap_or_else(|| panic!("the contract-to-contract edge is present: {answer}"));
+    assert_eq!(edge["to"]["node_type"], "architecture_contract", "{edge}");
+    assert_eq!(edge["to"]["table"], "architecture_contract", "{edge}");
+    assert_eq!(edge["to"]["label"], "Lineage statement of intent", "{edge}");
+}
+
 /// `@verify=DATA-LIN.2`
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn data_lin_2_unrecorded_edge_is_refused_as_speculation() {

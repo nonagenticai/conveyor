@@ -74,7 +74,7 @@ async fn adopt_blueprint(f: &arch::Fixture) -> Value {
         "name": "Tailored ADM",
         "phase_set": PHASES,
         "artifact_requirements": blueprint(),
-        "contract_kinds": { "f": "delivery_contract" },
+        "contract_kinds": { "f": "delivery_contract", "g": "statement_of_intent" },
     });
     let draft = arch::ok(
         &f.running,
@@ -250,7 +250,9 @@ async fn phase_g_requires_a_live_contract_a_review_and_a_waiver() {
     )
     .await;
     // The reviewed and waived delivery contract is not enough: Phase G also requires the
-    // project's live Statement of Intent (#3153 P2).
+    // project's live Statement of Intent (#3153 P2). The live profile maps `g` to
+    // `statement_of_intent`, so this is the profile-driven missing-SoI path: the refusal is
+    // `architecture_soi_missing`, never `architecture_contract_not_live`.
     let (status, refused) = arch::advance(&f.running, &project, "g").await;
     assert_eq!(
         status, 409,

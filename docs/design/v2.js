@@ -6003,7 +6003,7 @@ window.installV2 = function (api, enterprise) {
         psa: "13 artefact types mandatory at inception",
         hld: "24 artefact types mandatory by phase C",
         sd: "18 artefact types mandatory by phase E",
-        contracts: "SAW (A) · delivery contract (F) · statement of intent (completion) · request for architecture (H)",
+        contracts: "SAW (A) · delivery contract (F) · statement of intent (G) · request for architecture (H)",
         adopted: "2026-11-12 · Architecture Board decision BD-01",
       },
       board: {
@@ -6049,7 +6049,7 @@ window.installV2 = function (api, enterprise) {
         { id: "SAW-01", kind: "Statement of Architecture Work", phase: "A", version: "v2", state: "Approved", owner: "programme architect", reviewer: "architecture forum", body: "assignment, scope, responsibilities, acceptance criteria" },
         { id: "BC-01", kind: "Business contract", phase: "B", version: "v1", state: "Draft", owner: "domain architect", reviewer: "Architecture Board", body: "business architecture delivered, review method" },
         { id: "DC-01", kind: "Delivery contract", phase: "F", version: "v1", state: "Not requested", owner: "programme manager", reviewer: "asset owner", body: "delivery commitments and compliance method" },
-        { id: "SI-01", kind: "Statement of intent", phase: "completion", version: "—", state: "Not requested", owner: "asset owner", reviewer: "Architecture Board", body: "intended use, ownership, measures of effectiveness" },
+        { id: "SI-01", kind: "Statement of intent", phase: "G", version: "—", state: "Not requested", owner: "asset owner", reviewer: "Architecture Board", body: "intended use, ownership, measures of effectiveness" },
         { id: "RAW-01", kind: "Request for Architecture Work", phase: "H", version: "—", state: "None", owner: "business sponsor", reviewer: "Design Board", body: "further architecture work with a Lean Canvas" },
       ],
       artifacts: [

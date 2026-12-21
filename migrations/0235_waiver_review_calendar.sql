@@ -3,8 +3,9 @@
 -- Expand only: one new tenant-scoped table. It stores the scheduled waiver reassessment and
 -- its PDCA stage (plan | do | check | act), the review cadence, the accepting asset owner and
 -- the reviewer, and a lifecycle status. The waiver lifecycle owns the row: `waivers` grant
--- creates it (plan/do), renewal advances it to `check` with the new reassessment date, and
--- closure advances it to `act` as `completed`. No existing table is altered. Forward only:
+-- records it at `plan` and advances it to `do` when the waiver is recorded, renewal advances it
+-- to `check` with the new reassessment date, and closure advances it to `act` as `completed`.
+-- No existing table is altered. Forward only:
 -- never edit after this slice closes (migrations/README.md).
 
 CREATE TABLE architecture_review_calendar (

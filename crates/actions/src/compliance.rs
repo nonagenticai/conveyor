@@ -3046,7 +3046,8 @@ pub struct CommitmentOut {
     pub title: String,
     /// The due date (UTC date).
     pub due_on: NaiveDate,
-    /// overdue | due_soon (within 30 days) | upcoming.
+    /// overdue | due_soon (within 30 days) | upcoming | completed (a completed review-calendar
+    /// row stays readable in the tenant).
     pub status: String,
 }
 
@@ -3856,17 +3857,21 @@ async fn governance_dashboard(
         }
     }
     for record in &calendar_records {
-        if !matches!(record.status.as_str(), "scheduled" | "active") {
-            continue;
-        }
         let due_on = record.next_review_at.date_naive();
+        // Completed rows stay readable in the tenant (the served review calendar); cancelled
+        // rows are not commitments.
+        let status = match record.status.as_str() {
+            "scheduled" | "active" => commitment_state(due_on, today).to_owned(),
+            "completed" => "completed".to_owned(),
+            _ => continue,
+        };
         commitments.push(CommitmentOut {
             kind: "waiver_reassessment".to_owned(),
             subject_kind: "review_calendar".to_owned(),
             subject_id: record.id.to_string(),
             title: format!("{} [{}]", record.reason, record.pdca_stage),
             due_on,
-            status: commitment_state(due_on, today).to_owned(),
+            status,
         });
     }
     for record in &exceptions {
@@ -4014,7 +4019,8 @@ async fn governance_dashboard(
         match item.status.as_str() {
             "overdue" => commitment_overdue += 1,
             "due_soon" => commitment_due_soon += 1,
-            _ => commitment_upcoming += 1,
+            "upcoming" => commitment_upcoming += 1,
+            _ => {}
         }
     }
     let commitments_section = CommitmentsSectionOut {

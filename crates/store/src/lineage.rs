@@ -604,6 +604,7 @@ impl Loader<'_> {
             | "tool"
             | "governed_asset"
             | "architecture_artifact"
+            | "architecture_contract"
             | "feature"
             | "workflow"
             | "capability_agent"
@@ -753,6 +754,24 @@ impl Loader<'_> {
                     let mut node = LineageNode::row(
                         "architecture_artifact",
                         "architecture_artifact",
+                        row.get("id"),
+                    );
+                    node.label = Some(row.get::<String, _>("title"));
+                    node
+                }))
+            }
+            "architecture_contract" => {
+                let row = sqlx::query(
+                    "SELECT id, title FROM architecture_contract WHERE tenant_id = $1 AND id = $2",
+                )
+                .bind(self.tenant)
+                .bind(id)
+                .fetch_optional(&mut *self.conn)
+                .await?;
+                Ok(row.map(|row| {
+                    let mut node = LineageNode::row(
+                        "architecture_contract",
+                        "architecture_contract",
                         row.get("id"),
                     );
                     node.label = Some(row.get::<String, _>("title"));
@@ -1040,6 +1059,7 @@ impl Loader<'_> {
             "document" => "document",
             "feature" => "feature",
             "architecture_artifact" => "architecture_artifact",
+            "architecture_contract" => "architecture_contract",
             "run" => "run",
             "step" => "run_step",
             "artefact" => "runner_artefact",
@@ -1072,6 +1092,7 @@ impl Loader<'_> {
             "governed_asset" => "governed_asset",
             "feature" => "feature",
             "architecture_artifact" => "architecture_artifact",
+            "architecture_contract" => "architecture_contract",
             "model_element" => "model_element",
             "benefit_profile" => "benefit_profile",
             "programme" => "programme",

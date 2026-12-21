@@ -3808,6 +3808,25 @@ pub async fn advance_phase_tx(
     // graph hash it names is stale: the phase does not advance until the artefact is re-bound
     // (C-U3.5). An unbacked legacy artefact carries no model_id and is not refused.
     assert_bound_models_current_tx(&mut *conn, tenant, &resolved_artifacts).await?;
+    // The review id the phase's evidence cites. The capability's rule table (`PHASE_RULES`)
+    // says which phases are review-gated; this code applies the rule, it does not name a phase.
+    let mut compliance_review_id: Option<Uuid> = None;
+    let rule = vocab::phase_rule(requested);
+    // Phase G is the design gate for every delivery project, whatever its track: a live
+    // delivery contract, its one compliance review, a live statement_of_intent, and — for a
+    // non-conformant verdict — an active waiver. The gate runs BEFORE the profile's
+    // required-kind check: on the live profile (`contract_kinds.g = statement_of_intent`) a
+    // missing or unlive SoI must refuse as StatementOfIntentMissing (`architecture_soi_missing`),
+    // not as ContractNotLive("statement_of_intent"). The profile's own contract kind below is
+    // additional, never a substitute.
+    let mut contract_id = None;
+    if rule.is_some_and(|rule| rule.closes_on_design_gate) {
+        let contract = assert_phase_g_tx(&mut *conn, tenant, project_id).await?;
+        compliance_review_id = review_for_contract_tx(&mut *conn, tenant, contract.id)
+            .await?
+            .map(|review| review.id);
+        contract_id = Some(contract.id);
+    }
     // The phase's contract, when the profile names one. An adopted profile's malformed map is
     // refused by `upsert_profile_tx`; here a key the profile does not name simply carries none.
     let required_kind = profile
@@ -3817,7 +3836,6 @@ pub async fn advance_phase_tx(
             Value::String(kind) if kind != "none" => Some(kind.clone()),
             _ => None,
         });
-    let mut contract_id = None;
     if let Some(kind) = required_kind {
         let live: Option<Uuid> = sqlx::query_scalar(
             "SELECT id FROM architecture_contract
@@ -3831,27 +3849,15 @@ pub async fn advance_phase_tx(
         .fetch_optional(&mut *conn)
         .await?;
         match live {
-            Some(id) => contract_id = Some(id),
+            Some(id) => {
+                contract_id.get_or_insert(id);
+            }
             None => {
                 return Err(ArchitectureStoreError::Illegal(
                     ArchitectureRule::ContractNotLive(kind),
                 ));
             }
         }
-    }
-    // The review id the phase's evidence cites. The capability's rule table (`PHASE_RULES`)
-    // says which phases are review-gated; this code applies the rule, it does not name a phase.
-    let mut compliance_review_id: Option<Uuid> = None;
-    let rule = vocab::phase_rule(requested);
-    // Phase G is the design gate for every delivery project, whatever its track: a live
-    // delivery contract, its one compliance review, and — for a non-conformant verdict — an
-    // active waiver. The profile's own contract kind above is additional, never a substitute.
-    if rule.is_some_and(|rule| rule.closes_on_design_gate) {
-        let contract = assert_phase_g_tx(&mut *conn, tenant, project_id).await?;
-        compliance_review_id = review_for_contract_tx(&mut *conn, tenant, contract.id)
-            .await?
-            .map(|review| review.id);
-        contract_id.get_or_insert(contract.id);
     }
     // Phase H: EXACTLY ONE typed outcome must be recorded, and it must sit on the project's
     // live delivery contract — the design gate's own instrument. A compliance review of any
@@ -4188,8 +4194,20 @@ pub async fn waive_tx(
         .fetch_one(&mut *conn)
         .await
         .map_err(ArchitectureStoreError::Database)?;
-    // Plan/Do: the waiver grant schedules the review calendar (next review at the waiver's
-    // reassessment date) and records the accepted waiver, so the row starts at stage `do`.
+    // Plan: the waiver grant schedules the review calendar at the waiver's reassessment date.
+    upsert_review_calendar_tx(
+        &mut *conn,
+        tenant,
+        record.id,
+        record.reassessment_at,
+        "plan",
+        "per_reassessment",
+        record.owner_user_id,
+        Some(reviewer_user_id),
+        "scheduled",
+    )
+    .await?;
+    // Do: recording the accepted waiver activates the scheduled review-calendar entry.
     upsert_review_calendar_tx(
         &mut *conn,
         tenant,
@@ -4436,9 +4454,9 @@ async fn review_reviewer_tx(
 
 /// Record or advance a waiver's PDCA review-calendar row (one row per waiver).
 ///
-/// The lifecycle owns the stage: `waive_tx` starts at `do` (plan and do), `renew_waiver_tx`
-/// advances to `check` with the renewed reassessment date, and `close_waiver_tx` advances to
-/// `act` as `completed`.
+/// The lifecycle owns the stage: `waive_tx` records `plan` (the scheduled calendar) and then
+/// advances to `do` (the active accepted waiver), `renew_waiver_tx` advances to `check` with
+/// the renewed reassessment date, and `close_waiver_tx` advances to `act` as `completed`.
 #[allow(clippy::too_many_arguments)]
 async fn upsert_review_calendar_tx(
     conn: &mut PgConnection,

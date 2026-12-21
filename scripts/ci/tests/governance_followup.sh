@@ -461,6 +461,7 @@ import sys
 from pathlib import Path
 
 TRACE = Path("crates/store/src/trace_link.rs")
+LINEAGE = Path("crates/store/src/lineage.rs")
 STORE = Path("crates/store/src/architecture.rs")
 ACTIONS_ARCH = Path("crates/actions/src/architecture.rs")
 PM = Path("crates/actions/src/pm/mod.rs")
@@ -468,6 +469,7 @@ DOMAIN = Path("crates/domain/src/architecture.rs")
 TRACE_HARNESS = Path("scripts/ci/tests/arch_trace_ends.sh")
 TRACE_TEST = Path("crates/actions/tests/trace_link_ends.rs")
 CHAIN_TEST = Path("crates/actions/tests/architecture_contract_vocabulary.rs")
+DATA_LINEAGE_TEST = Path("crates/actions/tests/data_lineage.rs")
 GATE_ACTION_TEST = Path("crates/actions/tests/togaf_phase_g.rs")
 GATE_STORE_TEST = Path("crates/store/tests/architecture_gates.rs")
 T9 = Path("docs/plans/T9-architecture-capability.md")
@@ -541,6 +543,7 @@ def require(condition, message):
 
 
 trace = read(TRACE)
+lineage = read(LINEAGE)
 store = read(STORE)
 actions_arch = read(ACTIONS_ARCH)
 pm = read(PM)
@@ -548,6 +551,7 @@ domain = read(DOMAIN)
 trace_harness = read(TRACE_HARNESS)
 trace_test = read(TRACE_TEST)
 chain_test = read(CHAIN_TEST)
+data_lineage_test = read(DATA_LINEAGE_TEST)
 gate_action_test = read(GATE_ACTION_TEST)
 gate_store_test = read(GATE_STORE_TEST)
 t9 = read(T9)
@@ -721,6 +725,72 @@ require(
     "ArchitectureRule::StatementOfIntentMissing" in gate_store_test
     and "statement_of_intent" in gate_store_test,
     "the store gate test refuses StatementOfIntentMissing",
+)
+
+# 4b. Finding 1: the SoI refusal wins in Phase-G advance_phase_tx before the profile's
+#     contract_kinds required-kind check, including on the live profile mapping g -> SoI.
+advance_phase = block(store, "pub async fn advance_phase_tx(")
+if not advance_phase:
+    errors.append("crates/store/src/architecture.rs has no advance_phase_tx")
+else:
+    phase_g_at = advance_phase.find("assert_phase_g_tx(")
+    required_kind_at = advance_phase.find("profile.contract_kinds.get(requested)")
+    require(
+        phase_g_at >= 0,
+        "advance_phase_tx runs the Phase-G statement-of-intent gate",
+    )
+    require(
+        required_kind_at >= 0,
+        "advance_phase_tx retains the profile contract_kinds required-kind check",
+    )
+    require(
+        phase_g_at >= 0
+        and required_kind_at >= 0
+        and phase_g_at < required_kind_at,
+        "advance_phase_tx runs assert_phase_g_tx BEFORE the profile contract_kinds check so "
+        "a missing/unlive statement_of_intent refuses architecture_soi_missing, never "
+        "architecture_contract_not_live",
+    )
+require(
+    "phase_g_profile_soi_missing_refuses_as_statement_of_intent_missing" in gate_store_test
+    and '"g": "statement_of_intent"' in gate_store_test
+    and "ArchitectureRule::StatementOfIntentMissing" in gate_store_test,
+    "the store gate test exercises contract_kinds.g = statement_of_intent for the missing-SoI refusal",
+)
+require(
+    '"g": "statement_of_intent"' in gate_action_test
+    and "architecture_soi_missing" in gate_action_test,
+    "the action Phase-G test exercises the live profile's contract_kinds.g = statement_of_intent "
+    "mapping for the missing-SoI refusal",
+)
+
+# 4c. Finding 2: lineage resolves the architecture_contract trace end (node loader plus both
+#     trace-end maps) so a contract -> contract edge walk reports no false gap.
+resolve_node = block(lineage, "async fn resolve_node(")
+require(
+    bool(resolve_node)
+    and '"architecture_contract" =>' in resolve_node
+    and "FROM architecture_contract" in resolve_node,
+    "crates/store/src/lineage.rs resolve_node loads the architecture_contract row node",
+)
+resolve_trace_end = block(lineage, "async fn resolve_trace_end(")
+require(
+    '"architecture_contract" => "architecture_contract"' in resolve_trace_end,
+    "lineage resolve_trace_end maps architecture_contract -> architecture_contract",
+)
+load_trace = block(lineage, "async fn load_trace_links(")
+require(
+    '"architecture_contract" => "architecture_contract"' in load_trace,
+    "lineage load_trace_links maps architecture_contract -> architecture_contract",
+)
+require(
+    "async fn data_lin_trace_link_architecture_contract_end_resolves()"
+    in data_lineage_test
+    and '"trace_link_target_missing"' in data_lineage_test
+    and '"architecture_contract"' in data_lineage_test
+    and "trace_link:traces" in data_lineage_test,
+    "the data lineage test walks the architecture_contract -> architecture_contract edge with "
+    "no trace_link_target_missing gap",
 )
 
 # 5. T9 §4.3 and SPEC_V2 align the Statement of Intent to Phase G.
@@ -1161,6 +1231,26 @@ for fn, stage in (
         stage in body,
         f"{fn} does not map its waiver transition to PDCA stage {stage}",
     )
+# Finding 5: the grant records `plan` (scheduled) and advances to `do` (active), so the stored
+# lifecycle exercises plan -> do -> check -> act.
+waive_body = block(store, "pub async fn waive_tx(")
+plan_at = waive_body.find('"plan"')
+do_at = waive_body.find('"do"')
+require(
+    plan_at >= 0 and do_at >= 0 and plan_at < do_at,
+    "waive_tx records PDCA stage plan (scheduled) before advancing to do (active)",
+)
+require(
+    "scheduled" in waive_body and '"active"' in waive_body,
+    "waive_tx stores the plan row scheduled and the do row active",
+)
+reviews_waive_body = block(actions, "async fn architecture_reviews_waive(")
+require(
+    '"pdca_stage": "plan"' in reviews_waive_body
+    and '"pdca_stage": "do"' in reviews_waive_body
+    and "architecture_waiver.planned" in reviews_waive_body,
+    "architecture.reviews_waive emits lifecycle events carrying plan then do",
+)
 upsert = block(store, "async fn upsert_review_calendar_tx(")
 require(
     bool(upsert) and "architecture_review_calendar" in upsert and "pdca_stage" in upsert,
@@ -1234,6 +1324,14 @@ else:
         "record.pdca_stage" in dashboard,
         "governance_dashboard commitments do not expose the PDCA stage",
     )
+    require(
+        '"completed" => "completed".to_owned()' in dashboard,
+        "governance_dashboard serves completed review-calendar rows with status completed",
+    )
+    require(
+        '!matches!(record.status.as_str(), "scheduled" | "active")' not in dashboard,
+        "governance_dashboard no longer drops completed review-calendar rows",
+    )
 
 # 5. The waiver-cycle test exercises all three actions and asserts calendar stages and read-back.
 if test:
@@ -1248,11 +1346,19 @@ if test:
         '"do"',
         '"check"',
         '"act"',
-        "'plan'",
+        '"plan"',
+        "payload->>'pdca_stage'",
+        'vec!["plan", "do", "check", "act"]',
+        "the completed review calendar is readable in the tenant",
+        'completed["status"], "completed"',
         "fn waiver_renew_and_close_lifecycle_with_evidence()",
         "fn waiver_owner_who_requested_the_contract_can_close_it()",
     ):
         require(needle in test, f"crates/actions/tests/governance_waiver.rs does not exercise {needle!r}")
+require(
+    "leaves the commitments calendar" not in test,
+    "the waiver test no longer asserts that the completed calendar row leaves the served read",
+)
 require(
     test_defined(API_TEST, "one_level_and_a_dated_waiver"),
     "crates/api/tests/architecture_compliance.rs lost one_level_and_a_dated_waiver",
@@ -1388,6 +1494,11 @@ if evidence:
         "reviewer",
         "Board",
         "UNPROVEN",
+        "records stage `plan`",
+        "advances to `do`",
+        "completed rows remain readable",
+        "owner distinct from the reviewer",
+        "waiving actor is not the requester",
     ):
         require(
             needle in evidence or needle.lower() in low,
@@ -1448,6 +1559,18 @@ else:
     require(
         "now a stored row" in sec4.lower() or "review calendar is stored" in baseline.lower(),
         "governance-baseline §4 does not record the review calendar as stored",
+    )
+    require(
+        "stored lifecycle exercises `plan` → `do` → `check`" in sec4,
+        "governance-baseline §4 does not record the stored lifecycle exercising plan -> do -> check -> act",
+    )
+    require(
+        "completed row stays readable" in sec4,
+        "governance-baseline §4 does not record that a completed calendar row stays readable",
+    )
+    require(
+        "requester_is_waiver_owner" in sec4 and "accepting owner is distinct from the reviewer" in sec4,
+        "governance-baseline §4 records the requester/reviewer waiver-owner rule accurately",
     )
 
 if errors:

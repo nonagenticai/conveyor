@@ -83,6 +83,16 @@ async fn upsert(
     key: &str,
     requirements: serde_json::Value,
 ) -> Result<architecture::ProfileRecord, ArchitectureStoreError> {
+    upsert_with_contract_kinds(db, f, key, requirements, json!({})).await
+}
+
+async fn upsert_with_contract_kinds(
+    db: &support::TestDb,
+    f: &Fixture,
+    key: &str,
+    requirements: serde_json::Value,
+    contract_kinds: serde_json::Value,
+) -> Result<architecture::ProfileRecord, ArchitectureStoreError> {
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
     let result = architecture::upsert_profile_tx(
         &mut tx,
@@ -92,7 +102,7 @@ async fn upsert(
             name: format!("Profile {key}"),
             phase_set: json!({}),
             artifact_requirements: requirements,
-            contract_kinds: json!({}),
+            contract_kinds,
         },
     )
     .await;
@@ -404,6 +414,68 @@ async fn phase_g_needs_the_contract_the_review_and_a_waiver() {
     assert!(
         advanced.is_ok(),
         "the live delivery contract, the review, the waiver and the live SoI close phase G: {advanced:?}"
+    );
+}
+
+/// #3153 P2: the live profile maps Phase G to `statement_of_intent`; when the Statement of
+/// Intent is missing or unlive the phase advance refuses with `StatementOfIntentMissing`
+/// (`architecture_soi_missing`), never the profile's `ContractNotLive("statement_of_intent")`.
+#[tokio::test]
+async fn phase_g_profile_soi_missing_refuses_as_statement_of_intent_missing() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db, &[("g", 7)]).await;
+    approve_compliance_review_artifact(&db, &f).await;
+
+    let profile = upsert_with_contract_kinds(
+        &db,
+        &f,
+        "live-mapping",
+        json!({}),
+        json!({ "g": "statement_of_intent" }),
+    )
+    .await
+    .expect("insert the profile mapping g -> statement_of_intent");
+    let decision = board_decision(&db, &f, profile.id).await;
+    adopt(&db, &f, &profile, decision)
+        .await
+        .expect("adopt the profile");
+
+    // The design gate's other conditions hold: live delivery contract, its review, and an
+    // active waiver for the non-conformant verdict. Only the SoI is missing.
+    let contract = live_contract(&db, &f).await;
+    let review = compliance_review(&db, &f, contract, "non_conformant").await;
+    active_waiver(&db, &f, review).await;
+
+    let refused = advance(&db, &f, "g", Some("live-mapping")).await;
+    assert!(
+        matches!(
+            refused,
+            Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::StatementOfIntentMissing
+            ))
+        ),
+        "the live profile's g contract_kinds check must not shadow the SoI refusal: {refused:?}"
+    );
+
+    // A draft SoI is still unlive: the refusal stays StatementOfIntentMissing.
+    statement_of_intent(&db, &f, "draft").await;
+    let refused = advance(&db, &f, "g", Some("live-mapping")).await;
+    assert!(
+        matches!(
+            refused,
+            Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::StatementOfIntentMissing
+            ))
+        ),
+        "a draft SoI under the profile mapping refuses as StatementOfIntentMissing: {refused:?}"
+    );
+
+    // A live SoI satisfies both the Phase-G gate and the profile's required-kind check.
+    statement_of_intent(&db, &f, "live").await;
+    let advanced = advance(&db, &f, "g", Some("live-mapping")).await;
+    assert!(
+        advanced.is_ok(),
+        "the live profile plus a live SoI closes phase G: {advanced:?}"
     );
 }
 

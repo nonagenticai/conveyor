@@ -2954,6 +2954,18 @@ async fn architecture_reviews_waive(
     emit_lifecycle(
         &mut *tx,
         &ctx,
+        "architecture_waiver.planned",
+        "architecture_waiver",
+        record.id,
+        json!({
+            "review_id": record.review_id.to_string(),
+            "pdca_stage": "plan",
+        }),
+    )
+    .await?;
+    emit_lifecycle(
+        &mut *tx,
+        &ctx,
         "architecture_waiver.granted",
         "architecture_waiver",
         record.id,
