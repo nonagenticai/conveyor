@@ -124,10 +124,10 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: std-togaf-compliance-review-t13:T13",
       "id": "T13-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
@@ -167,11 +167,11 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t13-tool-platform-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-20T12:31:54.326933+00:00",
-          "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699"
+          "generated_at": "2026-12-21T08:18:20Z",
+          "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45"
         },
         "source_files": {
-          "crates/actions/src/broker.rs": "sha256:04b9dfec1f2acb2239c3dc53f1f8308cff7c1650ae954ab2676765be1c989450",
+          "crates/actions/src/broker.rs": "sha256:48fd9f52663e43cfdabd7cf8cbe06f50c790a34ecbd4f1994219643cad18f708",
           "crates/actions/src/integrations/external.rs": "sha256:30cfe2a68ec26934b85f71b3291a9cbcde1a759f7b5fcbfa7cb27068e84cdf1b",
           "crates/actions/src/integrations/objects.rs": "sha256:47736af4ef18c4fec75a68a21269f65356be85b4e7037d055673e97e105970f7",
           "crates/actions/src/invoke.rs": "sha256:d099192bb287b3f972ad6ccfb763d3dddb0dfa927e26312db6064804bb1b63d1",
@@ -225,26 +225,29 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T13-project, T13-baseline, T13-charter, T13-contract, T13-review, T13-waivers, T13-pi-cadence, T13-pi-plan, T13-pi-objectives, T13-wsjf, T13-demo-credits, T13-lessons, T13-product, T13-artefact-standard, T13-rework, T13-tool-platform-gate",
+      "detail": "the gate check 'T13-artefact-standard' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T13-artefact-standard (P1): 1 mandatory artefact package(s) open: std-togaf-compliance-review-t13:T13",
+    "gate (P0): the gate check 'T13-artefact-standard' did not pass"
+  ],
   "gate": "a development job calls coding through the broker (not `nonagenticai_mcp_server`); a `tool_call` is recorded; a destructive call without the tenant's configured approvals is refused; schema-invalid input is refused before the backend call; a job writes and reads a tenant-prefixed MinIO object with no S3 key in the prompt",
-  "generated_at": "2026-12-21T06:00:00+00:00",
+  "generated_at": "2026-12-21T08:31:00.361436+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T13.toml",
   "name": "Tool platform",
   "project": "T13",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-20T12:31:54.326933+00:00",
-    "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+    "generated_at": "2026-12-21T08:18:20Z",
+    "git_sha": "6f9428ac72bdeaf2eb153f92f6740631bf70af45",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }
