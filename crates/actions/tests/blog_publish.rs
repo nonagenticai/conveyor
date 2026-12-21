@@ -1944,6 +1944,48 @@ async fn publish_preserves_existing_base_capture_index() {
         "no branch, commit or PR is created after the refusal: {:?}",
         github_missing.calls()
     );
+
+    // A base row whose text_sha256 disagrees with the base file refuses typed too.
+    let github_mismatch = blog_support::GitHubStub::start().await;
+    let mut mismatch_index = missing_index.clone();
+    mismatch_index[0]["text_sha256"] = json!("b".repeat(64));
+    github_mismatch.add_base_file(
+        &format!("{web_dir}index.json"),
+        format!(
+            "{}\n",
+            serde_json::to_string_pretty(&mismatch_index).unwrap()
+        )
+        .as_bytes(),
+    );
+    github_mismatch.add_base_file(&old_md_path, old_body);
+    let (mismatch_input, _) = plan_with(
+        &pg,
+        &seeded,
+        repository_id,
+        ARTICLE_HTML,
+        DOSSIER_TOML,
+        json!([{
+            "document_id": new_doc,
+            "url": new_url,
+            "fetched_at": "2026-12-20T00:00:00Z",
+            "title": "New capture",
+        }]),
+    )
+    .await;
+    let refused_mismatch = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request("blog.publish", seeded.user_id, mismatch_input),
+        Default::default(),
+        github_mismatch.sources(),
+    )
+    .await
+    .expect_err("a base row with a disagreeing text_sha256 refuses");
+    assert_eq!(
+        refused_mismatch.code, "capture_index_invalid",
+        "{refused_mismatch:?}"
+    );
 }
 
 /// `@verify=B023SRC.9` — publish refuses a repository-document capture URL and capture/artefact
