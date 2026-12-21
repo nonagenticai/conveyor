@@ -51,7 +51,7 @@ Closing T20 asserts, on live evidence and not on this pack:
    exactly as an unpublished output does.
 5. **The seat read is live.** `benefits.accountable_seat` resolves a benefit to its accountable seat
    through the RACI `A` or the change chain's `approve` class, and the §9 U6 gate records T12's
-   re-run naming the accountable seat per benefit in the tranche review.
+   re-run naming the accountable seat per benefit in the tranche review: tranche-review copy `docs/evidence/t20/tranche-review/tranche-review-copy.md`, receipt `t12-rerun-receipt.json` (live `tranche-review` document `01a29783-8ccc-722c-acdf-0780c3a02efe`, published 2026-12-21T07:33:40Z; T12 re-run `architecture_and_benefits_acceptance` + `architecture_and_benefits_acceptance_one_human` both passed in CI run `50740124212` at `ae6c9ae6f5`; live half not exercised — owner ruling 2026-11-24; B7 remains unmeasured).
 6. **The programme row is advanced through the programme's own path.** The closure is recorded by
    the closing session through `delivery-unit` and reconciled by `programme-sync`; this pack session
    does not write the row.
@@ -125,7 +125,7 @@ separate U7 row. The plan's §8 unit-state text is superseded by the measured re
 | U3 | delivered #1141 | the three refusals as three separate scenarios (`accountable_exists`, `responsible_required`, `dual_control_same_holder`) | to record |
 | U4 | delivered, #1169 (PR #1294) | a note cannot move a card; a thread resolves into a card or an approval, never a decision; a consultation writes a `C` row or is refused | to record |
 | U5 | delivered, #1182 (PR #1323) | the three `apps/web` destinations and the walk's Organisation routes proved with Playwright: empty, error, happy and one refusal each | to record |
-| U6 | delivered, #1183 (PR #1353) | T12's re-run with the chart, naming the accountable seat per benefit, recorded in the tranche review; `seed/programme.json` unchanged by T20's own actions | to record |
+| U6 | delivered, #1183 (PR #1353) | T12's re-run with the chart, naming the accountable seat per benefit, recorded in the tranche review; `seed/programme.json` unchanged by T20's own actions | recorded — tranche-review copy `docs/evidence/t20/tranche-review/tranche-review-copy.md`, receipt `t12-rerun-receipt.json` (live `tranche-review` document `01a29783-8ccc-722c-acdf-0780c3a02efe`, published 2026-12-21T07:33:40Z; T12 re-run `architecture_and_benefits_acceptance` + `architecture_and_benefits_acceptance_one_human` both passed in CI run `50740124212` at `ae6c9ae6f5`; live half not exercised — owner ruling 2026-11-24; B7 remains unmeasured) |
 | U7 | delivered, #1194 (PR #1309) | sole-holder two-seat case; `benefits.accountable_seat` via RACI `A` or change-chain `approve`; vacant seat `409 position_vacant`, none `409 no_authority_in_chain` | to record |
 
 The evidence output (T20-A1) is authored as `docs/plans/T20/evidence.md`, but its measured results

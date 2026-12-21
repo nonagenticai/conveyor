@@ -1,0 +1,30 @@
+{
+  "schema": "t20-t12-rerun-ci-evidence/v1",
+  "run_id": 50740124212,
+  "workflow": "ci",
+  "event": "merge_group",
+  "status": "completed",
+  "conclusion": "success",
+  "head_sha": "ae6c9ae6f5c7578a2adb97c3ff9ebd357b03ff42",
+  "created_at": "2026-12-21T06:05:11Z",
+  "url": "https://github.com/nonagenticai/conveyor/actions/runs/50740124212",
+  "job": "checks-shard (3)",
+  "command": "cargo nextest run --profile ci --no-tests=fail --color never --locked (ci-public.yml checks-shard 3 of 4; nextest 0.9.150)",
+  "tests": {
+    "architecture_and_benefits_acceptance": {
+      "result": "passed",
+      "line": "PASS [   6.933s] (1140/1453) conveyor-server::organisation_loop architecture_and_benefits_acceptance",
+      "log_timestamp": "2026-12-21T06:18:28.2495160Z",
+      "raw": "checks-shard (3)\tcargo nextest (0.9.150 pinned, sha256-verified; shard 3 of 4)\t2026-12-21T06:18:28.2495160Z         PASS [   6.933s] (1140/1453) conveyor-server::organisation_loop architecture_and_benefits_acceptance"
+    },
+    "architecture_and_benefits_acceptance_one_human": {
+      "result": "passed",
+      "line": "PASS [   2.728s] (1137/1453) conveyor-server::organisation_loop architecture_and_benefits_acceptance_one_human",
+      "log_timestamp": "2026-12-21T06:18:24.5080097Z",
+      "raw": "checks-shard (3)\tcargo nextest (0.9.150 pinned, sha256-verified; shard 3 of 4)\t2026-12-21T06:18:24.5080097Z         PASS [   2.728s] (1137/1453) conveyor-server::organisation_loop architecture_and_benefits_acceptance_one_human"
+    }
+  },
+  "shard_summary": "Summary [ 250.877s] 1453 tests run: 1453 passed (4 slow), 1 skipped",
+  "read_by": "gh run view 50740124212 --repo nonagenticai/conveyor --log",
+  "head_note": "The run executed at head SHA ae6c9ae6f5c7578a2adb97c3ff9ebd357b03ff42, the unit's base origin/main. The delivery unit changes no Rust source, manifest or build input (docs/evidence/, scripts/ci/tests/ and docs/plans/T20/ only), so the tested Rust tree is the delivery tree."
+}
