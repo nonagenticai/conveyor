@@ -3044,6 +3044,13 @@
       "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
       "signer": "conveyor#1457 delivery author",
       "surface": "workers.list"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "server-side read action: the prompt-audit/eval/prompt-conversation-trace views and API clients read compiled manifests for non-run anchors; the walk hosts no explain-context panel for those anchors yet",
+      "signer": "conveyor prompt-management follow-up delivery author",
+      "surface": "context.manifest_get"
     }
   ],
   "schema": 1
