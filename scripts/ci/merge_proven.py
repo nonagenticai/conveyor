@@ -146,7 +146,11 @@ def evaluate_proof(
         if job is None:
             reasons.append(f"no {name} job in the merge_group run")
             continue
-        if name in ("checks-fast", "checks-build", "checks-doc") and generated_only and job["conclusion"] == "skipped":
+        if (
+            name in ("checks-fast", "checks-build", "checks-doc")
+            and generated_only
+            and job["conclusion"] == "skipped"
+        ):
             continue
         if job["conclusion"] != "success":
             reasons.append(f"{name} finished {job['conclusion']!r} in the merge_group run")
