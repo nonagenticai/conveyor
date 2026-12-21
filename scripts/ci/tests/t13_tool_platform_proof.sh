@@ -370,6 +370,7 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 if [ -n "$only" ]; then
+  echo "ok: $only"
   echo "t13_tool_platform_proof: $only ok"
 else
   echo "t13_tool_platform_proof: all 8 scenarios ok"
