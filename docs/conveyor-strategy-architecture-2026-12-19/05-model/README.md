@@ -12,11 +12,15 @@ this directory stays an offline draft until C-U9 picks it up and publishes the p
 |---|---|
 | `conveyor-target.archimate.json` | DRAFT ArchiMate 3.2 model (`model-artefacts/v1`, `language="archimate"`, `language_version="3.2"`, `phase_code="a"`): 143 elements, 217 relationships, 4 `archimate_view` objects |
 | `OUT-CATALOGUE.md` | DRAFT **OUT catalogue** authored from the package sources (#3119): four confirmed labels with sources and goal edges; undefined `OUT-xx` ids stay explicit GAP; the `seed/programme-definition.json` operational outcomes are mapped only where a source states the id |
+| `STRATEGY-ARTEFACTS.md` | DRAFT **Table C strategy artefacts** authored from the package sources (#3116): Business Model Canvas by planning horizon (3 canvases `H1…H3` × 9 blocks), three-horizon planning + SWOT/Balanced Scorecard `[T]` templates, strategic-workshop sequence (4 inputs, 3 workshops), Enterprise Continuum (ABB/SBB/deployed solutions; 3 approaches) and industry capability templates (BIAN, Business Architecture Guild); 9 `TC-GAP-01…TC-GAP-09` rows; reference package content only — no model element, edge, table or migration |
+| `check_strategy_artefacts.py` | Offline stdlib Python checker for `STRATEGY-ARTEFACTS.md` (`python3 05-model/check_strategy_artefacts.py`; exit 0 = PASS, exit 1 = errors). Optional path argument (negative fixtures); verifies structure, counts, source citations, the no-invented-content GAP rule and the profile facts (32 kinds / 11 relationships; `application_function` absent) |
 | `check_model.py` | Offline stdlib Python checker (`python3 05-model/check_model.py`; exit 0 = PASS, exit 1 = errors). Optional path argument; default is `conveyor-target.archimate.json` beside the script |
-| `VIEWPOINTS.md` | 6 Mermaid viewpoints with legend and source lines: (a) Motivation overview, (b) Strategy capability map by the 7 domains, (c) value streams and stages, (d) outcome/benefit chain GO/OUT, (e) roadmap waves 1–4, (f) TOGAF ADM governance cycle with GAPs |
+| `VIEWPOINTS.md` | 7 Mermaid viewpoints with legend and source lines: (a) Motivation overview, (b) Strategy capability map by the 7 domains, (c) value streams and stages, (d) outcome/benefit chain GO/OUT, (e) roadmap waves 1–4, (f) TOGAF ADM governance cycle with GAPs, (g) Table C strategy artefacts (non-model template, `STRATEGY-ARTEFACTS.md`) |
 | `README.md` | This scope, verification, non-goals, gaps and provenance statement |
 
 **Phase B business model companion (separate source of record):** `docs/architecture/conveyor-strategy/` (manifest, `models/business_hld.archimate.json`, one artefact binding `business_capability_map` plus four unbound draft views, README) and the Mermaid viewpoints in `BUSINESS-VIEWPOINTS.md`. It is checked by `scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY` and `05-model/check_business_model.py`.
+
+**Table C strategy artefacts companion (package content, #3116):** `STRATEGY-ARTEFACTS.md` authors the four Table C concepts the owner adopted on 2026-12-19 — Business Model Canvas by planning horizon (3 canvases `H1…H3` × 9 blocks; `key_activities` → `capability`), three-horizon planning with SWOT and Balanced Scorecard templates (3 horizons; 4+4 `[T]` slots), the strategic-workshop sequence (4 inputs, 3 workshops × 3 items), and the Enterprise Continuum (ABB/SBB/deployed solutions; 3 ArchiMate approaches) with industry capability templates (BIAN, Business Architecture Guild; 5-step method). It is reference package content only: the model stays 143 elements, 217 relationships, 4 views; no table, migration, profile kind or live `models.*` call; 9 gaps `TC-GAP-01…TC-GAP-09` are recorded. Checked by `05-model/check_strategy_artefacts.py` and `scripts/ci/tests/table_c_artefacts.sh TABC.1…TABC.4`.
 
 ## Scope and model contents
 
@@ -231,9 +235,10 @@ legality only", never "ArchiMate conformance certified".
 10. **Other owner decisions 2026-12-19 (framework):** Table B #6 (TOGAF taxonomy + mandatory
    metadata standard), Table B #7 (extend the profile with the `plateau` kind and transition /
    Implementation & Migration elements), and Table C (Business Model Canvas, three-horizon + SWOT /
-   Balanced Scorecard, Enterprise Continuum + industry templates) adopted; rp-05/rp-07 uncited
-   principles remain a follow-up. `OUT-04`, OUT catalogue and disconnected-family follow-ups as
-   items 1–3 above.
+   Balanced Scorecard, Enterprise Continuum + industry templates) adopted — Table C is **authored
+   (#3116, 2026-12-21)** in `STRATEGY-ARTEFACTS.md` as reference package content (no model
+   element/edge, table or migration; 9 `TC-GAP` rows); rp-05/rp-07 uncited principles remain a
+   follow-up. `OUT-04`, OUT catalogue and disconnected-family follow-ups as items 1–3 above.
 
 ## Provenance
 
@@ -259,3 +264,12 @@ legality only", never "ArchiMate conformance certified".
   pairs; undefined ids and unsupported families remain explicit GAP). `check_model.py` now requires
   the full confirmed OUT catalogue and rejects undefined OUT ids. Verification harness:
   `bash scripts/ci/tests/out_catalogue_edges.sh OUTG.1|OUTG.2|OUTG.3`.
+
+- **#3116 addendum (2026-12-21):** the Table C strategy artefacts (Business Model Canvas by
+  planning horizon; three-horizon planning, SWOT and Balanced Scorecard; the strategic-workshop
+  sequence; the Enterprise Continuum and industry capability templates) are authored in
+  `STRATEGY-ARTEFACTS.md` from the package sources (no invented content; every unsourced cell is
+  a GAP `TC-GAP-01…TC-GAP-09`). The model is unchanged (143 elements, 217 relationships, 4 views)
+  and no schema, migration or live call is added. Verification harness:
+  `bash scripts/ci/tests/table_c_artefacts.sh TABC.1|TABC.2|TABC.3|TABC.4`; checker:
+  `python3 05-model/check_strategy_artefacts.py`.

@@ -156,3 +156,33 @@ draft).
 Verification: `bash scripts/ci/tests/out_catalogue_edges.sh OUTG.1|OUTG.2|OUTG.3`,
 `python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
 `python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`.
+
+## Architecture buildout slice #3116 (2026-12-21)
+
+- **`05-model/STRATEGY-ARTEFACTS.md`** (NEW) — DRAFT Table C strategy artefacts authored from
+  the package sources (owner decision 2026-12-19, `DECISION-REGISTER.md` §2b; Table C):
+  `TABC.1` Business Model Canvas by planning horizon (3 canvases `H1…H3` × 9 blocks, slide 55
+  prompts, `key_activities` → `capability` from articles §4; cells stay GAP); `TABC.2`
+  three-horizon planning (slide 54 table) plus SWOT and Balanced Scorecard `[T]` templates
+  (4+4 slots, all GAP; no invented targets); `TABC.3` strategic-workshop sequence (4 inputs,
+  3 workshops × 3 items, BMC spans Workshops 1 and 2, slide 56 notes blank; slide 53 column
+  geometry confirmed from `04-originals/`); `TABC.4` Enterprise Continuum (ABB / SBB /
+  deployed solutions; 3 ArchiMate approaches; `application_function` TC-GAP-07) and industry
+  capability templates (BIAN, Business Architecture Guild references; 5-step method;
+  `C-01…C-22` unchanged). 9 gaps `TC-GAP-01…TC-GAP-09`; reference package content only — no
+  model element or edge, table or migration.
+- **`05-model/check_strategy_artefacts.py`** (NEW) — offline checker (structure, counts,
+  source-sourced wording, no-invented-content GAP rule, profile facts 32 kinds / 11
+  relationships, no legacy principle ids; optional path argument for negative fixtures).
+- **`check_package.py`** — runs `05-model/check_strategy_artefacts.py` as part of the package
+  check.
+- **`05-model/README.md`**, **`05-model/VIEWPOINTS.md`** (new section (g)), **`TRACEABILITY.md`**
+  (new section (i)), **`GLOSSARY.md`** (ID format, terms, do-not-confuse pairs), **`INDEX.md`**
+  (document map) and **`BUSINESS-ARCHITECTURE.md`** §12 — counts, pointers and gaps updated.
+- **`scripts/ci/tests/table_c_artefacts.sh`** (NEW) — `TABC.1`–`TABC.4` harness with negative
+  fixtures.
+
+Verification: `bash scripts/ci/tests/table_c_artefacts.sh TABC.1|TABC.2|TABC.3|TABC.4`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_strategy_artefacts.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`.

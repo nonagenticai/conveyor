@@ -600,7 +600,7 @@ no invented artefact.
 | Diagram | Business Service/Information | Partial (decided 2026-12-19) | service→object coupling shown by process access in §8/§9 and `view-business-footprint`; no dedicated service-information view authored |
 | Diagram | Functional Decomposition | Covered as DRAFT model view; **DECIDED 2026-12-19** — `artifact_type` row via DB/migration (P-BA-08), then view bound | `view-functional-decomposition`; §7 |
 | Diagram | Product Lifecycle | **GAP** — no lifecycle states for products in sources; not invented | — |
-| Diagram | Business Model (Canvas) | **DECIDED 2026-12-19** — adopted (Table C flip); author as follow-up | `03-sources/06-framework-application.md` Table C |
+| Diagram | Business Model (Canvas) | **DECIDED 2026-12-19** — adopted (Table C flip); authored as package content (#3116) in `05-model/STRATEGY-ARTEFACTS.md` §1 (cells GAP) | `05-model/STRATEGY-ARTEFACTS.md` §1; `03-sources/06-framework-application.md` Table C |
 | Diagram | Business Capability Map | Covered as DRAFT model view (bound) | `business_capability_map` binding; §4 |
 | Diagram | Value Stream Map | Covered as DRAFT view | §5; model view `view-value-stream-process` (viewpoint "Value Stream") |
 | Diagram | Goal/Objective/Service | **DECIDED 2026-12-19** — adopt as follow-up (P-BA-05); service metric per goal not yet authored | — |

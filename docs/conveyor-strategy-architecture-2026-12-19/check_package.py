@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import subprocess
 import sys
 import unicodedata
 from pathlib import Path
@@ -191,19 +192,35 @@ def check_self_contained() -> int:
     return n
 
 
+def check_table_c() -> None:
+    """The authored Table C strategy artefacts (#3116) pass their own checker."""
+    script = ROOT / "05-model/check_strategy_artefacts.py"
+    if not script.is_file():
+        fail("05-model/check_strategy_artefacts.py missing")
+        return
+    completed = subprocess.run(
+        [sys.executable, "-I", str(script)], capture_output=True, text=True, cwd=str(ROOT)
+    )
+    if completed.returncode != 0:
+        detail = ((completed.stdout or "") + (completed.stderr or "")).strip().splitlines()
+        fail("table C strategy artefacts: " + " | ".join(detail[:4]))
+
+
 def main() -> int:
     entries = check_manifest()
     links = check_links()
     blocks = check_mermaid()
     ids = check_ids()
     tops = check_self_contained()
+    check_table_c()
     if FAIL:
         print(f"FAIL ({len(FAIL)} problem(s))")
         for f in FAIL:
             print(" -", f)
         return 1
     print(f"PASS: {entries} manifest entries verified; {links} links; {blocks} mermaid blocks; "
-          f"{ids} ID references in range and defined; {tops} top-level docs self-contained")
+          f"{ids} ID references in range and defined; {tops} top-level docs self-contained; "
+          "Table C strategy artefacts checked")
     return 0
 
 

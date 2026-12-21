@@ -963,7 +963,7 @@ no invented artefact.
 | Diagram | Business Service/Information | Partial (decided 2026-12-19) | service→object coupling shown by process access in §8/§9 and `view-business-footprint`; no dedicated service-information view authored |
 | Diagram | Functional Decomposition | Covered as DRAFT model view; **DECIDED 2026-12-19** — `artifact_type` row via DB/migration (P-BA-08), then view bound | `view-functional-decomposition`; §7 |
 | Diagram | Product Lifecycle | **GAP** — no lifecycle states for products in sources; not invented | — |
-| Diagram | Business Model (Canvas) | **DECIDED 2026-12-19** — adopted (Table C flip); author as follow-up | `03-sources/06-framework-application.md` Table C |
+| Diagram | Business Model (Canvas) | **DECIDED 2026-12-19** — adopted (Table C flip); authored as package content (#3116) in `05-model/STRATEGY-ARTEFACTS.md` §1 (cells GAP) | `05-model/STRATEGY-ARTEFACTS.md` §1; `03-sources/06-framework-application.md` Table C |
 | Diagram | Business Capability Map | Covered as DRAFT model view (bound) | `business_capability_map` binding; §4 |
 | Diagram | Value Stream Map | Covered as DRAFT view | §5; model view `view-value-stream-process` (viewpoint "Value Stream") |
 | Diagram | Goal/Objective/Service | **DECIDED 2026-12-19** — adopt as follow-up (P-BA-05); service metric per goal not yet authored | — |
@@ -1401,6 +1401,8 @@ These are measured observations recorded in the authoring method review of this 
 
 **Resolution (#3119, 2026-12-21).** GAP-06: the OUT catalogue is authored in `05-model/OUT-CATALOGUE.md`; the four documented labels (`OUT-04`, `OUT-05`, `OUT-07`, `OUT-10`) are confirmed with sources and operational-outcome labels, and the undefined ids named only by an inventory/narrative range (`OUT-02`, `OUT-03`, `OUT-08`, `OUT-09`) stay explicit GAP with no element or edge. GAP-08: both `OUT-04 → GO-01` (chain 1) and `OUT-04 → GO-04` (chain 3) are in the model. GAP-01…05, 09…11: the source-grounded edge pass added only source-stated pairs — 71 resource → capability `assignment` edges from `docs/plans/architecture/capability-model.md` §4 via `01-prior/02` §3.8, plus `dr-02 → go-01` and `as-03 → go-01` (P0 model `d1`, `d2`) and `dr-08 → go-11` (`00-decisions/01-principles-authoritative.md` §2b structural tenant-isolation derivation cell) — and leaves the rest GAP with the reason recorded in `05-model/README.md`. The model now has 143 elements and 217 relationships.
 
+**Resolution (#3116, 2026-12-21).** The Table C strategy artefacts (Business Model Canvas by planning horizon; three-horizon planning, SWOT and Balanced Scorecard; strategic-workshop sequence; Enterprise Continuum and industry capability templates) are authored in `05-model/STRATEGY-ARTEFACTS.md` as reference package content — no model element or edge, table, migration or profile change; every unsourced cell is an explicit GAP `TC-GAP-01…TC-GAP-09`; the `C-01…C-22` capability vocabulary is unchanged. Matrices are in (i).
+
 ## (h) Business architecture trace matrices (owner-decided 2026-12-19; `BUSINESS-ARCHITECTURE.md`; `docs/architecture/conveyor-strategy/`)
 
 Derived only from the Phase B business model (`models/business_hld.archimate.json`: 162 elements, 314 relationships, 5 views). These matrices are adopted by the owner on 2026-12-19 (decision date and adoption date 2026-12-19; `DECISION-REGISTER.md` §2a; `P-BA-01…P-BA-08`); the model stays an offline draft until the follow-up units land. `C-11`/`BS-11` and `ST-14` are deferred and absent.
@@ -1545,6 +1547,81 @@ Derived only from the Phase B business model (`models/business_hld.archimate.jso
 
 Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edges).
 
+---
+
+## (i) Table C strategy artefacts — decision → authored artefact → source (owner-decided 2026-12-19; authored #3116)
+
+Derived from `DECISION-REGISTER.md` §2b and `03-sources/06-framework-application.md` Table C; authored in `05-model/STRATEGY-ARTEFACTS.md` (DRAFT package content, not a live `architecture_artifact`; no schema change, no model element or edge). Profile facts: `conveyor-archimate-3.2-v1`, 32 element kinds / 11 relationships; `application_function` is not a profile kind (`TC-GAP-07`).
+
+### (i.1) Table C decision → authored artefact
+
+| Table C row | Decision (2026-12-19) | Scenario | Authored in | Gaps |
+|---|---|---|---|---|
+| Business Model Canvas by planning horizon | ADOPTED | `TABC.1` | `STRATEGY-ARTEFACTS.md` §1 — 3 canvases `H1…H3` × 9 blocks; slide 55 prompts; `key_activities` → `capability` (articles §4) | TC-GAP-01, TC-GAP-02 |
+| Three-horizon planning | ADOPTED | `TABC.2` | `STRATEGY-ARTEFACTS.md` §2.1 — 3 horizons × Shared/Department strategy (cells blank in deck, GAP) | TC-GAP-01 |
+| SWOT and Balanced Scorecard | ADOPTED | `TABC.2` | `STRATEGY-ARTEFACTS.md` §2.2–§2.3 — 4+4 `[T]` template slots, all content/targets GAP | TC-GAP-03, TC-GAP-04 |
+| Strategic-workshop sequence | ADOPTED | `TABC.3` | `STRATEGY-ARTEFACTS.md` §3 — 4 inputs, 3 workshops × 3 items, BMC spans Workshops 1 and 2, notes blank | TC-GAP-05 |
+| Enterprise Continuum: ABB, SBB, deployed solutions | ADOPTED | `TABC.4` | `STRATEGY-ARTEFACTS.md` §4.1–§4.2 — 3 levels, 3 ArchiMate approaches | TC-GAP-06, TC-GAP-07 |
+| Industry capability templates — BIAN, Business Architecture Guild | ADOPTED (reference) | `TABC.4` | `STRATEGY-ARTEFACTS.md` §4.3 — 2 references, 5-step method; vocabulary unchanged | TC-GAP-08 |
+
+### (i.2) Source → artefact matrix
+
+| Source evidence | Artefact use |
+|---|---|
+| deck 1/2 slide 53; `04-originals/` slide 53 shape columns (x = 685800 / 3448050 / 6210300 / 8972550) | workshop sequence: 4 inputs, 3 workshops × 3 items; BMC spans Workshops 1 and 2 |
+| deck 1/2 slide 54 | three horizons `H1`/`H2`/`H3`; Shared strategy / Department strategy columns (cells blank) |
+| deck 1/2 slide 55 + slide note | 9 Canvas blocks with 9 prompts; "Use one canvas for each planning horizon." |
+| deck 1/2 slide 56 | workshop notes blank |
+| articles §3 | Canvas built on ArchiMate with element labels; assessments (Balanced Scorecards, SWOT analyses, scenario analyses) as starting point |
+| articles §4 | `key_activities` box → key capabilities (`capability`) |
+| articles §5 | BIAN and Business Architecture Guild generic/industry capability templates; 5-step method |
+| articles §7 | Enterprise Continuum ABB / SBB / deployed solutions; 3 ArchiMate approaches; "plateaus" not used |
+| `DECISION-REGISTER.md` §2b; `03-sources/06-framework-application.md` Table C | adoption of every Table C row on 2026-12-19 |
+| `BUSINESS-ARCHITECTURE.md` §2 | source-stated conveyor inputs (value proposition, tenants/product applications, three surfaces, commercial-model GAP) — `[N]` candidates only, not horizon-allocated |
+
+### (i.3) Horizon × Canvas block matrix (27 cells, all GAP)
+
+| Block key | `H1` | `H2` | `H3` |
+|---|---|---|---|
+| `key_partners` | GAP | GAP | GAP |
+| `key_activities` | GAP (anchor `capability`; cell content not invented) | GAP | GAP |
+| `value_propositions` | GAP | GAP | GAP |
+| `customer_relationships` | GAP | GAP | GAP |
+| `customer_segments` | GAP | GAP | GAP |
+| `key_resources` | GAP | GAP | GAP |
+| `channels` | GAP | GAP | GAP |
+| `cost_structure` | GAP | GAP | GAP |
+| `revenue_streams` | GAP | GAP | GAP |
+
+No source assigns conveyor content to a horizon cell; nothing is invented.
+
+### (i.4) Strategic-workshop sequence matrix
+
+| Stage | Items | Source |
+|---|---|---|
+| Inputs | Ambition; Vision; Public policy; Market | slides 53 |
+| Workshop 1 | Three horizons; Business Model Canvas; Power grid | slides 53 |
+| Workshop 2 | Business Model Canvas; Target operating model; Business blueprint | slides 53 |
+| Workshop 3 | Adaptive architecture; Value stream map; Capability map | slides 53 |
+| Rule | The Business Model Canvas spans Workshops 1 and 2. | slides 53 |
+| Notes | blank | slide 56 |
+
+### (i.5) Enterprise Continuum: levels × ArchiMate approaches (articles §7)
+
+| Approach | ABB / SBB modelling | Conveyor profile fit |
+|---|---|---|
+| 1 New architectures | physical `application_component` assigned to logical `application_component` modelled as `application_function` | GAP — `application_function` is not in the 32-kind profile (TC-GAP-07) |
+| 2 An additional layer | logical `application_component` realized by physical application components modelled as `artifact` | profile-compatible (`application_component`, `artifact`, `realization`) |
+| 3 Separate models | logical and physical `application_component` as two specializations (IT4IT) | profile-compatible (`application_component`, `specialization`) |
+| Deployed solutions | third Continuum level; modelling approach promised in a final article not in the sources | GAP (TC-GAP-06) |
+
+### (i.6) Industry capability template references
+
+| Reference | Source | Status |
+|---|---|---|
+| BIAN | articles §5 step 2 (banking industry template) | reference only — no content copied; no banking tenant (TC-GAP-08) |
+| Business Architecture Guild | articles §5 step 2 (generic and industry capability templates) | reference only — no content copied; no mapping to `C-01…C-22` (TC-GAP-08) |
+
 
 ---
 
@@ -1567,6 +1644,7 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 | Value-stream stages | `ST-NN` (element `meta.key='st-nn'`) | each stage is a `value_stream` element with `meta.key='st-xx'`; **not** an ArchiMate kind | 14 (`ST-01…ST-14`) |
 | Courses of action | `COA-NN` (element `coa-nn`) | `course_of_action` element; model-only, no table | 7 (`COA-01…COA-07`) |
 | Motivation / Strategy inventory | `SH-NN`, `DR-NN`, `AS-NN`, `GO-NN`, `OUT-xx`, `RQ-NN`, `RES-NN`, `CON-NN` | `model_element.meta.key`; constraints are `requirement` tagged `meta.type='constraint'` | SH-01…08 (8), DR-01…10 (10), AS-01…08 (8), GO-01…12 (12), RQ-01…14 (14), RES-01…14 (14), CON-01…08 (8); `OUT-xx` catalogue authored from package sources (#3119) in `05-model/OUT-CATALOGUE.md`: four labels confirmed (`OUT-04`, `OUT-05`, `OUT-07`, `OUT-10`), undefined ids (`OUT-02`, `OUT-03`, `OUT-08`, `OUT-09` and unnoted ids) stay explicit GAP |
+| Table C strategy-artefact gaps | `TC-GAP-NN` | `05-model/STRATEGY-ARTEFACTS.md` §5 gap register (#3116) | 9 (`TC-GAP-01…TC-GAP-09`) |
 | Migrations | `NNNN_<name>.sql` | `migrations/` + `crates/store/src/migrate.rs` vector + `scripts/check-migration-ledger.py --check` | proposed `0226` = C-U4, `0227` = C-U1, `0228` = DU4; recheck at pickup (`0217`–`0222` memory lane; main ends `0225`) |
 | Delivery units | `P-U#`, `C-U#`, `DU#` (`DU4` only) | `UNITS.md` | 14: P-U1…P-U3, C-U0…C-U9, DU4; `CU#` retired |
 | Decision register | `R-NN` | `DECISION-REGISTER.md` (new register ID, **not an owner numbering**) | 17 (`R-01…R-17`) |
@@ -1638,12 +1716,17 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 | **business object** | Passive business information read or changed by behaviour (e.g. benefit profile, architecture artifact, card, position, tool call); held in existing record tables. | `BO-NN`; `business_object` element `bo-nn` | `BUSINESS-ARCHITECTURE.md` §9 | a `data_object` Application-layer element; a new table (none created) |
 | **BIZBOK → ArchiMate mapping** | Definition-based mapping used here: Organization/Business Unit → `business_actor`; Stakeholder → `stakeholder` (general) or `business_role` (operational); Value Stream/Stage → `value_stream`; Business Process realizes a value-stream stage; Business Function realizes a capability (articles §6). | — | `BUSINESS-ARCHITECTURE.md` §1; `03-sources/03-articles-digest.md` §6 | one-to-one name mapping (mapping is explicitly not one-to-one) |
 | **operating model** | Concrete way of delivering the value proposition and running the business: conveyor's one `position` graph (line and change chains), three surfaces, outcome chain and gate set. | — | `BUSINESS-ARCHITECTURE.md` §2; `SPEC V2 §0.1`, `§0.3`, `§4.7` | business model (value creation/sustainment framing); BIZBOK canvas |
-| **Business Model Canvas (BMC)** | Strategy/operating-model canvas by planning horizon (deck D1 slide 55); adopted by the owner 2026-12-19 (Table C) as a follow-up. | — | `03-sources/06-framework-application.md` Table C | the business model itself; an artefact already existing in the pack |
+| **Business Model Canvas (BMC)** | Strategy/operating-model canvas by planning horizon (deck 1/2 slide 55; nine blocks: Key partners, Key activities, Value propositions, Customer relationships, Customer segments, Key resources, Channels, Cost structure, Revenue streams); adopted by the owner 2026-12-19 (Table C) and **authored** (#3116, 2026-12-21) in `05-model/STRATEGY-ARTEFACTS.md` §1 (three canvases `H1…H3`; `key_activities` → `capability`; canvas cells stay GAP). | — | `03-sources/06-framework-application.md` Table C; `05-model/STRATEGY-ARTEFACTS.md` §1 | the business model itself; an artefact already existing in the pack; a live `architecture_artifact` row (none created) |
 | **capability-based planning (TOGAF)** | Architecture capability practice: assessment / roadmapping / plateaus; architecture decides the enterprise capabilities; process = Strategy (BMC/GTM etc.) + strategic architecture → TOGAF ADM A–E → project start request → MSP programme with SAFe projects. | — | owner direction 2026-12-19 (R-06); `DECISION-REGISTER.md` §1a | a capability maturity score alone; project planning |
 | **plateau** | A stable state for a period aggregating elements/relationships; currently an `architecture_artifact` field, not a kind — owner decided 2026-12-19 (Table B #7) to extend the profile with the `plateau` kind and transition/Implementation & Migration elements. | — | owner decision 2026-12-19; `03-sources/06-framework-application.md` Table B #7 | a `stage` element; a phase gate |
 | **continuous vs non-continuous organisation** | Owner direction 2026-12-19 (R-15): line management (continuous) beside the architecture/portfolio/programme/project change machine (non-continuous); strategic architecture + BMC/operating model/capability analysis as strategic/tactical levels of the continuous organisation — future concern. | — | `DECISION-REGISTER.md` §1a (R-15) | the change chain's positions/programmes/projects |
 | **trace meta column** | Owner decided 2026-12-19 (R-17) to add the trace meta column (D-8 reversed); no `architecture_artifact_entry` trace end. | `trace_link` meta | `DECISION-REGISTER.md` §1a (R-17) | an `architecture_artifact_entry` trace end; a new table |
-| **strategic-workshop sequence** | Facilitated strategy workshop sequence (deck D1 S52–S56); adopted by the owner 2026-12-19 (Table C) as a follow-up. | — | `03-sources/06-framework-application.md` Table C | a TOGAF ADM phase gate |
+| **strategic-workshop sequence** | Facilitated strategy workshop sequence (deck 1/2 slides 52–56); adopted by the owner 2026-12-19 (Table C) and **authored** (#3116, 2026-12-21) in `05-model/STRATEGY-ARTEFACTS.md` §3: inputs (Ambition, Vision, Public policy, Market), Workshop 1 (Three horizons, Business Model Canvas, Power grid), Workshop 2 (Business Model Canvas, Target operating model, Business blueprint), Workshop 3 (Adaptive architecture, Value stream map, Capability map); the BMC spans Workshops 1 and 2; slide 56 notes blank. | — | `03-sources/06-framework-application.md` Table C; `05-model/STRATEGY-ARTEFACTS.md` §3 | a TOGAF ADM phase gate |
+| **three-horizon planning** | Planning table with horizons `H1` Horizon 1 — Improvements to the current situation, `H2` Horizon 2 — Renewal and new business, `H3` Horizon 3 — Innovation and future developments and columns Shared strategy / Department strategy (deck 1/2 slide 54); adopted by the owner 2026-12-19 (Table C) and **authored** (#3116) in `05-model/STRATEGY-ARTEFACTS.md` §2.1; body cells blank in the deck and GAP. | `H1`, `H2`, `H3` | `05-model/STRATEGY-ARTEFACTS.md` §2.1 | a delivery wave or tranche mapping (none stated in sources); a plateau |
+| **SWOT analysis** | One of the assessments named with envisaged business models as the starting point of business architecture (articles §3); authored as a `[T]` template (Strengths, Weaknesses, Opportunities, Threats; all GAP) in `05-model/STRATEGY-ARTEFACTS.md` §2.2; no conveyor SWOT assessment exists in `AS-01…AS-08`. | — | `03-sources/03-articles-digest.md` §3; `05-model/STRATEGY-ARTEFACTS.md` §2.2 | a recorded assessment element in the package (none); an invented strength/weakness |
+| **Balanced Scorecard** | One of the assessments named with envisaged business models as the starting point of business architecture (articles §3); authored as a `[T]` template (Financial, Customer, Internal business processes, Learning and growth; all GAP, no target invented) in `05-model/STRATEGY-ARTEFACTS.md` §2.3; the KPI/measure set is the separate `P-BA-05` follow-up (#3121). | — | `03-sources/03-articles-digest.md` §3; `05-model/STRATEGY-ARTEFACTS.md` §2.3 | a KPI target (none invented); the KPI/measure set (`P-BA-05`) |
+| **Enterprise Continuum (ABB / SBB / deployed solutions)** | TOGAF classification scheme with three levels — Architecture Building Blocks (ABB), Solution Building Blocks (SBB) and deployed solutions — visualised with ArchiMate's three approaches (articles §7); **authored** (#3116) as a reference table in `05-model/STRATEGY-ARTEFACTS.md` §4.1–§4.2; "plateaus" is not used for this distinction. | ABB, SBB, deployed solutions | `03-sources/03-articles-digest.md` §7; `05-model/STRATEGY-ARTEFACTS.md` §4 | a `plateau` (separate Implementation & Migration construct); a new profile kind or table |
+| **industry capability templates** | External reference libraries named for capability identification — BIAN (banking) and Business Architecture Guild (generic and industry templates; articles §5 step 2); **authored** (#3116) as reference-only entries in `05-model/STRATEGY-ARTEFACTS.md` §4.3; the `C-01…C-22` catalogue stays the decided vocabulary. | — | `03-sources/03-articles-digest.md` §5; `05-model/STRATEGY-ARTEFACTS.md` §4.3 | the `C-01…C-22` capability vocabulary (unchanged); copied external template content (none) |
 
 ## 3. Do-not-confuse pairs
 
@@ -1657,6 +1740,8 @@ Actor→role assignments are in the model (`ba-nn -[assignment]-> br-nn`, 31 edg
 - **`PR-##` / `CAP-##` / `COA-N1…COA-N6`** (prior-analysis namespaces) ≠ **`AP-##` / `C-##` / `COA-01…COA-07`** (canonical; translate chains via `01 §4a` for `PR-##` and `01-prior/02 §3.9` for `CAP-##` — see `TRACEABILITY.md` GAP-14).
 - **`serving`** (the relationship kind) ≠ `serves` (not a kind; fixed in `04 §2 M-9`); **`restricts`** is not a kind (use influence/association); **`constraint`** is a `requirement` tagged `meta.type='constraint'`, not a kind; **`outcome`** is Motivation, not Strategy; **`plateau`** is an `architecture_artifact` field today; the owner decided 2026-12-19 (Table B #7) to extend the profile with the `plateau` kind (follow-up unit).
 - **`trace_link`** (polymorphic row↔element/record edges) ≠ **`model_relationship`** (ArchiMate graph edges) ≠ **`architecture_artifact_link`** (artefact↔artefact only).
+- **Enterprise Continuum ABB / SBB / deployed solutions** (TOGAF abstraction levels; articles §7) ≠ **`plateau`** (Implementation & Migration construct; Table B #7) — the continuum article explicitly does not use "plateaus".
+- **Table C strategy artefacts** (reference package content, `05-model/STRATEGY-ARTEFACTS.md`) ≠ a **live `architecture_artifact` row** or a **model element** — no schema change, no `content_hash`, no published binding.
 - **`content_hash`** (published model revision identity, mirrored by C-U6/DU6) ≠ **`graph_hash`** (artefact binding to a published graph, validated by C-U3) ≠ render hash (`render_sha256`, not modelled here).
 - **`B1–B12`** (benefit labels) ≠ **`BL-01…BL-05`** (merqi baselines, unmeasured) ; the `B1–B6` derivation benefits in `01 §2b` are a subset of `B1–B12`.
 - **`nonagentic`** (tenant slug) ≠ **`nonagenticai`** (GitHub org, `nonagenticai/conveyor`).
@@ -1823,6 +1908,36 @@ draft).
   `OUT-04` goal edges, `OUTG.3` source-grounded edge pass and no-invented-pair checks.
 
 Verification: `bash scripts/ci/tests/out_catalogue_edges.sh OUTG.1|OUTG.2|OUTG.3`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`.
+
+## Architecture buildout slice #3116 (2026-12-21)
+
+- **`05-model/STRATEGY-ARTEFACTS.md`** (NEW) — DRAFT Table C strategy artefacts authored from
+  the package sources (owner decision 2026-12-19, `DECISION-REGISTER.md` §2b; Table C):
+  `TABC.1` Business Model Canvas by planning horizon (3 canvases `H1…H3` × 9 blocks, slide 55
+  prompts, `key_activities` → `capability` from articles §4; cells stay GAP); `TABC.2`
+  three-horizon planning (slide 54 table) plus SWOT and Balanced Scorecard `[T]` templates
+  (4+4 slots, all GAP; no invented targets); `TABC.3` strategic-workshop sequence (4 inputs,
+  3 workshops × 3 items, BMC spans Workshops 1 and 2, slide 56 notes blank; slide 53 column
+  geometry confirmed from `04-originals/`); `TABC.4` Enterprise Continuum (ABB / SBB /
+  deployed solutions; 3 ArchiMate approaches; `application_function` TC-GAP-07) and industry
+  capability templates (BIAN, Business Architecture Guild references; 5-step method;
+  `C-01…C-22` unchanged). 9 gaps `TC-GAP-01…TC-GAP-09`; reference package content only — no
+  model element or edge, table or migration.
+- **`05-model/check_strategy_artefacts.py`** (NEW) — offline checker (structure, counts,
+  source-sourced wording, no-invented-content GAP rule, profile facts 32 kinds / 11
+  relationships, no legacy principle ids; optional path argument for negative fixtures).
+- **`check_package.py`** — runs `05-model/check_strategy_artefacts.py` as part of the package
+  check.
+- **`05-model/README.md`**, **`05-model/VIEWPOINTS.md`** (new section (g)), **`TRACEABILITY.md`**
+  (new section (i)), **`GLOSSARY.md`** (ID format, terms, do-not-confuse pairs), **`INDEX.md`**
+  (document map) and **`BUSINESS-ARCHITECTURE.md`** §12 — counts, pointers and gaps updated.
+- **`scripts/ci/tests/table_c_artefacts.sh`** (NEW) — `TABC.1`–`TABC.4` harness with negative
+  fixtures.
+
+Verification: `bash scripts/ci/tests/table_c_artefacts.sh TABC.1|TABC.2|TABC.3|TABC.4`,
+`python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_strategy_artefacts.py`,
 `python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`,
 `python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_model.py`.
 
@@ -9600,11 +9715,15 @@ this directory stays an offline draft until C-U9 picks it up and publishes the p
 |---|---|
 | `conveyor-target.archimate.json` | DRAFT ArchiMate 3.2 model (`model-artefacts/v1`, `language="archimate"`, `language_version="3.2"`, `phase_code="a"`): 143 elements, 217 relationships, 4 `archimate_view` objects |
 | `OUT-CATALOGUE.md` | DRAFT **OUT catalogue** authored from the package sources (#3119): four confirmed labels with sources and goal edges; undefined `OUT-xx` ids stay explicit GAP; the `seed/programme-definition.json` operational outcomes are mapped only where a source states the id |
+| `STRATEGY-ARTEFACTS.md` | DRAFT **Table C strategy artefacts** authored from the package sources (#3116): Business Model Canvas by planning horizon (3 canvases `H1…H3` × 9 blocks), three-horizon planning + SWOT/Balanced Scorecard `[T]` templates, strategic-workshop sequence (4 inputs, 3 workshops), Enterprise Continuum (ABB/SBB/deployed solutions; 3 approaches) and industry capability templates (BIAN, Business Architecture Guild); 9 `TC-GAP-01…TC-GAP-09` rows; reference package content only — no model element, edge, table or migration |
+| `check_strategy_artefacts.py` | Offline stdlib Python checker for `STRATEGY-ARTEFACTS.md` (`python3 05-model/check_strategy_artefacts.py`; exit 0 = PASS, exit 1 = errors). Optional path argument (negative fixtures); verifies structure, counts, source citations, the no-invented-content GAP rule and the profile facts (32 kinds / 11 relationships; `application_function` absent) |
 | `check_model.py` | Offline stdlib Python checker (`python3 05-model/check_model.py`; exit 0 = PASS, exit 1 = errors). Optional path argument; default is `conveyor-target.archimate.json` beside the script |
-| `VIEWPOINTS.md` | 6 Mermaid viewpoints with legend and source lines: (a) Motivation overview, (b) Strategy capability map by the 7 domains, (c) value streams and stages, (d) outcome/benefit chain GO/OUT, (e) roadmap waves 1–4, (f) TOGAF ADM governance cycle with GAPs |
+| `VIEWPOINTS.md` | 7 Mermaid viewpoints with legend and source lines: (a) Motivation overview, (b) Strategy capability map by the 7 domains, (c) value streams and stages, (d) outcome/benefit chain GO/OUT, (e) roadmap waves 1–4, (f) TOGAF ADM governance cycle with GAPs, (g) Table C strategy artefacts (non-model template, `STRATEGY-ARTEFACTS.md`) |
 | `README.md` | This scope, verification, non-goals, gaps and provenance statement |
 
 **Phase B business model companion (separate source of record):** `docs/architecture/conveyor-strategy/` (manifest, `models/business_hld.archimate.json`, one artefact binding `business_capability_map` plus four unbound draft views, README) and the Mermaid viewpoints in `BUSINESS-VIEWPOINTS.md`. It is checked by `scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY` and `05-model/check_business_model.py`.
+
+**Table C strategy artefacts companion (package content, #3116):** `STRATEGY-ARTEFACTS.md` authors the four Table C concepts the owner adopted on 2026-12-19 — Business Model Canvas by planning horizon (3 canvases `H1…H3` × 9 blocks; `key_activities` → `capability`), three-horizon planning with SWOT and Balanced Scorecard templates (3 horizons; 4+4 `[T]` slots), the strategic-workshop sequence (4 inputs, 3 workshops × 3 items), and the Enterprise Continuum (ABB/SBB/deployed solutions; 3 ArchiMate approaches) with industry capability templates (BIAN, Business Architecture Guild; 5-step method). It is reference package content only: the model stays 143 elements, 217 relationships, 4 views; no table, migration, profile kind or live `models.*` call; 9 gaps `TC-GAP-01…TC-GAP-09` are recorded. Checked by `05-model/check_strategy_artefacts.py` and `scripts/ci/tests/table_c_artefacts.sh TABC.1…TABC.4`.
 
 ## Scope and model contents
 
@@ -9819,9 +9938,10 @@ legality only", never "ArchiMate conformance certified".
 10. **Other owner decisions 2026-12-19 (framework):** Table B #6 (TOGAF taxonomy + mandatory
    metadata standard), Table B #7 (extend the profile with the `plateau` kind and transition /
    Implementation & Migration elements), and Table C (Business Model Canvas, three-horizon + SWOT /
-   Balanced Scorecard, Enterprise Continuum + industry templates) adopted; rp-05/rp-07 uncited
-   principles remain a follow-up. `OUT-04`, OUT catalogue and disconnected-family follow-ups as
-   items 1–3 above.
+   Balanced Scorecard, Enterprise Continuum + industry templates) adopted — Table C is **authored
+   (#3116, 2026-12-21)** in `STRATEGY-ARTEFACTS.md` as reference package content (no model
+   element/edge, table or migration; 9 `TC-GAP` rows); rp-05/rp-07 uncited principles remain a
+   follow-up. `OUT-04`, OUT catalogue and disconnected-family follow-ups as items 1–3 above.
 
 ## Provenance
 
@@ -9848,6 +9968,362 @@ legality only", never "ArchiMate conformance certified".
   the full confirmed OUT catalogue and rejects undefined OUT ids. Verification harness:
   `bash scripts/ci/tests/out_catalogue_edges.sh OUTG.1|OUTG.2|OUTG.3`.
 
+- **#3116 addendum (2026-12-21):** the Table C strategy artefacts (Business Model Canvas by
+  planning horizon; three-horizon planning, SWOT and Balanced Scorecard; the strategic-workshop
+  sequence; the Enterprise Continuum and industry capability templates) are authored in
+  `STRATEGY-ARTEFACTS.md` from the package sources (no invented content; every unsourced cell is
+  a GAP `TC-GAP-01…TC-GAP-09`). The model is unchanged (143 elements, 217 relationships, 4 views)
+  and no schema, migration or live call is added. Verification harness:
+  `bash scripts/ci/tests/table_c_artefacts.sh TABC.1|TABC.2|TABC.3|TABC.4`; checker:
+  `python3 05-model/check_strategy_artefacts.py`.
+
+
+---
+
+# ===== FILE: 05-model/STRATEGY-ARTEFACTS.md =====
+
+# DRAFT — Table C strategy artefacts (owner-decided 2026-12-19)
+
+**Package:** `docs/conveyor-strategy-architecture-2026-12-19/` · **Issue:** #3116 ·
+**Status:** **DRAFT package content, authored 2026-12-21** from the Table C dispositions the
+owner adopted on 2026-12-19 (`DECISION-REGISTER.md` §2b; `03-sources/06-framework-application.md`
+Table C; decision date and adoption date 2026-12-19). This is **not a published
+`architecture_artifact`**: no `content_hash`, no `model_id`, no `view_id`, no `graph_hash`, no
+`render_sha256`, no database row, no new table, no new migration, no new `artifact_type` row and
+no live `models.*` / `architecture.artifacts_*` call. This slice authors the adopted Table C
+concepts as package content; the schema and the profile are unchanged.
+
+**Scope boundary.** These artefacts are authored as strategy and reference content only. They do
+not adopt external content beyond reference and do not change the `C-01…C-22` capability
+vocabulary (the decided catalogue; `00-decisions/02-capability-catalogue-decision.md` §3).
+They also do not govern the TOGAF standard's own evolution (The Open Group Architecture Forum and
+how TOGAF's own artefacts change): conveyor implements the ADM and governance for the
+enterprise's own architecture records only — the absence of a standard-evolution mechanism is
+expected scope, not a gap.
+
+**Tags.** **`[S]`** = stated in a cited package source; **`[T]`** = standard framework template
+slot, where the package source names the technique only and does not transcribe its detail (the
+slot carries no invented conveyor content); **`[N]`** = authored workshop candidate (new framing,
+not a source claim); **`GAP`** = not evidenced in the package sources.
+
+**Sources.** `03-sources/01-deck-togaf-adm-non-agentic.md` (deck 1, slides 52–56) and
+`03-sources/02-deck-adm-applied-architecture-capability.md` (deck 2, slides 52–56) with the
+originals in `04-originals/`; `03-sources/03-articles-digest.md` §3, §4, §5, §6, §7, §8;
+`DECISION-REGISTER.md` §2b; `03-sources/06-framework-application.md` Table C;
+`BUSINESS-ARCHITECTURE.md` §1–§2, §13; `05-model/README.md`.
+
+## 0. Authored artefacts — counts
+
+| Part | Scenario | Authored artefact | Counts |
+|---|---|---|---|
+| Part 1 | `TABC.1` | Business Model Canvas by planning horizon (§1) | 3 canvases (`H1`, `H2`, `H3`), 9 Canvas blocks, 9 slide prompts |
+| Part 2 | `TABC.2` | Three-horizon planning, SWOT and Balanced Scorecard (§2) | 3 horizons, 2 horizon columns; 4 SWOT template slots; 4 Balanced Scorecard template perspectives |
+| Part 3 | `TABC.3` | Strategic-workshop sequence (§3) | 4 inputs, 3 workshops, 3 items per workshop, 1 cross-workshop rule |
+| Part 4 | `TABC.4` | Enterprise Continuum and industry capability templates (§4) | 3 Continuum levels, 3 ArchiMate approaches, 2 industry template references, 5 capability-identification steps |
+
+**Remaining gaps:** 9 (`TC-GAP-01…TC-GAP-09`, §5). No horizon cell, SWOT slot, Balanced Scorecard
+target or external template entry is filled without a source.
+
+---
+
+## 1. Business Model Canvas by planning horizon (Part 1 — `TABC.1`)
+
+**Owner decision.** Table C row "Business Model Canvas by planning horizon (D1 S55; D2 S55;
+articles §4)": **ADOPTED** — author the Business Model Canvas by planning horizon as a follow-up
+(`DECISION-REGISTER.md` §2b; `03-sources/06-framework-application.md` Table C).
+
+**Source.** Deck 1 slide 54 (three-horizon planning) and slide 55 (Business Model Canvas by
+horizon); deck 2 slides 54–55 (the same slides); both originals in `04-originals/` (slide 55
+shapes, nine Canvas boxes); slide 55 note; articles §3 (a Business Model Canvas built on
+ArchiMate, each Canvas element labelled with the ArchiMate element type used) and §4 (the
+"(Key) Activities" box recommendation; the ArchiMate model as backend capturing BMC and
+Capability Map concepts). Owner clarification R-05 (`DECISION-REGISTER.md` §1a): the ArchiMate
+`value_stream` element is the enterprise/domain value stream related to the Business Model
+Canvas.
+
+### 1.1 One canvas per planning horizon `[S]`
+
+Slide 55 note: **"Use one canvas for each planning horizon."** The three canvases are the three
+horizons of slide 54; the Business Model Canvas spans Workshops 1 and 2 (slide 53).
+
+| Canvas | Planning horizon (slide 54) | Shared strategy | Department strategy |
+|---|---|---|---|
+| `H1` | Horizon 1 — Improvements to the current situation | GAP — body cell blank in the deck | GAP — body cell blank in the deck |
+| `H2` | Horizon 2 — Renewal and new business | GAP — body cell blank in the deck | GAP — body cell blank in the deck |
+| `H3` | Horizon 3 — Innovation and future developments | GAP — body cell blank in the deck | GAP — body cell blank in the deck |
+
+The horizon labels and the two column headings (`Shared strategy`, `Department strategy`) are
+`[S]` from slide 54; every body cell is blank in the deck (`04-originals/` slide 54 table), so no
+content is invented here (TC-GAP-01).
+
+### 1.2 The nine Canvas building blocks `[S]`
+
+Slide 55 (both decks and originals) names the nine blocks; the slide 55 note names the prompts.
+Each canvas (`H1`, `H2`, `H3`) carries all nine blocks — 3 canvases × 9 blocks = 27 cells.
+
+| # | Block key | Canvas building block (slide 55) | Source prompt (slide 55 note) | ArchiMate anchor |
+|---:|---|---|---|---|
+| 1 | `key_partners` | Key partners | partners and suppliers | GAP — no canvas-to-element mapping transcribed (TC-GAP-02) |
+| 2 | `key_activities` | Key activities | activities | **`capability`** — articles §4: in the "(Key) Activities" box put the key capabilities needed for the business model instead of operational activities |
+| 3 | `value_propositions` | Value propositions | value | GAP — articles §6 maps BIZBOK Value Proposition → `Value`; `value` is not a conveyor profile kind (see TC-GAP-02) |
+| 4 | `customer_relationships` | Customer relationships | relationships | GAP — no canvas-to-element mapping transcribed (TC-GAP-02) |
+| 5 | `customer_segments` | Customer segments | customer segments | GAP — no canvas-to-element mapping transcribed (TC-GAP-02) |
+| 6 | `key_resources` | Key resources | resources | GAP — articles §4 links capability → ArchiMate `resource`; no canvas-to-element label is transcribed (TC-GAP-02) |
+| 7 | `channels` | Channels | channels | GAP — no canvas-to-element mapping transcribed (TC-GAP-02) |
+| 8 | `cost_structure` | Cost structure | cost structure | GAP — no canvas-to-element mapping transcribed (TC-GAP-02) |
+| 9 | `revenue_streams` | Revenue streams | revenue streams | GAP — no canvas-to-element mapping transcribed (TC-GAP-02) |
+
+Articles §3 records that the worked-example Canvas labels every Canvas element with the ArchiMate
+element type used, and that other mappings between ArchiMate concepts and Canvas elements are
+possible; the label table sits in an article figure and is not transcribed in the readable text,
+so only the `key_activities` → `capability` recommendation is stated as an anchor (TC-GAP-02).
+
+### 1.3 Canvas cells — no invented content
+
+No package source assigns conveyor-specific content to a horizon cell. The package's source
+inputs available to a workshop are recorded below as **`[N]` candidates only** (they are not
+entered into any horizon cell; a workshop or an owner decision fills a cell):
+
+| Block key | Source-stated conveyor input (not horizon-allocated) | Source | Status |
+|---|---|---|---|
+| `key_activities` | capabilities `C-01…C-22` (22 defined / 21 active, `C-11` deferred) and the canonical capability catalogue | `00-decisions/02-capability-catalogue-decision.md` §3; articles §4 | `[N]` candidate — horizon and cell content GAP |
+| `value_propositions` | "Carry strategy → completed work package on positions, gates, baselines and evidence; measure benefits against frozen baselines; run the CMMI-5 improvement loop standing" | `BUSINESS-ARCHITECTURE.md` §2 | `[S]` source-stated value proposition `[N]` candidate |
+| `customer_segments` | tenants `nonagentic` (software), `AHTAPol` (health-technology-assessment), `w2v` (media); product applications conveyor, merqi.nl, raisemytickets.com, w2v media estate | `BUSINESS-ARCHITECTURE.md` §2 | `[S]` source-stated consumers `[N]` candidate |
+| `channels` | exactly three surfaces: Leptos web UI (`apps/web`), Bevy game UI / Gemba Walk client (`apps/walk`), MCP (`/mcp`) | `BUSINESS-ARCHITECTURE.md` §2; `SPEC V2 §0.3` | `[S]` source-stated channels `[N]` candidate |
+| `cost_structure` | GAP — the commercial model (price, revenue, unit cost) is not stated as a business model in the sources | `BUSINESS-ARCHITECTURE.md` §2 commercial-model row | GAP |
+| `revenue_streams` | GAP — the commercial model (price, revenue, unit cost) is not stated as a business model in the sources | `BUSINESS-ARCHITECTURE.md` §2 commercial-model row | GAP |
+
+**Canvas invariants.** One canvas per horizon (`H1`, `H2`, `H3`); nine blocks per canvas; the
+Business Model Canvas spans Workshops 1 and 2; `key_activities` anchors the key capabilities
+(articles §4); cells stay GAP until a workshop or the owner fills them.
+
+---
+
+## 2. Three-horizon planning, SWOT and Balanced Scorecard (Part 2 — `TABC.2`)
+
+**Owner decision.** Table C rows "Three-horizon planning (D1 S54; D2 S54)" and "SWOT and
+Balanced Scorecard (articles §3)": **ADOPTED** as follow-ups (`DECISION-REGISTER.md` §2b;
+`03-sources/06-framework-application.md` Table C).
+
+### 2.1 Three-horizon planning `[S]`
+
+Source: deck 1 slide 54 and deck 2 slide 54 (`04-originals/` slide 54 table). The deck table
+carries the three horizons and the two strategy columns; every body cell is blank.
+
+| Horizon | Planning horizon (slide 54) | Shared strategy | Department strategy |
+|---|---|---|---|
+| `H1` | Horizon 1 — Improvements to the current situation | GAP — blank in deck | GAP — blank in deck |
+| `H2` | Horizon 2 — Renewal and new business | GAP — blank in deck | GAP — blank in deck |
+| `H3` | Horizon 3 — Innovation and future developments | GAP — blank in deck | GAP — blank in deck |
+
+The package's tranches and the canonical units' waves 1–4 (`UNITS.md` §3) are delivery
+sequencing, not three-horizon content; no source maps a tranche or wave to `H1`/`H2`/`H3`, so no
+such mapping is authored (TC-GAP-01). The horizon table is the same table the canvases use (§1.1).
+
+### 2.2 SWOT analysis artefact `[T]`
+
+**Source.** Articles §3: the starting point is strategic direction expressed in envisaged
+business models (e.g. Business Model Canvas) together with assessments such as Balanced
+Scorecards, SWOT analyses, and scenario analyses. The package's Motivation assessment inventory
+is `AS-01…AS-08` (`01-prior/02-strategy-motivation-analysis.md` §3.3); none of the eight is a
+SWOT assessment — no SWOT content is recorded in the package sources (TC-GAP-03).
+
+**Template.** Standard SWOT fields (`[T]` template slots — the package source names "SWOT
+analyses" only; it does not enumerate the fields, and no conveyor content is entered):
+
+| Template slot | Standard field `[T]` | Conveyor content | ArchiMate anchor |
+|---|---|---|---|
+| 1 | Strengths | GAP | `assessment` (Motivation) is the profile kind for assessments; no SWOT `assessment` element exists in `AS-01…AS-08` |
+| 2 | Weaknesses | GAP | `assessment` (Motivation) — no element |
+| 3 | Opportunities | GAP | `assessment` (Motivation) — no element |
+| 4 | Threats | GAP | `assessment` (Motivation) — no element |
+
+The companion assessment named in the same source sentence, **scenario analyses**, is recorded
+the same way: named by articles §3, no conveyor content in the package sources (GAP; no template
+structure is stated in the source).
+
+### 2.3 Balanced Scorecard artefact `[T]`
+
+**Source.** Articles §3 names Balanced Scorecards as one of the assessments that, with envisaged
+business models, form the starting point of business architecture. The readable source gives no
+further definition, perspectives or measures (TC-GAP-04).
+
+**Template.** Standard Balanced Scorecard perspectives (`[T]` template slots — the package
+source names "Balanced Scorecards" only; it does not enumerate the perspectives, and no
+conveyor content or target is entered):
+
+| Template slot | Standard perspective `[T]` | Conveyor content / target | Status |
+|---|---|---|---|
+| 1 | Financial | GAP — no target invented | GAP |
+| 2 | Customer | GAP — no target invented | GAP |
+| 3 | Internal business processes | GAP — no target invented | GAP |
+| 4 | Learning and growth | GAP — no target invented | GAP |
+
+The architecture KPI/measure set (indicator, frequency, method, target) is a separate adopted
+follow-up under `P-BA-05` (#3121); no target is invented here (`BUSINESS-ARCHITECTURE.md` §13;
+`05-model/README.md` gap list). No ArchiMate kind is named for the Scorecard by the sources: the
+package goals `GO-01…GO-12` and outcomes (`OUT-CATALOGUE.md`) are the motivation layer a future
+assignment could use, but no source states the mapping (GAP).
+
+---
+
+## 3. Strategic-workshop sequence (Part 3 — `TABC.3`)
+
+**Owner decision.** Table C row "Strategic-workshop sequence (D1 S52–S56; D2 S52–S56)":
+**ADOPTED** — author the workshop sequence as a follow-up (`DECISION-REGISTER.md` §2b;
+`03-sources/06-framework-application.md` Table C; original reason: "A facilitated exercise, not a
+decision artefact; notes blank in the deck").
+
+**Source.** Deck 1 slides 52–56 and deck 2 slides 52–56, with the originals in `04-originals/`
+(slides 52–56). The sequence is authored as a facilitated workshop sequence artefact: inputs,
+three workshops with their items, the cross-workshop rule, and the source-stated blank notes.
+
+### 3.1 Workshop sequence `[S]`
+
+| Stage | Items | Source |
+|---|---|---|
+| Inputs | Ambition; Vision; Public policy; Market | slides 53 (both decks and originals) |
+| Workshop 1 | Three horizons; Business Model Canvas; Power grid | slides 53 |
+| Workshop 2 | Business Model Canvas; Target operating model; Business blueprint | slides 53 |
+| Workshop 3 | Adaptive architecture; Value stream map; Capability map | slides 53 |
+| Rule | The Business Model Canvas spans Workshops 1 and 2. | slides 53 |
+| Notes | blank — slide 56 "Workshop notes" carries no content | slides 56; note text is the style reference only |
+
+**Transcript ordering note.** The deck 1 transcript (`03-sources/01-deck-…` slide 53) prints the
+items in shape order, which interleaves the columns; the grouping above follows the on-slide
+column geometry. The originals confirm it: in both
+`04-originals/TOGAF-ADM-Non-Agentic-English-Reviewed.pptx` and
+`04-originals/ADM-Applied-on-Architecture-Capability.pptx` slide 53 the shapes sit in four
+columns — Inputs (x = 685800), Workshop 1 (x = 3448050), Workshop 2 (x = 6210300), Workshop 3
+(x = 8972550) — matching the deck 2 transcript order. The two decks carry the same slide 53.
+
+**Facilitation fields.** Workshop duration, facilitator role, attendees, entry/exit criteria and
+outputs are not in the sources: slide 56 (workshop notes) is blank and Table C records "notes
+blank in the deck". They stay GAP and are not invented (TC-GAP-05).
+
+### 3.2 Workshop artefacts linked to other Table C artefacts
+
+- Workshop 1 carries **Three horizons** (§2.1) and the **Business Model Canvas** (`H1`…`H3`, §1).
+- Workshop 2 carries the **Business Model Canvas** again — the canvas spans Workshops 1 and 2.
+- Workshop 1 carries the **Power grid**; articles §3 describes a Stakeholder Power Grid as
+  stakeholder elements with influence arrows to a goal — a worked-example mapping, not a
+  conveyor instance (GAP; no conveyor power grid is authored).
+- Workshop 3 carries the **Value stream map** and **Capability map**; the package carries value
+  streams `VS-01…VS-03` with stages `ST-01…ST-14` and the capability catalogue `C-01…C-22`, but
+  no source assigns a specific workshop output to them (GAP; not invented).
+
+---
+
+## 4. Enterprise Continuum and industry capability templates (Part 4 — `TABC.4`)
+
+**Owner decision.** Table C rows "Enterprise Continuum: ABB, SBB, deployed solutions (articles
+§7)" and "Industry capability templates — BIAN, Business Architecture Guild (articles §5)":
+**ADOPTED** as reference/templates in the follow-up (`DECISION-REGISTER.md` §2b;
+`03-sources/06-framework-application.md` Table C).
+
+### 4.1 Enterprise Continuum — ABB, SBB, deployed solutions `[S]`
+
+**Source.** Articles §7 (Using ArchiMate to Visualize the TOGAF Enterprise Continuum). TOGAF
+provides the ADM and a classification scheme; ArchiMate supplies the modelling notation. The
+article distinguishes **three** levels — Architecture Building Blocks (ABBs), Solution Building
+Blocks (SBBs) and deployed solutions — and focuses on ABB and SBB rather than deployed
+solutions. The ABB/SBB distinction compares to TOGAF's logical-versus-physical application
+distinction; ArchiMate 3.0 §3.6 notes that at the enterprise-architecture abstraction level
+types and exemplars are more commonly modelled than instances. The article explicitly does not use "plateaus" for this distinction.
+
+| Continuum level | Source-stated meaning | Conveyor carrier | Status |
+|---|---|---|---|
+| Architecture Building Block (ABB) | logical/architecture level; compared to TOGAF's logical application distinction | reference level; modelled only through the approaches below — no conveyor instance authored | DRAFT reference |
+| Solution Building Block (SBB) | physical/solution level; compared to TOGAF's physical application distinction | reference level; modelled only through the approaches below — no conveyor instance authored | DRAFT reference |
+| Deployed solutions | the third continuum level; the readable article focuses on ABB/SBB rather than deployed solutions and promises a final article connecting approach 1 to deployed solutions | none — modelling approach not stated in the readable sources | GAP (TC-GAP-06) |
+
+**Plateaus are a separate abstraction.** The Enterprise Continuum levels are ABB, SBB and
+deployed solutions, not plateaus (articles §7; cross-source theme in `03-sources/03-articles-digest.md`);
+plateaus are the Implementation & Migration construct adopted separately (Table B #7; `plateau`
+profile extension in `docs/architecture/conveyor-plateau/`). The two abstractions are not merged.
+
+### 4.2 Three ArchiMate approaches to the ABB/SBB continuum `[S]`
+
+Articles §7 (illustrated through the application layer) gives three approaches. The profile
+column checks the approach against the conveyor `conveyor-archimate-3.2-v1` profile
+(`crates/domain/src/profile/archimate.rs`: 32 element kinds, 11 relationship kinds; Application
+layer kinds `application_component`, `application_service`, `application_interface`,
+`data_object`).
+
+| # | Approach | How ABB/SBB are modelled (articles §7) | Conveyor profile fit |
+|---:|---|---|---|
+| 1 | New architectures | a physical `application_component` representing the SBB is **assigned** to a logical `application_component` representing the ABB, modelled as an `application_function` (the behaviour column); extendable with `application_service` reflecting architecture-context requirements (functions realize the services; functions grouped into the logical component by composition); suits new project/programme architectures | **GAP** — `application_function` is not one of the 32 profile kinds (TC-GAP-07); `application_component`, `application_service`, `assignment`, `realization` and `composition` exist |
+| 2 | An additional layer | the logical `application_component` is realized by physical application components modelled as `artifact` (Technology layer); reserves the Application layer for logical and the Technology layer for physical architecture; the author is not enthusiastic (artifacts typically represent files such as `.exe` or `.jar`) and recommends combining it with the other approaches to show which files realize described components and where they are deployed | **profile-compatible** — `application_component`, `artifact` (Technology) and `realization` are profile kinds/relationships |
+| 3 | Separate models | logical and physical applications are both modelled as `application_component`, understood as two specializations of the application component; used in the Open Group IT4IT reference model; useful for wholly separate logical/ABB and physical/SBB models; a reference architecture may use one umbrella "business applications" element | **profile-compatible** — `application_component` and `specialization` are profile kinds/relationships (specialization is same-layer) |
+
+**Conclusion (articles §7).** The three approaches are options; because ArchiMate is a framework,
+practitioners use what is useful for their situation. No package decision selects one approach
+for conveyor, so the choice stays open (GAP; not invented). The article's promised final
+installment on deployed solutions is not in the sources (TC-GAP-06).
+
+**Carrier.** Table C's original reason records that the continuum has no mapping to the profile
+kinds/relationships and that `architecture_artifact` rows carry deliverables instead; this
+artefact is a reference table only — no new table, no new profile kind, no new
+`architecture_artifact` row.
+
+### 4.3 Industry capability templates `[S]` (reference only)
+
+**Source.** Articles §5 (Business Capabilities Guide), five-step method step 2: "generic and
+industry-specific templates exist (BIAN for banking; Business Architecture Guild)". Table C:
+external reference libraries; the `C-01…C-22` catalogue is the decided vocabulary; **ADOPTED**
+as reference/templates.
+
+| Reference | Source-stated type | Source | Status |
+|---|---|---|---|
+| BIAN | industry capability template for banking | articles §5 step 2 | **reference only** — no BIAN content is copied; no package tenant is a bank (`nonagentic` software, `AHTAPol` health-technology-assessment, `w2v` media; `BUSINESS-ARCHITECTURE.md` §2) — no application authored (TC-GAP-08) |
+| Business Architecture Guild | generic and industry capability templates | articles §5 step 2 | **reference only** — no template content is copied; no mapping to `C-01…C-22` is stated in the sources — GAP (TC-GAP-08) |
+
+**Five-step capability identification method (articles §5):**
+
+| Step | Practice (articles §5) |
+|---:|---|
+| 1 | Define the scope — understand the organization's direction and executive strategic goals; use the business motivation model (mission, vision, strategy, tactics, objectives, goals); work with business leaders |
+| 2 | Identify capabilities — meet business leaders to agree the detail level and decompose into sub-capabilities; **generic and industry-specific templates exist (BIAN for banking; Business Architecture Guild)**; review with leaders and establish a regular review process |
+| 3 | Organize into levels — connect applications to capabilities and analyse; impact analysis from technology components up to business objectives; indicators such as application lifecycle and business criticality support portfolio decisions |
+| 4 | Validate with business owners — connect capabilities to customer experience; work with value-stream and product/marketing owners and customer journey maps |
+| 5 | Link supporting applications — assess capabilities by priority, complexity and efficiency; identify projects that create or transform capabilities; place them on a strategic roadmap and share it across the organization |
+
+**Boundary.** The `C-01…C-22` catalogue (21 active, `C-11` deferred; 7 L1 domains) is the decided
+capability vocabulary (`DECISION-REGISTER.md` R-04, R-11; `00-decisions/02-…` §3). The industry
+templates are reference libraries only: no external capability definition is adopted, no external
+id is mapped to a `C-NN`, and the vocabulary does not change (issue #3116 Out of scope).
+
+---
+
+## 5. Gap register and verification
+
+| Gap | Artefact | What is missing | Why it stays a gap |
+|---|---|---|---|
+| TC-GAP-01 | `TABC.1`, `TABC.2` | horizon canvas cells and shared/department strategy cells | blank in deck 1/2 slide 54; no package source assigns conveyor content to a horizon |
+| TC-GAP-02 | `TABC.1` | Canvas-block → ArchiMate element mapping for 8 of 9 blocks | articles §3 says the Canvas is built on ArchiMate with element labels and other mappings are possible; the label figure is not transcribed in the readable text; only `key_activities` → `capability` is stated (articles §4) |
+| TC-GAP-03 | `TABC.2` | SWOT content and detailed structure; scenario analysis content | articles §3 names the assessment types only; `AS-01…AS-08` contain no SWOT assessment |
+| TC-GAP-04 | `TABC.2` | Balanced Scorecard perspectives, measures and targets for conveyor | articles §3 names the assessment only; the KPI/measure set is the separate `P-BA-05` follow-up (#3121); no target is invented |
+| TC-GAP-05 | `TABC.3` | workshop duration, facilitator, attendees, entry/exit criteria, outputs | slide 56 "Workshop notes" is blank; Table C records notes blank in the deck |
+| TC-GAP-06 | `TABC.4` | modelling approach for deployed solutions | articles §7 focuses on ABB/SBB and promises a final article on deployed solutions not present in the sources |
+| TC-GAP-07 | `TABC.4` | approach 1 needs an `application_function` kind | not one of the 32 conveyor profile kinds (`crates/domain/src/profile/archimate.rs`); no profile change in this slice |
+| TC-GAP-08 | `TABC.4` | BIAN / Business Architecture Guild template content and any mapping to `C-01…C-22` | reference-only adoption; no external content copied; no source mapping; no banking tenant |
+| TC-GAP-09 | all | live `architecture_artifact` / model publication of these artefacts | package content only; no schema change, no migration, no `artifact_type` row, no live `models.*` / `architecture.artifacts_*` call |
+
+**Verification (offline, no network, no database, no cargo compile):**
+
+```sh
+python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_strategy_artefacts.py
+python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py
+bash scripts/ci/tests/table_c_artefacts.sh TABC.1
+bash scripts/ci/tests/table_c_artefacts.sh TABC.2
+bash scripts/ci/tests/table_c_artefacts.sh TABC.3
+bash scripts/ci/tests/table_c_artefacts.sh TABC.4
+```
+
+`05-model/check_strategy_artefacts.py` checks this page's structure, counts, source citations
+and the no-invented-content rule; `table_c_artefacts.sh` checks each scenario id and runs a
+negative fixture that proves the checker refuses a tampered copy.
+
 
 ---
 
@@ -9855,9 +10331,11 @@ legality only", never "ArchiMate conformance certified".
 
 # DRAFT — Viewpoints and Mermaid diagrams (conveyor target architecture)
 
-**Status:** DRAFT input to C-U9 (not a published artefact; no content_hash). These diagrams mirror
-the relationships in `conveyor-target.archimate.json` (143 elements, 217 relationships) and the
-canonical unit set in `../INDEX.md`. Mermaid node ids drop the hyphen from the canonical id
+**Status:** DRAFT input to C-U9 (not a published artefact; no content_hash). Sections (a)–(f)
+mirror the relationships in `conveyor-target.archimate.json` (143 elements, 217 relationships) and
+the canonical unit set in `../INDEX.md`; section (g) mirrors the Table C strategy artefacts in
+`STRATEGY-ARTEFACTS.md` and is a non-model template (the model stays 143 elements, 217
+relationships, 4 views). Mermaid node ids drop the hyphen from the canonical id
 (`AP-01` -> `ap01`, `C-01` -> `c01`, `VS-01` -> `vs01`, `ST-01` -> `st01`, `COA-01` -> `coa01`,
 `GO-01` -> `go01`, `OUT-04` -> `out04`, `P-U1` -> `PU1`); every label starts with the canonical id.
 
@@ -10385,4 +10863,41 @@ flowchart LR
   RM --- F
   RM --- G
   RM --- H
+```
+
+---
+
+## (g) Table C strategy artefacts — horizons, canvas, workshop sequence, continuum
+
+**Source:** `STRATEGY-ARTEFACTS.md` §1–§4 (owner decision 2026-12-19, Table C: `DECISION-REGISTER.md` §2b; `03-sources/06-framework-application.md` Table C; deck 1/2 slides 52–56; articles §3–§7). **Not a model view:** no ArchiMate element or relationship is added to `conveyor-target.archimate.json` (still 143 elements, 217 relationships, 4 views). Dashed red nodes are GAP annotations, not elements or edges. Canvas cells, SWOT/BSC slots and unsourced fields stay GAP (`TC-GAP-01…TC-GAP-09`).
+
+```mermaid
+flowchart LR
+  classDef stage fill:#e6f0f7,stroke:#2a5d7a,color:#111
+  classDef gap fill:#fde8e8,stroke:#b33,stroke-dasharray:4 3,color:#111
+
+  IN["Inputs: Ambition, Vision, Public policy, Market"]:::stage
+  W1["Workshop 1: Three horizons, Business Model Canvas, Power grid"]:::stage
+  W2["Workshop 2: Business Model Canvas, Target operating model, Business blueprint"]:::stage
+  W3["Workshop 3: Adaptive architecture, Value stream map, Capability map"]:::stage
+  IN --> W1
+  W1 --> W2
+  W2 --> W3
+
+  subgraph CANVAS["Business Model Canvas by horizon — 3 canvases x 9 blocks"]
+    H1["H1 Improvements to the current situation"]:::stage
+    H2["H2 Renewal and new business"]:::stage
+    H3["H3 Innovation and future developments"]:::stage
+  end
+  W1 --> CANVAS
+  W2 --> CANVAS
+
+  SWOT["SWOT template: 4 slots [T] — conveyor content GAP"]:::gap
+  BSC["Balanced Scorecard template: 4 perspectives [T] — targets GAP"]:::gap
+  CONT["Enterprise Continuum: ABB / SBB / deployed solutions — 3 approaches; deployed-solution approach GAP"]:::gap
+  TPL["Industry capability templates: BIAN, Business Architecture Guild — reference only; mapping GAP"]:::gap
+
+  CANVAS --- CONT
+  SWOT --- BSC
+  CONT --- TPL
 ```

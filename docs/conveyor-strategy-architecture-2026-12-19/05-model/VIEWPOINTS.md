@@ -1,8 +1,10 @@
 # DRAFT — Viewpoints and Mermaid diagrams (conveyor target architecture)
 
-**Status:** DRAFT input to C-U9 (not a published artefact; no content_hash). These diagrams mirror
-the relationships in `conveyor-target.archimate.json` (143 elements, 217 relationships) and the
-canonical unit set in `../INDEX.md`. Mermaid node ids drop the hyphen from the canonical id
+**Status:** DRAFT input to C-U9 (not a published artefact; no content_hash). Sections (a)–(f)
+mirror the relationships in `conveyor-target.archimate.json` (143 elements, 217 relationships) and
+the canonical unit set in `../INDEX.md`; section (g) mirrors the Table C strategy artefacts in
+`STRATEGY-ARTEFACTS.md` and is a non-model template (the model stays 143 elements, 217
+relationships, 4 views). Mermaid node ids drop the hyphen from the canonical id
 (`AP-01` -> `ap01`, `C-01` -> `c01`, `VS-01` -> `vs01`, `ST-01` -> `st01`, `COA-01` -> `coa01`,
 `GO-01` -> `go01`, `OUT-04` -> `out04`, `P-U1` -> `PU1`); every label starts with the canonical id.
 
@@ -530,4 +532,41 @@ flowchart LR
   RM --- F
   RM --- G
   RM --- H
+```
+
+---
+
+## (g) Table C strategy artefacts — horizons, canvas, workshop sequence, continuum
+
+**Source:** `STRATEGY-ARTEFACTS.md` §1–§4 (owner decision 2026-12-19, Table C: `DECISION-REGISTER.md` §2b; `03-sources/06-framework-application.md` Table C; deck 1/2 slides 52–56; articles §3–§7). **Not a model view:** no ArchiMate element or relationship is added to `conveyor-target.archimate.json` (still 143 elements, 217 relationships, 4 views). Dashed red nodes are GAP annotations, not elements or edges. Canvas cells, SWOT/BSC slots and unsourced fields stay GAP (`TC-GAP-01…TC-GAP-09`).
+
+```mermaid
+flowchart LR
+  classDef stage fill:#e6f0f7,stroke:#2a5d7a,color:#111
+  classDef gap fill:#fde8e8,stroke:#b33,stroke-dasharray:4 3,color:#111
+
+  IN["Inputs: Ambition, Vision, Public policy, Market"]:::stage
+  W1["Workshop 1: Three horizons, Business Model Canvas, Power grid"]:::stage
+  W2["Workshop 2: Business Model Canvas, Target operating model, Business blueprint"]:::stage
+  W3["Workshop 3: Adaptive architecture, Value stream map, Capability map"]:::stage
+  IN --> W1
+  W1 --> W2
+  W2 --> W3
+
+  subgraph CANVAS["Business Model Canvas by horizon — 3 canvases x 9 blocks"]
+    H1["H1 Improvements to the current situation"]:::stage
+    H2["H2 Renewal and new business"]:::stage
+    H3["H3 Innovation and future developments"]:::stage
+  end
+  W1 --> CANVAS
+  W2 --> CANVAS
+
+  SWOT["SWOT template: 4 slots [T] — conveyor content GAP"]:::gap
+  BSC["Balanced Scorecard template: 4 perspectives [T] — targets GAP"]:::gap
+  CONT["Enterprise Continuum: ABB / SBB / deployed solutions — 3 approaches; deployed-solution approach GAP"]:::gap
+  TPL["Industry capability templates: BIAN, Business Architecture Guild — reference only; mapping GAP"]:::gap
+
+  CANVAS --- CONT
+  SWOT --- BSC
+  CONT --- TPL
 ```
