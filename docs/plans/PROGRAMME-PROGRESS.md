@@ -35,7 +35,7 @@ from an older baseline.
 | Benefits | **13 registered benefit profiles** — `B1`, `B2`, `B3`, `B4`, `B5`, `B6`, `B7`, `B8`, `B9`, `B10`, `B11`, `B12`, `B-LOOP` (4 active · 6 draft · 3 realized) · **31 measurements** (19 baseline · 3 interim · 9 post) · **13 transitions** · **13 realisation rows** (5 baselined · 4 realised · 4 transitioned) | `msp.json`, `programme_health` |
 | Typed dependencies | **203** project dependency rows · **175 typed dependencies** (`needs` edges) · **28** untyped edges · 0 cycles | `msp.json` |
 | Closure debt | **134 closure reviews / 157 open items** (152 carried by issue, 5 historical, 0 by decision) | `docs/evidence/closure-open-items.json` |
-| Claims ledger | **3,576 rows**: 3,069 PROVEN · 504 UNPROVEN · 2 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
+| Claims ledger | **3,576 rows**: 3,072 PROVEN · 501 UNPROVEN · 2 HONEST-EMPTY · 1 MISSING · 0 FALSE | `docs/evidence/claims.json` |
 | Project status (snapshot) | active 61 · closed 10 · paused 2 · draft 7 · archived 1 | `programme.json` |
 | Work record | 520 runs · 1,170 approvals · 1,019 approval decisions · 649 cards · 754 comments | `work.json` |
 | Governed assets | 310 (118 ADR-kind rows) | `artefacts.json` |
@@ -393,8 +393,8 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 
 | Verdict | Rows | Share |
 |---|---|---|
-| PROVEN | 3,069 | 85.82% |
-| UNPROVEN | 504 | 14.09% |
+| PROVEN | 3,072 | 85.91% |
+| UNPROVEN | 501 | 14.01% |
 | HONEST-EMPTY | 2 | 0.06% |
 | MISSING | 1 | 0.03% |
 | FALSE | 0 | 0.00% |
@@ -402,7 +402,7 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 
 | Kind | Rows | PROVEN | UNPROVEN | HONEST-EMPTY | MISSING | FALSE |
 |---|---|---|---|---|---|---|
-| action | 1,188 | 793 | 392 | 2 | 1 | 0 |
+| action | 1,188 | 796 | 389 | 2 | 1 | 0 |
 | instrument | 3 | 3 | 0 | 0 | 0 | 0 |
 | output | 2,204 | 2,167 | 37 | 0 | 0 | 0 |
 | output-category | 72 | 72 | 0 | 0 | 0 | 0 |
