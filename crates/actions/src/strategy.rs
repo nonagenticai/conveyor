@@ -71,6 +71,14 @@ pub struct StrategySetCreateIn {
     /// Optional Markdown body; when absent a deterministic body is rendered from the elements.
     #[serde(default)]
     pub body: Option<String>,
+    /// The programme the set is anchored to; at most one of `programme_id` and `portfolio_id`
+    /// may be set.
+    #[serde(default)]
+    pub programme_id: Option<Uuid>,
+    /// The portfolio the set is anchored to; at most one of `programme_id` and `portfolio_id`
+    /// may be set.
+    #[serde(default)]
+    pub portfolio_id: Option<Uuid>,
 }
 
 /// `strategy.set_get` input.
@@ -255,6 +263,10 @@ pub struct StrategySetOut {
     pub document_id: Uuid,
     /// The governed document's current version.
     pub document_version: i64,
+    /// The programme anchor, when the set is anchored to a programme.
+    pub programme_id: Option<Uuid>,
+    /// The portfolio anchor, when the set is anchored to a portfolio.
+    pub portfolio_id: Option<Uuid>,
     /// Positioning.
     pub positioning: Option<Value>,
     /// Ideal customer profile.
@@ -418,6 +430,8 @@ struct StrategySetRow {
     subject: String,
     title: String,
     document_id: Uuid,
+    programme_id: Option<Uuid>,
+    portfolio_id: Option<Uuid>,
     positioning: Option<Value>,
     icp: Option<Value>,
     personas: Value,
@@ -481,8 +495,9 @@ struct IdentityStateRow {
     updated_at: DateTime<Utc>,
 }
 
-const SET_COLUMNS: &str = "id, subject, title, document_id, positioning, icp, personas, \
-                           messaging, version, created_at, updated_at";
+const SET_COLUMNS: &str = "id, subject, title, document_id, programme_id, portfolio_id, \
+                           positioning, icp, personas, messaging, version, created_at, \
+                           updated_at";
 
 const CLAIM_COLUMNS: &str = "id, strategy_set_id, text, source_document_id, source_ref, status, \
                              approval_id, approved_by, approved_version, approved_at, version, \
@@ -504,6 +519,8 @@ fn set_out_from_row(
         title: row.title,
         document_id: row.document_id,
         document_version,
+        programme_id: row.programme_id,
+        portfolio_id: row.portfolio_id,
         positioning: row.positioning,
         icp: row.icp,
         personas,
@@ -785,6 +802,39 @@ async fn strategy_set_create(
     if title.is_empty() {
         return Err(invalid("title", "required", "must not be empty"));
     }
+    if input.programme_id.is_some() && input.portfolio_id.is_some() {
+        return Err(invalid(
+            "programme_id",
+            "invalid_value",
+            "at most one of programme_id and portfolio_id may be set on a strategy set",
+        ));
+    }
+    if let Some(programme_id) = input.programme_id {
+        let exists: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM programme WHERE tenant_id = $1 AND id = $2)",
+        )
+        .bind(ctx.tenant.as_uuid())
+        .bind(programme_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|error| store_error(error, action))?;
+        if !exists {
+            return Err(ActionError::resource_not_found("such programme"));
+        }
+    }
+    if let Some(portfolio_id) = input.portfolio_id {
+        let exists: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM portfolio WHERE tenant_id = $1 AND id = $2)",
+        )
+        .bind(ctx.tenant.as_uuid())
+        .bind(portfolio_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|error| store_error(error, action))?;
+        if !exists {
+            return Err(ActionError::resource_not_found("such portfolio"));
+        }
+    }
     let body = render_set_body(&input, subject, title);
     if body.len() > crate::documents::MAX_OUTPUT_BYTES {
         return Err(ActionError::new(
@@ -851,17 +901,19 @@ async fn strategy_set_create(
     .await?;
     let row: StrategySetRow = sqlx::query_as(
         "INSERT INTO strategy_set
-             (id, tenant_id, subject, title, document_id, positioning, icp, personas, messaging,
-              created_by, updated_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-         RETURNING id, subject, title, document_id, positioning, icp, personas, messaging,
-                   version, created_at, updated_at",
+             (id, tenant_id, subject, title, document_id, programme_id, portfolio_id,
+              positioning, icp, personas, messaging, created_by, updated_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         RETURNING id, subject, title, document_id, programme_id, portfolio_id, positioning,
+                   icp, personas, messaging, version, created_at, updated_at",
     )
     .bind(set_id)
     .bind(ctx.tenant.as_uuid())
     .bind(subject)
     .bind(title)
     .bind(document_id)
+    .bind(input.programme_id)
+    .bind(input.portfolio_id)
     .bind(input.positioning.clone())
     .bind(input.icp.clone())
     .bind(Value::Array(input.personas.clone()))

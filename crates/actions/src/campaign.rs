@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use chrono::{DateTime, Utc};
 use conveyor_store as store;
 use conveyor_store::campaign::NewLead;
+use conveyor_store::trace_link::NewTraceLink;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -19,8 +20,10 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::control::{invalid, store_error};
+use crate::governance::trace::trace_error;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
+use crate::views::{Page, PageIn};
 
 /// `campaign.create` — a reviewed brief and its accountable seat.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
@@ -31,6 +34,16 @@ pub struct CampaignCreateIn {
     pub brief: Value,
     /// The accountable marketing seat (`app_user.id`), an active member of the tenant.
     pub accountable_seat: Uuid,
+    /// The tenant strategy set the campaign executes; it must be anchored to a programme or
+    /// portfolio.
+    pub strategy_set_id: Uuid,
+    /// The published `course_of_action` model element the campaign realises; the `realises`
+    /// trace link is written in the same transaction.
+    pub course_of_action_element_id: Uuid,
+    /// The programme the campaign rolls up to.
+    pub programme_id: Uuid,
+    /// The project the campaign delivers under.
+    pub project_id: Uuid,
     /// The CRM board that will carry the typed lead card.
     pub board_id: Uuid,
     /// The lane the lead card is born in.
@@ -75,6 +88,121 @@ pub struct CampaignCreateOut {
     pub custom_fields: Value,
     /// The campaign row version.
     pub version: i64,
+}
+
+/// `campaign.get` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignGetIn {
+    /// The campaign row id.
+    pub campaign_id: Uuid,
+}
+
+/// `campaign.list` input: the shared pagination envelope.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignListIn {
+    /// The shared pagination envelope.
+    #[serde(flatten)]
+    pub page: PageIn,
+}
+
+/// The strategy set joined to a campaign.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignStrategySetOut {
+    /// The strategy set id.
+    pub id: Uuid,
+    /// The strategy set subject.
+    pub subject: String,
+    /// The strategy set title.
+    pub title: String,
+    /// The strategy set programme anchor, when set.
+    pub programme_id: Option<Uuid>,
+    /// The strategy set portfolio anchor, when set.
+    pub portfolio_id: Option<Uuid>,
+}
+
+/// The programme joined to a campaign.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignProgrammeOut {
+    /// The programme id.
+    pub id: Uuid,
+    /// The programme name.
+    pub name: String,
+}
+
+/// The project joined to a campaign.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignProjectOut {
+    /// The project id.
+    pub id: Uuid,
+    /// The project key.
+    pub key: String,
+    /// The project name.
+    pub name: String,
+}
+
+/// The course-of-action element a campaign realises.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignCourseOfActionOut {
+    /// The model element id.
+    pub element_id: Uuid,
+    /// The model that owns the element.
+    pub model_id: Uuid,
+    /// The element name.
+    pub name: String,
+    /// The element kind (`course_of_action`).
+    pub kind: String,
+}
+
+/// Derived lead counts: computed by query, never stored columns.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignLeadCountsOut {
+    /// Total leads of the campaign.
+    pub captured: i64,
+    /// Leads whose qualification marks `qualified: true`.
+    pub qualified: i64,
+    /// Leads with a `lead_handover` record.
+    pub handed_over: i64,
+}
+
+/// One campaign with its joins and derived lead counts.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CampaignOut {
+    /// The campaign id.
+    pub id: Uuid,
+    /// The campaign name.
+    pub name: String,
+    /// The reviewed brief.
+    pub brief: Value,
+    /// The accountable marketing seat.
+    pub accountable_seat: Uuid,
+    /// The campaign status.
+    pub status: String,
+    /// The lead card created with the campaign, when one exists.
+    pub lead_card_id: Option<Uuid>,
+    /// The strategy set anchor.
+    pub strategy_set_id: Option<Uuid>,
+    /// The programme anchor.
+    pub programme_id: Option<Uuid>,
+    /// The project anchor.
+    pub project_id: Option<Uuid>,
+    /// The course-of-action element the campaign realises.
+    pub course_of_action_element_id: Option<Uuid>,
+    /// The joined strategy set.
+    pub strategy_set: Option<CampaignStrategySetOut>,
+    /// The joined programme.
+    pub programme: Option<CampaignProgrammeOut>,
+    /// The joined project.
+    pub project: Option<CampaignProjectOut>,
+    /// The joined course of action.
+    pub course_of_action: Option<CampaignCourseOfActionOut>,
+    /// Derived lead counts.
+    pub lead_counts: CampaignLeadCountsOut,
+    /// The campaign row version.
+    pub version: i64,
+    /// Creation instant.
+    pub created_at: DateTime<Utc>,
+    /// Last write instant.
+    pub updated_at: DateTime<Utc>,
 }
 
 /// `lead.intake` — one pull-based lead with its consent and accountable seat.
@@ -137,6 +265,72 @@ struct LeadWritten {
     lead: store::campaign::LeadRecord,
     card_id: Uuid,
     custom_fields: HashMap<String, Uuid>,
+}
+
+fn campaign_join_out(row: store::campaign::CampaignJoinRow) -> CampaignOut {
+    let id = row.id;
+    let strategy_set = match (
+        row.strategy_set_id,
+        row.strategy_set_subject,
+        row.strategy_set_title,
+    ) {
+        (Some(id), Some(subject), Some(title)) => Some(CampaignStrategySetOut {
+            id,
+            subject,
+            title,
+            programme_id: row.strategy_set_programme_id,
+            portfolio_id: row.strategy_set_portfolio_id,
+        }),
+        _ => None,
+    };
+    let programme = match (row.programme_id, row.programme_name) {
+        (Some(id), Some(name)) => Some(CampaignProgrammeOut { id, name }),
+        _ => None,
+    };
+    let project = match (row.project_id, row.project_key, row.project_name) {
+        (Some(id), Some(key), Some(name)) => Some(CampaignProjectOut { id, key, name }),
+        _ => None,
+    };
+    let course_of_action = match (
+        row.course_of_action_element_id,
+        row.course_of_action_model_id,
+        row.course_of_action_name,
+        row.course_of_action_kind,
+    ) {
+        (Some(element_id), Some(model_id), Some(name), Some(kind)) => {
+            Some(CampaignCourseOfActionOut {
+                element_id,
+                model_id,
+                name,
+                kind,
+            })
+        }
+        _ => None,
+    };
+    CampaignOut {
+        id,
+        name: row.name,
+        brief: row.brief,
+        accountable_seat: row.accountable_seat,
+        status: row.status,
+        lead_card_id: row.lead_card_id,
+        strategy_set_id: row.strategy_set_id,
+        programme_id: row.programme_id,
+        project_id: row.project_id,
+        course_of_action_element_id: row.course_of_action_element_id,
+        strategy_set,
+        programme,
+        project,
+        course_of_action,
+        lead_counts: CampaignLeadCountsOut {
+            captured: row.captured_leads,
+            qualified: row.qualified_leads,
+            handed_over: row.handed_over_leads,
+        },
+        version: row.version,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    }
 }
 
 fn campaign_error(error: store::campaign::CampaignStoreError, action: &str) -> ActionError {
@@ -324,6 +518,67 @@ async fn campaign_create(
             "the accountable seat must be an active member of this tenant",
         ));
     }
+    let strategy_anchor =
+        store::campaign::strategy_set_anchor_tx(&mut *tx, ctx.tenant, input.strategy_set_id)
+            .await
+            .map_err(|error| store_error(error, ctx.action))?
+            .ok_or_else(|| ActionError::resource_not_found("such strategy set"))?;
+    if strategy_anchor.programme_id.is_none() && strategy_anchor.portfolio_id.is_none() {
+        return Err(invalid(
+            "strategy_set_id",
+            "unanchored",
+            "the strategy set must be anchored to a programme or a portfolio",
+        ));
+    }
+    let (element_kind, element_model_id) = store::campaign::model_element_kind_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.course_of_action_element_id,
+    )
+    .await
+    .map_err(|error| store_error(error, ctx.action))?
+    .ok_or_else(|| ActionError::resource_not_found("such course-of-action element"))?;
+    if element_kind != "course_of_action" {
+        return Err(invalid(
+            "course_of_action_element_id",
+            "not_course_of_action",
+            format!(
+                "model element {} is kind {element_kind:?}, not course_of_action",
+                input.course_of_action_element_id
+            ),
+        ));
+    }
+    if store::campaign::published_model_element_revision_tx(
+        &mut *tx,
+        ctx.tenant,
+        element_model_id,
+        input.course_of_action_element_id,
+    )
+    .await
+    .map_err(|error| store_error(error, ctx.action))?
+    .is_none()
+    {
+        return Err(invalid(
+            "course_of_action_element_id",
+            "unpublished",
+            format!(
+                "model element {} is not in a published model revision",
+                input.course_of_action_element_id
+            ),
+        ));
+    }
+    if !store::campaign::programme_exists_tx(&mut *tx, ctx.tenant, input.programme_id)
+        .await
+        .map_err(|error| store_error(error, ctx.action))?
+    {
+        return Err(ActionError::resource_not_found("such programme"));
+    }
+    if !store::campaign::project_exists_tx(&mut *tx, ctx.tenant, input.project_id)
+        .await
+        .map_err(|error| store_error(error, ctx.action))?
+    {
+        return Err(ActionError::resource_not_found("such project"));
+    }
     if store::campaign::published_campaign_contract_tx(&mut *tx, ctx.tenant)
         .await
         .map_err(|error| store_error(error, ctx.action))?
@@ -342,9 +597,26 @@ async fn campaign_create(
         name,
         &input.brief,
         input.accountable_seat,
+        input.programme_id,
+        input.project_id,
+        input.strategy_set_id,
     )
     .await
     .map_err(|error| campaign_error(error, ctx.action))?;
+    store::trace_link::insert_trace_link_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewTraceLink {
+            from_type: "campaign".to_owned(),
+            from_id: campaign.id,
+            to_type: "model_element".to_owned(),
+            to_id: input.course_of_action_element_id,
+            kind: "realises".to_owned(),
+            meta: json!({}),
+        },
+    )
+    .await
+    .map_err(|error| trace_error(error, ctx.action))?;
     let source = input
         .lead_source
         .as_deref()
@@ -382,6 +654,76 @@ async fn campaign_create(
         custom_fields: serde_json::to_value(lead.custom_fields).unwrap_or(Value::Null),
         version: campaign.version,
     }))
+}
+
+/// Read one campaign with its joins and derived lead counts.
+#[crate::action(
+    name = "campaign.get",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignGetIn,
+) -> Result<HandlerOutput<CampaignOut>, ActionError> {
+    let action = ctx.action;
+    let row = store::campaign::get_campaign_join_tx(&mut *tx, ctx.tenant, input.campaign_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("such campaign"))?;
+    Ok(HandlerOutput::ok(campaign_join_out(row)))
+}
+
+/// One page of the caller's campaigns with joins and derived lead counts, newest first.
+#[crate::action(
+    name = "campaign.list",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn campaign_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CampaignListIn,
+) -> Result<Page<CampaignOut>, ActionError> {
+    let action = ctx.action;
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = match input.page.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued",
+            )
+        })?),
+    };
+    let mut rows = store::campaign::list_campaign_joins_tx(&mut *tx, ctx.tenant, cursor, limit + 1)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    Ok(Page {
+        items: rows.into_iter().map(campaign_join_out).collect(),
+        next_cursor,
+    })
 }
 
 /// Pull-based lead intake: a lead without a recorded consent or accountable seat is refused 422.

@@ -19544,6 +19544,18 @@
         {
           "to": "card",
           "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "strategy_set",
+          "kind": "foreign_key"
         }
       ],
       "columns": [
@@ -19566,7 +19578,11 @@
           "type": "uuid",
           "nullable": false,
           "default": "app_current_tenant()",
-          "constraints": [],
+          "constraints": [
+            "references programme(tenant_id, id)",
+            "references project(tenant_id, id)",
+            "references strategy_set(tenant_id, id)"
+          ],
           "definition": "Tenant that owns the Campaign row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-work-data-owner",
@@ -19673,6 +19689,48 @@
           "constraints": [],
           "definition": "When the Campaign row was last updated.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "programme_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references programme(tenant_id, id)"
+          ],
+          "definition": "The programme the campaign rolls up to (tenant-composite FK to programme(tenant_id, id)).",
+          "glossary_term": "programme_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references project(tenant_id, id)"
+          ],
+          "definition": "The project the campaign delivers under (tenant-composite FK to project(tenant_id, id)).",
+          "glossary_term": "project_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "strategy_set_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references strategy_set(tenant_id, id)"
+          ],
+          "definition": "The strategy set the campaign executes (tenant-composite FK to strategy_set(tenant_id, id)).",
+          "glossary_term": "strategy_set_id",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -42533,6 +42591,14 @@
       "notes": "",
       "relationships": [
         {
+          "to": "portfolio",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
           "to": "project",
           "kind": "foreign_key"
         },
@@ -42561,7 +42627,11 @@
           "type": "uuid",
           "nullable": false,
           "default": "app_current_tenant()",
-          "constraints": [],
+          "constraints": [
+            "references portfolio(tenant_id, id)",
+            "references programme(tenant_id, id)",
+            "references project(tenant_id, id)"
+          ],
           "definition": "Tenant that owns the Model row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-architecture-data-owner",
@@ -42574,7 +42644,8 @@
           "nullable": true,
           "default": null,
           "constraints": [
-            "references project(id)"
+            "check: (num_nonnulls(project_id, programme_id, portfolio_id) <= 1)",
+            "references project(tenant_id, id)"
           ],
           "definition": "Identifier of the referenced `project` row associated with the Model row.",
           "glossary_term": "project_id",
@@ -42702,6 +42773,36 @@
           "constraints": [],
           "definition": "Timestamp of the last update to the Model row.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "programme_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (num_nonnulls(project_id, programme_id, portfolio_id) <= 1)",
+            "references programme(tenant_id, id)"
+          ],
+          "definition": "The programme that scopes the model; at most one of project_id, programme_id and portfolio_id may be set (tenant-composite FK to programme(tenant_id, id)).",
+          "glossary_term": "programme_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "portfolio_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (num_nonnulls(project_id, programme_id, portfolio_id) <= 1)",
+            "references portfolio(tenant_id, id)"
+          ],
+          "definition": "The portfolio that scopes the model; at most one of project_id, programme_id and portfolio_id may be set (tenant-composite FK to portfolio(tenant_id, id)).",
+          "glossary_term": "portfolio_id",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -45747,7 +45848,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Portfolio row.",
           "glossary_term": "id",
@@ -45761,6 +45863,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "unique (tenant_id, id)",
             "unique (tenant_id, key)",
             "unique (tenant_id, name)"
           ],
@@ -47915,7 +48018,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Programme row.",
           "glossary_term": "id",
@@ -47929,6 +48033,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "unique (tenant_id, id)",
             "unique (tenant_id, name)"
           ],
           "definition": "Tenant that owns the Programme row; defaults to the caller's tenant scope.",
@@ -49204,7 +49309,8 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Project row.",
           "glossary_term": "id",
@@ -49218,6 +49324,7 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "unique (tenant_id, id)",
             "unique (tenant_id, key)"
           ],
           "definition": "Tenant that owns the Project row; defaults to the caller's tenant scope.",
@@ -61205,6 +61312,14 @@
           "kind": "foreign_key"
         },
         {
+          "to": "portfolio",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
           "to": "tenant",
           "kind": "foreign_key"
         }
@@ -61231,6 +61346,8 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
+            "references portfolio(tenant_id, id)",
+            "references programme(tenant_id, id)",
             "references tenant(id)",
             "unique (tenant_id, id)"
           ],
@@ -61390,6 +61507,36 @@
           "constraints": [],
           "definition": "When the strategy row was last updated.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "programme_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (num_nonnulls(programme_id, portfolio_id) <= 1)",
+            "references programme(tenant_id, id)"
+          ],
+          "definition": "The programme the strategy set is anchored to; at most one of programme_id and portfolio_id may be set (tenant-composite FK to programme(tenant_id, id)).",
+          "glossary_term": "programme_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "portfolio_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (num_nonnulls(programme_id, portfolio_id) <= 1)",
+            "references portfolio(tenant_id, id)"
+          ],
+          "definition": "The portfolio the strategy set is anchored to; at most one of programme_id and portfolio_id may be set (tenant-composite FK to portfolio(tenant_id, id)).",
+          "glossary_term": "portfolio_id",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

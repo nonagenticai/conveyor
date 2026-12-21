@@ -96,6 +96,112 @@ async fn publish_campaign_contract(pg: &support::Pg, seeded: &support::Seeded) {
     .expect("publish the campaign contract");
 }
 
+struct CampaignAnchors {
+    programme_id: Uuid,
+    project_id: Uuid,
+    strategy_set_id: Uuid,
+    course_of_action_element_id: Uuid,
+}
+
+/// C-U4 fixtures: an anchored strategy set, a published course-of-action model element and the
+/// programme/project a campaign carries.
+async fn campaign_anchors(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+) -> CampaignAnchors {
+    let suffix = Uuid::now_v7().simple().to_string();
+    let programme_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name, owner_user_id)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("Campaign programme {suffix}"))
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("campaign programme");
+    let project_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id)
+         VALUES ($1, $2, 'Campaign project', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("CAMP-{}", &suffix[..8]))
+    .bind(programme_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("campaign project");
+    let (status, set) = running
+        .invoke(
+            "strategy.set_create",
+            TOKEN,
+            json!({
+                "subject": "conveyor",
+                "title": format!("Campaign strategy set {suffix}"),
+                "programme_id": programme_id
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "strategy.set_create: {set}");
+    let strategy_set_id = Uuid::parse_str(&text(output(&set), "id")).expect("strategy set id");
+    let (status, model) = running
+        .invoke(
+            "models.create",
+            TOKEN,
+            json!({
+                "title": format!("Campaign COA model {suffix}"),
+                "language": "archimate",
+                "language_version": "3.2"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "models.create: {model}");
+    let model_id = text(output(&model), "id");
+    let model_version = output(&model)["version"]
+        .as_i64()
+        .unwrap_or_else(|| panic!("model version in {model}"));
+    let (status, element) = running
+        .invoke(
+            "model_elements.create",
+            TOKEN,
+            json!({
+                "model_id": model_id,
+                "kind": "course_of_action",
+                "name": format!("COA {suffix}")
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "model_elements.create: {element}");
+    let course_of_action_element_id =
+        Uuid::parse_str(&text(output(&element), "id")).expect("course-of-action element id");
+    let (status, published) = running
+        .invoke(
+            "models.publish",
+            TOKEN,
+            json!({"id": model_id}),
+            Some(&format!("\"{model_version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "models.publish: {published}");
+    CampaignAnchors {
+        programme_id,
+        project_id,
+        strategy_set_id,
+        course_of_action_element_id,
+    }
+}
+
 async fn count(pg: &support::Pg, tenant: Uuid, sql: &str) -> i64 {
     sqlx::query_scalar(sqlx::AssertSqlSafe(sql.to_owned()))
         .bind(tenant)
@@ -110,6 +216,7 @@ async fn a_brief_writes_one_campaign_and_one_typed_lead() {
     let (pg, running, seeded) = fixture().await;
     let (board_id, intake_id) = crm_board(&running).await;
     publish_campaign_contract(&pg, &seeded).await;
+    let anchors = campaign_anchors(&pg, &running, &seeded).await;
 
     let (status, created) = running
         .invoke(
@@ -119,6 +226,10 @@ async fn a_brief_writes_one_campaign_and_one_typed_lead() {
                 "name": "Spring campaign",
                 "brief": {"reviewed": true, "objective": "launch the spring offer"},
                 "accountable_seat": seeded.user_id,
+                "strategy_set_id": anchors.strategy_set_id,
+                "course_of_action_element_id": anchors.course_of_action_element_id,
+                "programme_id": anchors.programme_id,
+                "project_id": anchors.project_id,
                 "board_id": board_id,
                 "list_id": intake_id,
                 "lead_name": "Ada at Analytical Engines",
@@ -273,6 +384,7 @@ async fn a_lead_without_consent_or_owner_is_refused() {
 async fn a_missing_campaign_contract_fails_closed() {
     let (pg, running, seeded) = fixture().await;
     let (board_id, intake_id) = crm_board(&running).await;
+    let anchors = campaign_anchors(&pg, &running, &seeded).await;
     let cards_before = count(
         &pg,
         seeded.tenant_id,
@@ -294,6 +406,10 @@ async fn a_missing_campaign_contract_fails_closed() {
                 "name": "No contract campaign",
                 "brief": {"reviewed": true},
                 "accountable_seat": seeded.user_id,
+                "strategy_set_id": anchors.strategy_set_id,
+                "course_of_action_element_id": anchors.course_of_action_element_id,
+                "programme_id": anchors.programme_id,
+                "project_id": anchors.project_id,
                 "board_id": board_id,
                 "list_id": intake_id,
                 "lead_name": "Blocked lead",
@@ -361,6 +477,7 @@ async fn an_unconsented_outbound_step_is_refused() {
     let (pg, running, seeded) = fixture().await;
     let (board_id, intake_id) = crm_board(&running).await;
     publish_campaign_contract(&pg, &seeded).await;
+    let anchors = campaign_anchors(&pg, &running, &seeded).await;
 
     let (status, created) = running
         .invoke(
@@ -370,6 +487,10 @@ async fn an_unconsented_outbound_step_is_refused() {
                 "name": "Pull campaign",
                 "brief": {"reviewed": true, "objective": "pull-based intake"},
                 "accountable_seat": seeded.user_id,
+                "strategy_set_id": anchors.strategy_set_id,
+                "course_of_action_element_id": anchors.course_of_action_element_id,
+                "programme_id": anchors.programme_id,
+                "project_id": anchors.project_id,
                 "board_id": board_id,
                 "list_id": intake_id,
                 "lead_name": "Unconsented lead",

@@ -968,6 +968,10 @@ mod tests {
                 // (0238_waiver_review_calendar.sql; renumbered from 0235 over main's
                 // 0235_slot_sync_outbox.sql at the 2026-12-21 merge).
                 (238, "waiver review calendar".to_owned()),
+                // conveyor#3159 (C-U4, absorbs DU1): tenant-composite scope anchors on
+                // `model`, `strategy_set` and `campaign` (0239_strategy_architecture_join.sql;
+                // renumbered from the planned 0226 at pickup; next free id was 0239).
+                (239, "strategy architecture join".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

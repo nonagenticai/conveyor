@@ -5259,6 +5259,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("cadences.refine", json!({}), None),
         plain("cadences.retro", json!({}), None),
         plain("campaign.create", json!({}), None),
+        plain("campaign.get", json!({}), None),
+        plain("campaign.list", json!({}), None),
         plain("capabilities.create", json!({}), None),
         plain("capabilities.design", json!({}), None),
         plain("capabilities.publish", json!({}), None),

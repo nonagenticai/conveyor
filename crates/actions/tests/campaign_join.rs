@@ -1,0 +1,697 @@
+//! C-U4 — strict `campaign.create`, the atomic `realises` trace link and `campaign.get|list`
+//! with joins and derived lead counts (conveyor#3159).
+//!
+//! `cargo test -p conveyor-actions --test campaign_join`.
+//!
+//! scenario id CU4.5 `a_campaign_is_created_from_an_anchored_strategy_set_and_published_coa`
+//! scenario id CU4.6 `a_campaign_refuses_foreign_unanchored_or_unpublished_choices_without_writing`
+//! scenario id CU4.7 `campaign_get_and_list_return_joins_and_derived_lead_counts`
+
+mod support;
+
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+const TOKEN: &str = "dev:alice";
+
+fn output(body: &Value) -> &Value {
+    body.get("output").unwrap_or(body)
+}
+
+fn text(value: &Value, field: &str) -> String {
+    value[field]
+        .as_str()
+        .unwrap_or_else(|| panic!("{field} is not a string in {value}"))
+        .to_owned()
+}
+
+async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+        .await
+        .expect("the full catalogue export");
+    let running = support::Running::start(&pg).await;
+    (pg, running, seeded)
+}
+
+async fn crm_board(running: &support::Running) -> (String, String) {
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            TOKEN,
+            json!({
+                "title": format!("Join pipeline {}", Uuid::now_v7().simple()),
+                "project_type_code": "crm"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = text(output(&created), "id");
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            TOKEN,
+            json!({"id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board_id = text(&output(&view)["boards"][0], "id");
+    let (status, board) = running
+        .invoke(
+            "boards.get",
+            TOKEN,
+            json!({"id": board_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{board}");
+    let lane = output(&board)["lists"]
+        .as_array()
+        .expect("lists")
+        .iter()
+        .find(|row| row["list"]["kind"] == "intake")
+        .unwrap_or_else(|| panic!("no intake lane in {board}"));
+    (board_id, text(&lane["list"], "id"))
+}
+
+async fn publish_campaign_contract(pg: &support::Pg, seeded: &support::Seeded) {
+    sqlx::query(
+        "INSERT INTO document
+             (tenant_id, title, kind, status, meta, publishable, published_at, published_by)
+         VALUES ($1, 'Campaign contract', 'document', 'active',
+                 '{\"kind\": \"campaign_contract\", \"version\": \"1\"}'::jsonb,
+                 true, now(), $2)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(seeded.user_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("publish the campaign contract");
+}
+
+struct CampaignAnchors {
+    programme_id: Uuid,
+    project_id: Uuid,
+    strategy_set_id: Uuid,
+    course_of_action_element_id: Uuid,
+}
+
+async fn tenant_programme(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name, owner_user_id)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!(
+        "Campaign join programme {}",
+        Uuid::now_v7().simple()
+    ))
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert programme")
+}
+
+async fn tenant_project(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    programme_id: Option<Uuid>,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id)
+         VALUES ($1, $2, 'Campaign join project', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("CJ-{}", Uuid::now_v7().simple()))
+    .bind(programme_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert project")
+}
+
+/// Create a model with one element of `kind`; publish it when `publish` is true.
+async fn model_with_element(
+    running: &support::Running,
+    kind: &str,
+    publish: bool,
+) -> (String, Uuid) {
+    let suffix = Uuid::now_v7().simple().to_string();
+    let (status, model) = running
+        .invoke(
+            "models.create",
+            TOKEN,
+            json!({
+                "title": format!("Campaign join model {suffix}"),
+                "language": "archimate",
+                "language_version": "3.2"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "models.create: {model}");
+    let model_id = text(output(&model), "id");
+    let model_version = output(&model)["version"]
+        .as_i64()
+        .unwrap_or_else(|| panic!("model version in {model}"));
+    let (status, element) = running
+        .invoke(
+            "model_elements.create",
+            TOKEN,
+            json!({
+                "model_id": model_id,
+                "kind": kind,
+                "name": format!("{kind} {suffix}")
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "model_elements.create: {element}");
+    let element_id = Uuid::parse_str(&text(output(&element), "id")).expect("element id");
+    if publish {
+        let (status, published) = running
+            .invoke(
+                "models.publish",
+                TOKEN,
+                json!({"id": model_id}),
+                Some(&format!("\"{model_version}\"")),
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "models.publish: {published}");
+    }
+    (model_id, element_id)
+}
+
+async fn campaign_anchors(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+) -> CampaignAnchors {
+    let programme_id = tenant_programme(pg, seeded).await;
+    let project_id = tenant_project(pg, seeded, Some(programme_id)).await;
+    let suffix = Uuid::now_v7().simple().to_string();
+    let (status, set) = running
+        .invoke(
+            "strategy.set_create",
+            TOKEN,
+            json!({
+                "subject": "conveyor",
+                "title": format!("Campaign join strategy set {suffix}"),
+                "programme_id": programme_id
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "strategy.set_create: {set}");
+    let strategy_set_id = Uuid::parse_str(&text(output(&set), "id")).expect("strategy set id");
+    let (_model_id, course_of_action_element_id) =
+        model_with_element(running, "course_of_action", true).await;
+    CampaignAnchors {
+        programme_id,
+        project_id,
+        strategy_set_id,
+        course_of_action_element_id,
+    }
+}
+
+fn campaign_create_input(
+    seeded: &support::Seeded,
+    board_id: &str,
+    list_id: &str,
+    anchors: &CampaignAnchors,
+    name: &str,
+) -> Value {
+    json!({
+        "name": name,
+        "brief": {"reviewed": true, "objective": "join acceptance"},
+        "accountable_seat": seeded.user_id,
+        "strategy_set_id": anchors.strategy_set_id,
+        "course_of_action_element_id": anchors.course_of_action_element_id,
+        "programme_id": anchors.programme_id,
+        "project_id": anchors.project_id,
+        "board_id": board_id,
+        "list_id": list_id,
+        "lead_name": "Join lead",
+        "lead_email": "join-lead@example.test",
+        "lead_consent": true
+    })
+}
+
+async fn count(pg: &support::Pg, tenant: Uuid, table: &str) -> i64 {
+    let sql = format!("SELECT count(*)::bigint FROM {table} WHERE tenant_id = $1");
+    sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+        .bind(tenant)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count rows")
+}
+
+fn sqlstate(error: &sqlx::Error) -> Option<String> {
+    error
+        .as_database_error()
+        .and_then(|database| database.code())
+        .map(|code| code.into_owned())
+}
+
+/// @verify=CU4.5
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_campaign_is_created_from_an_anchored_strategy_set_and_published_coa() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id) = crm_board(&running).await;
+    publish_campaign_contract(&pg, &seeded).await;
+    let anchors = campaign_anchors(&pg, &running, &seeded).await;
+
+    let (status, created) = running
+        .invoke(
+            "campaign.create",
+            TOKEN,
+            campaign_create_input(
+                &seeded,
+                &board_id,
+                &intake_id,
+                &anchors,
+                "Anchored campaign",
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "campaign.create: {created}");
+    let campaign_id = Uuid::parse_str(&text(output(&created), "campaign_id")).expect("campaign id");
+
+    let row: (Option<Uuid>, Option<Uuid>, Option<Uuid>) = sqlx::query_as(
+        "SELECT programme_id, project_id, strategy_set_id
+           FROM campaign WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(campaign_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("campaign row");
+    assert_eq!(row.0, Some(anchors.programme_id), "programme anchor stored");
+    assert_eq!(row.1, Some(anchors.project_id), "project anchor stored");
+    assert_eq!(
+        row.2,
+        Some(anchors.strategy_set_id),
+        "strategy set anchor stored"
+    );
+
+    let trace_link: i64 = sqlx::query_scalar(
+        "SELECT count(*)::bigint FROM trace_link
+          WHERE tenant_id = $1 AND from_type = 'campaign' AND from_id = $2
+            AND to_type = 'model_element' AND to_id = $3 AND kind = 'realises'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(campaign_id)
+    .bind(anchors.course_of_action_element_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count trace_link");
+    assert_eq!(
+        trace_link, 1,
+        "campaign.create writes the campaign -> course_of_action realises trace link"
+    );
+
+    // Atomicity: a failure after the campaign and trace link are written (an unknown lane) rolls
+    // both back and leaves no campaign, trace link or lead.
+    let campaigns_before = count(&pg, seeded.tenant_id, "campaign").await;
+    let trace_links_before = count(&pg, seeded.tenant_id, "trace_link").await;
+    let leads_before = count(&pg, seeded.tenant_id, "lead").await;
+    let unknown_lane = Uuid::now_v7().to_string();
+    let (status, refused) = running
+        .invoke(
+            "campaign.create",
+            TOKEN,
+            campaign_create_input(
+                &seeded,
+                &board_id,
+                &unknown_lane,
+                &anchors,
+                "Rolled back campaign",
+            ),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{refused}");
+    assert_eq!(
+        count(&pg, seeded.tenant_id, "campaign").await,
+        campaigns_before
+    );
+    assert_eq!(
+        count(&pg, seeded.tenant_id, "trace_link").await,
+        trace_links_before,
+        "a rolled-back campaign leaves no trace_link row"
+    );
+    assert_eq!(count(&pg, seeded.tenant_id, "lead").await, leads_before);
+}
+
+/// @verify=CU4.6
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_campaign_refuses_foreign_unanchored_or_unpublished_choices_without_writing() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id) = crm_board(&running).await;
+    publish_campaign_contract(&pg, &seeded).await;
+    let anchors = campaign_anchors(&pg, &running, &seeded).await;
+
+    // An unanchored strategy set in this tenant.
+    let (status, unanchored_set) = running
+        .invoke(
+            "strategy.set_create",
+            TOKEN,
+            json!({"subject": "conveyor", "title": "Unanchored strategy set"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{unanchored_set}");
+    let unanchored_set_id =
+        Uuid::parse_str(&text(output(&unanchored_set), "id")).expect("unanchored set id");
+
+    // A published model carrying a goal element (not a course of action).
+    let (_goal_model, goal_element_id) = model_with_element(&running, "goal", true).await;
+    // A draft model carrying a course-of-action element (never published).
+    let (_draft_model, draft_coa_id) =
+        model_with_element(&running, "course_of_action", false).await;
+    // A published model with a course-of-action element added after the publish: the element is
+    // not in the frozen published revision content.
+    let (published_model_id, published_coa_id) =
+        model_with_element(&running, "course_of_action", true).await;
+    let (status, late_element) = running
+        .invoke(
+            "model_elements.create",
+            TOKEN,
+            json!({
+                "model_id": published_model_id,
+                "kind": "course_of_action",
+                "name": "Post-publish course of action"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{late_element}");
+    let late_coa_id = Uuid::parse_str(&text(output(&late_element), "id")).expect("late element id");
+    assert_ne!(late_coa_id, published_coa_id);
+
+    // A foreign tenant's programme, project and anchored strategy set.
+    let other = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let other_programme = tenant_programme(&pg, &other).await;
+    let other_project = tenant_project(&pg, &other, Some(other_programme)).await;
+    let other_document: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, title, kind, status)
+         VALUES ($1, 'Other strategy document', 'document', 'active') RETURNING id",
+    )
+    .bind(other.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("other document");
+    let other_strategy_set: Uuid = sqlx::query_scalar(
+        "INSERT INTO strategy_set (tenant_id, subject, title, document_id, programme_id)
+         VALUES ($1, 'conveyor', 'Other strategy set', $2, $3) RETURNING id",
+    )
+    .bind(other.tenant_id)
+    .bind(other_document)
+    .bind(other_programme)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("other strategy set");
+
+    let campaigns_before = count(&pg, seeded.tenant_id, "campaign").await;
+    let trace_links_before = count(&pg, seeded.tenant_id, "trace_link").await;
+
+    let cases = [
+        (
+            "foreign strategy set",
+            "strategy_set_id",
+            other_strategy_set,
+        ),
+        (
+            "unanchored strategy set",
+            "strategy_set_id",
+            unanchored_set_id,
+        ),
+        (
+            "non-COA goal element",
+            "course_of_action_element_id",
+            goal_element_id,
+        ),
+        (
+            "draft-model element",
+            "course_of_action_element_id",
+            draft_coa_id,
+        ),
+        (
+            "post-publish element",
+            "course_of_action_element_id",
+            late_coa_id,
+        ),
+        ("foreign programme", "programme_id", other_programme),
+        ("foreign project", "project_id", other_project),
+    ];
+    for (label, field, bad_id) in cases {
+        let mut input = campaign_create_input(
+            &seeded,
+            &board_id,
+            &intake_id,
+            &anchors,
+            &format!("Bad {label}"),
+        );
+        input[field] = json!(bad_id);
+        let (status, refused) = running
+            .invoke("campaign.create", TOKEN, input, None, None, None)
+            .await;
+        assert!(
+            status == 404 || status == 422,
+            "{label}: expected 404/422, got {status} {refused}"
+        );
+        assert_eq!(
+            count(&pg, seeded.tenant_id, "campaign").await,
+            campaigns_before,
+            "{label} writes no campaign row"
+        );
+        assert_eq!(
+            count(&pg, seeded.tenant_id, "trace_link").await,
+            trace_links_before,
+            "{label} writes no trace_link row"
+        );
+    }
+
+    // The composite FKs refuse foreign-tenant anchor ids even with RLS bypassed.
+    for (column, foreign_id) in [
+        ("programme_id", other_programme),
+        ("project_id", other_project),
+        ("strategy_set_id", other_strategy_set),
+    ] {
+        let sql = format!(
+            "INSERT INTO campaign (tenant_id, name, accountable_seat, {column})
+             VALUES ($1, 'Direct foreign anchor', $2, $3)"
+        );
+        let error = sqlx::query(sqlx::AssertSqlSafe(sql))
+            .bind(seeded.tenant_id)
+            .bind(seeded.user_id)
+            .bind(foreign_id)
+            .execute(&pg.super_pool)
+            .await
+            .expect_err("the composite FK refuses a foreign-tenant anchor id");
+        assert_eq!(
+            sqlstate(&error).as_deref(),
+            Some("23503"),
+            "campaign.{column}: {error}"
+        );
+    }
+}
+
+/// @verify=CU4.7
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn campaign_get_and_list_return_joins_and_derived_lead_counts() {
+    let (pg, running, seeded) = fixture().await;
+    let (board_id, intake_id) = crm_board(&running).await;
+    publish_campaign_contract(&pg, &seeded).await;
+    let anchors = campaign_anchors(&pg, &running, &seeded).await;
+
+    let (status, created) = running
+        .invoke(
+            "campaign.create",
+            TOKEN,
+            campaign_create_input(&seeded, &board_id, &intake_id, &anchors, "Counted campaign"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "campaign.create: {created}");
+    let campaign_id = text(output(&created), "campaign_id");
+
+    // Second lead on the campaign: qualified and handed over.
+    let (status, intake) = running
+        .invoke(
+            "lead.intake",
+            TOKEN,
+            json!({
+                "name": "Qualified handover lead",
+                "email": "qualified@example.test",
+                "board_id": board_id,
+                "list_id": intake_id,
+                "campaign_id": campaign_id,
+                "accountable_seat": seeded.user_id,
+                "consent_to_contact": true,
+                "source": "join-test",
+                "qualification": {"qualified": true}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "lead.intake: {intake}");
+    let card_id = text(output(&intake), "card_id");
+    let (status, qualified) = running
+        .invoke(
+            "lead.qualify",
+            TOKEN,
+            json!({
+                "card_id": card_id,
+                "criteria": [
+                    {"key": "budget", "weight": 100, "passed": true, "evidence": "budget confirmed"}
+                ],
+                "threshold": 60
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "lead.qualify: {qualified}");
+    let (status, handed) = running
+        .invoke(
+            "lead.handover",
+            TOKEN,
+            json!({
+                "card_id": card_id,
+                "owner_id": seeded.user_id,
+                "note": "manual sales handover"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "lead.handover: {handed}");
+    let handovers: i64 = sqlx::query_scalar(
+        "SELECT count(*)::bigint FROM lead_handover WHERE tenant_id = $1 AND card_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&card_id).expect("card id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count lead_handover");
+    assert_eq!(
+        handovers, 1,
+        "the handed-over lead has one lead_handover record"
+    );
+
+    let (status, fetched) = running
+        .invoke(
+            "campaign.get",
+            TOKEN,
+            json!({"campaign_id": campaign_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "campaign.get: {fetched}");
+    let out = output(&fetched);
+    assert_eq!(out["id"], json!(campaign_id));
+    assert_eq!(out["strategy_set"]["id"], json!(anchors.strategy_set_id));
+    assert_eq!(out["programme"]["id"], json!(anchors.programme_id));
+    assert_eq!(out["project"]["id"], json!(anchors.project_id));
+    assert_eq!(
+        out["course_of_action"]["element_id"],
+        json!(anchors.course_of_action_element_id)
+    );
+    assert_eq!(out["course_of_action"]["kind"], json!("course_of_action"));
+    assert_eq!(out["lead_counts"]["captured"], json!(2));
+    assert_eq!(out["lead_counts"]["qualified"], json!(1));
+    assert_eq!(out["lead_counts"]["handed_over"], json!(1));
+
+    // The derived counts are computed by query, never stored columns on campaign.
+    let columns: Vec<String> = sqlx::query_scalar(
+        "SELECT column_name FROM information_schema.columns
+          WHERE table_schema = current_schema() AND table_name = 'campaign'",
+    )
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("campaign columns");
+    for column in &columns {
+        let low = column.to_ascii_lowercase();
+        assert!(
+            !low.contains("count")
+                && !low.contains("captured")
+                && !low.contains("qualified")
+                && !low.contains("handed"),
+            "campaign must not store a lead count column: {column}"
+        );
+    }
+
+    // campaign.list returns the tenant's campaigns with the same joins; a foreign tenant's
+    // campaign is visible only to its own tenant.
+    let other = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let other_campaign: Uuid = sqlx::query_scalar(
+        "INSERT INTO campaign (tenant_id, name, accountable_seat)
+         VALUES ($1, 'Other tenant campaign', $2) RETURNING id",
+    )
+    .bind(other.tenant_id)
+    .bind(other.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("other campaign");
+
+    let (status, listed) = running
+        .invoke("campaign.list", TOKEN, json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "campaign.list: {listed}");
+    let items = output(&listed)["items"].as_array().expect("items");
+    let row = items
+        .iter()
+        .find(|item| item["id"] == json!(campaign_id))
+        .unwrap_or_else(|| panic!("the tenant's campaign is listed: {listed}"));
+    assert_eq!(row["strategy_set"]["id"], json!(anchors.strategy_set_id));
+    assert_eq!(row["programme"]["id"], json!(anchors.programme_id));
+    assert_eq!(row["project"]["id"], json!(anchors.project_id));
+    assert_eq!(
+        row["course_of_action"]["element_id"],
+        json!(anchors.course_of_action_element_id)
+    );
+    assert_eq!(row["lead_counts"]["captured"], json!(2));
+    assert_eq!(row["lead_counts"]["qualified"], json!(1));
+    assert_eq!(row["lead_counts"]["handed_over"], json!(1));
+    assert!(
+        items.iter().all(|item| item["id"] != json!(other_campaign)),
+        "campaign.list is tenant-scoped: {listed}"
+    );
+}

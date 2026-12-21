@@ -85,6 +85,12 @@ pub struct CampaignRecord {
     pub status: String,
     /// The lead card created with the campaign, when one exists.
     pub lead_card_id: Option<Uuid>,
+    /// The programme the campaign rolls up to, when anchored (C-U4).
+    pub programme_id: Option<Uuid>,
+    /// The project the campaign delivers under, when anchored (C-U4).
+    pub project_id: Option<Uuid>,
+    /// The strategy set the campaign executes, when anchored (C-U4).
+    pub strategy_set_id: Option<Uuid>,
     /// Row version.
     pub version: i64,
     /// Created at.
@@ -146,6 +152,7 @@ pub struct NewLead {
 }
 
 const CAMPAIGN_COLUMNS: &str = "id, name, brief, accountable_seat, status, lead_card_id, \
+                                 programme_id, project_id, strategy_set_id, \
                                  version, created_at, updated_at";
 const LEAD_COLUMNS: &str = "id, campaign_id, card_id, name, email, source, accountable_seat, \
                             consent_to_contact, consent_recorded_at, qualification, version, \
@@ -191,16 +198,22 @@ pub async fn published_campaign_contract_tx(
 }
 
 /// Insert one campaign row.
+#[allow(clippy::too_many_arguments)]
 pub async fn insert_campaign_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     name: &str,
     brief: &Value,
     accountable_seat: Uuid,
+    programme_id: Uuid,
+    project_id: Uuid,
+    strategy_set_id: Uuid,
 ) -> Result<CampaignRecord, CampaignStoreError> {
     let sql = format!(
-        "INSERT INTO campaign (tenant_id, name, brief, accountable_seat)
-         VALUES ($1, $2, $3, $4)
+        "INSERT INTO campaign
+             (tenant_id, name, brief, accountable_seat, programme_id, project_id,
+              strategy_set_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING {CAMPAIGN_COLUMNS}"
     );
     Ok(sqlx::query_as(AssertSqlSafe(sql))
@@ -208,6 +221,9 @@ pub async fn insert_campaign_tx(
         .bind(name)
         .bind(brief)
         .bind(accountable_seat)
+        .bind(programme_id)
+        .bind(project_id)
+        .bind(strategy_set_id)
         .fetch_one(&mut *conn)
         .await?)
 }
@@ -223,6 +239,243 @@ pub async fn get_campaign_tx(
         .bind(tenant.as_uuid())
         .bind(id)
         .fetch_optional(&mut *conn)
+        .await
+}
+
+// ── C-U4 join-anchor validation and reads ────────────────────────────────────────────────
+
+/// The scope anchors a strategy set carries.
+#[derive(Clone, Copy, Debug)]
+pub struct StrategySetAnchor {
+    /// The programme anchor, when set.
+    pub programme_id: Option<Uuid>,
+    /// The portfolio anchor, when set.
+    pub portfolio_id: Option<Uuid>,
+}
+
+/// Read a strategy set's scope anchors in the caller's tenant, or `None` when it is absent.
+pub async fn strategy_set_anchor_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    strategy_set_id: Uuid,
+) -> Result<Option<StrategySetAnchor>, sqlx::Error> {
+    let row: Option<(Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+        "SELECT programme_id, portfolio_id
+           FROM strategy_set
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(strategy_set_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row.map(|(programme_id, portfolio_id)| StrategySetAnchor {
+        programme_id,
+        portfolio_id,
+    }))
+}
+
+/// Read one model element's kind and model in the caller's tenant, or `None` when absent.
+pub async fn model_element_kind_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    element_id: Uuid,
+) -> Result<Option<(String, Uuid)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT kind, model_id
+           FROM model_element
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(element_id)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
+/// The published revision of `model_id` whose frozen graph contains `element_id`, if any.
+///
+/// Mirrors `published_model_revision_tx` in `crates/store/src/architecture.rs`: only the model
+/// header's `published_revision_id` joined to a `published` `model` revision counts, and the
+/// element must be present in that revision's frozen `content->'elements'` array.
+pub async fn published_model_element_revision_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    model_id: Uuid,
+    element_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT r.id
+           FROM model m
+           JOIN revision r ON r.tenant_id = m.tenant_id AND r.id = m.published_revision_id
+          WHERE m.tenant_id = $1 AND m.id = $2
+            AND r.entity_type = 'model' AND r.entity_id = m.id
+            AND r.status = 'published'
+            AND EXISTS (
+                SELECT 1
+                  FROM jsonb_array_elements(
+                           COALESCE(r.content->'elements', '[]'::jsonb)
+                       ) AS element(value)
+                 WHERE element.value->>'id' = $3
+            )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(model_id)
+    .bind(element_id.to_string())
+    .fetch_optional(&mut *conn)
+    .await
+}
+
+/// Whether the programme exists in the caller's tenant.
+pub async fn programme_exists_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM programme WHERE tenant_id = $1 AND id = $2)")
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .fetch_one(&mut *conn)
+        .await
+}
+
+/// Whether the project exists in the caller's tenant.
+pub async fn project_exists_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM project WHERE tenant_id = $1 AND id = $2)")
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .fetch_one(&mut *conn)
+        .await
+}
+
+/// One campaign with its joined strategy set, programme, project, course of action and derived
+/// lead counts (C-U4). Every count is computed by query; none is a stored column.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct CampaignJoinRow {
+    /// Campaign row id.
+    pub id: Uuid,
+    /// Campaign name.
+    pub name: String,
+    /// The reviewed brief.
+    pub brief: Value,
+    /// The accountable marketing seat.
+    pub accountable_seat: Uuid,
+    /// `active | draft | archived`.
+    pub status: String,
+    /// The lead card created with the campaign, when one exists.
+    pub lead_card_id: Option<Uuid>,
+    /// The programme anchor.
+    pub programme_id: Option<Uuid>,
+    /// The project anchor.
+    pub project_id: Option<Uuid>,
+    /// The strategy set anchor.
+    pub strategy_set_id: Option<Uuid>,
+    /// Row version.
+    pub version: i64,
+    /// Created at.
+    pub created_at: DateTime<Utc>,
+    /// Updated at.
+    pub updated_at: DateTime<Utc>,
+    /// Joined strategy set subject.
+    pub strategy_set_subject: Option<String>,
+    /// Joined strategy set title.
+    pub strategy_set_title: Option<String>,
+    /// Joined strategy set programme anchor.
+    pub strategy_set_programme_id: Option<Uuid>,
+    /// Joined strategy set portfolio anchor.
+    pub strategy_set_portfolio_id: Option<Uuid>,
+    /// Joined programme name.
+    pub programme_name: Option<String>,
+    /// Joined project key.
+    pub project_key: Option<String>,
+    /// Joined project name.
+    pub project_name: Option<String>,
+    /// The course-of-action element the campaign realises.
+    pub course_of_action_element_id: Option<Uuid>,
+    /// The model that owns the course-of-action element.
+    pub course_of_action_model_id: Option<Uuid>,
+    /// The course-of-action element name.
+    pub course_of_action_name: Option<String>,
+    /// The course-of-action element kind.
+    pub course_of_action_kind: Option<String>,
+    /// Total leads of the campaign (derived).
+    pub captured_leads: i64,
+    /// Leads whose qualification marks `qualified: true` (derived).
+    pub qualified_leads: i64,
+    /// Leads with a `lead_handover` record (derived).
+    pub handed_over_leads: i64,
+}
+
+const CAMPAIGN_JOIN_SELECT: &str = "SELECT c.id, c.name, c.brief, c.accountable_seat, c.status, \
+        c.lead_card_id, c.programme_id, c.project_id, c.strategy_set_id, c.version, \
+        c.created_at, c.updated_at, \
+        ss.subject AS strategy_set_subject, ss.title AS strategy_set_title, \
+        ss.programme_id AS strategy_set_programme_id, \
+        ss.portfolio_id AS strategy_set_portfolio_id, \
+        pr.name AS programme_name, pj.key AS project_key, pj.name AS project_name, \
+        coa.element_id AS course_of_action_element_id, \
+        coa.model_id AS course_of_action_model_id, \
+        coa.name AS course_of_action_name, \
+        coa.kind AS course_of_action_kind, \
+        (SELECT count(*) FROM lead l \
+          WHERE l.tenant_id = c.tenant_id AND l.campaign_id = c.id) AS captured_leads, \
+        (SELECT count(*) FROM lead l \
+          WHERE l.tenant_id = c.tenant_id AND l.campaign_id = c.id \
+            AND l.qualification->>'qualified' = 'true') AS qualified_leads, \
+        (SELECT count(*) FROM lead l \
+           JOIN lead_handover h ON h.tenant_id = l.tenant_id AND h.card_id = l.card_id \
+          WHERE l.tenant_id = c.tenant_id AND l.campaign_id = c.id) AS handed_over_leads \
+   FROM campaign c \
+   LEFT JOIN strategy_set ss ON ss.tenant_id = c.tenant_id AND ss.id = c.strategy_set_id \
+   LEFT JOIN programme pr ON pr.tenant_id = c.tenant_id AND pr.id = c.programme_id \
+   LEFT JOIN project pj ON pj.tenant_id = c.tenant_id AND pj.id = c.project_id \
+   LEFT JOIN LATERAL ( \
+       SELECT e.id AS element_id, e.model_id, e.name, e.kind \
+         FROM trace_link tl \
+         JOIN model_element e ON e.tenant_id = tl.tenant_id AND e.id = tl.to_id \
+        WHERE tl.tenant_id = c.tenant_id \
+          AND tl.from_type = 'campaign' AND tl.from_id = c.id \
+          AND tl.to_type = 'model_element' AND tl.kind = 'realises' \
+        ORDER BY tl.created_at DESC, tl.id DESC \
+        LIMIT 1 \
+   ) coa ON TRUE";
+
+/// Read one campaign with its joins and derived lead counts in the caller's tenant.
+pub async fn get_campaign_join_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    campaign_id: Uuid,
+) -> Result<Option<CampaignJoinRow>, sqlx::Error> {
+    let sql = format!("{CAMPAIGN_JOIN_SELECT} WHERE c.tenant_id = $1 AND c.id = $2");
+    sqlx::query_as::<_, CampaignJoinRow>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(campaign_id)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// One page of the caller's campaigns with joins and derived lead counts, newest first.
+pub async fn list_campaign_joins_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    cursor: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<CampaignJoinRow>, sqlx::Error> {
+    let sql = format!(
+        "{CAMPAIGN_JOIN_SELECT} \
+          WHERE c.tenant_id = $1 \
+            AND ($2::timestamptz IS NULL OR (c.created_at, c.id) < ($2::timestamptz, $3::uuid)) \
+          ORDER BY c.created_at DESC, c.id DESC \
+          LIMIT $4"
+    );
+    sqlx::query_as::<_, CampaignJoinRow>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(cursor.map(|(at, _)| at))
+        .bind(cursor.map(|(_, id)| id))
+        .bind(limit.max(1))
+        .fetch_all(&mut *conn)
         .await
 }
 

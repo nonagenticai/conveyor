@@ -275,7 +275,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-302 tables in 13 bounded contexts; 3740 columns; 28 core entities.
+302 tables in 13 bounded contexts; 3747 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -307,7 +307,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `data_retention_policy` | architecture | force | mutable | 13 | `0210_data_governance.sql` |
 | `governance_body` | architecture | force | mutable | 14 | `0054_architecture.sql` |
 | `governed_asset` | architecture | force | mutable | 24 | `0002_domain.sql` |
-| `model` | architecture | force | mutable | 13 | `0009_s08_models.sql` |
+| `model` | architecture | force | mutable | 15 | `0009_s08_models.sql` |
 | `model_element` | architecture | force | mutable | 11 | `0009_s08_models.sql` |
 | `model_relationship` | architecture | force | mutable | 10 | `0009_s08_models.sql` |
 | `model_validation_run` | architecture | force | append-only | 10 | `0009_s08_models.sql` |
@@ -457,7 +457,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `strategy_brand_fact` | knowledge | force | append-only | 7 | `0200_strategy_capability.sql` |
 | `strategy_brand_identity` | knowledge | force | mutable | 20 | `0200_strategy_capability.sql` |
 | `strategy_claim` | knowledge | force | mutable | 15 | `0200_strategy_capability.sql` |
-| `strategy_set` | knowledge | force | mutable | 14 | `0200_strategy_capability.sql` |
+| `strategy_set` | knowledge | force | mutable | 16 | `0200_strategy_capability.sql` |
 | `tool_request` | knowledge | force | mutable | 13 | `0234_authoring_materialisation.sql` |
 | `app_licence` | licensing | force | mutable | 9 | `0001_platform.sql` |
 | `commercial_price` | licensing | none | configuration | 8 | `0045_commercial_price.sql` |
@@ -550,7 +550,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `book_email_log` | work | force | append-only | 8 | `0197_book_requests_downloads.sql` |
 | `book_interview_token` | work | force | configuration | 7 | `0197_book_requests_downloads.sql` |
 | `book_request` | work | force | mutable | 12 | `0197_book_requests_downloads.sql` |
-| `campaign` | work | force | mutable | 10 | `0208_campaign_lead_sales.sql` |
+| `campaign` | work | force | mutable | 13 | `0208_campaign_lead_sales.sql` |
 | `card` | work | force | mutable | 30 | `0002_domain.sql` |
 | `card_label` | work | force | append-only | 4 | `0004_board.sql` |
 | `card_ledger` | work | force | append-only | 9 | `0053_card_ledger.sql` |
