@@ -86,12 +86,6 @@ pub async fn read_all_rows(
             .get("next_cursor")
             .and_then(Value::as_str)
             .map(str::to_owned);
-        if next
-            .as_deref()
-            .is_some_and(|next| !next.is_empty() && seen.contains(next))
-        {
-            break;
-        }
         all.extend(rows(&invocation.output));
         cursor = next;
         if cursor.as_deref().is_none_or(str::is_empty) {
@@ -124,12 +118,6 @@ pub async fn get_all_pages(client: &Client, path: &str) -> Result<Vec<Value>, Ap
             .get("next_cursor")
             .and_then(Value::as_str)
             .map(str::to_owned);
-        if next
-            .as_deref()
-            .is_some_and(|next| !next.is_empty() && seen.contains(next))
-        {
-            break;
-        }
         all.extend(rows(&value));
         cursor = next;
         if cursor.as_deref().is_none_or(str::is_empty) {
@@ -174,12 +162,6 @@ pub async fn read_all_items<T: serde::de::DeserializeOwned>(
             .get("next_cursor")
             .and_then(Value::as_str)
             .map(str::to_owned);
-        if next
-            .as_deref()
-            .is_some_and(|next| !next.is_empty() && seen.contains(next))
-        {
-            break;
-        }
         for row in rows(&invocation.output) {
             all.push(
                 serde_json::from_value(row)

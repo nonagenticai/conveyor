@@ -126,6 +126,24 @@ fn template_text(template: &str) -> String {
     }
 }
 
+/// The same line rule as the server's `prompt_diff::lines_of`: a single trailing newline
+/// terminates the last line rather than starting an empty one, so `"a\\n"` and `"a"` compare
+/// equal (and a CRLF template stays different from an LF one). Keeps the field rows beside the
+/// template diff in step with `section.changes` and `template_diff`.
+fn template_lines_equal(before: &str, after: &str) -> bool {
+    fn lines(text: &str) -> Vec<&str> {
+        if text.is_empty() {
+            Vec::new()
+        } else {
+            text.strip_suffix('\n')
+                .unwrap_or(text)
+                .split('\n')
+                .collect()
+        }
+    }
+    lines(before) == lines(after)
+}
+
 fn selector_text(selector: &Value) -> String {
     if selector.is_null() || selector.as_object().is_some_and(|object| object.is_empty()) {
         "—".to_owned()
@@ -190,7 +208,7 @@ fn snapshot_field_changes(
                     optional_budget(after.budget_chars),
                 ));
             }
-            if before.template != after.template {
+            if !template_lines_equal(&before.template, &after.template) {
                 changes.push((
                     "template",
                     template_text(&before.template),

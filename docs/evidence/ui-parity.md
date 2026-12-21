@@ -21,7 +21,7 @@ Verdicts — exempt: 2, live: 44, pack-only: 1.
 | studio-page | `control` | `live` | — | apps/web/src/screens/validation.rs:203<br>apps/web/e2e/validation.spec.ts<br>1 action literal(s) in apps/web/src/screens/validation.rs |  |
 | studio-page | `delivery` | `live` | — | apps/web/src/screens/v2.rs:523<br>apps/web/e2e/portfolio-read.spec.ts<br>40 action literal(s) in apps/web/src/screens/v2.rs |  |
 | studio-page | `documents` | `live` | — | apps/web/src/screens/documents.rs:98<br>apps/web/e2e/documents.spec.ts<br>14 action literal(s) in apps/web/src/screens/documents.rs |  |
-| studio-page | `execution` | `live` | — | apps/web/src/screens/execution.rs:82<br>apps/web/e2e/execution.spec.ts<br>4 action literal(s) in apps/web/src/screens/execution.rs |  |
+| studio-page | `execution` | `live` | — | apps/web/src/screens/execution.rs:76<br>apps/web/e2e/execution.spec.ts<br>4 action literal(s) in apps/web/src/screens/execution.rs |  |
 | studio-page | `governance` | `live` | — | apps/web/src/screens/governance.rs:4226<br>apps/web/e2e/governance.spec.ts<br>35 action literal(s) in apps/web/src/screens/governance.rs |  |
 | studio-page | `improve` | `live` | — | apps/web/src/screens/improve.rs:382<br>apps/web/e2e/acceptance.spec.ts<br>22 action literal(s) in apps/web/src/screens/improve.rs |  |
 | studio-page | `improvement` | `live` | — | apps/web/src/screens/improve.rs:382<br>apps/web/e2e/acceptance.spec.ts<br>22 action literal(s) in apps/web/src/screens/improve.rs |  |
@@ -43,8 +43,8 @@ Verdicts — exempt: 2, live: 44, pack-only: 1.
 | studio-page | `risk` | `live` | — | apps/web/src/screens/risks.rs:431<br>apps/web/e2e/risks.spec.ts<br>8 action literal(s) in apps/web/src/screens/risks.rs |  |
 | studio-page | `scope` | `live` | — | apps/web/src/screens/v2.rs:1827<br>apps/web/e2e/acceptance.spec.ts<br>40 action literal(s) in apps/web/src/screens/v2.rs |  |
 | studio-page | `standards` | `live` | — | apps/web/src/screens/documents.rs:98<br>apps/web/e2e/documents.spec.ts<br>14 action literal(s) in apps/web/src/screens/documents.rs |  |
-| studio-page | `toolkits` | `live` | — | apps/web/src/screens/tools.rs:327<br>apps/web/e2e/tools.spec.ts<br>21 action literal(s) in apps/web/src/screens/tools.rs |  |
-| studio-page | `tools` | `live` | — | apps/web/src/screens/tools.rs:327<br>apps/web/e2e/tools.spec.ts<br>21 action literal(s) in apps/web/src/screens/tools.rs |  |
+| studio-page | `toolkits` | `live` | — | apps/web/src/screens/tools.rs:321<br>apps/web/e2e/tools.spec.ts<br>21 action literal(s) in apps/web/src/screens/tools.rs |  |
+| studio-page | `tools` | `live` | — | apps/web/src/screens/tools.rs:321<br>apps/web/e2e/tools.spec.ts<br>21 action literal(s) in apps/web/src/screens/tools.rs |  |
 | studio-page | `validation` | `live` | — | apps/web/src/screens/validation.rs:203<br>apps/web/e2e/validation.spec.ts<br>1 action literal(s) in apps/web/src/screens/validation.rs |  |
 | walk-read | `/evals/improvement` | `exempt` | — | apps/web/src/screens/improvement.rs (Improvement)<br>crates/walk-game/data/screens.json | walk reads exempt with reason: coach.list: the console's /improve screen renders coach.list; /evals/improvement is the benchmark hillclimb screen; lessons.list: the console's /improve screen renders lessons.list; /evals/improvement is the benchmark hillclimb screen |
 | walk-read | `/settings/inference` | `exempt` | — | apps/web/src/app.rs (LegacyInferenceRoute)<br>crates/walk-game/data/screens.json | walk reads exempt with reason: approval_policies.list: /settings/inference redirects to /settings/services; approval_policies.list is read on /organisation and /approvals |

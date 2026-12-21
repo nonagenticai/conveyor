@@ -717,6 +717,12 @@ where
                     for _ in 0..CASE_MAX_PAGES {
                         let mut input = json!({"version_id": id, "limit": CASE_PAGE});
                         if let Some(next) = &cursor {
+                            // A repeated cursor stops the walk before re-requesting the same
+                            // page, but the outstanding cursor still says more rows may exist:
+                            // never report a complete list.
+                            if !seen.insert(next.clone()) {
+                                break;
+                            }
                             input["cursor"] = json!(next);
                         }
                         let page: Page<CaseRow> = parse(
@@ -726,18 +732,8 @@ where
                                 .output,
                             "eval cases",
                         )?;
-                        let next = page.next_cursor.filter(|next| !next.is_empty());
-                        if next.as_ref().is_some_and(|next| seen.contains(next)) {
-                            // A repeated cursor stops the walk without duplicating the page,
-                            // but the outstanding cursor still says more rows may exist: never
-                            // report a complete list.
-                            break;
-                        }
                         items.extend(page.items);
-                        if let Some(next) = &next {
-                            seen.insert(next.clone());
-                        }
-                        cursor = next;
+                        cursor = page.next_cursor.filter(|next| !next.is_empty());
                         if cursor.is_none() {
                             break;
                         }

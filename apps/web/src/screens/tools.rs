@@ -93,12 +93,6 @@ async fn read_all_nested_rows(
             .get("next_cursor")
             .and_then(Value::as_str)
             .map(str::to_owned);
-        if next
-            .as_deref()
-            .is_some_and(|next| !next.is_empty() && seen.contains(next))
-        {
-            break;
-        }
         all.extend(rows(&invocation.output));
         cursor = next;
         if cursor.as_deref().is_none_or(str::is_empty) {
