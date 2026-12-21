@@ -862,24 +862,31 @@ second laya client; a second prompt compiler; UI; PDDL storage; a job-driven eva
 audit clears `v1-p77-1`, `v1-p77-2` and `v1-w1a-2`; the receipts are
 `docs/evidence/S21-EXECUTION.md` and `docs/evidence/T0-RELEASE-LAYERS.md`.
 
-## 24. Residuals (2026-12-20)
+## 24. Residuals (2026-12-21)
 
 **Deliberately deferred:**
 
-- **Manifest coverage beyond `agent.run`** — the run-context manifest is recorded for the
-  `agent.run` path; non-`agent.run` prompt compiles (copilot turns, the prompt audit, the eval
-  prompt subject) compile through the same renderer without writing a `run_context_manifest` row.
 - **Non-action GET lists** — cursor pagination covers action list surfaces (including
   `meetings.list`, `ladder.list`, `tool_bindings.list`, `prompt_recipes.list`). The non-action
   `GET` list reads also follow their server cursors: `/api/projects` (`plan.rs`,
   `validation.rs`, `org_chart.rs`) and `/api/boards/{id}/cards` (`plan.rs`, via
   `get_all_pages`), plus `/api/copilot/conversations` / `turns` (`chat.rs` via `next_before` /
   `next_seq`).
-- **Prompt probes awaiting evidence** — `prompt_recipes.discard` and
-  `prompt_findings.apply` are write-class and carry branch tests in `write-bindings.json`,
-  but no write-run probe is recorded; `prompt_budgets.report`, `prompt_recipes.diff` and the
-  404-fixture `prompt_recipes.get` also have no probe recorded. All five remain `UNPROVEN` in
-  the claims ledger until the live and write-run probes run.
+
+**Resolved (2026-12-21):**
+
+- **Manifest coverage beyond `agent.run`** — migration `0236_context_manifest_anchors.sql` widens
+  `run_context_manifest` with nullable `conversation_turn_id`, `eval_run_id` and `prompt_audit_id`
+  anchors (exactly-one-anchor CHECK plus tenant-composite FKs; `run_context_call` carries the
+  eval case/rep/attempt slot), `context.manifest_get` reads any anchor, and the copilot turn,
+  prompt audit and eval prompt-subject callers compile with and record the same manifest before
+  their model call. `prompt_budgets.report` joins the non-run anchors.
+- **Prompt probes and discard classification** — live read probes recorded `prompt_budgets.report`,
+  `prompt_recipes.get` and `prompt_recipes.diff` (scratch tenant, draft v2 beside active v1, cleaned
+  up); `prompt_findings.apply` is bound to its branch test. `prompt_recipes.discard` is now a
+  destructive action (`effect = destructive`, approval target `prompt/{key}/{version}`, console
+  evidence/approval flow) instead of a write waiver; its branch tests cover refusal without
+  approval, evidence binding, wrong target and distinct-approver dual control.
 
 ## Gate
 
