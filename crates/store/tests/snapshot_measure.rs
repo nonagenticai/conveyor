@@ -2263,3 +2263,35 @@ async fn snapshot_reports_board_problems_and_unbound_principles_catalogues() {
         "the unbound catalogue is not reported: {unbound:?}"
     );
 }
+
+/// ADMP3.2: a cancelled earlier phase node blocks a later phase cell, even when the current
+/// phase's own node row is absent; a satisfied gate does not override the ordering block.
+#[tokio::test]
+async fn cancelled_earlier_phase_node_blocks_snapshot_phase_progress() {
+    let (db, tenant, _programme, project) = programme_fixture().await;
+    seed_architecture_standard(&db, tenant).await;
+    seed_adopted_profile(&db, tenant, serde_json::json!({}), serde_json::json!({})).await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "b"}))
+        .bind(project.project)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare the architecture project");
+    approve_phase_mandatory(&db, tenant, project.project, "b").await;
+    insert_phase_node(&db, tenant, project.project, 0, "preliminary", "accepted").await;
+    insert_phase_node(&db, tenant, project.project, 1, "a", "cancelled").await;
+    // b has no node row: the earlier cancelled a still blocks b.
+    let data = snapshot(&db, tenant).await;
+    let row = project_progress(&data, "MSP");
+    let b_cell = phase_cell(row, "b");
+    assert_eq!(
+        b_cell["state"], "not-evidenced",
+        "a satisfied b gate was evidenced despite cancelled a: {row}"
+    );
+    assert_eq!(
+        b_cell["refusal"], "architecture_phase_out_of_order",
+        "the refusal does not name the earlier non-accepted node: {b_cell}"
+    );
+    assert!(b_cell["node"].is_null(), "b has no node row: {b_cell}");
+    assert_eq!(phase_cell(row, "a")["node"]["status"], "cancelled", "{row}");
+}

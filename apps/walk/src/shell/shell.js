@@ -354,13 +354,16 @@ export class Shell {
     // `architecture.phases_advance` approval for the project and phase; its id travels beside
     // the input like a destructive action's.
     const needsApproval = destructive || name === "architecture.phases_advance";
+    const approvalRequiredMessage = destructive
+      ? "an approval id is required for a destructive action"
+      : "an approval id is required for architecture.phases_advance";
     let approvalId = "";
     const form = renderSchemaForm(describe.input, {
       initial: options.initial,
       submitLabel: needsApproval ? "Submit with approval" : "Submit",
       onSubmit: async (values) => {
         if (needsApproval && approvalId.trim() === "") {
-          throw new Error("an approval id is required for this action");
+          throw new Error(approvalRequiredMessage);
         }
         // #1028: the key follows the action's declaration, not its name. `.create$` missed
         // runs.start, authoring.intake, meetings.schedule and the other non-idempotent writes;

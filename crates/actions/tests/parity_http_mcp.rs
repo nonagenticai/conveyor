@@ -3105,6 +3105,35 @@ async fn seed_arch_project(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     project
 }
 
+/// The approved `architecture.phases_advance` gate the parity phase-advance sample resolves for
+/// its project and Preliminary phase. The MCP transport cannot carry a call-level approval id, so
+/// the store resolves the matching approved approval; both transports then succeed (200) with the
+/// same advance response.
+async fn seed_arch_phase_advance_approval(pg: &support::Pg, ctx: &Ctx, project: Uuid) -> Uuid {
+    scoped(pg, ctx, async move |conn| {
+        sqlx::query_scalar(
+            "INSERT INTO approval
+                (tenant_id, project_id, gate, kind, status, required_decisions, requested_by, meta)
+             VALUES ($1, $2, 'architecture.phases_advance', 'architecture', 'approved', 1, $3, $4)
+             RETURNING id",
+        )
+        .bind(ctx.tenant.as_uuid())
+        .bind(project)
+        .bind(ctx.alice_user)
+        .bind(json!({
+            "description": "parity: advance Preliminary",
+            "proposed_input": {
+                "project_id": project.to_string(),
+                "phase_code": "preliminary",
+            },
+        }))
+        .fetch_one(&mut *conn)
+        .await
+        .expect("seed the phase-advance approval")
+    })
+    .await
+}
+
 /// Seed one valid tool draft (T15's parity fixtures): one closed read operation, with a
 /// passing recorded replay at its content hash so `tools.publish` admits it.
 async fn seed_tool_draft(pg: &support::Pg, ctx: &Ctx) -> Uuid {
@@ -4841,6 +4870,7 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "architecture.phases_advance" => {
             let project = seed_arch_project(pg, ctx).await;
             seed_arch_profile(pg, ctx, project).await;
+            seed_arch_phase_advance_approval(pg, ctx, project).await;
             ctx.push("architecture.phases_advance", project);
         }
         "architecture.reviews_record" => {
@@ -9625,10 +9655,11 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "phase_code": "preliminary",
                 })
             });
-            // Phase advance is gated: the parity sweep cannot carry a call-level approval id,
-            // so both transports refuse the ungated call identically (the gated path is
-            // exercised by `togaf_architecture_phases` and `architecture_phase_review`).
-            expecting(sample, 403)
+            // Phase advance is gated by the approved `architecture.phases_advance` approval
+            // the prepare step seeds for this project and Preliminary; the store resolves it by
+            // project+phase (no call-level id needed by MCP), so both transports compare the
+            // real successful advance response.
+            expecting(sample, 200)
         },
         {
             let mut sample = plain("architecture.reviews_record", json!({}), None);

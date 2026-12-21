@@ -664,11 +664,17 @@ elif tag == "ADMP3.2":
     )
     require_block(
         STORE,
+        "fn phase_advance_approval_matches(",
+        "phase_advance_approval_matches",
+        ["proposed_input", "phase_code", "project_id"],
+    )
+    require_block(
+        STORE,
         "async fn require_phase_advance_approval_tx(",
         "require_phase_advance_approval_tx",
         [
             "architecture.phases_advance",
-            "proposed_input",
+            "phase_advance_approval_matches(",
             'status != "approved"',
             "PhaseAdvanceApprovalRequired",
         ],
@@ -718,6 +724,18 @@ elif tag == "ADMP3.2":
             "next_required",
             '"accepted"',
         ],
+    )
+    require_block(
+        SNAPSHOT_TEST,
+        "async fn cancelled_earlier_phase_node_blocks_snapshot_phase_progress(",
+        "cancelled phase node snapshot test",
+        ["cancelled", "architecture_phase_out_of_order", '"node"].is_null()' if False else "not-evidenced"],
+    )
+    require_block(
+        GATES_TEST,
+        "async fn a_cancelled_earlier_phase_node_blocks_advance(",
+        "cancelled phase node advance test",
+        ["cancelled", "PhaseOutOfOrder", '"preliminary"'],
     )
     advance_body = block(STORE, "pub async fn advance_phase_tx(")
     tampered_advance = advance_body.replace(

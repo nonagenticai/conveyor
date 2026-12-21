@@ -2365,11 +2365,18 @@ pub async fn get_profile_tx(
     tenant: TenantId,
     key: Option<&str>,
 ) -> Result<Option<ProfileRecord>, ArchitectureStoreError> {
+    // No named key: use the same adopted-profile tie-break as the gate and snapshot; fall back
+    // to the newest profile only when nothing is adopted yet (so the UI can read a draft).
+    if key.is_none()
+        && let Some(adopted) = get_adopted_profile_tx(&mut *conn, tenant).await?
+    {
+        return Ok(Some(adopted));
+    }
     let sql = format!(
         "SELECT {PROFILE_COLUMNS} FROM adm_profile
           WHERE tenant_id = $1
-            AND (($2::text IS NOT NULL AND key = $2) OR $2::text IS NULL)
-          ORDER BY (status = 'adopted') DESC, updated_at DESC LIMIT 1"
+            AND ($2::text IS NULL OR key = $2)
+          ORDER BY updated_at DESC LIMIT 1"
     );
     Ok(sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
@@ -4542,46 +4549,20 @@ fn gate_profile(profile: &ProfileRecord) -> GateProfile {
     }
 }
 
-/// Validate the approval a phase advance names: an approved approval at gate
-/// `architecture.phases_advance` for this project and phase.
-async fn require_phase_advance_approval_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    project_id: Uuid,
+/// Whether one approval row authorises a phase advance for this project and phase: approved at
+/// gate `architecture.phases_advance`, scoped to the project (row project_id or
+/// `meta.proposed_input.project_id`) and naming the phase in `meta.proposed_input.phase_code`.
+fn phase_advance_approval_matches(
+    approval_project: Option<&str>,
+    meta: &Value,
+    project_text: &str,
     phase: &str,
-    approval_id: Option<Uuid>,
-) -> Result<Uuid, ArchitectureStoreError> {
-    let Some(approval_id) = approval_id else {
-        return Err(ArchitectureRule::PhaseAdvanceApprovalRequired.into());
-    };
-    let row: Option<(String, String, Option<String>, Value)> = sqlx::query_as(
-        "SELECT status, gate, project_id::text, meta
-           FROM approval WHERE tenant_id = $1 AND id = $2",
-    )
-    .bind(tenant.as_uuid())
-    .bind(approval_id)
-    .fetch_optional(&mut *conn)
-    .await?;
-    let refused =
-        || ArchitectureStoreError::Illegal(ArchitectureRule::PhaseAdvanceApprovalRequired);
-    let Some((status, gate, approval_project, meta)) = row else {
-        return Err(refused());
-    };
-    if status != "approved" || gate != "architecture.phases_advance" {
-        return Err(refused());
+) -> bool {
+    if approval_project.is_some_and(|id| id != project_text) {
+        return false;
     }
-    let project_text = project_id.to_string();
-    if approval_project
-        .as_deref()
-        .is_some_and(|id| id != project_text.as_str())
-    {
-        return Err(refused());
-    }
-    // The live approval rows carry `meta.proposed_input`; bind the approval to this project and
-    // phase so an approval opened for another phase, or another project, authorises nothing.
-    let proposed = meta.get("proposed_input").and_then(Value::as_object);
-    let Some(proposed) = proposed else {
-        return Err(refused());
+    let Some(proposed) = meta.get("proposed_input").and_then(Value::as_object) else {
+        return false;
     };
     let phase_matches = proposed
         .get("phase_code")
@@ -4591,12 +4572,64 @@ async fn require_phase_advance_approval_tx(
     let proposed_project_matches = proposed
         .get("project_id")
         .and_then(Value::as_str)
-        .is_some_and(|id| id == project_text.as_str());
-    let approval_project_matches = approval_project.as_deref() == Some(project_text.as_str());
-    if !phase_matches || !(proposed_project_matches || approval_project_matches) {
-        return Err(refused());
+        .is_some_and(|id| id == project_text);
+    let approval_project_matches = approval_project == Some(project_text);
+    phase_matches && (proposed_project_matches || approval_project_matches)
+}
+
+/// Validate the approval a phase advance names: an approved approval at gate
+/// `architecture.phases_advance` for this project and phase. A named approval must itself
+/// match; when no id is named (e.g. an MCP call, which carries no call-level approval id), the
+/// newest approved matching approval for the project and phase is resolved.
+async fn require_phase_advance_approval_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    phase: &str,
+    approval_id: Option<Uuid>,
+) -> Result<Uuid, ArchitectureStoreError> {
+    let refused =
+        || ArchitectureStoreError::Illegal(ArchitectureRule::PhaseAdvanceApprovalRequired);
+    let project_text = project_id.to_string();
+    if let Some(approval_id) = approval_id {
+        let row: Option<(String, String, Option<String>, Value)> = sqlx::query_as(
+            "SELECT status, gate, project_id::text, meta
+               FROM approval WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(approval_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        let Some((status, gate, approval_project, meta)) = row else {
+            return Err(refused());
+        };
+        if status != "approved"
+            || gate != "architecture.phases_advance"
+            || !phase_advance_approval_matches(
+                approval_project.as_deref(),
+                &meta,
+                &project_text,
+                phase,
+            )
+        {
+            return Err(refused());
+        }
+        return Ok(approval_id);
     }
-    Ok(approval_id)
+    let rows: Vec<(Uuid, Option<String>, Value)> = sqlx::query_as(
+        "SELECT id, project_id::text, meta FROM approval
+          WHERE tenant_id = $1 AND gate = 'architecture.phases_advance' AND status = 'approved'
+          ORDER BY created_at DESC, id DESC",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await?;
+    rows.into_iter()
+        .find(|(_, approval_project, meta)| {
+            phase_advance_approval_matches(approval_project.as_deref(), meta, &project_text, phase)
+        })
+        .map(|(id, _, _)| id)
+        .ok_or_else(refused)
 }
 
 /// Advance an architecture project's current phase when the gate is satisfied.

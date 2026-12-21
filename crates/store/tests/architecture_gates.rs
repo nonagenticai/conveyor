@@ -971,3 +971,51 @@ async fn principles_catalog_needs_a_subject_bound_board_decision() {
     );
     tx.rollback().await.expect("rollback");
 }
+
+/// A cancelled earlier phase node blocks a later phase's advance, exactly as it blocks the
+/// snapshot's phase_progress: only an accepted earlier node lets a later phase advance.
+#[tokio::test]
+async fn a_cancelled_earlier_phase_node_blocks_advance() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db, &[("preliminary", 0), ("a", 1), ("b", 2)]).await;
+    sqlx::query(
+        "UPDATE wbs_node SET status = 'cancelled'
+          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'phase'
+            AND meta->>'phase_code' = 'preliminary'",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.project)
+    .execute(&db.super_pool)
+    .await
+    .expect("cancel the Preliminary phase node");
+    let profile = upsert(&db, &f, "adopted", json!({}))
+        .await
+        .expect("insert the adopted draft");
+    let decision = board_decision(&db, &f, profile.id).await;
+    adopt(&db, &f, &profile, decision)
+        .await
+        .expect("adopt the profile");
+    approve_standard_artifact(&db, &f, "b", "business_capability_map").await;
+
+    let refused = advance(&db, &f, "b", None).await;
+    assert!(
+        matches!(
+            &refused,
+            Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::PhaseOutOfOrder { current, .. }
+            )) if current == "preliminary"
+        ),
+        "a cancelled earlier phase did not block the advance: {refused:?}"
+    );
+    let b_status: String = sqlx::query_scalar(
+        "SELECT status FROM wbs_node
+          WHERE tenant_id = $1 AND project_id = $2 AND kind = 'phase'
+            AND meta->>'phase_code' = 'b'",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the b node");
+    assert_eq!(b_status, "open", "a refused advance must leave b open");
+}

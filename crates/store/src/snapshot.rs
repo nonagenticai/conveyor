@@ -2514,9 +2514,9 @@ fn gate_timestamp(value: Option<&Value>) -> Option<DateTime<Utc>> {
 /// `preliminary` is listed when declared (case-insensitively) or when the project carries a
 /// preliminary phase node. A cell is `evidenced` ONLY when the ONE phase-gate rule
 /// (`evaluate_phase_gate`, shared with `advance_phase_tx`) is satisfied AND — when the project
-/// carries phase nodes — the phase's node is accepted and no earlier node is open, so no later
-/// phase is reported evidenced ahead of its gate. `next_required` is the first phase the gate
-/// would refuse.
+/// carries phase nodes — the phase's own node (when present) is accepted and no earlier node is
+/// non-accepted (open or cancelled), so no later phase is reported evidenced ahead of its gate.
+/// `next_required` is the first phase the gate would refuse.
 #[allow(clippy::too_many_arguments)]
 fn phase_progress(
     projects: &Value,
@@ -2797,7 +2797,10 @@ fn phase_progress(
                     .is_some_and(|status| !phase_node_status_blocks(status))
             });
             let earlier_blocked = earlier_unaccepted_phase(phase, &node_statuses).is_some();
-            let node_blocks = node_present && (!node_accepted || earlier_blocked);
+            // An earlier non-accepted node blocks even when this phase's own node row is
+            // absent (legacy/partial node sets); the zero-node baseline stays unblocked because
+            // earlier_unaccepted_phase is false when no nodes exist.
+            let node_blocks = earlier_blocked || (node_present && !node_accepted);
             let evidenced = gate_result.is_ok() && !node_blocks;
             let refusal = match &gate_result {
                 Err(refusal) => Some((refusal.code().to_owned(), refusal.detail())),
@@ -2810,7 +2813,7 @@ fn phase_progress(
                             .unwrap_or("not accepted")
                     ),
                 )),
-                Ok(_) if node_present && earlier_blocked => Some((
+                Ok(_) if earlier_blocked => Some((
                     "architecture_phase_out_of_order".to_owned(),
                     "an earlier phase node is not accepted".to_owned(),
                 )),
