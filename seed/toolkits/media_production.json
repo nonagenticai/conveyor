@@ -109,7 +109,12 @@
     },
     {
       "key": "decks_slide_preview",
-      "action": "decks.slide_preview"
+      "action": "decks.slide_preview",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
     },
     {
       "key": "decks_templates",
