@@ -146,6 +146,18 @@ else
   bad "an annotated placeholder dash exited $rc: $out"
 fi
 
+# 3c. A `to fill` Programme row is not the shape a new unit must carry (#3320): aligned with
+#     UNDONE_DOD_CELLS, the preview refuses it and names the field.
+body="$tmp/to-fill-programme.md"
+write_body "###" "$body" && sed -i.bak 's#| Tranche | 1 |#| Tranche | to fill |#' "$body"
+rc=0
+out=$($B --contract-body "$body" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"Tranche"* ]]; then
+  ok "a to-fill programme row exits 1 and names the field"
+else
+  bad "a to-fill programme row exited $rc: $out"
+fi
+
 # 4. A missing section is refused and names it.
 body="$tmp/no-dod.md"
 write_body "###" "$body" && sed -i.bak 's/### Definition of done/### Done/' "$body"

@@ -2153,6 +2153,38 @@ def self_test() -> int:
             "FAIL: contract — a unit created before the rule date keeps the annotated value: "
             f"gaps {gaps!r}"
         )
+    # The `to fill` placeholder (#3320): aligned with UNDONE_DOD_CELLS, the programme door and
+    # the DoD-evidence door agree on what a blank is. The ADM row is set to the honest none so
+    # the only strict gap under test is the `to fill` Tranche row. Strict (a unit created on/
+    # after PROGRAMME_VALUES_SINCE): a gap. Lenient (forward-only): unchanged.
+    to_fill = contract_body("###").replace(
+        "| Tranche | 1 |", "| Tranche | to fill |"
+    ).replace(
+        "| ADM phase/plateau | — (no architecture change) |",
+        "| ADM phase/plateau | none (no architecture change) |",
+    )
+    total += 1
+    gaps = contract_gaps(
+        to_fill, require_invest=True, require_story=True, strict_programme_values=True
+    )
+    if "`Programme` rows: Tranche" in gaps:
+        print("ok: contract — a to-fill programme row is not a filled value")
+    else:
+        failures += 1
+        print(
+            "FAIL: contract — a to-fill programme row is not a filled value: "
+            f"gaps {gaps!r}"
+        )
+    total += 1
+    gaps = contract_gaps(to_fill, require_invest=True, require_story=True)
+    if not any("Programme" in gap for gap in gaps):
+        print("ok: contract — a unit created before the rule date keeps a to-fill row")
+    else:
+        failures += 1
+        print(
+            "FAIL: contract — a unit created before the rule date keeps a to-fill row: "
+            f"gaps {gaps!r}"
+        )
     total += 1
     record = contract_json(7, ["x"])
     if (
