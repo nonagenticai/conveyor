@@ -210,7 +210,7 @@
   ],
   "failures": [],
   "gate": "each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish",
-  "generated_at": "2026-12-21T08:45:43.128847+00:00",
+  "generated_at": "2026-12-21T08:50:24.837197+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T14.toml",
   "name": "Estate toolkits",

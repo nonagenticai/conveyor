@@ -291,6 +291,18 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "development_projects.deploy": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "development_projects.live_verify": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "documents.revision_get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no such revision in this tenant)",
@@ -507,24 +519,6 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "ops.k8s_deployments": {
-      "class": "broker",
-      "reason": "broker-only internal action (403 internal_action)",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "ops.k8s_events": {
-      "class": "broker",
-      "reason": "broker-only internal action (403 internal_action)",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "ops.k8s_flux_status": {
-      "class": "broker",
-      "reason": "broker-only internal action (403 internal_action)",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
     "ops.host_logs": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (\"verify-claims\" is not a registered host)",
@@ -543,6 +537,24 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "ops.k8s_deployments": {
+      "class": "broker",
+      "reason": "broker-only internal action (403 internal_action)",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "ops.k8s_events": {
+      "class": "broker",
+      "reason": "broker-only internal action (403 internal_action)",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "ops.k8s_flux_status": {
+      "class": "broker",
+      "reason": "broker-only internal action (403 internal_action)",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
     "ops.k8s_logs": {
       "class": "broker",
       "reason": "broker-only internal action (403 internal_action)",
@@ -553,6 +565,12 @@
       "class": "broker",
       "reason": "broker-only internal action (403 internal_action)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "ops.metrics": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "pi_objectives.get": {

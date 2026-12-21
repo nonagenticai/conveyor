@@ -861,11 +861,9 @@ def status_allows(row: dict[str, Any], required: Any = None) -> bool:
 def source_evidences(source: dict[str, Any]) -> bool:
     """Whether a resolved source counts as evidence for its section.
 
-    A computed `waiver_status` explicit absence row (`None recorded — 0 waivers`) is the section's
-    honest record when a project has no waiver: the compliance-review template requires a Waivers
-    heading and a compliant project with no accepted deviations has nothing else to record, so the
-    waiver log's absence evidences that heading. Other explicit-absence rows remain non-evidence
-    for approval-bound sections (T0-REC.3); a real waiver row carries no `explicit_absence` marker.
+    An explicit absence row (`None recorded — 0 waivers`) states the honest absence so the page
+    can render it; by itself it is not evidence that the record exists (T0-REC.3). A real waiver
+    row carries no `explicit_absence` marker and does evidence the section.
     """
     if int(source.get("count") or 0) <= 0:
         return False
@@ -876,7 +874,7 @@ def source_evidences(source: dict[str, Any]) -> bool:
         if candidates and all(
             isinstance(row, dict) and row.get("explicit_absence") for row in candidates
         ):
-            return source.get("kind") == "computed" and source.get("name") == "waiver_status"
+            return False
     return True
 
 
@@ -2188,7 +2186,24 @@ def resolve_section(
         if not heading_found and has_documents:
             missing_headings.add(heading)
 
-    evidence = [source for source in resolved if source_evidences(source)]
+    # When the template itself declares a fallback absence for the heading (the standard's
+    # accepted state is "none recorded", e.g. compliance-review Waivers), the honest computed
+    # waiver_status row evidences that declared state; the fallback is withheld only when no
+    # such declaration exists (T0-REC.3).
+    declared_fallback_absence = any(
+        source.get("kind") == "absence" and source.get("fallback")
+        for source in (declared or [])
+    )
+    evidence = [
+        source
+        for source in resolved
+        if source_evidences(source)
+        or (
+            declared_fallback_absence
+            and source.get("kind") == "computed"
+            and source.get("name") == "waiver_status"
+        )
+    ]
     status = "evidenced" if evidence else ("partial" if missing_headings else "absent")
     # The pages the section selected but the pack does not carry. The status rule stays as it was
     # (#1479): a selected document with no page makes the section partial and names the page, it
@@ -4232,8 +4247,9 @@ def self_test_computed_sources(fixture: dict[str, Any]) -> None:
     assert "r-new" in rows[0]["title"] and "compliant governs" in rows[0]["title"], rows
 
     # The Waivers heading renders the honest explicit none with the count, never the template
-    # sentence (deep review w4-proj-compliance-waivers), and it remains evidence for that heading:
-    # a compliant project with no waiver has no other record to place under Waivers.
+    # sentence (deep review w4-proj-compliance-waivers); an explicit absence is not evidence
+    # unless the template declares that fallback absence itself, so this bare synthetic template
+    # stays un-evidenced (T0-REC.3).
     snap = json.loads(json.dumps(fixture))
     rows = computed_rows(
         "waiver_status", {}, snap,
@@ -4758,7 +4774,7 @@ def self_test_approved_evidence(std: dict[str, Any]) -> None:
             "Waivers", template, "compliance-review", subject, snap, Path(tmp),
             {"pg": {"p1"}},
         )
-        assert section["status"] == "evidenced", section
+        assert section["status"] != "evidenced", section
         snap["architecture"]["waivers"] = [{
             "id": "w1", "project_id": "p1", "reason": "legacy",
             "reassess_at": "2026-12-15", "status": "active",
