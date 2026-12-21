@@ -120,6 +120,24 @@ Known deferred / notes: everything in ADM-PHASES.md is prepared package content 
 model counts (143/217/4) — update when a later WP (C-U9) changes the model; #3157 GitHub issue
 remains open `status:blocked` until the lane is pushed and its blockers closed.
 
+### WP-5 — #3117 DB-truth remainder + #3120 P-series compliance re-key (done locally 2026-12-21, session 3)
+
+| Slice | Commit | Summary |
+|---|---|---|
+| WP-5 | `007922bd15` | `docs/evidence/architecture-preliminary/`: `build-programme-seed-archive.md` (DBT.2a: `scripts/build-programme-seed.py` absent, deleted `5a7d02ddd5` #782, no script runs on retired artifacts, re-point targets), `db-truth-remainder-prepared.md` (DBT.2b: `business_capability` NOT dropped — gated on DU4 #3165 after one release, `capability.code` tenant-unique 0020, next free migration 0237), `prepared-issues/r04-capability-catalogue-adoption.md` (DBT.4: 22 `C-01…C-22`, 21 active, `C-11` DEFERRED; held — owner approval required, not opened), `p-series-refactor/` 18 written reports + `reports.json` (REF.1, derived from committed reviewed-record snapshot) + `prepared-issues/refactor-*.md` 18 issue bodies (REF.2, held, no waiver); harnesses `db_not_seed_refactor.sh` DBT.2/DBT.4 and `p_series_refactor_reports.sh` REF.1/REF.2 with negative fixtures |
+| Audit fixes | `888f580c63` | `validator-deep` PASS-WITH-FINDINGS (major by design: GitHub adoption/opening held): README/reports.json state scan scope truthfully (no old AP/DP/PF-1 v4 citations found; REF.1 fails if one appears); stale-id coverage assertion from cited range + negative fixture; DBT.2 dynamic git/migration measurements; DBT.4 name/domain checks against committed catalogue + negative fixtures |
+
+Verification at `888f580c63` (local static only): `db_not_seed_refactor.sh` DBT.2/DBT.4 = 0/0;
+`p_series_refactor_reports.sh` REF.1/REF.2 = 0/0; `early-gate.sh` = 0; `check-principles.py --root .` = 0;
+`check-migration-ledger.py --check` = 0; `check-data-architecture.py --check` = 0; `check_package.py` = 0;
+`git diff --check` = 0.
+
+Known deferred / notes: **held pending owner approval** — opening the R-04 adoption issue and the 18
+REF.2 refactor issues on GitHub (drafts in `docs/evidence/architecture-preliminary/prepared-issues/`);
+REF.1's "live" review set derived from the committed snapshot only — re-verify `architecture_compliance_review`
+rows against a live DB export before REF.2 issues are opened (live-pending); the `business_capability`
+drop stays with DU4 #3165; no migration/Rust change in this WP.
+
 ## Queue
 
 | WP | Issues | Status | Notes |
@@ -127,9 +145,9 @@ remains open `status:blocked` until the lane is pushed and its blockers closed.
 | WP-1 | #3153 (with #3152 done) | **done locally** (`bb8637bf92`, `3879ceccca`, `92eb8b972e`, `65b24756a3`) | see log above; live acts pending owner |
 | WP-2 | #3154, #3155 (#3156 done) | **done locally** (`099a219409`, `8a68d20315`, `efb56a9d1d`) | see log above; live clauses pending owner |
 | WP-3 | #3157 (#3119 done) | **done locally** (`b304db96a1`, `2d2c394271`) | see log above; live rows/approvals pending owner |
-| WP-5 | #3117 re-scope, #3120 re-key | **next** | `compliance-officer` + `general-purpose` (`bdd-delivery`); prepare mapping locally, do **not** open GitHub issues |
+| WP-5 | #3117, #3120 | **done locally** (`007922bd15`, `888f580c63`) | see log above; GitHub issues held pending owner approval |
+| WP-6 | #3137 programme ADM phase gate | **next** | `general-purpose` (`programme-architect`, `programme-manager`, `pmo-lead`, `bdd-delivery`); `validator-deep`; `t9_adm_phase_gate.sh` ADMP1.1–ADMP3.2 |
 | WP-4 | #3115/#3116/#3121 verification | baseline PASS | re-run after later merges if touched |
-| WP-6 | #3137 | pending | live acts prepared only |
 | WP-7…WP-15 | #3150, #3151(+#3111), #3159, #3160, #3161, #3162, #3163, #3164(+#3111), #3165 | pending | model chain, order per `NEXT-SESSION.md` |
 | P3 | #3182, #3183, #3185, #3067; #3184/#3186 needs-human | pending | GAP-01…GAP-14 folded into WP-3/WP-8, source-grounded only |
 | M-A | tenant A strategy + brand content (merqi M8) | pending | local content + harness; live authoring + person approval are owner acts |
@@ -139,15 +157,15 @@ remains open `status:blocked` until the lane is pushed and its blockers closed.
 **Do not touch:** other sessions' worktrees/branches — blog fixes #3248, #3250, #3273, #3274,
 #3275; #2441; #2417.
 
-## Session handoff (2026-12-21, session 2)
+## Session handoff (2026-12-21, session 3)
 
-- **DONE (local commits only):** WP-3 `b304db96a1`, `2d2c394271` (#3157 — ADM phase D/E/H/A
-  coverage, COA reconciliation, ADM-PHASES.md + ADM-PHASE-ARTEFACTS.json + ADMC.1–3 harness;
-  `validator-deep` PASS-WITH-FINDINGS, all 7 findings fixed in `2d2c394271`). Baseline WP-4
-  harnesses re-run green (PLAT.1–2, TABC.1–4, KPI.1–3, OUTG.1–3).
-- **NEXT (this lane):** WP-5 — #3117 re-scope (DBT.1→#3147, DBT.3→#3148, DBT.4→#3146/#3147,
-  DBT.2→#3165); #3120 compliance re-key — prepare mapping locally, do **not** open GitHub issues.
-  Harnesses `db_not_seed_refactor.sh` DBT.1–4; `p_series_refactor_reports.sh` REF.1–2.
+- **DONE (local commits only):** WP-5 `007922bd15`, `888f580c63` (#3117, #3120 — seed-script
+  archive record, business_capability drop gated on DU4, R-04 adoption issue draft + 18 P-series
+  refactor reports and issue drafts held locally, DBT.2/DBT.4 and REF.1/REF.2 harnesses;
+  `validator-deep` PASS-WITH-FINDINGS, minors fixed in `888f580c63`).
+- **NEXT (this lane):** WP-6 — #3137 programme ADM phase gate application (create
+  `t9_adm_phase_gate.sh` ADMP1.1–ADMP3.2; 4 open questions with defaults — confirm at pickup;
+  live acts prepared only, no owner/approval rows written).
 - **NOT THIS LANE:** blog fixes #3248, #3250, #3273, #3274, #3275 (own worktrees); #2441, #2417;
   #3184/#3186 human signatures; #3067 separate closure unit.
 - **BLOCKED / PENDING APPROVAL:** push + `preflight.yml` compile verdict; `served-spec.lock.json`
