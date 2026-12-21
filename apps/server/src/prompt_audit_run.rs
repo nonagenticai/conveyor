@@ -314,7 +314,7 @@ async fn record_audit_manifest(
     action: &str,
     compiled: conveyor_actions::prompt::CompiledWithManifest,
     model_ref: Option<&str>,
-) -> Result<conveyor_actions::prompt::CompiledPrompt, JobFailure> {
+) -> Result<conveyor_domain::prompt::CompiledPrompt, JobFailure> {
     let conveyor_actions::prompt::CompiledWithManifest { prompt, manifest } = compiled;
     let prompt_ref = format!("{}@{}", prompt.key, prompt.version);
     let mut tx = store::begin_scoped(pool, tenant)
